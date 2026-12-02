@@ -33,7 +33,10 @@ export class LinkResolver {
 		private readonly tree: FileTree
 	) {}
 
-	/** What a `[[link]]` in the page at `from` names, see the class */
+	/**
+	 * What a `[[link]]` in the page at `from` names, see the class: a link's target as the engine read it, or a
+	 * property's value holding a link, `"[[Pillars/Health]]"`, as Rust reads both
+	 */
 	resolve(from: string, value: string): Promise<LinkTarget> {
 		const key = `${from}\u0000${value}`;
 		const known = this.targets.get(key);
@@ -60,7 +63,8 @@ export class LinkResolver {
 		let last = '';
 		const emit = async (): Promise<void> => {
 			const target = await this.resolve(from, value).catch((): LinkTarget => ({
-				kind: 'missing'
+				kind: 'missing',
+				target: value
 			}));
 			const path = target.kind === 'page' ? target.path : null;
 			// A database's page, such as `Daily.md` beside `Daily/`, takes the database's icon unless it has its own
@@ -114,7 +118,9 @@ export class LinkResolver {
 				try {
 					const values = requests.map((request) => request.value);
 					const targets = await commands.resolveLinks(this.root, from, values);
-					requests.forEach((request, i) => request.resolve(targets[i] ?? { kind: 'missing' }));
+					requests.forEach((request, i) =>
+						request.resolve(targets[i] ?? { kind: 'missing', target: request.value })
+					);
 				} catch (error) {
 					requests.forEach((request) => request.reject(error));
 				}
@@ -128,11 +134,6 @@ export class LinkResolver {
 		const folder = entry?.kind === 'page' ? entry.companion : path;
 		return folder != null && this.tree.$databases.get().has(folder) ? folder : null;
 	}
-}
-
-/** The page part of a `[[link]]`, without heading and label */
-export function linkTarget(value: string): string {
-	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
 }
 
 interface TLinkRequest {

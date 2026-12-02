@@ -187,6 +187,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("IMPORT_REPORT", import::report_page())
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
+        // What a date mention in a template holds for the day a page is made from it
+        .constant("TEMPLATE_TODAY", kioku_markdown::TEMPLATE_TODAY)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
         // Each Kioku fenced block's current version by its name after `kioku-`, which a new block is written with

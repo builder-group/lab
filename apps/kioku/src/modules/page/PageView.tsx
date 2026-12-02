@@ -170,7 +170,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		workspace.tree.showIcon(path, icon);
 	};
 	const pickLinkTarget = (link: HTMLElement): void => {
-		const value = link.dataset['value'] ?? '';
+		const value = link.dataset['target'] ?? '';
 		void tryOrTell("Couldn't read the link", async () => {
 			const target = await workspace.links.resolve(path, value);
 			if (target.kind === 'ambiguous') {
@@ -531,7 +531,7 @@ function openLinkInTab(
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	void workspace.openLink(link.dataset['value'] ?? '', target, from);
+	void workspace.openLink(link.dataset['target'] ?? '', target, from);
 }
 
 /**
@@ -545,7 +545,7 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	const value = link.dataset['value'] ?? '';
+	const value = link.dataset['target'] ?? '';
 	void workspace.links.resolve(from, value).then(
 		(found) => {
 			if (found.kind === 'page' && workspace.isPage(found.path)) {

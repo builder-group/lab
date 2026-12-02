@@ -535,7 +535,12 @@ impl<'d> Writer<'d> {
                 | (InlineKind::Footnote { text: a }, EditInlineKind::Footnote { text: b }) => {
                     a == b
                 }
-                (InlineKind::Date { value: a, .. }, EditInlineKind::Date { value: b }) => a == b,
+                (
+                    InlineKind::Date {
+                        start: a, end: x, ..
+                    },
+                    EditInlineKind::Date { start: b, end: y },
+                ) => a == b && x == y,
                 (
                     InlineKind::Math {
                         text: a,
@@ -697,7 +702,8 @@ impl<'d> Writer<'d> {
                     self.container(children, origin_node, &open, "]]", &inner, same)?;
                 }
             }
-            EditInlineKind::Date { value } => {
+            EditInlineKind::Date { start, end } => {
+                let value = date::mention_value(start.as_deref(), end.as_deref());
                 let mention = format!("@{value}");
                 let whole =
                     date::mention_at(&mention, 0, None).is_some_and(|m| m.len == mention.len());
@@ -707,10 +713,7 @@ impl<'d> Writer<'d> {
                     self.out.chars().next_back()
                 };
                 if !whole || date::mention_at(&mention, 0, before).is_none() {
-                    return Err(Unwritable::DateMention {
-                        value: value.clone(),
-                    }
-                    .into());
+                    return Err(Unwritable::DateMention { value }.into());
                 }
                 self.push(&mention);
             }

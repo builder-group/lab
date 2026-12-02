@@ -482,16 +482,23 @@ pub fn date_range(start: DateValue, end: Option<DateValue>) -> DateValue {
     }
 }
 
+/// A date mention's first day and a range's last, as [`DateValue::to_json`] writes them
+pub fn mention_ends(date: &DateValue) -> (String, Option<String>) {
+    match date.to_json() {
+        serde_json::Value::Object(range) => (
+            range["start"].as_str().unwrap_or("").to_string(),
+            range["end"].as_str().map(String::from),
+        ),
+        value => (value.as_str().unwrap_or("").to_string(), None),
+    }
+}
+
 /// A date mention as the body writes it, `2023-06-17` or a range `2023-06-17/2023-06-19`, from
 /// [`DateValue::to_json`]
 pub fn mention_date(date: &DateValue) -> String {
-    match date.to_json() {
-        serde_json::Value::Object(range) => format!(
-            "{}/{}",
-            range["start"].as_str().unwrap_or(""),
-            range["end"].as_str().unwrap_or("")
-        ),
-        value => value.as_str().unwrap_or("").to_string(),
+    match mention_ends(date) {
+        (start, Some(end)) => format!("{start}/{end}"),
+        (start, None) => start,
     }
 }
 

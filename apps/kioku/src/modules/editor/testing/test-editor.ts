@@ -1,9 +1,11 @@
 import type { Node } from 'prosemirror-model';
 import { Selection, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
+import type { TDateRange } from '@/lib';
 import { MenuCatalog } from '../chrome/catalog';
 import { LinkSearch } from '../chrome/LinkSearch';
 import { SlashMenuCx } from '../chrome/SlashMenuCx';
+import type { TMentionDays } from '../inline/DateMention';
 import { BUILT_IN_INLINES } from '../inline/inline';
 import { KernelEditorCx } from '../KernelEditorCx';
 import type { TMarkdownHost } from '../markdown/host';
@@ -74,7 +76,7 @@ export async function openEditor(
 			if (found == null) {
 				throw new Error(`No ${name}`);
 			}
-			return found.props as unknown as TInlinePart;
+			return found.props as unknown as TInlineParts[typeof name];
 		},
 		caret: (after) => {
 			const { doc } = view.state;
@@ -136,7 +138,7 @@ export interface TTestEditor {
 	/** What a block's React parts get, the `index`th block of `kind` on the page: its attributes and commands */
 	part: (kind: string, index?: number) => Promise<TBlockPart>;
 	/** What an inline part gets, a date's picker or an equation's field: its value and the change it makes */
-	inline: (name: keyof typeof INLINE_CLASSES, index?: number) => Promise<TInlinePart>;
+	inline: <K extends keyof TInlineParts>(name: K, index?: number) => Promise<TInlineParts[K]>;
 	/** Puts the caret after the first text reading `after`, or at the end of the page */
 	caret: (after?: string) => void;
 	/** Puts the caret before the first text reading `text` */
@@ -148,7 +150,7 @@ export interface TTestEditor {
 	/** Picks the `/` menu's entry `id`, such as `h2`, in the menu typing `/` opened */
 	pick: (id: string) => void;
 	/** Picks a page or a date in the page search or the mention menu that typing `[[` or `@` opened */
-	choose: (node: 'wiki_link' | 'date_mention', value: string) => void;
+	choose: (node: 'wiki_link' | 'date_mention', value: string | null) => void;
 	/** Gives the first text reading `text` a color or background, as the selection toolbar's colors do */
 	color: (text: string, attrs: { color?: string; background?: string }) => void;
 	/** Saves what changed and answers the page's text */
@@ -157,9 +159,10 @@ export interface TTestEditor {
 
 export type TBlockPart = Omit<TBlockPartProps, 'host' | 'pagePath' | 'readOnly'>;
 
-export interface TInlinePart {
-	value: string;
-	onChange: (next: string) => void;
+/** What each inline part gets: a date mention its days, an equation its TeX, and the change each makes */
+interface TInlineParts {
+	date: TMentionDays & { onChange: (days: TDateRange | null) => void };
+	math: { value: string; onChange: (next: string) => void };
 }
 
 interface TPart {

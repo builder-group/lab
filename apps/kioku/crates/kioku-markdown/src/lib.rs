@@ -90,6 +90,7 @@ pub use ast::{
     Frontmatter, Inline, InlineKind, LeadingHeading, Line, List, ListKind, Row, Span, SpanError,
     Task, Walk,
 };
+pub use date::TEMPLATE_TODAY;
 pub use edit::{
     EditAttrs, EditBlock, EditCell, EditDocument, EditFrontmatter, EditInline, EditInlineKind,
     EditInlineNode, EditKind, EditNode, EditRow, Keep,

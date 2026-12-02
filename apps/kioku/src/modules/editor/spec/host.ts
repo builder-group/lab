@@ -6,18 +6,18 @@ import { appConfig } from '@/environment/configs';
  * A block never imports another app module, so a block could later come from outside the app.
  */
 export interface TBlockHost {
-	/** Opens a `[[link]]` as written */
-	openLink: (value: string) => void;
+	/** Opens the page a `[[link]]` names by its target, the part before `#` and `|` as the engine read it */
+	openLink: (target: string) => void;
 	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
 	openUrl: (url: string) => void;
 	/**
-	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
+	 * Calls `onIcon` with the icon of the page a `[[link]]`'s target names, `null` when it has none or doesn't exist, or
 	 * how many pages it may mean when more than one fits, and with that page's title as it shows, which a link
 	 * without a label shows (the body spec's "Page links"), `null` while it names no one page. Again whenever that changes, until the
 	 * returned function is called.
 	 */
 	watchLinkIcon: (
-		value: string,
+		target: string,
 		onIcon: (icon: TLinkIcon | null, title: string | null) => void
 	) => () => void;
 	/** The database module's view of a database, from a database view block's settings */

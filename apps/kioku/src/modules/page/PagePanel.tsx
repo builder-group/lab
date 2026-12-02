@@ -114,8 +114,7 @@ const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props)
 				readOnly={readOnly}
 				isUnreadable={isUnreadable}
 				onChange={onChange}
-				onOpenLink={(link, e) => {
-					const value = link.trim().replace(/^\[\[|\]\]$/g, '');
+				onOpenLink={(value, e) => {
 					if (isPeekClick(e)) {
 						void workspace.links.resolve(path, value).then((found) => {
 							if (found.kind === 'page') {

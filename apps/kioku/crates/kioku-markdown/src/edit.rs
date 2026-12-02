@@ -433,10 +433,15 @@ pub enum EditInlineKind {
         /// The label after `|`, empty for none
         children: Vec<EditInline>,
     },
-    /// A date mention
+    /// A date mention, which the serializer writes `@start` or `@start/end`; a range whose ends are the same is the day
     Date {
-        /// What follows the `@`, such as `2026-12-02`
-        value: String,
+        /// The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
+        /// made for, `@{{date:iso}}`
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        start: Option<String>,
+        /// A range's last day, with a time or without
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        end: Option<String>,
     },
     /// A span, `[text]{attrs}`
     Span {
@@ -802,8 +807,9 @@ impl EditInline {
                 embed: *embed,
                 children: children(c),
             },
-            InlineKind::Date { value, .. } => EditInlineKind::Date {
-                value: value.clone(),
+            InlineKind::Date { start, end, .. } => EditInlineKind::Date {
+                start: start.clone(),
+                end: end.clone(),
             },
             InlineKind::Span { attrs, children: c } => EditInlineKind::Span {
                 attrs: EditAttrs::from(attrs),

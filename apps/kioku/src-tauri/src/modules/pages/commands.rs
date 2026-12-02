@@ -1175,8 +1175,24 @@ mod tests {
 
         // A full-page database's link line names it by path, and a link by its folder name names it too
         assert_eq!(
-            resolve(&["Pillars", "Goals|my goals", "Nowhere"]),
-            [page("Pillars"), page("Goals"), LinkTarget::Missing]
+            resolve(&["Pillars", "Goals|my goals", "Nowhere#Plans"]),
+            [
+                page("Pillars"),
+                page("Goals"),
+                LinkTarget::Missing {
+                    target: "Nowhere".into()
+                }
+            ]
+        );
+        // A relation's value names its page the same way
+        assert_eq!(
+            resolve(&["[[Pillars]]", "[[Nowhere|somewhere]]"]),
+            [
+                page("Pillars"),
+                LinkTarget::Missing {
+                    target: "Nowhere".into()
+                }
+            ]
         );
         // A page of the name, such as the page that introduces the database, comes first
         write_text(root.clone(), "Goals.md".into(), "What I aim for\n".into()).unwrap();

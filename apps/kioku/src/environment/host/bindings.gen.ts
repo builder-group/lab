@@ -610,6 +610,8 @@ export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
 
+export const TEMPLATE_TODAY = "{{date:iso}}" as const;
+
 export const THIS_PAGE = "$this" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
@@ -1302,7 +1304,9 @@ export type LinkTarget =
  *  More than one page fits, sorted by path. Writing the link by more of its path, `[[ideas/garden-plan]]`, picks
  *  one.
  */
-{ kind: "ambiguous"; paths: string[] } | { kind: "missing" };
+{ kind: "ambiguous"; paths: string[] } | 
+/**  No page fits. `target` is the page the link names, as read from it, which opening it makes. */
+{ kind: "missing"; target: string };
 
 /**  The page `create_from_template` made, or found */
 export type Made = {

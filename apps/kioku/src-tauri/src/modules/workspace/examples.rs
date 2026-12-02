@@ -104,7 +104,9 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
             resolve::LinkTarget::Ambiguous { paths } => {
                 out.push(format!("{path}: [[{link}]] fits {} pages", paths.len()));
             }
-            resolve::LinkTarget::Missing => out.push(format!("{path}: [[{link}]] names no page")),
+            resolve::LinkTarget::Missing { .. } => {
+                out.push(format!("{path}: [[{link}]] names no page"))
+            }
         }
     }
     return out;

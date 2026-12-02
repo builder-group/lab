@@ -17,7 +17,7 @@ import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
 import { FileContent } from './FileContent';
 import { FileTree } from './FileTree';
-import { LinkResolver, linkTarget } from './LinkResolver';
+import { LinkResolver } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
 import { baseName, parentPath } from './page-file';
@@ -388,8 +388,7 @@ export class WorkspaceCx {
 	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
 	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
-		const target = linkTarget(value);
-		if (target === '') {
+		if (value.trim() === '') {
 			return;
 		}
 		const isStill = this.whileOnTab(openIn);
@@ -402,13 +401,13 @@ export class WorkspaceCx {
 		}
 		if (found.kind === 'ambiguous') {
 			toasts.add({
-				title: `${found.paths.length} pages are called ${baseName(target)}`,
+				title: `${found.paths.length} pages are called ${baseName(found.paths[0] ?? value)}`,
 				description: 'Click the link to pick the one it means.'
 			});
 			return;
 		}
 		this.tabs.open(
-			await this.maker.createPage(parentPath(target), baseName(target), '', false),
+			await this.maker.createPage(parentPath(found.target), baseName(found.target), '', false),
 			openIn
 		);
 	}

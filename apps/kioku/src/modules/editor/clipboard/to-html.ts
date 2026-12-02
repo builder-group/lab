@@ -1,6 +1,6 @@
 import type { Fragment, Mark, Node } from 'prosemirror-model';
 import { safeHref } from '../model/href';
-import { blockAttrs } from '../model/schema';
+import { blockAttrs, mentionText } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 
 /**
@@ -151,7 +151,7 @@ export function leafText(node: Node): string {
 			return label ?? target.split('/').pop() ?? target;
 		}
 		case 'date':
-			return String(node.attrs['value']);
+			return mentionText(node);
 		case 'math_inline':
 			return String(node.attrs['text']);
 		default:

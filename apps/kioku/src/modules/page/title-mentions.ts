@@ -1,4 +1,5 @@
 import { createState } from 'feature-state';
+import { TEMPLATE_TODAY } from '@/environment';
 import { isoDay, nearDay } from '@/lib';
 import { contentBounds, MENTION_QUERY, type TLinkQuery, type TLinkSearch } from '../editor';
 
@@ -67,13 +68,14 @@ export class TitleMentions implements TLinkSearch {
 		return this.$query.get() != null && this.onKey?.(key) === true;
 	}
 
-	pick(node: 'wiki_link' | 'date_mention', value: string): void {
+	pick(node: 'wiki_link' | 'date_mention', value: string | null): void {
 		const query = this.$query.get();
 		const input = this.input;
 		if (query == null || input == null) {
 			return;
 		}
-		const text = node === 'date_mention' ? value : this.titleOf(value);
+		// A template's Today in its title is the variable of the day a page is made for
+		const text = node === 'date_mention' ? (value ?? TEMPLATE_TODAY) : this.titleOf(value ?? '');
 		const before = input.value.slice(0, query.from);
 		const after = input.value.slice(query.to);
 		const spaced = after.startsWith(' ') || after === '' ? text : `${text} `;

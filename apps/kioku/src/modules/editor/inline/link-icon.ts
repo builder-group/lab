@@ -2,19 +2,19 @@ import type { TLinkIcon } from '../spec/host';
 
 /*
  * How a page link, `[[target#heading|label]]`, shows: its label, and the linked page's icon, which the view keeps
- * current through `TBlockHost.watchLinkIcon`. See `view/inline-views.ts`.
+ * current through `TBlockHost.watchLinkIcon`. The engine reads the link's parts; the window takes them as read. See
+ * `view/inline-views.ts`.
  */
 
 /**
- * The text a link shows until the page it names is known: its label, otherwise the page name without folder or
- * heading. Once known, a link without a label shows that page's title, see `view/inline-views.ts`.
+ * The text a link shows until the page it names is known: its label, otherwise the last part of its target's path.
+ * Once known, a link without a label shows that page's title, see `view/inline-views.ts`.
  */
-export function wikiLinkLabel(value: string): string {
-	const [target = '', label] = value.split('|');
-	if (label != null && label.trim() !== '') {
-		return label.trim();
+export function wikiLinkLabel(link: { target: string; label: string | null }): string {
+	if (link.label != null && link.label.trim() !== '') {
+		return link.label.trim();
 	}
-	return (target.split('#')[0] ?? '').split('/').pop()?.trim() ?? target;
+	return link.target.split('/').pop()?.trim() ?? link.target;
 }
 
 /**

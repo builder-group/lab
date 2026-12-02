@@ -22,7 +22,15 @@ import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
 import { PageSource, PLACED, shownBlocks } from './model/page-source';
 import { emptyBlock, readBlock, readDocument } from './model/read';
 import { rebind } from './model/rebind';
-import { blockAttrs, isTextLine, markType, nodeType, schema, SPANNED } from './model/schema';
+import {
+	blockAttrs,
+	isTextLine,
+	linkTo,
+	markType,
+	nodeType,
+	schema,
+	SPANNED
+} from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
@@ -44,7 +52,7 @@ import { type BlockPortals } from './view/BlockPortals';
 import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
 import { codeHighlight } from './view/highlight';
-import { inlineInputRules, inlineViews, linkAttrs, linkClicks } from './view/inline-views';
+import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
 import { TableView } from './view/table-view';
 
@@ -143,12 +151,12 @@ export class KernelEditorCx {
 				viewStatePlugin(this.options.rememberAs),
 				decorationsPlugin(registry),
 				arrivalsPlugin(),
-				inlineInputRules(),
+				...inlineInputRules((text) => this.options.host.parse(text)),
 				...(changes != null && beforeDoc != null ? [changesPlugin(beforeDoc, changes.mark)] : []),
 				...(views != null
 					? [
 							linkClicks(
-								(value) => views.host.openLink(value),
+								(target) => views.host.openLink(target),
 								(url) => views.host.openUrl(url)
 							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })
@@ -545,7 +553,7 @@ export class KernelEditorCx {
 		const linked = /^\S+$/.test(text.trim())
 			? (this.options.linkForUrl?.(text.trim()) ?? null)
 			: null;
-		const link = linked != null ? linkAttrs(linked) : null;
+		const link = linked != null ? linkTo(linked) : null;
 		if (link != null) {
 			event.preventDefault();
 			view.dispatch(

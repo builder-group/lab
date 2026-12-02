@@ -20,23 +20,22 @@ use std::path::Path;
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum LinkTarget {
     /// A page's path, or a database's folder, which the window opens alike
-    Page {
-        path: String,
-    },
+    Page { path: String },
     /// More than one page fits, sorted by path. Writing the link by more of its path, `[[ideas/garden-plan]]`, picks
     /// one.
-    Ambiguous {
-        paths: Vec<String>,
-    },
-    Missing,
+    Ambiguous { paths: Vec<String> },
+    /// No page fits. `target` is the page the link names, as read from it, which opening it makes.
+    Missing { target: String },
 }
 
-impl From<Resolved> for LinkTarget {
-    fn from(resolved: Resolved) -> LinkTarget {
+impl LinkTarget {
+    fn of(resolved: Resolved, target: &str) -> LinkTarget {
         return match resolved {
             Resolved::Page(path) | Resolved::Database(path) => LinkTarget::Page { path },
             Resolved::Ambiguous(paths) => LinkTarget::Ambiguous { paths },
-            _ => LinkTarget::Missing,
+            _ => LinkTarget::Missing {
+                target: target.to_string(),
+            },
         };
     }
 }
@@ -98,7 +97,7 @@ impl Pages for IndexPages<'_> {
 }
 
 /// What each of `links`, written in the page at `from`, names. A link is its text between the brackets, such as
-/// `health#Sleep|my health`.
+/// `health#Sleep|my health`, or a property's value holding one, such as a relation's `"[[health]]"`.
 pub fn resolve_links(root: &Path, from: &str, links: &[String]) -> Result<Vec<LinkTarget>, String> {
     let schemas = Schemas::load(root)?;
     return index::with_index(root, |conn| {
@@ -106,7 +105,10 @@ pub fn resolve_links(root: &Path, from: &str, links: &[String]) -> Result<Vec<Li
         let pages = IndexPages::new(conn, &schemas);
         let found = links
             .iter()
-            .map(|link| LinkTarget::from(resolve(&pages, from, links::target(link))))
+            .map(|link| {
+                let target = links::parse_value(link).unwrap_or_else(|| links::target(link));
+                return LinkTarget::of(resolve(&pages, from, target), target);
+            })
             .collect();
         return pages.checked(found);
     });

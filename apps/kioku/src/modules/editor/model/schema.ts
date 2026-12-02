@@ -1,4 +1,5 @@
 import { Schema, type MarkType, type Node, type NodeType } from 'prosemirror-model';
+import { wikiLinkLabel } from '../inline/link-icon';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
 import { safeHref } from './href';
@@ -185,20 +186,21 @@ export const schema = new Schema({
 			},
 			toDOM: (node) => [
 				'a',
-				{ 'class': 'kioku-wikilink', 'data-type': 'wikilink', 'data-value': wikiValue(node) },
-				wikiValue(node)
+				{ 'class': 'kioku-wikilink', 'data-type': 'wikilink', 'data-target': linkOf(node).target },
+				wikiLinkLabel(linkOf(node))
 			]
 		},
-		// `@2026-12-02`, a date mention
+		// `@2026-12-02`, a date mention: its day, or a range's first and last, as the engine read them; without `start`, a
+		// template's mention of the day a page is made from it. The engine writes it from them.
 		date: {
 			inline: true,
 			group: 'inline',
 			atom: true,
-			attrs: { value: { default: '' }, md: { default: null } },
+			attrs: { start: { default: null }, end: { default: null }, md: { default: null } },
 			toDOM: (node) => [
 				'span',
 				{ 'class': 'kioku-date-mention', 'data-type': 'date-mention' },
-				`@${node.attrs['value'] as string}`
+				`@${mentionText(node)}`
 			]
 		},
 		// `$…$`, an equation in text
@@ -262,14 +264,30 @@ export const schema = new Schema({
 	}
 });
 
-/** A page link as written between its brackets, `target#heading|label`, which the page opens and ⌘-clicks read */
-export function wikiValue(node: Node): string {
-	const { target, heading, label } = node.attrs as {
-		target: string;
-		heading: string | null;
-		label: string | null;
-	};
-	return `${target}${heading != null ? `#${heading}` : ''}${label != null ? `|${label}` : ''}`;
+/** A page link's parts as the engine read them: the page it names, the heading after `#` and the label after `|` */
+export interface TPageLink {
+	target: string;
+	heading: string | null;
+	label: string | null;
+}
+
+export function linkOf(node: Node): TPageLink {
+	return node.attrs as TPageLink;
+}
+
+/** A page link's parts for a link to `target` alone, such as a page picked or made, `null` for an empty target */
+export function linkTo(target: string): TPageLink | null {
+	return target.trim() === '' ? null : { target: target.trim(), heading: null, label: null };
+}
+
+/** A date mention's days as text, `2026-11-23 → 2026-11-29`, or `Today` for a template's mention of the day */
+export function mentionText(node: Node): string {
+	const start = node.attrs['start'] as string | null;
+	const end = node.attrs['end'] as string | null;
+	if (start == null) {
+		return 'Today';
+	}
+	return end != null && end !== start ? `${start} → ${end}` : start;
 }
 
 export function nodeType(name: string): NodeType {

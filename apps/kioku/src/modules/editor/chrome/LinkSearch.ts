@@ -1,8 +1,7 @@
 import { createState } from 'feature-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { nodeType } from '../model/schema';
-import { linkAttrs } from '../view/inline-views';
+import { linkTo, nodeType } from '../model/schema';
 import { findLinkQuery, type TLinkQuery, type TLinkSearch } from './link-query';
 
 /**
@@ -26,16 +25,17 @@ export class LinkSearch implements TLinkSearch {
 		};
 	}
 
-	pick(node: 'wiki_link' | 'date_mention', value: string): void {
+	/** Puts a link to the page `value` names, or a mention of the day `value`, `null` for a template's Today */
+	pick(node: 'wiki_link' | 'date_mention', value: string | null): void {
 		const view = this.view;
 		const query = this.$query.get();
 		if (view == null || query == null) {
 			return;
 		}
-		const link = node === 'wiki_link' ? linkAttrs(value) : null;
+		const link = node === 'wiki_link' && value != null ? linkTo(value) : null;
 		const made =
 			node === 'date_mention'
-				? nodeType('date').create({ value })
+				? nodeType('date').create({ start: value, end: null })
 				: link != null
 					? nodeType('wiki_link').create(link)
 					: null;
