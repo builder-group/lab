@@ -1,10 +1,10 @@
 import { createComputed, createState } from 'feature-state';
 import { commands, SETTINGS_FILE, type DatabaseProperty, type FileEntry } from '@/environment';
 import { shownTitle } from './page-file';
-import { buildTree, type TPageOrders } from './tree';
+import { buildTree } from './tree';
 
 /**
- * The workspace's files as Rust last listed them, and what is read beside them: the sidebar's orders, the titles and
+ * The workspace's files as Rust last listed them, in the sidebar's order, and what is read beside them: the titles and
  * icons of pages and databases, and kioku.yaml's favorites and name. Reads can overlap, such as one after a write and
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
@@ -14,17 +14,14 @@ import { buildTree, type TPageOrders } from './tree';
  */
 export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
-	/** The order the person put pages in, by folder, see `TPageOrders` */
-	readonly $orders = createState<TPageOrders>({});
 	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
 	 * Notion's, rows show in its views and templates open from its New menu.
 	 */
-	readonly $tree = createComputed(
-		[this.$files, this.$orders, this.$fileTitles],
-		([files, orders]) => buildTree(files, orders, (path) => this.pageTitle(path))
+	readonly $tree = createComputed([this.$files, this.$fileTitles], ([files]) =>
+		buildTree(files, (path) => this.pageTitle(path))
 	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
@@ -100,20 +97,16 @@ export class FileTree {
 	/** Reads the files and what goes with them again, see the class */
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
-		const [files, icons, titles, orders, settings] = await Promise.all([
+		const [files, icons, titles, settings] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root).catch(logged(null)),
-			commands.pageOrders(this.root).catch(logged(null)),
 			commands.readSettings(this.root).catch(logged(null))
 		]);
 		if (asked < this.applied) {
 			return;
 		}
 		this.applied = asked;
-		if (orders != null && JSON.stringify(orders) !== JSON.stringify(this.$orders.get())) {
-			this.$orders.set(orders);
-		}
 		if (!isSameList(files, this.$files.get())) {
 			this.$files.set(files);
 		}

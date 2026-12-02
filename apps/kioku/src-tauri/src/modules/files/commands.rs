@@ -3,11 +3,14 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::files::{self, FileEntry};
+use crate::modules::pages::order;
 
+/// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
-    return Ok(files::list(&root(&root_path)?)?);
+    let root = root(&root_path)?;
+    return Ok(order::listed(&root, files::list(&root)?));
 }
 
 /// A file's text. `NotFound` when there is no file at `path`.

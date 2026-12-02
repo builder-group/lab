@@ -21,7 +21,7 @@ describe('pageAncestors function', () => {
 			entry('Journal/Trips/Books/Dune.md', 'page', 'Journal/Trips/Books/Dune')
 		];
 		const paths = new Set(entries.map((e) => e.path));
-		const tree = buildTree(entries, {}, (path) => path.split('/').pop() ?? path);
+		const tree = buildTree(entries, (path) => path.split('/').pop() ?? path);
 		const files = {
 			$tree: { get: () => tree },
 			has: (path: string) => paths.has(path),

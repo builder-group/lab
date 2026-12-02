@@ -58,7 +58,6 @@ commands![
     pages::commands::rename_path,
     pages::commands::move_path,
     pages::commands::place_path,
-    pages::commands::page_orders,
     pages::commands::resolve_links,
     pages::commands::backlinks,
     pages::commands::with_link_pointed,

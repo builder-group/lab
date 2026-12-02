@@ -26,6 +26,7 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
+	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -106,8 +107,6 @@ export const commands = {
 	 *  the pages the folder lists.
 	 */
 	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
-	/**  The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order` */
-	pageOrders: (rootPath: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("page_orders", { rootPath })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */

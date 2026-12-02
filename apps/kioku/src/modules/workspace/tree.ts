@@ -1,5 +1,4 @@
 import type { FileEntry } from '@/environment';
-import { foldText } from '@/lib';
 import { baseName } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
@@ -19,15 +18,10 @@ export interface TTreeNode {
 }
 
 /**
- * Builds the sidebar tree from the files as Rust lists them: folders, pages and databases, without the files at the
- * root that are for the workspace's tools, each named by `title`, in the order `orders` gives each folder, by folder
- * path, `''` for the top level, see `sortChildren`
+ * Builds the sidebar tree from the files as Rust lists them, in the sidebar's order (`list_files`): folders, pages
+ * and databases, without the files at the root that are for the workspace's tools, each named by `title`
  */
-export function buildTree(
-	entries: FileEntry[],
-	orders: TPageOrders,
-	title: (path: string) => string
-): TTreeNode[] {
+export function buildTree(entries: FileEntry[], title: (path: string) => string): TTreeNode[] {
 	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: [], folder: '' };
 	const byPath = new Map<string, TTreeNode>([['', root]]);
 
@@ -63,12 +57,8 @@ export function buildTree(
 	}
 
 	mergeCompanions(root);
-	sortTree(root, '', orders);
 	return root.children;
 }
-
-/** The names each folder's pages were put in, by folder, as `order:` keeps them (`commands.pageOrders`) */
-export type TPageOrders = Partial<Record<string, string[]>>;
 
 /**
  * Shows a page and the folder of the same name as one row, like a Notion page with subpages, and a page next to a
@@ -96,46 +86,6 @@ function mergeCompanions(node: TTreeNode): void {
 	}
 	node.children = node.children.filter((child) => !merged.has(child));
 	node.children.forEach(mergeCompanions);
-}
-
-function sortTree(node: TTreeNode, folder: string, orders: TPageOrders): void {
-	node.children = sortChildren(node.children, orders[folder] ?? []);
-	for (const child of node.children) {
-		sortTree(child, child.folder, orders);
-	}
-}
-
-/**
- * The children in the order the person put them in, `order:` of their parent: the names it lists first, in its
- * order, then the rest as before anything was dragged. A name matches without case or accents, as names on disk
- * compare, and one naming no child is skipped. See docs/decisions/order-in-the-parent.md.
- */
-export function sortChildren(children: TTreeNode[], order: string[]): TTreeNode[] {
-	const place = new Map<string, number>();
-	order.forEach((name, i) => {
-		const key = foldText(name);
-		if (!place.has(key)) {
-			place.set(key, i);
-		}
-	});
-	return [...children].sort((a, b) => {
-		const placeA = place.get(foldText(orderName(a)));
-		const placeB = place.get(foldText(orderName(b)));
-		if (placeA != null || placeB != null) {
-			return (placeA ?? Infinity) - (placeB ?? Infinity);
-		}
-		// Dated pages, such as a journal's, come first and newest first, everything else alphabetically, as
-		// `kioku_format::order` reads title order
-		const isDated = isDatedNode(a);
-		if (isDated !== isDatedNode(b)) {
-			return isDated ? -1 : 1;
-		}
-		return isDated ? b.path.localeCompare(a.path) : a.title.localeCompare(b.title);
-	});
-}
-
-function isDatedNode(node: TTreeNode): boolean {
-	return /^\d{4}-/.test(node.path.split('/').pop() ?? '');
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */

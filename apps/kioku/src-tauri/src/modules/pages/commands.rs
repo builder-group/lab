@@ -253,15 +253,6 @@ pub fn place_path(
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }
 
-/// The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn page_orders(
-    root_path: String,
-) -> Result<std::collections::HashMap<String, Vec<String>>, KiokuError> {
-    return Ok(order::all(&root(&root_path)?));
-}
-
 fn relocated(done: Done) -> Result<Relocated, KiokuError> {
     return match done {
         Done::Moved(relocated) => Ok(relocated),

@@ -50,6 +50,22 @@ pub fn kept(order: &[String], children: &[String]) -> Vec<String> {
         .collect()
 }
 
+/// Sorts `items`, what a folder holds, as the folder lists them: the names of `order` first, in its order, then the
+/// rest in title order. `name` gives an item's name; a page and its folder of subpages share one.
+pub fn sort<T>(items: &mut [T], order: &[String], name: impl Fn(&T) -> &str) {
+    let mut place = HashMap::new();
+    for (i, listed) in order.iter().enumerate() {
+        place.entry(fold(listed)).or_insert(i);
+    }
+    items.sort_by_cached_key(|item| {
+        let name = name(item);
+        (
+            place.get(&fold(name)).copied().unwrap_or(usize::MAX),
+            title_key(name),
+        )
+    });
+}
+
 /// Whether the names are in title order, the order of a folder without an `order:`
 #[must_use]
 pub fn is_by_title(names: &[String]) -> bool {
@@ -149,6 +165,18 @@ mod tests {
         assert_eq!(
             kept(&names(&["porto", "Gone", "Lisbon", "PORTO"]), &children),
             names(&["Porto", "Lisbon"])
+        );
+    }
+
+    #[test]
+    fn sorts_the_listed_names_first_and_the_rest_in_title_order() {
+        let mut children = names(&["Faro", "Lisbon", "Évora", "Porto", "2026-12-01"]);
+        sort(&mut children, &names(&["porto", "Gone", "ÉVORA"]), |name| {
+            name
+        });
+        assert_eq!(
+            children,
+            names(&["Porto", "Évora", "2026-12-01", "Faro", "Lisbon"])
         );
     }
 

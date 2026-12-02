@@ -10,7 +10,6 @@ vi.mock('@/environment', async (importOriginal) => {
 			listFiles: vi.fn(),
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
-			pageOrders: vi.fn(),
 			readSettings: vi.fn()
 		}
 	};
@@ -27,7 +26,6 @@ describe('FileTree class', () => {
 	beforeEach(() => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
 		vi.mocked(commands.pageTitles).mockResolvedValue({});
-		vi.mocked(commands.pageOrders).mockResolvedValue({});
 		vi.mocked(commands.readSettings).mockResolvedValue(NO_SETTINGS);
 		listFiles.mockReset();
 	});

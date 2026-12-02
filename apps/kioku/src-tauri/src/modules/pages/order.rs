@@ -10,10 +10,11 @@
 pub use kioku_format::order::{kept, renamed, shortest, unlisted, without};
 
 use crate::modules::files::names::is_database;
+use crate::modules::files::FileEntry;
 use crate::modules::pages::favorites;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{fold, is_page, join, strip_md};
+use kioku_format::names::{fold, is_page, join, name_of, parent, strip_md};
 use kioku_format::order::KEY;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
@@ -122,4 +123,90 @@ pub fn all(root: &Path) -> HashMap<String, Vec<String>> {
         }
     }
     return out;
+}
+
+/// `entries`, every file and folder of the workspace, in the order the sidebar lists them: each folder's entries
+/// sorted as its `order:` and title order say (`kioku_format::order::sort`), right after the folder, and a page's
+/// folder of subpages next to the page, which share a name
+pub fn listed(root: &Path, entries: Vec<FileEntry>) -> Vec<FileEntry> {
+    let orders = all(root);
+    let mut by_folder: HashMap<String, Vec<FileEntry>> = HashMap::new();
+    for entry in entries {
+        by_folder
+            .entry(parent(&entry.path).to_string())
+            .or_default()
+            .push(entry);
+    }
+    let mut out = Vec::new();
+    push_folder(&mut out, &mut by_folder, &orders, "");
+    return out;
+}
+
+fn push_folder(
+    out: &mut Vec<FileEntry>,
+    by_folder: &mut HashMap<String, Vec<FileEntry>>,
+    orders: &HashMap<String, Vec<String>>,
+    folder: &str,
+) {
+    let Some(mut entries) = by_folder.remove(folder) else {
+        return;
+    };
+    let order = orders.get(folder).map(Vec::as_slice).unwrap_or_default();
+    kioku_format::order::sort(&mut entries, order, |entry| {
+        let name = name_of(&entry.path);
+        return if entry.is_dir { name } else { strip_md(name) };
+    });
+    for entry in entries {
+        let (path, is_dir) = (entry.path.clone(), entry.is_dir);
+        out.push(entry);
+        if is_dir {
+            push_folder(out, by_folder, orders, &path);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::files;
+
+    #[test]
+    fn lists_each_folder_as_its_order_and_title_order_say_after_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        for (path, text) in [
+            ("kioku.yaml", "order: [Trips, Reading]\n"),
+            ("Notes.md", ""),
+            ("Reading/Book.md", ""),
+            ("Trips.md", "---\norder: [porto, Gone, évora]\n---\n"),
+            ("Trips/Lisbon.md", ""),
+            ("Trips/Porto.md", ""),
+            ("Trips/Faro.md", ""),
+            ("Trips/Évora.md", ""),
+            ("Trips/2026-12-01.md", ""),
+        ] {
+            let file = dir.path().join(path);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, text).unwrap();
+        }
+
+        let entries = listed(dir.path(), files::list(dir.path()).unwrap());
+
+        let paths: Vec<&str> = entries.iter().map(|e| e.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "Trips",
+                "Trips/Porto.md",
+                "Trips/Évora.md",
+                "Trips/2026-12-01.md",
+                "Trips/Faro.md",
+                "Trips/Lisbon.md",
+                "Trips.md",
+                "Reading",
+                "Reading/Book.md",
+                "kioku.yaml",
+                "Notes.md"
+            ]
+        );
+    }
 }
