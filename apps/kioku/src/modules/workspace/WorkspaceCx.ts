@@ -128,8 +128,6 @@ export class WorkspaceCx {
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
-	// Renames and moves done here whose new paths the tree doesn't list yet, latest last, so what a path is follows it
-	private moves: { from: string; to: string }[] = [];
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
@@ -263,7 +261,6 @@ export class WorkspaceCx {
 		this.writes.dropListedDrafts();
 		this.paths.forgetListed(read);
 		this.links.filesListed();
-		this.moves = this.moves.filter((move) => !this.isOnDisk(move.to));
 	}
 
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
@@ -367,12 +364,7 @@ export class WorkspaceCx {
 
 	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
 	private kindBeforeMoves(path: string): FileKind | 'page' | 'database' | null {
-		let at = path;
-		for (const { from, to } of [...this.moves].reverse()) {
-			if (at === to || at.startsWith(`${to}/`)) {
-				at = from + at.slice(to.length);
-			}
-		}
+		const at = this.paths.listedPath(path);
 		return at === path ? null : (this.tree.entry(at)?.kind ?? this.made.get(at) ?? null);
 	}
 
@@ -1152,7 +1144,6 @@ export class WorkspaceCx {
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		const old: string[] = [];
-		this.moves.push(...relocated.moves);
 		for (const { from, to } of relocated.moves) {
 			old.push(...this.paths.follow(from, to));
 			this.tabs.followRename(from, to);

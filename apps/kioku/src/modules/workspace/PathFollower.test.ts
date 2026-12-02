@@ -129,4 +129,23 @@ describe('PathFollower class', () => {
 		expect(paths.isMoving('Trip/Packing.md')).toBe(false);
 		expect(paths.isMoving('Trips.md')).toBe(false);
 	});
+
+	it('should lead a path the tree lists not yet back to the one it lists, until it lists the new one', () => {
+		// Prepare
+		const listed = new Set(['Trip.md', 'Trip/Packing.md']);
+		const { paths } = follower(listed);
+
+		// Act
+		move(paths, [{ from: 'Trip', to: 'Trips' }]);
+		move(paths, [{ from: 'Trips', to: 'Archive/Trips' }]);
+		const before = paths.listedPath('Archive/Trips/Packing.md');
+		listed.add('Archive/Trips/Packing.md');
+		listed.add('Archive/Trips');
+		paths.forgetListed(2);
+
+		// Assert
+		expect(before).toBe('Trip/Packing.md');
+		expect(paths.listedPath('Archive/Trips/Packing.md')).toBe('Archive/Trips/Packing.md');
+		expect(paths.listedPath('Notes.md')).toBe('Notes.md');
+	});
 });
