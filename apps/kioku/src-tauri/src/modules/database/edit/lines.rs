@@ -480,9 +480,9 @@ fn block_end(text: &str, from: usize, col: usize, is_list_at_col: bool) -> usize
 
 // MARK: - Writing values
 
-/// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them, a view's columns
-/// among them; other lists are written one item per line, so a later change of one item is one line
-const FLOW_KEYS: &[&str] = &["options", "on", "columns"];
+/// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
+/// written one item per line, so a later change of one item is one line
+const FLOW_KEYS: &[&str] = &["options", "on"];
 
 /// An entry as people write it by hand, its first line without indent and the lines under it indented from `col`
 pub fn entry_text(key: &str, value: &Yaml, col: usize) -> String {
