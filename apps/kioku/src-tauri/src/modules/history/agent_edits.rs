@@ -338,13 +338,7 @@ pub fn credit_outside(root: &Path, found: Vec<trust::Outside>) -> Result<(), Str
 /// Credits the outside changes among `paths` before a write changes them, so a write never makes such a change its
 /// author's. The caller holds the workspace's lock.
 pub fn credit_outside_at(root: &Path, paths: &[String]) -> Result<(), String> {
-    let mut found = Vec::new();
-    for path in paths {
-        if let Some(outside) = trust::outside_change(root, path)? {
-            found.push(outside);
-        }
-    }
-    return credit_outside(root, found);
+    return credit_outside(root, trust::outside_changes(root, paths)?);
 }
 
 /// Credits every outside change of the workspace, and answers the changes not in a version yet as they are then.

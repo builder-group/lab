@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 const RECORD: &str = "trusted";
-/// Larger files are hashed by git rather than read into memory, see `has_outside_change`
+/// Larger files are hashed by git rather than read into memory, see `outside_changes`
 const IN_PROCESS_BYTES: u64 = 8 * 1024 * 1024;
 const DELETED: &str = "deleted";
 /// How a deletion's entry starts: of a file in the last version, or of one no version has, which only the entry keeps
@@ -283,39 +283,42 @@ fn known(entry: Option<&String>, head: Option<String>) -> Option<String> {
     };
 }
 
-/// The outside change of `rel` not credited yet, `None` when it has none
-pub fn outside_change(root: &Path, rel: &str) -> Result<Option<Outside>, String> {
+/// The outside changes among `rels` not credited yet. A file still as the app wrote it is told without git, as each
+/// save asks; the rest take one `git status` and one hash for all of them, since a rename across a database's rows
+/// asks about thousands.
+pub fn outside_changes(root: &Path, rels: &[String]) -> Result<Vec<Outside>, String> {
     let map = load(root)?;
-    let entry = map.get(rel);
-    let path = root.join(rel);
-    let current = if path.is_file() {
-        // The file as the app wrote it last, told without git, as each save asks
-        if as_written(root, rel, entry).is_some() {
-            return Ok(None);
+    let unsure: Vec<String> = rels
+        .iter()
+        .filter(|rel| as_written(root, rel, map.get(*rel)).is_none())
+        .cloned()
+        .collect();
+    if unsure.is_empty() {
+        return Ok(Vec::new());
+    }
+    // What git lists is changed at all: not ignored, not as last saved
+    let listed = git::status_of(root, &unsure)?;
+    let present: Vec<String> = listed
+        .iter()
+        .filter(|e| root.join(&e.path).is_file())
+        .map(|e| e.path.clone())
+        .collect();
+    let hashes = git::hash_files(root, &present)?;
+    let hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
+    let mut found = Vec::new();
+    for entry in listed {
+        let trusted = map.get(&entry.path);
+        let current = hash_of.get(&entry.path).map(String::as_str);
+        let is_last_version = current.is_some() && current == entry.head.as_deref();
+        if is_yours(trusted, current) || is_last_version {
+            continue;
         }
-        Some(
-            git::hash_files(root, &[rel.to_string()])?
-                .pop()
-                .unwrap_or_default(),
-        )
-    } else {
-        None
-    };
-    if is_yours(entry, current.as_deref()) {
-        return Ok(None);
+        found.push(Outside {
+            known: known(trusted, entry.head),
+            path: entry.path,
+        });
     }
-    // Not the person's, so it is an outside change when git sees a change at all: not ignored, not as last saved
-    if git::status_of(root, &[rel.to_string()])?.is_empty() {
-        return Ok(None);
-    }
-    let head = match entry {
-        None => git::head_blob_id(root, rel)?,
-        Some(_) => None,
-    };
-    return Ok(Some(Outside {
-        path: rel.to_string(),
-        known: known(entry, head),
-    }));
+    return Ok(found);
 }
 
 /// The outside changes of `list`, each with what Kioku last knew of its file, for `agent_edits::credit_outside`. Their
@@ -672,7 +675,10 @@ mod tests {
         fs::write(root.join("Mine.md"), "other app\n").unwrap();
         fs::write(root.join("Note.md"), "other app\n").unwrap();
         fs::write(root.join("New.md"), "other app\n").unwrap();
-        let known = |rel: &str| outside_change(root, rel).unwrap().map(|o| o.known);
+        let known = |rel: &str| {
+            let mut found = outside_changes(root, &[rel.to_string()]).unwrap();
+            return found.pop().map(|o| o.known);
+        };
         assert_eq!(known("Mine.md"), Some(mine.clone()));
         assert_eq!(known("Note.md"), Some(head.clone()));
         assert_eq!(known("New.md"), Some(None));
@@ -713,7 +719,11 @@ mod tests {
         trust_current(root, &[".gitignore".to_string()]).unwrap();
         fs::create_dir(root.join("Private")).unwrap();
         fs::write(root.join("Private/Diary.md"), "secret\n").unwrap();
-        let is_outside = |rel: &str| outside_change(root, rel).unwrap().is_some();
+        let is_outside = |rel: &str| {
+            !outside_changes(root, &[rel.to_string()])
+                .unwrap()
+                .is_empty()
+        };
         assert!(!is_outside("Note.md"));
         assert!(!is_outside("Private/Diary.md"));
         assert!(!is_outside("New.md"));
@@ -748,7 +758,9 @@ mod tests {
 
         // An outside change after it starts from the pulled text, so its Discard never brings back older content
         fs::write(root.join("Note.md"), "agent\n").unwrap();
-        let known = outside_change(root, "Note.md").unwrap().unwrap().known;
+        let known = outside_changes(root, &["Note.md".to_string()]).unwrap()[0]
+            .known
+            .clone();
         assert_eq!(known, git::head_blob_id(root, "Note.md").unwrap());
         assert_eq!(
             git::read_blob(root, &known.unwrap()).unwrap().as_deref(),
