@@ -33,6 +33,13 @@ pub const OPERATORS: &[(&str, &str)] = &[
     ("is_not_empty", "is_not_empty"),
 ];
 
+/// Whether a condition written with `op` compares its property's values, so that its value may name an option:
+/// any operator but a status group's and emptiness's
+pub fn compares_values(op: &str) -> bool {
+    return OPERATORS.iter().any(|(name, _)| *name == op)
+        && !matches!(op, "in_group" | "is_empty" | "is_not_empty");
+}
+
 /// The index's operator by its name
 pub fn operator(name: &str) -> Option<FilterOp> {
     return serde_json::from_value(Value::String(name.to_string())).ok();
