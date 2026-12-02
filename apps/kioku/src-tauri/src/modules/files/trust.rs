@@ -400,6 +400,9 @@ fn changes_listed(root: &Path) -> Result<Vec<Change>, Listing> {
             let trusted = map.get(&entry.path);
             return classify(entry.path, entry.state, current, trusted, entry.head);
         })
+        // A file as the last version has it is no change, also where git's index is behind the version, as when
+        // another git held the index while a version was saved
+        .filter(|change| change.id.is_none() || change.id != change.head)
         .collect();
     changes.extend(kept);
     return Ok(changes);

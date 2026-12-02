@@ -9,7 +9,7 @@ use crate::environment::git::{
 use crate::environment::workspace;
 use kioku_format::names;
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String> {
@@ -17,7 +17,7 @@ pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String
 }
 
 /// Like `commit`, with the files in `blobs` saved as the given blob ids instead of as they are on disk, `None` for a
-/// file the version deletes.
+/// file the version deletes. The blobs must be stored, as the trust record's are.
 ///
 /// The version is the last one with only these files changed, built in an index of its own: what the person staged
 /// with git, also elsewhere in the checkout around a workspace inside one, stays staged and out of the version, and
@@ -57,12 +57,23 @@ pub fn commit_with(
         in_index(&add, Some(&list(&all[..paths.len()])))?;
     }
     if !blobs.is_empty() {
+        // An executable file stays one, as `git add` keeps it
+        let executable: HashSet<String> = if parent.is_some() {
+            executables(&in_index(&["ls-files", "-s", "-z"], None)?)
+        } else {
+            HashSet::new()
+        };
         // Unlike other paths, `--index-info`'s start at the checkout's top
         let prefix = workspace::get(root).prefix()?;
         let mut info = Vec::new();
         for (path, blob) in blobs {
+            let mode = if executable.contains(path) {
+                "100755"
+            } else {
+                "100644"
+            };
             let line = match blob {
-                Some(id) => format!("100644 {id}\t{prefix}{path}\0"),
+                Some(id) => format!("{mode} {id}\t{prefix}{path}\0"),
                 None => format!("0 {}\t{prefix}{path}\0", "0".repeat(40)),
             };
             info.extend_from_slice(line.as_bytes());
@@ -111,6 +122,16 @@ pub fn commit_with(
     // index meanwhile only costs that
     let _ = run(root, &["update-index", "-q", "--refresh"]);
     return Ok(());
+}
+
+/// The executable files in `ls-files -s -z` output, whose records are `<mode> <id> <stage>\t<path>`
+fn executables(out: &str) -> HashSet<String> {
+    return out
+        .split('\0')
+        .filter_map(|record| record.split_once('\t'))
+        .filter(|(meta, _)| meta.starts_with("100755 "))
+        .map(|(_, path)| path.to_string())
+        .collect();
 }
 
 /// A message as `git commit -m` keeps it: without trailing spaces, leading or trailing empty lines, and with runs
@@ -573,6 +594,38 @@ mod tests {
         commit(root, &["What next?.md".to_string()], "Add").unwrap();
         let left: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
         assert_eq!(left, vec!["What nextX.md".to_string()]);
+    }
+
+    #[test]
+    fn a_version_of_given_blobs_keeps_an_executable_file_executable() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("run.sh"), "echo one\n").unwrap();
+        fs::set_permissions(root.join("run.sh"), fs::Permissions::from_mode(0o755)).unwrap();
+        fs::write(root.join("Note.md"), "a\n").unwrap();
+        commit(root, &["run.sh".into(), "Note.md".into()], "Start").unwrap();
+
+        let script = run_with_input(root, &["hash-object", "-w", "--stdin"], Some(b"echo two\n"))
+            .unwrap()
+            .stdout;
+        let note = run_with_input(root, &["hash-object", "-w", "--stdin"], Some(b"b\n"))
+            .unwrap()
+            .stdout;
+        let blobs = [
+            ("run.sh".to_string(), Some(script.trim().to_string())),
+            ("Note.md".to_string(), Some(note.trim().to_string())),
+        ];
+        commit_with(root, &[], &blobs, "Edit").unwrap();
+
+        let tree = run_ok(root, &["ls-tree", "HEAD"]).unwrap();
+        assert!(tree.contains("100755 blob"), "{tree}");
+        assert!(
+            tree.lines()
+                .any(|l| l.starts_with("100644") && l.ends_with("Note.md")),
+            "{tree}"
+        );
     }
 
     #[test]

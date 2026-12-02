@@ -346,6 +346,12 @@ pub fn forget_locked(root: &Path, path: &str) -> Result<(), String> {
     return retain(root, |p| p != path);
 }
 
+/// Drops the credits for `paths`, once a version holds the agents' change to them as it was listed, even where
+/// another app wrote the file since. The caller holds the workspace's lock.
+pub fn forget_versioned_locked(root: &Path, paths: &[String]) -> Result<(), String> {
+    return retain(root, |p| !paths.iter().any(|path| path == p));
+}
+
 fn retain(root: &Path, keep: impl Fn(&str) -> bool) -> Result<(), String> {
     let mut map = attribution(root)?;
     let before = map.len();

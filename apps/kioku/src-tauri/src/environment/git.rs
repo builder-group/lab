@@ -758,7 +758,8 @@ fn status_record(record: &str) -> Option<StatusRecord<'_>> {
     });
 }
 
-/// Git calls a test makes fail, as a git that doesn't answer under load would
+/// Git calls a test makes fail, as a git that doesn't answer under load would, or acts just before, as another app
+/// writing meanwhile would
 #[cfg(test)]
 pub mod faults {
     use std::cell::RefCell;
@@ -768,6 +769,18 @@ pub mod faults {
         static FAILING: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
         // The git calls on this thread while a `Counting` lives, for tests that count what an action costs
         static COUNTED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+        // What to do once just before the first call that starts with a prefix
+        static BEFORE: RefCell<Vec<(Vec<String>, Box<dyn FnOnce()>)>> = RefCell::new(Vec::new());
+    }
+
+    /// Runs `action` once, just before the first git call on this thread whose arguments start with `prefix`
+    pub fn before(prefix: &[&str], action: impl FnOnce() + 'static) {
+        let prefix: Vec<String> = prefix.iter().map(|arg| arg.to_string()).collect();
+        BEFORE.with_borrow_mut(|before| before.push((prefix, Box::new(action))));
+    }
+
+    fn starts_with(args: &[&str], prefix: &[String]) -> bool {
+        return prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a);
     }
 
     /// Counts the git processes this thread starts from now on, until the guard is dropped
@@ -819,10 +832,17 @@ pub mod faults {
                 counted.push(args.join(" "));
             }
         });
+        let action = BEFORE.with_borrow_mut(|before| {
+            let at = before
+                .iter()
+                .position(|(prefix, _)| starts_with(args, prefix))?;
+            return Some(before.remove(at).1);
+        });
+        if let Some(action) = action {
+            action();
+        }
         let fails = FAILING.with_borrow(|failing| {
-            return failing.iter().any(|prefix| {
-                prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a)
-            });
+            return failing.iter().any(|prefix| starts_with(args, prefix));
         });
         if fails {
             return Err(format!("Git didn't answer `git {}`", args.join(" ")));
