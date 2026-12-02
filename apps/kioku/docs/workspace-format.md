@@ -53,7 +53,7 @@ Files and folders whose names start with `.` aren't part of the workspace, and `
 
 - **Computed values,** such as reverse relations, rollups, formulas and search, live in the index, one of Kioku's [local records](versions-and-sync.md#local-records), and are never written back.
 - **What Kioku knows about the files,** who wrote what and which changes wait for review, is in the local records too, see [versions and sync](versions-and-sync.md).
-- **One person's settings,** such as the theme, open tabs and how versions are made, stay on the device, see [personal settings on the device](decisions/personal-settings-on-the-device.md).
+- **One person's settings,** such as the theme, open tabs and how versions are made, stay on the device, see [personal state stays on the device](decisions/personal-state-stays-on-the-device.md).
 - **A version** is an ordinary git commit, with a `Kioku-Agent:` trailer for each agent whose files it holds and a `Kioku-Outside:` trailer for each file changed outside Kioku, see [versions](versions-and-sync.md#versions).
 
 Where Kioku's code doesn't follow the specs yet, each crate's README says so: [kioku-format](../crates/kioku-format/README.md#specs) and [kioku-markdown](../crates/kioku-markdown/README.md#grammar).

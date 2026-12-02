@@ -18,14 +18,13 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Sync merges, and asks only about what doesn't merge](sync-merges-and-asks.md): `merge-tree` and a merge commit, YAML merged by entries, one screen for the rest
 - [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
 - [Pages outside a database have properties, typed by name](plain-page-properties.md): values in the page, one type per name in `kioku.yaml` as in Obsidian, shown in the page panel
-- [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace
+- [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace; the window keeps them as versioned device records, until settings should follow a person
 - [A linked view's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
 - [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
 - [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
 - [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
-- [Personal settings stay in the window's storage](personal-settings-on-the-device.md): `localStorage` for now through versioned device records, a dotfiles settings file once settings should follow a person
 - [A subpage is a link line in its parent](subpage-is-a-link-line.md): `/page` writes `[[Parent/Untitled]]` and makes the page in the parent's folder of subpages
 - [Bookmarks and embeds are fetched once, and YouTube plays through a local page](embeds-and-link-previews.md): fences with what the page said, previews kept beside the page, posters until a click, a `127.0.0.1` page for YouTube's Referer
 - [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links

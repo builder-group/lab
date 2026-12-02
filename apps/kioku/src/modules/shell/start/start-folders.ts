@@ -5,7 +5,7 @@ import { commands, deviceRecord, isListOf, isNullOr, isOneOf, isString } from '@
 /*
  * The workspaces this device remembers: the last one opened, the five opened most recently for the open screen, and
  * whether the app opens the last one on start, Notion's "Open on start". Device state in the window's storage, see
- * docs/decisions/personal-settings-on-the-device.md.
+ * docs/decisions/personal-state-stays-on-the-device.md.
  */
 
 /** What opens when the app starts without a folder given: the last workspace, or the open screen to choose one */
