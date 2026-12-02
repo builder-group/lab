@@ -3,10 +3,10 @@
 //!
 //! Each op runs under the workspace's lock (`environment::workspace::locked`), from its checks to its records:
 //!
-//! - **Checks.** A file with a change made outside Kioku waiting for review is refused, since recording the write
-//!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
-//!   what is there, and is refused where both change the same or neighboring lines, so no write overwrites one it
-//!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
+//! - **Checks.** A change made outside Kioku in a file the op touches is credited to Outside Kioku first, so recording
+//!   the write never makes that change the author's (`agent_edits::credit_outside_at`). A write made from a base that is no longer the file merges three ways with
+//!   what is there, a YAML file's by entries where the lines touch, and is refused where both change the same
+//!   thing, so no write overwrites one it didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
@@ -169,8 +169,8 @@ pub enum Op {
         to: Option<String>,
     },
     /// Changes a database's `database.yaml` as `edit` says, such as adding a property or setting a view's filters,
-    /// changing only the lines of what it changes (`database::edit`). It is refused where the file has an outside
-    /// change waiting for review, or its text can't be changed line by line.
+    /// changing only the lines of what it changes (`database::edit`), on the file as it is, so an outside change of it
+    /// stays, credited. It is refused where its text can't be changed line by line.
     EditDatabase {
         database: String,
         edit: DatabaseEdit,

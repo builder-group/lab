@@ -371,7 +371,7 @@ fn templates_get_a_section_that_goes_once_empty() {
 // MARK: - As an op
 
 #[test]
-fn an_edit_answers_the_text_before_and_after_and_is_refused_on_an_outside_change() {
+fn an_edit_answers_the_text_before_and_after_and_keeps_an_outside_change_credited() {
     let (dir, root) = testing::workspace();
     testing::write_text(root.clone(), "Books/database.yaml".into(), BOOKS.into()).unwrap();
     let op = || Op::EditDatabase {
@@ -387,14 +387,23 @@ fn an_edit_answers_the_text_before_and_after_and_is_refused_on_an_outside_change
     assert_eq!(edited.after, testing::read(&dir, "Books/database.yaml"));
     assert!(edited.broken.is_empty());
 
-    std::fs::write(
-        dir.path().join("Books/database.yaml"),
-        "title: Changed elsewhere\n",
-    )
-    .unwrap();
-    assert!(apply::apply_one(dir.path(), &Author::You, op()).is_err());
+    // Another app renames the database while the window sets its icon: the edit is made on the file as it is, so both
+    // stay, and the other app's change is credited to Outside Kioku
+    let renamed = edited
+        .after
+        .replace("title: Reading list", "title: Library");
+    assert_ne!(renamed, edited.after);
+    std::fs::write(dir.path().join("Books/database.yaml"), &renamed).unwrap();
+    let clear = Op::EditDatabase {
+        database: "Books".into(),
+        edit: DatabaseEdit::SetIcon { icon: None },
+    };
+    apply::apply_one(dir.path(), &Author::You, clear).unwrap();
+    let now = testing::read(&dir, "Books/database.yaml");
+    assert!(now.contains("title: Library"), "{now}");
+    assert!(!now.contains("📚"), "{now}");
     assert_eq!(
-        testing::read(&dir, "Books/database.yaml"),
-        "title: Changed elsewhere\n"
+        testing::credits_of(&root, "Books/database.yaml"),
+        testing::outside_only()
     );
 }

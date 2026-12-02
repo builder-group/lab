@@ -413,7 +413,9 @@ pub(super) fn rename_option(
 }
 
 /// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write
-/// of it is. A removed property's readers are named, of every database (`property_rename::readers`).
+/// of it is. An outside change of the file is credited first and kept, since the edit is made on the file as it is,
+/// as every write keeps another's change. A removed property's readers are named, of every database
+/// (`property_rename::readers`).
 pub(super) fn edit_database(
     root: &Path,
     author: &Author,
@@ -427,11 +429,9 @@ pub(super) fn edit_database(
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let path = database_file(database);
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     let before = std::fs::read_to_string(resolve(root, &path)?)
         .map_err(|e| KiokuError::from(format!("Can't read {path}: {e}")))?;
-    if trust::has_outside_change(root, &path)? {
-        return Err(row_outside_changed(author, &path));
-    }
     let after = edit::in_file(&before, database, &schemas, edit).map_err(KiokuError::invalid)?;
     let broken = match edit {
         DatabaseEdit::RemoveProperty { name } => broken_by_removal(root, &schemas, database, name)?,
