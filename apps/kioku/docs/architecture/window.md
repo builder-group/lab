@@ -30,7 +30,7 @@ editor ← database, source-control, page
 
 ## The open workspace
 
-`WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and is the gateway for every write:
+`WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and every write goes through it:
 
 - `FileTree`, `workspace.tree`, holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. It is the window's one source of titles: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
@@ -39,12 +39,14 @@ editor ← database, source-control, page
 - `ScreenPlaces` says which places a data change shows in and which are on screen, for undo.
 - `NewPageHold` holds the keys typed for a new page until its title takes them, and `WorkspaceMedia` adds and reads the files pages link.
 - Beside them it holds the workspace's `TabsCx` with the peek, `VersionsCx`, `SyncCx` and `RepeatsCx`.
+- The writes are grouped by what they write: `settings` (kioku.yaml's name, Favorites and property types, and the author name), `maker` (new pages and imports), `content` (what is inside a file: typing, properties, relations and links), `databases` (database.yaml and renames of a property or an option), `pages` (renames, moves, duplicates, deletes and restores, with the one relocation that tabs and open pages follow) and `changes` (reverts, discards and their undo). Callers name the group, such as `workspace.pages.rename`.
+- Every group writes through one `WriteGateway`, which keeps each write in the order below, records its ⌘Z step as it is asked for, so a refused write leaves nothing to take back, and holds the pages that wait in memory until their first write. A group exists only where it holds rules of its own, never to forward.
 
 ### Calling Rust
 
 The window calls Rust's commands from `@/environment`, by one rule each:
 
-- **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in one refresh: the tree when the write made or removed files, before the write resolves, and the change list, which views follow rather than wait for. Callers refresh nothing themselves.
+- **Commands that change files go through `WorkspaceCx`'s write groups and its `WriteGateway`.** It first writes the typing not saved yet of the pages a command changes, and gives a page waiting in memory its file, so the two never race, and ends every write in one refresh: the tree when the write made or removed files, before the write resolves, and the change list, which views follow rather than wait for. Callers refresh nothing themselves.
 - **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`.**
 - **Reads and commands that change no workspace file** are called from `@/environment` where they are needed, with `workspace.root`, never through a forward on `WorkspaceCx`: a database read or queried, a search, a file's text at a version, a page split or parsed into blocks, or answers that change a text without writing it, such as a view block's settings. `WorkspaceCx.read` is the one read of its own, since a page that waits in memory reads as its draft.
 

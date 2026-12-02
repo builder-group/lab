@@ -43,7 +43,7 @@ export interface TPageOptions {
  * One page open in a tab or the peek, made by `WorkspaceCx.openPage` and rendered by `PageView`: its file, its typing
  * on the way to disk, its reads of the file, Markdown mode and the keys held for it. While mounted, the workspace
  * writes its typing before a command changes its file, moves it along with a rename, and has it read its file again
- * when a write other than its own changed it, see `WorkspaceCx.afterWrite`.
+ * when a write other than its own changed it, see `WriteGateway.refresh`.
  *
  * Saving and reading are one sequence:
  * - A save waits for the one before it and starts from the text that one wrote (`diskText`), so Rust merges a write
