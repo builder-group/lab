@@ -2,6 +2,7 @@ import type { Node } from 'prosemirror-model';
 import { FENCE_VERSIONS } from '@/environment';
 import {
 	blockToEdit,
+	type TAlign,
 	type TEditAttrs,
 	type TEditBlock,
 	type TEditDocument,
@@ -291,7 +292,7 @@ function writeTable(
 		rows.push({ span: rowSpan ?? undefined, cells });
 		plans.push({ pos: rowPos, isKeep: false, cells: cellPlans });
 	});
-	return { edit: { type: 'table', align: table.attrs['align'] as string[], rows }, rows: plans };
+	return { edit: { type: 'table', align: table.attrs['align'] as TAlign[], rows }, rows: plans };
 }
 
 /** The plan of a table copied whole: every row and cell kept */

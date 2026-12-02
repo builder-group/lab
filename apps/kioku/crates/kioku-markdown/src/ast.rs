@@ -19,6 +19,9 @@ use serde::{Deserialize, Serialize};
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
+// A JavaScript number holds every offset of a page
+#[cfg_attr(feature = "specta", specta(type = (u32, u32)))]
 #[serde(try_from = "(usize, usize)", into = "(usize, usize)")]
 pub struct Span {
     /// The first byte
@@ -106,6 +109,7 @@ impl std::error::Error for SpanError {}
 
 /// A parsed page: its frontmatter, then its body's blocks, each with its byte span in the page
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Document {
     /// The YAML frontmatter, when the page starts with one
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -121,6 +125,7 @@ pub struct Document {
 
 /// The body's leading level-1 heading, see [`Document::leading_heading`]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct LeadingHeading {
     /// The heading's span, `blocks[0].span`
     pub span: Span,
@@ -130,6 +135,7 @@ pub struct LeadingHeading {
 
 /// YAML frontmatter between `---` lines at the start of the page, see [`frontmatter`](crate::frontmatter)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Frontmatter {
     /// From the opening `---`, after a byte order mark, to the end of the closing one, without its line ending
     pub span: Span,
@@ -147,6 +153,7 @@ impl Frontmatter {
 
 /// A block of the body: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Block {
     /// From the block's first byte, such as a list item's marker or a quote's `>`, to the end of its last line,
     /// without the line ending
@@ -213,6 +220,7 @@ impl<'a> Iterator for Walk<'a> {
 
 /// What a block is. In JSON the variant is the block's `type`, in snake case, and its fields sit beside it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum BlockKind {
@@ -253,16 +261,19 @@ pub enum BlockKind {
         marker: Span,
         /// The item's number, for ordered lists
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "specta", specta(type = Option<u32>))]
         number: Option<u64>,
         /// The checkbox of a to-do
         #[serde(default, skip_serializing_if = "Option::is_none")]
         task: Option<Task>,
         /// Columns from the marker's start to where the item's blocks start: 2 for `- [ ] task`, 4 for `10. ` or
         /// `-   `. Lines after the first are indented by this much, plus `lead`.
+        #[cfg_attr(feature = "specta", specta(type = u32))]
         indent: usize,
         /// Columns of spaces before the marker beyond its container's prefix, as for a list written four spaces in
         /// under `- `
         #[serde(default, skip_serializing_if = "is_zero")]
+        #[cfg_attr(feature = "specta", specta(type = u32))]
         lead: usize,
         /// The attributes ending its first paragraph's last line
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -311,6 +322,7 @@ pub enum BlockKind {
         /// The identity as written: `toggle`, or a third party's `acme-quiz@1`
         name: String,
         /// The number of colons on the opening line
+        #[cfg_attr(feature = "specta", specta(type = u32))]
         fence: usize,
         /// The text after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -530,6 +542,7 @@ impl std::fmt::Display for BlockName {
 
 /// A block anchor, ` ^id` ending the line a block's attributes go on: reserved for block links, kept and not shown
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Anchor {
     /// From `^` to the end of the id
     pub span: Span,
@@ -539,6 +552,7 @@ pub struct Anchor {
 
 /// The list an item belongs to
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct List {
     /// From the first item's marker to the end of the last item; items with the same span form one list
     pub span: Span,
@@ -548,6 +562,7 @@ pub struct List {
     pub delimiter: char,
     /// The first item's number, for ordered lists
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "specta", specta(type = Option<u32>))]
     pub start: Option<u64>,
     /// No blank lines between the list's items or their blocks
     pub tight: bool,
@@ -555,6 +570,7 @@ pub struct List {
 
 /// Whether a list has bullets or numbers
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "snake_case")]
 pub enum ListKind {
     /// `-`, `*` or `+` items
@@ -565,6 +581,7 @@ pub enum ListKind {
 
 /// A to-do's checkbox, `[ ]` or `[x]`
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Task {
     /// The character between the brackets
     pub span: Span,
@@ -574,6 +591,7 @@ pub struct Task {
 
 /// A table column's alignment, from its delimiter row
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(rename_all = "snake_case")]
 pub enum Align {
     /// `---`
@@ -588,6 +606,7 @@ pub enum Align {
 
 /// A table's row
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Row {
     /// The row's line, from its first byte to its last, without the line ending
     pub span: Span,
@@ -600,6 +619,7 @@ pub struct Row {
 
 /// A table's cell
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Cell {
     /// The cell's content without the pipes and the spaces around it
     pub span: Span,
@@ -609,6 +629,7 @@ pub struct Cell {
 
 /// A line of inline Markdown that is part of its block's syntax, such as a directive's or callout's title
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Line {
     /// From the line's first byte of content to its last, without the line ending
     pub span: Span,
@@ -618,6 +639,7 @@ pub struct Line {
 
 /// Pandoc's attributes, `{key=value .class #id}`, in the order written
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Attrs {
     /// From `{` to `}`
     pub span: Span,
@@ -638,6 +660,7 @@ impl Attrs {
 
 /// One entry of attributes. In JSON it's `{key, value}`, `{class}` or `{id}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(untagged)]
 pub enum Attr {
     /// `key=value` or `key="a value"`
@@ -665,6 +688,7 @@ pub(crate) const UNDERLINE: (&str, &str) = ("<u>", "</u>");
 
 /// An inline node of a paragraph, heading, title or table cell: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Inline {
     /// The node's source, from its first byte to its last
     pub span: Span,
@@ -676,6 +700,7 @@ pub struct Inline {
 /// What an inline node is. In JSON the variant is the node's `type`, in snake case, and its fields sit beside
 /// it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum InlineKind {

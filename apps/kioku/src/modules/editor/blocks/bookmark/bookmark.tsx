@@ -13,7 +13,6 @@ import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
-import { writeSettings } from '../media/settings';
 
 /**
  * A web bookmark, Notion's card: the page's title, two lines of its description, its icon and address, and its
@@ -25,12 +24,9 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
-	const preview = useLinkPreview(props, 'bookmark', ORDER);
+	const preview = useLinkPreview(props, 'bookmark');
 	const { settings, url } = preview;
-	const text = (key: string): string => {
-		const value = settings[key];
-		return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-	};
+	const text = (key: string): string => settings?.[key] ?? '';
 	const caption = text('caption');
 
 	useBlockAction(rootRef, (id) => {
@@ -56,6 +52,11 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 				return false;
 		}
 	});
+
+	// Nothing until the fence's settings are read, so a block with a link never shows its empty state
+	if (settings == null) {
+		return <div ref={rootRef} className="kioku-media" />;
+	}
 
 	if (url === '' || isEditing) {
 		return (
@@ -144,9 +145,6 @@ function hostOf(url: string): string {
 	}
 }
 
-// The order Kioku writes a bookmark's keys in
-const ORDER = ['url', 'title', 'description', 'image', 'icon', 'caption'];
-
 const BOOKMARK_KIND: TMediaKind = {
 	icon: BookmarkIcon,
 	label: 'Add a web bookmark',
@@ -178,8 +176,7 @@ export const bookmark = defineBlock({
 		{ id: 'copy-link', label: 'Copy link', icon: Link2Icon }
 	],
 	fromUrl: {
-		label: () => 'Bookmark',
-		source: (url) => writeSettings('', { url }, ORDER)
+		label: () => 'Bookmark'
 	},
 	view: {
 		className: 'kk-bookmark kk-media',

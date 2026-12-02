@@ -2,6 +2,7 @@ import { Fragment, type Node } from 'prosemirror-model';
 import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
+import type { TBlockHost } from '../spec/host';
 import { nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -163,6 +164,23 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 		},
 		first
 	);
+}
+
+/**
+ * A new block of the fenced `spec`, such as a bookmark, made from the web address `url`: its settings are `url:`,
+ * written by the format's writer
+ */
+export async function blockFromUrl(
+	spec: TBlockDefinition,
+	url: string,
+	host: Pick<TBlockHost, 'withBlockSettings'>
+): Promise<Node> {
+	if (!('fence' in spec.markdown)) {
+		throw new Error(`A ${spec.id} isn't made from a link`);
+	}
+	const body = await host.withBlockSettings(spec.markdown.fence, '', { url });
+	const made = newBlock(spec);
+	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }
 
 /** A new empty block like the one at the caret makes on Enter: another item of a list, text after anything else */

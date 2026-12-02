@@ -159,6 +159,7 @@ export class KernelEditorCx {
 		const env = {
 			registry,
 			portals: views?.portals ?? null,
+			host: views?.host ?? null,
 			imageUrl: views?.imageUrl ?? ((src: string) => src),
 			outline: {
 				headings: () => this.outline(),

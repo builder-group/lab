@@ -28,6 +28,14 @@ pub fn read_text(root_path: String, path: String) -> Result<String, KiokuError> 
     return Ok(files::read(&root, &path)?);
 }
 
+/// The workspace path of the file the page or database whose file is `page` links as `src`, such as an image, `None`
+/// for a web link or a path outside the workspace; see `kioku_format::media::resolve`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn media_path(page: String, src: String) -> Result<Option<String>, KiokuError> {
+    return Ok(kioku_format::media::resolve(&page, &src));
+}
+
 /// The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none.
 #[tauri::command(async)]
 #[specta::specta]

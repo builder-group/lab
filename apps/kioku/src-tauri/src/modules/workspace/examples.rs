@@ -77,8 +77,7 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
                         .iter()
                         .find_map(|key| line.strip_prefix(key))
                         .map(str::trim);
-                    let file =
-                        kept.and_then(|src| crate::modules::pages::images::resolve(path, src));
+                    let file = kept.and_then(|src| kioku_format::media::resolve(path, src));
                     if let Some(file) = file.filter(|file| !root.join(file).is_file()) {
                         out.push(format!(
                             "{path}: its {name} names {file}, which isn't there"

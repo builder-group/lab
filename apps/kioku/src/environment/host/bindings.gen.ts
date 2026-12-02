@@ -30,6 +30,11 @@ export const commands = {
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
+	/**
+	 *  The workspace path of the file the page or database whose file is `page` links as `src`, such as an image, `None`
+	 *  for a web link or a path outside the workspace; see `kioku_format::media::resolve`
+	 */
+	mediaPath: (page: string, src: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("media_path", { page, src })),
 	/**  The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none. */
 	fileSize: (rootPath: string, path: string) => typedError<number, KiokuError>(__TAURI_INVOKE("file_size", { rootPath, path })),
 	/**
@@ -45,14 +50,14 @@ export const commands = {
 	 *  it is what the person sees, and the answer says so, so the page can tell them.
 	 */
 	savePage: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("save_page", { rootPath, path, content, base })),
-	/**  Like `add_file` for a file the person picked in the app's file dialog, by its absolute path */
-	copyFile: (rootPath: string, folder: string, source: string) => typedError<string, KiokuError>(__TAURI_INVOKE("copy_file", { rootPath, folder, source })),
+	/**  Like `add_file` for an image the person picked in the app's file dialog, by its absolute path */
+	copyFile: (rootPath: string, page: string, source: string, form: LinkForm) => typedError<AddedFile, KiokuError>(__TAURI_INVOKE("copy_file", { rootPath, page, source, form })),
 	/**
-	 *  Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
-	 *  the file's own name, with `-2` added when that is taken, and returns its path. Pages, YAML and hidden files are
-	 *  refused, since they would be read as pages or settings.
+	 *  Adds a file to the page or database whose file is `page`, such as an uploaded icon or cover or a file block's
+	 *  upload, in the folder its files go in (`kioku_format::media::folder`) under the file's own name, with `-2` added
+	 *  when that is taken. Pages, YAML and hidden files are refused, since they would be read as pages or settings.
 	 */
-	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
+	addFile: (rootPath: string, page: string, name: string, bytes: number[], form: LinkForm) => typedError<AddedFile, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, page, name, bytes, form })),
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
@@ -61,11 +66,11 @@ export const commands = {
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
 	/**
-	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
-	 *  embed's poster are kept in `folder`, the folder beside the page; Refresh preview names the image it had as
-	 *  `replacing`, see `link_previews::preview`.
+	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
+	 *  is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
+	 *  preview names the image it had, as the block links it, as `replacing`, see `link_previews::preview`.
 	 */
-	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor, replacing: string | null) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose, replacing })),
+	linkPreview: (rootPath: string, page: string, url: string, purpose: PreviewFor, replacing: string | null) => typedError<PagePreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, page, url, purpose, replacing })),
 	/**
 	 *  Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
 	 *  see `link_previews::player`
@@ -516,6 +521,13 @@ export const commands = {
 	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
 	 */
 	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
+	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
+	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
+	/**
+	 *  `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
+	 *  text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
+	 */
+	withBlockSettings: (name: string, body: string, change: { [key in string]: string | null }) => typedError<string, KiokuError>(__TAURI_INVOKE("with_block_settings", { name, body, change })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
@@ -603,6 +615,13 @@ export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
 
 /* Types */
+/**  A file added to a page: its workspace path, and how the page links it */
+export type AddedFile = {
+	path: string,
+	/**  Relative to the page, written as `form` asked, see `kioku_format::media::link` */
+	link: string,
+};
+
 /**
  *  One agent session's writes to a file not in a version yet, or the changes made outside Kioku, as the window shows
  *  them. Its stored form is `agent_edits::Attribution`.
@@ -1238,15 +1257,15 @@ export type Lines = {
 	end: number,
 };
 
-/**  What a link's page says about itself, with the files kept for it */
-export type LinkPreview = {
-	title: string | null,
-	description: string | null,
-	/**  The page's image, saved in the page's folder, by its workspace-relative path */
-	image: string | null,
-	/**  The site's icon, saved in the page's folder and shared by links to one site there */
-	icon: string | null,
-};
+/**  Where a link to a file is written, which says what its segments escape */
+export type LinkForm = 
+/**
+ *  A Markdown link or image in the body: everything but letters, digits and `-_.!~*'()` escaped, so a name with
+ *  spaces stays one link
+ */
+"markdown" | 
+/**  A YAML value, such as an `icon:` or a bookmark's `image:`: only `%` escaped, so the name reads as written */
+"yaml";
 
 /**  A relation link between two rows to add or remove, see `link_row` */
 export type LinkRow = {
@@ -1371,6 +1390,18 @@ export type PageFile = {
 	isUnreadable: boolean,
 	/**  The text after the frontmatter */
 	body: string,
+};
+
+/**  What a link's page says about itself, as the page at `page` shows it */
+export type PagePreview = {
+	title: string | null,
+	description: string | null,
+	/**  The page's image, as `page` links it in a block's YAML */
+	image: string | null,
+	/**  The site's icon, as `page` links it in a block's YAML */
+	icon: string | null,
+	/**  The workspace paths of the files kept for it, and of the image it replaced */
+	files: string[],
 };
 
 /**  Who made a part */

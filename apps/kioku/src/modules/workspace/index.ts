@@ -4,7 +4,6 @@ export * from './DataHistory';
 export * from './icons';
 export * from './key-hold';
 export * from './LinkResolver';
-export * from './media-path';
 export * from './tabs/open-target';
 export * from './page-file';
 export * from './page-settings';

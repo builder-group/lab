@@ -17,7 +17,6 @@ import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
-import { writeSettings } from '../media/settings';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
 import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
 
@@ -34,13 +33,10 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
-	const preview = useLinkPreview(props, 'embed', ORDER);
+	const preview = useLinkPreview(props, 'embed');
 	const { settings, url } = preview;
 	const target = React.useMemo(() => anyEmbed(url), [url]);
-	const text = (key: string): string => {
-		const value = settings[key];
-		return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
-	};
+	const text = (key: string): string => settings?.[key] ?? '';
 	const caption = text('caption');
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	// Narrower than the page when dragged so, centered as Notion's. The frame's size is presentation, so it is the
@@ -72,6 +68,11 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 				return false;
 		}
 	});
+
+	// Nothing until the fence's settings are read, so a block with a link never shows its empty state
+	if (settings == null) {
+		return <div ref={rootRef} className="kioku-media" />;
+	}
 
 	if (url === '' || isEditing) {
 		return (
@@ -337,9 +338,6 @@ const FRAME_ATTRS = {
 	referrerPolicy: 'strict-origin-when-cross-origin'
 } as const;
 
-// The order Kioku writes an embed's keys in
-const ORDER = ['url', 'title', 'image', 'caption'];
-
 const MIN_WIDTH = 160;
 
 const EMBED_KIND: TMediaKind = {
@@ -382,8 +380,7 @@ export const embed = defineBlock({
 	],
 	// The paste menu offers an embed only for a site Kioku knows; `/embed` takes any https page
 	fromUrl: {
-		label: (url) => knownEmbed(url)?.label ?? null,
-		source: (url) => writeSettings('', { url }, ORDER)
+		label: (url) => knownEmbed(url)?.label ?? null
 	},
 	view: {
 		className: 'kk-embed kk-media',

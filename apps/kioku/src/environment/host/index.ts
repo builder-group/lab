@@ -1,5 +1,5 @@
 import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
-import { commands } from './bindings.gen';
+import { commands, type AddedFile, type LinkForm } from './bindings.gen';
 import { connectBridge } from './bridge';
 import { typedError } from './errors';
 
@@ -18,31 +18,36 @@ export * from './bindings.gen';
 export { CommandError, isErrorKind } from './errors';
 
 /**
- * Adds a file under its own name in `folder` of the workspace at `rootPath`, and answers its path, as `addFile`
- * does. The app sends the bytes as the request's body, so a long recording doesn't become a list of numbers in JSON,
- * see `add_file_bytes` in src-tauri/src/modules/pages/commands.rs; the browser build sends them through the bridge.
+ * Adds a file under its own name to the page whose file is `page` in the workspace at `rootPath`, and answers its
+ * path and how the page links it in `form`, as `addFile` does. The app sends the bytes as the request's body, so a
+ * long recording doesn't become a list of numbers in JSON, see `add_file_bytes` in
+ * src-tauri/src/modules/pages/commands.rs; the browser build sends them through the bridge.
  */
 export async function addFileBytes(
 	rootPath: string,
-	folder: string,
+	page: string,
 	name: string,
-	bytes: Uint8Array
-): Promise<string> {
+	bytes: Uint8Array,
+	form: LinkForm
+): Promise<AddedFile> {
 	if (!isTauri()) {
-		return commands.addFile(rootPath, folder, name, Array.from(bytes));
+		return commands.addFile(rootPath, page, name, Array.from(bytes), form);
 	}
 	const headers = {
 		'Kioku-Root': encodeURIComponent(rootPath),
-		'Kioku-Folder': encodeURIComponent(folder),
-		'Kioku-Name': encodeURIComponent(name)
+		'Kioku-Page': encodeURIComponent(page),
+		'Kioku-Name': encodeURIComponent(name),
+		'Kioku-Form': form
 	};
-	return typedError(invoke<string>('add_file_bytes', bytes, { headers }));
+	return typedError(invoke<AddedFile>('add_file_bytes', bytes, { headers }));
 }
 
 /**
- * A URL that loads an image or other media file of a workspace the app opened, for `<img src>`. Served by the
- * `kioku-file` protocol in src-tauri/src/app/mod.rs, or the bridge's `/file/` in the browser.
+ * A URL that loads the media file the page or database whose file is `page` links as `src`, of a workspace the app
+ * opened, for `<img src>`. Served by the `kioku-file` protocol in src-tauri/src/app/mod.rs, or the bridge's `/file/`
+ * in the browser, which find the file as Rust reads a page's links.
  */
-export function mediaUrl(rootPath: string, path: string): string {
-	return convertFileSrc(`${rootPath.replace(/\/+$/, '')}/${path}`, 'kioku-file');
+export function mediaUrl(rootPath: string, page: string, src: string): string {
+	const file = convertFileSrc(`${rootPath.replace(/\/+$/, '')}/${page}`, 'kioku-file');
+	return `${file}?src=${encodeURIComponent(src)}`;
 }

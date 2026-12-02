@@ -2041,6 +2041,7 @@ dependencies = [
  "sha1_smol",
  "similar",
  "specta",
+ "specta-serde",
  "specta-typescript",
  "syn 2.0.119",
  "tauri",
@@ -2060,6 +2061,7 @@ version = "0.0.1"
 dependencies = [
  "chrono",
  "kioku-markdown",
+ "percent-encoding",
  "serde",
  "serde_json",
  "specta",
@@ -2093,6 +2095,7 @@ dependencies = [
  "comrak",
  "serde",
  "serde_json",
+ "specta",
 ]
 
 [[package]]

@@ -11,6 +11,7 @@ use crate::modules::pages::favorites::{SettingsChange, TypeChange, WorkspaceSett
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::media;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -63,34 +64,46 @@ fn write(
     };
 }
 
-/// Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
-/// the file's own name, with `-2` added when that is taken, and returns its path. Pages, YAML and hidden files are
-/// refused, since they would be read as pages or settings.
+/// A file added to a page: its workspace path, and how the page links it
+#[derive(Debug, Clone, Serialize, specta::Type)]
+pub struct AddedFile {
+    pub path: String,
+    /// Relative to the page, written as `form` asked, see `kioku_format::media::link`
+    pub link: String,
+}
+
+/// Adds a file to the page or database whose file is `page`, such as an uploaded icon or cover or a file block's
+/// upload, in the folder its files go in (`kioku_format::media::folder`) under the file's own name, with `-2` added
+/// when that is taken. Pages, YAML and hidden files are refused, since they would be read as pages or settings.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn add_file(
     root_path: String,
-    folder: String,
+    page: String,
     name: String,
     bytes: Vec<u8>,
-) -> Result<String, KiokuError> {
+    form: media::LinkForm,
+) -> Result<AddedFile, KiokuError> {
     let op = Op::Add {
-        folder,
+        folder: media::folder(&page),
         name,
         bytes,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(path),
+        Done::Added(path) => Ok(AddedFile {
+            link: media::link(&page, &path, form),
+            path,
+        }),
         _ => Err(KiokuError::from("The image wasn't added")),
     };
 }
 
 /// `add_file` for the app's window, with the file's bytes as the request's body rather than a list of numbers in
-/// JSON, so a large video or recording goes over as it is. The workspace, folder and name are its headers
-/// `Kioku-Root`, `Kioku-Folder` and `Kioku-Name`, each percent-encoded. Not in the typed bindings, since its body
-/// is raw: the window calls it through `addFileBytes` in `src/environment`.
+/// JSON, so a large video or recording goes over as it is. The workspace, page, name and link form are its headers
+/// `Kioku-Root`, `Kioku-Page`, `Kioku-Name` and `Kioku-LinkForm`, each percent-encoded. Not in the typed bindings, since
+/// its body is raw: the window calls it through `addFileBytes` in `src/environment`.
 #[tauri::command(async)]
-pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<String, KiokuError> {
+pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<AddedFile, KiokuError> {
     let header = |name: &str| -> Result<String, KiokuError> {
         let value = request
             .headers()
@@ -104,18 +117,26 @@ pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<String, KiokuE
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err(KiokuError::invalid("The file's bytes are missing"));
     };
+    let form = serde_json::from_value(Value::String(header("Kioku-LinkForm")?))
+        .map_err(|e| KiokuError::invalid(format!("The file's link form doesn't read: {e}")))?;
     return add_file(
         header("Kioku-Root")?,
-        header("Kioku-Folder")?,
+        header("Kioku-Page")?,
         header("Kioku-Name")?,
         bytes.clone(),
+        form,
     );
 }
 
-/// Like `add_file` for a file the person picked in the app's file dialog, by its absolute path
+/// Like `add_file` for an image the person picked in the app's file dialog, by its absolute path
 #[tauri::command(async)]
 #[specta::specta]
-pub fn copy_file(root_path: String, folder: String, source: String) -> Result<String, KiokuError> {
+pub fn copy_file(
+    root_path: String,
+    page: String,
+    source: String,
+    form: media::LinkForm,
+) -> Result<AddedFile, KiokuError> {
     let source = Path::new(&source);
     let name = source
         .file_name()
@@ -127,7 +148,7 @@ pub fn copy_file(root_path: String, folder: String, source: String) -> Result<St
         )));
     }
     let bytes = std::fs::read(source).map_err(|e| format!("Can't read {name}: {e}"))?;
-    return add_file(root_path, folder, name, bytes);
+    return add_file(root_path, page, name, bytes, form);
 }
 
 /// Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
@@ -911,22 +932,18 @@ mod tests {
     }
 
     #[test]
-    fn adds_files_next_to_a_page_under_a_free_name() {
+    fn adds_files_next_to_a_page_under_a_free_name_and_answers_how_it_links_them() {
         let (dir, root) = workspace();
-        let first = add_file(
-            root.clone(),
-            "Trip".into(),
-            "pho/to.PNG".into(),
-            b"a".to_vec(),
+        let add = |page: &str, name: &str, bytes: &[u8], form: media::LinkForm| {
+            add_file(root.clone(), page.into(), name.into(), bytes.to_vec(), form)
+        };
+        let first = add("Trip.md", "pho/to.PNG", b"a", media::LinkForm::Yaml).unwrap();
+        assert_eq!(
+            (first.path.as_str(), first.link.as_str()),
+            ("Trip/pho-to.png", "Trip/pho-to.png")
         );
-        assert_eq!(first.unwrap(), "Trip/pho-to.png");
-        let second = add_file(
-            root.clone(),
-            "Trip".into(),
-            "pho to.png".into(),
-            b"b".to_vec(),
-        );
-        assert_eq!(second.unwrap(), "Trip/pho-to-2.png");
+        let second = add("Trip.md", "pho to.png", b"b", media::LinkForm::Markdown).unwrap();
+        assert_eq!(second.path, "Trip/pho-to-2.png");
         assert_eq!(
             std::fs::read(dir.path().join("Trip/pho-to-2.png")).unwrap(),
             b"b"
@@ -936,23 +953,31 @@ mod tests {
             origin_of(&root, "Trip/pho-to.png"),
             Some(trust::Origin::You)
         );
-        // Any file a file block uploads, but never a page or settings, which would be read as one
-        let report = add_file(
-            root.clone(),
-            "Trip".into(),
-            "report.pdf".into(),
-            b"x".to_vec(),
-        );
-        assert_eq!(report.unwrap(), "Trip/report.pdf");
-        assert!(add_file(root.clone(), "".into(), "notes.md".into(), b"x".to_vec()).is_err());
-        assert!(add_file(
-            root.clone(),
-            "Trip".into(),
-            "database.yaml".into(),
-            b"x".to_vec()
+        // Any file a file block uploads, its link escaped for Markdown, and a database's in its own folder
+        let report = add(
+            "Trip.md",
+            "Café report.pdf",
+            b"x",
+            media::LinkForm::Markdown,
         )
-        .is_err());
-        assert!(add_file(root, "../out".into(), "a.png".into(), b"x".to_vec()).is_err());
+        .unwrap();
+        assert_eq!(report.path, "Trip/café-report.pdf");
+        assert_eq!(report.link, "Trip/caf%C3%A9-report.pdf");
+        let cover = add(
+            "Books/database.yaml",
+            "cover 1.png",
+            b"x",
+            media::LinkForm::Yaml,
+        )
+        .unwrap();
+        assert_eq!(
+            (cover.path.as_str(), cover.link.as_str()),
+            ("Books/cover-1.png", "cover-1.png")
+        );
+        // But never a page or settings, which would be read as one
+        assert!(add("", "notes.md", b"x", media::LinkForm::Yaml).is_err());
+        assert!(add("Trip.md", "database.yaml", b"x", media::LinkForm::Yaml).is_err());
+        assert!(add("../out.md", "a.png", b"x", media::LinkForm::Yaml).is_err());
     }
 
     #[test]

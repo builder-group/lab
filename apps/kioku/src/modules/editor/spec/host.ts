@@ -40,6 +40,17 @@ export interface TBlockHost {
 	 * Refresh preview names the image the block had as `replacing`, which the new one takes the place of.
 	 */
 	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
+	/** The settings of a fenced block such as a bookmark, `body` its YAML, as their text, as the format reads them */
+	blockSettings: (body: string) => Promise<Record<string, string>>;
+	/**
+	 * `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` written into it by the format's
+	 * writer: a key with text set, one with `null` or `''` removed, every other line kept
+	 */
+	withBlockSettings: (
+		name: string,
+		body: string,
+		change: Record<string, string | null>
+	) => Promise<string>;
 	/**
 	 * Where the app serves the page that plays YouTube videos, `http://127.0.0.1:<port>`, or `null` when it isn't
 	 * running, so a video opens in the browser instead

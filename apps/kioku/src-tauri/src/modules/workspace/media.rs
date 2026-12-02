@@ -21,21 +21,28 @@ pub fn opened(root: &Path, path: &str) {
 /// A media file in a page, by its absolute path as the editor shows it, whole or the part an HTTP `Range` header asks
 /// for. Only files inside a workspace opened in this run, and only media, see `files::read_media`.
 pub fn media_file(file: &str, range: Option<&str>) -> Result<files::Media, String> {
+    let Some((root, rel)) = inside(file) else {
+        return Err(format!("{file} is outside the workspace"));
+    };
+    return files::read_media(Path::new(&root), &rel, range);
+}
+
+/// The opened workspace `file` is in, by the path it was opened under, and `file`'s path in it
+fn inside(file: &str) -> Option<(String, String)> {
     let opened: Vec<String> = workspace::all()
         .iter()
         .filter_map(|w| w.state::<OpenedAs>().0.lock().ok().and_then(|o| o.clone()))
         .collect();
-    let inside = opened
-        .iter()
+    return opened
+        .into_iter()
         .filter(|root| !root.is_empty())
         .find_map(|root| {
-            let rel = file.strip_prefix(root.as_str())?.strip_prefix('/')?;
+            let rel = file
+                .strip_prefix(root.as_str())?
+                .strip_prefix('/')?
+                .to_string();
             return Some((root, rel));
         });
-    let Some((root, rel)) = inside else {
-        return Err(format!("{file} is outside the workspace"));
-    };
-    return files::read_media(Path::new(root), rel, range);
 }
 
 /// An HTTP answer for a media file, which the app's protocol and the bridge both send
@@ -47,10 +54,31 @@ pub struct Answer {
 
 /// Answers a request for a file by its percent-encoded absolute path, as `convertFileSrc` writes it into a
 /// `kioku-file:` address and the bridge's `/file/`. It is decoded once, so an encoded `..` is a `..` that `answer`
-/// refuses, and a doubly encoded one is a name.
+/// refuses, and a doubly encoded one is a name. With `?src=`, the path is a page's or a database's file and the
+/// file is the one it links as `src`, read as `kioku_format::media::resolve` reads it.
 pub fn answer_encoded(encoded: &str, range: Option<&str>) -> Answer {
-    let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
-    return answer(&file, range);
+    let decode = |text: &str| {
+        percent_encoding::percent_decode_str(text)
+            .decode_utf8_lossy()
+            .to_string()
+    };
+    let (path, query) = encoded.split_once('?').unwrap_or((encoded, ""));
+    let file = decode(path);
+    let src = query
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("src="))
+        .map(decode);
+    let Some(src) = src else {
+        return answer(&file, range);
+    };
+    let linked = inside(&file).and_then(|(root, page)| {
+        let target = kioku_format::media::resolve(&page, &src)?;
+        return Some(format!("{root}/{target}"));
+    });
+    return match linked {
+        Some(linked) => answer(&linked, range),
+        None => not_found(format!("{src} names no file of the workspace")),
+    };
 }
 
 /// Answers a request for `file` with an optional `Range` header: `200` whole, `206` a part, `416` a range past its
@@ -58,13 +86,7 @@ pub fn answer_encoded(encoded: &str, range: Option<&str>) -> Answer {
 pub fn answer(file: &str, range: Option<&str>) -> Answer {
     let media = match media_file(file, range) {
         Ok(media) => media,
-        Err(message) => {
-            return Answer {
-                status: 404,
-                headers: Vec::new(),
-                body: message.into_bytes(),
-            }
-        }
+        Err(message) => return not_found(message),
     };
     let mut headers = vec![
         ("Content-Type", media.kind.to_string()),
@@ -94,6 +116,14 @@ pub fn answer(file: &str, range: Option<&str>) -> Answer {
         status,
         headers,
         body,
+    };
+}
+
+fn not_found(message: String) -> Answer {
+    return Answer {
+        status: 404,
+        headers: Vec::new(),
+        body: message.into_bytes(),
     };
 }
 
@@ -183,6 +213,33 @@ mod tests {
             assert_ne!(answer.body, b"secret", "{request}");
         }
         std::fs::remove_dir_all(&sibling).unwrap();
+    }
+
+    #[test]
+    fn serves_a_file_by_how_a_page_links_it_and_nothing_outside() {
+        let (dir, root) = workspace();
+        crate::modules::workspace::open(
+            root.clone(),
+            crate::modules::workspace::WorkspaceStart::Sample,
+        )
+        .unwrap();
+        files::write_bytes(dir.path(), "Trips/Kyoto/photo 1.png", b"png").unwrap();
+        let page = encoded(&format!("{root}/Trips/Kyoto.md"));
+        let linked = |src: &str| {
+            let src =
+                percent_encoding::utf8_percent_encode(src, percent_encoding::NON_ALPHANUMERIC);
+            return answer_encoded(&format!("{page}?src={src}"), None).status;
+        };
+        assert_eq!(linked("Kyoto/photo%201.png"), 200);
+        assert_eq!(linked("./Kyoto/photo 1.png?v=2"), 200);
+        assert_eq!(linked("../../photo.png"), 404);
+        assert_eq!(linked("https://example.com/photo.png"), 404);
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.png"), b"secret").unwrap();
+        assert_eq!(
+            linked(&outside.path().join("secret.png").to_string_lossy()),
+            404
+        );
     }
 
     #[test]

@@ -30,6 +30,8 @@ The crate lives in Kioku's repository and isn't published. Depend on it by path:
 kioku-markdown = { path = "../kioku-markdown" }
 ```
 
+The `specta` feature derives `specta::Type` on the trees `parse` returns and `serialize` takes and answers, for a TypeScript editor; export them with `specta_serde::PhasesFormat`, since they read differently from how they are written. It is off by default.
+
 A Cargo workspace other than Kioku's also copies the `[patch.crates-io]` entry for comrak from Kioku's `Cargo.toml`, since a patch applies only in the workspace that declares it; see [how it reads a page](#how-it-reads-a-page).
 
 ## How it reads a page
