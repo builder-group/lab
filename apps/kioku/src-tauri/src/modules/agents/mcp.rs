@@ -7,6 +7,7 @@
 
 use crate::common::format_words;
 use crate::environment::configs::app;
+use crate::environment::git;
 use crate::modules::agents::{checks, seen};
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
@@ -183,7 +184,7 @@ pub fn workspace() -> Result<PathBuf, String> {
             "No Kioku workspace yet. Open one in Kioku, or set KIOKU_WORKSPACE.".to_string(),
         );
     };
-    if !crate::environment::git::is_repository(&path) {
+    if !git::is_repository(&path) {
         return Err(format!(
             "{} is not a Kioku workspace. Open it in Kioku first.",
             path.display()
@@ -601,17 +602,39 @@ fn require_reason(reason: &str) -> Result<String, String> {
     return Ok(reason.to_string());
 }
 
+/// The id and text of the blob `base_id` names. Only a blob's full hex id is taken, as read_page returns it: a
+/// revision such as `HEAD:Plan.md` or a branch would let an edit merge from a version the agent never read.
+fn base_blob(root: &Path, path: &str, base_id: &str) -> Result<(String, String), String> {
+    let id = base_id.trim();
+    let resend = format!("Read {path} with read_page and send the base_id it returns");
+    let is_object_id = matches!(id.len(), 40 | 64) && id.bytes().all(|b| b.is_ascii_hexdigit());
+    if !is_object_id {
+        return Err(format!(
+            "base_id {base_id:?} isn't a blob id: send the hex id read_page returned, not a revision, branch or path. {resend}."
+        ));
+    }
+    let kind = git::run(root, &["cat-file", "-t", id])?;
+    if !kind.ok {
+        return Err(format!("Unknown base_id {base_id:?}. {resend}."));
+    }
+    if kind.stdout.trim() != "blob" {
+        return Err(format!(
+            "base_id {base_id:?} names a {}, not a page's blob. {resend}.",
+            kind.stdout.trim()
+        ));
+    }
+    let Some(text) = git::read_blob(root, id)? else {
+        return Err(format!("Unknown base_id {base_id:?}. {resend}."));
+    };
+    return Ok((id.to_string(), text));
+}
+
 pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<String, String> {
     let path = page_path(root, &args.path)?;
     let reason = require_reason(&args.reason)?;
-    let Some(base_text) = crate::environment::git::read_blob(root, args.base_id.trim())? else {
-        return Err(format!(
-            "Unknown base_id {:?}. Read {path} with read_page and use its base_id.",
-            args.base_id
-        ));
-    };
+    let (base_id, base_text) = base_blob(root, &path, &args.base_id)?;
     let author = author(agent, reason, args.summary);
-    let base = Base::Blob(args.base_id.trim().to_string());
+    let base = Base::Blob(base_id);
     let mut text = match (&args.text, &args.edits, &args.properties) {
         (Some(_), Some(_), _) => return Err("Give either edits or text, not both".to_string()),
         (Some(text), None, _) => text.clone(),
@@ -1228,7 +1251,6 @@ pub fn serve(is_read_only: bool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::environment::git;
     use crate::modules::files::trust;
     use crate::modules::history;
 
@@ -1496,6 +1518,48 @@ mod tests {
             .unwrap_err()
             .contains("read_page"));
         assert!(edit_page(root, &agent(), edit("missing", base)).is_err());
+    }
+
+    // A revision would let an edit merge from a version the agent never read, so only read_page's blob id is a base
+    #[test]
+    fn edit_page_takes_only_a_blob_id_as_its_base() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let edit = |base: &str| EditPageArgs {
+            path: "Garden.md".to_string(),
+            base_id: base.to_string(),
+            edits: Some(vec![TextEdit {
+                find: "fence".to_string(),
+                replace: "wall".to_string(),
+            }]),
+            allow_removing: None,
+            text: None,
+            properties: None,
+            reason: "Test".to_string(),
+            summary: None,
+        };
+        let branch = git::run_ok(root, &["branch", "--show-current"]).unwrap();
+        let tree = git::rev(root, "HEAD^{tree}").unwrap().unwrap();
+        let blob = git::rev(root, "HEAD:Garden.md").unwrap().unwrap();
+        let unknown = "0".repeat(blob.len());
+        for base in [
+            "HEAD:Garden.md",
+            "HEAD",
+            branch.trim(),
+            &blob[..12],
+            &tree,
+            &unknown,
+        ] {
+            let error = edit_page(root, &agent(), edit(base)).unwrap_err();
+            assert!(
+                error.contains("send the base_id it returns"),
+                "{base}: {error}"
+            );
+        }
+        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the fence.\n");
+
+        edit_page(root, &agent(), edit(&format!(" {blob}\n"))).unwrap();
+        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the wall.\n");
     }
 
     #[test]
