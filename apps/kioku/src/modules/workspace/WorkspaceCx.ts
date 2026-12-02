@@ -20,11 +20,11 @@ import {
 	type Relocated,
 	type RowPage,
 	type RowQuery,
-	type SchemaEdit,
 	type SearchHit,
 	type TrashItem,
 	type TypeChange,
 	type WorkspaceInfo,
+	type WorkspaceStart,
 	type Wrote
 } from '@/environment';
 import { blurActive, isoDay } from '@/lib';
@@ -90,12 +90,11 @@ export class WorkspaceCx {
 	readonly $files: FileTree['$files'];
 	readonly $orders: FileTree['$orders'];
 	readonly $fileTitles: FileTree['$fileTitles'];
-	readonly $tree: FileTree['$tree'];
 	/**
-	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
-	 * like Notion's, templates open from a database's New menu.
+	 * The tree the sidebar shows. A database's rows and templates are in its folder, whose pages the sidebar doesn't
+	 * list: like Notion's, rows show in its views and templates open from its New menu.
 	 */
-	readonly $pageTree: FileTree['$tree'];
+	readonly $tree: FileTree['$tree'];
 	readonly $databases: FileTree['$databases'];
 	readonly $icons: FileTree['$icons'];
 	readonly $favorites: FileTree['$favorites'];
@@ -159,7 +158,6 @@ export class WorkspaceCx {
 		this.$orders = this.tree.$orders;
 		this.$fileTitles = this.tree.$fileTitles;
 		this.$tree = this.tree.$tree;
-		this.$pageTree = this.tree.$tree;
 		this.$databases = this.tree.$databases;
 		this.$icons = this.tree.$icons;
 		this.$favorites = this.tree.$favorites;
@@ -180,9 +178,12 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	/** Opens the workspace at `path`. Rust sets up a folder without versions as it opens it. */
-	static async open(path: string): Promise<WorkspaceCx> {
-		const info = await commands.openWorkspace(path);
+	/**
+	 * Opens the workspace at `path`. Rust sets up a folder without versions as it opens it, an empty one as `start`
+	 * says: the sample, or bare for an import.
+	 */
+	static async open(path: string, start: WorkspaceStart = 'sample'): Promise<WorkspaceCx> {
+		const info = await commands.openWorkspace(path, start);
 		const cx = new WorkspaceCx(info);
 		// The pages due are made first, so the first open of a day reads the tree once, after them
 		const made = await cx.repeats.run();
@@ -603,22 +604,21 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames an option of a property in every row that has it, also inside lists, and writes `schema` in the same op,
-	 * like `renameProperty`; `null` removes it
+	 * Renames an option of a property in every row that has it, also inside lists, and in its database.yaml, the
+	 * option and the views naming it, in one op like `renameProperty`; `null` removes it
 	 */
 	async renameOption(
 		database: string,
 		property: string,
 		from: string,
-		to: string | null,
-		schema: SchemaEdit
+		to: string | null
 	): Promise<void> {
 		const run = (async () => {
 			await Promise.all([
 				this.openPages.flushBelow(database),
 				this.openPages.flushBelow(templateFolder(database))
 			]);
-			await commands.renameOption(this.root, database, property, from, to, schema);
+			await commands.renameOption(this.root, database, property, from, to);
 			await this.afterWrite([database]);
 		})();
 		// A deleted option's values are gone from the rows, so only a rename is taken back
@@ -626,12 +626,8 @@ export class WorkspaceCx {
 			this.recordWrite(
 				run,
 				{
-					undo: () =>
-						this.renameOption(database, property, to, from, {
-							text: schema.base,
-							base: schema.text
-						}),
-					redo: () => this.renameOption(database, property, from, to, schema)
+					undo: () => this.renameOption(database, property, to, from),
+					redo: () => this.renameOption(database, property, from, to)
 				},
 				[database]
 			);
@@ -873,7 +869,7 @@ export class WorkspaceCx {
 		if (open !== false) {
 			this.newPageHold.hold();
 		}
-		const tree = this.$pageTree.get();
+		const tree = this.$tree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
@@ -897,7 +893,7 @@ export class WorkspaceCx {
 		place: (link: string) => void,
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
-		const node = findNode(this.$pageTree.get(), parent);
+		const node = findNode(this.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(linkValue(path));
@@ -918,7 +914,7 @@ export class WorkspaceCx {
 		title: string,
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const node = findNode(this.$pageTree.get(), parent);
+		const node = findNode(this.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done

@@ -1,12 +1,12 @@
 //! The ops that change properties line by line: `SetProperties` on one page, and `RenameProperty` and
-//! `RenameOption` across a database's rows and its `database.yaml` together
+//! `RenameOption` across a database's rows and the `database.yaml` files naming them together
 
-use super::write::{check_config, check_format, merged};
-use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
+use super::write::{check_config, check_format};
+use super::{refused, resolve, Author, Base, Done, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
-use crate::modules::database::property_rename;
 use crate::modules::database::schema::Schemas;
+use crate::modules::database::{option_rename, property_rename};
 use crate::modules::files;
 use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits;
@@ -239,38 +239,6 @@ pub(super) struct NewText {
     after: Vec<u8>,
 }
 
-/// `schema`, the new text of `database`'s database.yaml and the text it was made from, merged with the file as it is
-/// and checked like any write of it. `None` when there is none or it leaves the file as it is.
-pub(super) fn checked_schema(
-    root: &Path,
-    author: &Author,
-    database: &str,
-    schema: Option<(String, String)>,
-) -> Result<Option<NewText>, KiokuError> {
-    let Some((text, base)) = schema else {
-        return Ok(None);
-    };
-    let path = database_file(database);
-    let Ok(current) = std::fs::read_to_string(resolve(root, &path)?) else {
-        return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
-    };
-    let after = if current == base {
-        text.into_bytes()
-    } else {
-        let (current, base) = (current.as_bytes(), base.as_bytes());
-        merged(root, author, &path, current, base, &text, Merge::Refuse)?.0
-    };
-    check_config(root, author, &path, Some(current.as_bytes()), &after)?;
-    if after == current.as_bytes() {
-        return Ok(None);
-    }
-    return Ok(Some(NewText {
-        path,
-        before: current,
-        after,
-    }));
-}
-
 /// Writes the rows a rename across a database changed, then its `schemas`. When a write fails, such as on a disk
 /// error, the files written before it get their text back, so the rename is whole or not done.
 pub(super) fn write_whole(
@@ -382,8 +350,9 @@ pub(super) fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str)
     return KiokuError::invalid(format_words::refusal(refusal, name));
 }
 
-/// `Op::RenameOption`: an option of `property` renamed in every row of `database` that has it, or removed where `to`
-/// is `None`, written together with `schema`
+/// `Op::RenameOption`: an option of `property` renamed in every row of `database` that has it and its templates,
+/// or removed where `to` is `None`, and in its `database.yaml` wherever that names it (`database::option_rename`),
+/// all worked out before any file is written
 pub(super) fn rename_option(
     root: &Path,
     author: &Author,
@@ -391,11 +360,52 @@ pub(super) fn rename_option(
     property: &str,
     from: &str,
     to: Option<&str>,
-    schema: Option<(String, String)>,
 ) -> Result<Step, KiokuError> {
     let database = database.trim_matches('/');
-    let schema = checked_schema(root, author, database, schema)?;
+    resolve(root, database)?;
+    let schemas = Schemas::load(root)?;
+    let Some(schema) = schemas.get(database) else {
+        return Err(KiokuError::invalid(format!("{database} is not a database")));
+    };
+    let title = &schema.title;
+    let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
+        return Err(KiokuError::invalid(format!(
+            "{title} has no select, multi-select or status property {property}."
+        )));
+    };
+    if let Some(to) = to {
+        if to.trim().is_empty() || to != to.trim() {
+            return Err(KiokuError::invalid(
+                "An option's name can't be empty or start or end with a space.",
+            ));
+        }
+        if to != from && options.iter().any(|option| option == to) {
+            return Err(KiokuError::invalid(format!(
+                "{property} has an option called {to} already."
+            )));
+        }
+    }
+    let path = database_file(database);
+    let current = std::fs::read_to_string(resolve(root, &path)?)
+        .map_err(|e| KiokuError::from(format!("Can't read {path}: {e}")))?;
+    let mut schema_texts = Vec::new();
+    if let Some(next) =
+        option_rename::in_file(&current, property, from, to).map_err(KiokuError::invalid)?
+    {
+        check_config(
+            root,
+            author,
+            &path,
+            Some(current.as_bytes()),
+            next.as_bytes(),
+        )?;
+        schema_texts.push(NewText {
+            path,
+            before: current,
+            after: next.into_bytes(),
+        });
+    }
     let in_row = |text: &str| frontmatter::rename_option(text, property, from, to);
     let rows = in_rows(root, author, database, property, in_row)?;
-    return write_whole(root, author, rows, schema.into_iter().collect());
+    return write_whole(root, author, rows, schema_texts);
 }

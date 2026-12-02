@@ -4,6 +4,7 @@
 use super::flag;
 use crate::modules::import::notion_api::{self, secret, Outcome};
 use crate::modules::import::{self, ImportProgress};
+use crate::modules::workspace::WorkspaceStart;
 use kioku_interop::notion::api::{self as interop, Http, Options, Source, Start, Transport};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -16,11 +17,12 @@ pub fn import_notion(args: &[String]) -> i32 {
         eprintln!("Usage: kioku import-notion <workspace folder> <export zip or folder>");
         return 2;
     };
-    let result = crate::modules::workspace::open(root.clone()).and_then(|_| {
-        let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
-        let root = crate::environment::workspace::root(root)?;
-        return Ok(import::import_notion(&root, Path::new(source), &progress)?);
-    });
+    let result =
+        crate::modules::workspace::open(root.clone(), WorkspaceStart::Bare).and_then(|_| {
+            let progress = |p: ImportProgress| eprintln!("{}: {}/{}", p.phase, p.done, p.total);
+            let root = crate::environment::workspace::root(root)?;
+            return Ok(import::import_notion(&root, Path::new(source), &progress)?);
+        });
     return match result {
         Ok(summary) => {
             println!(
@@ -137,7 +139,7 @@ pub fn import_notion_api(args: &[String]) -> i32 {
         .and_then(interop::page_id)
         .map(Start::Root)
         .unwrap_or(Start::Shared);
-    let result = crate::modules::workspace::open(workspace.clone())
+    let result = crate::modules::workspace::open(workspace.clone(), WorkspaceStart::Bare)
         .map_err(|e| e.to_string())
         .and_then(|_| {
             let root = crate::environment::workspace::root(workspace).map_err(|e| e.to_string())?;
@@ -177,4 +179,29 @@ pub fn import_notion_api(args: &[String]) -> i32 {
             1
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_import_into_a_new_folder_starts_a_bare_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Notes");
+        let export = Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-export");
+        let args = [
+            root.to_string_lossy().to_string(),
+            export.to_string_lossy().to_string(),
+        ];
+        assert_eq!(import_notion(&args), 0);
+
+        assert!(root.join("kioku.yaml").exists());
+        assert!(root.join("AGENTS.md").exists());
+        assert!(root.join("life-hub/pillars/database.yaml").exists());
+        // Neither the tour nor the sample's databases
+        for sample in ["welcome-to-kioku.md", "journal", "reviews", "reading-list"] {
+            assert!(!root.join(sample).exists(), "{sample}");
+        }
+    }
 }

@@ -29,9 +29,8 @@ import {
 	tryOrTell,
 	WrapTextIcon
 } from '@/components';
-import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { joinPath, titleOf, useWorkspace } from '../../workspace';
+import { titleOf, useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -923,15 +922,12 @@ export const OptionMenu: React.FC<{
 	const color = optionColor(property, option);
 	const save = (next: TOption[]): Promise<void> =>
 		editSchema((text) => withOptions(text, property.name, next));
-	// Renaming or removing an option changes the rows that have it and database.yaml in one op, so neither is left
-	// with a stale value
-	const renameOption = async (to: string | null, next: TOption[]): Promise<boolean> => {
-		const schemaPath = joinPath(folder, DATABASE_FILE);
-		const isDone = await tryOrTell(`Couldn't change ${property.name}`, async () => {
-			const base = await workspace.read(schemaPath);
-			const text = withOptions(base, property.name, next);
-			await workspace.renameOption(folder, property.name, option, to, { text, base });
-		});
+	// Renaming or removing an option changes the rows that have it and database.yaml in one op in Rust, so neither
+	// is left with a stale value
+	const renameOption = async (to: string | null): Promise<boolean> => {
+		const isDone = await tryOrTell(`Couldn't change ${property.name}`, () =>
+			workspace.renameOption(folder, property.name, option, to)
+		);
 		await reload();
 		return isDone;
 	};
@@ -940,8 +936,7 @@ export const OptionMenu: React.FC<{
 		if (name === '' || name === option || options.some((o) => o.name === name)) {
 			return;
 		}
-		const next = options.map((o) => (o.name === option ? { ...o, name } : o));
-		if (await renameOption(name, next)) {
+		if (await renameOption(name)) {
 			onRenamed(name);
 		}
 	};
@@ -981,12 +976,7 @@ export const OptionMenu: React.FC<{
 			<PopoverItem
 				intent="error"
 				onClick={async () => {
-					if (
-						await renameOption(
-							null,
-							options.filter((o) => o.name !== option)
-						)
-					) {
+					if (await renameOption(null)) {
 						onBack();
 					}
 				}}

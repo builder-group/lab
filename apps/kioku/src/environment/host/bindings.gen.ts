@@ -12,8 +12,15 @@ export const commands = {
 	 *  Only a full path counts, so a word such as `serve` is never taken for a folder.
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
-	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
-	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
+	/**
+	 *  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
+	 *  as `start` says, the sample without it.
+	 */
+	openWorkspace: (path: string, start: 
+/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+"sample" | 
+/**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
+"bare" | null) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path, start })),
 	/**
 	 *  How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
 	 *  `set_up::own_pages`
@@ -398,6 +405,8 @@ export const commands = {
 	 */
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
+	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
 	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
@@ -415,13 +424,10 @@ export const commands = {
 	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
-	 *  multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like
-	 *  `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
+	 *  multi-select list, and in its `database.yaml`: the option itself and its views' filters and hidden groups, in one
+	 *  op like `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
 	 */
-	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null, schema: {
-	text: string,
-	base: string,
-} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to, schema })),
+	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -1084,6 +1090,37 @@ export type NewPage = {
 	text: string,
 };
 
+/**  A group of a grouped view, as the query answered it */
+export type NewRowGroup = {
+	/**  The property the view groups by */
+	property: string,
+	/**  The group's value, `null` for the group of rows without one */
+	value: unknown,
+};
+
+/**
+ *  Where a row is added: the view's filters as its query has them, the group it was added in, and the page showing
+ *  the view
+ */
+export type NewRowPlace = {
+	/**  The database folder */
+	database: string,
+	/**  The view's filters in the index's form, as `query_rows` takes them */
+	filters?: FilterNode[],
+	/**  The group the row was added in, such as a board's column; `None` outside a group */
+	group?: NewRowGroup | null,
+	/**  The page showing the view, which a relation filter `contains: $this` means */
+	this?: string | null,
+	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
+	today?: string | null,
+};
+
+/**  What a new row added in a view starts with */
+export type NewRowValues = {
+	/**  The values by property, see `new_row::values` */
+	properties: { [key in string]: unknown },
+};
+
 export type NotionApiOutcome = {
 	/**  Stopped while reading; the next import resumes */
 	isStopped: boolean,
@@ -1269,15 +1306,6 @@ export type RowQuery = {
 	search?: string | null,
 	/**  Calculations over every matching row, not only those returned, for a table's foot */
 	calculate?: Calculation[],
-};
-
-/**
- *  `database.yaml`'s new text in a rename of a property or an option, written in the same op as the rows: the window makes it
- *  from `base`, keeping the file's comments
- */
-export type SchemaEdit = {
-	text: string,
-	base: string,
 };
 
 export type SearchHit = {
@@ -1502,6 +1530,13 @@ export type WorkspaceInfo = {
 	 */
 	isWatched: boolean,
 };
+
+/**  What an empty folder starts with when it is opened as a workspace */
+export type WorkspaceStart = 
+/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+"sample" | 
+/**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
+"bare";
 
 /**  How a write went */
 export type Wrote = "written" | 

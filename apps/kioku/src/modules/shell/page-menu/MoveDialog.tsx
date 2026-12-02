@@ -30,7 +30,7 @@ export const MoveDialog: React.FC<{ shell: ShellCx }> = (props) => {
 const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const { path, onDone } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$pageTree);
+	const tree = useFeatureState(workspace.$tree);
 	const [query, setQuery] = React.useState('');
 	const current = parentPath(path);
 	// A page can't go inside itself or its subpages

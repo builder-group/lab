@@ -18,20 +18,14 @@ import {
 } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { baseName, useWorkspace } from '../workspace';
-import {
-	newRowProperties,
-	shownProperties,
-	viewProblems,
-	type TDatabaseSchema,
-	type TView
-} from './database';
+import { useWorkspace } from '../workspace';
+import { shownProperties, viewProblems, type TDatabaseSchema, type TView } from './database';
 import { layoutOf, layoutView } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
 import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { createRow, groupValue, setRowValue } from './rows/rows';
+import { createRow, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -150,19 +144,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
 	// board's column's New gives it
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
-		const full = { ...schema, properties };
-		const thisTitle = thisPath == null ? null : baseName(thisPath);
-		const preset = newRowProperties(full, view, thisTitle);
-		const value =
-			group != null && groupProperty != null ? groupValue(groupProperty, group.value) : null;
+		const place = {
+			view,
+			group: group == null ? null : { property: groupName, value: group.value },
+			thisPath
+		};
 		await tryOrTell("Couldn't add the page", () =>
-			createRow(
-				workspace,
-				folder,
-				full,
-				title,
-				value == null ? preset : { ...preset, [groupName]: value }
-			)
+			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
 		reload();
 	};

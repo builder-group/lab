@@ -128,7 +128,11 @@ fn copy(from: &Path, to: &Path) {
 #[test]
 fn the_tour_reads_as_written() {
     let dir = tempfile::tempdir().unwrap();
-    super::open(dir.path().to_string_lossy().to_string()).unwrap();
+    super::open(
+        dir.path().to_string_lossy().to_string(),
+        super::WorkspaceStart::Sample,
+    )
+    .unwrap();
     assert_eq!(problems(dir.path()), Vec::<String>::new());
 }
 

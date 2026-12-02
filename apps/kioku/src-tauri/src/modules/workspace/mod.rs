@@ -9,6 +9,8 @@ pub mod media;
 pub mod schemas;
 mod set_up;
 
+pub use set_up::WorkspaceStart;
+
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::environment::{events, workspace};
@@ -32,9 +34,10 @@ pub struct WorkspaceInfo {
     pub is_watched: bool,
 }
 
-/// Opens a folder as a workspace, made a git repository if it is in none and set up when it has no versions. A
-/// folder inside a repository's checkout is part of that repository, see `git::init_if_needed`.
-pub fn open(path: String) -> Result<WorkspaceInfo, KiokuError> {
+/// Opens a folder as a workspace, made a git repository if it is in none and set up when it has no versions, an
+/// empty one as `start` says. A folder inside a repository's checkout is part of that repository, see
+/// `git::init_if_needed`.
+pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuError> {
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
     let root = workspace::root(&path)?;
     workspace::init(&root).map_err(KiokuError::git)?;
@@ -44,7 +47,7 @@ pub fn open(path: String) -> Result<WorkspaceInfo, KiokuError> {
         .unwrap_or_else(|| path.clone());
     let is_new = !git::try_has_commits(&root).map_err(KiokuError::git)?;
     if is_new {
-        set_up::set_up(&root)?;
+        set_up::set_up(&root, start)?;
     }
     media::opened(&root, &path);
     let user = history::git::user_name(&root);
