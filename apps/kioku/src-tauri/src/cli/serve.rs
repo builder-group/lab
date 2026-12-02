@@ -19,7 +19,7 @@ pub fn run(args: &[String]) -> i32 {
 #[cfg(not(debug_assertions))]
 pub fn run(_args: &[String]) -> i32 {
     eprintln!(
-        "`kioku serve` is part of debug builds only. Run it with `pnpm --filter @repo/kioku dev:web`."
+        "`kioku serve` is part of debug builds only. Run it with `pnpm dev:web` in the app's folder."
     );
     return 2;
 }

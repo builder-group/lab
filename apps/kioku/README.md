@@ -25,19 +25,19 @@ Kioku is early: it runs on macOS, from source, and its [known limits](docs/known
 ## Requirements
 
 - macOS 12 or later
-- [Node.js](https://nodejs.org/) 24 or later and [pnpm](https://pnpm.io/) 12, the version in the repository's `package.json`
-- [Rust](https://rustup.rs/) stable, and Xcode's command line tools (`xcode-select --install`)
+- [Node.js](https://nodejs.org/) 24 or later and [pnpm](https://pnpm.io/) 12. Node no longer ships Corepack, so install pnpm on its own, such as `npm install -g pnpm@12`; it then runs the version `package.json` names
+- [Rust](https://rustup.rs/), which rustup installs at the version in `rust-toolchain.toml`, and Xcode's command line tools (`xcode-select --install`)
 - `git` 2.38 or later on the `PATH`, which Kioku runs for versions and sync. The Command Line Tools of macOS 12 can have 2.37: newer ones, or `brew install git`, bring a later git
 
 ## Run
 
-From the repository root:
+In the app's folder, `apps/kioku` inside the lab monorepo:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter @repo/kioku start:dev                          # the desktop app, Vite on port 1460
-KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev  # open a folder directly
-KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku dev:web    # in a plain browser, through the dev bridge
+pnpm start:dev                          # the desktop app, Vite on port 1460
+KIOKU_WORKSPACE=~/Notes pnpm start:dev  # open a folder directly
+KIOKU_WORKSPACE=~/Notes pnpm dev:web    # in a plain browser, through the dev bridge
 ```
 
 The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which "New sample workspace…" on the open screen and in the workspace menu also makes; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
@@ -47,22 +47,16 @@ The first run builds the Rust side, which takes a few minutes. An empty folder s
 ## Test
 
 ```sh
-pnpm --filter @repo/kioku typecheck
-pnpm --filter @repo/kioku lint
-pnpm --filter @repo/kioku test                               # unit tests, Vitest
-pnpm --filter @repo/kioku test:rust                          # Rust tests; also fails when the TypeScript bindings are stale, and rewrites them
-pnpm --filter @repo/kioku exec playwright install webkit     # once, for the e2e tests
-pnpm --filter @repo/kioku e2e                                # e2e tests in WebKit; KIOKU_E2E_PORT moves their ports off 1462
-pnpm --filter @repo/kioku e2e:visual                         # the screenshots, on macOS
-pnpm --filter @repo/kioku e2e:perf                           # the performance budgets, on a quiet machine
+pnpm exec playwright install webkit     # once, for the e2e tests
+pnpm check                              # typecheck, lint, unit, Rust when it changed, and the e2e smoke tests
 ```
 
-[Testing](docs/testing.md) covers the fixtures, writing a sturdy e2e test, the screenshots, performance budgets and the dry run over real pages.
+[Testing](docs/testing.md) lists every check and tier, and covers the fixtures, writing a sturdy e2e test, the screenshots, performance budgets and the dry run over real pages.
 
 ## Build
 
 ```sh
-pnpm --filter @repo/kioku build
+pnpm build
 ```
 
 The app bundle lands in `target/release/bundle/`. The built app opens a folder given as its first argument, and otherwise the last workspace, or the open screen when that folder is gone or Settings › Preferences › Open on start says to choose. `kioku serve` is part of debug builds only.
@@ -80,7 +74,7 @@ A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which gi
 - [Workspace format](docs/workspace-format.md): what a workspace holds and how its files relate, with links to the specs that are the file contract
 - [Architecture](docs/architecture.md): how the code is split and how its parts talk, one page per part: Rust, writing files, databases, the index and events, source control, the window and the editor
 - [Decisions](docs/decisions/README.md): the lasting choices behind the design, with their reasons
-- [Extending](docs/extending.md): adding a block, a property type, a command or a setting
+- [Extending](docs/extending.md): adding a block, a view layout, a property type, a command or a setting
 - [Blocks](docs/blocks.md): how blocks are declared and how to add one
 - [Agents](docs/agents.md): the MCP tools, how agents' writes are credited, and connecting one
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
@@ -94,4 +88,4 @@ A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which gi
 
 ## License
 
-Kioku is open source under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE) for the full text and [the license decision](docs/decisions/license.md) for the reasons behind it.
+Kioku is open source under the GNU Affero General Public License v3.0. See [LICENSE](LICENSE) for the full text and [the license decision](docs/decisions/license.md) for the reasons behind it. The third-party software Kioku is built with, and its licenses, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which every build carries and About links to.

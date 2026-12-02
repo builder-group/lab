@@ -1,5 +1,5 @@
 //! JSON Schemas of the format's own YAML files, `database.yaml` and `kioku.yaml`, made from the types below and
-//! committed in `apps/kioku/schemas/` as `database@1.json` and `workspace@1.json`, for editors and agents. They
+//! committed in `schemas/` as `database@1.json` and `workspace@1.json`, for editors and agents. They
 //! describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay tolerant
 //! and the authority on what a file means. A test writes them again and fails when they were stale, as the bindings'
 //! does, and reads the tour's and the playground's files against them.
