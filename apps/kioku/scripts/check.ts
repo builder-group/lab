@@ -9,8 +9,8 @@ import path from 'node:path';
  *   `@smoke`
  * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
  *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
- * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
- *   a release build with its random pages, then the native checklist to go through by hand
+ * - `check:release`, before a release: `check:full`, the screenshots, the budgets, the app's scale tests and the
+ *   Markdown crate's tests in a release build with its random pages, then the native checklist to go through by hand
  *
  * Each step prints its time, and the run its total. The first failing step stops the run.
  */
@@ -79,6 +79,23 @@ await run(
 if (tier === 'release') {
 	await run(playwright('e2e visual', ['--project=visual']));
 	await run(playwright('e2e perf', ['--project=perf']));
+	// The app's scale tests and budgets, ignored in the default run; the Notion recording is a file kept by hand
+	await run({
+		name: 'rust release',
+		command: 'cargo',
+		args: [
+			'test',
+			'--release',
+			'--quiet',
+			'-p',
+			'kioku',
+			'--lib',
+			'--',
+			'--ignored',
+			'--skip',
+			'real_recording'
+		]
+	});
 	await run({
 		name: 'markdown release',
 		command: 'cargo',

@@ -387,16 +387,36 @@ mod tests {
     }
 
     #[test]
+    fn a_first_version_holds_more_paths_than_one_git_call_can_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        // Paths about 700 bytes long, nested as deep as a Notion export's, together over the 1 MiB argument length
+        // limit, so `status` and `add` must take them in parts or from stdin
+        let part = |name: &str| format!("{name} {}", "0123456789abcdef".repeat(12));
+        let folder = [part("Projects"), part("Meeting notes"), part("Garden")].join("/");
+        fs::create_dir_all(root.join(&folder)).unwrap();
+        let count = 2_000;
+        for i in 0..count {
+            let name = format!("{} {i:05}.md", part("Weekly sync"));
+            fs::write(root.join(&folder).join(name), "Notes\n").unwrap();
+        }
+
+        open(text(&root), WorkspaceStart::Sample).unwrap();
+
+        assert_eq!(tracked(&root).len(), count + 1);
+        assert_eq!(versions(&root), ["Start versions"]);
+        assert!(changes(text(&root)).unwrap().is_empty());
+    }
+
+    #[test]
     fn an_agents_write_during_set_up_waits_for_it() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().canonicalize().unwrap();
-        // Names as long as a Notion export's, together far over the argument length limit, so the first version
-        // also shows that `status` and `add` take any number of paths
-        let folder = "Projects 1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d/Meeting notes 9f8e7d6c5b4a39281706f5e4d3c2b1a0";
+        // Enough files that set-up holds the lock for a while
+        let folder = "Projects/Meeting notes";
         fs::create_dir_all(root.join(folder)).unwrap();
-        for i in 0..20_000 {
-            let name =
-                format!("Weekly sync on the garden and the budget {i:05} 0123456789abcdef.md");
+        for i in 0..300 {
+            let name = format!("Weekly sync {i:03}.md");
             fs::write(root.join(folder).join(name), "Notes\n").unwrap();
         }
 
@@ -426,7 +446,7 @@ mod tests {
         opening.join().unwrap().unwrap();
 
         let saved = tracked(&root);
-        assert_eq!(saved.len(), 20_001);
+        assert_eq!(saved.len(), 301);
         assert!(!saved.contains(&"Trip.md".to_string()));
         assert_eq!(versions(&root), ["Start versions"]);
         let paths: Vec<String> = changes(text(&root))

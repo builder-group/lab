@@ -534,8 +534,17 @@ mod tests {
         );
     }
 
-    #[test]
-    fn renames_a_property_and_an_option_in_every_row_of_a_big_database_at_once() {
+    /// A row of `books`, with a comment, a picked status and a block list
+    fn book(i: usize, status: &str) -> String {
+        return format!(
+            "---\n# row {i}\nStatus: {status} # picked\nTags:\n  - Fiction\n  - Reading\nRating: {}\n---\nNotes on book {i}.\n",
+            i % 5
+        );
+    }
+
+    /// A Books database of `rows` rows, a third each To read, Reading and Done, and a page without properties, saved
+    /// as the person's in a version
+    fn books(rows: usize) -> (tempfile::TempDir, String) {
         let (dir, root) = workspace();
         let folder = dir.path().join("Books");
         std::fs::create_dir_all(&folder).unwrap();
@@ -544,23 +553,25 @@ mod tests {
             "properties:\n  - name: Status\n    type: select\n  - name: Tags\n    type: multi_select\n",
         )
         .unwrap();
-        let row = |i: usize, status: &str| {
-            return format!(
-                "---\n# row {i}\nStatus: {status} # picked\nTags:\n  - Fiction\n  - Reading\nRating: {}\n---\nNotes on book {i}.\n",
-                i % 5
-            );
-        };
-        let rows = 1_500;
         for i in 0..rows {
             let status = ["To read", "Reading", "Done"][i % 3];
-            std::fs::write(folder.join(format!("Book {i:04}.md")), row(i, status)).unwrap();
+            std::fs::write(folder.join(format!("Book {i:04}.md")), book(i, status)).unwrap();
         }
         std::fs::write(folder.join("Loose.md"), "No properties\n").unwrap();
-        // Written as the person's, and saved as a version
         let written = crate::modules::files::files_below(dir.path(), "Books").unwrap();
         crate::modules::files::trust::trust_current(dir.path(), &written).unwrap();
         make_version(root.clone(), Some("Books".into())).unwrap();
         assert!(outside_paths(&root).is_empty());
+        return (dir, root);
+    }
+
+    /// A rename across 1,500 rows within its budget. `cargo test --release -p kioku big_database_stays -- --ignored
+    /// --nocapture` prints the times; a debug build beside other work takes several times as long.
+    #[test]
+    #[ignore]
+    fn a_rename_in_a_big_database_stays_within_its_budget() {
+        let rows = 1_500;
+        let (_dir, root) = books(rows);
 
         let started = std::time::Instant::now();
         let renamed = rename_property(
@@ -573,18 +584,8 @@ mod tests {
         let took = started.elapsed();
         eprintln!("Renamed a property in {rows} rows in {took:?}");
         assert_eq!(renamed.len(), rows);
-        // A budget only in a release build (`cargo test --release`): a debug build beside other work takes several
-        // times as long, so the default run checks that every row is renamed and prints the time
-        if !cfg!(debug_assertions) {
-            assert!(took < std::time::Duration::from_secs(20), "{took:?}");
-        }
-        assert_eq!(
-            read(&dir, "Books/Book 0001.md"),
-            row(1, "Reading").replace("Status:", "State:")
-        );
-        assert_eq!(read(&dir, "Books/Loose.md"), "No properties\n");
+        assert!(took < std::time::Duration::from_secs(20), "{took:?}");
 
-        // The option of one property, not the same word in another's list
         let started = std::time::Instant::now();
         let renamed = rename_option(
             root.clone(),
@@ -594,13 +595,41 @@ mod tests {
             Some("Started".into()),
         )
         .unwrap();
-        eprintln!(
-            "Renamed an option in {} rows in {:?}",
-            renamed.len(),
-            started.elapsed()
+        let took = started.elapsed();
+        eprintln!("Renamed an option in {} rows in {took:?}", renamed.len());
+        assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+    }
+
+    #[test]
+    fn renames_a_property_and_an_option_in_every_row_at_once() {
+        let rows = 30;
+        let (dir, root) = books(rows);
+
+        let renamed = rename_property(
+            root.clone(),
+            "Books".into(),
+            "Status".into(),
+            "State".into(),
+        )
+        .unwrap();
+        assert_eq!(renamed.len(), rows);
+        assert_eq!(
+            read(&dir, "Books/Book 0001.md"),
+            book(1, "Reading").replace("Status:", "State:")
         );
+        assert_eq!(read(&dir, "Books/Loose.md"), "No properties\n");
+
+        // The option of one property, not the same word in another's list
+        let renamed = rename_option(
+            root.clone(),
+            "Books".into(),
+            "State".into(),
+            "Reading".into(),
+            Some("Started".into()),
+        )
+        .unwrap();
         assert_eq!(renamed.len(), rows / 3);
-        let expected = row(1, "Started").replace("Status:", "State:");
+        let expected = book(1, "Started").replace("Status:", "State:");
         assert_eq!(read(&dir, "Books/Book 0001.md"), expected);
 
         let removed = rename_option(

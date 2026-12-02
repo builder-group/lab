@@ -112,14 +112,14 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
     return out;
 }
 
-/// A copy of the folder at `from` in `to`
-fn copy(from: &Path, to: &Path) {
+/// A copy of the folder at `from` in `to`, without the files `skip` names
+fn copy(from: &Path, to: &Path, skip: &impl Fn(&Path) -> bool) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap().flatten() {
         let target = to.join(entry.file_name());
         if entry.file_type().unwrap().is_dir() {
-            copy(&entry.path(), &target);
-        } else {
+            copy(&entry.path(), &target, skip);
+        } else if !skip(&entry.path()) {
             fs::copy(entry.path(), target).unwrap();
         }
     }
@@ -167,7 +167,17 @@ fn the_tours_attachments_are_named_as_writers_name_them() {
 fn the_playground_reads_as_written_but_for_its_edge_cases() {
     let dir = tempfile::tempdir().unwrap();
     let playground = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
-    copy(&playground, dir.path());
+    // The big database's schema and its first rows: `playground/generate.ts` writes the 1,500 rows alike, and
+    // `generate.test.ts` holds them as written
+    let inventory = playground.join("inventory");
+    let is_later_row = |path: &Path| {
+        let name = path.file_name().unwrap().to_string_lossy();
+        return path.parent() == Some(inventory.as_path())
+            && name.ends_with(".md")
+            && !name.ends_with("-0001.md")
+            && !name.ends_with("-0002.md");
+    };
+    copy(&playground, dir.path(), &is_later_row);
     workspace::init(dir.path()).unwrap();
     assert_eq!(problems(dir.path()), PLAYGROUND_EXPECTED);
 }
