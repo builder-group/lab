@@ -5,8 +5,10 @@ import path from 'node:path';
  * Kioku's checks in three tiers, see docs/testing.md:
  *
  * - `check`, after every change: typecheck, lint, formatting, unit tests and the docs' links side by side, the Rust
- *   tests and clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e
- *   tests tagged `@smoke`
+ *   tests and clippy when the branch changed Rust, then the e2e tests tagged `@smoke`. The branch changed Rust when
+ *   something under `src-tauri/` or `crates/` differs from `HEAD`, new files included, or `HEAD` differs there from
+ *   where the branch left its upstream or `develop`, each that exists; so a change only to the window skips Rust,
+ *   and committed Rust changes don't
  * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
  *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets, the app's scale tests and the
@@ -74,7 +76,7 @@ if (tier !== 'check' || rustChanged()) {
 	await run(RUST);
 	await run(CLIPPY);
 } else {
-	console.log('rust: skipped, nothing under src-tauri/ or crates/ differs from HEAD');
+	console.log('rust: skipped, the branch changed nothing under src-tauri/ or crates/');
 }
 await run(
 	tier === 'check'
@@ -157,17 +159,21 @@ function playwright(name: string, args: string[]): TStep {
 	return { name, command: 'pnpm', args: ['exec', 'playwright', 'test', ...args] };
 }
 
-/** Whether anything under `src-tauri/` or `crates/` differs from `HEAD`, new files included */
+/** Whether the branch changed Rust, see the header; without git's answer, it did */
 function rustChanged(): boolean {
-	const status = spawnSync('git', ['status', '--porcelain', '--', 'src-tauri', 'crates'], {
-		cwd: APP,
-		encoding: 'utf8'
-	});
-	if (status.status !== 0) {
-		// Without git's answer, run them
+	const git = (...args: string[]) => spawnSync('git', args, { cwd: APP, encoding: 'utf8' });
+	const rust = ['--', 'src-tauri', 'crates'];
+	const status = git('status', '--porcelain', ...rust);
+	if (status.status !== 0 || status.stdout.trim() !== '') {
 		return true;
 	}
-	return status.stdout.trim() !== '';
+	return ['@{upstream}', 'develop'].some((ref) => {
+		const base = git('merge-base', 'HEAD', ref);
+		// A ref that isn't there, such as a branch without an upstream, says nothing
+		return (
+			base.status === 0 && git('diff', '--quiet', base.stdout.trim(), 'HEAD', ...rust).status !== 0
+		);
+	});
 }
 
 function run(step: TStep): Promise<void> {
