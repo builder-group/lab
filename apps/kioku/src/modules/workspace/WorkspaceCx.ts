@@ -4,7 +4,6 @@ import {
 	commands,
 	DATABASE_FILE,
 	deviceRecord,
-	isErrorKind,
 	isListOf,
 	isString,
 	onFilesChanged,
@@ -29,7 +28,7 @@ import {
 	type Wrote
 } from '@/environment';
 import { blurActive, isoDay } from '@/lib';
-import { DataHistory, type TDataStep } from './DataHistory';
+import { DataHistory } from './DataHistory';
 import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
@@ -47,6 +46,7 @@ import { isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
+import { WriteGateway, type TUndo } from './WriteGateway';
 
 /**
  * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
@@ -123,11 +123,8 @@ export class WorkspaceCx {
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
 
-	/*
-	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
-	 * memory until the first edit
-	 */
-	private readonly drafts = new Map<string, string>();
+	/** The one way writes reach Rust, which also keeps the pages that wait in memory, see `WriteGateway` */
+	private readonly writes = new WriteGateway(this);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
@@ -141,7 +138,7 @@ export class WorkspaceCx {
 		this.info = info;
 		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
 		this.links = new LinkResolver(info.path, this.tree);
-		this.media = new WorkspaceMedia(info.path, (paths) => this.afterWrite(paths));
+		this.media = new WorkspaceMedia(info.path, (paths) => this.writes.refresh(paths));
 		this.tabs = new TabsCx(info.path);
 		this.$recent = createState(RECENT_PAGES.at(info.path).read());
 		this.versions = new VersionsCx(
@@ -215,7 +212,7 @@ export class WorkspaceCx {
 	/*
 	 * Rust's watcher tells of changes made outside the app, a pull's included, which can add or remove files and change
 	 * open pages. The app's own writes come from `pages::apply` too, but the tree and the open pages follow them where
-	 * they are made, see `afterWrite`.
+	 * they are made, see `WriteGateway.refresh`.
 	 */
 	private filesChanged(change: FilesChanged): void {
 		if (change.external) {
@@ -263,12 +260,7 @@ export class WorkspaceCx {
 
 	// Once a read's file list is applied, before its icons, titles and settings
 	private afterListed(read: number): void {
-		// A page that waits in memory gives way to its file once one is made, by its repeat, `kioku mcp` or a pull
-		for (const path of this.drafts.keys()) {
-			if (this.isOnDisk(path)) {
-				this.drafts.delete(path);
-			}
-		}
+		this.writes.dropListedDrafts();
 		this.paths.forgetListed(read);
 		this.links.filesListed();
 		this.moves = this.moves.filter((move) => !this.isOnDisk(move.to));
@@ -277,7 +269,7 @@ export class WorkspaceCx {
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
 	async setName(name: string): Promise<void> {
 		await commands.setWorkspaceName(this.root, name);
-		await this.afterWrite([SETTINGS_FILE]);
+		await this.writes.refresh([SETTINGS_FILE]);
 		this.tree.$name.set(name.trim() || this.info.name);
 	}
 
@@ -302,7 +294,7 @@ export class WorkspaceCx {
 	 */
 	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
 		const restored = await commands.restoreFromTrash(this.root, item.path, item.version);
-		await this.afterWrite([restored.path], { isTreeChanged: true });
+		await this.writes.refresh([restored.path], { isTreeChanged: true });
 		this.tabs.open(restored.path, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
 		return restored;
 	}
@@ -318,7 +310,7 @@ export class WorkspaceCx {
 	 */
 	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
-		await this.afterWrite([SETTINGS_FILE]);
+		await this.writes.refresh([SETTINGS_FILE]);
 		this.tree.$favorites.set(favorites);
 	}
 
@@ -330,17 +322,14 @@ export class WorkspaceCx {
 	async setPropertyType(name: string, change: TypeChange): Promise<void> {
 		const run = (async () => {
 			const before = await commands.setPropertyType(this.root, name, change);
-			await this.afterWrite([SETTINGS_FILE]);
+			await this.writes.refresh([SETTINGS_FILE]);
 			return before;
 		})();
-		this.recordWrite(
-			run,
-			{
-				undo: async () => this.setPropertyType(name, { kind: 'entry', entry: await run }),
-				redo: () => this.setPropertyType(name, change)
-			},
-			[]
-		);
+		this.writes.record(run, {
+			undo: async () => this.setPropertyType(name, { kind: 'entry', entry: await run }),
+			redo: () => this.setPropertyType(name, change),
+			places: []
+		});
 		await run;
 	}
 
@@ -356,9 +345,12 @@ export class WorkspaceCx {
 		return first?.path ?? null;
 	}
 
-	/** Whether a file or folder is there, today's page waits unwritten, see `drafts`, or a page just made opens */
+	/**
+	 * Whether a file or folder is there, today's page waits unwritten, see `WriteGateway.keepDraft`, or a page just
+	 * made opens
+	 */
 	exists(path: string): boolean {
-		return this.drafts.has(path) || this.made.has(path) || this.isOnDisk(path);
+		return this.writes.draftOf(path) != null || this.made.has(path) || this.isOnDisk(path);
 	}
 
 	/**
@@ -370,7 +362,7 @@ export class WorkspaceCx {
 			return false;
 		}
 		const kind = this.tree.entry(path)?.kind ?? this.made.get(path) ?? this.kindBeforeMoves(path);
-		return kind === 'page' || this.drafts.has(path);
+		return kind === 'page' || this.writes.draftOf(path) != null;
 	}
 
 	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
@@ -414,7 +406,7 @@ export class WorkspaceCx {
 	}
 
 	read(path: string): Promise<string> {
-		const draft = this.drafts.get(path);
+		const draft = this.writes.draftOf(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
 	}
 
@@ -425,50 +417,20 @@ export class WorkspaceCx {
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
 		const run = (async () => {
-			await this.sendWrite(path, base, (from) =>
+			await this.writes.sendText(path, base, (from) =>
 				commands.writeText(this.root, path, content, from)
 			);
-			await this.afterWrite([path]);
+			await this.writes.refresh([path]);
 		})();
 		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
 		if (base != null && !this.isPage(path)) {
-			this.recordWrite(
-				run,
-				{
-					undo: () => this.write(path, base, content),
-					redo: () => this.write(path, content, base)
-				},
-				[parentPath(path)]
-			);
+			this.writes.record(run, {
+				undo: () => this.write(path, base, content),
+				redo: () => this.write(path, content, base),
+				places: [parentPath(path)]
+			});
 		}
 		await run;
-	}
-
-	/**
-	 * Records a write as it is asked for, so ⌘Z pressed while it is on its way takes it back once it lands; one that
-	 * fails has nothing to take back. Its places are `targets` and the place it was asked on (`ScreenPlaces.of`), and with
-	 * `isFollowed` also what the tab shows once it landed, for a change that opens or closes a page, such as a
-	 * duplicate the tab opens.
-	 */
-	private recordWrite(
-		run: Promise<unknown>,
-		step: Omit<TDataStep, 'places'>,
-		targets: readonly (string | null)[],
-		isFollowed = false
-	): void {
-		const isWritten = run.then(
-			() => true,
-			() => false
-		);
-		const places = this.places.of(targets);
-		this.history.record({
-			undo: async () => (await isWritten) && step.undo(),
-			redo: () => step.redo(),
-			places
-		});
-		if (isFollowed) {
-			void isWritten.then(() => places.push(this.places.screen()));
-		}
 	}
 
 	/**
@@ -490,37 +452,17 @@ export class WorkspaceCx {
 				(name) => [name, shown[name] ?? null]
 			)
 		);
-		const previous = this.updates.get(path) ?? Promise.resolve();
-		const run = previous
-			.catch(() => {})
-			.then(async () => {
-				await this.openPages.flushBelow(path);
-				await this.writeDraft(path);
-				const text = await commands.setProperties(this.root, path, changes, seen);
-				await this.afterWrite([path], { by });
-				return text;
-			});
-		this.updates.set(path, run);
 		// A rename of a property on one page is taken back by renaming it there again, which this can't say
-		if ((changes.rename ?? []).length === 0) {
-			const after = Object.fromEntries(
-				Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
-			);
-			// A property that was there without a value comes back empty, not removed
-			const emptied = Object.keys(seen).filter((name) => name in shown && shown[name] == null);
-			const before = {
-				set: Object.fromEntries(Object.entries(seen).filter(([name]) => !emptied.includes(name))),
-				empty: emptied
-			};
-			this.recordWrite(
-				run,
-				{
-					undo: () => this.setProperties(path, before, after),
-					redo: () => this.setProperties(path, changes, shown)
-				},
-				[path, this.places.databaseOfRow(path)]
-			);
-		}
+		const isUndoable = (changes.rename ?? []).length === 0;
+		const run = this.writes.run({
+			after: (this.updates.get(path) ?? Promise.resolve()).catch(() => {}),
+			flush: [path],
+			drafts: [path],
+			send: () => commands.setProperties(this.root, path, changes, seen),
+			refresh: { paths: [path], by },
+			undo: isUndoable ? () => this.propertiesUndo(path, changes, shown, seen) : undefined
+		});
+		this.updates.set(path, run);
 		try {
 			return await run;
 		} finally {
@@ -528,6 +470,29 @@ export class WorkspaceCx {
 				this.updates.delete(path);
 			}
 		}
+	}
+
+	// Sets the values `seen` back, and `changes` again
+	private propertiesUndo(
+		path: string,
+		changes: PropertyChanges,
+		shown: Record<string, unknown>,
+		seen: Record<string, unknown>
+	): TUndo {
+		const after = Object.fromEntries(
+			Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
+		);
+		// A property that was there without a value comes back empty, not removed
+		const emptied = Object.keys(seen).filter((name) => name in shown && shown[name] == null);
+		const before = {
+			set: Object.fromEntries(Object.entries(seen).filter(([name]) => !emptied.includes(name))),
+			empty: emptied
+		};
+		return {
+			undo: () => this.setProperties(path, before, after),
+			redo: () => this.setProperties(path, changes, shown),
+			places: [path, this.places.databaseOfRow(path)]
+		};
 	}
 
 	/**
@@ -543,16 +508,13 @@ export class WorkspaceCx {
 				this.openPages.flushBelow(templateFolder(database))
 			]);
 			await commands.renameProperty(this.root, database, from, to);
-			await this.afterWrite([database]);
+			await this.writes.refresh([database]);
 		})();
-		this.recordWrite(
-			run,
-			{
-				undo: () => this.renameProperty(database, to, from),
-				redo: () => this.renameProperty(database, from, to)
-			},
-			[database]
-		);
+		this.writes.record(run, {
+			undo: () => this.renameProperty(database, to, from),
+			redo: () => this.renameProperty(database, from, to),
+			places: [database]
+		});
 		await run;
 	}
 
@@ -565,23 +527,20 @@ export class WorkspaceCx {
 		const path = `${database}/${DATABASE_FILE}`;
 		const run = (async () => {
 			const edited = await commands.editDatabase(this.root, database, edit);
-			await this.afterWrite([path]);
+			await this.writes.refresh([path]);
 			return edited;
 		})();
-		this.recordWrite(
-			run,
-			{
-				undo: async () => {
-					const { before, after } = await run;
-					await this.write(path, before, after);
-				},
-				redo: async () => {
-					const { before, after } = await run;
-					await this.write(path, after, before);
-				}
+		this.writes.record(run, {
+			undo: async () => {
+				const { before, after } = await run;
+				await this.write(path, before, after);
 			},
-			[database]
-		);
+			redo: async () => {
+				const { before, after } = await run;
+				await this.write(path, after, before);
+			},
+			places: [database]
+		});
 		return run;
 	}
 
@@ -601,18 +560,15 @@ export class WorkspaceCx {
 				this.openPages.flushBelow(templateFolder(database))
 			]);
 			await commands.renameOption(this.root, database, property, from, to);
-			await this.afterWrite([database]);
+			await this.writes.refresh([database]);
 		})();
 		// A deleted option's values are gone from the rows, so only a rename is taken back
 		if (to != null) {
-			this.recordWrite(
-				run,
-				{
-					undo: () => this.renameOption(database, property, to, from),
-					redo: () => this.renameOption(database, property, from, to)
-				},
-				[database]
-			);
+			this.writes.record(run, {
+				undo: () => this.renameOption(database, property, to, from),
+				redo: () => this.renameOption(database, property, from, to),
+				places: [database]
+			});
 		}
 		await run;
 	}
@@ -631,74 +587,15 @@ export class WorkspaceCx {
 	): Promise<Wrote> {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
 		const target = await this.paths.pathAfterMoves(page.path);
-		const wrote = await this.sendWrite(target, base, (from) =>
+		const wrote = await this.writes.sendText(target, base, (from) =>
 			commands.savePage(this.root, target, content, from)
 		);
-		await this.afterWrite([target], { isTyping: true, by: page });
+		await this.writes.refresh([target], { isTyping: true, by: page });
 		// Such as an icon or an order the sidebar shows
 		if (base == null || isFrontmatterTyped) {
 			this.tree.refreshSoon();
 		}
 		return wrote;
-	}
-
-	/*
-	 * Sends a write from `base`, or as a new file for a page that waits in memory. When its file was made meanwhile,
-	 * by its repeat, `kioku mcp` or a pull, the file takes the draft's place, and the write goes again from the draft,
-	 * the text the window read, so it merges with that file
-	 */
-	private async sendWrite(
-		path: string,
-		base: string | null,
-		send: (base: string | null) => Promise<Wrote>
-	): Promise<Wrote> {
-		const draft = this.drafts.get(path);
-		if (draft == null) {
-			return send(base);
-		}
-		try {
-			return await send(null);
-		} catch (error) {
-			if (!isErrorKind(error, 'createdMeanwhile')) {
-				throw error;
-			}
-			this.drafts.delete(path);
-			return send(draft);
-		}
-	}
-
-	/*
-	 * Every write of `WorkspaceCx` ends here, and only here is the change list asked for again after one. The
-	 * written pages no longer wait in memory, the edit moves the next version's break, and open pages the write
-	 * changed read their file again, but the one whose own write it was. The tree is read again before the write
-	 * resolves when a path is new or `isTreeChanged`, such as after a delete or a revert, and after it otherwise, for
-	 * icons, orders and kioku.yaml. The change list is read without waiting: Changes, the sidebar's marks and the views
-	 * follow `versions.$changes`, and a write that waited for git's status would show its own result later, such as a
-	 * property just set.
-	 *
-	 * A typing save reads neither: it adds no file, and leaves the change list to its `FilesChanged`, which
-	 * `VersionsCx` follows
-	 */
-	private async afterWrite(paths: readonly string[], options: TAfterWrite = {}): Promise<void> {
-		const {
-			isTreeChanged = paths.some((path) => !this.isOnDisk(path)),
-			isTyping = false,
-			by = null,
-			reload = paths
-		} = options;
-		for (const path of paths) {
-			this.drafts.delete(path);
-		}
-		this.versions.noteEdit();
-		this.openPages.reload(reload, by);
-		if (isTreeChanged) {
-			await this.refreshFiles();
-		} else if (!isTyping) {
-			this.tree.refreshSoon();
-		}
-		if (!isTyping) {
-			this.versions.refreshSoon();
-		}
 	}
 
 	/**
@@ -709,16 +606,8 @@ export class WorkspaceCx {
 		if (this.isOnDisk(path)) {
 			return false;
 		}
-		await this.write(path, this.drafts.get(path) ?? content, null);
+		await this.write(path, this.writes.draftOf(path) ?? content, null);
 		return true;
-	}
-
-	// Writes a page that only waits in memory, before something other than its editor changes it
-	private async writeDraft(path: string): Promise<void> {
-		const draft = this.drafts.get(path);
-		if (draft != null) {
-			await this.write(path, draft, null);
-		}
 	}
 
 	/**
@@ -762,7 +651,7 @@ export class WorkspaceCx {
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
 	async importNotion(sourcePath: string): Promise<ImportSummary> {
 		const summary = await commands.importNotion(this.root, sourcePath);
-		await this.afterWrite([summary.report], { isTreeChanged: true });
+		await this.writes.refresh([summary.report], { isTreeChanged: true });
 		this.tabs.open(summary.report);
 		return summary;
 	}
@@ -774,7 +663,7 @@ export class WorkspaceCx {
 	async importNotionApi(): Promise<NotionApiOutcome> {
 		const outcome = await commands.notionApiImport(this.root);
 		if (outcome.summary != null) {
-			await this.afterWrite([outcome.summary.report], { isTreeChanged: true });
+			await this.writes.refresh([outcome.summary.report], { isTreeChanged: true });
 			this.tabs.open(outcome.summary.report);
 		}
 		return outcome;
@@ -945,7 +834,7 @@ export class WorkspaceCx {
 		}
 		try {
 			// The new page reads its file as it opens
-			await this.afterWrite([path], { reload: holder != null ? [holder] : [] });
+			await this.writes.refresh([path], { reload: holder != null ? [holder] : [] });
 		} finally {
 			this.made.delete(path);
 		}
@@ -962,12 +851,12 @@ export class WorkspaceCx {
 		target: string,
 		linked: boolean
 	): Promise<void> {
-		await this.openPages.flushBelow(path);
-		await this.writeDraft(path);
-		await this.writeDraft(target);
-		await this.openPages.flushBelow(target);
-		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
-		await this.afterWrite([path, target]);
+		await this.writes.run({
+			flush: [path, target],
+			drafts: [path, target],
+			send: () => commands.linkRow(this.root, { database: folder, path, property, target, linked }),
+			refresh: { paths: [path, target] }
+		});
 	}
 
 	/**
@@ -1000,7 +889,7 @@ export class WorkspaceCx {
 				if (page.isWrittenAtOnce) {
 					await this.writeNew(path, content);
 				} else {
-					this.drafts.set(path, content);
+					this.writes.keepDraft(path, content);
 				}
 			}
 			if (isStill()) {
@@ -1102,15 +991,12 @@ export class WorkspaceCx {
 		});
 		// Where the page is now, followed through the undo and redo
 		let current = run;
-		this.recordWrite(
-			run,
-			{
-				undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
-				redo: async () => (current = Promise.resolve(await this.rename(await current, title)))
-			},
-			[path, this.places.holderOf(path)],
-			true
-		);
+		this.writes.record(run, {
+			undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
+			redo: async () => (current = Promise.resolve(await this.rename(await current, title))),
+			places: [path, this.places.holderOf(path)],
+			isFollowed: true
+		});
 		return run;
 	}
 
@@ -1128,15 +1014,12 @@ export class WorkspaceCx {
 		const run = this.moveNow(from, folder);
 		// Where the page is now, followed through the undo, which puts it back under its old name, and the redo
 		let current = run;
-		this.recordWrite(
-			run,
-			{
-				undo: async () => (current = Promise.resolve(await this.renameTo(await current, from))),
-				redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder)))
-			},
-			[from, this.places.holderOf(from), this.places.placeOf(folder)],
-			true
-		);
+		this.writes.record(run, {
+			undo: async () => (current = Promise.resolve(await this.renameTo(await current, from))),
+			redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder))),
+			places: [from, this.places.holderOf(from), this.places.placeOf(folder)],
+			isFollowed: true
+		});
 		return run;
 	}
 
@@ -1153,18 +1036,15 @@ export class WorkspaceCx {
 		const run = this.placeNow(path, to);
 		// Where the page is now, followed through the undo and redo
 		let current = run;
-		this.recordWrite(
-			run,
-			{
-				undo: async () => {
-					const back = await this.placeNow(await current, from);
-					current = Promise.resolve(back === path ? back : await this.renameTo(back, path));
-				},
-				redo: async () => (current = Promise.resolve(await this.placeNow(await current, to)))
+		this.writes.record(run, {
+			undo: async () => {
+				const back = await this.placeNow(await current, from);
+				current = Promise.resolve(back === path ? back : await this.renameTo(back, path));
 			},
-			[path, this.places.holderOf(path), this.places.placeOf(to.folder)],
-			true
-		);
+			redo: async () => (current = Promise.resolve(await this.placeNow(await current, to))),
+			places: [path, this.places.holderOf(path), this.places.placeOf(to.folder)],
+			isFollowed: true
+		});
 		return run;
 	}
 
@@ -1203,28 +1083,25 @@ export class WorkspaceCx {
 		const run = (async () => {
 			await this.openPages.flushBelow(path);
 			const next = await commands.duplicatePath(this.root, path);
-			await this.afterWrite([next], { isTreeChanged: true });
+			await this.writes.refresh([next], { isTreeChanged: true });
 			if (isOpened) {
 				this.tabs.open(next);
 			}
 			return next;
 		})();
 		let restore: (() => Promise<void>) | null = null;
-		this.recordWrite(
-			run,
-			{
-				undo: async () => {
-					restore = await this.removeWhole(await this.paths.pathAfterMoves(await run));
-				},
-				redo: async () => {
-					const back = restore;
-					restore = null;
-					await back?.();
-				}
+		this.writes.record(run, {
+			undo: async () => {
+				restore = await this.removeWhole(await this.paths.pathAfterMoves(await run));
 			},
-			[path, this.places.holderOf(path)],
-			true
-		);
+			redo: async () => {
+				const back = restore;
+				restore = null;
+				await back?.();
+			},
+			places: [path, this.places.holderOf(path)],
+			isFollowed: true
+		});
 		return run;
 	}
 
@@ -1288,7 +1165,7 @@ export class WorkspaceCx {
 			this.tree.lastAsked
 		);
 		stopMoving();
-		await this.afterWrite(
+		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }
 		);
@@ -1307,21 +1184,18 @@ export class WorkspaceCx {
 		const run = this.removeNow(path);
 		// Recorded as asked for, so ⌘Z pressed while the delete is on its way brings the page back once it is gone
 		let restore = run.catch(() => null);
-		this.recordWrite(
-			run,
-			{
-				undo: async () => {
-					await (
-						await restore
-					)?.();
-				},
-				redo: async () => {
-					restore = Promise.resolve(await this.removeNow(path));
-				}
+		this.writes.record(run, {
+			undo: async () => {
+				await (
+					await restore
+				)?.();
 			},
-			[path, this.places.holderOf(path)],
-			true
-		);
+			redo: async () => {
+				restore = Promise.resolve(await this.removeNow(path));
+			},
+			places: [path, this.places.holderOf(path)],
+			isFollowed: true
+		});
 		return run;
 	}
 
@@ -1353,7 +1227,7 @@ export class WorkspaceCx {
 		} finally {
 			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
 			// halfway, whose files gone are in Changes
-			await this.afterWrite([path], { isTreeChanged: true, reload: [] });
+			await this.writes.refresh([path], { isTreeChanged: true, reload: [] });
 		}
 
 		const restore = async (): Promise<void> => {
@@ -1363,7 +1237,7 @@ export class WorkspaceCx {
 				tellError("Couldn't undo the delete", error);
 				return null;
 			});
-			await this.afterWrite(below, { isTreeChanged: true });
+			await this.writes.refresh(below, { isTreeChanged: true });
 			const missing = below.filter((file) => !this.exists(file));
 			if (back != null && missing.length > 0) {
 				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
@@ -1389,7 +1263,7 @@ export class WorkspaceCx {
 		await this.openPages.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
 		const discarded = await commands.revertChange(this.root, path, seen);
-		await this.afterWrite([path], { isTreeChanged: true });
+		await this.writes.refresh([path], { isTreeChanged: true });
 		return discarded;
 	}
 
@@ -1400,7 +1274,7 @@ export class WorkspaceCx {
 	async discard(path: string, seen: string | null): Promise<Discarded> {
 		await this.openPages.flushBelow(path);
 		const discarded = await commands.discardChange(this.root, path, seen);
-		await this.afterWrite([path], { isTreeChanged: true });
+		await this.writes.refresh([path], { isTreeChanged: true });
 		return discarded;
 	}
 
@@ -1417,7 +1291,7 @@ export class WorkspaceCx {
 			return done.relocated;
 		});
 		// The page's text went back too
-		await this.afterWrite([from]);
+		await this.writes.refresh([from]);
 		return discarded ?? { kind: 'tangled' };
 	}
 
@@ -1467,7 +1341,7 @@ export class WorkspaceCx {
 		}
 		await this.openPages.flushBelow(path);
 		await commands.undoDiscard(this.root, path, kept, seen, null);
-		await this.afterWrite([path], { isTreeChanged: true });
+		await this.writes.refresh([path], { isTreeChanged: true });
 	}
 
 	/**
@@ -1480,7 +1354,7 @@ export class WorkspaceCx {
 			await commands.discardParts(this.root, path, seen, ids);
 		} finally {
 			// Also when refused, so the review shows the file as it is now
-			await this.afterWrite([path], { isTreeChanged: true });
+			await this.writes.refresh([path], { isTreeChanged: true });
 		}
 	}
 
@@ -1509,15 +1383,4 @@ function relocatedBy(relocations: Relocations): Relocated {
 		moves: relocations.moves,
 		rewritten: [...new Set([...relocations.rewritten, ...relocations.paths])]
 	};
-}
-
-interface TAfterWrite {
-	/** Reads the tree again before the write resolves, by default when a written path is new to it */
-	isTreeChanged?: boolean;
-	/** A typing save, which leaves the tree and the change list to its `FilesChanged` */
-	isTyping?: boolean;
-	/** The open page whose own write it was, which has the text and doesn't read it again */
-	by?: PageCx | null;
-	/** The files whose open pages read them again, by default every written path */
-	reload?: readonly string[];
 }
