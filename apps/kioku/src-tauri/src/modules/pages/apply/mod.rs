@@ -44,7 +44,9 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{rename_option, rename_property, set_properties};
-use relocate::{duplicate, move_into, new_title, place, rename, retitle, with_title};
+use relocate::{
+    duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
+};
 use remove::{delete, restore, revert, undiscard};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -439,10 +441,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let Some(title) = title else {
                 return Ok(write(root, author, path, text, base, merge)?);
             };
-            // The text holds the title, so the rename only moves the page
-            with_title(root, author, path, title, false, |at| {
-                return write(root, author, at.to_string(), text, base, merge);
-            })
+            write_with_title(root, author, path, title, text, base, merge)
         }
         Op::Create {
             folder,
@@ -1101,6 +1100,28 @@ mod tests {
         assert_eq!(read(&dir, "Other.md"), "See [[Plan]].\n");
         let credited = agent_edits::attribution(dir.path()).unwrap();
         assert_eq!(credited.keys().collect::<Vec<_>>(), vec!["Plan.md"]);
+    }
+
+    #[test]
+    fn an_edit_that_sets_a_new_title_keeps_links_by_the_old_title() {
+        let (dir, root) = saved_plan();
+        let garden = "---\ntitle: Garden plan\n---\nTomatoes.\n";
+        write_text(root.clone(), "garden-plan.md".into(), garden.into(), None).unwrap();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Garden plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        let first = base_id(dir.path(), "garden-plan.md");
+        let titled = garden.replace("Garden plan", "Garden notes");
+
+        agent_edit(dir.path(), "s1", "garden-plan.md", first, titled.clone()).unwrap();
+
+        assert_eq!(read(&dir, "garden-notes.md"), titled);
+        assert_eq!(read(&dir, "Other.md"), "See [[garden-notes]].\n");
     }
 
     #[test]

@@ -3,7 +3,7 @@
 
 use super::properties::frontmatter_refused;
 use super::remove::restore;
-use super::write::{check_format, write};
+use super::write::{check_format, plan_write, write};
 use super::{
     found, record, refused, resolve, style, then, Author, Base, Done, Failed, Merge, Moved,
     Relocated, Step, Touched,
@@ -459,6 +459,59 @@ pub(super) fn put_after(root: &Path, author: &Author, original: &str, copy: &str
 
 /// `retitle` as the first step of a write or property change that gives a page a new title: recorded at once, so the
 /// step after it writes the moved page as the author's, and its files kept in the step for the watcher and the event
+/// A write of the page at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
+/// a refused write renames nothing; then the rename, from the page as it is, so links by its old title follow it,
+/// recorded at once so the page at its new path is its author's; then the merged text there, taking the lines the
+/// rename rewrote in it too. A write the disk stops after the rename fails with the rename recorded.
+pub(super) fn write_with_title(
+    root: &Path,
+    author: &Author,
+    path: String,
+    title: String,
+    text: String,
+    base: Base,
+    merge: Merge,
+) -> Result<Step, Failed> {
+    let planned = plan_write(root, author, &path, text, base, merge)?;
+    let before =
+        String::from_utf8_lossy(planned.current.as_deref().unwrap_or_default()).to_string();
+    let text = match planned.content {
+        None => before.clone(),
+        Some(content) => String::from_utf8(content)
+            .map_err(|_| KiokuError::invalid(format!("{path} isn't text")))?,
+    };
+    let mut step = retitle_as(root, author, path, title, false)?;
+    let Done::Moved(relocated) = step.done.clone() else {
+        return Ok(step);
+    };
+    if let Err(error) = record(root, author, &step.touched) {
+        return Err(Failed {
+            error,
+            touched: step.touched,
+        });
+    }
+    for touched in &mut step.touched {
+        touched.record = false;
+    }
+    return match write(
+        root,
+        author,
+        relocated.path.clone(),
+        text,
+        Base::Text(before),
+        Merge::KeepNew,
+    ) {
+        Ok(wrote) => Ok(Step {
+            done: Done::Moved(relocated),
+            touched: then(step.touched, wrote.touched),
+        }),
+        Err(error) => Err(Failed {
+            error,
+            touched: step.touched,
+        }),
+    };
+}
+
 /// A change of the page at `path`, `change`, that also gives it a new title, as one op: the rename's checks, then
 /// the change at the page's path, then the rename to the name the title gets, writing the title into the page with
 /// `is_written`. A refusal of either changes nothing. The change is recorded before the rename, which moves the page
