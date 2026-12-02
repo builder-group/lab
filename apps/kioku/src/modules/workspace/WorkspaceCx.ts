@@ -124,8 +124,9 @@ export class WorkspaceCx {
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// Pages just written and opened, which exist before the tree read after them lists them
-	private readonly made = new Set<string>();
+	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
+	// lists them
+	private readonly made = new Map<string, 'page' | 'database'>();
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
@@ -336,9 +337,6 @@ export class WorkspaceCx {
 		await run;
 	}
 
-
-
-
 	/**
 	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
 	 * that isn't there, which would show as an empty editor.
@@ -356,10 +354,21 @@ export class WorkspaceCx {
 		return this.drafts.has(path) || this.made.has(path) || this.isOnDisk(path);
 	}
 
+	/**
+	 * Whether `path` is a page, as Rust listed it, or as it waits in memory or was just made: what opens in the editor
+	 * with a page panel, rather than a database, a folder or another file
+	 */
+	isPage(path: string | null | undefined): boolean {
+		if (path == null) {
+			return false;
+		}
+		const kind = this.tree.entry(path)?.kind ?? this.made.get(path);
+		return kind === 'page' || this.drafts.has(path);
+	}
+
 	private isOnDisk(path: string): boolean {
 		return this.tree.has(path);
 	}
-
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
 	peek(target: TPeekTarget | null): void {
@@ -386,11 +395,6 @@ export class WorkspaceCx {
 		this.peek({ path, rows: [path], mode: 'side_peek' });
 	}
 
-
-
-
-
-
 	read(path: string): Promise<string> {
 		const draft = this.drafts.get(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
@@ -409,7 +413,7 @@ export class WorkspaceCx {
 			await this.afterWrite([path]);
 		})();
 		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
-		if (base != null && /\.yaml$/i.test(path)) {
+		if (base != null && !this.isPage(path)) {
 			this.recordWrite(
 				run,
 				{
@@ -507,7 +511,6 @@ export class WorkspaceCx {
 			}
 		}
 	}
-
 
 	/**
 	 * Renames a property in every row of a database at once, changing only that key in each, and in every
@@ -770,7 +773,7 @@ export class WorkspaceCx {
 		const { path } = await this.newPageHold.dropOnError(
 			commands.createFromTemplate(this.root, args)
 		);
-		await this.afterMade(path, open);
+		await this.afterMade(path, 'page', open);
 		return path;
 	}
 
@@ -805,7 +808,7 @@ export class WorkspaceCx {
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
-		return this.makeIn(folder, title, open, (shown) =>
+		return this.makeIn('page', folder, title, open, (shown) =>
 			commands.createPage(this.root, folder, title, content, shown)
 		);
 	}
@@ -816,7 +819,7 @@ export class WorkspaceCx {
 	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
 	 */
 	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn(folder, title, open, (shown) =>
+		return this.makeIn('database', folder, title, open, (shown) =>
 			commands.createDatabase(this.root, folder, title, shown)
 		);
 	}
@@ -827,6 +830,7 @@ export class WorkspaceCx {
 	 * reloads after.
 	 */
 	private async makeIn(
+		kind: 'page' | 'database',
 		folder: string,
 		title: string,
 		open: TOpenMade,
@@ -844,7 +848,7 @@ export class WorkspaceCx {
 		}
 		const path = await this.newPageHold.dropOnError(make(shown));
 		this.tree.knowTitle(path, title);
-		await this.afterMade(path, open, holder);
+		await this.afterMade(path, kind, open, holder);
 		return path;
 	}
 
@@ -906,6 +910,7 @@ export class WorkspaceCx {
 	 */
 	private async afterMade(
 		path: string,
+		kind: 'page' | 'database',
 		open: TOpenMade,
 		holder: string | null = null
 	): Promise<void> {
@@ -913,7 +918,7 @@ export class WorkspaceCx {
 		this.paths.forget(path);
 		if (open !== false) {
 			this.newPageHold.giveTo(path);
-			this.made.add(path);
+			this.made.set(path, kind);
 			if (open === true) {
 				this.tabs.open(path);
 			} else {

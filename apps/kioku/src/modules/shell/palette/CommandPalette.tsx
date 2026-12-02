@@ -101,7 +101,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const recent = useFeatureState(workspace.$recent);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
-		path?.endsWith('.md') === true ? path : null
+		workspace.isPage(path) ? path : null
 	);
 	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
 	// Keys typed between ⌘K and the field showing, which the shell held, start the query
@@ -319,7 +319,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			onOpenPage();
 		}
 		shell.$isPaletteOpen.set(false);
-		if (isPeek && item.path?.endsWith('.md') === true) {
+		if (isPeek && item.path != null && workspace.isPage(item.path)) {
 			workspace.peekPage(item.path);
 		} else {
 			item.run();

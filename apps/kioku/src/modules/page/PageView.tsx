@@ -553,7 +553,7 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	const value = link.dataset['value'] ?? '';
 	void workspace.links.resolve(from, value).then(
 		(found) => {
-			if (found.kind === 'page' && found.path.endsWith('.md')) {
+			if (found.kind === 'page' && workspace.isPage(found.path)) {
 				workspace.peekPage(found.path);
 			} else {
 				void workspace.openLink(value, 'current-tab', from);

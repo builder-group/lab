@@ -75,7 +75,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<VersionsHome />
 		) : null;
 	const isDatabase = openKind === 'database';
-	const isPage = openPath?.endsWith('.md') === true;
+	const isPage = openKind === 'page' || workspace.isPage(openPath);
 	const isFolder = openKind === 'folder';
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;

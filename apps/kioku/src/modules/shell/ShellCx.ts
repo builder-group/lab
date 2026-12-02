@@ -511,7 +511,7 @@ export class ShellCx {
 	 * newest edit opens in the Versions tab.
 	 */
 	openPageHistory(path: string): void {
-		if (!path.endsWith('.md')) {
+		if (!this.workspace.isPage(path)) {
 			void openLatestEdit(this.workspace, path);
 			return;
 		}
@@ -540,7 +540,7 @@ export class ShellCx {
 
 	/** Whether the current tab shows a page, the only kind of tab with a page panel */
 	isPageTab(): boolean {
-		return this.workspace.tabs.$path.get()?.endsWith('.md') === true;
+		return this.workspace.isPage(this.workspace.tabs.$path.get());
 	}
 
 	private setPagePanel(change: Partial<TPagePanel>): void {

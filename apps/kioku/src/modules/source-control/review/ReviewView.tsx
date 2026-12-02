@@ -190,10 +190,9 @@ function changeLines(item: TReviewItem): TAuthorLine[] {
 const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	const canOpen = path != null && workspace.exists(path) && path.endsWith('.md');
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
-			{canOpen ? (
+			{path != null && workspace.isPage(path) ? (
 				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>
