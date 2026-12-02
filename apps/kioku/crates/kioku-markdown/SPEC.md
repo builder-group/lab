@@ -132,7 +132,7 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 - The callout's blocks follow on lines starting with `> `, and `>` alone on blank lines.
 - A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. The kind sets the callout's emoji. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
 - The title is optional. A callout without a title but with attributes is `> [!note] {background=red}`. The title and attributes are split as a container's are (section 9.3).
-- A callout takes `color`, `background` and `icon`.
+- A callout takes `color`, `background` and `icon`. Without a `background` it is gray, as Notion's callouts are, and `background=default` gives it none, Notion's callout without a color.
 
 <a id="ex-callout"></a>
 
@@ -371,7 +371,7 @@ Tree: `quote {color=green} [list [item [paragraph]]]`
 
 These keys are the whole vocabulary. A writer writes them in this order, then other keys as they were written, then ids it keeps (COMPATIBILITY), then classes. A key is added here once the app uses it, which doesn't change the version.
 
-- `color`, `background`: `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`, none by default. On a span, paragraph, heading, list item, to-do, quote, callout or toggle.
+- `color`, `background`: `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`, none by default. On a span, paragraph, heading, list item, to-do, quote, callout or toggle. A callout's `background` also takes `default`, and is `gray` by default (5.1).
 - `icon`: an emoji, the kind's by default. On a callout.
 - `level`: 1 to 6. On a toggle, which makes it a toggle heading.
 - `ratio`: a number above 0, without a trailing `.0`, such as `2` or `1.5`, 1 by default. On a column.

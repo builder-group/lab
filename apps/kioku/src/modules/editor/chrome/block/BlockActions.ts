@@ -18,7 +18,7 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { runBlockAction } from '../../spec/actions';
-import type { BlockRegistry } from '../../spec/registry';
+import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
 import type { TBlockAction, TBlockAttrs, TBlockDefinition } from '../../spec/types';
 import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
@@ -101,10 +101,9 @@ export class BlockActions {
 	colorOf(range: TBlockRange): TColorAttrs | null {
 		for (const block of this.selection.blocksOf(range)) {
 			const attrs = blockAttrs(block.node);
-			if (this.registry.get(attrs.kind)?.colors === true) {
-				const pick = (key: string): string | null =>
-					(attrs.data[key] as string | undefined) ?? null;
-				return { color: pick('color'), background: pick('background') };
+			const spec = this.registry.get(attrs.kind);
+			if (spec?.colors === true) {
+				return shownColors(spec, attrs.data);
 			}
 		}
 		return null;
@@ -158,13 +157,16 @@ export class BlockActions {
 	setColor(range: TBlockRange, key: 'color' | 'background', color: TColor): void {
 		this.change(range, (tr, block) => {
 			const attrs = blockAttrs(block.node);
-			if (this.registry.get(attrs.kind)?.colors === true) {
+			const spec = this.registry.get(attrs.kind);
+			if (spec?.colors === true) {
 				// Notion's choice: a text color or a background, never both; `default` clears both
-				const value = color !== 'default' ? color : undefined;
+				const value = color !== 'default' ? color : null;
 				const data = {
 					...attrs.data,
-					color: key === 'color' ? value : undefined,
-					background: key === 'background' ? value : undefined
+					...colorAttrs(spec, {
+						color: key === 'color' ? value : null,
+						background: key === 'background' ? value : null
+					})
 				};
 				tr.setNodeMarkup(block.pos, undefined, { ...attrs, data });
 			}

@@ -316,6 +316,36 @@ export function entryAttrs(spec: TBlockDefinition): string[] {
 	return spec.colors === true ? ['color', 'background', ...own] : own;
 }
 
+/**
+ * A block's colors as it shows them: Notion's text color or background, `null` for none. A block with a background of
+ * its own, a callout's gray, shows it without `background=`, and none with `background=default`.
+ */
+export function shownColors(
+	spec: TBlockDefinition,
+	data: TBlockAttrs
+): { color: string | null; background: string | null } {
+	const color = typeof data['color'] === 'string' ? data['color'] : null;
+	const given = typeof data['background'] === 'string' ? data['background'] : null;
+	const background = given ?? (color == null ? (spec.defaultBackground ?? null) : null);
+	return { color, background: background === 'default' ? null : background };
+}
+
+/** The `color=` and `background=` that make a block show `shown`, the inverse of `shownColors` */
+export function colorAttrs(
+	spec: TBlockDefinition,
+	shown: { color: string | null; background: string | null }
+): { color: string | undefined; background: string | undefined } {
+	const color = shown.color ?? undefined;
+	const background = shown.background ?? undefined;
+	if (spec.defaultBackground == null) {
+		return { color, background };
+	}
+	return {
+		color,
+		background: background === spec.defaultBackground ? undefined : (background ?? 'default')
+	};
+}
+
 /** The native form's name, or the envelope's, such as `item`, `directive` or `code` */
 export function nativeOf(spec: TBlockDefinition): string {
 	const form = spec.markdown;

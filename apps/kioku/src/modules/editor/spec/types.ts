@@ -28,6 +28,11 @@ export interface TBlockDefinition {
 	attrs?: Record<string, TAttrSpec>;
 	/** Takes Notion's text color and background, `{color=…}` and `{background=…}` */
 	colors?: boolean;
+	/**
+	 * The background it shows without `{background=…}`, as Notion's callouts are gray. Picking it writes none, and
+	 * Default writes `{background=default}`, the block without a fill.
+	 */
+	defaultBackground?: string;
 	/** Entries in the `/` menu and Turn into, each with the attributes it presets */
 	slash?: TSlashEntry[];
 	/** The `/` menu's group its entries show in, `Basic blocks` when left out */

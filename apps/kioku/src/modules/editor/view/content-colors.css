@@ -9,7 +9,7 @@
  *   with Notion's chroma, lowered only where sRGB can't show it
  * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark,
  *   except light yellow, which keeps Notion's own
- * - a callout without a color: gray, halfway between the page and the gray background
+ * - a gray callout, also one without a color: halfway between the page and the gray background
  *
  * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
  */
@@ -17,10 +17,11 @@
 :root {
 	/* Body text and headings */
 	--content-text: var(--base-content);
-	/* Inline code's pill, and a code block's or table header's fill */
+	/* Inline code's pill, and a code block's fill */
 	--content-code-bg: color-mix(in oklab, var(--base-content) 7%, transparent);
 	--content-code-block-bg: var(--base-300);
-	--content-table-header-bg: var(--base-300);
+	/* A table's header row: a tint, so it reads the same on the page and on a callout's or a block's background */
+	--content-table-header-bg: color-mix(in oklab, var(--base-content) 4%, transparent);
 	/* A table's frame, and the rules between its cells */
 	--content-table-frame: color-mix(in oklab, var(--base-content) 13%, transparent);
 	--content-table-rule: color-mix(in oklab, var(--base-content) 9%, transparent);

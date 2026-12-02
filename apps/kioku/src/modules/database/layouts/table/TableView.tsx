@@ -42,10 +42,15 @@ import { TableGridCx, type TCell, type TCellWrite, type TEditing } from './Table
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
 // tables
 const COLUMN_DIVIDER = 'border-base-content/9 border-l-[0.5px]';
-// The header is the frame's top band, in the fill of the page's Markdown tables, opaque so the pinned Name column
-// covers what scrolls under it, with the rows' column rules and a hairline under it
+/*
+ * The table's fill: what it sits on, the page's panel or the background of a callout or colored block around it, as
+ * Notion draws a table without a fill of its own, so one inside a callout doesn't stand out. Its cells paint it rather
+ * than nothing, opaque so the pinned Name column and the sticky header cover what scrolls under them.
+ */
+const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
+// The header is the frame's top band, uncolored as Notion's is, with the rows' column rules and a hairline under it
 const HEADER_ROW =
-	'text-muted text-left text-xs [&>th]:bg-(--base-300) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
+	'text-muted text-left text-xs [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
 /*
  * One rounded hairline frame holds the header, the rows and "New page", in three parts so the selection bar above the
  * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` around
@@ -65,7 +70,7 @@ export const TABLE_FRAME_END = cn(
 );
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
-	'group [&>td]:bg-base-200 [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--base-200))]';
+	'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--table-fill))]';
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
 // once something is under it
 const PINNED =
@@ -366,6 +371,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			// A column, so the header's margin below stays its own, see the header
 			className={cn(
 				'group/grid flex flex-col outline-none',
+				TABLE_FILL,
 				QUIET_HOVER,
 				// A range or selected rows are the table's, never the browser's text selection
 				(isRange || selected.size > 0) && 'select-none'
@@ -388,7 +394,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
 			/>
 			<div
-				className="group/head bg-base-200 sticky top-0 z-[2] mb-10"
+				className="group/head sticky top-0 z-[2] mb-10 bg-(--table-fill)"
 				onPointerEnter={() => setHoveredRow(null)}
 			>
 				{canTick ? (
@@ -647,7 +653,7 @@ const TableFoot: React.FC<{
 	};
 	return (
 		<tfoot aria-label="Calculations">
-			<tr className="[&>td]:bg-base-200 [&>td]:p-0">
+			<tr className="[&>td]:bg-(--table-fill) [&>td]:p-0">
 				<td className={PINNED}>{shown(null)}</td>
 				{firstColumn > 0 ? <td colSpan={firstColumn} /> : null}
 				{columns.slice(firstColumn, lastColumn + 1).map((property) => (
@@ -955,14 +961,14 @@ interface TTableViewProps {
 // While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking
 // clicks
 const QUIET_HOVER =
-	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-base-200! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
+	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-(--table-fill)! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
 
 // The row open in the peek, tinted like Notion's
-const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-200))]';
+const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--table-fill))]';
 
 // Cells in a range and rows selected, tinted like Notion's
-const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
-const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
+const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
+const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
 
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;
