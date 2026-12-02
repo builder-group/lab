@@ -1,4 +1,14 @@
-import { expect, sidebar, sidebarTab, test, windowTabs } from '../test';
+import type { Locator } from '@playwright/test';
+import {
+	editor,
+	expect,
+	openTitledPage,
+	sidebar,
+	sidebarTab,
+	test,
+	titled,
+	windowTabs
+} from '../test';
 
 /*
  * Settings, a mode of its own: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
@@ -82,6 +92,56 @@ test.describe('settings', () => {
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('$kioku: workspace@1\n# By hand\nfavorites:\n  - Welcome.md\nname: Garden notes\n');
 		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
+	});
+
+	test('should list the shortcuts the keys run from, found with ⌘K, each doing what it says', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('keyboard');
+		await palette
+			.getByRole('group', { name: 'Settings' })
+			.getByRole('button', { name: /^Shortcuts/ })
+			.click();
+		const main = page.getByRole('main', { name: 'Settings: Shortcuts' });
+		await expect(main.getByRole('region')).toHaveCount(5);
+		expect(
+			await main
+				.getByRole('region')
+				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label')))
+		).toEqual(['General', 'Pages', 'Text', 'Blocks', 'Turn into']);
+
+		// Each row with every way to press it, as the menus and tooltips write them
+		const keysOf = (group: string, label: string): Locator =>
+			main
+				.getByRole('region', { name: group, exact: true })
+				.getByText(label, { exact: true })
+				.locator('..')
+				.locator('kbd');
+		await expect(keysOf('General', 'Search')).toHaveText(['⌘K', '⌘P']);
+		await expect(keysOf('General', 'Settings')).toHaveText(['⌘,']);
+		await expect(keysOf('General', 'Next tab')).toHaveText(['⇧⌘]', '⌃⇥']);
+		await expect(keysOf('Pages', 'Rename')).toHaveText(['⇧⌘R']);
+		await expect(keysOf('Text', 'Strikethrough')).toHaveText(['⇧⌘S']);
+		await expect(keysOf('Blocks', 'Duplicate')).toHaveText(['⌘D']);
+		await expect(keysOf('Turn into', 'Heading 1')).toHaveText(['⌥⌘1', '#']);
+
+		// The keys listed are the keys that work, and the toolbar shows the same
+		await openTitledPage(page, workspace, 'Notes', 'Water the tomatoes early.\n');
+		await editor(page)
+			.getByText('Water the tomatoes')
+			.dblclick({ position: { x: 90, y: 10 } });
+		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		await expect(toolbar).toBeVisible();
+		await page.keyboard.press('Shift+Meta+s');
+		await expect
+			.poll(() => workspace.read('notes.md'))
+			.toBe(titled('Notes', 'Water the ~~tomatoes~~ early.\n'));
+		await toolbar.getByRole('button', { name: 'Strikethrough' }).hover();
+		await expect(page.locator('[data-slot="tooltip"]').locator('kbd')).toHaveText('⇧⌘S');
 	});
 
 	test('should find a setting with ⌘K first in Settings, below the pages in Home, and land on it', async ({

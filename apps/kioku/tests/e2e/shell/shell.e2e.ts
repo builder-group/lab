@@ -61,6 +61,46 @@ test.describe('shell', () => {
 		await expect(card.getByRole('button', { name: 'Back up' })).toBeVisible();
 	});
 
+	test('should keep the workspace menu to switching workspaces, Trash and closing, as Notion’s switcher', async ({
+		page,
+		workspace
+	}) => {
+		// Another workspace opened before on this device, moved away since
+		const other = path.join(path.dirname(workspace.root), 'kioku-e2e-moved', 'Recipes');
+		await page.addInitScript((folder) => {
+			localStorage.setItem(
+				'kioku:recent-workspaces',
+				JSON.stringify({ $schema: 'recent-workspaces@1', value: [folder] })
+			);
+		}, other);
+		await workspace.open(page);
+		const name = path.basename(workspace.root);
+
+		// The trigger and the menu's head show the workspace's icon beside its name
+		const trigger = sidebar(page).locator('footer').getByRole('button', { name });
+		await expect(trigger).toContainText(name);
+		await expect(trigger.locator('[data-slot=avatar]')).toBeVisible();
+		await trigger.click();
+		const menu = page.getByRole('menu');
+		await expect(menu.locator('[data-slot=avatar]').first()).toBeVisible();
+		await expect(menu.getByText(name, { exact: true })).toBeVisible();
+
+		// The other workspaces to switch to, each after its icon, then what acts on the whole workspace; what is set
+		// once is in Settings
+		await expect(menu.getByRole('menuitem')).toHaveText([
+			/Recipes$/,
+			'Open another workspace…',
+			'Trash',
+			'Close workspace'
+		]);
+
+		// A workspace that isn't there any more says so and leaves the list
+		await menu.getByRole('menuitem', { name: 'Recipes' }).click();
+		await expect(page.getByText("Recipes isn't there any more")).toBeVisible();
+		await trigger.click();
+		await expect(menu.getByRole('menuitem', { name: 'Recipes' })).toHaveCount(0);
+	});
+
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();

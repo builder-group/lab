@@ -58,12 +58,20 @@ test.describe('sidebar', () => {
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeHidden();
+		// The workspace starts where it did and the modes end where they did; the current mode's name, wider for
+		// Versions, takes room from a long workspace name between them
+		const edges = (shown: Awaited<ReturnType<typeof frame>>): number[] => [
+			shown.workspace.x,
+			shown.workspace.y,
+			shown.tabs.x + shown.tabs.width,
+			shown.tabs.y
+		];
 		await expect
 			.poll(async () => {
 				const versions = await frame(page);
-				return [versions.search, versions.tabs, versions.workspace];
+				return [versions.search, edges(versions)];
 			})
-			.toEqual([home.search, home.tabs, home.workspace]);
+			.toEqual([home.search, edges(home)]);
 
 		// Search opens ⌘K from either tab
 		await sidebar(page).getByRole('button', { name: 'Search' }).click();

@@ -99,7 +99,7 @@ async function actOnBackup(page: Page, badge: RegExp, action: string | RegExp): 
 	await settings.getByRole('button', { name: action }).click();
 }
 
-/** Connects the backup through the workspace menu's Back up…, which opens Settings at Backup, and waits for it */
+/** Connects the backup in Settings › Backup and waits for it */
 async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Promise<void> {
 	await workspace.open(page);
 	await openBackUp(page);
@@ -110,10 +110,13 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }
 
-/** The workspace menu's Back up…, shown while the workspace has no backup */
+/** Settings › Backup, the one place to set the backup up, opened with ⌘, */
 async function openBackUp(page: Page): Promise<void> {
-	await sidebar(page).locator('footer').getByRole('button').first().click();
-	await page.getByRole('menuitem', { name: 'Back up…' }).click();
+	await page.keyboard.press('Meta+Comma');
+	await sidebar(page)
+		.getByRole('navigation', { name: 'Settings sections' })
+		.getByRole('button', { name: 'Backup' })
+		.click();
 }
 
 /** Types at the end of a page's text and saves a version with ⌘S, which backs it up */
@@ -152,7 +155,7 @@ test.describe('sync', () => {
 		backup
 	}) => {
 		await workspace.open(page);
-		// No badge without a backup; the workspace menu offers one
+		// No badge without a backup; Settings offers one
 		await sidebarTab(page, 'Versions').click();
 		await expect(
 			versionsPart(page, 'History').getByRole('button', { name: /^Backup/ })

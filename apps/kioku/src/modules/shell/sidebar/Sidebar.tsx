@@ -5,7 +5,6 @@ import {
 	Avatar,
 	Button,
 	ChevronRightIcon,
-	copyText,
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
@@ -36,9 +35,9 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { appConfig, commands, isNative } from '@/environment';
+import { commands } from '@/environment';
 import { useNow, useScrollEdges } from '@/hooks';
-import { BUILD, cn } from '@/lib';
+import { cn } from '@/lib';
 import { newRowInTab } from '../../database';
 import { useReviewItems, VersionsTab } from '../../source-control';
 import {
@@ -59,7 +58,6 @@ import {
 	type WorkspaceCx
 } from '../../workspace';
 import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
-import { syncLabel } from '../backup/sync-view';
 import { useSyncView } from '../backup/use-sync-view';
 import { pageActions, type TPageAction } from '../page-menu/page-actions';
 import { SettingsNav } from '../settings/SettingsView';
@@ -71,7 +69,7 @@ import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { shell, onSwitch, onNewSample, onClose } = props;
+	const { shell, recent, onOpen, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
@@ -268,15 +266,16 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The setup card, in Home only, above the background work and the bottom bar */}
 				{mode === 'home' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
-				{/* The bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
+				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
 					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
 					<WorkspaceMenu
 						shell={shell}
+						recent={recent}
+						onOpen={onOpen}
 						onSwitch={onSwitch}
-						onNewSample={onNewSample}
 						onClose={onClose}
 					/>
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -302,8 +301,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 interface TSidebarProps {
 	shell: ShellCx;
+	recent: string[];
+	onOpen: (path: string) => void;
 	onSwitch: () => void;
-	onNewSample: () => void;
 	onClose: () => void;
 }
 
@@ -364,7 +364,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		<div
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="ml-auto flex h-7 min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden"
+			className="ml-auto flex h-7 shrink-0 items-center justify-end gap-0.5 overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
 			{shown.map((item) => {
@@ -445,13 +445,14 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 }
 
 /**
- * The workspace's menu at the bottom of the sidebar, like Notion's, also where syncing lives while it needs nothing
- * from the person. It names the branch only off the main one.
+ * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
+ * other workspaces opened lately to switch to, and the few actions on the whole workspace that have no place of their
+ * own, Trash, a branch and closing it. Everything set once, the backup, agents, an import and the folder, is in
+ * Settings, and making a sample is the open screen's. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
-	const { shell, onSwitch, onNewSample, onClose } = props;
+	const { shell, recent, onOpen, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
-	const syncView = useSyncView();
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, so the usual case shows nothing about git
 	const branch = sync.isDefaultBranch ? null : sync.branch;
@@ -468,44 +469,34 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				}
 			}}
 		>
+			{/* Named in full on hover, since the current mode's name beside it may cut a long one short */}
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset relative flex shrink-0 cursor-pointer items-center gap-2 rounded p-1 transition-colors duration-100 outline-none select-none"
+					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset text-base-content flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded pr-1.5 pl-0.5 text-sm font-medium transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
+					<span className="truncate">{name}</span>
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
 			<MenuContent side="top" align="start" className="w-(--w-menu)">
-				<div className="text-base-content truncate px-2 py-1.5 text-sm font-medium">{name}</div>
+				<div className="text-base-content flex items-center gap-2 px-2 py-1.5 text-sm font-medium">
+					<Avatar name={name} size="sm" />
+					<span className="truncate">{name}</span>
+				</div>
 				<MenuSeparator />
+				{recent.map((path) => {
+					const folder = folderName(path);
+					return (
+						<MenuItem key={path} title={path} onClick={() => onOpen(path)}>
+							<Avatar name={folder} size="xs" />
+							<span className="truncate">{folder}</span>
+						</MenuItem>
+					);
+				})}
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
-				<MenuItem onClick={onNewSample}>New sample workspace…</MenuItem>
-				{isNative ? (
-					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, '')}>
-						Reveal in Finder
-					</MenuItem>
-				) : null}
-				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
-				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
-				{syncView == null ? (
-					<MenuItem onClick={() => shell.openSettings('sync')}>Back up…</MenuItem>
-				) : (
-					<MenuItem onClick={() => shell.openSettings('sync')}>
-						Backup
-						<span
-							title={syncView.detail}
-							className={cn(
-								'ml-auto truncate pl-3 text-xs',
-								syncView.tone === 'needs' ? 'text-error-ink' : 'text-subtle'
-							)}
-						>
-							{syncLabel(syncView)}
-						</span>
-					</MenuItem>
-				)}
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem
@@ -517,21 +508,18 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 						Finish setting up
 					</MenuItem>
 				) : null}
-				<MenuSeparator />
-				{/* Near the foot, as Notion keeps Trash at the end of its sidebar's menu */}
+				{/* A rare action, as Notion keeps Trash at its sidebar's foot */}
 				<MenuItem onClick={() => shell.openTrash()}>Trash</MenuItem>
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
-				<MenuSeparator />
-				<MenuItem
-					className="text-subtle text-xs tabular-nums"
-					onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
-				>
-					{appConfig.name} {BUILD}
-				</MenuItem>
 			</MenuContent>
 		</Menu>
 	);
 };
+
+/** A workspace's folder name, which names a workspace that isn't open, as on the open screen */
+function folderName(path: string): string {
+	return path.split('/').findLast((part) => part !== '') ?? path;
+}
 
 /**
  * Switching branch, shown only once the workspace has more than one. Only versions move between branches, so edits
@@ -579,8 +567,11 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 
 interface TWorkspaceMenuProps {
 	shell: ShellCx;
+	/** The other workspaces opened lately on this device, newest first */
+	recent: string[];
+	onOpen: (path: string) => void;
+	/** Chooses another folder to open */
 	onSwitch: () => void;
-	onNewSample: () => void;
 	onClose: () => void;
 }
 

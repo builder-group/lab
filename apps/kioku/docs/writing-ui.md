@@ -42,7 +42,7 @@ Git's own words show only to people who use git: a branch's name when the worksp
 
 ## Settings
 
-Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; About Kioku. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
+Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; Shortcuts and About of Kioku. Each setting and each action set once, such as backing up, connecting an agent or importing from Notion, has one place there, and menus don't repeat it. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
 
 ## Floating bar
 
