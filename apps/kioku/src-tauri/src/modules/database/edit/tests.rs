@@ -274,7 +274,7 @@ fn a_new_view_is_a_copy_or_starts_from_its_patch() {
     let copy = edit(json!({ "kind": "addView", "name": "All books copy", "like": "All books" }));
     assert_eq!(
         edited(copy).unwrap(),
-        format!("{BOOKS}  - name: All books copy\n    columns: [Status, Rating]\n    widths:\n      Rating: 90\n")
+        format!("{BOOKS}  - name: All books copy\n    columns:\n      - Status\n      - Rating\n    widths:\n      Rating: 90\n")
     );
     let board = edit(json!({
         "kind": "addView", "name": "Board",
@@ -364,7 +364,7 @@ fn templates_get_a_section_that_goes_once_empty() {
     let default = edit(json!({ "kind": "setDefaultTemplate", "template": "daily" }));
     assert_eq!(
         in_file(&out, "Books", &schemas, &default).unwrap(),
-        format!("{BOOKS}\ntemplates:\n  repeat:\n    - template: weekly\n      every: week\n      on: [monday, friday]\n  default: daily\n")
+        format!("{BOOKS}\ntemplates:\n  default: daily\n  repeat:\n    - template: weekly\n      every: week\n      on: [monday, friday]\n")
     );
 }
 

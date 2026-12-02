@@ -135,6 +135,8 @@ struct EntrySpan {
     end: usize,
     col: usize,
     is_compact: bool,
+    /// Whether its value is written as a flow list, `[A, B]`
+    is_flow_list: bool,
 }
 
 /// Where a list item is written: from the start of its dash's line to the end of its last line
@@ -179,7 +181,7 @@ impl File<'_> {
                     } else {
                         edits.push(Edit {
                             range: span.key..span.end,
-                            text: entry_text(&name, next, span.col),
+                            text: entry_text_in(&name, next, span.col, span.is_flow_list),
                         });
                     }
                 }
@@ -349,6 +351,7 @@ impl File<'_> {
             end,
             col,
             is_compact,
+            is_flow_list: rest.trim_start().starts_with('['),
         });
     }
 
@@ -477,8 +480,17 @@ fn block_end(text: &str, from: usize, col: usize, is_list_at_col: bool) -> usize
 
 // MARK: - Writing values
 
+/// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
+/// written one item per line, so a later change of one item is one line
+const FLOW_KEYS: &[&str] = &["options", "on"];
+
 /// An entry as people write it by hand, its first line without indent and the lines under it indented from `col`
 pub fn entry_text(key: &str, value: &Yaml, col: usize) -> String {
+    return entry_text_in(key, value, col, FLOW_KEYS.contains(&key));
+}
+
+/// `entry_text`, a list of names written `[A, B]` with `is_flow`, as it was written before
+fn entry_text_in(key: &str, value: &Yaml, col: usize, is_flow: bool) -> String {
     let key_text = key_text(key, false);
     let inner = " ".repeat(col + 2);
     return match value {
@@ -490,7 +502,7 @@ pub fn entry_text(key: &str, value: &Yaml, col: usize) -> String {
             }
             out
         }
-        Yaml::Array(items) if !is_inline_list(items) => {
+        Yaml::Array(items) if !items.is_empty() && !(is_flow && is_inline_list(items)) => {
             let mut out = format!("{key_text}:\n");
             for item in items {
                 out.push_str(&inner);
@@ -533,7 +545,7 @@ fn key_text(key: &str, in_flow: bool) -> String {
     return yaml::string_scalar(key, in_flow);
 }
 
-/// Lists of plain values short enough for one line are written `[A, B]`
+/// Whether a list is of plain values short enough for one line, `[A, B]`
 fn is_inline_list(items: &[Yaml]) -> bool {
     let is_flat = items
         .iter()

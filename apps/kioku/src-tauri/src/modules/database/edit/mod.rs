@@ -236,16 +236,30 @@ fn from_json(value: &Value) -> Yaml {
     };
 }
 
-/// `value` where `old` was: a mapping keeps `old`'s order of keys and puts new ones after, so a change of one
-/// value changes only its line
+/// `value` where `old` was: a mapping keeps `old`'s order of keys, and a new key goes before the key `value` puts
+/// after it, else last, so a change of one value changes only its line
 fn kept_order(old: Option<&Yaml>, value: Yaml) -> Yaml {
     return match (old, value) {
-        (Some(Yaml::Hash(old)), Yaml::Hash(mut new)) => {
+        (Some(Yaml::Hash(old)), Yaml::Hash(new)) => {
+            let keys: Vec<Yaml> = new.keys().cloned().collect();
+            // Each new key by the key it goes before
+            let anchor = |key: &Yaml| {
+                let at = keys.iter().position(|k| k == key).unwrap_or(keys.len());
+                return keys[at + 1..].iter().find(|k| old.contains_key(*k)).cloned();
+            };
+            let added: Vec<&Yaml> = keys.iter().filter(|k| !old.contains_key(*k)).collect();
+            let mut new = new;
             let mut out = Hash::new();
             for (key, old_value) in old {
-                if let Some(next) = new.remove(key) {
-                    out.insert(key.clone(), kept_order(Some(old_value), next));
+                let Some(next) = new.remove(key) else {
+                    continue;
+                };
+                for before in added.iter().filter(|k| anchor(k).as_ref() == Some(key)) {
+                    if let Some(value) = new.remove(*before) {
+                        out.insert((*before).clone(), value);
+                    }
                 }
+                out.insert(key.clone(), kept_order(Some(old_value), next));
             }
             out.extend(new);
             Yaml::Hash(out)
