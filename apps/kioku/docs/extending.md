@@ -11,7 +11,7 @@ A block is data: a spec made with `defineBlock` and registered in the block regi
 1. Pick its form: a CommonMark or GFM form where one fits, a directive (`:::name`) for a block holding Markdown, a fence (` ```kioku-name `) for one configured by settings.
 2. Make a folder for it among the built-in blocks with its spec, its React parts and its CSS, importing the editor only from the block core, and list it in `BUILT_IN_BLOCKS`.
 3. Give it the traits of the behavior it shares with a built-in, such as `open` for one that folds, rather than code of its own in the kernel.
-4. Write its Markdown form into [workspace format](workspace-format.md#blocks-beyond-commonmark), with a unit test that reads, saves untouched and saves an edit.
+4. Write its Markdown form into the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), with a unit test that reads, saves untouched and saves an edit.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait. [Blocks](blocks.md#adding-a-block) has every field and the steps in full; [a fixed grammar](decisions/fixed-grammar.md) has the reasons.
 
@@ -22,7 +22,7 @@ A layout, such as a table or a board, is how a database's view shows its rows. R
 1. **Rust.** Add a variant to `ViewType` with its name, and in `keys` any keys of a view only it reads. The bindings' `ViewType` and `VIEW_TYPES`, and the schema in `schemas/`, are written again by `test:rust`; commit them. A Notion view of the same name now imports as it.
 2. **Its folder.** Make `src/modules/database/layouts/<name>/` with its component and a `<name>.tsx` exporting its `TLayout`: its label and icon, the component drawn from the props every layout gets, how it fetches rows, whether its groups are optional sections or its columns, where New page goes, how many properties it shows by default, and its parts of the view menu. Build it from the shared parts in `layouts/parts/` and the database module, never from another layout.
 3. **The registry.** Add it to `LAYOUTS`, in `VIEW_TYPES`'s order; a unit test checks the two agree.
-4. **Its words.** Name it in [workspace format](workspace-format.md#views) and [behavior](behavior.md) with a test of what a person sees.
+4. **Its words.** Name it in the spec's [views](../crates/kioku-format/SPEC.md#75-views) and [behavior](behavior.md) with a test of what a person sees.
 
 These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a calendar's date property, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its part of the view menu.
 
@@ -30,7 +30,7 @@ These steps are the whole layout as long as it reads only the keys every view ha
 
 A property type is a value in a row's frontmatter that the whole app agrees on: Rust reads, checks, queries and computes it, and the window shows and edits it. There is no registry of types yet, so a type is added in each place that reads one, in this order:
 
-1. **The file format.** How it is written in `database.yaml` and in a row's frontmatter, and how a value that doesn't fit is read, in [workspace format](workspace-format.md#property-types). Prefer a form that reads well as plain YAML.
+1. **The file format.** How it is written in `database.yaml` and in a row's frontmatter, and how a value that doesn't fit is read, in the spec's [properties](../crates/kioku-format/SPEC.md#72-properties). Prefer a form that reads well as plain YAML.
 2. **Rust's reader.** The type's name in `database::definition`, and its kind in `database::schema`, which the index, queries and `kioku mcp` use. Then how its values filter, sort, group and compare in `database::query` and `database::compute`. The bindings follow from `test:rust`.
 3. **The window.** The type in the database module's types, with its filter operators; how a value shows and how a person edits it, in the property value and property field components, with its icon and label in the list of types a person can pick; and how cells of it copy and paste.
 4. **Writing values.** Values are written through the frontmatter writer by `set_properties`, as for every type, so a new type needs no writer of its own; its form goes in the writer's rules only when YAML alone can't hold it.
@@ -53,7 +53,7 @@ Examples: "New database", an entry that runs a workspace op itself, and "Save ve
 
 First decide whose it is.
 
-- **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](workspace-format.md#settings). Example: the workspace's name, `set_workspace_name`.
+- **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](../crates/kioku-format/SPEC.md#11-settings). Example: the workspace's name, `set_workspace_name`.
 - **The person's on this device**, such as the theme or the week's first day: a small owner in the window that defines one `deviceRecord`, with a name, a version and a validator, and reads it at once at start, and never in the workspace's files, see [personal settings stay in the window's storage](decisions/personal-settings-on-the-device.md). Example: the week's start, `src/components/date-picker/week-start.ts`.
 
 Then show it: a row in Settings, in its section, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as Changes' ⋯ menu opens Versions in Settings.

@@ -26,7 +26,7 @@ This is the current fit.
 
 ## Decision
 
-Formulas are Notion's formulas 2.0, with the functions, methods, lists, `let`, `current` and `index` listed in [rollups and formulas](../workspace-format.md#rollups-and-formulas), in `src-tauri/src/modules/database/formula/`. A function Kioku doesn't have is a parse error, so the importer keeps such a formula as values and the report names it. `formatDate` takes Moment's English tokens, as Notion does.
+Formulas are Notion's formulas 2.0, with the functions, methods, lists, `let`, `current` and `index` listed in [rollups and formulas](../../crates/kioku-format/SPEC.md#74-rollups-and-formulas), in `src-tauri/src/modules/database/formula/`. A function Kioku doesn't have is a parse error, so the importer keeps such a formula as values and the report names it. `formatDate` takes Moment's English tokens, as Notion does.
 
 ## Consequences
 

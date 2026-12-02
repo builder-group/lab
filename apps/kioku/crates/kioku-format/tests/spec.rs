@@ -162,7 +162,14 @@ fn canonical_examples_are_what_a_writer_writes() {
 #[test]
 fn titles_get_the_file_names_of_the_table() {
     let mut checked = 0;
-    for line in document("SPEC.md").lines() {
+    // The table of section 3, since other sections have tables of two columns too
+    let spec = document("SPEC.md");
+    let names = spec
+        .split("\n## 3. Names")
+        .nth(1)
+        .and_then(|rest| rest.split("\n## ").next())
+        .expect("section 3");
+    for line in names.lines() {
         let cells: Vec<&str> = line.split(" | ").collect();
         let [first, file] = cells.as_slice() else {
             continue;

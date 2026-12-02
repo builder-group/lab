@@ -10,7 +10,7 @@
 //! - `create_from_template`: a new row from a template through `pages::apply`, for New in the window and agents
 //! - `repeats`: making each due repeat's page once per device, never for missed periods
 //!
-//! See "Templates" in `docs/workspace-format.md`.
+//! See "Templates and repeats" in `crates/kioku-format/SPEC.md`.
 
 pub mod commands;
 pub mod links;

@@ -27,7 +27,7 @@ pub(super) fn set_favorite(
     } else {
         None
     };
-    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
     let text = current
         .clone()
         .unwrap_or_else(|| Family::Workspace.tag_line());
@@ -100,7 +100,7 @@ pub(super) fn change_settings(
     } else {
         None
     };
-    // See "Format versions" in docs/workspace-format.md
+    // See "Versions" in crates/kioku-format/SPEC.md
     let text = current
         .clone()
         .unwrap_or_else(|| Family::Workspace.tag_line());

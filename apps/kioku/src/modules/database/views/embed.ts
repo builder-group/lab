@@ -20,7 +20,7 @@ import { toText } from '../yaml-edit';
 /**
  * A ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters added and its
  * sort, layout, grouping, columns and dragged order replacing the view's. See
- * docs/workspace-format.md, "Embedded views".
+ * crates/kioku-markdown/SPEC.md, "View".
  */
 export interface TEmbedSpec {
 	/** The database folder, or its name when only one database has it */

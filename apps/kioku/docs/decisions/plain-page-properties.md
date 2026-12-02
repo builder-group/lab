@@ -49,7 +49,7 @@ Notion lets a database's layout put properties in a side panel. A control to mov
 - A row has only its database's properties. Keys in its file that `database.yaml` doesn't name are kept as written but don't show, so a view, a filter and a row page always agree.
 - Add a property is the same popover for both: a type, then a name, as in Notion.
 
-How the types are read and written is in [workspace format](../workspace-format.md#pages) and [Settings](../workspace-format.md#settings).
+How the types are read and written is in the spec's [frontmatter](../../crates/kioku-format/SPEC.md#5-frontmatter) and [settings](../../crates/kioku-format/SPEC.md#11-settings).
 
 ## Consequences
 

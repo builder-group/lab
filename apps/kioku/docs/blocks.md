@@ -1,6 +1,6 @@
 # Blocks
 
-How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in [workspace format](workspace-format.md#blocks-beyond-commonmark).
+How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in the [body spec](../crates/kioku-markdown/SPEC.md).
 
 ## A block is a folder
 
@@ -149,7 +149,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)), then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in a CSS file in its folder, by its `data-kind` or its `view.className`, and import the file in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
-4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests).
+4. Add its Markdown form to the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests).
 5. Give it the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.

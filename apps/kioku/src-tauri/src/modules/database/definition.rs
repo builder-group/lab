@@ -2,7 +2,7 @@
 //! (`schema.rs`), queries and `kioku mcp`. Reading is tolerant: what doesn't fit is left out or read as the
 //! nearest thing that does, keys Kioku doesn't know are kept in the file, and each is listed as a `Diagnostic`.
 //! The window edits the file itself, keeping its comments (`src/modules/database/schema-edit.ts`); every write
-//! goes through `pages::apply`, which checks it with `check` here. See "Databases" in `docs/workspace-format.md`.
+//! goes through `pages::apply`, which checks it with `check` here. See section 7 of `crates/kioku-format/SPEC.md`.
 
 use crate::common::format_words;
 use crate::modules::database::filter_input;

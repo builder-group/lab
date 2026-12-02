@@ -22,7 +22,7 @@ To try it by hand:
 - `list_pages`, `read_page` (text, properties and `base_id`), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text with `allow_removing` when it removes most of the page, or `properties` to set
 - `create_page`: a path, or a database and title
-- `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](workspace-format.md#templates)
+- `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
 - `rename_page` (a page's `.md` can be left out), `move_page` (into a folder, under its own name or with ` 2`) and `delete_page`
 
 Each tool carries MCP's annotations, so an agent app can ask the person before a call that changes what is there. The read tools are `readOnlyHint`. `edit_page`, `rename_page`, `move_page` and `delete_page` are `destructiveHint`, and `create_page` and `create_from_template` only add. Every write but the two that create is `idempotentHint`, since calling it again with the same arguments changes nothing more. No tool reaches beyond the workspace (`openWorldHint: false`).

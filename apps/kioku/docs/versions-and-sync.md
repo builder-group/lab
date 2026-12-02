@@ -75,7 +75,7 @@ Back up connects a repository as the remote, `origin`, and syncs this device's v
 
 Images and attachments are files beside their pages, committed in versions and synced like pages.
 
-- An image pasted or dropped into a page, and an icon or cover uploaded in the app, are copied into the folder of the page's name beside it (`Trips/Lisbon.md` gets `Trips/Lisbon/photo.png`), where the Notion importer puts a page's attachments too. A database's go in its own folder. See [pages](workspace-format.md#pages) for the paths.
+- An image pasted or dropped into a page, and an icon or cover uploaded in the app, are copied into the folder of the page's name beside it (`Trips/Lisbon.md` gets `Trips/Lisbon/photo.png`), where the Notion importer puts a page's attachments too. A database's go in its own folder. See [pages](../crates/kioku-format/SPEC.md#5-frontmatter) for the paths.
 - The window loads images linked by relative path through the app's `kioku-file:` protocol, or the dev bridge's `/file/` in the browser. Both serve only image and video files inside a workspace opened in that run (`modules/workspace/media.rs`).
 - Uploads go through the file dialog in the app and a file input in the browser, both through `add_file`.
 - The watcher doesn't hash files over 64 MB, so they always count as changed when they move on disk.
@@ -97,7 +97,7 @@ Kioku keeps what it knows about a workspace's files, and never commits or syncs,
 | `index.sqlite`     | properties, wikilinks, headings, date mentions and full-text search, rebuilt when deleted, see [the index](architecture.md#the-index) |
 | `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                 |
 | `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                          |
-| `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](workspace-format.md#templates)              |
+| `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)              |
 | `trash.json`       | when the person deleted each page, and the deletions Delete forever took off Trash, see [Trash](#trash)                               |
 
 An import's staging folder lives here too while an import runs.
