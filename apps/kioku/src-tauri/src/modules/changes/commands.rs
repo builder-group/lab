@@ -297,6 +297,31 @@ pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, Kiok
     return Ok(read_parts(&root(&root_path)?, &path)?.parts);
 }
 
+/// The text of a file on disk, for the review's side of now. As `read_text`, but it also reads a hidden file, such
+/// as `.gitignore`, once git lists it as changed, so its outside edit can be reviewed; `.git/` never is.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_change_text(root_path: String, path: String) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let file = if files::is_hidden_path(&path) {
+        if !trust::changes(&root)?
+            .iter()
+            .any(|change| change.path == path)
+        {
+            return Err(KiokuError::invalid(format!(
+                "{path} is hidden and not changed, so Kioku doesn't read it"
+            )));
+        }
+        files::resolve(&root, &path).map_err(KiokuError::invalid)?
+    } else {
+        files::resolve_shown(&root, &path).map_err(KiokuError::invalid)?
+    };
+    if !file.is_file() {
+        return Err(KiokuError::not_found(format!("No file at {path}")));
+    }
+    return Ok(files::read(&root, &path)?);
+}
+
 /// Splits the change from `before` to `after` into pieces as `change_parts` does, for diffs nothing acts on, such as
 /// a version against the one before or a view's YAML. Nothing credits them, so every part reads as yours.
 #[tauri::command(async)]
@@ -978,6 +1003,30 @@ mod tests {
             parts.iter().map(|p| p.id.clone()).collect()
         };
         assert_eq!(ids(&again), ids(&parts));
+    }
+
+    #[test]
+    fn a_hidden_file_reads_for_the_review_only_while_it_is_changed() {
+        let (dir, root) = workspace();
+        std::fs::write(dir.path().join(".gitignore"), "drafts/\n").unwrap();
+
+        assert_eq!(
+            read_change_text(root.clone(), ".gitignore".into()).unwrap(),
+            "drafts/\n"
+        );
+        assert!(read_text_refuses(&root, ".gitignore"));
+        assert!(read_change_text(root.clone(), ".git/config".into()).is_err());
+
+        history::commands::make_version(root.clone(), Some("Ignore drafts".into())).unwrap();
+        assert!(read_change_text(root.clone(), ".gitignore".into()).is_err());
+        assert_eq!(
+            read_change_text(root, "Journal.md".into()).unwrap(),
+            "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n"
+        );
+    }
+
+    fn read_text_refuses(root: &str, path: &str) -> bool {
+        crate::modules::files::commands::read_text(root.into(), path.into()).is_err()
     }
 
     #[test]

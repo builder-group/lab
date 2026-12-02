@@ -223,6 +223,11 @@ export const commands = {
 	 */
 	changeParts: (rootPath: string, path: string) => typedError<ChangeParts, KiokuError>(__TAURI_INVOKE("change_parts", { rootPath, path })),
 	/**
+	 *  The text of a file on disk, for the review's side of now. As `read_text`, but it also reads a hidden file, such
+	 *  as `.gitignore`, once git lists it as changed, so its outside edit can be reviewed; `.git/` never is.
+	 */
+	readChangeText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_change_text", { rootPath, path })),
+	/**
 	 *  Splits the change from `before` to `after` into pieces as `change_parts` does, for diffs nothing acts on, such as
 	 *  a version against the one before or a view's YAML. Nothing credits them, so every part reads as yours.
 	 */

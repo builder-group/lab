@@ -79,6 +79,7 @@ commands![
     changes::commands::discard_all,
     changes::commands::undo_discard_all,
     changes::commands::change_parts,
+    changes::commands::read_change_text,
     changes::commands::split_texts,
     changes::commands::discard_parts,
     trash::commands::list_trash,
