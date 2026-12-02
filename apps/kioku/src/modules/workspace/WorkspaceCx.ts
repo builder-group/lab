@@ -25,7 +25,7 @@ import {
 	type WorkspaceStart,
 	type Wrote
 } from '@/environment';
-import { blurActive, isoDay } from '@/lib';
+import { blurActive } from '@/lib';
 import { DataHistory } from './DataHistory';
 import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
@@ -265,11 +265,6 @@ export class WorkspaceCx {
 		this.links.filesListed();
 	}
 
-	/** The pages and databases that are gone, newest first, see `commands.listTrash` */
-	trash(): Promise<TrashItem[]> {
-		return commands.listTrash(this.root);
-	}
-
 	/**
 	 * Brings back a page or database from Trash and opens it, as Notion does. Answers where it went: the top level
 	 * when the folder it was in is gone.
@@ -279,11 +274,6 @@ export class WorkspaceCx {
 		await this.writes.refresh([restored.path], { isTreeChanged: true });
 		this.tabs.open(restored.path, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
 		return restored;
-	}
-
-	/** Takes a page or database off Trash on this device; history keeps its versions */
-	deleteForever(item: TrashItem): Promise<null> {
-		return commands.deleteForever(this.root, item.path, item.version);
 	}
 
 	/**
@@ -630,26 +620,6 @@ export class WorkspaceCx {
 		);
 		await this.afterMade(path, 'page', open);
 		return path;
-	}
-
-	/**
-	 * `text`, the page at `path` with no text yet, started from a template of `database` as Notion does when one is
-	 * picked on an empty page: the template's body, and its presets where the page has no value. Resolves to the text
-	 * for the page's own save.
-	 */
-	startFromTemplate(
-		database: string,
-		template: string,
-		path: string,
-		text: string
-	): Promise<string> {
-		return commands.startFromTemplate(this.root, {
-			database,
-			template,
-			path,
-			text,
-			at: isoDay(new Date())
-		});
 	}
 
 	/**

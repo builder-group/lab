@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { tellError, toasts, tryOrTell } from '@/components';
-import { isErrorKind, type PropertyChanges } from '@/environment';
-import { blurActive, errorMessage, TYPING_SAVE_MS } from '@/lib';
+import { commands, isErrorKind, type PropertyChanges } from '@/environment';
+import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
 import {
 	changedProperties,
@@ -561,7 +561,13 @@ export class PageCx {
 				return;
 			}
 			const next = await readPageFile(
-				await this.workspace.startFromTemplate(database, template, this.path, pageText(current))
+				await commands.startFromTemplate(this.workspace.root, {
+					database,
+					template,
+					path: this.path,
+					text: pageText(current),
+					at: isoDay(new Date())
+				})
 			);
 			this.show(next);
 			this.saveFile(next);
