@@ -414,7 +414,8 @@ pub fn set_property_type(
 pub struct TypeEntry(#[specta(type = Option<specta_typescript::Unknown>)] pub Option<Value>);
 
 /// Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
-/// `Name:`, and properties to rename, which keep their place and value
+/// `Name:`, and properties to rename, which keep their place and value. A date is set as `{ start, end }`, `end` null
+/// for one day, and written as the format writes dates.
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct PropertyChanges {
     #[serde(default)]
@@ -510,7 +511,8 @@ pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String,
     for PropertyRename { from, to } in &changes.rename {
         text = frontmatter::rename_key(&text, from, to).map_err(refused)?;
     }
-    return frontmatter::set_with_empty(&text, &changes.set, &changes.remove, &changes.empty)
+    let set = apply::written_dates(changes.set);
+    return frontmatter::set_with_empty(&text, &set, &changes.remove, &changes.empty)
         .map_err(refused);
 }
 
@@ -752,6 +754,48 @@ mod tests {
         )
         .unwrap();
         assert_eq!(text, "---\nStatus: Done\nTags: [a, b]\n---\nBody\n");
+    }
+
+    #[test]
+    fn a_date_is_written_as_the_format_writes_dates() {
+        let (dir, root) = workspace();
+        let set = |name: &str, value: Value| {
+            let path = format!("{name}.md");
+            write_text(root.clone(), path.clone(), "Body\n".into()).unwrap();
+            let seen = Map::from_iter([("When".to_string(), Value::Null)]);
+            let changes = props(&[("When", value)]);
+            set_properties(root.clone(), path.clone(), changes, SeenValues(seen)).unwrap();
+            return read(&dir, &path);
+        };
+        // One day, a range of one day, and a range with a time on one end
+        assert_eq!(
+            set("Day", json!({ "start": "2026-11-30", "end": null })),
+            "---\nWhen: 2026-11-30\n---\nBody\n"
+        );
+        assert_eq!(
+            set(
+                "Same",
+                json!({ "start": "2026-11-30", "end": "2026-11-30" })
+            ),
+            "---\nWhen: 2026-11-30\n---\nBody\n"
+        );
+        assert_eq!(
+            set(
+                "Range",
+                json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" })
+            ),
+            "---\nWhen: { start: 2026-11-30T09:30, end: 2026-12-02T00:00 }\n---\nBody\n"
+        );
+        // A page not written yet the same way
+        let text = with_properties(
+            "Body\n".into(),
+            props(&[(
+                "When",
+                json!({ "start": "2026-11-30", "end": "2026-11-30" }),
+            )]),
+        )
+        .unwrap();
+        assert_eq!(text, "---\nWhen: 2026-11-30\n---\nBody\n");
     }
 
     #[test]

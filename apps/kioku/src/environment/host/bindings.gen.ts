@@ -1453,7 +1453,8 @@ export type PreviewFor = "mention" | "bookmark" | "embed";
 
 /**
  *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
- *  `Name:`, and properties to rename, which keep their place and value
+ *  `Name:`, and properties to rename, which keep their place and value. A date is set as `{ start, end }`, `end` null
+ *  for one day, and written as the format writes dates.
  */
 export type PropertyChanges = {
 	set?: { [key in string]: unknown },

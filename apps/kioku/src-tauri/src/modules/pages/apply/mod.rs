@@ -33,6 +33,8 @@ mod remove;
 mod settings;
 mod write;
 
+pub use properties::written_dates;
+
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};

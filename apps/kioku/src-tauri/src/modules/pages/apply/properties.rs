@@ -20,6 +20,18 @@ use kioku_format::names::{database_file, fold, is_page, stem_of};
 use serde_json::{Map, Value};
 use std::path::Path;
 
+/// `set` with the dates it was handed, `{ start, end }`, as the format writes them (`kioku_format::dates::written`):
+/// a range of one day as the day, and a time on both ends when either has one
+pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
+    return set
+        .into_iter()
+        .map(|(key, value)| {
+            let value = kioku_format::dates::written(&value).unwrap_or(value);
+            return (key, value);
+        })
+        .collect();
+}
+
 pub(super) fn set_properties(
     root: &Path,
     author: &Author,
@@ -36,6 +48,7 @@ pub(super) fn set_properties(
             "{path} isn't a page, so it has no properties"
         )));
     }
+    let set = written_dates(set);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     if !file.is_file() {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));

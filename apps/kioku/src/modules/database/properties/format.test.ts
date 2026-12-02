@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	formatNumber,
-	formatValue,
-	linkTitle,
-	readDate,
-	readLinks,
-	urlHost,
-	writeDate
-} from './format';
+import { formatNumber, formatValue, linkTitle, readDate, readLinks, urlHost } from './format';
 
 describe('formatting', () => {
 	it('should write a date property in its Date format', () => {
@@ -21,17 +13,12 @@ describe('formatting', () => {
 		).toBe('2026-07-01 → 2026-09-30');
 	});
 
-	it('should read and write stored dates', () => {
+	it('should read stored dates', () => {
 		expect(readDate({ start: '2026-07-01', end: '2026-09-30' })).toEqual({
 			start: '2026-07-01',
 			end: '2026-09-30'
 		});
 		expect(readDate('soon')).toBeNull();
-		expect(writeDate({ start: '2026-07-01', end: '2026-07-01' })).toBe('2026-07-01');
-		expect(writeDate({ start: '2026-07-01', end: '2026-07-03' })).toEqual({
-			start: '2026-07-01',
-			end: '2026-07-03'
-		});
 	});
 
 	it('should format numbers as percent and currency', () => {
