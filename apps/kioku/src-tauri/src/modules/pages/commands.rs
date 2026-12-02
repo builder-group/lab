@@ -570,11 +570,11 @@ pub fn page_file(text: &str) -> PageFile {
 mod tests {
     use super::*;
     use crate::common::ErrorKind;
+    use crate::modules::changes::agent_edits;
     use crate::modules::changes::commands::changes;
     use crate::modules::database::commands::{link_row, LinkRow};
     use crate::modules::files::commands::read_text;
     use crate::modules::files::trust;
-    use crate::modules::history::agent_edits;
     use crate::modules::testing::write_text;
     use crate::modules::testing::*;
     use serde_json::json;

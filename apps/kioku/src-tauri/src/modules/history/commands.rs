@@ -4,11 +4,11 @@
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
-use crate::modules::history::agent_edits;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
 use crate::modules::index;

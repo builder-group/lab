@@ -8,9 +8,9 @@ use super::{
 };
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::discarded;
 use crate::modules::files::{self, trust};
-use crate::modules::history::agent_edits;
 use crate::modules::pages::rename;
 use kioku_format::names::{is_page, parent, stem_of};
 use kioku_format::title;

@@ -3,8 +3,8 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::agent_edits;
 use crate::modules::files::trust;
-use crate::modules::history::agent_edits;
 use crate::modules::index;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};

@@ -52,7 +52,7 @@ The review splits a file's change into parts and credits each to the person or t
 
 ## Attribution
 
-`attribution.json` among Kioku's [local records](versions-and-sync.md#local-records) lists, per file not in a version yet, each agent session that wrote it, and changes made outside Kioku as one more session, `outside` under the name Outside Kioku, without reasons (`history/agent_edits.rs`):
+`attribution.json` among Kioku's [local records](versions-and-sync.md#local-records) lists, per file not in a version yet, each agent session that wrote it, and changes made outside Kioku as one more session, `outside` under the name Outside Kioku, without reasons (`changes/agent_edits.rs`):
 
 - the agent's name and session: Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time
 - the reasons it gave and its `summary`

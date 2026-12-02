@@ -2,7 +2,7 @@
 
 How Kioku runs git, lists what changed since the last version, splits a change into parts credited to their authors, reads versions, and shows all of it in the window. What a version is and how sync works, for the person, is [versions and sync](../versions-and-sync.md). Part of [architecture](../architecture.md).
 
-The window's `src/modules/source-control` sits over two Rust modules: `changes`, for changes not in a version yet and their parts, and `history`, for git, versions and agents' attribution.
+The window's `src/modules/source-control` sits over two Rust modules: `changes`, for changes not in a version yet, their parts and who made them, agents or Outside Kioku (`changes::agent_edits`), and `history` on it, for git and versions.
 
 ## Running git
 

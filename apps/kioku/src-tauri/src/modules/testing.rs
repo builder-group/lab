@@ -2,11 +2,12 @@
 
 use crate::common::KiokuError;
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::commands::changes;
 use crate::modules::files::commands::read_text;
 use crate::modules::files::trust;
+use crate::modules::history;
 use crate::modules::history::commands::make_version;
-use crate::modules::history::{self, agent_edits};
 use crate::modules::pages;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use std::alloc::{GlobalAlloc, Layout, System};

@@ -6,9 +6,9 @@ use super::renames;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::agent_edits::{self, Attribution};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
-use crate::modules::history::agent_edits::{self, Attribution};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };

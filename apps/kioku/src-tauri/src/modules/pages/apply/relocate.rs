@@ -10,12 +10,12 @@ use super::{
 };
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::discarded;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
-use crate::modules::history::agent_edits;
 use crate::modules::index;
 use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;

@@ -1406,7 +1406,7 @@ mod tests {
         let path = "Goals/database.yaml";
         let bad_view = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Goals\nviews:\n  - name: Soon\n    filter:\n      - property: Due\n        before: today\n";
         let as_agent = |text: &str| {
-            let base = crate::modules::history::agent_edits::disk_blob(dir.path(), path).unwrap();
+            let base = crate::modules::changes::agent_edits::disk_blob(dir.path(), path).unwrap();
             let edit = Edit::Text {
                 base,
                 text: text.to_string(),

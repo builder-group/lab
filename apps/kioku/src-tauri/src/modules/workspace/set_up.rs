@@ -278,8 +278,8 @@ fn is_there(root: &Path, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::changes::agent_edits;
     use crate::modules::changes::commands::changes;
-    use crate::modules::history::agent_edits;
     use crate::modules::testing::{agent, agent_write, Edit};
     use crate::modules::workspace::{open, WorkspaceStart};
     use std::fs;
