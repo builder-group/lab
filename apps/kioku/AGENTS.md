@@ -1,6 +1,6 @@
 # Kioku Agent Guide
 
-Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and YAML files in a git repository. These rules extend the lab [AGENTS.md](../../AGENTS.md) for this app; where they differ, these apply inside `apps/kioku`. They hold for people too, and [CONTRIBUTING](CONTRIBUTING.md) covers the same ground for them.
+Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and YAML files in a git repository. While Kioku lives in the [lab](https://github.com/builder-group/lab) monorepo, these rules extend the lab's root `AGENTS.md`; where they differ, these apply inside `apps/kioku`. They hold for people too, and [CONTRIBUTING](CONTRIBUTING.md) covers the same ground for them.
 
 ## Principles
 
