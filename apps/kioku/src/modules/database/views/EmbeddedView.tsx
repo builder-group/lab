@@ -138,7 +138,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 
 	// A new database goes in the page's folder of subpages, as Notion keeps it inside the page
 	const create = (title: string): void => {
-		const inside = thisPath.replace(/\.md$/i, '');
+		const inside = workspace.tree.entry(thisPath)?.companion ?? thisPath;
 		void tryOrTell("Couldn't make the database", async () => {
 			change({ database: await workspace.createDatabase(inside, title, false) });
 			setIsNaming(true);

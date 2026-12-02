@@ -864,7 +864,7 @@ export class WorkspaceCx {
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
 		const node = findNode(this.tree.$tree.get(), parent);
-		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
+		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
 		const open = (path: string): void => {
 			place(linkValue(path));
 			void this.openPages.flushBelow(parent).finally(() => this.tabs.open(path));
@@ -885,7 +885,7 @@ export class WorkspaceCx {
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const node = findNode(this.tree.$tree.get(), parent);
-		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
+		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
@@ -1151,7 +1151,9 @@ export class WorkspaceCx {
 	}
 
 	private async placeNow(path: string, to: TPlace): Promise<string> {
-		const holder = to.folder === '' ? null : `${to.folder}.md`;
+		// The page whose subpages the folder holds keeps the order
+		const parent = to.folder === '' ? null : findHolder(this.tree.$tree.get(), to.folder);
+		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
 			await this.openPages.flushBelow(holder);
 		}

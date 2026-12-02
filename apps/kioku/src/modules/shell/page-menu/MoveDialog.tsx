@@ -33,8 +33,8 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const tree = useFeatureState(workspace.tree.$tree);
 	const [query, setQuery] = React.useState('');
 	const current = parentPath(path);
-	// A page can't go inside itself or its subpages
-	const own = path.replace(/\.md$/i, '');
+	// A page can't go inside itself or its subpages, the folder Rust lists beside it
+	const own = workspace.tree.entry(path)?.companion ?? path;
 	// Each place's title by its folder, for the folders above a place and the toast
 	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
 	const placeTitle = (folder: string): string =>
