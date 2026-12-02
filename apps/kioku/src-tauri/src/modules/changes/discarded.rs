@@ -26,7 +26,7 @@ pub struct Copy {
     pub blob: Option<String>,
     /// Its entry in the trust record (`files::trust`)
     #[serde(default)]
-    pub trusted: Option<String>,
+    pub trusted: Option<trust::Entry>,
     /// Its credits, agents' and Outside Kioku's (`history::agent_edits`)
     #[serde(default)]
     pub credits: Vec<Attribution>,
@@ -62,12 +62,7 @@ pub fn keep(root: &Path, copy: Copy) -> Result<(), String> {
     let mut blobs = BTreeSet::new();
     for copy in &copies {
         blobs.extend(copy.blob.clone());
-        blobs.extend(
-            copy.trusted
-                .as_deref()
-                .map(trust::entry_blobs)
-                .unwrap_or_default(),
-        );
+        blobs.extend(copy.trusted.iter().flat_map(trust::Entry::blobs));
         blobs.extend(copy.credits.iter().flat_map(Attribution::blobs));
     }
     return keep::write(root, RECORD, &copies, blobs);

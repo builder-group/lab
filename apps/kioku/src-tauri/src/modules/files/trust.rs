@@ -20,8 +20,9 @@
 
 use crate::environment::git::{self, FileState};
 use crate::environment::keep;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fmt;
 use std::path::Path;
 
 const RECORD: &str = "trusted";
@@ -31,6 +32,154 @@ const DELETED: &str = "deleted";
 /// How a deletion's entry starts: of a file in the last version, or of one no version has, which only the entry keeps
 const DELETED_IN_VERSION: &str = "deleted:";
 const DELETED_NEW: &str = "deleted-new:";
+
+/// What the record knows of one file, stored as the one string the module's doc describes, so the record reads at a
+/// glance
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(try_from = "String", into = "String")]
+pub enum Entry {
+    /// The file as the app last wrote or credited it, by blob id
+    Blob(String),
+    /// Deleted, keeping nothing
+    Deleted,
+    /// Deleted, keeping what was deleted
+    DeletedKept(Kept),
+}
+
+/// What a deletion keeps
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Kept {
+    /// The blob that was deleted, stored
+    pub blob: String,
+    /// Whether the last version has the file. A deletion of a file no version has is kept by its entry alone, so
+    /// versions and syncs keep it.
+    pub in_version: bool,
+    pub was: Was,
+}
+
+/// Whose the deleted blob was
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Was {
+    /// The person's own, recorded
+    Yours,
+    /// An outside change not recorded yet, with the entry before it, `None` for none
+    Outside(Option<Box<Entry>>),
+}
+
+impl Entry {
+    fn is_deleted(&self) -> bool {
+        return !matches!(self, Entry::Blob(_));
+    }
+
+    /// Whether this is a deletion of a file no version has, which only the entry keeps
+    fn is_new_deletion(&self) -> bool {
+        return matches!(self, Entry::DeletedKept(kept) if !kept.in_version);
+    }
+
+    /// The blob of a file not deleted
+    pub fn blob(&self) -> Option<&str> {
+        return match self {
+            Entry::Blob(blob) => Some(blob),
+            _ => None,
+        };
+    }
+
+    /// What a deletion keeps
+    fn kept(&self) -> Option<&Kept> {
+        return match self {
+            Entry::DeletedKept(kept) => Some(kept),
+            _ => None,
+        };
+    }
+
+    /// The blob ids the entry names, for `environment::keep`
+    pub fn blobs(&self) -> BTreeSet<String> {
+        let mut blobs = BTreeSet::new();
+        self.blobs_into(&mut blobs);
+        return blobs;
+    }
+
+    fn blobs_into(&self, out: &mut BTreeSet<String>) {
+        match self {
+            Entry::Blob(blob) => {
+                out.insert(blob.clone());
+            }
+            Entry::Deleted => {}
+            Entry::DeletedKept(kept) => {
+                out.insert(kept.blob.clone());
+                if let Was::Outside(Some(before)) = &kept.was {
+                    before.blobs_into(out);
+                }
+            }
+        }
+    }
+}
+
+impl TryFrom<String> for Entry {
+    type Error = String;
+
+    fn try_from(text: String) -> Result<Self, Self::Error> {
+        return parse(&text);
+    }
+}
+
+fn parse(text: &str) -> Result<Entry, String> {
+    if text == DELETED {
+        return Ok(Entry::Deleted);
+    }
+    let deleted = match text.strip_prefix(DELETED_IN_VERSION) {
+        Some(rest) => Some((rest, true)),
+        None => text.strip_prefix(DELETED_NEW).map(|rest| (rest, false)),
+    };
+    let Some((rest, in_version)) = deleted else {
+        return Ok(Entry::Blob(blob_id(text)?));
+    };
+    // A blob id has no `:`, so what follows the first one is the entry before, itself any entry
+    let (blob, was) = match rest.split_once(':') {
+        None => (rest, Was::Yours),
+        Some((blob, "")) => (blob, Was::Outside(None)),
+        Some((blob, before)) => (blob, Was::Outside(Some(Box::new(parse(before)?)))),
+    };
+    return Ok(Entry::DeletedKept(Kept {
+        blob: blob_id(blob)?,
+        in_version,
+        was,
+    }));
+}
+
+fn blob_id(text: &str) -> Result<String, String> {
+    if text.is_empty() || !text.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return Err(format!("{text:?} isn't a blob id"));
+    }
+    return Ok(text.to_string());
+}
+
+impl From<Entry> for String {
+    fn from(entry: Entry) -> Self {
+        return entry.to_string();
+    }
+}
+
+impl fmt::Display for Entry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let kept = match self {
+            Entry::Blob(blob) => return f.write_str(blob),
+            Entry::Deleted => return f.write_str(DELETED),
+            Entry::DeletedKept(kept) => kept,
+        };
+        let kind = if kept.in_version {
+            DELETED_IN_VERSION
+        } else {
+            DELETED_NEW
+        };
+        write!(f, "{kind}{}", kept.blob)?;
+        return match &kept.was {
+            Was::Yours => Ok(()),
+            Was::Outside(None) => f.write_str(":"),
+            Was::Outside(Some(before)) => write!(f, ":{before}"),
+        };
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -71,58 +220,23 @@ impl Change {
     }
 }
 
-fn is_deleted(entry: &str) -> bool {
-    return entry == DELETED || entry.starts_with(DELETED_IN_VERSION) || is_new_deletion(entry);
-}
-
-/// Whether `entry` is a deletion of a file no version has, which only the entry keeps
-fn is_new_deletion(entry: &str) -> bool {
-    return entry.starts_with(DELETED_NEW);
-}
-
-/// What a deletion's entry keeps: the blob that was deleted, and the entry before it when that blob was an outside
-/// change
-fn kept(entry: &str) -> Option<(&str, Option<&str>)> {
-    let rest = entry
-        .strip_prefix(DELETED_IN_VERSION)
-        .or_else(|| entry.strip_prefix(DELETED_NEW))?;
-    return Some(match rest.split_once(':') {
-        Some((blob, before)) => (blob, Some(before)),
-        None => (rest, None),
-    });
-}
-
-/// The blob ids an entry names, for `environment::keep`
-fn blobs_of(entry: &str, out: &mut BTreeSet<String>) {
-    if !is_deleted(entry) {
-        out.insert(entry.to_string());
-        return;
-    }
-    if let Some((blob, before)) = kept(entry) {
-        out.insert(blob.to_string());
-        if let Some(before) = before.filter(|b| !b.is_empty()) {
-            blobs_of(before, out);
-        }
-    }
-}
-
 /// Whether `current`, a blob id or `None` for no file, is the person's own by their entry
-fn is_yours(entry: Option<&String>, current: Option<&str>) -> bool {
+fn is_yours(entry: Option<&Entry>, current: Option<&str>) -> bool {
     return match (entry, current) {
-        (Some(entry), Some(current)) => entry == current,
-        (Some(entry), None) => is_deleted(entry),
+        (Some(entry), Some(current)) => entry.blob() == Some(current),
+        (Some(entry), None) => entry.is_deleted(),
         (None, _) => false,
     };
 }
 
-fn load(root: &Path) -> Result<BTreeMap<String, String>, String> {
+fn load(root: &Path) -> Result<BTreeMap<String, Entry>, String> {
     return keep::read(root, RECORD);
 }
 
-fn save(root: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
+fn save(root: &Path, map: &BTreeMap<String, Entry>) -> Result<(), String> {
     let mut blobs = BTreeSet::new();
     for entry in map.values() {
-        blobs_of(entry, &mut blobs);
+        entry.blobs_into(&mut blobs);
     }
     return keep::write(root, RECORD, map, blobs);
 }
@@ -145,8 +259,8 @@ pub fn record(root: &Path, rels: &[String]) -> Result<(), String> {
     if ids.len() != present.len() {
         return Err("git didn't store every file".to_string());
     }
-    map.extend(present.into_iter().zip(ids));
-    map.extend(deleted.into_iter().map(|rel| (rel, DELETED.to_string())));
+    map.extend(present.into_iter().zip(ids.into_iter().map(Entry::Blob)));
+    map.extend(deleted.into_iter().map(|rel| (rel, Entry::Deleted)));
     return save(root, &map);
 }
 
@@ -172,7 +286,7 @@ pub fn record_written(root: &Path, written: &[(String, &[u8])]) -> Result<(), St
             // Changed or gone since it was written, or filtered by `.gitattributes`, which `--path` applies too
             _ => git::store_bytes_at(root, rel, bytes)?,
         };
-        map.insert(rel.clone(), id);
+        map.insert(rel.clone(), Entry::Blob(id));
     }
     return save(root, &map);
 }
@@ -188,23 +302,22 @@ pub fn record_deleted(root: &Path, deleted: &[(String, String)]) -> Result<(), S
         git::head_blob_ids(root)?
     };
     for (rel, blob) in deleted {
-        let before = map.get(rel).cloned();
+        let before = map.remove(rel);
         let is_yours = match &before {
-            Some(entry) => entry == blob,
+            Some(entry) => entry.blob() == Some(blob),
             // Never written by Kioku, so the person's when it is the last version
             None => head.get(rel) == Some(blob),
         };
-        let kind = if head.contains_key(rel) {
-            DELETED_IN_VERSION
-        } else {
-            DELETED_NEW
+        let kept = Kept {
+            blob: blob.clone(),
+            in_version: head.contains_key(rel),
+            was: if is_yours {
+                Was::Yours
+            } else {
+                Was::Outside(before.map(Box::new))
+            },
         };
-        let entry = if is_yours {
-            format!("{kind}{blob}")
-        } else {
-            format!("{kind}{blob}:{}", before.unwrap_or_default())
-        };
-        map.insert(rel.clone(), entry);
+        map.insert(rel.clone(), Entry::DeletedKept(kept));
     }
     return save(root, &map);
 }
@@ -215,7 +328,10 @@ pub fn record_ids(root: &Path, ids: &[(String, String)]) -> Result<(), String> {
         return Ok(());
     }
     let mut map = load(root)?;
-    map.extend(ids.iter().cloned());
+    map.extend(
+        ids.iter()
+            .map(|(rel, id)| (rel.clone(), Entry::Blob(id.clone()))),
+    );
     return save(root, &map);
 }
 
@@ -225,18 +341,17 @@ pub fn record_ids(root: &Path, ids: &[(String, String)]) -> Result<(), String> {
 fn base(
     path: &str,
     origin: Origin,
-    entry: Option<&String>,
+    entry: Option<&Entry>,
     is_gone: bool,
     in_head: bool,
 ) -> Option<String> {
-    let entry = entry.map(String::as_str);
     if origin == Origin::Outside {
         if let Some(entry) = entry {
-            return (!is_deleted(entry)).then(|| entry.to_string());
+            return entry.blob().map(String::from);
         }
     }
-    if let Some((blob, _)) = entry.filter(|_| is_gone).and_then(kept) {
-        return Some(blob.to_string());
+    if let Some(kept) = entry.filter(|_| is_gone).and_then(Entry::kept) {
+        return Some(kept.blob.clone());
     }
     return in_head.then(|| format!("HEAD:{path}"));
 }
@@ -252,8 +367,8 @@ pub fn base_of(root: &Path, rel: &str, origin: Origin) -> Result<Option<String>,
 /// The blob id of the file at `rel` when it is still `entry`, the record's, worked out without git; `None` when it is
 /// another, too big to read, or not a file. Equal to git's id, which applies `.gitattributes` filters, since the
 /// record took git's id of what the app wrote.
-fn as_written(root: &Path, rel: &str, entry: Option<&String>) -> Option<String> {
-    let entry = entry.filter(|e| !is_deleted(e))?;
+fn as_written(root: &Path, rel: &str, entry: Option<&Entry>) -> Option<String> {
+    let entry = entry.and_then(Entry::blob)?;
     let path = root.join(rel);
     let is_small = path
         .metadata()
@@ -262,7 +377,7 @@ fn as_written(root: &Path, rel: &str, entry: Option<&String>) -> Option<String> 
         .then(|| std::fs::read(&path).ok())
         .flatten()
         .map(|bytes| crate::modules::files::blob_id(&bytes))?;
-    return (id == *entry).then_some(id);
+    return (id == entry).then_some(id);
 }
 
 /// A change made outside Kioku that isn't credited yet, with what Kioku last knew of its file, which the credit's
@@ -275,10 +390,9 @@ pub struct Outside {
 }
 
 /// What Kioku last knew of a file: its entry's blob, no file after a deletion, else the last version's, `head`
-fn known(entry: Option<&String>, head: Option<String>) -> Option<String> {
+fn known(entry: Option<&Entry>, head: Option<String>) -> Option<String> {
     return match entry {
-        Some(entry) if is_deleted(entry) => None,
-        Some(entry) => Some(entry.clone()),
+        Some(entry) => entry.blob().map(String::from),
         None => head,
     };
 }
@@ -430,7 +544,7 @@ fn changes_listed(root: &Path) -> Result<Vec<Change>, Listing> {
 /// Deletions the record keeps of files git doesn't list, which were never in a version
 fn kept_deletions(
     root: &Path,
-    map: &BTreeMap<String, String>,
+    map: &BTreeMap<String, Entry>,
     listed: &[git::StatusEntry],
 ) -> Vec<Change> {
     let listed: HashSet<&str> = listed.iter().map(|e| e.path.as_str()).collect();
@@ -438,12 +552,12 @@ fn kept_deletions(
         .iter()
         .filter(|(path, _)| !listed.contains(path.as_str()) && is_gone(root, path))
         .filter_map(|(path, entry)| {
-            let (blob, _) = kept(entry)?;
+            let kept = entry.kept()?;
             return Some(Change {
                 path: path.clone(),
                 state: FileState::Deleted,
                 origin: Origin::You,
-                base: Some(blob.to_string()),
+                base: Some(kept.blob.clone()),
                 id: None,
                 head: None,
             });
@@ -468,7 +582,7 @@ fn classify(
     path: String,
     state: FileState,
     current: Option<String>,
-    trusted: Option<&String>,
+    trusted: Option<&Entry>,
     head: Option<String>,
 ) -> Change {
     let origin = if is_yours(trusted, current.as_deref()) {
@@ -540,7 +654,7 @@ fn retain(root: &Path, dirty: &HashSet<String>) -> Result<(), String> {
     let mut map = load(root)?;
     let before = map.len();
     map.retain(|path, entry| {
-        return dirty.contains(path) || (is_new_deletion(entry) && is_gone(root, path));
+        return dirty.contains(path) || (entry.is_new_deletion() && is_gone(root, path));
     });
     if map.len() != before {
         save(root, &map)?;
@@ -560,7 +674,7 @@ pub fn forget_new_deletions(root: &Path, paths: &[String]) -> Result<Vec<String>
     let mut map = load(root)?;
     let gone: Vec<String> = paths
         .iter()
-        .filter(|path| map.get(*path).is_some_and(|e| is_new_deletion(e)) && is_gone(root, path))
+        .filter(|path| map.get(*path).is_some_and(Entry::is_new_deletion) && is_gone(root, path))
         .cloned()
         .collect();
     if gone.is_empty() {
@@ -574,26 +688,19 @@ pub fn forget_new_deletions(root: &Path, paths: &[String]) -> Result<Vec<String>
 }
 
 /// The entry of `rel`, `None` when the record has none, for a Discard's copy of the file (`changes::discarded`)
-pub fn entry(root: &Path, rel: &str) -> Result<Option<String>, String> {
+pub fn entry(root: &Path, rel: &str) -> Result<Option<Entry>, String> {
     return Ok(load(root)?.remove(rel));
 }
 
 /// Sets the entry of `rel` as `entry` gave it, or drops it for `None`, for the Undo of a Discard, which puts the file
 /// back as it was. The caller holds the lock.
-pub fn put_entry(root: &Path, rel: &str, entry: Option<String>) -> Result<(), String> {
+pub fn put_entry(root: &Path, rel: &str, entry: Option<Entry>) -> Result<(), String> {
     let mut map = load(root)?;
     match entry {
         Some(entry) => map.insert(rel.to_string(), entry),
         None => map.remove(rel),
     };
     return save(root, &map);
-}
-
-/// The blob ids an entry names, for a record that keeps entries, such as `changes::discarded`
-pub fn entry_blobs(entry: &str) -> BTreeSet<String> {
-    let mut blobs = BTreeSet::new();
-    blobs_of(entry, &mut blobs);
-    return blobs;
 }
 
 /// Brings back a deleted file whose entry keeps it, as it was deleted, with the entry it had before: the person's
@@ -604,20 +711,16 @@ pub fn bring_back_locked(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, Stri
         return Ok(None);
     }
     let mut map = load(root)?;
-    let Some((blob, before)) = map
-        .get(rel)
-        .and_then(|entry| kept(entry))
-        .map(|(blob, before)| (blob.to_string(), before.map(String::from)))
-    else {
+    let Some(kept) = map.get(rel).and_then(Entry::kept).cloned() else {
         return Ok(None);
     };
-    let content = git::read_blob_bytes(root, &blob)?
+    let content = git::read_blob_bytes(root, &kept.blob)?
         .ok_or_else(|| format!("Can't find {rel} as it was deleted, so it wasn't brought back"))?;
     crate::modules::files::write_bytes(root, rel, &content)?;
-    match before.as_deref() {
-        None => map.insert(rel.to_string(), blob),
-        Some("") => map.remove(rel),
-        Some(before) => map.insert(rel.to_string(), before.to_string()),
+    match kept.was {
+        Was::Yours => map.insert(rel.to_string(), Entry::Blob(kept.blob)),
+        Was::Outside(None) => map.remove(rel),
+        Was::Outside(Some(before)) => map.insert(rel.to_string(), *before),
     };
     save(root, &map)?;
     return Ok(Some(content));
@@ -629,6 +732,79 @@ mod tests {
     use crate::environment::workspace::locked;
     use crate::modules::history;
     use std::fs;
+
+    #[test]
+    fn entries_read_and_write_as_the_records_strings() {
+        let blob = "a".repeat(40);
+        let other = "b".repeat(40);
+        let deleted = |in_version: bool, was: Was| {
+            return Entry::DeletedKept(Kept {
+                blob: blob.clone(),
+                in_version,
+                was,
+            });
+        };
+        let cases = [
+            (blob.clone(), Entry::Blob(blob.clone())),
+            ("deleted".to_string(), Entry::Deleted),
+            (format!("deleted:{blob}"), deleted(true, Was::Yours)),
+            (
+                format!("deleted-new:{blob}:"),
+                deleted(false, Was::Outside(None)),
+            ),
+            (
+                format!("deleted:{blob}:{other}"),
+                deleted(
+                    true,
+                    Was::Outside(Some(Box::new(Entry::Blob(other.clone())))),
+                ),
+            ),
+            (
+                format!("deleted-new:{blob}:deleted:{other}"),
+                deleted(
+                    false,
+                    Was::Outside(Some(Box::new(Entry::DeletedKept(Kept {
+                        blob: other.clone(),
+                        in_version: true,
+                        was: Was::Yours,
+                    })))),
+                ),
+            ),
+        ];
+        for (text, entry) in cases {
+            let json = serde_json::to_string(&text).unwrap();
+            assert_eq!(
+                serde_json::from_str::<Entry>(&json).unwrap(),
+                entry,
+                "{text}"
+            );
+            assert_eq!(serde_json::to_string(&entry).unwrap(), json);
+        }
+
+        let nested = parse(&format!("deleted-new:{blob}:deleted:{other}")).unwrap();
+        assert_eq!(nested.blobs(), BTreeSet::from([blob.clone(), other]));
+        assert!(Entry::Deleted.blobs().is_empty());
+
+        for bad in [
+            "",
+            "deleted:",
+            "deleted-new",
+            "HEAD:Note.md",
+            "deleted:a:HEAD",
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    // The record is only ever written by Kioku, so a damaged entry is refused rather than taken for a blob
+    #[test]
+    fn a_record_with_a_damaged_entry_is_refused() {
+        let dir = note_in_a_version();
+        let root = dir.path();
+        let local = crate::environment::workspace::local_dir(root).unwrap();
+        fs::write(local.join("trusted.json"), r#"{"Note.md": "HEAD:Note.md"}"#).unwrap();
+        assert!(changes(root).is_err());
+    }
 
     /// A workspace whose one page, Note.md, is in its first version
     fn note_in_a_version() -> tempfile::TempDir {
