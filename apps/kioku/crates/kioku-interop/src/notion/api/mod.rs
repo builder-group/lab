@@ -14,14 +14,12 @@
 //! `record` runs the reading alone into a folder, so recorded answers can be imported again without Notion, as
 //! `Source::Replay`.
 //!
-//! What a database's formulas read and how a repeat names its pages belong to Kioku's database engine, which the
-//! import asks through `Rules`.
+//! What a database's formulas read belongs to Kioku's database engine, which the import asks through `Rules`.
 
 mod blocks;
 mod build;
 mod client;
 mod fetch;
-mod period_titles;
 mod schema;
 mod store;
 mod views;
@@ -36,7 +34,6 @@ pub use fetch::Start;
 use crate::stage::{Files, Progress, Staged};
 use crate::{ImportError, Phase};
 use build::Build;
-use chrono::NaiveDate;
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -81,23 +78,10 @@ pub enum Outcome {
     Stopped,
 }
 
-/// How often a repeating template makes its page, the workspace format's
-pub use kioku_format::database::Period;
-
 /// What the import asks of Kioku's database engine, which the app owns
 pub trait Rules: Sync {
     /// `Err` saying why when Kioku's formulas can't read `expression`
     fn check_formula(&self, expression: &str) -> Result<(), String>;
-
-    /// The title a repeat by `every` gives the page of the period from `start` to `end`: its `title:` template filled
-    /// in, or Kioku's own title for such a page when `template` is `None`. `{{date:…}}` is the period's first day.
-    fn period_title(
-        &self,
-        template: Option<&str>,
-        every: Period,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> String;
 }
 
 /// The folder in the workspace's local folder `local_dir` holding a running or stopped import's recorded answers

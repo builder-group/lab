@@ -2,8 +2,8 @@
 title: New week
 icon: 📅
 Month:
-  - "[[{{month:title}}]]"
+  - "[[life-hub/monthly-reviews/november-2026]]"
 Quarter:
-  - "[[{{quarter:title}}]]"
+  - "[[life-hub/quarter-goals/2026-q4]]"
 ---
 ## Wins

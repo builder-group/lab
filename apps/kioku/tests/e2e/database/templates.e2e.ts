@@ -266,11 +266,11 @@ test.describe('templates', () => {
 		).toBeVisible();
 	});
 
-	test('should start the day from an imported @Today template, with ⌘J and New', async ({
+	test('should start the day from a repeating @Today template, with ⌘J and New', async ({
 		page,
 		workspace
 	}) => {
-		// As the Notion import writes them: a daily database whose @Today template repeats, and a log whose doesn't
+		// A database whose @Today template repeats every day, and a log whose @Today template doesn't
 		const today = '---\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
 		for (const folder of ['Journal/_templates', 'Log/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });

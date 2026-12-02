@@ -414,7 +414,7 @@ impl<'a> Import<'a> {
                 .clone()
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| page.name.clone());
-            // A daily page titled with a mention of its day is named by the day
+            // A page titled with only a mention of its day is named by the day
             if let Some(day) = mentions::title_day(&page.title, self.today) {
                 page.title = day;
             }

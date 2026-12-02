@@ -4,8 +4,8 @@
 //! `@2026-12-02`, `@2026-12-02T09:30` and `@2026-12-01/2026-12-05`. Relative ones need the day of the export,
 //! which only a zip's entries record; without it they stay as written.
 //!
-//! Daily pages in Notion are often titled with a mention, such as `@December 30, 2023`. Such a page is named by
-//! its day, `2023-12-30`, which Kioku shows as the date, like the pages its daily templates make.
+//! A page titled with only a mention of its day, such as `@December 30, 2023`, is named by the day, `2023-12-30`,
+//! which Kioku shows as the date, like the pages its @Today templates make.
 
 use super::values::{mention_date, parse_date};
 use chrono::{Datelike, Days, NaiveDate, Weekday};

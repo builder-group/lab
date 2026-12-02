@@ -7,7 +7,6 @@ use super::client::Limiter;
 use super::store::{Request, Store};
 use super::*;
 use crate::stage::Summary;
-use chrono::Datelike;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicUsize;
@@ -22,82 +21,13 @@ fn golden() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notion/api/golden")
 }
 
-/// Kioku's database engine as far as the fixture needs it: every formula reads, and titles fill in Moment's tokens
+/// Kioku's database engine as far as the fixture needs it: every formula reads
 pub(crate) struct Stand;
 
 impl Rules for Stand {
     fn check_formula(&self, _: &str) -> Result<(), String> {
         Ok(())
     }
-
-    fn period_title(
-        &self,
-        template: Option<&str>,
-        every: Period,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> String {
-        let default = match every {
-            Period::Day => "{{date:iso}}",
-            Period::Week => "{{week}}",
-            Period::Month => "{{month}}",
-            Period::Quarter => "{{quarter}}",
-            Period::Year => "{{year}}",
-        };
-        let mut text = template.unwrap_or(default).to_string();
-        while let Some(open) = text.find("{{") {
-            let Some(close) = text[open..].find("}}").map(|c| open + c) else {
-                break;
-            };
-            let variable = &text[open + 2..close];
-            let (name, format) = variable.split_once(':').unwrap_or((variable, ""));
-            let day = if name == "end" { end } else { start };
-            let value = match (name, format) {
-                ("week", _) => format!("{}-W{:02}", day.iso_week().year(), day.iso_week().week()),
-                ("month", _) => day.format("%Y-%m").to_string(),
-                ("quarter", _) => format!("{}-Q{}", day.year(), (day.month() - 1) / 3 + 1),
-                ("year", _) => day.year().to_string(),
-                (_, "iso") => day.format("%Y-%m-%d").to_string(),
-                _ => moment(day, format),
-            };
-            text.replace_range(open..close + 2, &value);
-        }
-        text
-    }
-}
-
-/// `day` in Moment's format, for the tokens the fixture and the period tests use
-fn moment(day: NaiveDate, format: &str) -> String {
-    const TOKENS: [&str; 13] = [
-        "YYYY", "YY", "MMMM", "MMM", "MM", "M", "DD", "D", "dddd", "ddd", "WW", "W", "Q",
-    ];
-    let mut out = String::new();
-    let mut rest = format;
-    while !rest.is_empty() {
-        let Some(token) = TOKENS.iter().find(|t| rest.starts_with(**t)) else {
-            let c = rest.chars().next().unwrap_or_default();
-            out.push(c);
-            rest = &rest[c.len_utf8()..];
-            continue;
-        };
-        out.push_str(&match *token {
-            "YYYY" => day.format("%Y").to_string(),
-            "YY" => day.format("%y").to_string(),
-            "MMMM" => day.format("%B").to_string(),
-            "MMM" => day.format("%b").to_string(),
-            "MM" => day.format("%m").to_string(),
-            "M" => day.month().to_string(),
-            "DD" => day.format("%d").to_string(),
-            "D" => day.day().to_string(),
-            "dddd" => day.format("%A").to_string(),
-            "ddd" => day.format("%a").to_string(),
-            "WW" => format!("{:02}", day.iso_week().week()),
-            "W" => day.iso_week().week().to_string(),
-            _ => ((day.month() - 1) / 3 + 1).to_string(),
-        });
-        rest = &rest[token.len()..];
-    }
-    out
 }
 
 fn utc() -> Options {
