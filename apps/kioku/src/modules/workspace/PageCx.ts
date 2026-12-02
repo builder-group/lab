@@ -10,13 +10,7 @@ import {
 } from '@/environment';
 import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
-import {
-	changedProperties,
-	pageText,
-	propertyChange,
-	readPageFile,
-	type TPageFile
-} from './page-file';
+import { pageText, propertyChange, readPageFile, type TPageFile } from './page-file';
 import { pageSettings } from './page-settings';
 // Note: a type only, the workspace makes and keeps its open pages
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -102,6 +96,8 @@ export class PageCx {
 	private saving: Promise<void> | null = null;
 	// Counts property changes, so an answer to one that a later change overtook doesn't show older values
 	private propertyChanges = 0;
+	// The property change being shown, which the next one waits for, so it is shown and checked after this one
+	private shownChange: Promise<void> = Promise.resolve();
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
@@ -493,20 +489,42 @@ export class PageCx {
 
 	/**
 	 * Changes properties through Rust, which rewrites only their lines in the file as it is, after the page's typing.
-	 * The page shows the new values at once and then takes the text Rust wrote, without reloading its editor. In
-	 * Markdown mode the text reads the file again once Rust wrote it, and typing meanwhile merges with the change.
-	 * `shown` is what else of the page shows at once, before Rust reads the new text.
+	 * The page shows the new values as soon as Rust answers how it writes them (`with_properties`), and then takes the
+	 * text Rust wrote, without reloading its editor. In Markdown mode the text reads the file again once Rust wrote it,
+	 * and typing meanwhile merges with the change. `shown` is what else of the page shows with the new values, before
+	 * Rust reads the new text. Changes show in the order they were made, each from what the one before shows.
 	 */
 	setProperties(changes: PropertyChanges, shown: Partial<Pick<TPageFile, 'icon'>> = {}): void {
-		const before = this.file;
-		if (before == null || before.isUnreadable) {
-			return;
-		}
-		this.show({ ...before, properties: changedProperties(before.properties, changes), ...shown });
-		if (this.isEditorBehind) {
-			void this.setPropertiesInText(changes);
-		} else {
-			void this.setPropertiesInPlace(changes, before);
+		this.shownChange = this.shownChange.then(async () => {
+			const before = this.file;
+			if (before == null || before.isUnreadable) {
+				return;
+			}
+			const preview = await this.previewProperties(before, changes);
+			if (preview != null && this.file === before) {
+				this.show({ ...before, ...preview, ...shown });
+			}
+			if (this.isEditorBehind) {
+				void this.setPropertiesInText(changes);
+			} else {
+				void this.setPropertiesInPlace(changes, before);
+			}
+		});
+	}
+
+	// The properties and frontmatter `changes` give `file`, as Rust writes them; `null` for a frontmatter it refuses,
+	// which the write then tells
+	private async previewProperties(
+		file: TPageFile,
+		changes: PropertyChanges
+	): Promise<Pick<TPageFile, 'properties' | 'frontmatter'> | null> {
+		try {
+			const written = await readPageFile(
+				await commands.withProperties(file.frontmatter ?? '', changes)
+			);
+			return { properties: written.properties, frontmatter: written.frontmatter };
+		} catch {
+			return null;
 		}
 	}
 
