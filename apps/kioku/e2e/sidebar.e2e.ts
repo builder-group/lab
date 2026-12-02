@@ -33,14 +33,20 @@ test.describe('sidebar', () => {
 			'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n'
 		);
 		await workspace.open(page);
-		const home = await frame(page);
 		// Search on top, and the bar at the bottom: the workspace, then the modes beside it
-		expect(home.search.y).toBeLessThan(home.tabs.y);
-		expect(home.tabs.y).toBeGreaterThan(home.sidebar.y + home.sidebar.height - 48);
-		expect(home.workspace.x).toBeLessThan(home.tabs.x);
-		expect(home.workspace.y + home.workspace.height).toBeGreaterThan(
-			home.sidebar.y + home.sidebar.height - 48
-		);
+		await expect
+			.poll(async () => {
+				const { search, tabs, workspace, sidebar } = await frame(page);
+				const foot = sidebar.y + sidebar.height - 48;
+				return [
+					search.y < tabs.y,
+					tabs.y > foot,
+					workspace.x < tabs.x,
+					workspace.y + workspace.height > foot
+				];
+			})
+			.toEqual([true, true, true, true]);
+		const home = await frame(page);
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeVisible();
 		// The modes are icons, named with their shortcut on hover, Versions with what waits there: the change made
 		// outside Kioku, which waits only for a version
@@ -52,10 +58,12 @@ test.describe('sidebar', () => {
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeHidden();
-		const versions = await frame(page);
-		expect(versions.search).toEqual(home.search);
-		expect(versions.tabs).toEqual(home.tabs);
-		expect(versions.workspace).toEqual(home.workspace);
+		await expect
+			.poll(async () => {
+				const versions = await frame(page);
+				return [versions.search, versions.tabs, versions.workspace];
+			})
+			.toEqual([home.search, home.tabs, home.workspace]);
 
 		// Search opens ⌘K from either tab
 		await sidebar(page).getByRole('button', { name: 'Search' }).click();
@@ -152,6 +160,10 @@ test.describe('sidebar', () => {
 		await workspace.open(page);
 		await page.keyboard.press('Meta+k');
 		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Deep page');
+		// The results follow the field, so Enter waits for the page among them
+		await expect(
+			page.getByRole('dialog', { name: 'Search' }).getByRole('button', { name: /^Deep page/ })
+		).toBeVisible();
 		await page.keyboard.press('Enter');
 		const crumbs = page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' });
 		await expect(crumbs.getByRole('button', { name: 'Deep page' })).toBeVisible();
@@ -162,11 +174,15 @@ test.describe('sidebar', () => {
 		const fold = crumbs.getByRole('button', { name: 'Show hidden parents' });
 		await expect(fold).toBeVisible();
 		await expect(crumbs.getByRole('button', { name: 'Deep page' })).toBeVisible();
-		const star = await box(page.getByRole('button', { name: 'Add to Favorites' }));
-		const menu = await box(page.getByRole('button', { name: 'Page actions' }));
-		const nav = await box(crumbs);
-		expect(overlaps(nav, star)).toBe(false);
-		expect(overlaps(nav, menu)).toBe(false);
+		const star = page.getByRole('button', { name: 'Add to Favorites' });
+		const menu = page.getByRole('button', { name: 'Page actions' });
+		// Read again until the fold has settled after the resize
+		await expect
+			.poll(async () => {
+				const nav = await box(crumbs);
+				return [overlaps(nav, await box(star)), overlaps(nav, await box(menu))];
+			})
+			.toEqual([false, false]);
 
 		// "…" lists the folded parents and opens one
 		await fold.click();

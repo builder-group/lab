@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { expect, rowTitles, sidebar, test, type TWorkspace } from './test';
+import { box, expect, rowTitles, sidebar, test, type TWorkspace } from './test';
 
 const ROWS = 1500;
 
@@ -66,16 +66,19 @@ test.describe('big databases', () => {
 		await page.mouse.wheel(0, 2400);
 		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
 		// Stuck at the top of the page's scrolling area, above the title's old place
-		const stuck = (await header.boundingBox())?.y ?? Number.NaN;
-		expect(stuck).toBeLessThan(top);
+		await expect.poll(async () => (await box(header)).y).toBeLessThan(top);
 		await expect(header).toBeInViewport();
-		const rowsTop = await grid
-			.getByRole('row')
-			.filter({ hasText: 'Row 0' })
-			.first()
-			.evaluate((row) => row.getBoundingClientRect().top);
-		expect(rowsTop).toBeLessThan(stuck);
-		expect((await name.boundingBox())?.width).toBe(width);
+		await expect
+			.poll(async () => {
+				const rowsTop = await grid
+					.getByRole('row')
+					.filter({ hasText: 'Row 0' })
+					.first()
+					.evaluate((row) => row.getBoundingClientRect().top);
+				return rowsTop < (await box(header)).y;
+			})
+			.toBe(true);
+		await expect.poll(async () => (await box(name)).width).toBe(width);
 
 		// The table is as tall as every row, and its end shows the last rows and New page
 		const last = page.getByRole('row').filter({ hasText: `Row ${ROWS}` });

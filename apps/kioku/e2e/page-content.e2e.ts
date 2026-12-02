@@ -1,4 +1,5 @@
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
@@ -147,16 +148,16 @@ test.describe('page content', () => {
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('button', { name: 'Add a property' });
 		await expect(add).toBeVisible();
-		const ruleBox = await page.locator('.kioku-properties > [role="separator"]').boundingBox();
-		const addBox = await add.boundingBox();
-		const textBox = await editor(page).boundingBox();
-		if (ruleBox == null || addBox == null || textBox == null) {
-			throw new Error('No properties');
-		}
 		// About 16px from Add a property to the rule, and from the rule to the page's text
-		expect(Math.round(ruleBox.y - (addBox.y + addBox.height))).toBeGreaterThanOrEqual(14);
-		expect(Math.round(textBox.y - ruleBox.y)).toBeGreaterThanOrEqual(14);
-		expect(Math.round(textBox.y - ruleBox.y)).toBeLessThanOrEqual(24);
+		await expect
+			.poll(async () => {
+				const ruleBox = await box(page.locator('.kioku-properties > [role="separator"]'));
+				const [addBox, textBox] = [await box(add), await box(editor(page))];
+				const above = Math.round(ruleBox.y - (addBox.y + addBox.height));
+				const below = Math.round(textBox.y - ruleBox.y);
+				return [above >= 14, below >= 14 && below <= 24];
+			})
+			.toEqual([true, true]);
 
 		// Add a property names it, then picks its type, written to database.yaml
 		await add.click();

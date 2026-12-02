@@ -168,7 +168,7 @@ test.describe('databases', () => {
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
 	});
 
-	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column', async ({
+	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column @visual', async ({
 		page,
 		playground
 	}) => {
@@ -206,7 +206,7 @@ test.describe('databases', () => {
 			''
 		]);
 		const rows = grid.locator('[data-slot="table-scroll"]');
-		expect(await rows.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 		await expect(grid).not.toHaveAttribute('data-overflow-end');
 		// A link shows its site, the whole address on hover
 		const link = grid.getByRole('row').filter({ hasText: 'Newsletter' }).getByText('example.com');

@@ -1,6 +1,6 @@
 # Behavior
 
-Kioku behaves like Notion where it can, and like VS Code for changes and review. This is the checklist a change must keep, per surface: one line per behavior, with the e2e test that holds it. The editor's lines come first. The ids are the acceptance spec's, `[K2]` and the like in the names of `e2e/editor-feel.e2e.ts` and of the typing tests that need no window, `src/modules/editor/ops/typing.test.ts`. A test is cited as the test runner names it, its `describe`s then its title, `suite › title`, and one whose name ends in `@smoke` without the tag; `pnpm check:docs` checks both. Lines marked **untested** have no e2e test and are checked by hand.
+Kioku behaves like Notion where it can, and like VS Code for changes and review. This is the checklist a change must keep, per surface: one line per behavior, with the e2e test that holds it. The editor's lines come first. The ids are the acceptance spec's, `[K2]` and the like in the names of `e2e/editor-feel.e2e.ts` and of the typing tests that need no window, `src/modules/editor/ops/typing.test.ts`. A test is cited as the test runner names it, its `describe`s then its title, `suite › title`, and one whose name ends in a tag, `@smoke` or `@visual`, without it; `pnpm check:docs` checks both. Lines marked **untested** have no e2e test and are checked by hand.
 
 Run the editor's checklist:
 

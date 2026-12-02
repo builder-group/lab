@@ -39,7 +39,7 @@ test.describe('image controls', () => {
 	}) => {
 		const image = await openImage(page, workspace);
 		const img = image.locator('img');
-		expect((await box(img)).width).toBe(400);
+		await expect.poll(async () => (await box(img)).width).toBe(400);
 		await img.hover();
 		// A centered image grows and shrinks on both sides, so dragging one edge 50px takes 100px off
 		const handle = image.getByRole('separator', { name: 'Resize from the right' });
@@ -54,7 +54,9 @@ test.describe('image controls', () => {
 			.toBe('Before\n\n![Photo](Content/photo.png) {width=300}\n\nAfter\n');
 		const center = (b: { x: number; width: number }): number => b.x + b.width / 2;
 		const column = await box(image);
-		expect(Math.abs(center(await box(img)) - center(column))).toBeLessThan(2);
+		await expect
+			.poll(async () => Math.abs(center(await box(img)) - center(await box(image))))
+			.toBeLessThan(2);
 
 		// Align left from the toolbar writes the attribute; center is the default and writes none
 		await clickOnHover(img, image.getByRole('button', { name: 'Align' }));
@@ -265,8 +267,12 @@ test.describe('equation popover', () => {
 		await expect(source).toBeVisible();
 		await expect(equation.getByRole('button', { name: 'Done ↵' })).toBeVisible();
 		// The rendered equation stays above the popover and follows the typing
-		const rendered = await box(equation.locator('.katex-display'));
-		expect((await box(source)).y).toBeGreaterThan(rendered.y + rendered.height - 4);
+		await expect
+			.poll(async () => {
+				const rendered = await box(equation.locator('.katex-display'));
+				return (await box(source)).y - (rendered.y + rendered.height - 4);
+			})
+			.toBeGreaterThan(0);
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('Shift+Enter');
 		await page.keyboard.type('+ 1');
@@ -303,8 +309,9 @@ test.describe('code toolbar', () => {
 		await page.mouse.move(1, 1);
 		await expect(toolbar).toHaveCSS('opacity', '0');
 		// No header at rest: the code starts at the card's top padding
-		const card = await box(code);
-		expect((await box(code.locator('code'))).y - card.y).toBeLessThan(40);
+		await expect
+			.poll(async () => (await box(code.locator('code'))).y - (await box(code)).y)
+			.toBeLessThan(40);
 		await code.locator('code').hover();
 		await expect(toolbar).toHaveCSS('opacity', '1');
 		await expect(toolbar.getByRole('combobox', { name: 'Language' })).toHaveText('Python');
@@ -324,10 +331,13 @@ test.describe('columns', () => {
 
 	test('should show columns side by side and keep their Markdown', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Content', COLUMNS);
-		const left = await box(editor(page).getByText('Left', { exact: true }));
-		const right = await box(editor(page).getByText('Right', { exact: true }));
-		expect(right.x).toBeGreaterThan(left.x + 200);
-		expect(Math.abs(right.y - left.y)).toBeLessThan(4);
+		await expect
+			.poll(async () => {
+				const left = await box(editor(page).getByText('Left', { exact: true }));
+				const right = await box(editor(page).getByText('Right', { exact: true }));
+				return [right.x > left.x + 200, Math.abs(right.y - left.y) < 4];
+			})
+			.toEqual([true, true]);
 
 		await editor(page).getByText('Left', { exact: true }).click();
 		await page.keyboard.press('End');
@@ -375,9 +385,13 @@ test.describe('columns', () => {
 			.toMatch(
 				/^::::columns\n:::column \{ratio=1\.\d+\}\nLeft\n:::\n\n:::column \{ratio=0\.\d+\}\nRight/
 			);
-		const left = await box(editor(page).locator('.kk-column').first());
-		const right = await box(editor(page).locator('.kk-column').last());
-		expect(left.width).toBeGreaterThan(right.width + 100);
+		await expect
+			.poll(async () => {
+				const left = await box(editor(page).locator('.kk-column').first());
+				const right = await box(editor(page).locator('.kk-column').last());
+				return left.width - right.width;
+			})
+			.toBeGreaterThan(100);
 	});
 
 	test('should make columns by dropping a block on another’s right edge', async ({
@@ -397,9 +411,12 @@ test.describe('columns', () => {
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe('::::columns\n:::column\n\nOne\n\n:::\n\n:::column\n\nThree\n\n:::\n::::\n\nTwo\n');
-		const left = await box(editor(page).getByText('One', { exact: true }));
-		const right = await box(editor(page).getByText('Three', { exact: true }));
-		expect(right.x).toBeGreaterThan(left.x + 200);
+		await expect
+			.poll(async () => {
+				const left = await box(editor(page).getByText('One', { exact: true }));
+				return (await box(editor(page).getByText('Three', { exact: true }))).x - left.x;
+			})
+			.toBeGreaterThan(200);
 
 		// Dragged out again, its column goes and the other gives its block back to the page
 		await editor(page).getByText('Three', { exact: true }).hover();

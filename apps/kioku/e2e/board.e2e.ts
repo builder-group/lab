@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, expect, openDatabase, sidebar, test, type TWorkspace } from './test';
+import { box, clickOnHover, expect, openDatabase, sidebar, test, type TWorkspace } from './test';
 
 /** Carries `card` with the pointer onto `target`, at its top or its bottom */
 async function drag(
@@ -79,7 +79,7 @@ test.describe('board', () => {
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
 	});
 
-	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text', async ({
+	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text @visual', async ({
 		page,
 		playground
 	}) => {
@@ -132,12 +132,16 @@ test.describe('board', () => {
 		await page.mouse.move((to?.x ?? 0) + 40, (to?.y ?? 0) + (to?.height ?? 0) - 6, { steps: 8 });
 		const slot = column(page, 'Backlog').locator('[data-drop-slot]');
 		await expect(slot).toBeVisible();
-		expect(Math.round((await slot.boundingBox())?.height ?? 0)).toBe(Math.round(from?.height ?? 0));
-		const lifted = await page.locator('[data-board-card][tabindex="-1"]').boundingBox();
-		const grown = await column(page, 'Backlog').boundingBox();
-		expect((grown?.y ?? 0) + (grown?.height ?? 0)).toBeGreaterThan(
-			(lifted?.y ?? 0) + (lifted?.height ?? 0)
-		);
+		await expect
+			.poll(async () => Math.round((await box(slot)).height))
+			.toBe(Math.round(from?.height ?? 0));
+		await expect
+			.poll(async () => {
+				const lifted = await box(page.locator('[data-board-card][tabindex="-1"]'));
+				const grown = await box(column(page, 'Backlog'));
+				return grown.y + grown.height - (lifted.y + lifted.height);
+			})
+			.toBeGreaterThan(0);
 		await page.mouse.up();
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
@@ -333,10 +337,11 @@ test.describe('board', () => {
 		const last = columns.getByRole('listitem').last();
 		await expect(last).not.toBeInViewport({ ratio: 1 });
 		// The scroll bar keeps its room below the columns, shown while the pointer is over them as in Notion
-		const room = await columns.evaluate(
-			(element) => (element as HTMLElement).offsetHeight - element.clientHeight
-		);
-		expect(room).toBeGreaterThan(0);
+		await expect
+			.poll(() =>
+				columns.evaluate((element) => (element as HTMLElement).offsetHeight - element.clientHeight)
+			)
+			.toBeGreaterThan(0);
 		await columns.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
 		await expect(last).toBeInViewport({ ratio: 1 });
 	});
@@ -404,14 +409,15 @@ test.describe('board', () => {
 		// Like Notion's, the value ends in an ellipsis at the card's edge rather than running into the next column
 		const card = column(page, 'Done').getByRole('link', { name: 'Piranesi' });
 		await expect(card).toContainText('Susanna Clarke');
-		const overflow = await card.evaluate((element) => {
-			const edge = element.getBoundingClientRect().right;
-			const rights = Array.from(
-				element.querySelectorAll('span'),
-				(span) => span.getBoundingClientRect().right
-			);
-			return Math.max(...rights) - edge;
-		});
-		expect(overflow).toBeLessThanOrEqual(0);
+		const overflow = (): Promise<number> =>
+			card.evaluate((element) => {
+				const edge = element.getBoundingClientRect().right;
+				const rights = Array.from(
+					element.querySelectorAll('span'),
+					(span) => span.getBoundingClientRect().right
+				);
+				return Math.max(...rights) - edge;
+			});
+		await expect.poll(overflow).toBeLessThanOrEqual(0);
 	});
 });

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	changesList,
 	expect,
 	expectPage,
@@ -60,7 +61,7 @@ test.describe('page history', () => {
 		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 	});
 
-	test('should show a one-line change between its unchanged blocks without gaps', async ({
+	test('should show a one-line change between its unchanged blocks without gaps @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -194,9 +195,8 @@ test.describe('page history', () => {
 		const main = page.getByRole('main');
 		const text = main.getByText(/^A long line about the garden/).first();
 		await expect(text).toBeVisible();
-		const box = await text.boundingBox();
 		// A page-width column holds about 700px of text; full width runs past it
-		expect(box?.width ?? 0).toBeGreaterThan(800);
+		await expect.poll(async () => (await box(text)).width).toBeGreaterThan(800);
 	});
 
 	test('should start a deleted page folded, opening on a click', async ({ page, workspace }) => {

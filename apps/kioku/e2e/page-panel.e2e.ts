@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	editor,
 	expect,
 	expectPage,
@@ -282,9 +283,13 @@ test.describe('page panel', () => {
 		await expect(version.getByRole('button', { name: /Compared with/ })).toContainText(
 			'Previous version'
 		);
-		const bar = await version.boundingBox();
 		const viewport = page.viewportSize();
-		expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) - 80);
+		await expect
+			.poll(async () => {
+				const bar = await box(version);
+				return bar.y + bar.height;
+			})
+			.toBeGreaterThan((viewport?.height ?? 0) - 80);
 		await expect(page.getByRole('main').getByText('Tomatoes along the fence.')).toBeVisible();
 		await expect(editor(page)).toBeHidden();
 		await expect(older).toHaveAttribute('aria-current', 'true');

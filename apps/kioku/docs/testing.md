@@ -38,7 +38,7 @@ Run them in the app's folder, `apps/kioku` inside the lab monorepo. `scripts/che
 
 Cover the behavior that matters, not every line, component or combination. Core logic with a clear contract gets unit tests; behavior a person sees and does gets e2e tests, kept few and data-driven, such as one table of keys. Typing and editing that the test editor can drive, keys, Markdown shortcuts and the `/` menu, is a unit test; what needs the window, such as clicks, drags, block selection, menus and focus, is an e2e test. One behavior has one test: a second test of the same thing merges into the first.
 
-A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
+A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. Where something is on screen is checked only as a relation a person needs, such as a menu inside the window or the breadcrumb clear of the buttons, read again until it holds. The `visual` project is the one exception to "no pixel sizes", since the look is what it holds: its screenshots and its alignment checks, such as an icon centered on its text.
 
 The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core journey, so `check` stays near two minutes. Tag a test only when it covers a journey the others don't; most tests stay untagged and run in `check:full`.
 
@@ -101,14 +101,14 @@ Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `w
 `playwright.config.ts` has three projects, all in WebKit:
 
 - **`app`**, `pnpm e2e`: behavior. What it checks holds on a loaded machine.
-- **`visual`**, `pnpm e2e:visual`: the screenshots, tagged `@visual`.
+- **`visual`**, `pnpm e2e:visual`: the look, tagged `@visual`: the screenshots, and tests of alignment and spacing kept beside the behavior they belong to.
 - **`perf`**, `pnpm e2e:perf`: the budgets, tagged `@perf`, run on a quiet machine. A test tagged `@budget` runs in both: in `perf` its `expect` takes the budget through `budget(ms)` from `e2e/test.ts`, in `app` the usual timeout, so the default run checks that the thing happens and `perf` how fast.
 
 ### Writing a sturdy e2e test
 
 The suites share one debug build of the Rust side and Vite's unbundled dev build, several windows at a time, often beside other work. So:
 
-- **Wait on what the person would see**, with Playwright's auto-waiting `expect` and `expect.poll` for files. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
+- **Wait on what the person would see**, with Playwright's auto-waiting `expect`, and `expect.poll` for files and for where things are on screen, read again with `box()` on each try, since layout settles after a resize, an open or a scroll. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
 - **No fixed sleeps.** To check that something was _not_ written, call `settled(page)` from `e2e/test.ts` first: a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep passes early on a slow run.
 - **No timing budgets in `app`.** A check of how fast belongs in `perf`, through `budget()` or a `@perf` suite.
 - **Act after the redraw.** A control shown on hover is clicked through `clickOnHover`, which hovers again until the click lands (lint refuses a `hover()` followed by a `click()`), and a step that a write redraws waits for that write first, since a save's answer or a re-sorted list can hide a menu or a card under the pointer.

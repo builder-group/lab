@@ -311,11 +311,14 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Meta+/');
 			const menu = page.getByRole('dialog', { name: 'Block actions' });
 			await expect(menu.getByRole('option', { name: 'Delete' })).toBeVisible();
-			const [popup, line] = await Promise.all([
-				box(menu),
-				box(editor(page).getByText('One', { exact: true }))
-			]);
-			expect(popup.x + popup.width).toBeLessThanOrEqual(line.x);
+			await expect
+				.poll(async () => {
+					const popup = await box(menu);
+					return (
+						popup.x + popup.width - (await box(editor(page).getByText('One', { exact: true }))).x
+					);
+				})
+				.toBeLessThanOrEqual(0);
 			await page.keyboard.press('Escape');
 			await expect(menu).toBeHidden();
 			await expect(selectedBlocks(page)).toHaveCount(2);
@@ -432,8 +435,12 @@ test.describe('editor feel', () => {
 			await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 			await page.mouse.down();
 			await page.mouse.move(left.x + 20, left.y + left.height - 2, { steps: 10 });
-			const line = await box(page.locator('[data-drop-line]'));
-			expect(line.x + line.width).toBeLessThanOrEqual(column.x + column.width + 1);
+			await expect
+				.poll(async () => {
+					const line = await box(page.locator('[data-drop-line]'));
+					return line.x + line.width - (column.x + column.width);
+				})
+				.toBeLessThanOrEqual(1);
 			await page.mouse.up();
 			await expect
 				.poll(() => read(workspace))
@@ -511,7 +518,7 @@ test.describe('editor feel', () => {
 	});
 
 	test.describe('page links and placeholders', () => {
-		test('should center a page link’s icon on its text, in a link row and in text [P1]', async ({
+		test('should center a page link’s icon on its text, in a link row and in text [P1] @visual', async ({
 			page,
 			workspace
 		}) => {

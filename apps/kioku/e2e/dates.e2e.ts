@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test } from './test';
+import { box, editor, expect, sidebar, test } from './test';
 
 /** Opens today's daily in the playground, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
@@ -155,19 +155,20 @@ test.describe('dates', () => {
 		// Escape closes it with the caret after the chip, not at the top of the page
 		await chip.click();
 		await expect(field).toBeFocused();
-		const chipBox = await chip.boundingBox();
-		const pickerBox = await page.locator('[data-slot="popover"]').boundingBox();
-		expect(chipBox).not.toBeNull();
-		expect(pickerBox).not.toBeNull();
-		if (chipBox != null && pickerBox != null) {
-			// Beside the chip's line, above or below it, starting at its left edge
-			const gap = Math.min(
-				Math.abs(pickerBox.y - (chipBox.y + chipBox.height)),
-				Math.abs(chipBox.y - (pickerBox.y + pickerBox.height))
-			);
-			expect(gap).toBeLessThan(12);
-			expect(Math.abs(pickerBox.x - chipBox.x)).toBeLessThan(12);
-		}
+		// Beside the chip's line, above or below it, starting at its left edge
+		await expect
+			.poll(async () => {
+				const [chipBox, pickerBox] = [
+					await box(chip),
+					await box(page.locator('[data-slot="popover"]'))
+				];
+				const gap = Math.min(
+					Math.abs(pickerBox.y - (chipBox.y + chipBox.height)),
+					Math.abs(chipBox.y - (pickerBox.y + pickerBox.height))
+				);
+				return [gap < 12, Math.abs(pickerBox.x - chipBox.x) < 12];
+			})
+			.toEqual([true, true]);
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
 		await page.keyboard.type(' and on');

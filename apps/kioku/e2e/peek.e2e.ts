@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickOnHover, expect, expectPage, sidebar, test } from './test';
+import { box, clickOnHover, expect, expectPage, sidebar, test } from './test';
 
 async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Promise<void> {
 	const row = page.getByRole('row').filter({ hasText: title });
@@ -24,9 +24,7 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		// The title sits close under the peek's bar, below the line Add icon and Add cover show on, as in Notion's
 		// peek, and the bar has the page's own actions
-		const top = async (locator: typeof peek): Promise<number> =>
-			(await locator.boundingBox())?.y ?? 0;
-		expect((await top(title)) - (await top(peek))).toBeLessThan(100);
+		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
 		await expect(peek.getByRole('button', { name: 'Page actions' })).toBeVisible();
 		await expect(peek.getByRole('button', { name: 'Add to Favorites' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveAttribute(
@@ -90,14 +88,13 @@ test.describe('row peek', () => {
 
 		// The page keeps its 420px, within a hairline, its toolbar's New inside it
 		const scroller = page.locator('[data-page-scroll]').first();
-		const pageBox = await scroller.boundingBox();
-		expect(pageBox?.width ?? 0).toBeGreaterThanOrEqual(419);
-		const newButton = await page
-			.getByRole('button', { name: 'New page in Reading list', exact: true })
-			.boundingBox();
-		expect((newButton?.x ?? 0) + (newButton?.width ?? 0)).toBeLessThanOrEqual(
-			(pageBox?.x ?? 0) + (pageBox?.width ?? 0)
-		);
+		const newButton = page.getByRole('button', { name: 'New page in Reading list', exact: true });
+		await expect
+			.poll(async () => {
+				const [pageBox, button] = [await box(scroller), await box(newButton)];
+				return [pageBox.width >= 419, button.x + button.width <= pageBox.x + pageBox.width];
+			})
+			.toEqual([true, true]);
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
 	});
@@ -263,8 +260,7 @@ test.describe('row peek', () => {
 		await page.mouse.up();
 		const widest = Number(await handle.getAttribute('aria-valuenow'));
 		expect(widest).toBe(Number(await handle.getAttribute('aria-valuemax')));
-		const narrowBox = await panel.boundingBox();
-		expect(narrowBox?.width ?? 0).toBeGreaterThanOrEqual(419);
+		await expect.poll(async () => (await box(panel)).width).toBeGreaterThanOrEqual(419);
 
 		// Another row's name swaps what it shows
 		await page
@@ -279,8 +275,7 @@ test.describe('row peek', () => {
 
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
-		const fullBox = await panel.boundingBox();
-		expect(fullBox?.width ?? 0).toBeGreaterThan(besidePeek);
+		await expect.poll(async () => (await box(panel)).width).toBeGreaterThan(besidePeek);
 	});
 
 	test('should peek a page from a link and the sidebar with ⌥-click', async ({
@@ -332,9 +327,12 @@ test.describe('row peek', () => {
 		// Matches Notion: the row of Add icon and Add cover sits above the title, as on a full page
 		const addIcon = peek.getByRole('button', { name: 'Add icon' });
 		await expect(addIcon).toBeVisible();
-		const iconBox = await addIcon.boundingBox();
-		const titleBox = await title.boundingBox();
-		expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
+		await expect
+			.poll(async () => {
+				const icon = await box(addIcon);
+				return icon.y + icon.height - (await box(title)).y;
+			})
+			.toBeLessThanOrEqual(0);
 
 		// Matches Notion: Add icon picks one and opens the picker on it
 		await clickOnHover(title, addIcon);

@@ -119,9 +119,12 @@ test.describe('files', () => {
 		await dragFiles('dragover', after.y + 2);
 		const line = page.locator('[data-drop-line]');
 		await expect(line).toBeVisible();
-		const lineBox = await box(line);
-		expect(lineBox.y).toBeGreaterThan(before.y + before.height / 2);
-		expect(lineBox.y).toBeLessThan(after.y + after.height / 2);
+		await expect
+			.poll(async () => {
+				const { y } = await box(line);
+				return y > before.y + before.height / 2 && y < after.y + after.height / 2;
+			})
+			.toBe(true);
 		await dragFiles('dragleave', after.y + 2);
 		await expect(line).toBeHidden();
 		await dragFiles('dragover', after.y + 2);
@@ -493,12 +496,15 @@ test.describe('embeds', () => {
 		await expect
 			.poll(() => workspace.read('content.md'))
 			.toMatch(/^---\ntitle: Content\n---\n```kioku-embed@1 \{width=\d+\}\nurl: /);
-		const narrow = await box(frame);
-		expect(narrow.width).toBeLessThan(column.width);
-		// As much room on either side
-		const left = narrow.x - column.x;
-		const right = column.x + column.width - (narrow.x + narrow.width);
-		expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+		// Narrower, with as much room on either side
+		await expect
+			.poll(async () => {
+				const narrow = await box(frame);
+				const left = narrow.x - column.x;
+				const right = column.x + column.width - (narrow.x + narrow.width);
+				return [narrow.width < column.width, Math.abs(left - right) <= 2];
+			})
+			.toEqual([true, true]);
 	});
 
 	test('should keep a bookmark’s image on Refresh preview while it is the same, and replace its file once it changed', async ({

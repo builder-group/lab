@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickOnHover, expect, sidebar, test } from './test';
+import { box, clickOnHover, expect, sidebar, test } from './test';
 
 const SCHEMA = 'reading-list/database.yaml';
 
@@ -54,8 +54,12 @@ test.describe('property menu', () => {
 		const search = page.getByRole('textbox', { name: 'Search or create' });
 		await expect(search).toBeFocused();
 		// Over the cell, as Notion's: the picker's top is the cell's
-		const [cellBox, fieldBox] = await Promise.all([cell.boundingBox(), search.boundingBox()]);
-		expect(Math.abs((fieldBox?.y ?? 0) - (cellBox?.y ?? 0))).toBeLessThan(cellBox?.height ?? 32);
+		await expect
+			.poll(async () => {
+				const [cellBox, fieldBox] = [await box(cell), await box(search)];
+				return Math.abs(fieldBox.y - cellBox.y) < cellBox.height;
+			})
+			.toBe(true);
 		await expect(page.getByText('Select an option or create one')).toBeVisible();
 
 		// Typing a new name shows the chip it will be

@@ -99,7 +99,7 @@ test.describe('blocks', () => {
 		const first = views.first();
 		const header = first.getByRole('columnheader', { name: '*Focus Score (Abs)' });
 		await expect(header).toBeVisible();
-		expect((await header.boundingBox())?.width).toBeGreaterThan(100);
+		await expect.poll(async () => (await box(header)).width).toBeGreaterThan(100);
 		await expect(first.getByText('Rested', { exact: true })).toBeVisible();
 		// Every column is there, the ones past the page's column a sideways scroll away, like Notion's inline tables
 		const last = first.getByRole('columnheader', { name: 'Say "hi"' });
@@ -333,9 +333,14 @@ test.describe('blocks', () => {
 				scroller.scrollBy(0, row.getBoundingClientRect().top - top - 8);
 			}
 		});
-		const rowTop = await lastRow.evaluate((row) => row.getBoundingClientRect().top);
-		const header = await days.getByRole('columnheader', { name: 'Name' }).boundingBox();
-		expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual(rowTop + 1);
+		const header = days.getByRole('columnheader', { name: 'Name' });
+		await expect
+			.poll(async () => {
+				const rowTop = await lastRow.evaluate((row) => row.getBoundingClientRect().top);
+				const { y, height } = await box(header);
+				return y + height - rowTop;
+			})
+			.toBeLessThanOrEqual(1);
 	});
 
 	test('should keep a view’s toolbar in a narrow column, its settings in one menu and New as +', async ({
@@ -358,13 +363,21 @@ test.describe('blocks', () => {
 		// Nothing in the toolbar reaches past the column the view sits in; the table's header scrolls inside it
 		await embed.hover();
 		const column = editor(page).locator('.kk-column').first();
-		const columnRight = await column.evaluate((element) => element.getBoundingClientRect().right);
-		for (const button of await embed.locator('button:not([role="grid"] button)').all()) {
-			const box = await button.boundingBox();
-			if (box != null && box.width > 0) {
-				expect(box.x + box.width).toBeLessThanOrEqual(columnRight + 1);
-			}
-		}
+		await expect
+			.poll(async () => {
+				const columnRight = await column.evaluate(
+					(element) => element.getBoundingClientRect().right
+				);
+				const buttons = embed.locator('button:not([role="grid"] button)');
+				const rights = await buttons.evaluateAll((elements) =>
+					elements
+						.map((element) => element.getBoundingClientRect())
+						.filter((rect) => rect.width > 0)
+						.map((rect) => rect.right)
+				);
+				return Math.max(...rights) - columnRight;
+			})
+			.toBeLessThanOrEqual(1);
 		await expect(embed.getByRole('button', { name: 'Filter', exact: true })).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: 'New page in Reading list' })).toBeVisible();
 		await expect(embed.getByRole('button', { name: 'Choose a template' })).toHaveCount(0);
@@ -676,7 +689,7 @@ test.describe('block chrome', () => {
 		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
 	}
 
-	test('should line the handle up with a box block’s top and center it on a table’s header row, as Notion does [H1]', async ({
+	test('should line the handle up with a box block’s top and center it on a table’s header row, as Notion does [H1] @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -688,8 +701,9 @@ test.describe('block chrome', () => {
 		);
 		const code = editor(page).locator('.kioku-code');
 		await code.getByText('answer').hover();
-		await expect(handle(page)).toBeVisible();
-		expect(Math.abs((await box(handle(page))).y - (await box(code)).y)).toBeLessThanOrEqual(2);
+		await expect
+			.poll(async () => Math.abs((await box(handle(page))).y - (await box(code)).y))
+			.toBeLessThanOrEqual(2);
 
 		const callout = editor(page).locator('.kioku-callout');
 		await callout.getByText('A callout').hover();
@@ -868,8 +882,12 @@ test.describe('block chrome', () => {
 		await page.getByRole('option', { name: 'Turn into' }).hover();
 		const turn = page.getByRole('listbox', { name: 'Turn into' });
 		await expect(turn).toBeVisible();
-		const box = await turn.boundingBox();
-		expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThanOrEqual(760 - 7);
+		await expect
+			.poll(async () => {
+				const { y, height } = await box(turn);
+				return y + height;
+			})
+			.toBeLessThanOrEqual(760 - 7);
 		expect(await turn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
 	});
 
@@ -1070,12 +1088,18 @@ test.describe('block chrome', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' /');
 		await expect(menu).toBeVisible();
-		const [line, below] = await Promise.all([box(pill), box(menu)]);
-		expect(below.y).toBeGreaterThanOrEqual(line.y + line.height);
-		await expect(menu.getByRole('option', { name: 'Quote', exact: true }).first()).toBeInViewport();
 		const suggested = menu.getByRole('group', { name: 'Suggested' });
-		const callout = await box(suggested.getByRole('option', { name: 'Callout', exact: true }));
-		expect(callout.y + callout.height).toBeLessThanOrEqual(below.y + below.height);
+		await expect
+			.poll(async () => {
+				const [line, below] = [await box(pill), await box(menu)];
+				const callout = await box(suggested.getByRole('option', { name: 'Callout', exact: true }));
+				return [
+					below.y >= line.y + line.height,
+					callout.y + callout.height <= below.y + below.height
+				];
+			})
+			.toEqual([true, true]);
+		await expect(menu.getByRole('option', { name: 'Quote', exact: true }).first()).toBeInViewport();
 		await page.keyboard.press('Escape');
 
 		// Near the bottom it opens above the line, and its top stays inside the content area
@@ -1094,9 +1118,12 @@ test.describe('block chrome', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' /');
 		await expect(menu).toBeVisible();
-		const [lastLine, above, area] = await Promise.all([box(pill), box(menu), contentArea(page)]);
-		expect(above.y + above.height).toBeLessThanOrEqual(lastLine.y);
-		expect(above.y).toBeGreaterThanOrEqual(area.y);
+		await expect
+			.poll(async () => {
+				const [lastLine, above, area] = [await box(pill), await box(menu), await contentArea(page)];
+				return [above.y + above.height <= lastLine.y, above.y >= area.y];
+			})
+			.toEqual([true, true]);
 	});
 
 	test('should open the block menu beside the handle without covering its block or the title', async ({
@@ -1113,16 +1140,17 @@ test.describe('block chrome', () => {
 			await block.scrollIntoViewIfNeeded();
 			await clickOnHover(block, handle(page));
 			await expect(menu).toBeVisible();
-			const [menuBox, blockBox, titleBox, area] = await Promise.all([
-				box(menu),
-				box(block),
-				box(title),
-				contentArea(page)
-			]);
-			expect(overlaps(menuBox, blockBox), `${name}'s menu covers it`).toBe(false);
-			expect(overlaps(menuBox, titleBox), `${name}'s menu covers the title`).toBe(false);
-			expect(menuBox.y).toBeGreaterThanOrEqual(area.y);
-			expect(menuBox.y + menuBox.height).toBeLessThanOrEqual(area.y + area.height);
+			// Covering neither its block nor the title, inside the content area
+			await expect
+				.poll(async () => {
+					const [menuBox, area] = [await box(menu), await contentArea(page)];
+					return [
+						overlaps(menuBox, await box(block)),
+						overlaps(menuBox, await box(title)),
+						menuBox.y >= area.y && menuBox.y + menuBox.height <= area.y + area.height
+					];
+				}, `${name}'s menu`)
+				.toEqual([false, false, true]);
 			await page.keyboard.press('Escape');
 			await expect(menu).toBeHidden();
 		}
