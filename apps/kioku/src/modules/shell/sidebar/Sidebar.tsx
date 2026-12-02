@@ -194,7 +194,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 										label="New page"
 										shortcut="⌘N"
 										size="2xs"
-										onClick={() => void workspace.createPage('')}
+										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
 									</IconButton>
@@ -778,12 +778,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const newPageInside = (): void => {
 		setIsExpanded(true);
-		void workspace.createPage(folderInside);
+		void workspace.maker.createPage(folderInside);
 	};
 
 	const newDatabaseInside = (): void => {
 		setIsExpanded(true);
-		void tryOrTell("Couldn't make the database", () => workspace.createDatabase(folderInside));
+		void tryOrTell("Couldn't make the database", () =>
+			workspace.maker.createDatabase(folderInside)
+		);
 	};
 
 	const actions = pageActions({

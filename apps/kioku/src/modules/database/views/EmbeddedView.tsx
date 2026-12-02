@@ -140,7 +140,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const create = (title: string): void => {
 		const inside = workspace.tree.entry(thisPath)?.companion ?? thisPath;
 		void tryOrTell("Couldn't make the database", async () => {
-			change({ database: await workspace.createDatabase(inside, title, false) });
+			change({ database: await workspace.maker.createDatabase(inside, title, false) });
 			setIsNaming(true);
 		});
 	};

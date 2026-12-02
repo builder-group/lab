@@ -3,8 +3,18 @@ import { commands, type Relocated, type TrashItem } from '@/environment';
 import { baseName, parentPath } from './page-file';
 import { isTemplatePath } from './templates';
 import { findHolder } from './tree';
-import type { TPlace, WorkspaceCx } from './WorkspaceCx';
+import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
+
+/**
+ * A place in the sidebar: `folder`, `''` for the top level, at `index` among `others`, the names of the rest of the
+ * folder as the sidebar shows them, or `null` after the pages the folder lists, as for a page dropped onto another
+ */
+export interface TPlace {
+	folder: string;
+	others: string[];
+	index: number | null;
+}
 
 /**
  * Pages, databases and folders as files: renamed, moved, placed in the sidebar, duplicated, deleted and brought back

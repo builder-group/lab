@@ -8,9 +8,6 @@ import {
 	onFilesChanged,
 	type FileKind,
 	type FilesChanged,
-	type FromTemplate,
-	type ImportSummary,
-	type NotionApiOutcome,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
@@ -23,9 +20,10 @@ import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
-import { baseName, linkValue, parentPath } from './page-file';
+import { baseName, parentPath } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import { PageFiles } from './PageFiles';
+import { PageMaker } from './PageMaker';
 import { PathFollower } from './PathFollower';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
@@ -33,27 +31,10 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import type { TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
-import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { WriteGateway } from './WriteGateway';
-
-/**
- * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
- * elsewhere, such as in its view's peek, or `false` not at all
- */
-export type TOpenMade = boolean | ((path: string) => void);
-
-/**
- * A place in the sidebar: `folder`, `''` for the top level, at `index` among `others`, the names of the rest of the
- * folder as the sidebar shows them, or `null` after the pages the folder lists, as for a page dropped onto another
- */
-export interface TPlace {
-	folder: string;
-	others: string[];
-	index: number | null;
-}
 
 /**
  * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
@@ -119,6 +100,8 @@ export class WorkspaceCx {
 
 	/** The workspace's name, Favorites and property types in kioku.yaml, and the author name, see `WorkspaceSettings` */
 	readonly settings = new WorkspaceSettings(this, this.writes);
+	/** New pages and databases, made one at a time or imported, see `PageMaker` */
+	readonly maker = new PageMaker(this, this.writes);
 	/** What is inside a file: a page's typing, properties, relations and links, and a file's text, see `FileContent` */
 	readonly content = new FileContent(this, this.writes);
 	/** A database's database.yaml and the renames of its properties and options, see `DatabaseWrites` */
@@ -127,9 +110,6 @@ export class WorkspaceCx {
 	readonly pages = new PageFiles(this, this.writes);
 	/** Changes taken back from Changes, review and history: reverts, discards and their undo, see `ChangeWrites` */
 	readonly changes = new ChangeWrites(this, this.writes);
-	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
-	// lists them
-	private readonly made = new Map<string, 'page' | 'database'>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 
 	constructor(info: WorkspaceInfo) {
@@ -280,7 +260,9 @@ export class WorkspaceCx {
 	 * made opens
 	 */
 	exists(path: string): boolean {
-		return this.writes.draftOf(path) != null || this.made.has(path) || this.isOnDisk(path);
+		return (
+			this.writes.draftOf(path) != null || this.maker.madeKind(path) != null || this.isOnDisk(path)
+		);
 	}
 
 	/**
@@ -291,14 +273,15 @@ export class WorkspaceCx {
 		if (path == null) {
 			return false;
 		}
-		const kind = this.tree.entry(path)?.kind ?? this.made.get(path) ?? this.kindBeforeMoves(path);
+		const kind =
+			this.tree.entry(path)?.kind ?? this.maker.madeKind(path) ?? this.kindBeforeMoves(path);
 		return kind === 'page' || this.writes.draftOf(path) != null;
 	}
 
 	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
 	private kindBeforeMoves(path: string): FileKind | 'page' | 'database' | null {
 		const at = this.paths.listedPath(path);
-		return at === path ? null : (this.tree.entry(at)?.kind ?? this.made.get(at) ?? null);
+		return at === path ? null : (this.tree.entry(at)?.kind ?? this.maker.madeKind(at) ?? null);
 	}
 
 	private isOnDisk(path: string): boolean {
@@ -333,178 +316,6 @@ export class WorkspaceCx {
 	read(path: string): Promise<string> {
 		const draft = this.writes.draftOf(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
-	}
-
-	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
-	async importNotion(sourcePath: string): Promise<ImportSummary> {
-		const summary = await commands.importNotion(this.root, sourcePath);
-		await this.writes.refresh([summary.report], { isTreeChanged: true });
-		this.tabs.open(summary.report);
-		return summary;
-	}
-
-	/**
-	 * Imports through Notion's API, resuming a stopped import, saved as one version, and opens its report. See
-	 * src-tauri/src/modules/import/notion_api/mod.rs
-	 */
-	async importNotionApi(): Promise<NotionApiOutcome> {
-		const outcome = await commands.notionApiImport(this.root);
-		if (outcome.summary != null) {
-			await this.writes.refresh([outcome.summary.report], { isTreeChanged: true });
-			this.tabs.open(outcome.summary.report);
-		}
-		return outcome;
-	}
-
-	/**
-	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`, and
-	 * resolves to its path. See `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`.
-	 */
-	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
-		if (open !== false) {
-			this.newPageHold.hold();
-		}
-		const { path } = await this.newPageHold.dropOnError(
-			commands.createFromTemplate(this.root, args)
-		);
-		await this.afterMade(path, 'page', open);
-		return path;
-	}
-
-	/**
-	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
-	 * `-2` added when that is taken there; an empty title makes an untitled page, `untitled.md` with `title: ""`. It goes last among what the sidebar shows there, as in Notion, kept in the
-	 * parent's `order:` (`commands.createPage`), so its title doesn't move it. `open` opens it, see `TOpenMade`.
-	 */
-	async createPage(
-		folder: string,
-		title = '',
-		content = '',
-		open: TOpenMade = true
-	): Promise<string> {
-		return this.makeIn('page', folder, title, open, (shown) =>
-			commands.createPage(this.root, folder, title, content, shown)
-		);
-	}
-
-	/**
-	 * Makes a database in `folder` and resolves to its folder's path, named for `title` as a page is, holding a
-	 * `database.yaml` with the title alone and one table view, as Notion starts one (`commands.createDatabase`). It
-	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
-	 */
-	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn('database', folder, title, open, (shown) =>
-			commands.createDatabase(this.root, folder, title, shown)
-		);
-	}
-
-	/**
-	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
-	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
-	 * reloads after.
-	 */
-	private async makeIn(
-		kind: 'page' | 'database',
-		folder: string,
-		title: string,
-		open: TOpenMade,
-		make: (shown: string[]) => Promise<string>
-	): Promise<string> {
-		if (open !== false) {
-			this.newPageHold.hold();
-		}
-		const tree = this.tree.$tree.get();
-		const parent = folder === '' ? null : findHolder(tree, folder);
-		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
-		const holder = parent?.kind === 'page' ? parent.path : null;
-		if (holder != null) {
-			await this.openPages.flushBelow(holder);
-		}
-		const path = await this.newPageHold.dropOnError(make(shown));
-		this.tree.knowTitle(path, title);
-		await this.afterMade(path, kind, open, holder);
-		return path;
-	}
-
-	/**
-	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
-	 * and `/database` full page do in Notion, so
-	 * the sidebar nests it. `place` puts the link to it, as `linkValue` writes one, in the parent's text, which is written
-	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
-	 */
-	async createSubPage(
-		parent: string,
-		place: (link: string) => void,
-		kind: 'page' | 'database' = 'page'
-	): Promise<string> {
-		const node = findNode(this.tree.$tree.get(), parent);
-		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
-		const open = (path: string): void => {
-			place(linkValue(path));
-			void this.openPages.flushBelow(parent).finally(() => this.tabs.open(path));
-		};
-		return kind === 'database'
-			? this.createDatabase(folder, '', open)
-			: this.createPage(folder, '', '', open);
-	}
-
-	/**
-	 * Makes a page with `title` and `content` inside the page at `parent`, in the folder of its subpages, without
-	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, as `linkValue` writes one, and how to delete
-	 * it again, wherever it went since, and bring it back, for the editor's undo and redo of the turn.
-	 */
-	async createPageFrom(
-		parent: string,
-		title: string,
-		content: string
-	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const node = findNode(this.tree.$tree.get(), parent);
-		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
-		const path = await this.createPage(folder, title, content, false);
-		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
-		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
-		return {
-			link: linkValue(path),
-			undo: async () => {
-				removing = this.paths.pathAfterMoves(path).then((now) => this.pages.removeWhole(now));
-				await removing;
-			},
-			redo: async () => {
-				const back = await removing;
-				removing = Promise.resolve(null);
-				await back?.();
-			}
-		};
-	}
-
-	/*
-	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
-	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
-	 * `holder` is the parent page whose order Rust wrote, which reads its file again.
-	 */
-	private async afterMade(
-		path: string,
-		kind: 'page' | 'database',
-		open: TOpenMade,
-		holder: string | null = null
-	): Promise<void> {
-		// A page made where another was moved from is a page of its own
-		this.paths.forget(path);
-		if (open !== false) {
-			this.newPageHold.giveTo(path);
-			this.made.set(path, kind);
-			if (open === true) {
-				this.tabs.open(path);
-			} else {
-				open(path);
-			}
-		}
-		try {
-			// The new page reads its file as it opens
-			await this.writes.refresh([path], { reload: holder != null ? [holder] : [] });
-		} finally {
-			this.made.delete(path);
-		}
 	}
 
 	/**
@@ -585,7 +396,10 @@ export class WorkspaceCx {
 			});
 			return;
 		}
-		this.tabs.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
+		this.tabs.open(
+			await this.maker.createPage(parentPath(target), baseName(target), '', false),
+			openIn
+		);
 	}
 
 	/**

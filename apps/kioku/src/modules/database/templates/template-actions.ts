@@ -46,7 +46,7 @@ export async function templateNamed(
 /** A new, empty template, opened to edit */
 export async function newTemplate(workspace: WorkspaceCx, folder: string): Promise<void> {
 	await tryOrTell("Couldn't add the template", () =>
-		workspace.createPage(templateFolder(folder), '')
+		workspace.maker.createPage(templateFolder(folder), '')
 	);
 }
 

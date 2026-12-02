@@ -405,10 +405,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							LinkPicker={LinkPicker}
 							createSubPage={(place, kind) =>
 								void tryOrTell(`Couldn't make the ${kind}`, () =>
-									workspace.createSubPage(path, place, kind)
+									workspace.maker.createSubPage(path, place, kind)
 								)
 							}
-							createPageFrom={(title, markdown) => workspace.createPageFrom(path, title, markdown)}
+							createPageFrom={(title, markdown) =>
+								workspace.maker.createPageFrom(path, title, markdown)
+							}
 							// The peek closes on the Escape that lets go of selected blocks
 							onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
 						/>

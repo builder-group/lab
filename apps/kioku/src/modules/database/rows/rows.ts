@@ -40,12 +40,12 @@ export async function createRow(
 			properties,
 			at: isoDay(date)
 		};
-		return workspace.createFromTemplate(args, open ?? false);
+		return workspace.maker.createFromTemplate(args, open ?? false);
 	}
 	const content = await workspace.newPageHold.dropOnError(
 		commands.withProperties('', { set: properties, remove: [] })
 	);
-	return workspace.createPage(folder, title ?? '', content, open ?? false);
+	return workspace.maker.createPage(folder, title ?? '', content, open ?? false);
 }
 
 /**
