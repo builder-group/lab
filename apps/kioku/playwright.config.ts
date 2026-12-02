@@ -44,7 +44,7 @@ export default defineConfig({
 			url: `http://127.0.0.1:${bridgePort}/`,
 			timeout: 10 * 60_000,
 			stdout: 'pipe',
-			// e2e/notion-api.e2e.ts serves a stand-in for Notion's API there
+			// e2e/shell/notion-api.e2e.ts serves a stand-in for Notion's API there
 			env: { KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`, KIOKU_NOTION_RATE: '50' }
 		},
 		{
