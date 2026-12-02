@@ -1,4 +1,4 @@
-import { cell, expect, openDatabase, settled, sidebar, test } from '../test';
+import { box, cell, expect, openDatabase, settled, sidebar, test } from '../test';
 
 test.describe('undo in databases', () => {
 	test('should undo and redo a cell edit and a property rename with ⌘Z and ⌘⇧Z @smoke', async ({
@@ -72,11 +72,8 @@ test.describe('undo in databases', () => {
 
 		const card = page.getByRole('link', { name: 'Balcony garden' });
 		const backlog = page.getByRole('listitem', { name: 'Backlog', exact: true });
-		const from = await card.boundingBox();
-		const to = await backlog.boundingBox();
-		if (from == null || to == null) {
-			throw new Error('The card or its column is not on screen');
-		}
+		const from = await box(card);
+		const to = await box(backlog);
 		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
 		await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 2 });

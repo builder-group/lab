@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import type { Page } from '@playwright/test';
 import {
 	budget,
 	clickOnHover,
@@ -13,17 +12,6 @@ import {
 	test
 } from '../test';
 
-/** Counts the window's calls of `command` from now on */
-function countCalls(page: Page, command: string): () => number {
-	let count = 0;
-	page.on('request', (request) => {
-		if (request.url().endsWith(`/invoke/${command}`)) {
-			count += 1;
-		}
-	});
-	return () => count;
-}
-
 // Rust's watcher tells the window of changes on disk, so nothing polls
 test.describe('changes on disk', () => {
 	test(
@@ -36,9 +24,9 @@ test.describe('changes on disk', () => {
 			await expect(sidebar(page).getByRole('treeitem', { name: 'Welcome' })).toBeVisible();
 			await settled(page);
 			// Two seconds of the window's own time, in which a poll would ask
-			const changesCalls = countCalls(page, 'changes');
+			const calls = recordCalls(page);
 			await settled(page, 2000);
-			expect(changesCalls()).toBe(0);
+			expect(calls().filter((call) => call.split(' ')[0] === 'changes')).toEqual([]);
 
 			await workspace.write('Compost.md', 'Turn it weekly.\n');
 			await expect(

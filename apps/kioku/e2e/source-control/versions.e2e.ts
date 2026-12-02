@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+	box,
 	changeRow,
 	changesList,
 	clickOnHover,
@@ -146,13 +147,10 @@ test.describe('versions', () => {
 
 		// Dragging the edge between them up gives History the room
 		const edge = sidebar(page).getByRole('separator', { name: 'Resize Changes' });
-		const box = await edge.boundingBox();
-		if (box == null) {
-			throw new Error('The edge between Changes and History has no box');
-		}
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		const at = await box(edge);
+		await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
 		await page.mouse.down();
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 120, { steps: 6 });
+		await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2 - 120, { steps: 6 });
 		await page.mouse.up();
 		await expect
 			.poll(async () => (await changes.boundingBox())?.height ?? 0)
