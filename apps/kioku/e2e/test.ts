@@ -166,14 +166,7 @@ export async function settled(page: Page, ms = 500): Promise<void> {
 	await expect.poll(() => pendingCalls.get(page)?.size ?? 0).toBe(0);
 }
 
-/**
- * A toggle's Markdown with its blocks, each one line, as a writer writes a new one: `:::toggle Title`, a blank line,
- * the blocks, a blank line and `:::`
- */
-export function toggle(title: string, ...blocks: string[]): string {
-	const inside = blocks.length > 0 ? ['', blocks.join('\n\n'), ''] : [];
-	return [`:::toggle ${title}`, ...inside, ':::'].join('\n');
-}
+export { toggle } from '../src/modules/editor/testing/markdown';
 
 /**
  * Clicks `control`, which shows while `hovered` is hovered, such as a row's More or a link's card. A redraw under

@@ -5,7 +5,9 @@ import { createWorkspace, editor, expect, sidebar, test, toggle, type TWorkspace
  * Writing a page without the mouse, as in Notion: one case per row of the keyboard spec, by its id (TX3, Q1 and
  * the like, see docs/behavior.md). Each case opens a page, puts the caret in the line reading `at` (or in the
  * title), presses `keys` and types `X`, so the file afterwards shows where the caret went. A case that ends on a
- * selected block, in the title or in another page checks that instead of typing.
+ * selected block, in the title or in another page checks that instead of typing. The rows that need no window,
+ * keys at a line's edges, are unit tests in src/modules/editor/ops/typing.test.ts; these need arrows, Escape, block
+ * selection, the title, dialogs, another page or the browser's own Backspace.
  *
  * The cases share one workspace and window per worker, each on a page of its own, since loading the app for each
  * would cost more than the case itself. Cases that read or change the title, which names the page, or that leave a
@@ -44,19 +46,9 @@ const TABLE = '| a | b |\n| - | - |\n| c | d |\n';
 // prettier-ignore
 const CASES: TCase[] = [
 	// MARK: Text
-	{ id: 'TX1', does: 'Enter at the end starts a text line below', md: 'One\n', at: { line: 'One' }, keys: ['Enter'], expect: 'One\n\nX\n' },
-	{ id: 'TX2', does: 'Enter in the middle splits the line', md: 'Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: 'He\n\nXllo\n' },
-	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: 'XLine {color=red}\n' },
 	{ id: 'TX3', does: 'Enter at the start leaves an empty line above', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\nLine {color=red}\n' },
-	{ id: 'TX5', does: 'Shift+Enter breaks the line', md: 'Line\n', at: { line: 'Line' }, keys: ['Shift+Enter'], expect: 'Line\\\nX\n' },
-	{ id: 'TX6', does: 'Backspace at the start joins the line above', md: 'One\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['Backspace'], expect: 'OneXTwo\n' },
-	{ id: 'TX6', does: 'Backspace below code goes to its end without joining', md: `${CODE}\nAfter\n`, at: { line: 'After', offset: 0 }, keys: ['Backspace'], expect: '```\ncodeX\n```\n\nAfter\n' },
-	{ id: 'TX6', does: 'Backspace below a table goes to its last cell', md: `${TABLE}\nAfter\n`, at: { line: 'After', offset: 0 }, keys: ['Backspace'], expect: '| a | b |\n| - | - |\n| c | dX |\n\nAfter\n' },
-	{ id: 'TX6', does: 'Backspace below an equation goes to its end', md: '$$\nx^2\n$$\n\nAfter\n', at: { line: 'After', offset: 0 }, keys: ['Backspace'], expect: '$$\nx^2X\n$$\n\nAfter\n' },
 	{ id: 'TX6', does: 'Backspace below a divider selects it', md: 'One\n\n---\n\nAfter\n', at: { line: 'After', offset: 0 }, keys: ['Backspace'], selected: 'divider' },
 	{ id: 'TX7', does: 'Backspace on an empty line below code deletes the line', md: `${CODE}\nAb\n`, at: { line: 'Ab' }, keys: ['Backspace', 'Backspace', 'Backspace'], expect: '```\ncodeX\n```\n' },
-	{ id: 'TX9', does: 'Delete at the end pulls the next line up', md: 'One\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], expect: 'OneXTwo\n' },
-	{ id: 'TX10', does: 'Tab nests the line under the list item above', md: '- One\n\nPara\n', at: { line: 'Para' }, keys: ['Tab'], expect: '- One\n\n  ParaX\n' },
 	{ id: 'TX13', does: '↓ on the last line goes into the next block', md: 'One\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Home'], expect: 'One\n\nXTwo\n' },
 	{ id: 'TX14', does: '↓ onto a divider selects it', md: 'One\n\n---\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'divider' },
 	{ id: 'TX14', does: '↓ past a selected divider goes on to the next line', md: 'One\n\n---\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'ArrowDown'], expect: 'One\n\n---\n\nXTwo\n' },
@@ -65,61 +57,28 @@ const CASES: TCase[] = [
 	{ id: 'TX16', does: '← at the start of the first block goes to the title', md: 'One\n', at: { line: 'One', offset: 0 }, keys: ['ArrowLeft'], title: 'BlocksX' },
 	{ id: 'TX17', does: 'Esc selects the block', md: 'One\n', at: { line: 'One' }, keys: ['Escape'], selected: 'text' },
 	{ id: 'TX17', does: 'Typing over the selected block changes nothing, and Enter goes back to its end', md: 'One\n', at: { line: 'One' }, keys: ['Escape', 'y', 'z', 'Enter'], expect: 'OneX\n' },
-	{ id: 'TX20', does: '~text~ strikes through', md: 'One\n', at: { line: 'One' }, keys: ['Space', '~', 's', '~'], expect: 'One ~~s~~X\n' },
 
 	// MARK: Headings
-	{ id: 'H1', does: 'Enter at the end of a heading starts text', md: 'One\n\n# Title\n', at: { line: 'Title' }, keys: ['Enter'], expect: 'One\n\n# Title\n\nX\n' },
-	{ id: 'H2 I?', does: 'Enter in a heading splits off text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 2 }, keys: ['Enter'], expect: 'One\n\n# Ti\n\nXtle\n' },
-	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n# XTitle\n' },
 	{ id: 'H3', does: 'Enter at the start leaves text above', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'One\n\nX\n\n# Title\n' },
-	{ id: 'H6', does: 'Backspace at the start turns a heading into text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Backspace'], expect: 'One\n\nXTitle\n' },
 
 	// MARK: Lists and to-dos
-	{ id: 'BL1', does: 'Enter at the end starts another bullet', md: '- One\n', at: { line: 'One' }, keys: ['Enter'], expect: '- One\n- X\n' },
-	{ id: 'BL2', does: 'Enter in the middle splits the bullet', md: '- Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: '- He\n- Xllo\n' },
 	{ id: 'BL3', does: 'Enter at the start pushes the bullet down with its blocks', md: '- One\n  - Child\n', at: { line: 'One', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: '- X\n- One\n  - Child\n' },
-	{ id: 'BL4', does: 'Enter on an empty bullet turns it into text', md: '- One\n', at: { line: 'One' }, keys: ['Enter', 'Enter'], expect: '- One\n\nX\n' },
-	{ id: 'BL4', does: 'Enter on an empty nested bullet lifts it', md: '- One\n  - Two\n', at: { line: 'Two' }, keys: ['Enter', 'Enter'], expect: '- One\n  - Two\n- X\n' },
-	{ id: 'BL5', does: 'Shift+Enter breaks the line in a bullet', md: '- One\n', at: { line: 'One' }, keys: ['Shift+Enter'], expect: '- One\\\n  X\n' },
-	{ id: 'BL6', does: 'Backspace at the start turns a bullet into text', md: '- One\n', at: { line: 'One', offset: 0 }, keys: ['Backspace'], expect: 'XOne\n' },
-	{ id: 'BL10', does: 'Tab nests the bullet', md: '- One\n- Two\n', at: { line: 'Two' }, keys: ['Tab'], expect: '- One\n  - TwoX\n' },
-	{ id: 'BL10', does: 'Shift+Tab on a middle bullet keeps the order', md: '- A\n  - B\n  - C\n  - D\n', at: { line: 'C' }, keys: ['Shift+Tab'], expect: '- A\n  - B\n- CX\n  - D\n' },
-	{ id: 'NL14', does: 'Enter at the end of a numbered item starts the next number', md: '1. One\n', at: { line: 'One' }, keys: ['Enter'], expect: '1. One\n2. X\n' },
-	{ id: 'TD13', does: 'Enter after a checked to-do starts an unchecked one', md: '- [x] Done\n', at: { line: 'Done' }, keys: ['Enter'], expect: '- [x] Done\n- [ ] X\n' },
 	{ id: 'TD14', does: 'Enter at the start pushes the to-do down, checked', md: '- [x] Done\n', at: { line: 'Done', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: '- [ ] X\n- [x] Done\n' },
-	{ id: 'TD15', does: '⌘Enter checks the to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: [`${MOD}+Enter`], expect: '- [x] TaskX\n' },
 
 	// MARK: Toggles
-	{ id: 'TG1', does: 'Enter at the end of a closed toggle starts a toggle below', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: ['Enter'], expect: `${toggle('Tog', 'Child')}\n\n${toggle('X')}\n` },
-	{ id: 'TG1', does: 'Enter at the end of an open toggle starts its first block', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'Enter'], expect: `${toggle('Tog', 'X', 'Child')}\n` },
 	{ id: 'TG3', does: 'Enter at the start pushes the toggle down with its blocks', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: `${toggle('X')}\n\n${toggle('Tog', 'Child')}\n` },
 	{ id: 'TG4', does: 'Enter on an empty toggle turns it into text', md: `${toggle('T')}\n`, at: { line: 'T' }, keys: ['Backspace', 'Enter'], expect: 'X\n' },
 	{ id: 'TG16', does: 'Enter on an empty last line inside a toggle leaves it', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'ArrowDown', 'End', 'Enter', 'Enter'], expect: `${toggle('Tog', 'Child')}\n\nX\n` },
-	{ id: 'TG9 I?', does: 'Delete at the end of an open toggle pulls its first line up', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'Delete'], expect: `${toggle('TogXChild')}\n` },
-	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {level=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {level=2}\nChild\n:::\n\nX\n' },
 
 	// MARK: Quotes
-	{ id: 'Q1', does: 'Enter at the end of a quote leaves it', md: '> Said\n', at: { line: 'Said' }, keys: ['Enter'], expect: '> Said\n\nX\n' },
-	{ id: 'Q1', does: 'Enter at the end of a quote of paragraphs leaves it', md: '> One\n>\n> Two\n', at: { line: 'One' }, keys: ['Enter'], expect: '> One\n>\n> Two\n\nX\n' },
-	{ id: 'Q1', does: "Enter at the end of a quote's last paragraph leaves it", md: '> One\n>\n> Two\n', at: { line: 'Two' }, keys: ['Enter'], expect: '> One\n>\n> Two\n\nX\n' },
-	{ id: 'Q2 I?', does: 'Enter in the middle of a quote splits off text below', md: '> Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: '> He\n\nXllo\n' },
 	{ id: 'Q3', does: 'Enter at the start pushes the quote down', md: '> Said\n', at: { line: 'Said', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> Said\n' },
 	{ id: 'Q4', does: 'Enter on an empty quote turns it into text', md: '> S\n', at: { line: 'S' }, keys: ['Backspace', 'Enter'], expect: 'X\n' },
-	{ id: 'Q5', does: 'Shift+Enter stays in the quote', md: '> Said\n', at: { line: 'Said' }, keys: ['Shift+Enter'], expect: '> Said\\\n> X\n' },
-	{ id: 'Q6', does: 'Backspace at the start turns a quote into text', md: '> Said\n', at: { line: 'Said', offset: 0 }, keys: ['Backspace'], expect: 'XSaid\n' },
 
 	// MARK: Callouts
-	{ id: 'CO1', does: 'Enter at the end of a callout goes on inside it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter'], expect: '> [!note]\n> Body\n>\n> X\n' },
 	{ id: 'CO3 I?', does: 'Enter at the start pushes the callout down', md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
-	{ id: 'CO5', does: 'Shift+Enter stays in the callout line', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Shift+Enter'], expect: '> [!note]\n> Body\\\n> X\n' },
-	{ id: 'CO8', does: 'Enter on an empty last line inside a callout leaves it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter', 'Enter'], expect: '> [!note]\n> Body\n\nX\n' },
 	{ id: 'CO12', does: "↓ from the last line of the page's last callout adds a line below", own: true, md: '> [!note]\n> Body\n>\n> Inner\n', at: { line: 'Inner' }, keys: ['ArrowDown'], expect: '> [!note]\n> Body\n>\n> Inner\n\nX\n' },
 
 	// MARK: Code
-	{ id: 'CD1', does: 'Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Enter'], expect: '```\ncode\nX\n```\n' },
-	{ id: 'CD3', does: 'Shift+Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Shift+Enter'], expect: '```\ncode\nX\n```\n' },
-	{ id: 'CD5', does: 'Backspace at the start of code does nothing', md: `One\n\n${CODE}`, at: { line: 'code', offset: 0 }, keys: ['Backspace'], expect: 'One\n\n```\nXcode\n```\n' },
-	{ id: 'CD7', does: 'Shift+Tab in code outdents the line', md: '```\n\tcode\n```\n', at: { line: '\tcode' }, keys: ['Shift+Tab'], expect: '```\ncodeX\n```\n' },
 	{ id: 'CD12', does: "↓ from the last line of the page's last code block adds a line below", own: true, md: CODE, at: { line: 'code' }, keys: ['ArrowDown'], expect: `${CODE}\nX\n` },
 	{ id: 'TB9', does: "↓ from the last row of the page's last table adds a line below", own: true, md: TABLE, at: { line: 'c' }, keys: ['ArrowDown'], expect: `${TABLE}\nX\n` },
 
