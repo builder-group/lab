@@ -54,6 +54,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		addFile,
 		linkForUrl,
 		onChange,
+		readText,
 		lastEdit,
 		moveTo,
 		handleRef,
@@ -83,6 +84,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// Read when text comes in, which a retitle that adds `title:` follows
 	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
 	const handleChange = useEventCallback(onChange);
+	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
 	const handleOpenLink = useEventCallback(onOpenLink);
@@ -234,6 +236,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			hasTitleKey: () => handleHasTitleKey(),
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
+			readText: () => handleReadText(),
+			// A save refused again after the editor recovered from a refusal; the next change tries again
 			onError: (error) =>
 				toasts.add({
 					title: "Couldn't save this page",
@@ -331,6 +335,8 @@ export interface TKernelEditorProps {
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */
 	onChange: (markdown: string) => void;
+	/** The page's text on disk without frontmatter, for a save to recover from a refusal, see `TKernelEditorOptions` */
+	readText?: () => Promise<string | null>;
 	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
 	/**

@@ -198,8 +198,16 @@ fn kept_untouched_and_written(text: &str) -> Result<Outcome, String> {
     match std::panic::catch_unwind(|| serialize_unchecked(&written(&document), text))
         .map_err(|_| "written with origins: panicked".to_string())?
     {
-        Ok(output) => kioku_markdown::check(text, &output.text, &output.changes)
-            .map_err(|e| format!("written with origins: guard: {e}"))?,
+        Ok(output) => {
+            kioku_markdown::check(text, &output.text, &output.changes)
+                .map_err(|e| format!("written with origins: guard: {e}"))?;
+            support::placed_match(&output).map_err(|e| {
+                format!(
+                    "written with origins: places: {e}\n--- written\n{}",
+                    output.text
+                )
+            })?;
+        }
         Err(kioku_markdown::SerializeError::Unwritable(_)) => return Ok(Outcome::Unwritable),
         Err(error) => return Err(format!("written with origins: {error}")),
     }
@@ -266,6 +274,8 @@ fn written_new(text: &str) -> Result<Outcome, String> {
         Err(kioku_markdown::SerializeError::Unwritable(_)) => return Ok(Outcome::Unwritable),
         Err(error) => return Err(format!("written new: {error}")),
     };
+    support::placed_match(&output)
+        .map_err(|e| format!("written new: places: {e}\n--- written\n{}", output.text))?;
     let again = parse(&output.text);
     let (a, b) = (shape(&document), shape(&again));
     if a != b {
@@ -345,6 +355,8 @@ fn edit_one(document: &Document, text: &str) -> Result<(), String> {
             output.text
         )
     })?;
+    support::placed_match(&output)
+        .map_err(|e| format!("edited: places: {e}\n--- written\n{}", output.text))?;
     let again = parse(&output.text);
     let has_word = kioku_markdown::walk(&again.blocks).any(|b| {
         matches!(&b.kind, BlockKind::Paragraph { content, .. }

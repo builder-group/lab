@@ -4,9 +4,10 @@
 mod support;
 
 use kioku_markdown::{
-    check, parse, serialize, Align, Attr, BlockKind, BlockName, Change, EditAttrs, EditBlock,
-    EditCell, EditDocument, EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
-    EditRow, GuardErrorKind, InlineKind, ListKind, SaveError, SerializeError, Span, Unwritable,
+    check, parse, serialize, serialize_unchecked, Align, Attr, BlockKind, BlockName, Change,
+    EditAttrs, EditBlock, EditCell, EditDocument, EditInline, EditInlineKind, EditInlineNode,
+    EditKind, EditNode, EditRow, GuardErrorKind, InlineKind, Keep, ListKind, SaveError,
+    SerializeError, Span, Unwritable,
 };
 use support::{meaning, save};
 
@@ -975,4 +976,63 @@ fn underline_pairs_its_tags_and_keeps_a_lone_tag_as_html() {
     assert!(matches!(children[1].kind, InlineKind::Span { .. }));
     let untouched = save(&EditDocument::untouched(&document), original).expect("saves");
     assert_eq!(untouched.text, original);
+}
+
+#[test]
+fn a_block_naming_the_origin_of_the_block_it_is_in_is_refused_before_anything_is_written() {
+    // A paragraph turned into a to-do, sent as if both the to-do and its line were read from the paragraph
+    let original = "Notes\n\n/todo\n";
+    let todo = EditBlock::Node(Box::new(EditNode {
+        span: Some(Span::new(7, 12)),
+        kind: EditKind::Item {
+            list: ListKind::Bullet,
+            number: None,
+            task: Some(false),
+            attrs: None,
+            anchor: None,
+            children: vec![EditBlock::Node(Box::new(EditNode {
+                span: Some(Span::new(7, 12)),
+                kind: EditKind::Paragraph {
+                    content: Vec::new(),
+                    attrs: None,
+                    anchor: None,
+                },
+            }))],
+        },
+    }));
+    let edit = page(vec![
+        EditBlock::Keep(Keep {
+            span: Span::new(0, 5),
+        }),
+        todo,
+    ]);
+    let nested = SerializeError::NestedOrigin {
+        span: Span::new(7, 12),
+    };
+    assert_eq!(
+        serialize(&edit, original),
+        Err(SaveError::Serialize(nested.clone()))
+    );
+    assert_eq!(serialize_unchecked(&edit, original), Err(nested));
+}
+
+#[test]
+fn a_new_to_do_of_an_empty_line_is_written_as_an_empty_to_do() {
+    let todo = node(EditKind::Item {
+        list: ListKind::Bullet,
+        number: None,
+        task: Some(false),
+        attrs: None,
+        anchor: None,
+        children: vec![paragraph(Vec::new())],
+    });
+    let edit = page(vec![
+        EditBlock::Keep(Keep {
+            span: Span::new(0, 5),
+        }),
+        todo,
+    ]);
+    let output = save(&edit, "Notes\n").expect("saves");
+    assert_eq!(output.text, "Notes\n\n- [ ]\n");
+    support::placed_match(&output).expect("spans match the parse");
 }

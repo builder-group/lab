@@ -1,7 +1,7 @@
-import { Fragment, type Mark, type Node } from 'prosemirror-model';
+import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { DecorationSet, type Decoration } from 'prosemirror-view';
-import { blockAttrs } from '../model/schema';
+import { shown } from '../model/shown';
 
 /**
  * A page part's changes against `before`, for review: `mark` compares the two documents as they show, and its
@@ -23,25 +23,4 @@ export function changesPlugin(
 		},
 		props: { decorations: (state) => key.getState(state) }
 	});
-}
-
-/**
- * A document as it shows, with the same positions: blocks keep their kind and attributes but none of the spans and
- * origins that tie them to the file, which differ between two readings of the same text
- */
-export function shown(node: Node): Node {
-	if (node.isText) {
-		const marks = node.marks.filter((m: Mark) => m.type.name !== 'origin');
-		return marks.length === node.marks.length ? node : node.mark(marks);
-	}
-	const content: Node[] = [];
-	node.forEach((child) => content.push(shown(child)));
-	const name = node.type.name;
-	const attrs =
-		name === 'block'
-			? { kind: blockAttrs(node).kind, data: blockAttrs(node).data, extra: blockAttrs(node).extra }
-			: name === 'line' || name === 'table_row' || name === 'table_cell'
-				? null
-				: node.attrs;
-	return node.type.create(attrs, Fragment.fromArray(content), node.marks);
 }

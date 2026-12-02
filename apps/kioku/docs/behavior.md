@@ -252,6 +252,12 @@ At the start of a line, then a space.
 
 The editor's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the save path to these over a folder of real pages: an untouched page saves byte for byte, an edit at the deepest line changes that line, a block moved and a list moved out of its item read back as moved, and a to-do checked or a block turned into another changes that block's lines only.
 
+- A save the Markdown engine refused never stops saving: the editor reads the page again and saves the typing then and after it against that reading, the caret staying: [KernelEditorCx class › a refused save › should save the typing then and after it, read again against the page on disk](../src/modules/editor/KernelEditorCx.test.ts)
+- Where the page read again after a refused save changed the block the person typed in, their text stays, and the page's write merges it as any typing's, taking the lines both changed with a warning; the rest of the change shows: [KernelEditorCx class › a refused save › should keep the person’s text where the page read again changed the same block, and take the rest](../src/modules/editor/KernelEditorCx.test.ts)
+- A save refused again after that shows "Couldn't save this page" once, keeps the typing on the page and saves it with the next change, without trying in a loop: [KernelEditorCx class › a refused save › should tell a save refused again after recovering, once, and try again with the next change](../src/modules/editor/KernelEditorCx.test.ts)
+- The engine refuses a save whose answer the next save would refuse, at the save given: [a block naming the origin of the block it is in is refused before anything is written](../crates/kioku-markdown/tests/serialize_rules.rs), [a place the output reads otherwise is refused](../crates/kioku-markdown/src/serialize/places.rs)
+- Typing a write couldn't land because the page changed outside Kioku meanwhile waits in a toast, "Couldn't save your typing in “Page”", with Write it again for once that change is kept or discarded, while the page shows it read-only: **untested**, an outside change between a save's read and its write can't be timed from a test
+
 ## Page look
 
 Page text reads as rendered Markdown with Notion's type scale, set once as `--content-*` variables in `src/styles.css` and read by the editor, the read-only parts of review and history, and a row page's properties.

@@ -16,10 +16,11 @@ import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
-import { planExternal, type TExternalPlan } from './model/external';
+import { oursByContent, planExternal, type TExternalPlan } from './model/external';
 import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
 import { PageSource, PLACED, shownBlocks } from './model/page-source';
-import { emptyBlock, readDocument } from './model/read';
+import { emptyBlock, readBlock, readDocument } from './model/read';
+import { rebind } from './model/rebind';
 import { blockAttrs, isTextLine, markType, nodeType, schema, SPANNED } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
@@ -51,7 +52,8 @@ import { TableView } from './view/table-view';
  *
  * - **Saving.** Each change is written by the Markdown engine a moment after it, one save at a time; the answer's
  *   spans go into the document without parsing the page again, and `onChange` gets the new text. `settle` waits for
- *   the saves typing still needs, for a flush as the page closes.
+ *   the saves typing still needs, for a flush as the page closes. A refused save reads the page again and saves the
+ *   person's edits against that reading, see `save`.
  * - **Outside changes.** `receive` takes the file's text when it changed on disk. Blocks whose bytes are the same
  *   keep their nodes, so the caret, scroll, open toggles and undo stay; the others are replaced in one step outside
  *   the undo history, except blocks the person changed since the last save. The editor is never remounted.
@@ -227,45 +229,24 @@ export class KernelEditorCx {
 		}
 	}
 
+	/**
+	 * Saves the document through the engine. A refused save means the document's ties to the text, its spans and
+	 * the nodes counted as unchanged, no longer hold, whichever bug broke them, and every later save would be refused
+	 * too: the editor recovers once, see `recover`, and saves again. A save refused after that is told, and the edits
+	 * stay in the document, unsaved, until the next change saves them.
+	 */
 	private save(): void {
-		const state = this.state;
 		const isWaiting = this.isReceiving && !this.isDisposed;
-		if (this.saving != null || state == null || !this.isDirty || isWaiting) {
+		if (this.saving != null || this.state == null || !this.isDirty || isWaiting) {
 			return;
 		}
 		this.isDirty = false;
-		const started = performance.now();
-		const save = this.source.write(state.doc);
-		const sent = performance.now();
-		const mapping = new Mapping();
-		this.savingMapping = mapping;
-		this.saving = this.options.host
-			.serialize(save.edit, save.original)
-			.then(
-				(output) => {
-					const answered = performance.now();
-					const current = this.state;
-					if (current == null) {
-						return;
-					}
-					const tr = current.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
-					const unchanged = this.source.place(tr, save, output, mapping);
-					this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
-					// From the edit tree to its answer in the document, and the editor's part of it without the
-					// engine's, which `e2e/perf.e2e.ts` observes; only the last are kept
-					const editorPart = sent - started + (performance.now() - answered);
-					performance.clearMeasures(SAVE_MEASURE);
-					performance.clearMeasures(SAVE_EDITOR_MEASURE);
-					performance.measure(SAVE_MEASURE, { start: started });
-					performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
-					if (output.text !== this.reported) {
-						this.reported = output.text;
-						this.reports += 1;
-						this.options.onChange(output.text);
-					}
-				},
-				(error: unknown) => this.options.onError(error)
-			)
+		this.saving = this.write()
+			.catch(async () => {
+				await this.recover();
+				await this.write();
+			})
+			.catch((error: unknown) => this.options.onError(error))
 			.finally(() => {
 				this.saving = null;
 				this.savingMapping = null;
@@ -273,6 +254,59 @@ export class KernelEditorCx {
 					this.flushSoon(SAVE_DELAY_MS);
 				}
 			});
+	}
+
+	private async write(): Promise<void> {
+		const state = this.state;
+		if (state == null) {
+			return;
+		}
+		const started = performance.now();
+		const save = this.source.write(state.doc);
+		const sent = performance.now();
+		const mapping = new Mapping();
+		this.savingMapping = mapping;
+		const output = await this.options.host.serialize(save.edit, save.original);
+		const answered = performance.now();
+		const current = this.state;
+		if (current == null) {
+			return;
+		}
+		const tr = current.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
+		const unchanged = this.source.place(tr, save, output, mapping);
+		this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
+		// From the edit tree to its answer in the document, and the editor's part of it without the engine's, which
+		// `e2e/perf.e2e.ts` observes; only the last are kept
+		const editorPart = sent - started + (performance.now() - answered);
+		performance.clearMeasures(SAVE_MEASURE);
+		performance.clearMeasures(SAVE_EDITOR_MEASURE);
+		performance.measure(SAVE_MEASURE, { start: started });
+		performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
+		if (output.text !== this.reported) {
+			this.reported = output.text;
+			this.reports += 1;
+			this.options.onChange(output.text);
+		}
+	}
+
+	/**
+	 * Ties the document to the page again after a refused save: reads the page as it is on disk (`readText`, else
+	 * the text the editor last read or saved), and takes it in as an outside change whose blocks are matched by
+	 * what they show rather than by their spans (`applyExternal` with `before`). Blocks the person didn't change take
+	 * the new reading's spans; the person's edits keep no ties, so the next save writes them out new against the
+	 * fresh reading. Where the page on disk changed the same blocks, the person's text stays, and the page view's
+	 * write merges it with that change as any typing's is.
+	 */
+	private async recover(): Promise<void> {
+		this.savingMapping = null;
+		const read = await (this.options.readText?.() ?? Promise.resolve(null)).catch(() => null);
+		const text = read ?? this.source.text;
+		const [base, document] = await Promise.all([this.parse(this.source.text), this.parse(text)]);
+		await this.whenNotComposing();
+		const state = this.state;
+		if (state != null) {
+			this.applyExternal(state, document, text, base);
+		}
 	}
 
 	private applyPlaced(state: EditorState, tr: Transaction): EditorState {
@@ -330,18 +364,36 @@ export class KernelEditorCx {
 	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so
 	 * undo maps the person's own steps past it (`planExternal`). Blocks it keeps stay the same nodes, with their
 	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
+	 *
+	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`,
+	 * the text they were last read or saved from read again, from what they show (`oursByContent`): a refused save
+	 * leaves spans that can't be trusted. Then the blocks kept take the new reading's spans (`rebind`) rather than
+	 * moving their own.
 	 */
-	private applyExternal(state: EditorState, document: TMdDocument, text: string): TReceived {
+	private applyExternal(
+		state: EditorState,
+		document: TMdDocument,
+		text: string,
+		before?: TMdDocument
+	): TReceived {
 		const doc = state.doc;
 		const source = this.source;
 		const old: { pos: number; node: Node }[] = [];
 		doc.forEach((node, pos) => old.push({ pos, node }));
-		const ours = old.map(({ node }) => ({
-			base: source.baseIndex(node),
-			isChanged: source.bytesOf(node) == null
-		}));
 		const shown = shownBlocks(document);
-		const base = source.blocks.map((span) => spanText(source.text, span));
+		const read = before != null ? shownBlocks(before) : null;
+		const ours =
+			read != null
+				? oursByContent(
+						old.map(({ node }) => node),
+						read.map((block) => readBlock(block, source.text, this.options.registry, -1))
+					)
+				: old.map(({ node }) => ({
+						base: source.baseIndex(node),
+						isChanged: source.bytesOf(node) == null
+					}));
+		const baseSpans = read != null ? read.map((block) => block.span) : source.blocks;
+		const base = baseSpans.map((span) => spanText(source.text, span));
 		const theirs = shown.map((block) => spanText(text, block.span));
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
@@ -360,12 +412,22 @@ export class KernelEditorCx {
 		for (const { ours: index, theirs: at } of plan.kept) {
 			const block = old[index];
 			const from = ours[index]?.base;
-			const span = shown[at]?.span;
+			const reading = shown[at];
 			const was = from != null ? oldSpans[from] : null;
-			if (block == null || span == null || was == null) {
+			if (block == null || reading == null) {
 				continue;
 			}
-			shiftSpans(shifts, block.pos, block.node, span[0] - was[0], oldRev, source.rev);
+			if (read != null) {
+				const fresh = source.readBlocks([reading])[0];
+				if (fresh != null && rebind(tr, shifts, block.pos, block.node, fresh)) {
+					pristine.push(block.pos);
+				}
+				continue;
+			}
+			if (was == null) {
+				continue;
+			}
+			shiftSpans(shifts, block.pos, block.node, reading.span[0] - was[0], oldRev, source.rev);
 			if (ours[index]?.isChanged === false) {
 				pristine.push(block.pos);
 			}
@@ -854,7 +916,14 @@ export interface TKernelEditorOptions {
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
+	/** A save failed, also after the editor recovered from a refused one, or a file couldn't be added */
 	onError: (error: unknown) => void;
+	/**
+	 * The page's text on disk, without its frontmatter, once every text `onChange` reported is written, for a save to
+	 * recover from a refusal against; `null` when it can't be read. Left out, the text the editor last read or saved
+	 * stands in.
+	 */
+	readText?: () => Promise<string | null>;
 	/** A file pasted or dropped into the page, called `name`, couldn't be saved */
 	onFileError?: (name: string, error: unknown) => void;
 	/**

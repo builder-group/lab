@@ -7,11 +7,13 @@
 //!   marker and indent, a heading's `#`s, a fence's length, its syntax around unchanged children.
 //!
 //! The serializer reads the original page itself, so the editor only sends spans; it checks every kept span
-//! against it.
+//! against it, refuses a tree that names one origin at two depths, and checks that its answer's places are what the
+//! output reads as (`places.rs`).
 
 mod escape;
 mod index;
 mod inline;
+mod places;
 
 use serde::{Deserialize, Serialize};
 
@@ -84,28 +86,33 @@ type Result<T> = std::result::Result<T, SerializeError>;
 ///
 /// # Errors
 ///
-/// [`SaveError::Serialize`] when a kept span isn't a node of `original` or a node can't be written so that it
-/// reads back as itself, and [`SaveError::Refused`] when the write guard refuses the output, which is a bug of the
-/// writer.
+/// [`SaveError::Serialize`] when a kept span isn't a node of `original`, a block names the same origin as a block it
+/// is in, a node can't be written so that it reads back as itself, or the output doesn't read as the places the
+/// answer gives, and [`SaveError::Refused`] when the write guard refuses the output. The last two are bugs of the
+/// writer, refused so that nothing the editor keeps from the answer is wrong.
 pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Output, SaveError> {
     let document = parse(original);
     let output = write(edit, original, &document)?;
-    check_parsed(original, &document, &output.text, &output.changes)?;
+    let after = parse(&output.text);
+    check_parsed(original, &document, &output.text, &after, &output.changes)?;
+    places::check_places(&output, &after)?;
     Ok(output)
 }
 
-/// [`serialize`] without the write guard, for a caller that checks the output another way or wants to see what a
-/// refused write would have been. Run [`check`](crate::check) before saving what it returns.
+/// [`serialize`] without the write guard and without checking its answer's places against the output, for a caller
+/// that checks the output another way or wants to see what a refused write would have been. Run
+/// [`check`](crate::check) before saving what it returns.
 ///
 /// # Errors
 ///
-/// A [`SerializeError`] when a kept span isn't a node of `original` or a node can't be written so that it reads
-/// back as itself.
+/// A [`SerializeError`] when a kept span isn't a node of `original`, a block names the same origin as a block it is
+/// in, or a node can't be written so that it reads back as itself.
 pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output> {
     write(edit, original, &parse(original))
 }
 
 fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
+    places::check_origins(&edit.blocks)?;
     let mut writer = Writer {
         ix: Index::new(original, document),
         out: String::with_capacity(original.len() + 64),
@@ -1127,7 +1134,8 @@ impl<'d> Writer<'d> {
             None => {
                 self.push(&marker);
                 match task {
-                    Some(checked) if children.is_empty() => {
+                    // Empty paragraphs write nothing, so a to-do of only those is an empty one
+                    Some(checked) if children.iter().all(is_empty_paragraph) => {
                         self.push(if checked { " [x]" } else { " [ ]" })
                     }
                     // A to-do's text is a paragraph: another first block, such as code, goes on the next line, or it

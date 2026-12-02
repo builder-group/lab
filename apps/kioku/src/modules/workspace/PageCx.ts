@@ -56,6 +56,10 @@ export interface TPageOptions {
  *   too, so the next save, with the person's text in the blocks both changed, takes those lines (`replaced`).
  * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
+ * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
+ *   sequence, since it is the editor's save that a read here would wait for.
+ * - Typing a write couldn't land, as on a page deleted or changed outside Kioku meanwhile, waits in a toast that
+ *   writes it again.
  */
 export class PageCx {
 	/** The page's path now, which a rename or move changes while the page stays open */
@@ -95,8 +99,8 @@ export class PageCx {
 	private isReadQueued = false;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
-	// The toast saying the page was deleted while the person typed, which a later one replaces
-	private deletedToast: string | null = null;
+	// The toast holding typing a save couldn't write, which a later one replaces
+	private unsavedToast: string | null = null;
 
 	constructor(workspace: WorkspaceCx, path: string, options: TPageOptions) {
 		this.workspace = workspace;
@@ -175,6 +179,22 @@ export class PageCx {
 				this.pending = { text, timer: 0 };
 			}
 		}
+		await this.writePending();
+	}
+
+	/**
+	 * The page's text on disk without its frontmatter, once every text the editor reported is written, for the editor
+	 * to save against again after the engine refused a save; `null` when the file can't be read, such as once deleted.
+	 * It writes only what the page holds: the editor's save waiting for it is the one recovering.
+	 */
+	async bodyOnDisk(): Promise<string | null> {
+		await this.writePending();
+		const path = await this.workspace.paths.pathAfterMoves(this.path);
+		const text = await this.workspace.read(path).catch(() => null);
+		return text != null ? parsePageFile(text).body : null;
+	}
+
+	private async writePending(): Promise<void> {
 		// Saves stay in order, each from the text the one before wrote
 		await this.saving;
 		const pending = this.pending;
@@ -211,8 +231,9 @@ export class PageCx {
 	}
 
 	private async write(text: string, isMarkdownTyping: boolean): Promise<void> {
+		const base = this.diskText;
 		try {
-			const wrote = await this.workspace.savePage(this, text, this.diskText);
+			const wrote = await this.workspace.savePage(this, text, base);
 			this.diskText = text;
 			if (wrote === 'replaced') {
 				tellReplaced(this.workspace, this.path);
@@ -226,44 +247,71 @@ export class PageCx {
 			// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
 			// and in a toast that writes the page again
 			if (isErrorKind(error, 'deletedSinceRead')) {
-				this.tellDeleted(text);
+				const path = this.path;
+				this.tellUnsaved({
+					title: `${pageTitle(path)} was deleted while you typed`,
+					description: 'Your typing is kept here until you write the page again.',
+					writeAgain: async () => {
+						await this.workspace.write(path, text, null);
+						this.workspace.tabs.open(path);
+					}
+				});
 				return;
 			}
-			// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change, and the page
-			// shows what is on disk again
-			tellError("Couldn't save this page", error);
+			// Changed outside Kioku meanwhile: Rust writes nothing over that change, which waits for review, and the page
+			// shows it read-only. The typing waits in a toast that writes it again, merged with whatever the review kept.
+			if (isErrorKind(error, 'outsideChanged')) {
+				this.tellUnsaved({
+					title: `Couldn't save your typing in “${pageTitle(this.path)}”`,
+					description:
+						'It changed outside Kioku meanwhile. Keep or discard that change, then write your typing again.',
+					writeAgain: async () => {
+						const again = await this.workspace.savePage(this, text, base);
+						if (again === 'replaced') {
+							tellReplaced(this.workspace, this.path);
+						}
+						this.reload();
+					}
+				});
+			} else {
+				tellError("Couldn't save this page", error);
+			}
 			this.lastWritten = null;
 			this.reload();
 		}
 	}
 
 	/**
-	 * Tells that the page was deleted while the person typed, with Write it again, which makes the page again from
-	 * `text`, the typing the save had. The toast stays until it is closed, and a later save's toast replaces it.
+	 * Tells that typing couldn't be written, with Write it again, which runs `writeAgain` with the typing the save had.
+	 * The toast stays until it is closed or the typing is written, a later one replaces it, and one whose write fails
+	 * again comes back.
 	 */
-	private tellDeleted(text: string): void {
-		const path = this.path;
-		if (this.deletedToast != null) {
-			toasts.close(this.deletedToast);
+	private tellUnsaved(toast: {
+		title: string;
+		description: string;
+		writeAgain: () => Promise<void>;
+	}): void {
+		if (this.unsavedToast != null) {
+			toasts.close(this.unsavedToast);
 		}
 		const id = toasts.add({
-			title: `${pageTitle(path)} was deleted while you typed`,
-			description: 'Your typing is kept here until you write the page again.',
+			title: toast.title,
+			description: toast.description,
 			type: 'warning',
 			timeout: 0,
 			actionProps: {
 				children: 'Write it again',
 				onClick: () => {
 					toasts.close(id);
-					this.deletedToast = null;
-					void tryOrTell("Couldn't write the page again", async () => {
-						await this.workspace.write(path, text, null);
-						this.workspace.tabs.open(path);
+					this.unsavedToast = null;
+					void toast.writeAgain().catch((error: unknown) => {
+						tellError("Couldn't write your typing again", error);
+						this.tellUnsaved(toast);
 					});
 				}
 			}
 		});
-		this.deletedToast = id;
+		this.unsavedToast = id;
 	}
 
 	// MARK: - Reading

@@ -1,4 +1,6 @@
 import { diffArrays } from 'diff';
+import type { Node } from 'prosemirror-model';
+import { shown } from './shown';
 
 /**
  * How an outside change of the page's text goes into the editor, worked out per top-level block from three lists:
@@ -71,6 +73,30 @@ export function planExternal(
 		plan.replace.push({ from, to, theirs: theirsRange });
 	}
 	return plan;
+}
+
+/**
+ * The `ours` list by what the blocks show rather than by their spans, for when the spans can't be trusted, as after a
+ * refused save: each of the editor's blocks that shows as a block of `base` does, `base` being the text the editor
+ * last read or saved read again, stands for that block, in order; every other block counts as the person's change.
+ */
+export function oursByContent(ours: readonly Node[], base: readonly Node[]): TOursBlock[] {
+	const matched: TOursBlock[] = [];
+	let b = 0;
+	for (const change of diffArrays(ours.map(shown), base.map(shown), {
+		comparator: (a, z) => a.eq(z)
+	})) {
+		for (let i = 0; i < change.count; i++) {
+			if (change.added) {
+				b++;
+			} else if (change.removed) {
+				matched.push({ base: null, isChanged: true });
+			} else {
+				matched.push({ base: b++, isChanged: false });
+			}
+		}
+	}
+	return matched;
 }
 
 export interface TOursBlock {

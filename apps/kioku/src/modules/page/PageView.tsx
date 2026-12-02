@@ -373,6 +373,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								page.setEditor(handle);
 							}}
 							onChange={(body) => page.save(body)}
+							readText={() => page.bodyOnDisk()}
 							onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 							onLeaveTop={() => {
 								const focusTitle = titleFocusRef.current;

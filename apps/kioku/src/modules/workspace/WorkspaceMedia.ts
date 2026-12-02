@@ -87,7 +87,7 @@ export class WorkspaceMedia {
 
 	/**
 	 * What the page at `url` says about itself, for a bookmark, an embed or a mention on the page whose file is `base`,
-	 * with its image and icon kept beside the page and named as the page links them, see `links::preview`
+	 * with its image and icon kept beside the page and named as the page links them, see `link_previews::preview`
 	 */
 	async linkPreview(
 		base: string,

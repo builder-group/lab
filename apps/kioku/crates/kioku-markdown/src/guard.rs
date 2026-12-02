@@ -44,14 +44,15 @@ use crate::serialize::Change;
 ///
 /// A [`GuardError`] with the first original bytes that would change and why.
 pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), GuardError> {
-    check_parsed(original, &parse(original), output, changes)
+    check_parsed(original, &parse(original), output, &parse(output), changes)
 }
 
-/// [`check`] with `original` parsed already, as `serialize` has it
+/// [`check`] with both texts parsed already, as `serialize` has them
 pub(crate) fn check_parsed(
     original: &str,
     before: &Document,
     output: &str,
+    after: &Document,
     changes: &[Change],
 ) -> Result<(), GuardError> {
     // Counted on bytes, since a broken serializer's span may fall inside a character
@@ -97,7 +98,6 @@ pub(crate) fn check_parsed(
     }
 
     // 2. The blocks outside the changes
-    let after = parse(output);
     let mut found: HashMap<Span, Vec<&Block>> = HashMap::new();
     index(&after.blocks, &mut found);
     let guard = Guard {
