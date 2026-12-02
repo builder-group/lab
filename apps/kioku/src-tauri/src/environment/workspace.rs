@@ -134,12 +134,18 @@ pub fn all() -> Vec<Arc<Workspace>> {
 /// Runs `work` holding `records.lock` in the workspace's local folder, the one lock for changing a workspace's files
 /// and the records of who changed them. The app's commands and `kioku mcp` are separate processes and take it alike, so a write never
 /// lands between another's check of a file and its write. It is a file lock, so it also orders threads of one
-/// process. Not reentrant: `work` must not call a function that takes it.
+/// process. Not reentrant: `work` must not call a function that takes it, and one that does fails at once rather than
+/// wait for itself forever.
 pub fn locked<T, E: From<String>>(
     root: &Path,
     work: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, E> {
     let dir = local_dir(root).map_err(E::from)?;
+    if HELD.with_borrow(|held| held.contains(&dir)) {
+        return Err(E::from(
+            "The workspace's lock was taken again by the work that holds it".to_string(),
+        ));
+    }
     fs::create_dir_all(&dir).map_err(|e| E::from(e.to_string()))?;
     let file = fs::OpenOptions::new()
         .create(true)
@@ -254,6 +260,19 @@ mod tests {
 
     fn text(root: &Path) -> String {
         return root.to_string_lossy().to_string();
+    }
+
+    #[test]
+    fn taking_the_lock_inside_itself_fails_instead_of_waiting_forever() {
+        let (_dir, root) = workspace();
+        let root = Path::new(&root);
+
+        let inner = locked(root, || {
+            return Ok::<_, String>(locked(root, || Ok::<_, String>(())));
+        });
+
+        assert!(inner.unwrap().is_err());
+        assert!(locked(root, || Ok::<_, String>(())).is_ok());
     }
 
     #[test]
