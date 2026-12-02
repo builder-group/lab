@@ -177,19 +177,6 @@ impl Http {
         };
     }
 
-    /// The API's URL: Notion's, or in a debug build a local server from `KIOKU_NOTION_API_URL` for tests
-    pub fn base_url() -> String {
-        #[cfg(debug_assertions)]
-        if let Ok(url) = std::env::var("KIOKU_NOTION_API_URL") {
-            let is_local =
-                url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:");
-            if is_local {
-                return url;
-            }
-        }
-        return API_URL.to_string();
-    }
-
     fn send_once(&self, request: &Request) -> Result<(u16, Option<u64>, String), String> {
         let url = format!("{}{}", self.base, request.path);
         let auth = format!("Bearer {}", self.secret.expose());

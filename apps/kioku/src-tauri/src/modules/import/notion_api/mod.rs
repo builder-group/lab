@@ -54,13 +54,26 @@ impl Rules for Engine {
     }
 }
 
+/// Notion's API URL, or in a debug build a local server from `KIOKU_NOTION_API_URL`, for the e2e tests' stand-in
+pub fn api_url() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("KIOKU_NOTION_API_URL") {
+        let is_local = url.starts_with("http://127.0.0.1:") || url.starts_with("http://localhost:");
+        if is_local {
+            return url;
+        }
+    }
+    return api::API_URL.to_string();
+}
+
 /// How far a stopped import got, `None` without one
 pub fn checkpoint(root: &Path) -> Result<Option<serde_json::Value>, String> {
     return Ok(api::checkpoint(&workspace::local_dir(root)?));
 }
 
 pub fn discard_checkpoint(root: &Path) -> Result<(), String> {
-    return api::discard_checkpoint(&workspace::local_dir(root)?);
+    return api::discard_checkpoint(&workspace::local_dir(root)?)
+        .map_err(|e| super::error_words(&e));
 }
 
 /// Reads from `source` and imports into the workspace at `root` as one version. A stop while reading returns
@@ -75,7 +88,8 @@ pub fn import(
     workspace::init(root)?;
     let local_dir = workspace::local_dir(root)?;
     let to_window = |p: kioku_interop::stage::Progress| progress(p.into());
-    let outcome = api::stage(root, &local_dir, source, options, &Engine, &to_window, stop)?;
+    let outcome = api::stage(root, &local_dir, source, options, &Engine, &to_window, stop)
+        .map_err(|e| super::error_words(&e))?;
     return match outcome {
         api::Outcome::Staged(staged) => Ok(Outcome::Done(super::move_in(root, staged, progress)?)),
         api::Outcome::Stopped => Ok(Outcome::Stopped),

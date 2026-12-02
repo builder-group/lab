@@ -34,6 +34,7 @@ pub use client::{ApiError, Http, Secret, Transport, API_URL};
 pub use fetch::Start;
 
 use crate::stage::{Files, Progress, Staged};
+use crate::{ImportError, Phase};
 use build::Build;
 use chrono::NaiveDate;
 use serde_json::json;
@@ -106,10 +107,10 @@ pub fn checkpoint(local_dir: &Path) -> Option<serde_json::Value> {
     return serde_json::from_str(&text).ok();
 }
 
-pub fn discard_checkpoint(local_dir: &Path) -> Result<(), String> {
+pub fn discard_checkpoint(local_dir: &Path) -> Result<(), ImportError> {
     let dir = checkpoint_dir(local_dir);
     if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("Can't remove the stopped import: {e}"))?;
+        fs::remove_dir_all(&dir).map_err(ImportError::io(&dir))?;
     }
     return Ok(());
 }
@@ -139,7 +140,7 @@ pub fn stage(
     rules: &dyn Rules,
     progress: &(dyn Fn(Progress) + Sync),
     stop: Arc<AtomicBool>,
-) -> Result<Outcome, String> {
+) -> Result<Outcome, ImportError> {
     let started = Instant::now();
     let checkpoint_dir = checkpoint_dir(local_dir);
     let (dir, transport, start) = match source {
@@ -177,12 +178,12 @@ pub fn stage(
     let api = Api::new(store, transport, stop.clone());
     save_progress(0, 0, recorded);
     progress(Progress {
-        phase: READING_PAGES,
+        phase: Phase::ReadingPages,
         done: 0,
         total: 0,
         requests: recorded,
     });
-    let shown = std::sync::Mutex::new((Instant::now(), READING_PAGES, Instant::now()));
+    let shown = std::sync::Mutex::new((Instant::now(), Phase::ReadingPages, Instant::now()));
     let tick = |p: &fetch::Progress| {
         let mut shown = shown.lock().unwrap_or_else(|e| e.into_inner());
         let (last, phase, since) = &mut *shown;
@@ -201,7 +202,7 @@ pub fn stage(
         let requests =
             recorded + api.sent.load(Ordering::Relaxed) + api.downloaded.load(Ordering::Relaxed);
         progress(Progress {
-            phase,
+            phase: *phase,
             done: walked,
             total: found,
             requests,
@@ -212,7 +213,7 @@ pub fn stage(
     let model = match walk.run(&start, options.threads, &tick) {
         Ok(model) => model,
         Err(ApiError::Stopped) => return Ok(Outcome::Stopped),
-        Err(error) => return Err(error.to_string()),
+        Err(error) => return Err(ImportError::Api(error)),
     };
     let failed_files = api.failed_files.lock().map(|f| f.len()).unwrap_or(0);
     drop(api);
@@ -231,21 +232,19 @@ pub fn stage(
     }));
 }
 
-const READING_PAGES: &str = "Reading pages";
-
 /// What the walk is mostly waiting on: files once downloads are as many as the pages being read, views and
 /// linked databases once only those are left, pages otherwise
-fn reading_phase(progress: &fetch::Progress, api: &Api) -> &'static str {
+fn reading_phase(progress: &fetch::Progress, api: &Api) -> Phase {
     let pages = progress.reading_pages.load(Ordering::Relaxed);
     let views = progress.reading_views.load(Ordering::Relaxed);
     let downloads = api.downloading.load(Ordering::Relaxed);
     if downloads > 0 && downloads * 2 >= pages {
-        return "Downloading files";
+        return Phase::DownloadingFiles;
     }
     if pages == 0 && views > 0 {
-        return "Reading views and linked databases";
+        return Phase::ReadingViews;
     }
-    return READING_PAGES;
+    return Phase::ReadingPages;
 }
 
 /// Reads from Notion into `out`, so its answers can be imported again without Notion. A run into a folder recorded
@@ -258,10 +257,11 @@ pub fn record(
     max_pages: Option<usize>,
     fresh: bool,
     progress: &(dyn Fn(usize, usize) + Sync),
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, ImportError> {
     let store = Store::open(out)?;
     let recording = json!({ "start": start_json(start), "maxPages": max_pages, "apiVersion": client::API_VERSION });
-    fs::write(out.join("recording.json"), recording.to_string()).map_err(|e| e.to_string())?;
+    let file = out.join("recording.json");
+    fs::write(&file, recording.to_string()).map_err(ImportError::io(&file))?;
     let reuse = if fresh {
         Reuse::None
     } else {
@@ -275,7 +275,7 @@ pub fn record(
             p.found.load(Ordering::Relaxed),
         );
     };
-    let model = walk.run(start, 3, &tick).map_err(|e| e.to_string())?;
+    let model = walk.run(start, 3, &tick).map_err(ImportError::Api)?;
     let failed: Vec<String> = api
         .failed_files
         .lock()

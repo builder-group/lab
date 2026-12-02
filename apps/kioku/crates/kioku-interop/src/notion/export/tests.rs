@@ -255,7 +255,7 @@ fn moves_the_files_back_when_the_version_fails() {
         assert!(moved.contains(&"codes".to_string()), "{moved:?}");
         return Err("no version".to_string());
     });
-    assert_eq!(failed, Err("no version".to_string()));
+    assert!(matches!(failed, Err(crate::ImportError::Commit(message)) if message == "no version"));
     let names: Vec<String> = fs::read_dir(&root)
         .unwrap()
         .flatten()

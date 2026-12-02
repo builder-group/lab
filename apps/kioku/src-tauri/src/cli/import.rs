@@ -57,7 +57,12 @@ fn live(stop: Arc<AtomicBool>, rate: f64) -> Result<Box<dyn Transport>, String> 
             secret::ENV
         ));
     };
-    return Ok(Box::new(Http::new(secret, &Http::base_url(), rate, stop)));
+    return Ok(Box::new(Http::new(
+        secret,
+        &crate::modules::import::notion_api::api_url(),
+        rate,
+        stop,
+    )));
 }
 
 /// `kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]`: records
@@ -107,8 +112,8 @@ pub fn notion_record(args: &[String]) -> i32 {
             );
             0
         }
-        Err(message) => {
-            eprintln!("\n{message}");
+        Err(error) => {
+            eprintln!("\n{}", crate::modules::import::error_words(&error));
             1
         }
     };

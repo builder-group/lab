@@ -14,6 +14,7 @@ pub(crate) mod names;
 
 pub use names::Names;
 
+use crate::error::{ImportError, Phase};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::join;
 use kioku_format::title::TITLE_KEY;
@@ -30,7 +31,8 @@ pub const REPORT_TITLE: &str = "Imported from Notion";
 /// How far a running import is
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
-    pub phase: &'static str,
+    /// What the import is doing
+    pub phase: Phase,
     pub done: usize,
     pub total: usize,
     /// Requests sent and files downloaded so far, resumed runs' included; 0 where nothing is asked
@@ -38,7 +40,7 @@ pub struct Progress {
 }
 
 impl Progress {
-    pub fn phase(phase: &'static str) -> Progress {
+    pub fn phase(phase: Phase) -> Progress {
         return Progress {
             phase,
             done: 0,
@@ -47,7 +49,7 @@ impl Progress {
         };
     }
 
-    pub fn step(phase: &'static str, done: usize, total: usize) -> Progress {
+    pub fn step(phase: Phase, done: usize, total: usize) -> Progress {
         return Progress {
             phase,
             done,
@@ -114,7 +116,7 @@ impl Staged {
         self,
         root: &Path,
         commit: impl FnOnce(&[String]) -> Result<(), String>,
-    ) -> Result<Summary, String> {
+    ) -> Result<Summary, ImportError> {
         let mut tops: Vec<String> = self
             .written
             .iter()
@@ -133,7 +135,7 @@ impl Staged {
             }
         }
         if result.is_ok() {
-            result = commit(&moved);
+            result = commit(&moved).map_err(ImportError::Commit);
         }
         if let Err(error) = result {
             for path in moved.iter().rev() {
@@ -156,19 +158,18 @@ fn move_entry(
     staging: &Path,
     path: &str,
     moved: &mut Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), ImportError> {
     let target = root.join(path);
     let source = staging.join(path);
     match fs::symlink_metadata(&target) {
         // Names are claimed against what was on disk when the import started
         Err(_) => {
-            fs::rename(&source, &target)
-                .map_err(|e| format!("Can't move {path} into the workspace: {e}"))?;
+            fs::rename(&source, &target).map_err(ImportError::io(&target))?;
             moved.push(path.to_string());
         }
         Ok(meta) if meta.is_dir() && source.is_dir() => {
             let mut entries: Vec<String> = fs::read_dir(&source)
-                .map_err(|e| format!("Can't read {path}: {e}"))?
+                .map_err(ImportError::io(&source))?
                 .flatten()
                 .map(|e| e.file_name().to_string_lossy().to_string())
                 .collect();
@@ -178,9 +179,9 @@ fn move_entry(
             }
         }
         Ok(_) => {
-            return Err(format!(
-                "{path} appeared in the workspace during the import"
-            ))
+            return Err(ImportError::Taken {
+                path: path.to_string(),
+            })
         }
     }
     return Ok(());
@@ -192,7 +193,7 @@ fn move_entry(
 struct Staging(PathBuf);
 
 impl Staging {
-    fn create(local_dir: &Path) -> Result<Staging, String> {
+    fn create(local_dir: &Path) -> Result<Staging, ImportError> {
         let name = format!(
             "import-{}-{}",
             std::process::id(),
@@ -202,7 +203,7 @@ impl Staging {
                 .unwrap_or_default()
         );
         let path = local_dir.join(name);
-        fs::create_dir_all(&path).map_err(|e| format!("Can't prepare the import: {e}"))?;
+        fs::create_dir_all(&path).map_err(ImportError::io(&path))?;
         return Ok(Staging(path));
     }
 }
@@ -220,34 +221,35 @@ pub(crate) struct Files {
 }
 
 impl Files {
-    pub fn create(local_dir: &Path) -> Result<Files, String> {
+    pub fn create(local_dir: &Path) -> Result<Files, ImportError> {
         return Ok(Files {
             staging: Staging::create(local_dir)?,
             written: Vec::new(),
         });
     }
 
-    pub fn write(&mut self, path: &str, content: &[u8]) -> Result<(), String> {
+    pub fn write(&mut self, path: &str, content: &[u8]) -> Result<(), ImportError> {
         let dest = self.place(path)?;
-        fs::write(&dest, content).map_err(|e| format!("Can't write {path}: {e}"))?;
+        fs::write(&dest, content).map_err(ImportError::io(&dest))?;
         self.written.push(path.to_string());
         return Ok(());
     }
 
     /// Where the file at `path` in the workspace is staged, with its folders made. Callers that write it themselves
     /// add it with `add`.
-    pub fn place(&self, path: &str) -> Result<PathBuf, String> {
+    pub fn place(&self, path: &str) -> Result<PathBuf, ImportError> {
         let is_relative = !path.is_empty()
             && Path::new(path)
                 .components()
                 .all(|c| matches!(c, std::path::Component::Normal(_)));
         if !is_relative {
-            return Err(format!("Path {path:?} is outside the workspace"));
+            return Err(ImportError::OutsideWorkspace {
+                path: path.to_string(),
+            });
         }
         let dest = self.staging.0.join(path);
         if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Can't create folder for {path}: {e}"))?;
+            fs::create_dir_all(parent).map_err(ImportError::io(parent))?;
         }
         return Ok(dest);
     }
@@ -286,7 +288,7 @@ pub fn database_head(title: &str) -> String {
 }
 
 /// `kioku.yaml` with the format's tag, written when the workspace at `root` has none
-pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), String> {
+pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), ImportError> {
     let file = SETTINGS_FILE;
     if root.join(file).exists() {
         return Ok(());

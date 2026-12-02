@@ -12,6 +12,7 @@
 //! Notion reuses is its `Reuse`.
 
 use super::client::{ApiError, Transport};
+use crate::ImportError;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -143,14 +144,17 @@ pub struct Store {
 }
 
 impl Store {
-    pub fn open(dir: &Path) -> Result<Store, String> {
+    pub fn open(dir: &Path) -> Result<Store, ImportError> {
         fs::create_dir_all(dir.join("requests"))
             .and_then(|_| fs::create_dir_all(dir.join("files")))
-            .map_err(|e| format!("Can't use {}: {e}", dir.display()))?;
+            .map_err(ImportError::io(dir))?;
         let mut written = HashMap::new();
         if let Ok(text) = fs::read_to_string(dir.join("exchanges.json")) {
-            let records: Vec<Value> = serde_json::from_str(&text)
-                .map_err(|e| format!("exchanges.json doesn't read: {e}"))?;
+            let records: Vec<Value> =
+                serde_json::from_str(&text).map_err(|e| ImportError::Recording {
+                    path: dir.join("exchanges.json"),
+                    reason: e.to_string(),
+                })?;
             for record in records {
                 if let Some(request) = Request::from_record(&record) {
                     written.insert(request.key(), record);

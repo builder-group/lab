@@ -3,6 +3,7 @@
 //! in memory. A part zip inside the download is copied to a temporary file first, because a zip can only
 //! be read with seeking.
 
+use crate::ImportError;
 use chrono::NaiveDate;
 use std::fs::{self, File};
 use std::io::{self, Read, Seek, SeekFrom};
@@ -51,7 +52,7 @@ impl Export {
         };
     }
 
-    pub fn open(source: &Path) -> Result<Export, String> {
+    pub fn open(source: &Path) -> Result<Export, ImportError> {
         let mut export = Export {
             entries: Vec::new(),
             day: None,
@@ -61,8 +62,7 @@ impl Export {
         if source.is_dir() {
             walk(source, source, &mut export.entries)?;
         } else {
-            let file =
-                File::open(source).map_err(|e| format!("Can't open {}: {e}", source.display()))?;
+            let file = File::open(source).map_err(ImportError::io(source))?;
             export.add_zip(file, true)?;
         }
         strip_top_folder(&mut export.entries);
@@ -70,12 +70,18 @@ impl Export {
         return Ok(export);
     }
 
-    fn add_zip(&mut self, file: File, is_outer: bool) -> Result<(), String> {
-        let mut archive = ZipArchive::new(file).map_err(|e| format!("Not a zip file: {e}"))?;
+    fn add_zip(&mut self, file: File, is_outer: bool) -> Result<(), ImportError> {
+        let mut archive = ZipArchive::new(file).map_err(|e| ImportError::NotAnExport {
+            reason: e.to_string(),
+        })?;
         let archive_index = self.archives.len();
         let mut parts = Vec::new();
         for index in 0..archive.len() {
-            let file = archive.by_index_raw(index).map_err(|e| e.to_string())?;
+            let file = archive
+                .by_index_raw(index)
+                .map_err(|e| ImportError::NotAnExport {
+                    reason: e.to_string(),
+                })?;
             if file.is_dir() {
                 continue;
             }
@@ -113,35 +119,38 @@ impl Export {
                 std::process::id(),
                 self._temp.len()
             )));
+            let temp_path = temp.0.clone();
             let mut out = File::options()
                 .read(true)
                 .write(true)
                 .create(true)
                 .truncate(true)
                 .open(&temp.0)
-                .map_err(|e| format!("Can't unpack a part of the export: {e}"))?;
+                .map_err(ImportError::io(&temp.0))?;
             self._temp.push(temp);
             {
-                let mut part = self.archives[archive_index]
-                    .by_index(index)
-                    .map_err(|e| e.to_string())?;
-                io::copy(&mut part, &mut out)
-                    .map_err(|e| format!("Can't unpack a part of the export: {e}"))?;
+                let mut part = self.archives[archive_index].by_index(index).map_err(|e| {
+                    ImportError::NotAnExport {
+                        reason: e.to_string(),
+                    }
+                })?;
+                io::copy(&mut part, &mut out).map_err(ImportError::io(&temp_path))?;
             }
-            out.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+            out.seek(SeekFrom::Start(0))
+                .map_err(ImportError::io(&temp_path))?;
             self.add_zip(out, false)?;
         }
         return Ok(());
     }
 
-    pub fn read(&mut self, i: usize) -> Result<Vec<u8>, String> {
+    pub fn read(&mut self, i: usize) -> Result<Vec<u8>, ImportError> {
         let mut out = Vec::with_capacity(self.entries[i].size as usize);
         self.reader(i, |reader| reader.read_to_end(&mut out).map(|_| ()))?;
         return Ok(out);
     }
 
     /// The entry as text, without a byte order mark; bytes that aren't UTF-8 are replaced
-    pub fn read_text(&mut self, i: usize) -> Result<String, String> {
+    pub fn read_text(&mut self, i: usize) -> Result<String, ImportError> {
         let bytes = self.read(i)?;
         let text = String::from_utf8(bytes)
             .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).to_string());
@@ -151,12 +160,11 @@ impl Export {
             .unwrap_or(text));
     }
 
-    pub fn copy_to(&mut self, i: usize, dest: &Path) -> Result<(), String> {
+    pub fn copy_to(&mut self, i: usize, dest: &Path) -> Result<(), ImportError> {
         if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            fs::create_dir_all(parent).map_err(ImportError::io(parent))?;
         }
-        let mut out =
-            File::create(dest).map_err(|e| format!("Can't write {}: {e}", dest.display()))?;
+        let mut out = File::create(dest).map_err(ImportError::io(dest))?;
         return self.reader(i, |reader| io::copy(reader, &mut out).map(|_| ()));
     }
 
@@ -164,19 +172,22 @@ impl Export {
         &mut self,
         i: usize,
         work: impl FnOnce(&mut dyn Read) -> io::Result<()>,
-    ) -> Result<(), String> {
+    ) -> Result<(), ImportError> {
         let entry = &self.entries[i];
-        let fail = |e: &dyn std::fmt::Display| format!("Can't read {}: {e}", entry.path);
+        let fail = |source: io::Error| ImportError::Io {
+            path: entry.path.clone().into(),
+            source,
+        };
         return match &entry.location {
             Location::File(path) => {
-                let mut file = File::open(path).map_err(|e| fail(&e))?;
-                work(&mut file).map_err(|e| fail(&e))
+                let mut file = File::open(path).map_err(fail)?;
+                work(&mut file).map_err(fail)
             }
             Location::Zip { archive, index } => {
                 let mut file = self.archives[*archive]
                     .by_index(*index)
-                    .map_err(|e| fail(&e))?;
-                work(&mut file).map_err(|e| fail(&e))
+                    .map_err(|e| fail(io::Error::other(e)))?;
+                work(&mut file).map_err(fail)
             }
         };
     }
@@ -214,8 +225,8 @@ fn is_junk(name: &str) -> bool {
     ) || name.starts_with("._");
 }
 
-fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
-    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {e}", dir.display()))?;
+fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), ImportError> {
+    let read = fs::read_dir(dir).map_err(ImportError::io(dir))?;
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
         let Ok(file_type) = entry.file_type() else {

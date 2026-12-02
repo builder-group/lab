@@ -23,6 +23,7 @@ use crate::stage::{
     database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
     Names, Progress, Summary, REPORT_TITLE,
 };
+use crate::{ImportError, Phase};
 use kioku_format::database::{self, PropertyType};
 use kioku_format::frontmatter::{CREATED_KEY, LOCKED_KEY};
 use kioku_format::layout::DATABASE_FILE;
@@ -140,7 +141,7 @@ impl<'a> Build<'a> {
         };
     }
 
-    pub fn run(&mut self, progress: &dyn Fn(Progress)) -> Result<(), String> {
+    pub fn run(&mut self, progress: &dyn Fn(Progress)) -> Result<(), ImportError> {
         self.classify();
         self.layout();
         self.read_schemas();
@@ -150,7 +151,7 @@ impl<'a> Build<'a> {
         let total = pages.len();
         for (n, page) in pages.iter().enumerate() {
             if n % 100 == 0 {
-                progress(Progress::step("Writing", n, total));
+                progress(Progress::step(Phase::WritingPages, n, total));
             }
             self.write_page(page)?;
         }
@@ -569,7 +570,7 @@ impl<'a> Build<'a> {
         schema::resolve_rollups(&mut self.schemas);
     }
 
-    fn write_databases(&mut self) -> Result<(), String> {
+    fn write_databases(&mut self) -> Result<(), ImportError> {
         let mut sources: Vec<String> = self.source_folder.keys().cloned().collect();
         sources.sort_by(|a, b| self.source_folder[a].cmp(&self.source_folder[b]));
         // Every repeat first, since a template links to the pages of other databases' repeats
@@ -595,7 +596,7 @@ impl<'a> Build<'a> {
         return Ok(());
     }
 
-    fn database_yaml(&mut self, source: &str) -> Result<String, String> {
+    fn database_yaml(&mut self, source: &str) -> Result<String, ImportError> {
         let model = self.model;
         let folder = self.source_folder[source].clone();
         let object = &model.data_sources[source];
@@ -946,7 +947,7 @@ impl<'a> Build<'a> {
 
     // MARK: - Pages
 
-    fn write_page(&mut self, page: &str) -> Result<(), String> {
+    fn write_page(&mut self, page: &str) -> Result<(), ImportError> {
         let model = self.model;
         let object = &model.pages[page];
         let path = self.path[page].clone();
@@ -1064,7 +1065,7 @@ impl<'a> Build<'a> {
         frontmatter: &str,
         body: Vec<EditBlock>,
         path: &str,
-    ) -> Result<String, String> {
+    ) -> Result<String, ImportError> {
         let front = (!frontmatter.is_empty()).then(|| EditFrontmatter::Yaml {
             yaml: frontmatter.to_string(),
         });
@@ -1093,10 +1094,13 @@ impl<'a> Build<'a> {
             frontmatter: front,
             blocks,
         })
-        .map_err(|e| format!("Can't write {path}.md: {e}"));
+        .map_err(|reason| ImportError::Unwritable {
+            path: format!("{path}.md"),
+            reason,
+        });
     }
 
-    fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, String> {
+    fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, ImportError> {
         let model = self.model;
         let object = &model.pages[page];
         let schema = self.schemas[source].clone();
@@ -1324,7 +1328,7 @@ impl<'a> Build<'a> {
 
     // MARK: - Files
 
-    fn write_file(&mut self, path: &str, content: &str) -> Result<(), String> {
+    fn write_file(&mut self, path: &str, content: &str) -> Result<(), ImportError> {
         return self.files.write(path, content.as_bytes());
     }
 
@@ -1344,7 +1348,7 @@ impl<'a> Build<'a> {
         &mut self,
         missing: &BTreeMap<String, Missing>,
         failed_files: usize,
-    ) -> Result<String, String> {
+    ) -> Result<String, ImportError> {
         // A replay can lack answers the recording never asked for, such as pages after `--max-pages`
         let (not_recorded, not_shared): (Vec<_>, Vec<_>) = missing
             .iter()

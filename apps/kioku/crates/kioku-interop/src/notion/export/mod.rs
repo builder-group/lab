@@ -36,6 +36,7 @@ use crate::stage::{
     database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
     Summary, REPORT_TITLE,
 };
+use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
@@ -55,13 +56,15 @@ pub fn stage(
     local_dir: &Path,
     source: &Path,
     progress: &dyn Fn(Progress),
-) -> Result<Staged, String> {
+) -> Result<Staged, ImportError> {
     let started = Instant::now();
-    progress(Progress::phase("Reading the export"));
+    progress(Progress::phase(Phase::ReadingExport));
     let mut export = Export::open(source)?;
     let mut import = Import::new(root, &export)?;
     if import.pages.is_empty() {
-        return Err("This doesn't look like a Notion export: it has no pages".to_string());
+        return Err(ImportError::NotAnExport {
+            reason: "it has no pages".to_string(),
+        });
     }
     let mut files = Files::create(local_dir)?;
     import.read_pages(&mut export, progress)?;
@@ -246,7 +249,7 @@ fn short_id(id: &str) -> String {
 }
 
 impl<'a> Import<'a> {
-    fn new(root: &'a Path, export: &Export) -> Result<Import<'a>, String> {
+    fn new(root: &'a Path, export: &Export) -> Result<Import<'a>, ImportError> {
         let mut import = Import {
             names: Names::new(root),
             pages: Vec::new(),
@@ -394,11 +397,11 @@ impl<'a> Import<'a> {
         &mut self,
         export: &mut Export,
         progress: &dyn Fn(Progress),
-    ) -> Result<(), String> {
+    ) -> Result<(), ImportError> {
         let total = self.pages.len();
         for i in 0..total {
             if i % 250 == 0 {
-                progress(Progress::step("Reading pages", i, total));
+                progress(Progress::step(Phase::ReadingPages, i, total));
             }
             let text = export.read_text(self.pages[i].entry)?;
             let split = markdown::split_page(&text);
@@ -591,7 +594,7 @@ impl<'a> Import<'a> {
 
     // MARK: - Databases
 
-    fn read_databases(&mut self, export: &mut Export) -> Result<(), String> {
+    fn read_databases(&mut self, export: &mut Export) -> Result<(), ImportError> {
         for (entry, dir) in self.assets.clone() {
             let out_dir = self.out_dir(&dir);
             let path = &export.entries[entry].path;
@@ -895,7 +898,7 @@ impl<'a> Import<'a> {
         files: &mut Files,
         export: &mut Export,
         progress: &dyn Fn(Progress),
-    ) -> Result<(), String> {
+    ) -> Result<(), ImportError> {
         // Database pages first: their views become the databases' saved views
         for d in 0..self.databases.len() {
             let mut note = String::new();
@@ -930,7 +933,7 @@ impl<'a> Import<'a> {
         let total = self.pages.len();
         for p in 0..total {
             if p % 250 == 0 {
-                progress(Progress::step("Writing pages", p, total));
+                progress(Progress::step(Phase::WritingPages, p, total));
             }
             let Some(out) = self.pages[p].out.clone() else {
                 continue;
@@ -952,7 +955,7 @@ impl<'a> Import<'a> {
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {
             if n % 100 == 0 {
-                progress(Progress::step("Copying attachments", n, assets.len()));
+                progress(Progress::step(Phase::CopyingAttachments, n, assets.len()));
             }
             let path = &export.entries[*entry].path;
             let Some(out) = self.asset_out.get(path).cloned() else {
@@ -1338,7 +1341,7 @@ impl<'a> Import<'a> {
         files: &mut Files,
         source_name: &str,
         started: Instant,
-    ) -> Result<Summary, String> {
+    ) -> Result<Summary, ImportError> {
         let mut summary = Summary {
             pages: self
                 .pages

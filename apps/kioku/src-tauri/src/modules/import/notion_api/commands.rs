@@ -129,7 +129,7 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
             "An import from Notion is already running",
         ));
     }
-    let transport = Box::new(Http::new(secret, &Http::base_url(), rate(), stop.clone()));
+    let transport = Box::new(Http::new(secret, &super::api_url(), rate(), stop.clone()));
     let progress = |p: ImportProgress| {
         set_last_progress(&root, Some(p.clone()));
         events::emit(&p);

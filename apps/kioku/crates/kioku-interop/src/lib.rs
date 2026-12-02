@@ -23,5 +23,8 @@
 //! assert!(health.starts_with("---\ntitle: Health\n"));
 //! ```
 
+mod error;
 pub mod notion;
 pub mod stage;
+
+pub use error::{ImportError, Phase};

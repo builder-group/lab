@@ -12,6 +12,7 @@ mod tests;
 use crate::environment::workspace;
 use crate::modules::{files, history, index};
 use kioku_interop::stage::{Progress, Staged, Summary};
+use kioku_interop::{ImportError, Phase};
 use serde::Serialize;
 use std::path::Path;
 
@@ -29,7 +30,7 @@ pub struct ImportProgress {
 impl From<Progress> for ImportProgress {
     fn from(progress: Progress) -> ImportProgress {
         return ImportProgress {
-            phase: progress.phase,
+            phase: phase_words(progress.phase),
             done: progress.done,
             total: progress.total,
             requests: progress.requests,
@@ -77,6 +78,45 @@ impl From<Summary> for ImportSummary {
     }
 }
 
+/// What an import is doing, in the words the window and the terminal show
+fn phase_words(phase: Phase) -> &'static str {
+    return match phase {
+        Phase::ReadingExport => "Reading the export",
+        Phase::ReadingPages => "Reading pages",
+        Phase::ReadingViews => "Reading views and linked databases",
+        Phase::DownloadingFiles => "Downloading files",
+        Phase::WritingPages => "Writing pages",
+        Phase::CopyingAttachments => "Copying attachments",
+        _ => "Importing",
+    };
+}
+
+/// Why an import stopped, for the person
+pub fn error_words(error: &ImportError) -> String {
+    return match error {
+        ImportError::Io { path, source } => {
+            format!("Can't read or write {}: {source}", path.display())
+        }
+        ImportError::NotAnExport { reason } => {
+            format!("This doesn't look like a Notion export: {reason}")
+        }
+        ImportError::OutsideWorkspace { path } => {
+            format!("The import would write {path}, which is outside the workspace")
+        }
+        ImportError::Taken { path } => {
+            format!("{path} appeared in the workspace during the import")
+        }
+        ImportError::Unwritable { path, reason } => format!("Can't write {path}: {reason}"),
+        ImportError::Recording { path, reason } => format!(
+            "The import's recorded answers in {} don't read: {reason}",
+            path.display()
+        ),
+        ImportError::Api(error) => error.to_string(),
+        ImportError::Commit(message) => message.clone(),
+        other => other.to_string(),
+    };
+}
+
 /// Imports a Notion export, a zip or an extracted folder, into the workspace at `root` as one version
 pub fn import_notion(
     root: &Path,
@@ -86,7 +126,8 @@ pub fn import_notion(
     workspace::init(root)?;
     let local_dir = workspace::local_dir(root)?;
     let staged =
-        kioku_interop::notion::export::stage(root, &local_dir, source, &|p| progress(p.into()))?;
+        kioku_interop::notion::export::stage(root, &local_dir, source, &|p| progress(p.into()))
+            .map_err(|e| error_words(&e))?;
     return move_in(root, staged, progress);
 }
 
@@ -97,14 +138,19 @@ fn move_in(
     staged: Staged,
     progress: &dyn Fn(ImportProgress),
 ) -> Result<ImportSummary, String> {
-    progress(Progress::phase("Saving a version").into());
+    progress(ImportProgress {
+        phase: "Saving a version",
+        done: 0,
+        total: 0,
+        requests: 0,
+    });
     return workspace::locked(root, || {
         let moved = staged.move_in(root, |paths| {
             return history::git::commit(root, paths, "Import from Notion");
         });
         // The moved folders' pages are read by their stamps before the watcher tells of them
         index::fresh::rescan(root);
-        let summary = moved?;
+        let summary = moved.map_err(|e| error_words(&e))?;
         files::trust::prune_clean_locked(root)?;
         return Ok(summary.into());
     });
