@@ -18,8 +18,21 @@ pub enum SerializeError {
         /// The span as given
         span: Span,
     },
+    /// A block names the same origin as a block it is in, which can't both have been read as one block
+    NestedOrigin {
+        /// The origin named twice
+        span: Span,
+    },
     /// A node can't be written so that it reads back as itself
     Unwritable(Unwritable),
+    /// The output doesn't read as the places the answer would give, so a save that keeps them would name nodes
+    /// that aren't there
+    Misplaced {
+        /// What the place is of
+        node: NodeKind,
+        /// The place in the output
+        span: Span,
+    },
 }
 
 /// The kind of node a span of the edit tree names
@@ -34,6 +47,8 @@ pub enum NodeKind {
     Inline,
     /// A table's row
     TableRow,
+    /// A table row's cell
+    TableCell,
 }
 
 impl fmt::Display for NodeKind {
@@ -43,6 +58,7 @@ impl fmt::Display for NodeKind {
             NodeKind::Block => "block",
             NodeKind::Inline => "inline node",
             NodeKind::TableRow => "table row",
+            NodeKind::TableCell => "table cell",
         })
     }
 }
@@ -210,7 +226,17 @@ impl fmt::Display for SerializeError {
                 "the {node} at {}..{} isn't a node of the page as it was read",
                 span.start, span.end
             ),
+            SerializeError::NestedOrigin { span } => write!(
+                f,
+                "the block at {}..{} is the origin of both a block and a block inside it",
+                span.start, span.end
+            ),
             SerializeError::Unwritable(what) => write!(f, "can't write {what}"),
+            SerializeError::Misplaced { node, span } => write!(
+                f,
+                "the output doesn't read as a {node} at {}..{}, where the answer places one",
+                span.start, span.end
+            ),
         }
     }
 }

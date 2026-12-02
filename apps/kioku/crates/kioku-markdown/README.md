@@ -47,6 +47,7 @@ comrak is vendored in `vendor/comrak` with one opt-in option, `block_directive_r
 - **A kept node's bytes are copied,** and so are the bytes between nodes that stood next to each other. When a node moved into another container, only its line prefixes change.
 - **A written node keeps its origin's formatting** where it still fits, such as its list marker or a fence's length, and is otherwise written in the spec's canonical form. A node that can't read back as itself, such as a page link whose target holds `]]`, is refused rather than written wrong.
 - **The write guard runs on every save:** every byte outside the changed ranges must stay the same, and every block no change touched must read as the same block at the same bytes. `serialize_unchecked` leaves it out, for a caller that runs `check` itself.
+- **The answer's spans hold:** every block, row and cell it places is one the output reads as, at that span, in the edit tree's shape, and a tree in which a block names the same origin as a block it is in is refused before anything is written. So an editor that keeps the answer's spans never names a node its next save is refused for. `serialize_unchecked` checks the origins but not the places.
 
 Errors are typed, `SerializeError` with an `Unwritable` and `GuardError` with a `GuardErrorKind`, with a neutral `Display`; the words a person reads belong to the caller.
 
