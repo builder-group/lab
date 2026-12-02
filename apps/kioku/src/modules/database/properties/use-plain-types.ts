@@ -8,7 +8,7 @@ import { readPlainTypes, type TPlainTypes } from './plain-properties';
 /** The workspace's property types for pages outside a database, read again as kioku.yaml changes */
 export function usePlainTypes(): TPlainTypes {
 	const workspace = useWorkspace();
-	return useCompute(workspace.$settings, readPlainTypes);
+	return useCompute(workspace.tree.$settings, readPlainTypes);
 }
 
 /** Changes the workspace's type of a property, telling a failure, see `WorkspaceCx.setPropertyType` */

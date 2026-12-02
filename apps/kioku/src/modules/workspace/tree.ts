@@ -1,6 +1,6 @@
 import type { FileEntry } from '@/environment';
 import { foldText } from '@/lib';
-import { baseName, pageTitle } from './page-file';
+import { baseName } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
 
@@ -20,10 +20,14 @@ export interface TTreeNode {
 
 /**
  * Builds the sidebar tree from the files as Rust lists them: folders, pages and databases, without the files at the
- * root that are for the workspace's tools, in the order `orders` gives each folder, by folder path, `''` for the top
- * level, see `sortChildren`
+ * root that are for the workspace's tools, each named by `title`, in the order `orders` gives each folder, by folder
+ * path, `''` for the top level, see `sortChildren`
  */
-export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTreeNode[] {
+export function buildTree(
+	entries: FileEntry[],
+	orders: TPageOrders,
+	title: (path: string) => string
+): TTreeNode[] {
 	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: [], folder: '' };
 	const byPath = new Map<string, TTreeNode>([['', root]]);
 
@@ -38,7 +42,7 @@ export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTree
 			const node: TTreeNode = {
 				kind: entry.kind,
 				path: entry.path,
-				title: pageTitle(entry.path),
+				title: title(entry.path),
 				children: [],
 				folder: entry.path
 			};
@@ -52,7 +56,7 @@ export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTree
 		parentNode.children.push({
 			kind: 'page',
 			path: entry.path,
-			title: pageTitle(entry.path),
+			title: title(entry.path),
 			children: [],
 			folder: entry.companion ?? entry.path
 		});

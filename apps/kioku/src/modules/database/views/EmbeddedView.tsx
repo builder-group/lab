@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { deviceRecord } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
-import { PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, useChipBar } from '../filters/FilterBar';
@@ -143,7 +143,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const saved =
 		shownSpec.view == null ? null : (views.find((v) => v.name === shownSpec.view) ?? null);
 	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
-	const title = pageTitle(folder);
+	const title = workspace.tree.pageTitle(folder);
 	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
 	const { groups: _viewGroups, ...shown } = view;
 	const local: TView = {
@@ -292,7 +292,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = titleOf(folder);
+	const title = workspace.tree.titleOf(folder);
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	if (draftFor !== title) {

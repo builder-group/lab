@@ -29,13 +29,7 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import {
-	isTodayTemplate,
-	templatePath,
-	titleOf,
-	useWorkspace,
-	type TPeriod
-} from '../../workspace';
+import { isTodayTemplate, templatePath, useWorkspace, type TPeriod } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../database';
 import { describeRepeat } from '../templates/repeat';
 import { RepeatDialog } from '../templates/RepeatDialog';
@@ -59,7 +53,9 @@ import { useOpenRow } from './use-open-row';
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { folder, schema, properties, view, thisPath = null, isCompact = false, onCreated } = props;
 	const workspace = useWorkspace();
-	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
+	const templates = useCompute(workspace.tree.$files, (files) => rowTemplates(files, folder), [
+		folder
+	]);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
 	const { schema: own, editSchema } = useDatabaseSchema(folder);
 	// A default just picked counts at once, also for New, until database.yaml is written and read again
@@ -87,7 +83,9 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		const full = { ...schema, properties };
 		const picked = template === undefined ? defaultTemplate : template;
 		const title =
-			picked != null && isTodayTemplate(titleOf(templatePath(folder, picked))) ? null : '';
+			picked != null && isTodayTemplate(workspace.tree.titleOf(templatePath(folder, picked)))
+				? null
+				: '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(
@@ -130,7 +128,10 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// Notion's "+" in a narrow column: a page from the default template, the templates staying in the database
 	if (isCompact) {
 		return (
-			<IconButton label={`New page in ${titleOf(folder)}`} onClick={() => void create()}>
+			<IconButton
+				label={`New page in ${workspace.tree.titleOf(folder)}`}
+				onClick={() => void create()}
+			>
 				<PlusIcon />
 			</IconButton>
 		);
@@ -143,7 +144,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				intent="primary"
 				className="rounded-r-none pr-2"
 				onClick={() => void create()}
-				aria-label={`New page in ${titleOf(folder)}`}
+				aria-label={`New page in ${workspace.tree.titleOf(folder)}`}
 			>
 				New
 			</Button>
@@ -162,13 +163,13 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				</MenuTrigger>
 				<MenuContent align="end" className="min-w-(--w-menu)">
 					<MenuGroup>
-						<MenuLabel>Templates for {titleOf(folder)}</MenuLabel>
+						<MenuLabel>Templates for {workspace.tree.titleOf(folder)}</MenuLabel>
 						{templates.map((name) => {
 							const repeat = repeats.find((r) => r.template === name) ?? null;
 							return (
 								<TemplateRow
 									key={name}
-									title={titleOf(templatePath(folder, name))}
+									title={workspace.tree.titleOf(templatePath(folder, name))}
 									icon={<FileTextIcon />}
 									isDefault={name === defaultTemplate}
 									repeat={repeat}

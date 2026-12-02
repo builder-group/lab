@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangePart, Piece } from '@/environment';
+import { shownTitle } from '../../workspace';
 import { partIds, partsOf, partsText, propertyChanges } from './parts';
 
 describe('partsOf', () => {
@@ -48,13 +49,16 @@ describe('partsOf', () => {
 	});
 });
 
+// The titles of the pages these link: their names, as Rust reads a page without `title:`
+const title = (path: string): string => shownTitle(path.split('/').pop() ?? path);
+
 describe('propertyChanges', () => {
 	it('should read both sides of a frontmatter change as property changes', () => {
-		expect(propertyChanges({ Status: 'Reading' }, { Status: 'Done', Rating: 5 })).toEqual([
+		expect(propertyChanges({ Status: 'Reading' }, { Status: 'Done', Rating: 5 }, title)).toEqual([
 			{ name: 'Status', before: 'Reading', after: 'Done' },
 			{ name: 'Rating', before: null, after: '5' }
 		]);
-		expect(propertyChanges({ Pillar: '[[Health]]' }, {})).toEqual([
+		expect(propertyChanges({ Pillar: '[[Health]]' }, {}, title)).toEqual([
 			{ name: 'Pillar', before: 'Health', after: null }
 		]);
 	});
@@ -63,11 +67,12 @@ describe('propertyChanges', () => {
 		const changes = propertyChanges(
 			{ order: ['B', 'A'] },
 			{
-				icon: '☀️',
-				order: ['A', 'B'],
+				'icon': '☀️',
+				'order': ['A', 'B'],
 				'*Daily Tracking': '[[Daily Tracking/2026-11-30]]',
 				'*Date': '2026-11-30'
-			}
+			},
+			title
 		);
 
 		expect(changes).toEqual([
@@ -83,7 +88,8 @@ describe('propertyChanges', () => {
 		const summaries = (
 			before: Record<string, unknown>,
 			after: Record<string, unknown>
-		): (string | undefined)[] => propertyChanges(before, after).map((change) => change.summary);
+		): (string | undefined)[] =>
+			propertyChanges(before, after, title).map((change) => change.summary);
 
 		expect(summaries({}, settings)).toEqual(['Full width on', 'Locked', 'Cover added']);
 		expect(summaries(settings, { cover: 'Images/sea.jpg' })).toEqual([

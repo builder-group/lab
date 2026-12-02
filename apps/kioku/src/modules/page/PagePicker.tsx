@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { FileTextIcon, SearchList } from '@/components';
 import type { TPagePickerProps } from '../editor';
-import { pageTitle, parentPath, useWorkspace } from '../workspace';
+import { parentPath, useWorkspace } from '../workspace';
 import { matchPages } from './page-search';
 
 /** Move to's page search: pages by title as the `[[` search finds them, except the open page the blocks are on */
@@ -11,27 +11,27 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 	const workspace = useWorkspace();
 	const path = useFeatureState(workspace.tabs.$path);
 	const pages = useCompute(
-		workspace.$files,
+		workspace.tree.$files,
 		(files) => files.filter((f) => f.kind === 'page' && f.path !== path).map((f) => f.path),
 		[path]
 	);
 	const [query, setQuery] = React.useState('');
 	const items = React.useMemo(
 		() =>
-			matchPages(pages, query, 30).map((page) => ({
+			matchPages(pages, query, (path) => workspace.tree.pageTitle(path), 30).map((page) => ({
 				value: page,
-				label: pageTitle(page),
+				label: workspace.tree.pageTitle(page),
 				content: (
 					<>
 						<FileTextIcon className="text-faint" />
-						<span className="min-w-0 flex-1 truncate">{pageTitle(page)}</span>
+						<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(page)}</span>
 						{parentPath(page) !== '' ? (
 							<span className="text-faint max-w-24 truncate text-xs">{parentPath(page)}</span>
 						) : null}
 					</>
 				)
 			})),
-		[pages, query]
+		[pages, query, workspace.tree]
 	);
 	return (
 		<SearchList

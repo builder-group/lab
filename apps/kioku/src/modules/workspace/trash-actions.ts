@@ -1,5 +1,4 @@
 import { tryOrTell } from '@/components';
-import { pageTitle } from './page-file';
 import { findNode, type TTreeNode } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 
@@ -47,10 +46,10 @@ export function nodeOf(workspace: WorkspaceCx, path: string): TTreeNode {
 	// A row's page waiting in memory, such as today's, isn't listed yet
 	const entry = workspace.entry(path);
 	return (
-		findNode(workspace.$tree.get(), path) ?? {
+		findNode(workspace.tree.$tree.get(), path) ?? {
 			kind: entry == null || entry.kind === 'page' ? 'page' : 'folder',
 			path,
-			title: pageTitle(path),
+			title: workspace.tree.pageTitle(path),
 			children: [],
 			folder: entry?.companion ?? path
 		}

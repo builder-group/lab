@@ -37,14 +37,7 @@ import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
-import {
-	appendBlocks,
-	baseName,
-	linkValue,
-	pageTitle,
-	parentPath,
-	titleOf
-} from './page-file';
+import { appendBlocks, baseName, linkValue, parentPath } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import { PathFollower } from './PathFollower';
 import { RepeatsCx } from './RepeatsCx';
@@ -76,7 +69,7 @@ export interface TPlace {
 
 /**
  * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
- * (`FileTree`, whose states it shows as its own), what links name (`LinkResolver`), pages followed through renames
+ * (`FileTree`, `tree`), what links name (`LinkResolver`), pages followed through renames
  * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
  * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
  * and repeats. Every write goes through here, see "Calling Rust" in docs/architecture/window.md.
@@ -88,21 +81,11 @@ export class WorkspaceCx {
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
 
-	// The files as Rust last listed them, with their orders, titles, icons and kioku.yaml, whose states follow
-	private readonly tree: FileTree;
-	readonly $files: FileTree['$files'];
-	readonly $orders: FileTree['$orders'];
-	readonly $fileTitles: FileTree['$fileTitles'];
 	/**
-	 * The tree the sidebar shows. A database's rows and templates are in its folder, whose pages the sidebar doesn't
-	 * list: like Notion's, rows show in its views and templates open from its New menu.
+	 * The files as Rust last listed them, with the sidebar's tree, the titles and icons of pages and databases and what
+	 * kioku.yaml says, see `FileTree`
 	 */
-	readonly $tree: FileTree['$tree'];
-	readonly $databases: FileTree['$databases'];
-	readonly $icons: FileTree['$icons'];
-	readonly $favorites: FileTree['$favorites'];
-	readonly $settings: FileTree['$settings'];
-	readonly $name: FileTree['$name'];
+	readonly tree: FileTree;
 
 	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
 	readonly links: LinkResolver;
@@ -117,7 +100,7 @@ export class WorkspaceCx {
 	readonly places = new ScreenPlaces(
 		() => this.tabs.$current.get().path,
 		() => this.$peek.get()?.path ?? null,
-		() => this.$databases.get(),
+		() => this.tree.$databases.get(),
 		(path) => this.paths.latestPath(path)
 	);
 	/**
@@ -157,15 +140,6 @@ export class WorkspaceCx {
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
-		this.$files = this.tree.$files;
-		this.$orders = this.tree.$orders;
-		this.$fileTitles = this.tree.$fileTitles;
-		this.$tree = this.tree.$tree;
-		this.$databases = this.tree.$databases;
-		this.$icons = this.tree.$icons;
-		this.$favorites = this.tree.$favorites;
-		this.$settings = this.tree.$settings;
-		this.$name = this.tree.$name;
 		this.links = new LinkResolver(info.path, this.tree);
 		this.media = new WorkspaceMedia(info.path, (paths) => this.afterWrite(paths));
 		this.tabs = new TabsCx(info.path);
@@ -208,7 +182,7 @@ export class WorkspaceCx {
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
-		const unlistenFiles = this.$files.listen(() =>
+		const unlistenFiles = this.tree.$files.listen(() =>
 			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
@@ -305,7 +279,7 @@ export class WorkspaceCx {
 	async setName(name: string): Promise<void> {
 		await commands.setWorkspaceName(this.root, name);
 		await this.afterWrite([SETTINGS_FILE]);
-		this.$name.set(name.trim() || this.info.name);
+		this.tree.$name.set(name.trim() || this.info.name);
 	}
 
 	/**
@@ -346,7 +320,7 @@ export class WorkspaceCx {
 	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
 		await this.afterWrite([SETTINGS_FILE]);
-		this.$favorites.set(favorites);
+		this.tree.$favorites.set(favorites);
 	}
 
 	/**
@@ -394,7 +368,7 @@ export class WorkspaceCx {
 		if (today != null && this.exists(today)) {
 			return today;
 		}
-		const first = this.$tree.get().find((node) => node.kind !== 'folder');
+		const first = this.tree.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
 	}
 
@@ -791,7 +765,9 @@ export class WorkspaceCx {
 			return async () => {
 				await this.openPages.flushBelow(target);
 				if ((await this.read(target)) !== after) {
-					throw new Error(`${pageTitle(target)} changed since, so the blocks stay there too.`);
+					throw new Error(
+						`${this.tree.pageTitle(target)} changed since, so the blocks stay there too.`
+					);
 				}
 				await this.write(target, before, after);
 			};
@@ -906,7 +882,7 @@ export class WorkspaceCx {
 		if (open !== false) {
 			this.newPageHold.hold();
 		}
-		const tree = this.$tree.get();
+		const tree = this.tree.$tree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
@@ -930,7 +906,7 @@ export class WorkspaceCx {
 		place: (link: string) => void,
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
-		const node = findNode(this.$tree.get(), parent);
+		const node = findNode(this.tree.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(linkValue(path));
@@ -951,7 +927,7 @@ export class WorkspaceCx {
 		title: string,
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const node = findNode(this.$tree.get(), parent);
+		const node = findNode(this.tree.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
@@ -1138,7 +1114,7 @@ export class WorkspaceCx {
 	 * keeps every character typed; only the file name drops what a slug can't hold.
 	 */
 	rename(path: string, title: string): Promise<string> {
-		const before = titleOf(path);
+		const before = this.tree.titleOf(path);
 		const run = this.relocate(path, async () => {
 			const relocated = await commands.retitlePage(this.root, path, title);
 			this.tree.knowTitle(relocated.path, title);

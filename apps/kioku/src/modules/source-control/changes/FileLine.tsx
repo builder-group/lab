@@ -2,7 +2,7 @@ import React from 'react';
 import { Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, pageTitle, parentPath } from '../../workspace';
+import { PageIcon, parentPath, useWorkspace } from '../../workspace';
 import type { TReviewStatus } from '../review-items';
 
 /**
@@ -11,8 +11,11 @@ import type { TReviewStatus } from '../review-items';
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
+	const workspace = useWorkspace();
 	const isSchema = path.endsWith(`/${DATABASE_FILE}`) || path === DATABASE_FILE;
-	const title = isSchema ? pageTitle(parentPath(path)) : pageTitle(path);
+	const title = isSchema
+		? workspace.tree.pageTitle(parentPath(path))
+		: workspace.tree.pageTitle(path);
 	const folder = isSchema
 		? 'columns and views'
 		: path === SETTINGS_FILE

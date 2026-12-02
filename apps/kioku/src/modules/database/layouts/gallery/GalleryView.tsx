@@ -3,7 +3,7 @@ import React from 'react';
 import { PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../../../workspace';
+import { coverStyle, imagePath, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
@@ -32,6 +32,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		onOpenRow,
 		onCreateIn
 	} = props;
+	const workspace = useWorkspace();
 	// Without a setting, the cover where a row has one, else its content: an import can't tell which Notion's view
 	// showed, and galleries of covers are as common as of pictures in the page
 	const preview = props.preview ?? AUTO;
@@ -71,7 +72,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										// Not a button: url properties inside have their own open button
 										role="link"
 										tabIndex={0}
-										aria-label={pageTitle(row.path)}
+										aria-label={workspace.tree.pageTitle(row.path)}
 										onClick={(e) => onOpenRow(row.path, e)}
 										onKeyDown={(e) => {
 											if (e.key === 'Enter') {

@@ -15,7 +15,7 @@ import {
 	weekday
 } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { baseName, PageIcon, parentPath, useWorkspace } from '../workspace';
 import { linkTargets, linkValue, matchPages } from './page-search';
 
 /**
@@ -34,15 +34,18 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search, isTemplate } = props;
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
-	const pages = useCompute(workspace.$files, (files) => linkTargets(files), []);
+	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const needle = foldText(query?.query.trim() ?? '');
 	// The highlight goes back to the first row whenever the search changes
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
 	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
 	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
 	const options = React.useMemo(
-		() => (query == null ? [] : searchOptions(query, pages, isTemplate)),
-		[query, pages, isTemplate]
+		() =>
+			query == null
+				? []
+				: searchOptions(query, pages, isTemplate, (path) => workspace.tree.pageTitle(path)),
+		[query, pages, isTemplate, workspace.tree]
 	);
 	const active = Math.min(highlight, Math.max(0, options.length - 1));
 	// A mention menu that finds nothing once a space is typed was likely just an @ in text, so it steps aside
@@ -271,16 +274,21 @@ interface TOption {
 }
 
 /** The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page */
-function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean): TOption[] {
+function searchOptions(
+	query: TLinkQuery,
+	pages: string[],
+	isTemplate: boolean,
+	title: (path: string) => string
+): TOption[] {
 	const typed = query.query.trim();
 	const needle = foldText(typed);
-	const matches = matchPages(pages, needle, query.trigger === '@' ? 6 : 8);
+	const matches = matchPages(pages, needle, title, query.trigger === '@' ? 6 : 8);
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
 		value: linkValue(path),
-		label: pageTitle(path),
-		name: pageTitle(path),
-		detail: parentPath(path) === '' ? '' : `in ${pageTitle(parentPath(path))}`,
+		label: title(path),
+		name: title(path),
+		detail: parentPath(path) === '' ? '' : `in ${title(parentPath(path))}`,
 		path,
 		group: 'Link to page'
 	}));

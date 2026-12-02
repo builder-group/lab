@@ -49,9 +49,7 @@ import {
 	orderName,
 	PageIcon,
 	pageName,
-	pageTitle,
 	parentPath,
-	titleOf,
 	usePageIcon,
 	useShownTitle,
 	useWorkspace,
@@ -75,7 +73,7 @@ import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-dr
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$tree);
+	const tree = useFeatureState(workspace.tree.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
 	const width = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
@@ -107,8 +105,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 	const drag = useTreeDrag({
 		containerRef: treeRef,
-		tree: () => workspace.$tree.get(),
-		favorites: () => workspace.$favorites.get(),
+		tree: () => workspace.tree.$tree.get(),
+		favorites: () => workspace.tree.$favorites.get(),
 		onRest: (key) => shell.setExpanded(key, true),
 		onDrop: (item, drop) => {
 			const { path } = item.node;
@@ -118,7 +116,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				);
 				return;
 			}
-			const shown = childrenOf(workspace.$tree.get(), drop.folder).map(orderName);
+			const shown = childrenOf(workspace.tree.$tree.get(), drop.folder).map(orderName);
 			const next = [...drop.others];
 			next.splice(drop.index, 0, orderName(item.node));
 			const isUnchanged = parentPath(path) === drop.folder && next.join('\n') === shown.join('\n');
@@ -130,7 +128,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			}
 			// Where it was, for ⌘Z
 			const folder = parentPath(path);
-			const siblings = childrenOf(workspace.$tree.get(), folder).map(orderName);
+			const siblings = childrenOf(workspace.tree.$tree.get(), folder).map(orderName);
 			const at = siblings.indexOf(orderName(item.node));
 			const from = { folder, others: siblings.filter((_, i) => i !== at), index: at };
 			// Dropped onto a page, it goes after the pages that page lists, so the drop changes one line at most
@@ -462,7 +460,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, so the usual case shows nothing about git
 	const branch = sync.isDefaultBranch ? null : sync.branch;
-	const name = useFeatureState(workspace.$name);
+	const name = useFeatureState(workspace.tree.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
 	// The workspace menu brings the setup card back while it is put away with steps left
 	const hasSetupLeft = useCompute(shell.setup.$state, (state) => state.open.length > 0);
@@ -598,10 +596,10 @@ interface TWorkspaceMenuProps {
 const Favorites: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
-	const favorites = useFeatureState(workspace.$favorites);
+	const favorites = useFeatureState(workspace.tree.$favorites);
 	const isOpen = useFeatureState(shell.$isFavoritesOpen);
 	// Recomputed with the files, so a deleted favorite leaves and a restored one comes back
-	const files = useFeatureState(workspace.$files);
+	const files = useFeatureState(workspace.tree.$files);
 	const nodes = React.useMemo(
 		() =>
 			favorites
@@ -768,12 +766,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canHoldPages = node.kind !== 'database';
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
-	const canRename = node.kind === 'page' && pageTitle(node.path) === titleOf(node.path);
+	const canRename =
+		node.kind === 'page' &&
+		workspace.tree.pageTitle(node.path) === workspace.tree.titleOf(node.path);
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
 	const ownIcon = usePageIcon(node.path);
 	const companionIcon = usePageIcon(node.companion);
-	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
+	const isFavorite = useCompute(workspace.tree.$favorites, (list) => list.includes(node.path), [
 		node.path
 	]);
 	const Icon =

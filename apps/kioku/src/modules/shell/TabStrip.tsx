@@ -28,7 +28,6 @@ import {
 	modeOf,
 	PageIcon,
 	pageName,
-	pageTitle,
 	parseReviewPlace,
 	reviewTitle,
 	useShownTitle,
@@ -192,7 +191,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onPointerDown } = props;
 	const workspace = useWorkspace();
 	const kind = useCompute(
-		workspace.$tree,
+		workspace.tree.$tree,
 		(tree) => (tab.path == null ? 'page' : (findNode(tree, tab.path)?.kind ?? 'page')),
 		[tab.path]
 	);
@@ -200,13 +199,13 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const mode = modeOf(tab.path);
 	const shownName = useShownTitle(
 		mode === 'home' ? tab.path : null,
-		tab.path == null ? '' : pageTitle(tab.path)
+		tab.path == null ? '' : workspace.tree.pageTitle(tab.path)
 	);
 	const title =
 		tab.path == null
 			? 'New tab'
 			: review != null
-				? reviewTitle(review)
+				? reviewTitle(review, (path) => workspace.tree.pageTitle(path))
 				: mode === 'home'
 					? pageName(shownName)
 					: MODE_TITLES[mode];

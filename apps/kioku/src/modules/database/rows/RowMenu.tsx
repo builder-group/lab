@@ -28,7 +28,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const [first] = paths;
 	const isOne = paths.length === 1 && first != null;
 	const isFavorite = useCompute(
-		workspace.$favorites,
+		workspace.tree.$favorites,
 		(list) => first != null && list.includes(first),
 		[first]
 	);

@@ -32,7 +32,7 @@ editor ← database, source-control, page
 
 `WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and is the gateway for every write:
 
-- `FileTree` holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. `WorkspaceCx` shows its states as its own.
+- `FileTree`, `workspace.tree`, holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. It is the window's one source of titles: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
 - `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
 - `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.

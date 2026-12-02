@@ -5,7 +5,6 @@ import {
 	parentPath,
 	templateFolder,
 	templatePath,
-	titleOf,
 	type WorkspaceCx
 } from '../../workspace';
 
@@ -51,7 +50,7 @@ export async function deleteTemplate(
 	name: string
 ): Promise<void> {
 	// Read while its file is there
-	const title = titleOf(templatePath(folder, name));
+	const title = workspace.tree.titleOf(templatePath(folder, name));
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
 			const { defaultTemplate, repeats } = await workspace.readDatabase(folder);

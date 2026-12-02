@@ -29,10 +29,10 @@ import {
 	baseName,
 	isSameReview,
 	PageIcon,
-	pageTitle,
 	parentPath,
 	shownTitle,
-	useWorkspace
+	useWorkspace,
+	type WorkspaceCx
 } from '../../workspace';
 import { ActorStack } from '../ActorMark';
 import type { TReviewItem } from '../review-items';
@@ -235,7 +235,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					>
 						{item.baseTitle != null && item.status === 'deleted'
 							? shownTitle(item.baseTitle)
-							: fileTitle(item.path)}
+							: fileTitle(workspace, item.path)}
 					</span>
 				)}
 			</button>
@@ -256,7 +256,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
 				<DialogContent className="max-w-sm">
 					<DialogHeader>
-						<DialogTitle>Delete {fileTitle(item.path)}?</DialogTitle>
+						<DialogTitle>Delete {fileTitle(workspace, item.path)}?</DialogTitle>
 						<DialogDescription>
 							The page is new since the last version, so discarding it deletes it.
 						</DialogDescription>
@@ -299,9 +299,10 @@ function nodeKey(node: TChangeNode): string {
  */
 const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: string }> = (props) => {
 	const { from, fromTitle, to } = props;
+	const workspace = useWorkspace();
 	const titles = new Map([
-		[from, fromTitle != null ? shownTitle(fromTitle) : fileTitle(from)],
-		[to, fileTitle(to)]
+		[from, fromTitle != null ? shownTitle(fromTitle) : fileTitle(workspace, from)],
+		[to, fileTitle(workspace, to)]
 	]);
 	const isSameTitle = titles.get(from) === titles.get(to);
 	const isMove = parentPath(from) !== parentPath(to);
@@ -325,9 +326,9 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 };
 
 /** A page's title, or for a database's `database.yaml`, what it holds */
-function fileTitle(path: string): string {
+function fileTitle(workspace: WorkspaceCx, path: string): string {
 	const isSchema = path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
 	return isSchema
-		? `${pageTitle(parentPath(path)) || 'Database'} properties and views`
-		: pageTitle(path);
+		? `${workspace.tree.pageTitle(parentPath(path)) || 'Database'} properties and views`
+		: workspace.tree.pageTitle(path);
 }

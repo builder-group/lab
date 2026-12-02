@@ -56,8 +56,8 @@ export class SetupCx {
 				this.save();
 			}
 		};
-		noteImport(this.workspace.$tree.get());
-		const unlistenTree = this.workspace.$tree.listen(({ value }) => noteImport(value));
+		noteImport(this.workspace.tree.$tree.get());
+		const unlistenTree = this.workspace.tree.$tree.listen(({ value }) => noteImport(value));
 		return () => {
 			window.removeEventListener('focus', read);
 			unlisten();
@@ -114,9 +114,9 @@ function computeState(
 ) {
 	return createComputed(
 		[
-			workspace.$tree,
+			workspace.tree.$tree,
 			workspace.versions.$sync,
-			workspace.$favorites,
+			workspace.tree.$favorites,
 			$agents,
 			$hasConnected,
 			$hasImported

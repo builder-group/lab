@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Popover, PopoverContent, PopoverItem, PopoverLabel } from '@/components';
-import { PageIcon, pageTitle, parentPath } from '../workspace';
+import { PageIcon, parentPath, useWorkspace } from '../workspace';
 
 /**
  * The pages a `[[link]]` that more than one page fits may mean, opened from its chip: each with its icon and
@@ -8,6 +8,7 @@ import { PageIcon, pageTitle, parentPath } from '../workspace';
  */
 export const AmbiguousLinkPicker: React.FC<TAmbiguousLinkPickerProps> = (props) => {
 	const { anchor, paths, onPick, onClose } = props;
+	const workspace = useWorkspace();
 	return (
 		<Popover
 			open
@@ -26,7 +27,7 @@ export const AmbiguousLinkPicker: React.FC<TAmbiguousLinkPickerProps> = (props) 
 				{paths.map((path) => (
 					<PopoverItem key={path} onClick={() => onPick(path)}>
 						<PageIcon path={path} />
-						<span className="min-w-0 truncate">{pageTitle(path)}</span>
+						<span className="min-w-0 truncate">{workspace.tree.pageTitle(path)}</span>
 						<span className="text-muted ml-auto min-w-0 shrink truncate text-xs">
 							{parentPath(path) === '' ? 'Top level' : parentPath(path)}
 						</span>

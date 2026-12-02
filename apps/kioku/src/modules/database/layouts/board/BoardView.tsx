@@ -12,7 +12,7 @@ import {
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import { IconGlyph, pageTitle, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
+import { IconGlyph, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
 import { toRowQuery, type TDatabaseSchema, type TProperty, type TView } from '../../database';
 import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
@@ -613,7 +613,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	// A card not written yet has no file to name it
 	const title = useShownTitle(
 		row.path,
-		row.path.startsWith(NEW_CARD) ? row.title : pageTitle(row.path)
+		row.path.startsWith(NEW_CARD) ? row.title : workspace.tree.pageTitle(row.path)
 	);
 	// The card open in the peek is tinted, as the table tints its row
 	const isPeeked = useCompute(workspace.$peek, (peek) => !isLifted && peek?.path === row.path, [

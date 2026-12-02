@@ -167,7 +167,8 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
  */
 export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
-	const changes = describeSettingsChange(before, after);
+	const workspace = useWorkspace();
+	const changes = describeSettingsChange(before, after, (path) => workspace.tree.pageTitle(path));
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;

@@ -395,9 +395,7 @@ export class ShellCx {
 			return false;
 		}
 		if (key === 'parent') {
-			const ancestors = pageAncestors(path, this.workspace.$tree.get(), (p) =>
-				this.workspace.exists(p)
-			);
+			const ancestors = pageAncestors(path, this.workspace.tree);
 			const parent = [...ancestors].reverse().find((ancestor) => ancestor.target != null)?.target;
 			if (parent != null) {
 				this.workspace.tabs.open(parent);

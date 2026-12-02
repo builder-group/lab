@@ -8,7 +8,7 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { PageIcon, pageTitle, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
+import { PageIcon, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
@@ -30,18 +30,18 @@ export const MoveDialog: React.FC<{ shell: ShellCx }> = (props) => {
 const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const { path, onDone } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$tree);
+	const tree = useFeatureState(workspace.tree.$tree);
 	const [query, setQuery] = React.useState('');
 	const current = parentPath(path);
 	// A page can't go inside itself or its subpages
 	const own = path.replace(/\.md$/i, '');
 	// Each place's title by its folder, for the folders above a place and the toast
 	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
-	const titleOf = (folder: string): string =>
+	const placeTitle = (folder: string): string =>
 		titles.get(folder) ?? folder.split('/').pop() ?? folder;
 	const above = (folder: string): string => {
 		const parts = parentPath(folder).split('/');
-		return parts.map((_, i) => titleOf(parts.slice(0, i + 1).join('/'))).join(' / ');
+		return parts.map((_, i) => placeTitle(parts.slice(0, i + 1).join('/'))).join(' / ');
 	};
 	const items: TSearchListItem<string>[] = [
 		{
@@ -76,12 +76,12 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const move = (folder: string): void => {
 		onDone();
 		// Read before the move, which takes the page's title away from its old path
-		const title = pageTitle(path);
+		const title = workspace.tree.pageTitle(path);
 		void tryOrTell("Couldn't move the page", async () => {
 			// The move's step, which the toast's Undo takes back as ⌘Z does
 			const step = await workspace.history.action(() => workspace.move(path, folder));
 			workspace.history.toast(step, {
-				title: `Moved “${title}” to ${folder === '' ? 'the top level' : titleOf(folder)}`,
+				title: `Moved “${title}” to ${folder === '' ? 'the top level' : placeTitle(folder)}`,
 				type: 'success',
 				failure: "Couldn't move the page back"
 			});
@@ -94,7 +94,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={move}
-			placeholder={`Move “${pageTitle(path)}” to…`}
+			placeholder={`Move “${workspace.tree.pageTitle(path)}” to…`}
 			emptyText="No pages match"
 			className="max-h-[inherit]"
 		/>

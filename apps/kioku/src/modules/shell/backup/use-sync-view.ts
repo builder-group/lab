@@ -10,5 +10,5 @@ export function useSyncView(): TSyncView | null {
 	const state = useFeatureState(workspace.sync.$state);
 	const backedUpAt = useFeatureState(workspace.sync.$backedUpAt);
 	const now = useNow(30_000);
-	return syncView(state, status, backedUpAt, now);
+	return syncView(state, status, backedUpAt, now, (path) => workspace.tree.pageTitle(path));
 }

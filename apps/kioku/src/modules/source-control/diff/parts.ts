@@ -1,6 +1,6 @@
 import type { PartAuthor, Piece } from '@/environment';
 import { dateText } from '@/lib';
-import { FULL_WIDTH_KEY, LOCKED_KEY, pageTitle } from '../../workspace';
+import { FULL_WIDTH_KEY, LOCKED_KEY } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -89,17 +89,18 @@ export interface TPropertyChange {
  */
 export function propertyChanges(
 	old: Record<string, unknown>,
-	next: Record<string, unknown>
+	next: Record<string, unknown>,
+	pageTitle: (path: string) => string
 ): TPropertyChange[] {
 	const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
 	return names
 		.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(next[name]))
 		.map(
 			(name): TPropertyChange =>
-				ownKeyChange(name, old, next) ?? {
+				ownKeyChange(name, old, next, pageTitle) ?? {
 					name,
-					before: valueText(old, name),
-					after: valueText(next, name)
+					before: valueText(old, name, pageTitle),
+					after: valueText(next, name, pageTitle)
 				}
 		);
 }
@@ -108,7 +109,8 @@ export function propertyChanges(
 function ownKeyChange(
 	name: string,
 	old: Record<string, unknown>,
-	next: Record<string, unknown>
+	next: Record<string, unknown>,
+	pageTitle: (path: string) => string
 ): TPropertyChange | null {
 	const said = (label: string, summary: string): TPropertyChange => ({
 		name: label,
@@ -123,8 +125,8 @@ function ownKeyChange(
 		case 'created':
 			return {
 				name: name === 'icon' ? 'Icon' : 'Created',
-				before: valueText(old, name),
-				after: valueText(next, name)
+				before: valueText(old, name, pageTitle),
+				after: valueText(next, name, pageTitle)
 			};
 		case 'cover':
 			return said(
@@ -144,16 +146,22 @@ function ownKeyChange(
 }
 
 /** A property's value as the review shows it, a list's items joined, `null` when the page doesn't have it */
-function valueText(properties: Record<string, unknown>, name: string): string | null {
+function valueText(
+	properties: Record<string, unknown>,
+	name: string,
+	pageTitle: (path: string) => string
+): string | null {
 	if (!Object.hasOwn(properties, name)) {
 		return null;
 	}
 	const value = properties[name];
-	return Array.isArray(value) ? value.map(itemText).join(', ') : itemText(value);
+	return Array.isArray(value)
+		? value.map((item) => itemText(item, pageTitle)).join(', ')
+		: itemText(value, pageTitle);
 }
 
 /** One value as the page shows it: `[[2026-11-30]]` as "Monday, 30 November 2026", `2026-11-30` as "30 Nov 2026" */
-function itemText(item: unknown): string {
+function itemText(item: unknown, pageTitle: (path: string) => string): string {
 	if (item == null) {
 		return '';
 	}

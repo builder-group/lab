@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Row, RowGroup, RowPage } from '@/environment';
-import { PageIcon, pageTitle, ShownTitle } from '../../../workspace';
+import { PageIcon, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { NewRow } from '../../rows/NewRow';
@@ -119,6 +119,7 @@ const GROUP_HEIGHT = 40;
 
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 	const { line, measureRef, row, columns, onOpen } = props;
+	const workspace = useWorkspace();
 	return (
 		<div
 			ref={measureRef}
@@ -127,7 +128,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={0}
-			aria-label={pageTitle(row.path)}
+			aria-label={workspace.tree.pageTitle(row.path)}
 			onClick={(e) => onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter') {

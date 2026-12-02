@@ -25,7 +25,7 @@ import {
 } from '@/components';
 import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
-import { PageIcon, pageTitle } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import type { TProperty, TPropertyType } from '../database';
 import { FilesValue } from './FilesField';
 import {
@@ -283,9 +283,10 @@ export const RowChip: React.FC<{
 	onRemove?: () => void;
 }> = (props) => {
 	const { link, onOpen, onRemove } = props;
+	const workspace = useWorkspace();
 	const { path } = link;
 	// A day's page reads as the day, also through a link to none
-	const title = pageTitle(path ?? link.title);
+	const title = workspace.tree.pageTitle(path ?? link.title);
 	const content = (
 		<>
 			{path == null ? (

@@ -13,7 +13,9 @@ const STATUS: SyncStatus = {
 const NOW = 1_800_000_000_000;
 
 function view(state: TSyncState, status: Partial<SyncStatus> = {}) {
-	return syncView(state, { ...STATUS, ...status }, null, NOW);
+	return syncView(state, { ...STATUS, ...status }, null, NOW, (path) =>
+		(path.split('/').pop() ?? path).replace(/\.md$/, '')
+	);
 }
 
 describe('syncView', () => {

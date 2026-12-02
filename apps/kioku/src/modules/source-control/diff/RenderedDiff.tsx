@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRightIcon } from '@/components';
 import { cn } from '@/lib';
-import { usePageFile } from '../../workspace';
+import { usePageFile, useWorkspace } from '../../workspace';
 import { authorTint, type TAuthor } from '../authors';
 import { usePageBlocks } from '../use-review-data';
 import {
@@ -231,9 +231,13 @@ const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
 /** "Status: Reading → Done" for each property the change sets, adds or removes */
 const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
+	const workspace = useWorkspace();
 	const old = usePageFile(before);
 	const next = usePageFile(after);
-	const changes = old != null && next != null ? propertyChanges(old.properties, next.properties) : [];
+	const changes =
+		old != null && next != null
+			? propertyChanges(old.properties, next.properties, (path) => workspace.tree.pageTitle(path))
+			: [];
 	return (
 		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
 			{changes.map((change) =>

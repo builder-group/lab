@@ -17,9 +17,16 @@ const entries = (paths: string[]): FileEntry[] =>
 		};
 	});
 
+// The titles Rust reads for these pages, which have no `title:`: their file names
+const title = (path: string): string => (path.split('/').pop() ?? path).replace(/\.md$/, '');
+
 describe('sidebar tree', () => {
 	it('should show a page and its folder of subpages as one row', () => {
-		const tree = buildTree(entries(['Trips', 'Trips.md', 'Trips/Lisbon.md', 'Notes.md']));
+		const tree = buildTree(
+			entries(['Trips', 'Trips.md', 'Trips/Lisbon.md', 'Notes.md']),
+			{},
+			title
+		);
 		expect(tree.map((n) => [n.kind, n.path, n.companion])).toEqual([
 			['page', 'Notes.md', undefined],
 			['page', 'Trips.md', 'Trips']
@@ -29,7 +36,9 @@ describe('sidebar tree', () => {
 
 	it('should fold a page next to a database into the database', () => {
 		const tree = buildTree(
-			entries(['Pillars', 'Pillars.md', 'Pillars/database.yaml', 'Pillars/Health.md'])
+			entries(['Pillars', 'Pillars.md', 'Pillars/database.yaml', 'Pillars/Health.md']),
+			{},
+			title
 		);
 		expect(tree.map((n) => [n.kind, n.path, n.companion])).toEqual([
 			['database', 'Pillars', 'Pillars.md']
@@ -47,10 +56,14 @@ describe('sidebar tree', () => {
 			'Notes.md',
 			'Reading'
 		]);
-		const tree = buildTree(files, {
-			'': ['Trips', 'Reading'],
-			'Trips': ['porto', 'Gone', 'evora']
-		});
+		const tree = buildTree(
+			files,
+			{
+				'': ['Trips', 'Reading'],
+				'Trips': ['porto', 'Gone', 'evora']
+			},
+			title
+		);
 		expect(tree.map((n) => n.path)).toEqual(['Trips.md', 'Reading', 'Notes.md']);
 		expect(tree[0]?.children.map((n) => n.title)).toEqual(['Porto', 'Évora', 'Faro', 'Lisbon']);
 	});

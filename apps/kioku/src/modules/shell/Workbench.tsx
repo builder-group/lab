@@ -40,14 +40,14 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const mainRef = React.useRef<HTMLElement>(null);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const treeKind = useCompute(
-		workspace.$tree,
+		workspace.tree.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
 		[openPath]
 	);
 	// A database inside a row's folder of subpages isn't in the sidebar's tree, which shows rows in their table, but
 	// opens as a database all the same, such as one made by `/database` in a row
 	const isNestedDatabase = useCompute(
-		workspace.$files,
+		workspace.tree.$files,
 		() => openPath != null && treeKind == null && workspace.entry(openPath)?.kind === 'database',
 		[openPath, treeKind]
 	);

@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@/environment';
 import { relativeTime } from '@/lib';
-import { ownerPath, pageTitle, type TSyncState } from '../../workspace';
+import { ownerPath, type TSyncState } from '../../workspace';
 
 /**
  * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Backup use: backed up,
@@ -11,7 +11,8 @@ export function syncView(
 	state: TSyncState,
 	status: SyncStatus,
 	backedUpAt: number | null,
-	now: number
+	now: number,
+	pageTitle: (path: string) => string
 ): TSyncView | null {
 	if (status.remote == null) {
 		return null;
@@ -60,13 +61,13 @@ export function syncView(
 		case 'unsaved':
 			return needs(
 				'unsaved',
-				`${titles(state.paths)} changed on another device too. Save a version here so both come together.`,
+				`${titles(state.paths, pageTitle)} changed on another device too. Save a version here so both come together.`,
 				'Save version'
 			);
 		case 'review':
 			return needs(
 				'review',
-				`${titles(state.paths)} changed outside Kioku and on another device. Review the outside change first.`,
+				`${titles(state.paths, pageTitle)} changed outside Kioku and on another device. Review the outside change first.`,
 				'Review'
 			);
 		case 'signIn':
@@ -112,7 +113,7 @@ export interface TSyncView {
 export type TSyncNeed = 'conflict' | 'unsaved' | 'review' | 'signIn' | 'failed';
 
 /** Pages by title: "Garden plan", "Garden plan and Budget", "Garden plan and 3 more" */
-function titles(paths: string[]): string {
+function titles(paths: string[], pageTitle: (path: string) => string): string {
 	const names = paths.map((path) => pageTitle(ownerPath(path)));
 	if (names.length <= 2) {
 		return names.join(' and ');

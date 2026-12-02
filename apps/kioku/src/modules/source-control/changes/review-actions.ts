@@ -1,7 +1,7 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import type { Discarded } from '@/environment';
-import { pageTitle, type WorkspaceCx } from '../../workspace';
+import { type WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
 /**
@@ -89,7 +89,7 @@ async function discarded(
 	const agents = [...new Set((item?.agents ?? []).map((edit) => edit.agent))].join(' and ');
 	const id = toasts.add({
 		title: `Your edits and ${agents}'s change overlap`,
-		description: `They change the same lines of ${pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
+		description: `They change the same lines of ${workspace.tree.pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
 		type: 'warning',
 		actionProps: {
 			children: 'Discard all',
@@ -139,7 +139,7 @@ async function discardRename(
 		workspace.history.record(step);
 	}
 	workspace.history.toast(step, {
-		title: `Discarded renaming ${pageTitle(from)}`,
+		title: `Discarded renaming ${workspace.tree.pageTitle(from)}`,
 		failure: "Couldn't bring the change back"
 	});
 	return true;
@@ -175,7 +175,7 @@ function tellDiscarded(
 		workspace.history.record(step);
 	}
 	workspace.history.toast(step, {
-		title: `Discarded changes to ${pageTitle(path)}`,
+		title: `Discarded changes to ${workspace.tree.pageTitle(path)}`,
 		failure: "Couldn't bring the change back"
 	});
 }
@@ -192,7 +192,7 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 				await workspace.revert(item.path, item.id);
 			}
 		} catch (error) {
-			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
+			tellError(`Couldn't discard ${workspace.tree.pageTitle(item.path)}`, error);
 		}
 	}
 }

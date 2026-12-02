@@ -10,7 +10,6 @@ import {
 	moveToTrash,
 	nodeOf,
 	openMode,
-	pageTitle,
 	ShownTitle,
 	useWorkspace,
 	type TOpenMode,
@@ -178,10 +177,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const fetchedWidth = React.useMemo(
 		() =>
 			nameWidth(
-				page.rows.map((row) => pageTitle(row.path)),
+				page.rows.map((row) => workspace.tree.pageTitle(row.path)),
 				measureTitle
 			),
-		[page.rows]
+		[page.rows, workspace.tree]
 	);
 	const settledTitle = useSettledWidth(folder, fetchedWidth, page.rows.length > 0);
 	// At least as wide as the header's icon and 13px name, so a name such as Start never cuts off
@@ -480,7 +479,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									onPointerEnter={() => setHoveredRow(row.path)}
 								>
 									<Checkbox
-										aria-label={`Select ${pageTitle(row.path)}`}
+										aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}
 										checked={selected.has(row.path)}
 										onClick={(e) => {
 											e.preventDefault();

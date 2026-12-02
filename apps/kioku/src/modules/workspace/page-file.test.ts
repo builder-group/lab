@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { commands } from '@/environment';
-import { appendBlocks, changedProperties, pageTitle } from './page-file';
+import { appendBlocks, changedProperties, shownTitle } from './page-file';
 
 vi.mock('@/environment', async (importOriginal) => {
 	const original = await importOriginal<typeof import('@/environment')>();
@@ -25,14 +25,13 @@ describe('page files', () => {
 		expect(text).toBe(`${frontmatter}Body\n\n- Milk\n`);
 	});
 
-	it('should show journal and review file names as dates', () => {
-		expect(pageTitle('Journal/2026-11-27.md')).toBe('Friday, 27 November 2026');
-		expect(pageTitle('Reviews/2026-W48.md')).toBe('Week 48, 2026');
+	it('should show journal and review titles as dates', () => {
+		expect(shownTitle('2026-11-27')).toBe('Friday, 27 November 2026');
+		expect(shownTitle('2026-W48')).toBe('Week 48, 2026');
 		// The other device's copy that Keep both makes reads like its row
-		expect(pageTitle('Journal/2026-11-27 (other device).md')).toBe(
-			'Friday, 27 November 2026 (other device)'
-		);
-		expect(pageTitle('Ideas/Garden plan.md')).toBe('Garden plan');
+		expect(shownTitle('2026-11-27 (other device)')).toBe('Friday, 27 November 2026 (other device)');
+		expect(shownTitle('Garden plan')).toBe('Garden plan');
+		expect(shownTitle('')).toBe('Untitled');
 	});
 });
 

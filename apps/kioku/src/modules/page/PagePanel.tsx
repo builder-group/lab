@@ -15,7 +15,6 @@ import {
 	isPeekClick,
 	openTargetOf,
 	PageIcon,
-	pageTitle,
 	parentPath,
 	useFilesChanged,
 	useWorkspace
@@ -275,9 +274,10 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 
 const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void }> = (props) => {
 	const { link, onOpen } = props;
+	const workspace = useWorkspace();
 	const folder = parentPath(link.path);
 	return (
-		<div role="listitem" aria-label={pageTitle(link.path)} className="list-row">
+		<div role="listitem" aria-label={workspace.tree.pageTitle(link.path)} className="list-row">
 			<button
 				type="button"
 				onClick={onOpen}
@@ -285,7 +285,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				className="text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 			>
 				<PageIcon path={link.path} size="row" />
-				<span className="min-w-0 truncate">{pageTitle(link.path)}</span>
+				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
 				{link.property != null ? (
 					<span className="text-subtle shrink-0 text-xs">via {link.property}</span>
 				) : null}

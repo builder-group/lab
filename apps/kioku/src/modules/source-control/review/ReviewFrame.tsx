@@ -17,7 +17,6 @@ import {
 	frontmatterText,
 	ownerPath,
 	pageSettings,
-	pageTitle,
 	usePageFile,
 	useWorkspace,
 	type TReviewTarget
@@ -178,6 +177,7 @@ function defaultActivity(target: TReviewTarget): TActivity {
  */
 const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 	const { authors, activity, details, canOpen, onOpen } = props;
+	const workspace = useWorkspace();
 	const lead = authors[0];
 	const who = (
 		<span className="flex min-w-0 shrink-0 items-center gap-2">
@@ -214,11 +214,11 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 						title="Open page"
 						className="text-base-content focus-visible:outline-primary min-w-0 truncate rounded font-medium underline-offset-2 outline-none hover:underline"
 					>
-						{pageTitle(ownerPath(activity.page))}
+						{workspace.tree.pageTitle(ownerPath(activity.page))}
 					</button>
 				) : (
 					<span className="text-base-content min-w-0 truncate font-medium">
-						{pageTitle(ownerPath(activity.page))}
+						{workspace.tree.pageTitle(ownerPath(activity.page))}
 					</span>
 				)
 			) : null}{' '}
@@ -292,21 +292,23 @@ export const PageRenderContext = React.createContext<TPageRender | null>(null);
  */
 export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 	const { path, from, text, children } = props;
+	const workspace = useWorkspace();
 	const render = React.use(PageRenderContext);
 	const file = usePageFile(text);
 	const icon = file == null ? null : frontmatterText(file.properties, 'icon');
-	const isRetitled = from != null && pageTitle(from) !== pageTitle(path);
+	const isRetitled =
+		from != null && workspace.tree.pageTitle(from) !== workspace.tree.pageTitle(path);
 	const title = (
 		<h1 className={PAGE_TITLE}>
 			{isRetitled ? (
 				<>
-					<del className="text-subtle mr-3 line-through">{pageTitle(from)}</del>
+					<del className="text-subtle mr-3 line-through">{workspace.tree.pageTitle(from)}</del>
 					<ins className="bg-success/20 dark:bg-success/32 rounded-sm no-underline">
-						{pageTitle(path)}
+						{workspace.tree.pageTitle(path)}
 					</ins>
 				</>
 			) : (
-				pageTitle(path)
+				workspace.tree.pageTitle(path)
 			)}
 		</h1>
 	);

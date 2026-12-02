@@ -37,11 +37,9 @@ import {
 	isTemplatePath,
 	openTargetOf,
 	pageText,
-	pageTitle,
 	parentPath,
 	propertyChange,
 	templateDatabase,
-	titleOf,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -95,7 +93,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	);
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
-		workspace.$files,
+		workspace.tree.$files,
 		(files) =>
 			templateDatabase(
 				path,
@@ -106,9 +104,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const database = templateOf ?? parentPath(path);
 	const { schema, editSchema, reload: reloadSchema } = useDatabaseSchema(database);
 	// A page outside a database, whose properties its panel shows; known before the schema is read
-	const isPlain = useCompute(workspace.$files, () => !workspace.$databases.get().has(database), [
-		database
-	]);
+	const isPlain = useCompute(
+		workspace.tree.$files,
+		() => !workspace.tree.$databases.get().has(database),
+		[database]
+	);
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
 	// title does
 	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
@@ -383,12 +383,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							}}
 							watchLinkIcon={(value, onIcon) =>
 								workspace.links.watch(path, value, (link) =>
-									onIcon(linkIcon(workspace, link), linkTitle(link))
+									onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
 								)
 							}
 							lastEdit={lastEdit}
 							moveTo={async (target, markdown) => ({
-								title: pageTitle(target),
+								title: workspace.tree.pageTitle(target),
 								...(await workspace.appendBlocks(target, markdown))
 							})}
 							imageUrl={(src) => {
@@ -519,7 +519,7 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.links.watch(path, value, (link) =>
-					onIcon(linkIcon(workspace, link), linkTitle(link))
+					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
 				)
 			}
 			imageUrl={(src) => {
@@ -615,8 +615,8 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
  * the page glyph.
  */
 /** The title of the page or database a link names, as it shows, `null` while it names no one page */
-function linkTitle(link: TWatchedLink): string | null {
-	return link.target.kind === 'page' ? pageTitle(link.target.path) : null;
+function linkTitle(workspace: WorkspaceCx, link: TWatchedLink): string | null {
+	return link.target.kind === 'page' ? workspace.tree.pageTitle(link.target.path) : null;
 }
 
 function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
@@ -672,8 +672,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const { page, path, readOnly = false, isSmall = false, focusRef, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = titleOf(path);
-	const isDated = title !== '' && pageTitle(path) !== title;
+	const title = workspace.tree.titleOf(path);
+	const isDated = title !== '' && workspace.tree.pageTitle(path) !== title;
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
@@ -693,7 +693,9 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	// The title shows a date in it as Today while it is, and as written while it has the caret
 	const [isFocused, setIsFocused] = React.useState(false);
 	// `@` in the title opens the text's mention menu, whose pick types a date or a page's title
-	const [mentions] = React.useState(() => new TitleMentions());
+	const [mentions] = React.useState(
+		() => new TitleMentions((link) => workspace.tree.titleOf(link))
+	);
 	React.useEffect(
 		() =>
 			mentions.listen((text, caret) => {
@@ -804,7 +806,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	if (isDated || readOnly) {
 		return (
 			<h1 className={cn(className, title === '' && !isDated && 'text-base-content/20')}>
-				{isDated ? pageTitle(path) : titleLabel(title) || 'New page'}
+				{isDated ? workspace.tree.pageTitle(path) : titleLabel(title) || 'New page'}
 			</h1>
 		);
 	}

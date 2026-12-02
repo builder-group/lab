@@ -12,7 +12,7 @@ import {
 	type RowQuery
 } from '@/environment';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
-import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
+import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
 
 /**
@@ -22,7 +22,7 @@ import type { TDatabaseSchema, TProperty } from './database';
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const workspace = useWorkspace();
 	const schemaPath = joinPath(folder, DATABASE_FILE);
-	const exists = useCompute(workspace.$files, () => workspace.entry(schemaPath) != null, [
+	const exists = useCompute(workspace.tree.$files, () => workspace.entry(schemaPath) != null, [
 		schemaPath
 	]);
 	// Its rows aren't part of it, but the folder moving or going is
@@ -120,7 +120,7 @@ export interface TDatabaseSchemaState {
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	const workspace = useWorkspace();
 	const paths = useCompute(
-		workspace.$files,
+		workspace.tree.$files,
 		(files) =>
 			files
 				.filter((f) => f.kind === 'database')
@@ -490,7 +490,7 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 				today: isoDay(new Date())
 			});
 			if (isCurrent) {
-				setRows(page.rows.map((r) => ({ path: r.path, title: pageTitle(r.path) })));
+				setRows(page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) })));
 			}
 		})().catch(() => {});
 		return () => {

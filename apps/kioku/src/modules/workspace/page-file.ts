@@ -1,4 +1,4 @@
-import { commands, DATABASE_FILE, SETTINGS_FILE, type PageFile, type PropertyChanges } from '@/environment';
+import { commands, DATABASE_FILE, type PageFile, type PropertyChanges } from '@/environment';
 import { titleDay, weekTitle } from '@/lib';
 
 /**
@@ -87,47 +87,9 @@ export function joinPath(...parts: string[]): string {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
 const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
-// The titles Rust read for the open workspace's pages and databases, by path (`commands.pageTitles`)
-let knownTitles: Readonly<Record<string, string>> = {};
-// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
-// toast, its row in Changes or its review, names it by its title
-let formerTitles: Readonly<Record<string, string>> = {};
-
 /**
- * Sets the titles `titleOf` and `pageTitle` answer, the open workspace's as Rust reads them: `title:` of a page or a
- * database's file, else its file name. `WorkspaceCx` sets them whenever it reads the files, since one workspace is
- * open in a window.
- */
-export function setKnownTitles(titles: Readonly<Record<string, string>>): void {
-	if (titles !== knownTitles) {
-		formerTitles = { ...formerTitles, ...knownTitles };
-	}
-	knownTitles = titles;
-}
-
-/**
- * A page's or database's title as written, `""` for an untitled one: what Rust read, else the file's name, as Rust
- * reads a page without `title:`
- */
-export function titleOf(path: string): string {
-	return knownTitles[path] ?? formerTitles[path] ?? baseName(path);
-}
-
-/**
- * Title shown for a page: its title, "Untitled" for an untitled one, and a journal title like `2026-11-27` as a
- * readable date, `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)". The workspace's
- * `kioku.yaml` is its settings.
- */
-export function pageTitle(path: string): string {
-	if (path === SETTINGS_FILE) {
-		return 'Workspace settings';
-	}
-	return shownTitle(titleOf(path));
-}
-
-/**
- * How a title shows, as `pageTitle` shows a page's: "Untitled" for an empty one, and a journal title like
- * `2026-11-27` as a readable date
+ * How a title shows: "Untitled" for an empty one, and a journal title like `2026-11-27` as a readable date,
+ * `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)"
  */
 export function shownTitle(name: string): string {
 	if (name.trim() === '') {

@@ -15,7 +15,7 @@ import {
 import { OVERLAY_ROW } from '@/components/overlay';
 import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
-import { baseName, PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
+import { baseName, PageIcon, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
 	isEditableRelation,
@@ -454,7 +454,7 @@ const RelationEditor: React.FC<{
 	const [query, setQuery] = React.useState(initialQuery);
 	// Each row by the title tables show it with, such as a day's page as the day
 	const linked = readLinks(value).flatMap((l) =>
-		l.path != null ? [{ path: l.path, title: pageTitle(l.path) }] : []
+		l.path != null ? [{ path: l.path, title: workspace.tree.pageTitle(l.path) }] : []
 	);
 	const target = property.databaseFolder ?? null;
 
@@ -522,7 +522,7 @@ const RelationEditor: React.FC<{
 						workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
 					)
 				}
-				placeholder={`Link a page from ${titleOf(target)}`}
+				placeholder={`Link a page from ${workspace.tree.titleOf(target)}`}
 				emptyText="No pages"
 			/>
 		</div>

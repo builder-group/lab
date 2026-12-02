@@ -55,6 +55,7 @@ function workspace(kind: ErrorKind) {
 		read: () => (disk != null ? Promise.resolve(disk) : Promise.reject(new Error('No such file'))),
 		savePage,
 		tabs: { open: vi.fn() },
+		tree: { pageTitle: (path: string) => path },
 		versions: { $changes: { get: () => [] } }
 	};
 	return fake as typeof fake & WorkspaceCx;

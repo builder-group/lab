@@ -6,7 +6,6 @@ import { KeyHold } from './key-hold';
 import {
 	changedProperties,
 	pageText,
-	pageTitle,
 	propertyChange,
 	readPageFile,
 	type TPageFile
@@ -273,7 +272,7 @@ export class PageCx {
 		this.unsaved = { text, base: isDeleted ? null : base };
 		// The next change saves the whole text again
 		this.lastWritten = null;
-		const title = pageTitle(this.path);
+		const title = this.workspace.tree.pageTitle(this.path);
 		if (isDeleted) {
 			// Such as by an agent or a pull
 			this.tellUnsaved(
@@ -301,7 +300,7 @@ export class PageCx {
 	 */
 	keepRefused(error: unknown): void {
 		this.tellUnsaved(
-			`Couldn't save your typing in “${pageTitle(this.path)}”`,
+			`Couldn't save your typing in “${this.workspace.tree.pageTitle(this.path)}”`,
 			`${errorMessage(error)} Your typing is kept here until you write it again.`,
 			() => void this.flush()
 		);
@@ -639,7 +638,7 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 	const who = agents.length > 0 ? agents.join(' and ') : 'Another edit';
 	toasts.add({
 		title: `Your typing replaced part of ${agents.length > 0 ? `${who}'s edit` : 'another edit'}`,
-		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
+		description: `${who} changed the same lines of ${workspace.tree.pageTitle(path)} while you typed. Your text is there now.`,
 		type: 'warning'
 	});
 }
