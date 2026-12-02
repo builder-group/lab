@@ -44,7 +44,7 @@ A command is something the person runs by name. It has one entry, and every way 
 
 1. Add it to `APP_COMMANDS` in the shell module, with an id, icon, label, keywords for search, and what it runs, or `isAvailable` when it applies only sometimes.
 2. When it is also an app menu item, name the item as its `menu`: ⌘K then runs it as the menu does and shows the menu's shortcut. A new menu item goes in Rust's app menu with its shortcut, and is handled where the shell runs menu items, so the native menu, its keys and the browser build run the same code.
-3. When it needs Rust, call a command through `@/environment`; a new Rust command goes in its module's `commands.rs` and the command table, see [errors](architecture.md#errors). One that changes files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](architecture.md#adding-a-change).
+3. When it needs Rust, call a command through `@/environment`; a new Rust command goes in its module's `commands.rs` and the command table, see [commands](architecture/rust.md#commands). One that changes files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](architecture/writing-files.md#adding-a-change).
 4. When agents should have it too, `kioku mcp` exposes it as a tool calling the same module code, see [agents](agents.md#tools).
 
 Examples: "New database", an entry that runs a workspace op itself, and "Save version", an entry for the menu item with ⌘S. When a command mixes into search above pages is in [commands in search](decisions/commands-in-search.md).

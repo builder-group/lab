@@ -1,6 +1,6 @@
 # Versions and sync
 
-Every edit is on disk at once. A version is a git commit of what changed since the last one, sync is push and pull to a git remote, and Kioku tells the person's edits from changes made outside it by a record of what it wrote. The code is `history`, `changes` and `sync` in Rust and `src/modules/source-control` in the window, see [source control](architecture.md#source-control).
+Every edit is on disk at once. A version is a git commit of what changed since the last one, sync is push and pull to a git remote, and Kioku tells the person's edits from changes made outside it by a record of what it wrote. The code is `history`, `changes` and `sync` in Rust and `src/modules/source-control` in the window, see [source control](architecture/source-control.md).
 
 ## Your edits and outside changes
 
@@ -91,14 +91,14 @@ Kioku keeps what it knows about a workspace's files, and never commits or syncs,
 - `<git dir>` is the checkout's own git folder, as `git rev-parse --absolute-git-dir` names it: `.git` at the top of the main checkout, or `.git/worktrees/<name>` for a linked worktree. So each worktree keeps its own records, git removes them with the worktree, and the blobs they name are in the repository's shared object store.
 - `<workspace>` is `root` for a workspace at the checkout's top. A workspace in a folder inside the checkout gets the folder's name and a hash of its path from the top, such as `Notes-1a2b3c4d`, so one repository holds several.
 
-| File               | What it holds                                                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `trusted.json`     | each path's blob as the app last wrote it, which tells your edits from outside ones, or what a delete deleted                         |
-| `index.sqlite`     | properties, wikilinks, headings, date mentions and full-text search, rebuilt when deleted, see [the index](architecture.md#the-index) |
-| `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                 |
-| `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                          |
-| `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)              |
-| `trash.json`       | when the person deleted each page, and the deletions Delete forever took off Trash, see [Trash](#trash)                               |
+| File               | What it holds                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `trusted.json`     | each path's blob as the app last wrote it, which tells your edits from outside ones, or what a delete deleted                                          |
+| `index.sqlite`     | properties, wikilinks, headings, date mentions and full-text search, rebuilt when deleted, see [the index](architecture/index-and-events.md#the-index) |
+| `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                                  |
+| `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                                           |
+| `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)     |
+| `trash.json`       | when the person deleted each page, and the deletions Delete forever took off Trash, see [Trash](#trash)                                                |
 
 An import's staging folder lives here too while an import runs.
 

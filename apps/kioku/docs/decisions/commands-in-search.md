@@ -35,4 +35,4 @@ Commands are one list, `APP_COMMANDS` in `src/modules/shell/palette/app-commands
 - A new command is one entry in the list; giving it a menu item gives it a shortcut in ⌘K too.
 - Commands that only make sense on a page, such as Edit as Markdown, say when they are available, and show only then.
 - If the list grows past what fits below the pages, a `>` mode can be added on top without changing how commands are declared.
-- How pages rank is in [architecture](../architecture.md#the-index) and [behavior](../behavior.md#sidebar-and-search).
+- How pages rank is in [architecture](../architecture/index-and-events.md#the-index) and [behavior](../behavior.md#sidebar-and-search).

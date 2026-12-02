@@ -1,6 +1,6 @@
 # Blocks
 
-How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in the [body spec](../crates/kioku-markdown/SPEC.md).
+How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture/editor.md); the Markdown each block is written as is in the [body spec](../crates/kioku-markdown/SPEC.md).
 
 ## A block is a folder
 
@@ -168,4 +168,4 @@ Columns are blocks like any other, `columns` holding `column`s, laid out side by
 
 ## Tables
 
-A table's spec is plain data like every other's; its cells, keys and handles are the editor's own, see [tables](architecture.md#tables). A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the kernel's preview of it with a note (`view/TableSource.tsx`), so it keeps the source block's path. The table's spec declares no view.
+A table's spec is plain data like every other's; its cells, keys and handles are the editor's own, see [tables](architecture/editor.md#tables). A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the kernel's preview of it with a note (`view/TableSource.tsx`), so it keeps the source block's path. The table's spec declares no view.

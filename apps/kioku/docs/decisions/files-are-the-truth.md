@@ -54,4 +54,4 @@ A workspace is a folder of plain files in a git repository. Its rules are the sp
 - The title is data, so it holds any character, and a database's Name is a frontmatter value like its other properties. The file name is a slug, which Finder and Obsidian show instead of the title.
 - An `id:` in every page would have made renames trivial, at the cost of noise in every file, ids that other tools and copies duplicate, and a rule every agent must keep. Block links aren't built; the attribute syntax already keeps `{#id}`, which is where a block's id would go when something refers to it.
 - A database of hundreds of thousands of rows without page text would be better as one CSV file, which the format doesn't support.
-- The index must follow the files. Kioku watches the folder rather than owning the data, see [architecture](../architecture.md#the-index).
+- The index must follow the files. Kioku watches the folder rather than owning the data, see [architecture](../architecture/index-and-events.md#the-index).

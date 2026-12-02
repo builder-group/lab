@@ -42,7 +42,7 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 - Every file an op changed goes into the trust record as the author's, and an agent's change into the attribution with the file as it was before.
 - A file is written to a temporary file and renamed over the original. An op's checks come before its first write, and a rename that fails later undoes its steps in reverse.
 
-Refusals are typed errors that the window and agents can act on, see [typed commands](typed-commands.md). The details are in [writing files](../architecture.md#writing-files).
+Refusals are typed errors that the window and agents can act on, see [typed commands](typed-commands.md). The details are in [writing files](../architecture/writing-files.md).
 
 ## Consequences
 

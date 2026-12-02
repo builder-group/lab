@@ -1,0 +1,84 @@
+# The window
+
+How the React window is organized: its modules and their boundaries, the open workspace and its parts, how it calls Rust and takes changes back, what it keeps on the device, and the frame around pages. The editor has [its own page](editor.md). Part of [architecture](../architecture.md).
+
+## Structure
+
+The window follows the [React app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-react.md):
+
+- `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust and the host they run through, and the device's storage
+- `src/modules/`: the app's areas, each a folder of concepts, such as the database's `properties/` or the shell's `sidebar/`
+- `src/components/`: the UI library
+- `src/lib/` and `src/hooks/`: helpers without UI and React hooks modules share
+
+A module is used from outside only through its `index.ts`; inside it, files import each other directly. What another module needs goes into the index, and what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests. `kioku/module-boundaries` in `eslint.module-boundaries.js` enforces both in `pnpm lint`, naming the cycle it finds. Inside the editor, `kioku/block-imports` keeps the block folders on the block core, see [blocks](../blocks.md#what-a-block-may-import).
+
+The modules depend on each other in one direction:
+
+```txt
+workspace ← database ← source-control ← page ← shell
+editor ← database, source-control, page
+```
+
+- **`workspace`** is one open folder: its files, pages, tabs, versions and backup.
+- **`editor`** is the page editor, depending on no module at runtime.
+- **`database`** draws views, rows and property editors, see [databases](databases.md#views-in-the-window).
+- **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
+- **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.
+- **`shell`** is the frame: the app, tabs, sidebar, top bar, ⌘K, settings, dialogs and the peek.
+- **`design`**, in a development build, shows every shared component in its states under "Design system" in ⌘K. Only the shell loads it.
+
+## The open workspace
+
+`WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and is the gateway for every write:
+
+- `FileTree` holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. `WorkspaceCx` shows its states as its own.
+- `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
+- `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
+- `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.
+- `ScreenPlaces` says which places a data change shows in and which are on screen, for undo.
+- `NewPageHold` holds the keys typed for a new page until its title takes them, and `WorkspaceMedia` adds and reads the files pages link.
+- Beside them it holds the workspace's `TabsCx` with the peek, `VersionsCx`, `SyncCx` and `RepeatsCx`.
+
+### Calling Rust
+
+The window calls Rust's commands from `@/environment`, by one rule each:
+
+- **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in one refresh: the tree when the write made or removed files, before the write resolves, and the change list, which views follow rather than wait for. Callers refresh nothing themselves.
+- **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`.**
+- **Reads and commands that change no workspace file** are called where they are needed, such as a file's text at a version, a page parsed into blocks, or answers that change a text without writing it.
+
+A new page opens as soon as its file is written, with the keys typed since it was asked for held for its title, then typed into its editor as if pressed then. A rename or move keeps the open page's view and editor, since tabs and the peek key a page by `PathFollower`'s identity, and while a title is typed, the tab, sidebar and rows show it before the rename lands.
+
+### Undo for data
+
+⌘Z and ⌘⇧Z outside text take back the window's changes to data: each write through `WorkspaceCx` records in `DataHistory` how to take it back and do it again through the same ops, with the places the change shows in, and ⌘Z only takes back a step with a place on screen. A toast's Undo runs the step its action recorded. The page editor keeps its own history for text. Which history takes what, and why, is [undo for data](../decisions/data-undo.md).
+
+## What stays on the device
+
+Every value the window keeps on this device, settings and view state alike, is a record of `src/environment/device-storage.ts`: defined once next to the code that owns it, with a name, a version and a validator, stored as `kioku:<name>` or scoped to one workspace, page or database. Reading runs the migrations of an older version and validates, and anything else reads as the record's fallback. Lint allows `localStorage` only in that module. What belongs there and why is [personal settings on the device](../decisions/personal-settings-on-the-device.md) and [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
+
+## Components
+
+`src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in `src/styles.css`, see [writing the UI](../writing-ui.md#color). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
+
+Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. YAML is read and written with the `yaml` library: `parse` with the core schema where only values matter, `parseDocument` where a file is edited keeping its comments. The window never writes frontmatter, which Rust does.
+
+## The frame
+
+### Tabs and modes
+
+Every tab has a mode, Home, Versions or Settings, read from its place: a page, database, folder or empty tab is Home, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Home, remembers each mode's last place, and saves only Home tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).
+
+The sidebar's tree is the workspace's page tree, sorted by each folder's `order:`; dragging a row places it through `WorkspaceCx`, and the expanded rows are kept per workspace on the device. The shell draws the peek, the page's own view in a panel beside the tab's or over it: a database view opens rows there, and any page opens there with ⌥-click. A page opening in the tab closes it.
+
+Just above the sidebar's bottom bar, background work shows while it runs: a Notion import, a sync once it runs a moment or uploads, the index's refresh, and agents' bursts of writes read from the change list.
+
+### The page panel
+
+The right side of a page tab holds the page panel, the side peek, or both where the window has room.
+
+- **The frame is the shell's.** `ShellCx` holds whether the panel is open, its view, Info or Contents, and its width, kept on the device. The frame measures its room: where the page, the panel and the peek fit, they sit side by side, and where they don't, the panel opens over the page's edge as a popover, so no panel ever closes the peek. The peek has a panel of its own for the peeked page.
+- **The body is the page's.** The frame hands its element to the tab's `PageView`, which renders the panel into it through a portal. So the panel works with what the page already holds: its frontmatter, `PageCx.setProperties`, the writer every property change goes through, and its editor's handle.
+- **Info** shows a plain page's properties, typed by the workspace's types for their names, else by their values, and a row's properties under its title; Edited, Created and Linked from from Rust; and the page's history, whose rows show an older version in place over the page, which stays mounted underneath.
+- **Contents** reads the headings from the editor's handle a moment after typing pauses, so a long page's keys never wait, and follows the heading the reader is in as the page scrolls.

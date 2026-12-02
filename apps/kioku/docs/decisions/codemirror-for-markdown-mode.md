@@ -57,4 +57,4 @@ Markdown mode is CodeMirror 6 (`@codemirror/state`, `view`, `commands`, `languag
 - The highlighting is Lezer's, not Shiki's, so a construct the two grammars read differently can color differently from a code block of Markdown.
 - `lang-markdown` brings `lang-html` and its CSS and JavaScript parsers along, for inline HTML; they load with the mode, not with the app.
 
-See [architecture](../architecture.md#markdown-mode) and [behavior](../behavior.md#markdown-mode).
+See [architecture](../architecture/editor.md#markdown-mode) and [behavior](../behavior.md#markdown-mode).
