@@ -186,7 +186,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	};
 	const pointLink = (pick: TLinkPick, target: string): void => {
 		setLinkPick(null);
-		void tryOrTell("Couldn't change the link", () => workspace.pointLink(path, pick.value, target));
+		void tryOrTell("Couldn't change the link", () =>
+			workspace.content.pointLink(path, pick.value, target)
+		);
 	};
 	const cover = frontmatterText(file.properties, 'cover');
 	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
@@ -353,7 +355,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							lastEdit={lastEdit}
 							moveTo={async (target, markdown) => ({
 								title: workspace.tree.pageTitle(target),
-								...(await workspace.appendBlocks(target, markdown))
+								...(await workspace.content.appendBlocks(target, markdown))
 							})}
 							imageUrl={(src) => {
 								const media = imagePath(path, src);

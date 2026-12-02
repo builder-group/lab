@@ -519,7 +519,13 @@ const RelationEditor: React.FC<{
 				onQueryChange={setQuery}
 				onSelect={(path) =>
 					void tryOrTell(`Couldn't change ${property.name}`, () =>
-						workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
+						workspace.content.linkRow(
+							row.folder,
+							row.path,
+							property.name,
+							path,
+							!linkedPaths.has(path)
+						)
 					)
 				}
 				placeholder={`Link a page from ${workspace.tree.titleOf(target)}`}

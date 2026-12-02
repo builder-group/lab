@@ -119,7 +119,7 @@ export async function setRowValue(
 	name: string,
 	value: unknown
 ): Promise<void> {
-	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
+	await workspace.content.setProperties(row.path, propertyChange(name, value), row.properties);
 }
 
 /** A group's name, as its header and its "New page" say it: `No Status` for the one without a value */

@@ -16,22 +16,21 @@ import {
 	type FromTemplate,
 	type ImportSummary,
 	type NotionApiOutcome,
-	type PropertyChanges,
 	type Relocated,
 	type Relocations,
 	type ReviewedChange,
 	type TrashItem,
 	type WorkspaceInfo,
-	type WorkspaceStart,
-	type Wrote
+	type WorkspaceStart
 } from '@/environment';
 import { blurActive } from '@/lib';
 import { DataHistory } from './DataHistory';
+import { FileContent } from './FileContent';
 import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
-import { appendBlocks, baseName, linkValue, parentPath } from './page-file';
+import { baseName, linkValue, parentPath } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import { PathFollower } from './PathFollower';
 import { RepeatsCx } from './RepeatsCx';
@@ -45,7 +44,7 @@ import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
 import { WorkspaceSettings } from './WorkspaceSettings';
-import { WriteGateway, type TUndo } from './WriteGateway';
+import { WriteGateway } from './WriteGateway';
 
 /**
  * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
@@ -127,11 +126,11 @@ export class WorkspaceCx {
 
 	/** The workspace's name, Favorites and property types in kioku.yaml, and the author name, see `WorkspaceSettings` */
 	readonly settings = new WorkspaceSettings(this, this.writes);
+	/** What is inside a file: a page's typing, properties, relations and links, and a file's text, see `FileContent` */
+	readonly content = new FileContent(this, this.writes);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
-	// The last property change of each file, queued through `setProperties`
-	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 
 	constructor(info: WorkspaceInfo) {
@@ -349,91 +348,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Writes a file made from `base`, the text `read` gave for it, `null` for a file this creates. A write that landed
-	 * since, such as an agent's, merges with it; where both change the same lines Rust refuses, so nothing is
-	 * overwritten. See `commands::write_text`.
-	 */
-	async write(path: string, content: string, base: string | null): Promise<void> {
-		const run = (async () => {
-			await this.writes.sendText(path, base, (from) =>
-				commands.writeText(this.root, path, content, from)
-			);
-			await this.writes.refresh([path]);
-		})();
-		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
-		if (base != null && !this.isPage(path)) {
-			this.writes.record(run, {
-				undo: () => this.write(path, base, content),
-				redo: () => this.write(path, content, base),
-				places: [parentPath(path)]
-			});
-		}
-		await run;
-	}
-
-	/**
-	 * Changes properties of a page, a row's cell or a page's icon, through Rust, which rewrites only their lines,
-	 * and resolves to the page's text after. `shown` holds the values the person saw, of which those changed go
-	 * along, so a value an agent changed since to another one is refused rather than overwritten. The page's typing
-	 * is written first, and changes of one page run one after another, so two quick edits, such as two picks in a
-	 * date picker, never both start from the same text. See `commands::set_properties`. `by` is the open page asking,
-	 * which takes the text answered rather than reading its file again.
-	 */
-	async setProperties(
-		path: string,
-		changes: PropertyChanges,
-		shown: Record<string, unknown>,
-		by: PageCx | null = null
-	): Promise<string> {
-		const seen = Object.fromEntries(
-			[...Object.keys(changes.set ?? {}), ...(changes.remove ?? []), ...(changes.empty ?? [])].map(
-				(name) => [name, shown[name] ?? null]
-			)
-		);
-		// A rename of a property on one page is taken back by renaming it there again, which this can't say
-		const isUndoable = (changes.rename ?? []).length === 0;
-		const run = this.writes.run({
-			after: (this.updates.get(path) ?? Promise.resolve()).catch(() => {}),
-			flush: [path],
-			drafts: [path],
-			send: () => commands.setProperties(this.root, path, changes, seen),
-			refresh: { paths: [path], by },
-			undo: isUndoable ? () => this.propertiesUndo(path, changes, shown, seen) : undefined
-		});
-		this.updates.set(path, run);
-		try {
-			return await run;
-		} finally {
-			if (this.updates.get(path) === run) {
-				this.updates.delete(path);
-			}
-		}
-	}
-
-	// Sets the values `seen` back, and `changes` again
-	private propertiesUndo(
-		path: string,
-		changes: PropertyChanges,
-		shown: Record<string, unknown>,
-		seen: Record<string, unknown>
-	): TUndo {
-		const after = Object.fromEntries(
-			Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
-		);
-		// A property that was there without a value comes back empty, not removed
-		const emptied = Object.keys(seen).filter((name) => name in shown && shown[name] == null);
-		const before = {
-			set: Object.fromEntries(Object.entries(seen).filter(([name]) => !emptied.includes(name))),
-			empty: emptied
-		};
-		return {
-			undo: () => this.setProperties(path, before, after),
-			redo: () => this.setProperties(path, changes, shown),
-			places: [path, this.places.databaseOfRow(path)]
-		};
-	}
-
-	/**
 	 * Renames a property in every row of a database at once, changing only that key in each, and in every
 	 * database.yaml naming it, in one op, so the rename is whole or not done. Open rows write their typing first and
 	 * reload after.
@@ -471,11 +385,11 @@ export class WorkspaceCx {
 		this.writes.record(run, {
 			undo: async () => {
 				const { before, after } = await run;
-				await this.write(path, before, after);
+				await this.content.write(path, before, after);
 			},
 			redo: async () => {
 				const { before, after } = await run;
-				await this.write(path, after, before);
+				await this.content.write(path, after, before);
 			},
 			places: [database]
 		});
@@ -509,81 +423,6 @@ export class WorkspaceCx {
 			});
 		}
 		await run;
-	}
-
-	/**
-	 * Writes the typing of an open page from `base`, the text its editor started from. A write that landed since
-	 * merges with it, and where both change the same lines the typing wins and the answer is `replaced`. See
-	 * `commands::save_page`. `isFrontmatterTyped` says the typing may have changed the frontmatter, as Markdown mode's
-	 * can.
-	 */
-	async savePage(
-		page: PageCx,
-		content: string,
-		base: string | null,
-		isFrontmatterTyped: boolean
-	): Promise<Wrote> {
-		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
-		const target = await this.paths.pathAfterMoves(page.path);
-		const wrote = await this.writes.sendText(target, base, (from) =>
-			commands.savePage(this.root, target, content, from)
-		);
-		await this.writes.refresh([target], { isTyping: true, by: page });
-		// Such as an icon or an order the sidebar shows
-		if (base == null || isFrontmatterTyped) {
-			this.tree.refreshSoon();
-		}
-		return wrote;
-	}
-
-	/**
-	 * Writes a new page unless it is on disk already, such as a repeat's page made on another device and synced.
-	 * A page that waits unwritten is written as it is. Resolves to whether it wrote.
-	 */
-	async writeNew(path: string, content: string): Promise<boolean> {
-		if (this.isOnDisk(path)) {
-			return false;
-		}
-		await this.write(path, this.writes.draftOf(path) ?? content, null);
-		return true;
-	}
-
-	/**
-	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing. Resolves to how to
-	 * take them out again, which refuses when the page changed since, and add them again, for the editor's undo and
-	 * redo of the move.
-	 */
-	async appendBlocks(
-		path: string,
-		markdown: string
-	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const append = async (): Promise<() => Promise<void>> => {
-			const target = await this.paths.pathAfterMoves(path);
-			await this.openPages.flushBelow(target);
-			const before = await this.read(target);
-			const after = await appendBlocks(before, markdown);
-			await this.write(target, after, before);
-			return async () => {
-				await this.openPages.flushBelow(target);
-				if ((await this.read(target)) !== after) {
-					throw new Error(
-						`${this.tree.pageTitle(target)} changed since, so the blocks stay there too.`
-					);
-				}
-				await this.write(target, before, after);
-			};
-		};
-		// How to take the blocks out while they are there; an undo that was refused leaves them, so a redo adds none
-		let takeOut: (() => Promise<void>) | null = await append();
-		return {
-			undo: async () => {
-				await takeOut?.();
-				takeOut = null;
-			},
-			redo: async () => {
-				takeOut ??= await append();
-			}
-		};
 	}
 
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
@@ -759,25 +598,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Links or unlinks two rows through a relation of `folder`'s database, or its reverse side. The link is
-	 * written in the row that holds the relation, so open pages write their typing first and reload after.
-	 */
-	async linkRow(
-		folder: string,
-		path: string,
-		property: string,
-		target: string,
-		linked: boolean
-	): Promise<void> {
-		await this.writes.run({
-			flush: [path, target],
-			drafts: [path, target],
-			send: () => commands.linkRow(this.root, { database: folder, path, property, target, linked }),
-			refresh: { paths: [path, target] }
-		});
-	}
-
-	/**
 	 * Opens today's page of the template that repeats daily. Like a page opened from search or the sidebar, and like
 	 * Notion's, it opens without a caret, so keys typed before a click go nowhere rather than to a place out of sight.
 	 * One its repeat hasn't made yet starts from the template and waits in memory until its first edit. A template
@@ -805,7 +625,7 @@ export class WorkspaceCx {
 				this.tree.knowTitle(path, page.title);
 				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
 				if (page.isWrittenAtOnce) {
-					await this.writeNew(path, content);
+					await this.content.write(path, content, null);
 				} else {
 					this.writes.keepDraft(path, content);
 				}
@@ -856,19 +676,6 @@ export class WorkspaceCx {
 			return;
 		}
 		this.tabs.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
-	}
-
-	/**
-	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written by its full
-	 * path, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The open page reloads.
-	 */
-	async pointLink(path: string, value: string, target: string): Promise<void> {
-		await this.openPages.flushBelow(path);
-		const text = await this.read(path);
-		const next = await commands.withLinkPointed(text, value, target);
-		if (next !== text) {
-			await this.write(path, next, text);
-		}
 	}
 
 	/**
@@ -1278,7 +1085,7 @@ export class WorkspaceCx {
 	/** Writes `content` as the person's edit, from `base`, the text the caller last saw, `null` for no file */
 	async restore(path: string, content: string, base: string | null): Promise<void> {
 		await this.openPages.flushBelow(path);
-		await this.write(path, content, base);
+		await this.content.write(path, content, base);
 	}
 }
 

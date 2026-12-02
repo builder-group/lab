@@ -53,7 +53,7 @@ function workspace(kind: ErrorKind) {
 		openPages: { add: () => () => {} },
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
 		read: () => (disk != null ? Promise.resolve(disk) : Promise.reject(new Error('No such file'))),
-		savePage,
+		content: { savePage },
 		tabs: { open: vi.fn() },
 		tree: { pageTitle: (path: string) => path },
 		versions: { $changes: { get: () => [] } }
@@ -113,7 +113,7 @@ describe('PageCx class', () => {
 				(toast?.actionProps?.onClick as () => void)();
 				await settled();
 				const base = kind === 'deletedSinceRead' ? null : ON_DISK;
-				expect(files.savePage).toHaveBeenLastCalledWith(page, TYPED, base, true);
+				expect(files.content.savePage).toHaveBeenLastCalledWith(page, TYPED, base, true);
 			}
 		);
 	});

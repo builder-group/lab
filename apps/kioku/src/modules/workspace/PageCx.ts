@@ -248,7 +248,7 @@ export class PageCx {
 	): Promise<void> {
 		const base = this.diskText;
 		try {
-			const wrote = await this.workspace.savePage(this, text, base, isFrontmatterTyped);
+			const wrote = await this.workspace.content.savePage(this, text, base, isFrontmatterTyped);
 			this.diskText = text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -338,7 +338,7 @@ export class PageCx {
 		}
 		const path = this.path;
 		try {
-			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base, true);
+			const wrote = await this.workspace.content.savePage(this, unsaved.text, unsaved.base, true);
 			this.diskText = unsaved.text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -513,7 +513,12 @@ export class PageCx {
 	private async setPropertiesInPlace(changes: PropertyChanges, before: TPageFile): Promise<void> {
 		const change = ++this.propertyChanges;
 		try {
-			const text = await this.workspace.setProperties(this.path, changes, before.properties, this);
+			const text = await this.workspace.content.setProperties(
+				this.path,
+				changes,
+				before.properties,
+				this
+			);
 			const written = await readPageFile(text);
 			// A later change shows its values already and its answer the file: showing this one would take the page
 			// back to older values, which the next change would then be checked against and refused
@@ -543,7 +548,7 @@ export class PageCx {
 			if (before.isUnreadable) {
 				return;
 			}
-			await this.workspace.setProperties(this.path, changes, before.properties, this);
+			await this.workspace.content.setProperties(this.path, changes, before.properties, this);
 		} catch (error) {
 			tellError("Couldn't change the property", error);
 		}
