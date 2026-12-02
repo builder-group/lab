@@ -221,6 +221,8 @@ test.describe('page ops', () => {
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('welcome/garden-plan.md')).toBe(false);
+		// The tab follows the page back once the move's answer is in, which the next Move to starts from
+		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainText('Welcome');
 
 		// A database is a place to move to, and the page becomes one of its rows
 		await moveTo('Reading list');
