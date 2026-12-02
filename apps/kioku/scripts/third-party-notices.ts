@@ -28,8 +28,8 @@ interface TDependency {
 	/** Where its source is published, for one without license files */
 	url: string | null;
 	dir: string;
-	/** Set for a crate built from a copy in `vendor/` */
-	vendored?: string;
+	/** Set for a crate built from a git repository rather than its registry: the repository and the commit */
+	git?: { url: string; commit: string };
 }
 
 const isCheck = process.argv.includes('--check');
@@ -121,7 +121,6 @@ function rustCrates(): TDependency[] {
 				throw new Error(`cargo metadata lists no package ${id}`);
 			}
 			const dir = path.dirname(cargoPackage.manifest_path);
-			const relative = path.relative(APP, dir).split(path.sep).join('/');
 			return {
 				name: cargoPackage.name,
 				version: cargoPackage.version,
@@ -130,11 +129,16 @@ function rustCrates(): TDependency[] {
 					cargoPackage.repository ??
 					`https://crates.io/crates/${cargoPackage.name}/${cargoPackage.version}`,
 				dir,
-				vendored:
-					cargoPackage.source == null && relative.startsWith('vendor/') ? relative : undefined
+				git: gitSource(cargoPackage.source)
 			};
 		})
 		.sort(byNameAndVersion);
+}
+
+/** A `git+<url>?rev=…#<commit>` source as its repository and commit */
+function gitSource(source: string | null): TDependency['git'] {
+	const match = source?.match(/^git\+([^?#]+)(?:\?[^#]*)?#([0-9a-f]+)$/);
+	return match?.[1] != null && match[2] != null ? { url: match[1], commit: match[2] } : undefined;
 }
 
 // MARK: - JavaScript
@@ -202,7 +206,7 @@ function render(rustList: TDependency[], jsList: TDependency[]): string {
 		})
 	];
 
-	const vendored = rustList.filter((dependency) => dependency.vendored != null);
+	const fromGit = rustList.filter((dependency) => dependency.git != null);
 	const lines = [
 		'# Third-party notices',
 		'',
@@ -216,8 +220,8 @@ function render(rustList: TDependency[], jsList: TDependency[]): string {
 		'',
 		'The crates the `kioku` binary is built from, on macOS.',
 		'',
-		...vendored.flatMap((dependency) => [
-			`${dependency.name} ${dependency.version} is built from a copy in \`${dependency.vendored}/\` with a small patch, described in \`${dependency.vendored}/KIOKU-PATCH.md\`. Its license applies to the copy and the patch.`,
+		...fromGit.flatMap((dependency) => [
+			`${dependency.name} ${dependency.version} is built from the git repository ${dependency.git?.url} at commit \`${dependency.git?.commit}\`, not from crates.io. Its license applies to that source.`,
 			''
 		]),
 		...table(rustList),

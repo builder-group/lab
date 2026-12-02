@@ -127,7 +127,8 @@ pub fn parse_inline(text: &str) -> Vec<Inline> {
 }
 
 /// comrak's options for Kioku's grammar. Containers are block directives that need a name, so a title may hold
-/// colons and a stray `:::` is text. Comments are Obsidian's. Footnotes are read so they are kept as written;
+/// colons and a stray `:::` is text: `block_directive_require_name`, which comes from the comrak fork that the app's
+/// `Cargo.toml` patches in until a comrak release has it. Comments are Obsidian's. Footnotes are read so they are kept as written;
 /// superscripts and the other extensions stay off, so their syntax stays text.
 pub(crate) fn options() -> Options<'static> {
     let mut options = Options::default();

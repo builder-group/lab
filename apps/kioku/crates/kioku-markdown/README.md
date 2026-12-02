@@ -30,6 +30,8 @@ The crate lives in Kioku's repository and isn't published. Depend on it by path:
 kioku-markdown = { path = "../kioku-markdown" }
 ```
 
+A Cargo workspace other than Kioku's also copies the `[patch.crates-io]` entry for comrak from Kioku's `Cargo.toml`, since a patch applies only in the workspace that declares it; see [how it reads a page](#how-it-reads-a-page).
+
 ## How it reads a page
 
 It's built on [comrak](https://github.com/kivikakk/comrak), in two layers:
@@ -37,7 +39,7 @@ It's built on [comrak](https://github.com/kivikakk/comrak), in two layers:
 - **comrak decides the block structure.** One parse, with the extensions the grammar uses, decides where every block starts and ends, containers included, which are comrak's block directives.
 - **The crate interprets what comrak made:** a container's opening line, a fence's info string, attributes and anchors ending a lead text, the inline forms comrak doesn't know and the reserved forms. None of it moves a block's boundary.
 
-comrak is vendored in `vendor/comrak` with one opt-in option, `block_directive_require_name`, so a container's title may hold colons and a stray `:::` stays text, until it lands upstream; see its `KIOKU-PATCH.md`.
+The crate turns on comrak's opt-in option `block_directive_require_name`, so a container's title may hold colons and a stray `:::` stays text. No comrak release has it yet: Kioku builds comrak from a fork, pinned in its `Cargo.toml`, until upstream takes comrak issue #967; see [one Markdown engine](../../docs/decisions/one-markdown-engine.md).
 
 ## Writing
 

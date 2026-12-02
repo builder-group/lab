@@ -10,7 +10,7 @@ dependency changes, rather than editing this file.
 
 The crates the `kioku` binary is built from, on macOS.
 
-comrak 1.2.0 is built from a copy in `vendor/comrak/` with a small patch, described in `vendor/comrak/KIOKU-PATCH.md`. Its license applies to the copy and the patch.
+comrak 1.2.0 is built from the git repository https://github.com/bennobuilder/comrak at commit `ede0ce629a0b7f70f8e8bb5939a5d04a6f46b231`, not from crates.io. Its license applies to that source.
 
 | Name | Version | License | Text |
 | --- | --- | --- | --- |

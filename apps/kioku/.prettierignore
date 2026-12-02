@@ -4,9 +4,6 @@
 schemas/
 THIRD_PARTY_NOTICES.md
 
-# Vendored upstream code keeps its own formatting, see vendor/comrak/KIOKU-PATCH.md
-vendor/
-
 # The format's specs: their examples are canonical bytes, which Prettier would rewrite
 crates/*/SPEC.md
 crates/*/COMPATIBILITY.md
