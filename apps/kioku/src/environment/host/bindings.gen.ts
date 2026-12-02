@@ -132,6 +132,16 @@ export const commands = {
 	/**  `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile` */
 	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
 	/**
+	 *  The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
+	 *  `favorites::settings`
+	 */
+	readSettings: (rootPath: string) => typedError<WorkspaceSettings, KiokuError>(__TAURI_INVOKE("read_settings", { rootPath })),
+	/**
+	 *  What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
+	 *  `favorites::describe_change`
+	 */
+	describeSettingsChange: (before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { before, after })),
+	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
 	 */
@@ -459,11 +469,6 @@ export const commands = {
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
 	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
-	/**
-	 *  The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
-	 *  `definition::plain_types`; none without the file
-	 */
-	plainPropertyTypes: (rootPath: string) => typedError<DatabaseProperty[], KiokuError>(__TAURI_INVOKE("plain_property_types", { rootPath })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -1523,6 +1528,19 @@ export type Setting =
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
 
+/**  What a change to `kioku.yaml` does, for Changes and History to say in words */
+export type SettingsChange = 
+/**  Pages and databases added to or taken out of Favorites, by path */
+{ kind: "favorites"; added: string[]; removed: string[] } | 
+/**  The same favorites in another order */
+{ kind: "favoritesReordered" } | 
+/**  The top level's `order:`, the sidebar's order */
+{ kind: "order" } | { kind: "name"; before: string | null; after: string | null } | 
+/**  The type of a property of pages outside a database, `None` where it has none */
+{ kind: "propertyType"; name: string; before: DatabaseProperty | null; after: DatabaseProperty | null } | 
+/**  Keys Kioku doesn't name, or what `properties:` holds beyond types */
+{ kind: "other" };
+
 export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
@@ -1812,6 +1830,16 @@ export type WorkspaceInfo = {
 	 *  checks for changes itself.
 	 */
 	isWatched: boolean,
+};
+
+/**  The workspace's settings in `kioku.yaml`, as the window shows them */
+export type WorkspaceSettings = {
+	/**  `name:`, the workspace's name; its folder's name shows without one */
+	name: string | null,
+	/**  `favorites:`, pages by file path and databases by folder, in the sidebar's order */
+	favorites: string[],
+	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
+	propertyTypes: DatabaseProperty[],
 };
 
 /**  What an empty folder starts with when it is opened as a workspace */

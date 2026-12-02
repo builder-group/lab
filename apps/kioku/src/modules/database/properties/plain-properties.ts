@@ -16,7 +16,7 @@ export type TPlainProperty =
 	| { kind: 'list'; items: string[] }
 	| { kind: 'other'; text: string };
 
-/** The workspace's property types by name, `properties:` of kioku.yaml as Rust reads them (`plain_property_types`) */
+/** The workspace's property types by name, `properties:` of kioku.yaml as Rust reads them (`read_settings`) */
 export type TPlainTypes = ReadonlyMap<string, TProperty>;
 
 // The frontmatter keys a page uses for itself, such as `title:` and `icon:`, which aren't its properties

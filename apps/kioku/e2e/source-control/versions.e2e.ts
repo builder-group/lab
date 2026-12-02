@@ -357,6 +357,26 @@ test.describe('versions', () => {
 		await expect(main.getByText(/order:/)).toHaveCount(0);
 	});
 
+	test('should say a changed property type of the workspace in words, not as other settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nproperties:\n  Mood: select\n');
+		workspace.commit('Type Mood');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nproperties:\n  Mood: text\n');
+		await workspace.open(page);
+
+		await showChanges(page);
+		await changesList(page)
+			.getByRole('button', { name: /^Workspace settings/ })
+			.click();
+
+		const main = page.getByRole('main');
+		await expect(main.getByText('Property “Mood”')).toBeVisible();
+		await expect(main.getByText('Mood (text)')).toBeVisible();
+		await expect(main.getByText('Other settings changed')).toHaveCount(0);
+	});
+
 	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
 		page,
 		workspace

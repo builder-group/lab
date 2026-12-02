@@ -6,7 +6,7 @@ use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::favorites::TypeChange;
+use crate::modules::pages::favorites::{SettingsChange, TypeChange, WorkspaceSettings};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::{favorites, order};
 use kioku_format::frontmatter;
@@ -320,6 +320,30 @@ pub fn set_favorite(
         .into_iter()
         .filter_map(|item| item.as_str().map(str::to_string))
         .collect());
+}
+
+/// The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
+/// `favorites::settings`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError> {
+    let root = root(&root_path)?;
+    let text = match files::resolve(&root, SETTINGS_FILE) {
+        Ok(path) if path.is_file() => files::read(&root, SETTINGS_FILE)?,
+        _ => String::new(),
+    };
+    return Ok(favorites::settings(&text));
+}
+
+/// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
+/// `favorites::describe_change`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn describe_settings_change(
+    before: String,
+    after: String,
+) -> Result<Vec<SettingsChange>, KiokuError> {
+    return Ok(favorites::describe_change(&before, &after));
 }
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the

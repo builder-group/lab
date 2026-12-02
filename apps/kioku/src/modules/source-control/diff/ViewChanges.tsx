@@ -1,10 +1,11 @@
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
-import { commands, type ViewBlock, type ViewPart } from '@/environment';
+import { commands, type SettingsChange, type ViewBlock, type ViewPart } from '@/environment';
 import { cn } from '@/lib';
 import {
 	allProperties,
 	describeEmbed,
+	describeProperty,
 	describeSchemaChange,
 	useDatabaseFolders,
 	useDatabaseSchemas,
@@ -12,7 +13,7 @@ import {
 	type TSchemaChange,
 	type TViewBlock
 } from '../../database';
-import { describeSettingsChange, parentPath, useWorkspace } from '../../workspace';
+import { parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
 
 /**
@@ -162,13 +163,40 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 };
 
 /**
- * A kioku.yaml change in words, "Favorites changed" with what was added or removed, "Sidebar order changed" or the
- * workspace's new name, with its YAML behind Show YAML
+ * A kioku.yaml change in words, "Favorites changed" with what was added or removed, "Sidebar order changed", the
+ * workspace's new name or a property's new type, with its YAML behind Show YAML. Rust says what changed
+ * (`describe_settings_change`); this says it in words.
  */
 export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
 	const workspace = useWorkspace();
-	const changes = describeSettingsChange(before, after, (path) => workspace.tree.pageTitle(path));
+	const [read, setRead] = React.useState<{ key: string; changes: SettingsChange[] } | null>(null);
+	const key = JSON.stringify([before, after]);
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		void commands
+			.describeSettingsChange(before, after)
+			.catch((error: unknown) => {
+				console.error(error);
+				return [];
+			})
+			.then((changes) => {
+				if (isCurrent) {
+					setRead({ key, changes });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [key, before, after]);
+
+	if (read?.key !== key) {
+		return null;
+	}
+	const changes = read.changes.map((change) =>
+		settingsWords(change, (path) => workspace.tree.pageTitle(path))
+	);
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;
@@ -199,6 +227,45 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 		</Explained>
 	);
 };
+
+interface TSettingsWords {
+	/** "Favorites changed", "Favorites reordered", "Sidebar order changed", "Workspace name" */
+	label: string;
+	/** Pages and databases the change adds to or removes from a list, by title */
+	added?: string[];
+	removed?: string[];
+	/** What a value was and becomes, such as the workspace's name */
+	before?: string | null;
+	after?: string | null;
+}
+
+function settingsWords(
+	change: SettingsChange,
+	pageTitle: (path: string) => string
+): TSettingsWords {
+	switch (change.kind) {
+		case 'favorites':
+			return {
+				label: 'Favorites changed',
+				added: change.added.map(pageTitle),
+				removed: change.removed.map(pageTitle)
+			};
+		case 'favoritesReordered':
+			return { label: 'Favorites reordered' };
+		case 'order':
+			return { label: 'Sidebar order changed' };
+		case 'name':
+			return { label: 'Workspace name', before: change.before, after: change.after };
+		case 'propertyType':
+			return {
+				label: `Property “${change.name}”`,
+				before: change.before == null ? null : describeProperty(change.before),
+				after: change.after == null ? null : describeProperty(change.after)
+			};
+		case 'other':
+			return { label: 'Other settings changed' };
+	}
+}
 
 /** A change in words, with its raw text one click away */
 const Explained: React.FC<{ before: string; after: string; children: React.ReactNode }> = (

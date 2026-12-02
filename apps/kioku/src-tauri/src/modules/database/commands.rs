@@ -231,18 +231,6 @@ pub fn edit_database(
     };
 }
 
-/// The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
-/// `definition::plain_types`; none without the file
-#[tauri::command(async)]
-#[specta::specta]
-pub fn plain_property_types(
-    root_path: String,
-) -> Result<Vec<definition::DatabaseProperty>, KiokuError> {
-    let root = root(&root_path)?;
-    let settings = files::read(&root, kioku_format::layout::SETTINGS_FILE).unwrap_or_default();
-    return Ok(definition::plain_types(&settings));
-}
-
 /// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
 /// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
 /// `edit::in_block`.
