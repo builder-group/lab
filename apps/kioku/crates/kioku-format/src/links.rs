@@ -46,6 +46,7 @@
 //! ```
 
 use crate::names::{fold, name_of, parent, same, stem_of, strip_md, template_database};
+use serde_json::Value;
 use std::collections::HashSet;
 
 /// What a link names
@@ -179,6 +180,57 @@ fn of(mut paths: Vec<String>) -> Resolved {
 #[must_use]
 pub fn target_for(path: &str) -> String {
     strip_md(path).to_string()
+}
+
+// MARK: - Reading links
+
+/// The target of a link whose text between `[[` and `]]` is `inner`: its text up to `#` or `|`, trimmed, without
+/// `.md`
+///
+/// ```
+/// assert_eq!(kioku_format::links::target("ideas/garden-plan.md#Beds|the beds"), "ideas/garden-plan");
+/// ```
+#[must_use]
+pub fn target(inner: &str) -> &str {
+    let end = inner.find(['#', '|']).unwrap_or(inner.len());
+    strip_md(inner[..end].trim())
+}
+
+/// The target when all of `text` is one page link, as a relation's value in frontmatter is, `None` otherwise
+///
+/// ```
+/// use kioku_format::links::parse_value;
+///
+/// assert_eq!(parse_value("[[Pillars/Health.md|Health]]"), Some("Pillars/Health"));
+/// assert_eq!(parse_value("see [[Health]]"), None);
+/// ```
+#[must_use]
+pub fn parse_value(text: &str) -> Option<&str> {
+    let inner = text.trim().strip_prefix("[[")?.strip_suffix("]]")?;
+    if inner.contains("]]") || inner.contains("[[") {
+        return None;
+    }
+    Some(target(inner)).filter(|target| !target.is_empty())
+}
+
+/// The targets of a property's value: one link, or a list of them, leaving out what isn't a link
+///
+/// ```
+/// use kioku_format::links::in_value;
+/// use serde_json::json;
+///
+/// assert_eq!(in_value(&json!(["[[Health]]", "Sleep", "[[Goals/Run]]"])), ["Health", "Goals/Run"]);
+/// ```
+#[must_use]
+pub fn in_value(value: &Value) -> Vec<String> {
+    match value {
+        Value::String(text) => parse_value(text).map(String::from).into_iter().collect(),
+        Value::Array(items) => items
+            .iter()
+            .filter_map(|item| item.as_str().and_then(parse_value).map(String::from))
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
 // MARK: - Relations

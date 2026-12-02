@@ -10,7 +10,6 @@ use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
-use crate::modules::pages::links;
 use chrono::{NaiveDate, NaiveDateTime};
 use kioku_format::links as format_links;
 use kioku_format::names::{fold, name_of};
@@ -228,7 +227,7 @@ impl<'a> Engine<'a> {
                 // Unresolved links still show, by their text, so a typo isn't silently hidden
                 let table = self.table(folder)?;
                 let target = self.table(database)?;
-                let targets = links::in_value(
+                let targets = format_links::in_value(
                     table.rows[row]
                         .properties()
                         .get(name)
@@ -327,9 +326,9 @@ impl<'a> Engine<'a> {
                     .iter()
                     .map(|page| {
                         let mut out: Vec<usize> = Vec::new();
-                        for t in
-                            links::in_value(page.properties().get(name).unwrap_or(&Value::Null))
-                        {
+                        for t in format_links::in_value(
+                            page.properties().get(name).unwrap_or(&Value::Null),
+                        ) {
                             if let Some(j) = target.resolve(&t).filter(|j| !out.contains(j)) {
                                 out.push(j);
                             }

@@ -1,46 +1,13 @@
 //! Page links: `[[garden-plan]]`, `[[ideas/garden-plan]]` or `[[Garden plan]]`, with an optional `#heading` or
-//! `|label`. Relations store them in frontmatter and pages write them in text. Which page a link names is
-//! `kioku_format::links`; this module finds and rewrites links in a file. Edits here change only the link text or
+//! `|label`. Relations store them in frontmatter and pages write them in text. A link's target and which page it
+//! names are `kioku_format::links`'; this module finds and rewrites links in a file. Edits here change only the link text or
 //! the one frontmatter property, so the rest of a file stays byte-identical. Page text is read through
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 
-use kioku_format::names::{fold, strip_md};
+use kioku_format::links;
+use kioku_format::names::fold;
 use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
-use serde_json::Value;
-
-/// The page a link names: its text up to `#` or `|`, without `.md`
-pub fn target(inner: &str) -> &str {
-    let end = inner.find(['#', '|']).unwrap_or(inner.len());
-    let target = inner[..end].trim();
-    return strip_md(target);
-}
-
-/// The link target when a whole value is one wikilink, like a relation in frontmatter
-pub fn parse_value(text: &str) -> Option<&str> {
-    let inner = text.trim().strip_prefix("[[")?.strip_suffix("]]")?;
-    if inner.contains("]]") || inner.contains("[[") {
-        return None;
-    }
-    let target = target(inner);
-    return if target.is_empty() {
-        None
-    } else {
-        Some(target)
-    };
-}
-
-/// Link targets in a property value: one link or a list of them
-pub fn in_value(value: &Value) -> Vec<String> {
-    return match value {
-        Value::String(text) => parse_value(text).map(String::from).into_iter().collect(),
-        Value::Array(items) => items
-            .iter()
-            .filter_map(|item| item.as_str().and_then(parse_value).map(String::from))
-            .collect(),
-        _ => vec![],
-    };
-}
 
 /// Rewrites every link whose target `rename` maps to a new one, keeping its `#heading` and `|label`. Links in the
 /// frontmatter's values count, and in the body those `kioku_markdown` reads, so links in code, math and HTML stay
@@ -58,7 +25,7 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     for target in found {
-        let Some(next) = rename(self::target(&text[target.0..target.1])) else {
+        let Some(next) = rename(links::target(&text[target.0..target.1])) else {
             continue;
         };
         out.push_str(&text[copied..target.0]);
@@ -87,7 +54,7 @@ pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> Strin
         targets.extend(leaf.links(text));
     }
     for (start, end) in targets {
-        found.push((start, end, named(self::target(&text[start..end]))));
+        found.push((start, end, named(links::target(&text[start..end]))));
     }
     for (start, end) in super::images::destinations(text, &document.blocks) {
         if let Some(path) = kioku_format::media::resolve(page, &text[start..end]) {
@@ -132,7 +99,7 @@ impl Leaf<'_> {
             let Some(expected) = read.peek() else {
                 break;
             };
-            if fold(self::target(&text[target.0..target.1])) == fold(expected) {
+            if fold(links::target(&text[target.0..target.1])) == fold(expected) {
                 out.push(target);
                 read.next();
             }
@@ -498,15 +465,6 @@ mod tests {
         ] {
             assert_ne!(as_named(&other), as_named(last), "{other}");
         }
-    }
-
-    #[test]
-    fn reads_links_in_values() {
-        assert_eq!(
-            parse_value("[[Pillars/Health.md|Health]]"),
-            Some("Pillars/Health")
-        );
-        assert_eq!(parse_value("see [[Health]]"), None);
     }
 
     #[test]
