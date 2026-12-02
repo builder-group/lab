@@ -7,6 +7,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import type { TMarkdownHost } from './markdown/host';
+import { AttrsStep } from './model/attrs-step';
+import { PLACED } from './model/page-source';
 import { emptyBlock } from './model/read';
 import { newBlock } from './ops/blocks';
 import { BlockRegistry } from './spec/registry';
@@ -298,7 +300,98 @@ describe('KernelEditorCx class', () => {
 		expect(isOpen(view.state, toggleAt)).toBe(true);
 		expect(view.state.selection.from).toBe(caret);
 	});
+
+	describe('a refused save', () => {
+		it('should save the typing then and after it, read again against the page on disk', async () => {
+			// Prepare: a bug ties a block to bytes that are no block of the page, which the engine refuses in every save
+			// that names them
+			const errors: unknown[] = [];
+			const { editor, view, changes } = await mount('One\n\nTwo\n\nThree\n', {
+				readText: () => Promise.resolve('One\n\nTwo\n\nThree\n'),
+				onError: (error) => errors.push(error)
+			});
+			untie(view, 'Two', [1, 3]);
+			const caret = lineEnd(view.state.doc, 'Two');
+			view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+
+			// Act
+			type(view, 'Two', '!');
+			await editor.settle();
+			type(view, 'Three', '?');
+			await editor.settle();
+
+			// Assert
+			expect(errors).toEqual([]);
+			expect(changes).toEqual(['One\n\nTwo!\n\nThree\n', 'One\n\nTwo!\n\nThree?\n']);
+			expect(view.state.selection.from).toBe(caret + 1);
+		});
+
+		it('should keep the person’s text where the page read again changed the same block, and take the rest', async () => {
+			// Prepare: an agent changed two blocks on disk, one of them the block the person types in
+			const errors: unknown[] = [];
+			const { editor, view, changes } = await mount('One\n\nTwo\n', {
+				readText: () => Promise.resolve('One, by an agent\n\nTwo, by an agent\n'),
+				onError: (error) => errors.push(error)
+			});
+			untie(view, 'Two', [1, 3]);
+
+			// Act
+			type(view, 'Two', ' typed');
+			await editor.settle();
+
+			// Assert: the page's write then merges this with the file, the typing taking the lines both changed
+			expect(errors).toEqual([]);
+			expect(lines(view)).toEqual(['One, by an agent', 'Two typed']);
+			expect(changes).toEqual(['One, by an agent\n\nTwo typed\n']);
+		});
+
+		it('should tell a save refused again after recovering, once, and try again with the next change', async () => {
+			// Prepare: an engine that refuses every save until it is fixed
+			let isBroken = true;
+			let saves = 0;
+			const broken: TMarkdownHost = {
+				parse: (text) => host.parse(text),
+				serialize: (edit, original) => {
+					saves += 1;
+					return isBroken ? Promise.reject(new Error('refused')) : host.serialize(edit, original);
+				}
+			};
+			const errors: unknown[] = [];
+			const { editor, view, changes } = await mount('One\n\nTwo\n', {
+				host: broken,
+				onError: (error) => errors.push(error)
+			});
+
+			// Act
+			type(view, 'Two', '!');
+			await editor.settle();
+			await new Promise((resolve) => setTimeout(resolve, 400));
+			const refused = saves;
+			isBroken = false;
+			type(view, 'One', '?');
+			await editor.settle();
+
+			// Assert
+			expect(refused).toBe(2);
+			expect(errors).toHaveLength(1);
+			expect(changes).toEqual(['One?\n\nTwo!\n']);
+		});
+	});
 });
+
+/**
+ * Ties the block whose line reads `line` to `span` as if a save had placed it there, as a bug in placing an answer
+ * would
+ */
+function untie(view: EditorView, line: string, span: [number, number]): void {
+	const pos = lineEnd(view.state.doc, line) - line.length - 2;
+	const block = view.state.doc.nodeAt(pos);
+	if (block?.type.name !== 'block') {
+		throw new Error(`No block reading ${line}`);
+	}
+	const step = new AttrsStep(new Map([[pos, { ...block.attrs, span }]]));
+	view.dispatch(view.state.tr.step(step).setMeta(PLACED, true).setMeta('addToHistory', false));
+}
 
 /** A heading block made as the `/` menu makes one */
 function heading(text: string, level: number): Node {
@@ -317,21 +410,29 @@ function lines(view: EditorView): string[] {
 
 async function mount(
 	text: string,
-	options: { hasTitleKey?: boolean } = {}
+	options: {
+		hasTitleKey?: boolean;
+		host?: TMarkdownHost;
+		readText?: () => Promise<string | null>;
+		onError?: (error: unknown) => void;
+	} = {}
 ): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
 	const changes: string[] = [];
 	const editor = new KernelEditorCx({
 		registry,
-		host,
+		host: options.host ?? host,
 		rememberAs: 'Page.md',
 		label: 'Page text',
 		plugins: [],
 		isReadOnly: () => false,
 		hasTitleKey: () => options.hasTitleKey ?? false,
 		onChange: (next) => changes.push(next),
-		onError: (error) => {
-			throw error;
-		}
+		readText: options.readText,
+		onError:
+			options.onError ??
+			((error) => {
+				throw error;
+			})
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
