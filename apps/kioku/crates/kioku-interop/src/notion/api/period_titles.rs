@@ -25,7 +25,7 @@ pub struct Row {
 /// no shape or the shape is the one Kioku names such pages by anyway, such as `2026-11-30` for a day
 pub fn pattern(rows: &[Row], every: Period, rules: &dyn Rules) -> Option<String> {
     let mut latest: Vec<&Row> = rows.iter().collect();
-    latest.sort_by(|a, b| b.start.cmp(&a.start));
+    latest.sort_by_key(|row| std::cmp::Reverse(row.start));
     latest.truncate(LATEST);
     let shapes: Vec<Option<Vec<Part>>> =
         latest.iter().map(|row| shape(row, every, rules)).collect();
@@ -49,7 +49,7 @@ pub fn pattern(rows: &[Row], every: Period, rules: &dyn Rules) -> Option<String>
         let is_default = title(None) == title(Some(&pattern));
         return (!is_default).then_some(pattern);
     }
-    return None;
+    None
 }
 
 /// A run of a title: text kept as written, or a token one of the row's dates formats to, with each way it can
@@ -77,18 +77,23 @@ fn shape(row: &Row, every: Period, rules: &dyn Rules) -> Option<Vec<Part>> {
         }
         at = end;
     }
-    return Some(parts);
+    Some(parts)
 }
 
-fn tokens_for(text: &str, row: &Row, every: Period, rules: &dyn Rules) -> Vec<(End, &'static str)> {
-    let ends: &[End] = match every {
-        Period::Day => &[End::Date],
-        _ => &[End::Start, End::End],
+fn tokens_for(
+    text: &str,
+    row: &Row,
+    every: Period,
+    rules: &dyn Rules,
+) -> Vec<(Edge, &'static str)> {
+    let ends: &[Edge] = match every {
+        Period::Day => &[Edge::Date],
+        _ => &[Edge::Start, Edge::Last],
     };
     let mut out = Vec::new();
     for end in ends {
         let day = match end {
-            End::End => row.end,
+            Edge::Last => row.end,
             _ => row.start,
         };
         for token in TOKENS {
@@ -99,7 +104,7 @@ fn tokens_for(text: &str, row: &Row, every: Period, rules: &dyn Rules) -> Vec<(E
             }
         }
     }
-    return out;
+    out
 }
 
 /// Tokens a title's runs are read as, in the order they are preferred when several fit every row
@@ -111,28 +116,27 @@ fn intersect(a: &[Part], b: &[Part]) -> Option<Vec<Part>> {
     if a.len() != b.len() {
         return None;
     }
-    return a
-        .iter()
+    a.iter()
         .zip(b)
         .map(|pair| match pair {
             (Part::Text(x), Part::Text(y)) if x == y => Some(Part::Text(x.clone())),
             (Part::Token(x), Part::Token(y)) => {
-                let both: Vec<(End, &'static str)> =
+                let both: Vec<(Edge, &'static str)> =
                     x.iter().filter(|t| y.contains(t)).copied().collect();
                 (!both.is_empty()).then_some(Part::Token(both))
             }
             _ => None,
         })
-        .collect();
+        .collect()
 }
 
 /// The shape as a title with variables, a date's tokens and the text between them without letters in one, such
 /// as `{{start:DD.MM}}`
 fn written(parts: &[Part], every: Period) -> String {
     let mut out = String::new();
-    let mut open: Option<(End, String)> = None;
+    let mut open: Option<(Edge, String)> = None;
     let mut pending = String::new();
-    let close = |out: &mut String, open: &mut Option<(End, String)>| {
+    let close = |out: &mut String, open: &mut Option<(Edge, String)>| {
         if let Some((end, format)) = open.take() {
             out.push_str(&format!("{{{{{}:{format}}}}}", end.name(every)));
         }
@@ -174,29 +178,29 @@ fn written(parts: &[Part], every: Period) -> String {
     }
     close(&mut out, &mut open);
     out.push_str(&pending);
-    return out;
+    out
 }
 
 #[derive(Debug, Clone, PartialEq)]
 enum Part {
     Text(String),
-    Token(Vec<(End, &'static str)>),
+    Token(Vec<(Edge, &'static str)>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum End {
+enum Edge {
     Date,
     Start,
-    End,
+    Last,
 }
 
-impl End {
+impl Edge {
     fn name(self, every: Period) -> &'static str {
-        return match (self, every) {
-            (End::Date, _) | (_, Period::Day) => "date",
-            (End::Start, _) => "start",
-            (End::End, _) => "end",
-        };
+        match (self, every) {
+            (Edge::Date, _) | (_, Period::Day) => "date",
+            (Edge::Start, _) => "start",
+            (Edge::Last, _) => "end",
+        }
     }
 }
 
@@ -208,13 +212,13 @@ enum RunKind {
 }
 
 fn run_kind(c: char) -> RunKind {
-    return if c.is_ascii_digit() {
+    if c.is_ascii_digit() {
         RunKind::Digit
     } else if c.is_alphabetic() {
         RunKind::Letter
     } else {
         RunKind::Other
-    };
+    }
 }
 
 #[cfg(test)]
@@ -224,11 +228,11 @@ mod tests {
 
     fn row(title: &str, start: &str, end: &str) -> Row {
         let day = |text: &str| NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
-        return Row {
+        Row {
             title: title.to_string(),
             start: day(start),
             end: day(end),
-        };
+        }
     }
 
     #[test]

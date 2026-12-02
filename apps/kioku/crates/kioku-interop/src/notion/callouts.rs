@@ -7,7 +7,7 @@
 /// Asides in code blocks, without a closing tag or sharing a line with text stay as written.
 pub fn asides_to_callouts(text: &str) -> String {
     let lines: Vec<&str> = text.split('\n').collect();
-    return convert(&lines).join("\n");
+    convert(&lines).join("\n")
 }
 
 fn convert(lines: &[&str]) -> Vec<String> {
@@ -57,7 +57,7 @@ fn convert(lines: &[&str]) -> Vec<String> {
         }
         i = close + 1;
     }
-    return out;
+    out
 }
 
 /// The callout for an aside's lines, already converted, at `indent`
@@ -105,34 +105,34 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
             format!("{indent}> {line}")
         });
     }
-    return out;
+    out
 }
 
 /// The callout kind Notion's emoji stands for. 💡, Notion's default, and emoji without a kind are notes.
 pub(super) fn kind_of(emoji: &str) -> &'static str {
-    return match plain(emoji) {
+    match plain(emoji) {
         "✅" | "✔" => "tip",
         "⚠" => "warning",
         "❗" | "‼" | "❕" | "📌" => "important",
         "🚫" | "⛔" | "❌" | "🛑" => "caution",
         _ => "note",
-    };
+    }
 }
 
 /// The emoji a callout of the kind shows without an icon of its own, as `CALLOUT_ICONS` in the app has them
 pub(super) fn kind_icon(kind: &str) -> &'static str {
-    return match kind {
+    match kind {
         "tip" => "✅",
         "warning" => "⚠️",
         "important" => "❗️",
         "caution" => "🛑",
         _ => "💡",
-    };
+    }
 }
 
 /// An emoji without its variation selector, which Notion and the app write differently
 pub(super) fn plain(emoji: &str) -> &str {
-    return emoji.trim_end_matches('\u{fe0f}');
+    emoji.trim_end_matches('\u{fe0f}')
 }
 
 /// The emoji a line starts with, with its variation selector, skin tone and joined parts, and the text after it
@@ -160,11 +160,11 @@ fn split_emoji(line: &str) -> (Option<&str>, &str) {
     if end == 0 {
         return (None, line);
     }
-    return (Some(&line[..end]), line[end..].trim_start());
+    (Some(&line[..end]), line[end..].trim_start())
 }
 
 fn is_emoji(c: char) -> bool {
-    return matches!(c,
+    matches!(c,
         '\u{1f000}'..='\u{1faff}'
             | '\u{2600}'..='\u{27bf}'
             | '\u{2b00}'..='\u{2bff}'
@@ -177,7 +177,7 @@ fn is_emoji(c: char) -> bool {
             | '\u{303d}'
             | '\u{3297}'
             | '\u{3299}'
-    );
+    )
 }
 
 /// The `</aside>` closing the aside opened before `from`, counting nested ones and skipping code blocks
@@ -205,7 +205,7 @@ fn find_close(lines: &[&str], from: usize) -> Option<usize> {
             depth -= 1;
         }
     }
-    return None;
+    None
 }
 
 fn fence_marker(trimmed: &str) -> Option<&'static str> {
@@ -215,7 +215,7 @@ fn fence_marker(trimmed: &str) -> Option<&'static str> {
     if trimmed.starts_with("~~~") {
         return Some("~~~");
     }
-    return None;
+    None
 }
 
 /// A line inside an indented aside without the aside's indent; lines indented less lose what they have
@@ -223,7 +223,7 @@ fn strip_indent<'a>(line: &'a str, indent: &str) -> &'a str {
     if let Some(rest) = line.strip_prefix(indent) {
         return rest;
     }
-    return line.trim_start();
+    line.trim_start()
 }
 
 #[cfg(test)]

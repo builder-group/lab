@@ -91,7 +91,7 @@ pub fn import(
     let outcome = api::stage(root, &local_dir, source, options, &Engine, &to_window, stop)
         .map_err(|e| super::error_words(&e))?;
     return match outcome {
-        api::Outcome::Staged(staged) => Ok(Outcome::Done(super::move_in(root, staged, progress)?)),
+        api::Outcome::Staged(staged) => Ok(Outcome::Done(super::move_in(root, *staged, progress)?)),
         api::Outcome::Stopped => Ok(Outcome::Stopped),
     };
 }

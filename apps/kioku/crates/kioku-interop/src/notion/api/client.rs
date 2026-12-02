@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 /// The newest stable version, with data sources and views
 pub const API_VERSION: &str = "2026-03-11";
+/// Notion's API
 pub const API_URL: &str = "https://api.notion.com";
 /// How the import introduces itself to Notion's API. Note: the app's name, `APP_NAME`, which a fork changes here too
 const USER_AGENT: &str = "Kioku";
@@ -25,14 +26,20 @@ const MAX_BACKOFF: Duration = Duration::from_secs(30);
 const MAX_DOWNLOAD: u64 = 2 << 30;
 
 #[derive(Debug, Clone, PartialEq)]
+/// Why a request to Notion's API failed
 pub enum ApiError {
     /// Notion answered with an error, such as 404 `object_not_found` for a page the integration can't see
     Status {
+        /// The HTTP status
         status: u16,
+        /// Notion's error code
         code: String,
+        /// Notion's message
         message: String,
     },
+    /// The request didn't reach Notion or its answer didn't read
     Network(String),
+    /// The import was stopped
     Stopped,
     /// Replaying recorded responses, and this request has none
     NotRecorded(String),
@@ -41,17 +48,17 @@ pub enum ApiError {
 impl ApiError {
     /// A page or database the integration can't read: shared with it no more, or never
     pub fn is_missing(&self) -> bool {
-        return match self {
+        match self {
             ApiError::Status { status, .. } => matches!(status, 400 | 403 | 404),
             ApiError::NotRecorded(_) => true,
             _ => false,
-        };
+        }
     }
 }
 
 impl std::fmt::Display for ApiError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        return match self {
+        match self {
             ApiError::Status {
                 status: 401,
                 message,
@@ -68,12 +75,13 @@ impl std::fmt::Display for ApiError {
             ApiError::Network(message) => write!(f, "Couldn't reach Notion: {message}"),
             ApiError::Stopped => write!(f, "The import was stopped"),
             ApiError::NotRecorded(key) => write!(f, "No recorded response for {key}"),
-        };
+        }
     }
 }
 
 /// Where requests go: Notion's API, or recorded responses in tests and replays
 pub trait Transport: Send + Sync {
+    /// Sends `request` and answers Notion's JSON
     fn send(&self, request: &Request) -> Result<Value, ApiError>;
     /// A file's bytes. File URLs are signed and need no secret.
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError>;
@@ -84,18 +92,20 @@ pub trait Transport: Send + Sync {
 pub struct Secret(String);
 
 impl Secret {
+    /// The integration's secret
     pub fn new(secret: &str) -> Secret {
-        return Secret(secret.trim().to_string());
+        Secret(secret.trim().to_string())
     }
 
+    /// The secret's text, for the request's header only
     pub fn expose(&self) -> &str {
-        return &self.0;
+        &self.0
     }
 }
 
 impl std::fmt::Debug for Secret {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        return f.write_str("Secret(…)");
+        f.write_str("Secret(…)")
     }
 }
 
@@ -108,10 +118,10 @@ pub struct Limiter {
 impl Limiter {
     pub fn new(per_second: f64) -> Limiter {
         let per_second = if per_second > 0.0 { per_second } else { 3.0 };
-        return Limiter {
+        Limiter {
             interval: Duration::from_secs_f64(1.0 / per_second),
             next: Mutex::new(Instant::now()),
-        };
+        }
     }
 
     /// Waits for this request's turn, or until `stop` is set
@@ -122,7 +132,7 @@ impl Limiter {
             *next = slot + self.interval;
             slot
         };
-        return sleep_until(slot, stop);
+        sleep_until(slot, stop)
     }
 
     /// Holds every request back until `until`
@@ -146,6 +156,7 @@ fn sleep_until(until: Instant, stop: &AtomicBool) -> Result<(), ApiError> {
     }
 }
 
+/// Notion's API over HTTPS, at most `per_second` requests a second
 pub struct Http {
     agent: ureq::Agent,
     /// Files: no secret, and redirects followed
@@ -157,6 +168,7 @@ pub struct Http {
 }
 
 impl Http {
+    /// A client of the API at `base`, such as [`API_URL`], that gives up once `stop` is set
     pub fn new(secret: Secret, base: &str, per_second: f64, stop: Arc<AtomicBool>) -> Http {
         let config = |redirects: u32| {
             ureq::Agent::config_builder()
@@ -166,7 +178,7 @@ impl Http {
                 .user_agent(USER_AGENT)
                 .build()
         };
-        return Http {
+        Http {
             // An API answer is never a redirect; following one could send the secret elsewhere
             agent: config(0).into(),
             files: config(5).into(),
@@ -174,7 +186,7 @@ impl Http {
             secret,
             limiter: Limiter::new(per_second),
             stop,
-        };
+        }
     }
 
     fn send_once(&self, request: &Request) -> Result<(u16, Option<u64>, String), String> {
@@ -218,7 +230,7 @@ impl Http {
             .limit(64 << 20)
             .read_to_string()
             .map_err(|e| e.to_string())?;
-        return Ok((status, retry_after, text));
+        Ok((status, retry_after, text))
     }
 }
 
@@ -267,7 +279,7 @@ impl Transport for Http {
                 _ => return Err(error),
             }
         }
-        return Err(last);
+        Err(last)
     }
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
@@ -312,6 +324,6 @@ impl Transport for Http {
                 .read_to_vec()
                 .map_err(|e| ApiError::Network(e.to_string()));
         }
-        return Err(last);
+        Err(last)
     }
 }

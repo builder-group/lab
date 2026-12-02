@@ -10,20 +10,20 @@ use serde_json::Value;
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
-    return Yaml::String(value.to_string());
+    Yaml::String(value.to_string())
 }
 
 /// A mapping of `entries` in their order
 fn map(entries: &[(&str, Yaml)]) -> Yaml {
-    return Yaml::Hash(entries.iter().map(|(k, v)| (text(k), v.clone())).collect());
+    Yaml::Hash(entries.iter().map(|(k, v)| (text(k), v.clone())).collect())
 }
 
 /// A JSON number as YAML
 fn number(n: &serde_json::Number) -> Yaml {
-    return match n.as_i64() {
+    match n.as_i64() {
         Some(i) => Yaml::Integer(i),
         None => Yaml::Real(n.to_string()),
-    };
+    }
 }
 
 /// A view in Kioku's form, with notes on what didn't fit
@@ -151,11 +151,11 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.entries
             .push(("columns".to_string(), Yaml::Array(shown)));
     }
-    return Ok(out);
+    Ok(out)
 }
 
 fn describe(value: &Value) -> String {
-    return value.to_string();
+    value.to_string()
 }
 
 /// A Notion filter as items of Kioku's `filter:` list, which rows must all match
@@ -181,7 +181,7 @@ fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y
         }
         return vec![map(&[("any", Yaml::Array(items))])];
     }
-    return condition(filter, scope, notes).into_iter().collect();
+    condition(filter, scope, notes).into_iter().collect()
 }
 
 fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
@@ -202,9 +202,7 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         return None;
     };
     let object = filter.as_object()?;
-    let Some((kind, inner)) = object.iter().find(|(k, _)| k.as_str() != "property") else {
-        return None;
-    };
+    let (kind, inner) = object.iter().find(|(k, _)| k.as_str() != "property")?;
     // Formulas and rollups hold the condition one level down
     let inner = match kind.as_str() {
         "formula" | "rollup" => inner
@@ -214,9 +212,7 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
             .unwrap_or(Value::Null),
         _ => inner.clone(),
     };
-    let Some((op, value)) = inner.as_object().and_then(|o| o.iter().next()) else {
-        return None;
-    };
+    let (op, value) = inner.as_object().and_then(|o| o.iter().next())?;
     // A view's filter can name several options at once: equal to any of them, or to none
     if let Some(values) = value.as_array() {
         let is_nested = matches!(kind.as_str(), "formula" | "rollup");
@@ -245,12 +241,12 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         None
     };
     let scalar = |value: &Value| -> Option<Yaml> {
-        return match value {
+        match value {
             Value::String(s) => Some(text(s)),
             Value::Number(n) => Some(number(n)),
             Value::Bool(b) => Some(Yaml::Boolean(*b)),
             _ => None,
-        };
+        }
     };
     let is_date = matches!(kind.as_str(), "date" | "created_time" | "last_edited_time")
         || inner.get("past_week").is_some();
@@ -332,7 +328,7 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     // The item's first line starts at its dash, and the lines under it are indented already
     let item = format!("  {}", database::write_item(&Yaml::Hash(entries), 2, false));
     out.extend(item.lines().map(str::to_string));
-    return out;
+    out
 }
 
 /// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
@@ -358,14 +354,14 @@ pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
                 entries.insert(text("database"), text(folder));
             }
             entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
-            return Yaml::Hash(entries);
+            Yaml::Hash(entries)
         })
         .collect();
     let mut block = Hash::new();
     block.insert(text("database"), text(shared));
     block.insert(text("tabs"), Yaml::Array(items));
     out.push_str(&database::write(&block));
-    return out;
+    out
 }
 
 /// A ` ```kioku-view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
@@ -383,17 +379,17 @@ pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> Str
         block.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
     }
     out.push_str(&database::write(&block));
-    return out;
+    out
 }
 
 /// A filter's date as a view writes it: a relative day, or the day a date or time starts with
 fn date(value: &Value) -> Option<String> {
     let text = value.as_str()?;
-    return match text {
+    match text {
         "today" | "tomorrow" | "yesterday" => Some(text.to_string()),
         _ if text.as_bytes().get(4) == Some(&b'-') => text.get(..10).map(str::to_string),
         _ => None,
-    };
+    }
 }
 
 #[cfg(test)]

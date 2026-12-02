@@ -8,16 +8,15 @@ use std::path::PathBuf;
 use zip::write::SimpleFileOptions;
 
 fn fixture() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export")
 }
 
 fn relative(root: &Path, path: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap();
-    return rel
-        .components()
+    rel.components()
         .map(|c| c.as_os_str().to_string_lossy().to_string())
         .collect::<Vec<_>>()
-        .join("/");
+        .join("/")
 }
 
 fn zip_folder(dir: &Path, out: &Path) {
@@ -51,7 +50,7 @@ fn notion_zip(temp: &Path) -> PathBuf {
         .unwrap();
     writer.write_all(&fs::read(&part).unwrap()).unwrap();
     writer.finish().unwrap();
-    return outer;
+    outer
 }
 
 /// A workspace's folder and, beside it, its local folder
@@ -60,7 +59,7 @@ fn workspace() -> (tempfile::TempDir, PathBuf, PathBuf) {
     let root = dir.path().join("workspace");
     fs::create_dir_all(&root).unwrap();
     let local = dir.path().join("local");
-    return (dir, root, local);
+    (dir, root, local)
 }
 
 fn import_into(source: &Path) -> (tempfile::TempDir, PathBuf, Summary) {
@@ -69,11 +68,11 @@ fn import_into(source: &Path) -> (tempfile::TempDir, PathBuf, Summary) {
     fs::write(root.join("Home.md"), "Mine\n").unwrap();
     let staged = stage(&root, &local, source, &|_| {}).unwrap();
     let summary = staged.move_in(&root, |_| Ok(())).unwrap();
-    return (dir, root, summary);
+    (dir, root, summary)
 }
 
 fn read(root: &Path, path: &str) -> String {
-    return fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    fs::read_to_string(root.join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
 }
 
 #[test]
@@ -218,7 +217,7 @@ fn crafted_export() -> tempfile::TempDir {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, content).unwrap();
     }
-    return dir;
+    dir
 }
 
 #[test]
@@ -253,7 +252,7 @@ fn moves_the_files_back_when_the_version_fails() {
     let staged = stage(&root, &local, export.path(), &|_| {}).unwrap();
     let failed = staged.move_in(&root, |moved| {
         assert!(moved.contains(&"codes".to_string()), "{moved:?}");
-        return Err("no version".to_string());
+        Err("no version".to_string())
     });
     assert!(matches!(failed, Err(crate::ImportError::Commit(message)) if message == "no version"));
     let names: Vec<String> = fs::read_dir(&root)

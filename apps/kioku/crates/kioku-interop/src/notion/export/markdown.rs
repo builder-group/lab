@@ -36,12 +36,12 @@ pub fn split_page(text: &str) -> SplitPage<'_> {
     }
     let after = &body[offset..];
     let after = after.trim_start_matches(['\n', '\r']);
-    return SplitPage {
+    SplitPage {
         title,
         first_paragraph,
         body,
         after_first_paragraph: after,
-    };
+    }
 }
 
 /// The property name of a `Name: value` line, when it can be one
@@ -56,7 +56,11 @@ pub fn property_key(line: &str) -> Option<&str> {
         || key.starts_with("+ ")
         || key.chars().count() > 100
         || key.contains("](");
-    return if looks_like_markdown { None } else { Some(key) };
+    if looks_like_markdown {
+        None
+    } else {
+        Some(key)
+    }
 }
 
 /// A row's properties from its first paragraph, when its first line starts with a known property name.
@@ -82,7 +86,7 @@ pub fn parse_properties(lines: &[&str], known: &HashSet<String>) -> Option<Vec<(
             }
         }
     }
-    return Some(out);
+    Some(out)
 }
 
 // MARK: - Links
@@ -187,7 +191,7 @@ impl Rewriter<'_> {
             out.push(self.rewrite_line(line));
             i += 1;
         }
-        return super::super::callouts::asides_to_callouts(&out.join("\n"));
+        super::super::callouts::asides_to_callouts(&out.join("\n"))
     }
 
     /// The database a line links to when the link is all the line holds
@@ -207,7 +211,7 @@ impl Rewriter<'_> {
             _ => return None,
         };
         let indent = &line[..line.len() - line.trim_start().len()];
-        return Some((folder, indent.to_string()));
+        Some((folder, indent.to_string()))
     }
 
     /// Rewrites a line's links, and the date mentions in its text outside links and code
@@ -253,14 +257,14 @@ impl Rewriter<'_> {
             i += next;
         }
         out.push_str(&super::super::mentions::rewrite_mentions(&text, self.today));
-        return out;
+        out
     }
 
     fn rewrite_link(&mut self, link: &Link, original: &str) -> String {
         if link.href.starts_with("mailto:") {
             return original.to_string();
         }
-        return match (self.resolve)(link.href) {
+        match (self.resolve)(link.href) {
             Target::Page { target, title } if !link.is_image => {
                 self.stats.links += 1;
                 let label = clean_label(link.text);
@@ -295,7 +299,7 @@ impl Rewriter<'_> {
                 format!("{bang}[{}]({url})", link.text)
             }
             _ => original.to_string(),
-        };
+        }
     }
 }
 
@@ -306,7 +310,7 @@ fn title_from_href(href: &str) -> Option<String> {
     let stem = file.strip_suffix(".md")?;
     let (name, _) = super::super::ids::split_id(stem);
     let title = crate::stage::names::dangling(name);
-    return (!name.trim().is_empty()).then_some(title);
+    (!name.trim().is_empty()).then_some(title)
 }
 
 fn clean_label(text: &str) -> String {
@@ -314,7 +318,7 @@ fn clean_label(text: &str) -> String {
         .chars()
         .map(|c| if matches!(c, '[' | ']' | '|') { ' ' } else { c })
         .collect();
-    return cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// The filter and sort lines Notion writes after a linked view, and how many lines they took
@@ -350,7 +354,7 @@ pub fn view_note(lines: &[&str]) -> (ViewNote, usize) {
         }
         i += 1;
     }
-    return (note, i);
+    (note, i)
 }
 
 /// Whether a page's text holds more than links to databases and Notion's notes about their views
@@ -371,7 +375,7 @@ pub fn has_text(body: &str, is_database: &dyn Fn(&str) -> bool) -> bool {
             _ => return true,
         }
     }
-    return false;
+    false
 }
 
 pub struct Link<'a> {
@@ -459,18 +463,18 @@ pub fn parse_link(line: &str, start: usize) -> Option<Link<'_>> {
     let rest = &line[dest_start..];
     let (paren, _) = rest.char_indices().find(|(i, c)| {
         let next = rest[i + 1..].chars().next();
-        return *c == ')' && next.is_none_or(|n| n.is_whitespace() || ".,;:!?*_]".contains(n));
+        *c == ')' && next.is_none_or(|n| n.is_whitespace() || ".,;:!?*_]".contains(n))
     })?;
     let href = &rest[..paren];
     if href.contains(char::is_whitespace) {
         return None;
     }
-    return Some(Link {
+    Some(Link {
         is_image,
         text: &line[open + 1..close],
         href,
         end: dest_start + paren + 1,
-    });
+    })
 }
 
 #[cfg(test)]
@@ -521,10 +525,10 @@ mod tests {
         // As the export writes them: a mention in text, in a callout, in code, and a link to a daily page
         let body = "Planned on @May 5, 2025 9:30 AM for @Today.\n<aside>\n🌱 Sow by @March 1, 2026 → March 14, 2026\n</aside>\n`@May 5, 2025` and [@December 30, 2023](Daily%20(DB)/@December%2030,%202023%205b0e.md)";
         let mut resolve = |_: &str| -> Target {
-            return Target::Page {
+            Target::Page {
                 target: "2023-12-30".into(),
                 title: "2023-12-30".into(),
-            };
+            }
         };
         let mut view = |_: &str, _: &ViewNote| -> Vec<String> { Vec::new() };
         let mut rewriter = Rewriter {
@@ -560,12 +564,12 @@ mod tests {
                     folder: "Goals".into(),
                 };
             }
-            return Target::Missing;
+            Target::Missing
         };
         let mut notes = Vec::new();
         let mut view = |folder: &str, note: &ViewNote| -> Vec<String> {
             notes.push(note.clone());
-            return vec![format!("database: {folder}")];
+            vec![format!("database: {folder}")]
         };
         let mut rewriter = Rewriter {
             resolve: &mut resolve,

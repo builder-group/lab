@@ -12,11 +12,10 @@ use std::sync::{Condvar, Mutex};
 
 /// Notion's ids without dashes, lowercase, as one key whichever way an answer writes them
 pub fn id(text: &str) -> String {
-    return text
-        .chars()
+    text.chars()
         .filter(|c| *c != '-')
         .map(|c| c.to_ascii_lowercase())
-        .collect();
+        .collect()
 }
 
 /// The query of a data source answers at most this many rows, so a bigger one is read in several queries
@@ -61,6 +60,7 @@ pub struct Missing {
     pub error: ApiError,
 }
 
+/// What an import reads
 #[derive(Debug, Clone)]
 pub enum Start {
     /// Everything shared with the integration, from Notion's search
@@ -153,7 +153,7 @@ pub struct Walk<'a> {
 
 impl<'a> Walk<'a> {
     pub fn new(api: &'a Api, max_pages: Option<usize>) -> Walk<'a> {
-        return Walk {
+        Walk {
             api,
             model: Mutex::new(Model::default()),
             queue: Queue {
@@ -169,7 +169,7 @@ impl<'a> Walk<'a> {
                 reading_pages: AtomicUsize::new(0),
                 reading_views: AtomicUsize::new(0),
             },
-        };
+        }
     }
 
     /// Walks from `start` with `threads` threads, calling `tick` after each task and every half second while one
@@ -222,7 +222,7 @@ impl<'a> Walk<'a> {
         if let Some(error) = self.failed.into_inner().unwrap_or_else(|e| e.into_inner()) {
             return Err(error);
         }
-        return Ok(self.model.into_inner().unwrap_or_else(|e| e.into_inner()));
+        Ok(self.model.into_inner().unwrap_or_else(|e| e.into_inner()))
     }
 
     fn seed(&self, start: &Start) -> Result<(), ApiError> {
@@ -262,7 +262,7 @@ impl<'a> Walk<'a> {
                 }
             }
         }
-        return Ok(());
+        Ok(())
     }
 
     fn add(&self, task: Task) {
@@ -311,7 +311,7 @@ impl<'a> Walk<'a> {
             .or_else(|| model.found_in.get(object).cloned());
         let missing = Missing { what, on, error };
         model.missing.insert(object.to_string(), missing);
-        return Ok(());
+        Ok(())
     }
 
     fn run_task(&self, task: Task) -> Result<(), ApiError> {
@@ -361,7 +361,7 @@ impl<'a> Walk<'a> {
             model.pages.insert(page.to_string(), object);
         }
         self.progress.walked.fetch_add(1, Ordering::Relaxed);
-        return self.blocks(page, page, Synced::No);
+        self.blocks(page, page, Synced::No)
     }
 
     /// Relation values beyond the 25 a page object holds
@@ -391,7 +391,7 @@ impl<'a> Walk<'a> {
                 Err(error) => self.missing("Relation", page, Some(page), error)?,
             }
         }
-        return Ok(());
+        Ok(())
     }
 
     fn blocks(&self, block: &str, page: &str, synced: Synced) -> Result<(), ApiError> {
@@ -448,7 +448,7 @@ impl<'a> Walk<'a> {
                 _ => {}
             }
         }
-        return Ok(());
+        Ok(())
     }
 
     fn database(&self, database: &str) -> Result<(), ApiError> {
@@ -495,7 +495,7 @@ impl<'a> Walk<'a> {
         let mut model = self.model.lock().unwrap_or_else(|e| e.into_inner());
         model.views.insert(database.to_string(), views);
         model.databases.insert(database.to_string(), object);
-        return Ok(());
+        Ok(())
     }
 
     fn data_source(&self, source: &str) -> Result<(), ApiError> {
@@ -556,7 +556,7 @@ impl<'a> Walk<'a> {
             }
             Err(error) => self.missing("Templates", source, None, error)?,
         }
-        return Ok(());
+        Ok(())
     }
 
     /// Every row, oldest first. A query answers 10,000 rows at most, so after that many the next query starts at
@@ -613,12 +613,12 @@ impl<'a> Walk<'a> {
 
 /// The key a block's, page's or property's file is stored under, the same in every answer naming it
 pub fn file_key(owner: &str, slot: &str) -> String {
-    return format!("{}-{slot}", id(owner));
+    format!("{}-{slot}", id(owner))
 }
 
 /// The URL of a Notion file object, an icon or a cover; native icons come from Notion's site
 pub fn file_url(file: &Value) -> Option<String> {
-    return match file["type"].as_str()? {
+    match file["type"].as_str()? {
         "file" => file["file"]["url"].as_str().map(str::to_string),
         "external" => file["external"]["url"].as_str().map(str::to_string),
         "custom_emoji" => file["custom_emoji"]["url"].as_str().map(str::to_string),
@@ -628,7 +628,7 @@ pub fn file_url(file: &Value) -> Option<String> {
             Some(format!("https://www.notion.so/icons/{name}_{color}.svg"))
         }
         _ => None,
-    };
+    }
 }
 
 /// The icon and cover of a page, database or data source
@@ -666,7 +666,7 @@ fn page_files(object: &Value) -> Vec<FileRef> {
             }
         }
     }
-    return out;
+    out
 }
 
 /// The files of a list's results: blocks' media and pages' icons, covers and file properties
@@ -695,5 +695,5 @@ fn list_files(answer: &Value) -> Vec<FileRef> {
             }
         }
     }
-    return out;
+    out
 }

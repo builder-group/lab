@@ -42,7 +42,9 @@ use std::path::Path;
 /// How Notion's times become the person's: their time zone, or a fixed one in tests
 #[derive(Debug, Clone, Copy)]
 pub enum Zone {
+    /// The computer's own
     Local,
+    /// One offset from UTC, for tests
     // Note: only tests pick a zone, so their golden files read the same in every time zone
     #[cfg_attr(not(test), allow(dead_code))]
     Fixed(chrono::FixedOffset),
@@ -112,7 +114,7 @@ impl<'a> Build<'a> {
         zone: Zone,
         rules: &'a dyn Rules,
     ) -> Build<'a> {
-        return Build {
+        Build {
             api,
             model,
             names: Names::new(root),
@@ -138,7 +140,7 @@ impl<'a> Build<'a> {
             repeat_of: HashMap::new(),
             orders: HashMap::new(),
             content: RefCell::new(HashMap::new()),
-        };
+        }
     }
 
     pub fn run(&mut self, progress: &dyn Fn(Progress)) -> Result<(), ImportError> {
@@ -155,7 +157,7 @@ impl<'a> Build<'a> {
             }
             self.write_page(page)?;
         }
-        return write_manifest(self.root, &mut self.files);
+        write_manifest(self.root, &mut self.files)
     }
 
     // MARK: - Layout
@@ -176,7 +178,7 @@ impl<'a> Build<'a> {
                 return blocks::plain(&property["title"]).trim().to_string();
             }
         }
-        return String::new();
+        String::new()
     }
 
     /// A page's title: its text, or a day for a page titled with only a mention of it
@@ -211,7 +213,7 @@ impl<'a> Build<'a> {
                 }
             }
         }
-        return Self::title(page);
+        Self::title(page)
     }
 
     /// A database's title, without the " (DB)" some end theirs with
@@ -221,7 +223,7 @@ impl<'a> Build<'a> {
             .strip_suffix(" (DB)")
             .filter(|t| !t.trim().is_empty())
             .unwrap_or(title);
-        return title.to_string();
+        title.to_string()
     }
 
     /// A page's path and title, by its Notion id
@@ -274,7 +276,7 @@ impl<'a> Build<'a> {
             .api
             .list(request, "results", &|_| Vec::new())
             .unwrap_or_default();
-        return blocks.iter().any(|block| {
+        blocks.iter().any(|block| {
             let is_its_database = block["type"] == "child_database"
                 && block["id"].as_str().map(id).as_deref() == Some(database);
             let is_empty = block["type"] == "paragraph"
@@ -283,7 +285,7 @@ impl<'a> Build<'a> {
                     .is_empty()
                 && block["has_children"].as_bool() != Some(true);
             !is_its_database && !is_empty
-        });
+        })
     }
 
     fn place_of(&self, parent: &Value) -> Place {
@@ -296,10 +298,10 @@ impl<'a> Build<'a> {
             _ => None,
         };
         // A template's subpages and databases go with it into `_templates/`, as Notion keeps them in the template
-        return match target {
+        match target {
             Some(page) if self.model.pages.contains_key(&page) => Place::Page(page),
             _ => Place::Root,
-        };
+        }
     }
 
     /// Where each subpage and database of `page` is in its content, in reading order, also inside columns, toggles
@@ -313,7 +315,7 @@ impl<'a> Build<'a> {
         self.content
             .borrow_mut()
             .insert(page.to_string(), order.clone());
-        return order;
+        order
     }
 
     fn collect_content(&self, block: &str, order: &mut HashMap<String, usize>) {
@@ -348,7 +350,7 @@ impl<'a> Build<'a> {
                 .and_then(|s| s.first().cloned()),
             _ => None,
         };
-        return source.is_some_and(|s| self.model.data_sources.contains_key(&s));
+        source.is_some_and(|s| self.model.data_sources.contains_key(&s))
     }
 
     fn children(&self) -> HashMap<Place, Vec<Child>> {
@@ -395,7 +397,7 @@ impl<'a> Build<'a> {
                 (at, fold(&title), key)
             });
         }
-        return out;
+        out
     }
 
     fn layout(&mut self) {
@@ -562,7 +564,7 @@ impl<'a> Build<'a> {
                 .iter()
                 .map(|row| relation_ids(model, row, property).len())
                 .sum();
-            return (total, rows.len());
+            (total, rows.len())
         };
         let folders = self.source_folder.clone();
         let folder_of = |source: &str| folders.get(source).cloned().unwrap_or_default();
@@ -593,7 +595,7 @@ impl<'a> Build<'a> {
             self.write_file(&format!("{folder}/{DATABASE_FILE}"), &text)?;
             self.summary.databases += 1;
         }
-        return Ok(());
+        Ok(())
     }
 
     fn database_yaml(&mut self, source: &str) -> Result<String, ImportError> {
@@ -737,7 +739,7 @@ impl<'a> Build<'a> {
                 0,
             ));
         }
-        return Ok(out);
+        Ok(out)
     }
 
     /// Repeats for the databases a repeating one relates to whose name says a longer period, such as the weekly
@@ -760,10 +762,10 @@ impl<'a> Build<'a> {
             let database = &self.source_title[target];
             let every = period_named(database).filter(|every| length(every) > length(repeat.every));
             let has_date = self.schemas.get(target).is_some_and(|schema| {
-                return schema
+                schema
                     .props
                     .iter()
-                    .any(|p| p.kind == Kind::Value(PropertyType::Date));
+                    .any(|p| p.kind == Kind::Value(PropertyType::Date))
             });
             let listed = self
                 .model
@@ -816,7 +818,7 @@ impl<'a> Build<'a> {
         };
         let day = |value: &Value| {
             let text = value.as_str()?.get(..10)?;
-            return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok();
+            chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
         };
         let rows: Vec<period_titles::Row> = self
             .model
@@ -827,11 +829,11 @@ impl<'a> Build<'a> {
             .filter_map(|row| {
                 let value = &self.model.pages.get(row)?["properties"][&date]["date"];
                 let start = day(&value["start"])?;
-                return Some(period_titles::Row {
+                Some(period_titles::Row {
                     title: self.titles.get(row)?.clone(),
                     start,
                     end: day(&value["end"]).unwrap_or(start),
-                });
+                })
             })
             .collect();
         if rows.is_empty() {
@@ -888,13 +890,13 @@ impl<'a> Build<'a> {
         };
         self.repeats
             .push(format!("`{folder}`: {label} every {every}"));
-        return Some(TodayRepeat {
+        Some(TodayRepeat {
             template: today,
             name,
             label,
             every,
             title: None,
-        });
+        })
     }
 
     /// Presets of a repeating @Today template that link its page to the page of the same or a longer period in
@@ -932,17 +934,17 @@ impl<'a> Build<'a> {
                 repeat.label, self.source_folder[target], prop.name
             ));
         }
-        return out;
+        out
     }
 
     /// A row as a view's filter names it: its full path, as a link to it names it
     fn row_ref(&self, page: &str) -> Option<String> {
-        return Some(target_for(self.path.get(page)?));
+        Some(target_for(self.path.get(page)?))
     }
 
     /// A row as a relation's link names it: its full path, as writers write links
     fn row_link(&self, page: &str) -> Option<String> {
-        return Some(target_for(self.path.get(page)?));
+        Some(target_for(self.path.get(page)?))
     }
 
     // MARK: - Pages
@@ -1037,26 +1039,25 @@ impl<'a> Build<'a> {
         } else {
             self.summary.pages += 1;
         }
-        return Ok(());
+        Ok(())
     }
 
     fn row_source(&self, page: &Value) -> Option<String> {
-        return match page["parent"]["type"].as_str() {
+        match page["parent"]["type"].as_str() {
             Some("data_source_id") => page["parent"]["data_source_id"].as_str().map(id),
             Some("database_id") => page["parent"]["database_id"]
                 .as_str()
                 .and_then(|d| self.own_sources.get(&id(d)))
                 .and_then(|s| s.first().cloned()),
             _ => None,
-        };
+        }
     }
 
     fn children_of(&mut self, block: &str) -> Vec<Value> {
         let request = Request::get(format!("/v1/blocks/{block}/children"));
-        return self
-            .api
+        self.api
             .list(request, "results", &|_| Vec::new())
-            .unwrap_or_default();
+            .unwrap_or_default()
     }
 
     /// The page through the writer and the write guard. A block the writer can't write is written as its text.
@@ -1090,14 +1091,14 @@ impl<'a> Build<'a> {
                 }
             }
         }
-        return write_checked(&EditDocument {
+        write_checked(&EditDocument {
             frontmatter: front,
             blocks,
         })
         .map_err(|reason| ImportError::Unwritable {
             path: format!("{path}.md"),
             reason,
-        });
+        })
     }
 
     fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, ImportError> {
@@ -1176,7 +1177,7 @@ impl<'a> Build<'a> {
                 Stored::None => {}
             }
         }
-        return Ok(out);
+        Ok(out)
     }
 
     /// `icon:` or `cover:` of a page or database: an emoji, or an image copied into `folder`, linked from `from`
@@ -1201,7 +1202,7 @@ impl<'a> Build<'a> {
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
         let target = self.copy_into(&key, &name, folder)?;
-        return Some(yaml::string_scalar(&relative_path(from, &target), false));
+        Some(yaml::string_scalar(&relative_path(from, &target), false))
     }
 
     /// Copies a downloaded file into `folder` under a free name with the extension its bytes call for
@@ -1214,7 +1215,7 @@ impl<'a> Build<'a> {
         fs::write(&dest, &bytes).ok()?;
         self.files.add(&target);
         self.summary.attachments += 1;
-        return Some(target);
+        Some(target)
     }
 
     fn database_view(&mut self, database: &str, page: &str) -> Option<EditBlock> {
@@ -1280,7 +1281,7 @@ impl<'a> Build<'a> {
             }
         };
         self.summary.views += 1;
-        return Some(view_fence(yaml));
+        Some(view_fence(yaml))
     }
 
     /// A linked view's tabs as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
@@ -1315,7 +1316,7 @@ impl<'a> Build<'a> {
                 )),
             }
         }
-        return (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs));
+        (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))
     }
 
     /// A page's link target: its full path, as writers write links
@@ -1323,18 +1324,18 @@ impl<'a> Build<'a> {
         if self.bare_wrappers.contains(page) {
             return None;
         }
-        return Some(target_for(self.path.get(page)?));
+        Some(target_for(self.path.get(page)?))
     }
 
     // MARK: - Files
 
     fn write_file(&mut self, path: &str, content: &str) -> Result<(), ImportError> {
-        return self.files.write(path, content.as_bytes());
+        self.files.write(path, content.as_bytes())
     }
 
     /// The files written and what the import made
     pub fn finish(self) -> (Files, Summary) {
-        return (self.files, self.summary);
+        (self.files, self.summary)
     }
 
     fn left_out_add(&mut self, what: &str) {
@@ -1451,14 +1452,14 @@ impl<'a> Build<'a> {
         let path = format!("{name}.md");
         self.write_file(&path, &page_text(REPORT_TITLE, "", &out))?;
         self.summary.report = path.clone();
-        return Ok(path);
+        Ok(path)
     }
 }
 
 /// The page's text: through `kioku-markdown`'s writer over an empty page, then its write guard
 /// A ` ```kioku-view ` block of this YAML
 fn view_fence(yaml: String) -> EditBlock {
-    return EditBlock::Node(Box::new(EditNode {
+    EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::FencedBlock {
             name: "view".to_string(),
@@ -1468,12 +1469,12 @@ fn view_fence(yaml: String) -> EditBlock {
             text: yaml,
             closed: true,
         },
-    }));
+    }))
 }
 
 fn write_checked(edit: &EditDocument) -> Result<String, String> {
     let output = kioku_markdown::serialize(edit, "").map_err(|e| e.to_string())?;
-    return Ok(output.text);
+    Ok(output.text)
 }
 
 /// A block as a paragraph of its text, for one the writer refuses
@@ -1485,14 +1486,14 @@ fn plain_block(block: &EditBlock) -> EditBlock {
             texts.join(" ")
         })
         .unwrap_or_default();
-    return EditBlock::Node(Box::new(EditNode {
+    EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::Paragraph {
             content: vec![blocks::text_node(&text)],
             attrs: None,
             anchor: None,
         },
-    }));
+    }))
 }
 
 fn collect_text(value: &Value, out: &mut Vec<String>) {
@@ -1529,10 +1530,10 @@ fn is_titled_today(page: &Value) -> bool {
                 .is_empty()
         })
         .collect();
-    return match parts.as_slice() {
+    match parts.as_slice() {
         [only] => only["mention"]["template_mention"]["template_mention_date"] == "today",
         _ => false,
-    };
+    }
 }
 
 /// A database's @Today template that the import set to repeat
@@ -1551,24 +1552,23 @@ struct TodayRepeat {
 
 /// How a period word ranks by length, a day shortest
 fn length(every: &str) -> usize {
-    return ["day", "week", "month", "quarter", "year"]
+    ["day", "week", "month", "quarter", "year"]
         .iter()
         .position(|p| *p == every)
-        .unwrap_or(0);
+        .unwrap_or(0)
 }
 
 /// The period a name says, by its first word that names one: "Daily Tracking" is `day`, "Weekly Review" `week`
 fn period_named(name: &str) -> Option<&'static str> {
-    return name.split(|c: char| !c.is_alphanumeric()).find_map(|word| {
-        match word.to_lowercase().as_str() {
+    name.split(|c: char| !c.is_alphanumeric())
+        .find_map(|word| match word.to_lowercase().as_str() {
             "daily" | "day" | "days" | "journal" | "diary" => Some("day"),
             "weekly" | "week" | "weeks" => Some("week"),
             "monthly" | "month" | "months" => Some("month"),
             "quarter" | "quarterly" | "quarters" => Some("quarter"),
             "annual" | "yearly" | "year" | "years" => Some("year"),
             _ => None,
-        }
-    });
+        })
 }
 
 /// People's names by user id, as rows' people properties name them
@@ -1587,7 +1587,7 @@ fn people(model: &Model) -> HashMap<String, String> {
             }
         }
     }
-    return out;
+    out
 }
 
 /// The links of a row's relation property, its full list when the page object held only the first ones
@@ -1616,7 +1616,7 @@ fn relation_ids(model: &Model, page: &str, property: &str) -> Vec<String> {
                 .collect();
         }
     }
-    return Vec::new();
+    Vec::new()
 }
 
 /// Notion's date or date and time as Kioku writes it: a day as is, a time in the person's time zone to the minute
@@ -1636,7 +1636,7 @@ pub fn local_date(text: &str, zone: Zone) -> Option<String> {
     let naive = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
         .or_else(|_| chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M"))
         .ok()?;
-    return Some(naive.format("%Y-%m-%dT%H:%M").to_string());
+    Some(naive.format("%Y-%m-%dT%H:%M").to_string())
 }
 
 /// `name` with the extension its bytes call for when it has none an image or document would
@@ -1660,10 +1660,10 @@ fn with_extension(name: &str, bytes: &[u8]) -> String {
             && (1..=5).contains(&ext.len())
             && ext.chars().all(|c| c.is_ascii_alphanumeric())
     });
-    return match sniffed {
+    match sniffed {
         Some(ext) if !has_extension => format!("{name}.{ext}"),
         _ => name.to_string(),
-    };
+    }
 }
 
 /// The conversion's view of the import while it writes one page
@@ -1677,7 +1677,7 @@ struct PageCx<'b, 'a> {
 
 impl Cx for PageCx<'_, '_> {
     fn children(&mut self, block: &str) -> Vec<Value> {
-        return self.build.children_of(block);
+        self.build.children_of(block)
     }
 
     fn page_link(&mut self, page: &str) -> Option<String> {
@@ -1686,12 +1686,12 @@ impl Cx for PageCx<'_, '_> {
             Some(_) => self.build.summary.page_links += 1,
             None => self.build.summary.unresolved_page_links += 1,
         }
-        return link;
+        link
     }
 
     fn database_title(&self, database: &str) -> Option<String> {
         let object = self.build.model.databases.get(database)?;
-        return Some(Build::title(object));
+        Some(Build::title(object))
     }
 
     fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {
@@ -1699,14 +1699,14 @@ impl Cx for PageCx<'_, '_> {
             return None;
         }
         let target = self.build.copy_into(key, name, &self.path.clone())?;
-        return Some(relative_url(parent(&self.path), &target));
+        Some(relative_url(parent(&self.path), &target))
     }
 
     fn database_block(&mut self, database: &str) -> Option<EditBlock> {
         if self.wrapped.as_deref() == Some(database) {
             return None;
         }
-        return self.build.database_view(database, &self.page.clone());
+        self.build.database_view(database, &self.page.clone())
     }
 
     fn subpage_block(&mut self, page: &str) -> Option<EditBlock> {
@@ -1714,15 +1714,15 @@ impl Cx for PageCx<'_, '_> {
             return None;
         }
         let database = self.build.wrapper.get(page)?.clone();
-        return self.build.database_view(&database, &self.page.clone());
+        self.build.database_view(&database, &self.page.clone())
     }
 
     fn date(&self, text: &str) -> Option<String> {
-        return local_date(text, self.build.zone);
+        local_date(text, self.build.zone)
     }
 
     fn is_template(&self) -> bool {
-        return self.is_template;
+        self.is_template
     }
 
     fn left_out(&mut self, what: &str) {
@@ -1731,10 +1731,10 @@ impl Cx for PageCx<'_, '_> {
 
     fn page_icon(&self, page: &str) -> Option<String> {
         let icon = &self.build.model.pages.get(page)?["icon"];
-        return icon["emoji"].as_str().map(str::to_string);
+        icon["emoji"].as_str().map(str::to_string)
     }
 
     fn page(&self) -> Option<String> {
-        return Some(self.page.clone());
+        Some(self.page.clone())
     }
 }

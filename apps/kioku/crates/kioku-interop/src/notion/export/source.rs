@@ -44,12 +44,12 @@ impl Drop for TempFile {
 impl Export {
     #[cfg(test)]
     pub fn empty() -> Export {
-        return Export {
+        Export {
             entries: Vec::new(),
             day: None,
             archives: Vec::new(),
             _temp: Vec::new(),
-        };
+        }
     }
 
     pub fn open(source: &Path) -> Result<Export, ImportError> {
@@ -67,7 +67,7 @@ impl Export {
         }
         strip_top_folder(&mut export.entries);
         export.entries.sort_by(|a, b| a.path.cmp(&b.path));
-        return Ok(export);
+        Ok(export)
     }
 
     fn add_zip(&mut self, file: File, is_outer: bool) -> Result<(), ImportError> {
@@ -94,7 +94,7 @@ impl Export {
                 .filter(|t| t.year() > 1980)
                 .and_then(|time| {
                     let (year, month, day) = (time.year(), time.month(), time.day());
-                    return NaiveDate::from_ymd_opt(year.into(), month.into(), day.into());
+                    NaiveDate::from_ymd_opt(year.into(), month.into(), day.into())
                 });
             self.day = self.day.max(day);
             // Notion splits big exports into part zips at the top of the download. A zip deeper down is
@@ -140,13 +140,13 @@ impl Export {
                 .map_err(ImportError::io(&temp_path))?;
             self.add_zip(out, false)?;
         }
-        return Ok(());
+        Ok(())
     }
 
     pub fn read(&mut self, i: usize) -> Result<Vec<u8>, ImportError> {
         let mut out = Vec::with_capacity(self.entries[i].size as usize);
         self.reader(i, |reader| reader.read_to_end(&mut out).map(|_| ()))?;
-        return Ok(out);
+        Ok(out)
     }
 
     /// The entry as text, without a byte order mark; bytes that aren't UTF-8 are replaced
@@ -154,10 +154,10 @@ impl Export {
         let bytes = self.read(i)?;
         let text = String::from_utf8(bytes)
             .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).to_string());
-        return Ok(text
+        Ok(text
             .strip_prefix('\u{feff}')
             .map(String::from)
-            .unwrap_or(text));
+            .unwrap_or(text))
     }
 
     pub fn copy_to(&mut self, i: usize, dest: &Path) -> Result<(), ImportError> {
@@ -165,7 +165,7 @@ impl Export {
             fs::create_dir_all(parent).map_err(ImportError::io(parent))?;
         }
         let mut out = File::create(dest).map_err(ImportError::io(dest))?;
-        return self.reader(i, |reader| io::copy(reader, &mut out).map(|_| ()));
+        self.reader(i, |reader| io::copy(reader, &mut out).map(|_| ()))
     }
 
     fn reader(
@@ -178,7 +178,7 @@ impl Export {
             path: entry.path.clone().into(),
             source,
         };
-        return match &entry.location {
+        match &entry.location {
             Location::File(path) => {
                 let mut file = File::open(path).map_err(fail)?;
                 work(&mut file).map_err(fail)
@@ -189,16 +189,16 @@ impl Export {
                     .map_err(|e| fail(io::Error::other(e)))?;
                 work(&mut file).map_err(fail)
             }
-        };
+        }
     }
 }
 
 /// Zip names are UTF-8 when the flag says so, and in practice often without it; otherwise they are CP437
 fn entry_name(raw: &[u8], decoded: &str) -> String {
-    return match std::str::from_utf8(raw) {
+    match std::str::from_utf8(raw) {
         Ok(text) => text.to_string(),
         Err(_) => decoded.to_string(),
-    };
+    }
 }
 
 /// A relative path with `/` separators in NFC, or `None` for entries to leave out
@@ -213,16 +213,16 @@ fn clean_path(name: &str) -> Option<String> {
     if parts.is_empty() || is_unsafe || has_junk {
         return None;
     }
-    return Some(parts.join("/"));
+    Some(parts.join("/"))
 }
 
 /// Files the system or an unzip tool adds. A page's own name can start with a dot, as `.plan` does, so
 /// other names starting with one belong to the export.
 fn is_junk(name: &str) -> bool {
-    return matches!(
+    (matches!(
         name,
         "__MACOSX" | ".DS_Store" | ".git" | ".Trashes" | ".Spotlight-V100" | ".fseventsd"
-    ) || name.starts_with("._");
+    ) || name.starts_with("._"))
 }
 
 fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), ImportError> {
@@ -257,7 +257,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), ImportError
             location: Location::File(path),
         });
     }
-    return Ok(());
+    Ok(())
 }
 
 /// Notion puts everything in an `Export-<id>/` folder, also in every part. A single page exported on

@@ -78,7 +78,7 @@ pub fn stage(
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     let summary = import.finish(&mut files, &source_name, started)?;
-    return Ok(Staged::new(files, summary, started));
+    Ok(Staged::new(files, summary, started))
 }
 
 // MARK: - The export, classified
@@ -109,7 +109,7 @@ struct Page {
 #[cfg(test)]
 impl Page {
     fn for_test(title: &str, row_of: usize) -> Page {
-        return Page {
+        Page {
             entry: 0,
             dir: String::new(),
             name: title.to_string(),
@@ -122,14 +122,14 @@ impl Page {
             properties: None,
             relations: BTreeMap::new(),
             out: Some(title.to_string()),
-        };
+        }
     }
 }
 
 #[cfg(test)]
 impl Database {
     fn for_test(folder: &str) -> Database {
-        return Database {
+        Database {
             csv: 0,
             dir: String::new(),
             base: folder.to_string(),
@@ -145,7 +145,7 @@ impl Database {
             properties: Vec::new(),
             views: Vec::new(),
             has_note: false,
-        };
+        }
     }
 }
 
@@ -235,17 +235,16 @@ fn normalize(path: &str) -> Option<String> {
             part => parts.push(part),
         }
     }
-    return Some(parts.join("/"));
+    Some(parts.join("/"))
 }
 
 fn strip_ext<'s>(name: &'s str, ext: &str) -> Option<&'s str> {
     let cut = name.len().checked_sub(ext.len())?;
-    return (name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(ext))
-        .then(|| &name[..cut]);
+    (name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(ext)).then(|| &name[..cut])
 }
 
 fn short_id(id: &str) -> String {
-    return format!("{}-{}", &id[..4], &id[28..]);
+    format!("{}-{}", &id[..4], &id[28..])
 }
 
 impl<'a> Import<'a> {
@@ -388,7 +387,7 @@ impl<'a> Import<'a> {
             }
             import.pages_in.entry(page.dir.clone()).or_default().push(i);
         }
-        return Ok(import);
+        Ok(import)
     }
 
     // MARK: - Reading
@@ -407,7 +406,7 @@ impl<'a> Import<'a> {
             let split = markdown::split_page(&text);
             let dir = self.pages[i].dir.clone();
             let has_text = markdown::has_text(split.body, &|href| {
-                return self.database_of_href(&dir, href).is_some();
+                self.database_of_href(&dir, href).is_some()
             });
             let page = &mut self.pages[i];
             page.title = split
@@ -428,7 +427,7 @@ impl<'a> Import<'a> {
                     .collect();
             }
         }
-        return Ok(());
+        Ok(())
     }
 
     /// The database a link from `dir` points at: its CSV, the CSV of a linked view, or its page
@@ -447,7 +446,7 @@ impl<'a> Import<'a> {
         let stem = strip_ext(file, ".md")?;
         let id = names::split_id(stem).1?;
         let page = *self.page_by_id.get(id)?;
-        return self.pages[page].page_of;
+        self.pages[page].page_of
     }
 
     /// The export path a relative link from `dir` names
@@ -465,7 +464,7 @@ impl<'a> Import<'a> {
         let decoded = percent_encoding::percent_decode_str(href).decode_utf8_lossy();
         let decoded: String =
             unicode_normalization::UnicodeNormalization::nfc(decoded.as_ref()).collect();
-        return normalize(&join(dir, &decoded));
+        normalize(&join(dir, &decoded))
     }
 
     // MARK: - Layout
@@ -483,12 +482,12 @@ impl<'a> Import<'a> {
         let name = self.names.claim_folder(&up, name_of(dir));
         let out = join(&up, &name);
         self.dir_map.insert(dir.to_string(), out.clone());
-        return out;
+        out
     }
 
     fn has_children(&self, dir: &str, name: &str) -> bool {
         let child = join(dir, name);
-        return self.dirs.contains(&child) && !self.rows_dirs.contains_key(&child);
+        self.dirs.contains(&child) && !self.rows_dirs.contains_key(&child)
     }
 
     /// The one database a page's folder holds, when it holds nothing else
@@ -506,7 +505,7 @@ impl<'a> Import<'a> {
             .subdirs
             .get(child)
             .is_some_and(|dirs| dirs.iter().any(|d| d != rows_dir));
-        return (!other_pages && !other_dirs).then_some(*database);
+        (!other_pages && !other_dirs).then_some(*database)
     }
 
     fn layout_dir(&mut self, dir: &str, out: &str) {
@@ -611,7 +610,7 @@ impl<'a> Import<'a> {
             self.databases[d].title_column = header.first().cloned();
             self.read_rows(d, &header);
         }
-        return Ok(());
+        Ok(())
     }
 
     fn read_rows(&mut self, d: usize, header: &[String]) {
@@ -681,7 +680,7 @@ impl<'a> Import<'a> {
                         .find(|(k, _)| *k == source)?
                         .1
                         .clone();
-                    return (!value.trim().is_empty()).then_some((p, value));
+                    (!value.trim().is_empty()).then_some((p, value))
                 })
                 .collect();
             let kind = self.infer_property(&values, &source);
@@ -706,33 +705,35 @@ impl<'a> Import<'a> {
             .iter()
             .filter_map(|(p, v)| {
                 let links = values::parse_links(v)?;
-                return links
+                links
                     .iter()
                     .any(|l| l.href.is_some())
-                    .then_some((*p, links));
+                    .then_some((*p, links))
             })
             .collect();
         if linked.len() * 2 >= values.len() {
             return self.read_relation(values, source);
         }
         let texts: Vec<&str> = values.iter().map(|(_, v)| v.as_str()).collect();
-        return Kind::Value(values::infer(&texts));
+        Kind::Value(values::infer(&texts))
     }
 
     /// Resolves a relation's links by Notion's ids; its target is the database most of them are rows of
     fn read_relation(&mut self, values: &[(usize, String)], source: &str) -> Kind {
-        let mut resolved: Vec<(usize, Vec<(String, Option<usize>)>)> = Vec::new();
+        // Each value's page and its links, each with the page it names
+        type Links = Vec<(String, Option<usize>)>;
+        let mut resolved: Vec<(usize, Links)> = Vec::new();
         let mut targets: HashMap<usize, usize> = HashMap::new();
         for (p, value) in values {
             let dir = self.pages[*p].dir.clone();
             let items = values::parse_links(value).unwrap_or_else(|| {
-                return value
+                value
                     .split(", ")
                     .map(|t| values::ValueLink {
                         title: t.to_string(),
                         href: None,
                     })
-                    .collect();
+                    .collect()
             });
             let mut row = Vec::new();
             for item in items {
@@ -742,7 +743,7 @@ impl<'a> Import<'a> {
                     .and_then(|h| self.export_path(&dir, h))
                     .and_then(|path| {
                         let stem = strip_ext(name_of(&path), ".md")?.to_string();
-                        return names::split_id(&stem).1.map(String::from);
+                        names::split_id(&stem).1.map(String::from)
                     })
                     .and_then(|id| self.page_by_id.get(&id).copied());
                 if let Some(target) = page.and_then(|page| self.pages[page].row_of) {
@@ -787,18 +788,18 @@ impl<'a> Import<'a> {
                     let row = page
                         .filter(|page| self.pages[*page].row_of == Some(target))
                         .or_else(|| by_title.get(&fold(&title)).copied());
-                    return match row {
+                    match row {
                         Some(row) => RelLink::Row(row),
                         None => RelLink::Unresolved(title),
-                    };
+                    }
                 })
                 .collect();
             self.pages[p].relations.insert(source.to_string(), links);
         }
-        return Kind::Relation {
+        Kind::Relation {
             target,
             reverse: None,
-        };
+        }
     }
 
     /// Pairs the two sides Notion exports of a two-way relation: links of one side, reversed, match the
@@ -823,7 +824,7 @@ impl<'a> Import<'a> {
                     }
                 }
             }
-            return set;
+            set
         };
         let sets: Vec<HashSet<(usize, usize)>> = sides.iter().map(|s| links_of(*s)).collect();
         let mut candidates: Vec<(f64, usize, usize)> = Vec::new();
@@ -853,14 +854,14 @@ impl<'a> Import<'a> {
             paired.insert(b);
             let per_row = |s: usize| -> f64 {
                 let rows: HashSet<usize> = sets[s].iter().map(|(r, _)| *r).collect();
-                return sets[s].len() as f64 / rows.len().max(1) as f64;
+                sets[s].len() as f64 / rows.len().max(1) as f64
             };
             let key = |s: usize| {
                 let (d, i, _) = sides[s];
-                return (
+                (
                     self.databases[d].folder.clone(),
                     self.databases[d].properties[i].name.clone(),
-                );
+                )
             };
             let (stored, other) = if (per_row(a), key(a)) <= (per_row(b), key(b)) {
                 (a, b)
@@ -965,7 +966,7 @@ impl<'a> Import<'a> {
             export.copy_to(*entry, &dest)?;
             files.add(&out);
         }
-        return Ok(());
+        Ok(())
     }
 
     fn add_stats(&mut self, stats: &BodyStats) {
@@ -1000,7 +1001,7 @@ impl<'a> Import<'a> {
         let mut resolve = |href: &str| self.resolve(&dir, &out_dir, href);
         let mut view = |folder: &str, note: &ViewNote| {
             notes.push(note.clone());
-            return self.view_yaml(folder, note, current);
+            self.view_yaml(folder, note, current)
         };
         let mut rewriter = Rewriter {
             resolve: &mut resolve,
@@ -1015,7 +1016,7 @@ impl<'a> Import<'a> {
         stats.toggles = restored.toggles;
         stats.kept_toggles = restored.kept;
         let text = restored.text;
-        return (text, stats, notes);
+        (text, stats, notes)
     }
 
     fn resolve(&self, dir: &str, out_dir: &str, href: &str) -> Target {
@@ -1058,12 +1059,12 @@ impl<'a> Import<'a> {
             .asset_out
             .get(&path)
             .or_else(|| self.asset_out_folded.get(&fold(&path)));
-        return match asset {
+        match asset {
             Some(out) => Target::Asset {
                 url: relative_url(out_dir, out),
             },
             None => Target::Keep,
-        };
+        }
     }
 
     fn resolve_id(&self, id: &str) -> Target {
@@ -1094,15 +1095,15 @@ impl<'a> Import<'a> {
                 folder: database.folder.clone(),
             };
         }
-        return Target::Missing;
+        Target::Missing
     }
 
     /// A property of database `d` by the name a Notion view gives it
     fn view_property(&self, d: usize, name: &str) -> Option<&Prop> {
-        return self.databases[d]
+        self.databases[d]
             .properties
             .iter()
-            .find(|p| p.source == name && !matches!(p.kind, Kind::Dropped(_)));
+            .find(|p| p.source == name && !matches!(p.kind, Kind::Dropped(_)))
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
@@ -1136,7 +1137,7 @@ impl<'a> Import<'a> {
                     let mut condition = Hash::new();
                     condition.insert(text("property"), text(name));
                     condition.insert(text("contains"), text(THIS_PAGE));
-                    return Yaml::Hash(condition);
+                    Yaml::Hash(condition)
                 })
                 .collect();
             block.insert(text("filter"), Yaml::Array(conditions));
@@ -1157,7 +1158,7 @@ impl<'a> Import<'a> {
                 unmatched.join(", ")
             ));
         }
-        return out;
+        out
     }
 
     fn view_sorts(
@@ -1185,7 +1186,7 @@ impl<'a> Import<'a> {
                 out.push(Yaml::Hash(sort));
             }
         }
-        return out;
+        out
     }
 
     fn database_yaml(&self, d: usize) -> String {
@@ -1247,14 +1248,14 @@ impl<'a> Import<'a> {
                 let mut view = Hash::new();
                 view.insert(text("name"), text(&name));
                 view.insert(text("sort"), Yaml::Array(sorts));
-                return Yaml::Hash(view);
+                Yaml::Hash(view)
             })
             .collect();
         if !views.is_empty() {
             out.push('\n');
             out.push_str(&database::write_entry("views", &Yaml::Array(views), 0));
         }
-        return out;
+        out
     }
 
     fn frontmatter(&self, d: usize, p: usize) -> String {
@@ -1268,7 +1269,7 @@ impl<'a> Import<'a> {
                 .find(|(k, _)| k == source)?
                 .1
                 .trim();
-            return (!value.is_empty() && !values::is_notion_url(value)).then_some(value);
+            (!value.is_empty() && !values::is_notion_url(value)).then_some(value)
         };
         for prop in &self.databases[d].properties {
             let key = yaml::string_scalar(&prop.name, false);
@@ -1331,7 +1332,7 @@ impl<'a> Import<'a> {
                 Kind::ReverseOf { .. } | Kind::Dropped(_) => {}
             }
         }
-        return out;
+        out
     }
 
     // MARK: - Finishing
@@ -1388,7 +1389,7 @@ impl<'a> Import<'a> {
             &report::render(self, &summary, source_name),
         );
         files.write(&summary.report, text.as_bytes())?;
-        return Ok(summary);
+        Ok(summary)
     }
 }
 
@@ -1421,15 +1422,15 @@ fn parse_csv(text: &str) -> Vec<Vec<String>> {
         row.push(cell);
         rows.push(row);
     }
-    return rows;
+    rows
 }
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
-    return Yaml::String(value.to_string());
+    Yaml::String(value.to_string())
 }
 
 /// YAML text's lines
 fn lines(text: &str) -> Vec<String> {
-    return text.lines().map(str::to_string).collect();
+    text.lines().map(str::to_string).collect()
 }

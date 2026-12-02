@@ -23,6 +23,8 @@
 //! assert!(health.starts_with("---\ntitle: Health\n"));
 //! ```
 
+#![warn(missing_docs)]
+
 mod error;
 pub mod notion;
 pub mod stage;

@@ -2,9 +2,8 @@
 //! (`Pillars 1a2b….md`) and names the folder of its children without it.
 
 fn is_hex(text: &str) -> bool {
-    return text
-        .bytes()
-        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
+    text.bytes()
+        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 /// Splits `Name 1a2b…` into the name and the 32-hex id
@@ -18,7 +17,7 @@ pub fn split_id(stem: &str) -> (&str, Option<&str>) {
     if stem.len() == 32 && is_hex(stem) {
         return ("", Some(stem));
     }
-    return (stem, None);
+    (stem, None)
 }
 
 /// Splits `Untitled 113e-3ce8` into the name and the short id Notion gives CSV files of linked views:
@@ -30,7 +29,7 @@ pub fn split_short_id(stem: &str) -> (&str, Option<&str>) {
             return (name, Some(id));
         }
     }
-    return (stem, None);
+    (stem, None)
 }
 
 /// The last 32-hex id in a path or URL, such as `…/Health%201a2b….md` or `notion.so/Health-1a2b…?pvs=21`
@@ -61,7 +60,7 @@ pub fn find_id(text: &str) -> Option<String> {
         let id: String = dashed.chars().filter(|c| *c != '-').collect();
         return is_hex(&id).then_some(id);
     }
-    return None;
+    None
 }
 
 #[cfg(test)]

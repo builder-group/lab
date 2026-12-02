@@ -53,25 +53,30 @@ pub enum Source {
     Replay(PathBuf),
 }
 
+/// How an import through the API runs
 pub struct Options {
+    /// What it reads: everything shared with the integration, or one page and what's under it
     pub start: Start,
+    /// How many requests run side by side
     pub threads: usize,
+    /// The time zone Notion's times are written in
     pub zone: Zone,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        return Options {
+        Options {
             start: Start::Shared,
             threads: 3,
             zone: Zone::Local,
-        };
+        }
     }
 }
 
+/// How an import through the API ended
 pub enum Outcome {
     /// Read and written, ready to move in
-    Staged(Staged),
+    Staged(Box<Staged>),
     /// Stopped while reading; the next import resumes
     Stopped,
 }
@@ -98,35 +103,36 @@ pub trait Rules: Sync {
 /// The folder in the workspace's local folder `local_dir` holding a running or stopped import's recorded answers
 /// and progress
 pub fn checkpoint_dir(local_dir: &Path) -> PathBuf {
-    return local_dir.join("notion-api");
+    local_dir.join("notion-api")
 }
 
 /// How far a stopped import got, `None` without one
 pub fn checkpoint(local_dir: &Path) -> Option<serde_json::Value> {
     let text = fs::read_to_string(checkpoint_dir(local_dir).join("progress.json")).ok()?;
-    return serde_json::from_str(&text).ok();
+    serde_json::from_str(&text).ok()
 }
 
+/// Forgets a stopped import's recorded answers, so the next import starts again
 pub fn discard_checkpoint(local_dir: &Path) -> Result<(), ImportError> {
     let dir = checkpoint_dir(local_dir);
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(ImportError::io(&dir))?;
     }
-    return Ok(());
+    Ok(())
 }
 
 fn start_json(start: &Start) -> serde_json::Value {
-    return match start {
+    match start {
         Start::Shared => serde_json::Value::Null,
         Start::Root(root) => json!(root),
-    };
+    }
 }
 
 fn start_of(value: &serde_json::Value) -> Start {
-    return match value.as_str() {
+    match value.as_str() {
         Some(root) => Start::Root(root.to_string()),
         None => Start::Shared,
-    };
+    }
 }
 
 /// Reads from `source` and writes the workspace at `root`'s new files into a staging folder in `local_dir`, the
@@ -226,10 +232,10 @@ pub fn stage(
     build.report(&model.missing, failed_files)?;
     let (files, summary) = build.finish();
     let staged = Staged::new(files, summary, started);
-    return Ok(Outcome::Staged(match is_live {
+    Ok(Outcome::Staged(Box::new(match is_live {
         true => staged.removing(checkpoint_dir),
         false => staged,
-    }));
+    })))
 }
 
 /// What the walk is mostly waiting on: files once downloads are as many as the pages being read, views and
@@ -244,7 +250,7 @@ fn reading_phase(progress: &fetch::Progress, api: &Api) -> Phase {
     if pages == 0 && views > 0 {
         return Phase::ReadingViews;
     }
-    return Phase::ReadingPages;
+    Phase::ReadingPages
 }
 
 /// Reads from Notion into `out`, so its answers can be imported again without Notion. A run into a folder recorded
@@ -281,7 +287,7 @@ pub fn record(
         .lock()
         .map(|f| f.iter().map(|(k, why)| format!("{k}: {why}")).collect())
         .unwrap_or_default();
-    return Ok(json!({
+    Ok(json!({
         "pages": model.pages.len(),
         "databases": model.databases.len(),
         "dataSources": model.data_sources.len(),
@@ -290,10 +296,10 @@ pub fn record(
         "replayed": api.replayed.load(Ordering::Relaxed),
         "notShared": model.missing.len(),
         "filesNotDownloaded": failed,
-    }));
+    }))
 }
 
 /// A page's id from its id or its Notion URL
 pub fn page_id(text: &str) -> Option<String> {
-    return super::ids::find_id(text.trim());
+    super::ids::find_id(text.trim())
 }

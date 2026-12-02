@@ -30,7 +30,7 @@ pub fn restore(text: &str) -> Restored {
         return unchanged;
     }
     // The write guard refuses a page the writer would change elsewhere; it keeps its bullets then
-    return match write(text, &document, blocks) {
+    match write(text, &document, blocks) {
         Ok(written) => Restored {
             text: written,
             toggles: count,
@@ -41,7 +41,7 @@ pub fn restore(text: &str) -> Restored {
             toggles: 0,
             kept: count,
         },
-    };
+    }
 }
 
 pub struct Restored {
@@ -71,7 +71,7 @@ fn convert(text: &str, blocks: &[Block], count: &mut usize) -> (Vec<EditBlock>, 
             _ => out.push(EditBlock::keep(block)),
         }
     }
-    return (out, changed);
+    (out, changed)
 }
 
 /// A toggle's title, its attributes with a heading's `level`, and its blocks, when `block` is a bullet in a toggle's
@@ -130,7 +130,7 @@ fn toggle_parts<'a>(
             value: level.to_string(),
         });
     }
-    return Some((fresh(content)?, attrs, &children[1..]));
+    Some((fresh(content)?, attrs, &children[1..]))
 }
 
 /// A list item of a toggle's blocks as a new item holding its blocks, so it starts at the toggle's margin. Notion
@@ -154,7 +154,7 @@ fn without_lead((edit, block): (EditBlock, &Block)) -> EditBlock {
         },
         EditBlock::Keep(_) => children.iter().map(EditBlock::keep).collect(),
     };
-    return EditBlock::Node(Box::new(EditNode {
+    EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::Item {
             list: list.kind,
@@ -164,7 +164,7 @@ fn without_lead((edit, block): (EditBlock, &Block)) -> EditBlock {
             attrs: None,
             anchor: None,
         },
-    }));
+    }))
 }
 
 /// Inline nodes written anew, without naming the nodes they were read as. The bullet's first line is a paragraph
@@ -183,7 +183,7 @@ fn fresh(content: &[Inline]) -> Option<Vec<EditInline>> {
     }
     let mut value = serde_json::to_value(EditInline::written_all(content)).ok()?;
     without_spans(&mut value);
-    return serde_json::from_value(value).ok();
+    serde_json::from_value(value).ok()
 }
 
 #[cfg(test)]

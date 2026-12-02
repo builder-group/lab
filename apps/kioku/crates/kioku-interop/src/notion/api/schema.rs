@@ -60,21 +60,20 @@ impl Schema {
                 .into_owned()
         };
         let decoded = decode(key);
-        return self
-            .props
+        self.props
             .iter()
             .find(|p| p.id == key || decode(&p.id) == decoded)
-            .or_else(|| self.props.iter().find(|p| p.source == key));
+            .or_else(|| self.props.iter().find(|p| p.source == key))
     }
 
     /// The name a view's condition, sort or column uses: `Name` for the title
     pub fn view_name(&self, key: &str) -> Option<String> {
         let prop = self.find(key)?;
-        return match &prop.kind {
+        match &prop.kind {
             Kind::Title => Some("Name".to_string()),
             Kind::Dropped(_) => None,
             _ => Some(prop.name.clone()),
-        };
+        }
     }
 }
 
@@ -185,7 +184,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
             };
         }
     }
-    return schema;
+    schema
 }
 
 /// Notion's API writes some properties in an expression by id, `{{notion:block_property:<id>:<data source>:<…>}}`;
@@ -210,7 +209,7 @@ fn property_refs(expression: &str, ids: &[(String, String)]) -> String {
         rest = &after[end + 2..];
     }
     out.push_str(rest);
-    return out;
+    out
 }
 
 /// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `Name`
@@ -225,7 +224,7 @@ fn rename_props(expression: &str, renames: &[(String, String)]) -> String {
     for (n, (_, to)) in renames.iter().enumerate() {
         out = out.replace(&format!("prop(\"\u{0}{n}\")"), &format!("prop(\"{to}\")"));
     }
-    return out;
+    out
 }
 
 /// Rollups named by their relation's and target's Kioku names, with Kioku's function; kept as values otherwise
@@ -277,7 +276,7 @@ pub fn resolve_rollups(schemas: &mut HashMap<String, Schema>) {
 }
 
 fn rollup_function(notion: &str) -> Option<&'static str> {
-    return Some(match notion {
+    Some(match notion {
         "count" => "count",
         "count_values" | "not_empty" => "count_values",
         "sum" => "sum",
@@ -289,12 +288,12 @@ fn rollup_function(notion: &str) -> Option<&'static str> {
         "percent_checked" => "percent_checked",
         "show_original" | "show_unique" => "show",
         _ => return None,
-    });
+    })
 }
 
 /// Notion's currency formats by ISO code
 fn currency(format: &str) -> Option<&'static str> {
-    return Some(match format {
+    Some(match format {
         "dollar" => "USD",
         "australian_dollar" => "AUD",
         "canadian_dollar" => "CAD",
@@ -334,7 +333,7 @@ fn currency(format: &str) -> Option<&'static str> {
         "uruguayan_peso" => "UYU",
         "peruvian_sol" => "PEN",
         _ => return None,
-    });
+    })
 }
 
 /// The status group of each option, by the group's place: Notion's first group is to do, its second doing, and
@@ -365,15 +364,15 @@ pub fn status_groups(def: &Value) -> HashMap<String, StatusGroup> {
             }
         }
     }
-    return out;
+    out
 }
 
 pub fn group_kind(n: usize) -> StatusGroup {
-    return match n {
+    match n {
         0 => StatusGroup::Todo,
         1 => StatusGroup::Doing,
         _ => StatusGroup::Done,
-    };
+    }
 }
 
 /// The status group a group's name in Notion means, by its place among the property's groups
@@ -384,7 +383,7 @@ pub fn group_named(def: &Value, name: &str) -> Option<StatusGroup> {
             .as_str()
             .is_some_and(|g| g.eq_ignore_ascii_case(name))
     })?;
-    return Some(group_kind(n));
+    Some(group_kind(n))
 }
 
 /// The property as `database.yaml` declares it, or `None` for one that isn't declared
@@ -408,7 +407,7 @@ pub fn declaration(
         if let Some(color) = option["color"].as_str() {
             fields.insert(text("color"), text(color));
         }
-        return Some(Yaml::Hash(fields));
+        Some(Yaml::Hash(fields))
     };
     match &prop.kind {
         Kind::Title | Kind::ReverseOf | Kind::Dropped(_) => return None,
@@ -472,7 +471,7 @@ pub fn declaration(
         }
         Kind::Stored(..) => set("type", text(stored_type.name())),
     }
-    return Some(Yaml::Hash(out));
+    Some(Yaml::Hash(out))
 }
 
 /// What a row's property holds, as YAML for its frontmatter
@@ -504,9 +503,9 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        return Stored::Yaml(yaml::string_scalar(&text, false));
+        Stored::Yaml(yaml::string_scalar(&text, false))
     };
-    return match kind {
+    match kind {
         "rich_text" => text(super::blocks::plain(inner)),
         "number" => inner
             .as_f64()
@@ -626,7 +625,7 @@ pub fn value(
             _ => Stored::None,
         },
         _ => Stored::None,
-    };
+    }
 }
 
 fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
@@ -634,17 +633,17 @@ fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
     if items.is_empty() {
         return Stored::None;
     }
-    return Stored::Yaml(format!("[{}]", items.join(", ")));
+    Stored::Yaml(format!("[{}]", items.join(", ")))
 }
 
 fn date_value(inner: &Value, date: &dyn Fn(&str) -> Option<String>) -> Stored {
     let Some(start) = inner["start"].as_str().and_then(date) else {
         return Stored::None;
     };
-    return match inner["end"].as_str().and_then(date) {
+    match inner["end"].as_str().and_then(date) {
         Some(end) => Stored::Yaml(format!("{{ start: {start}, end: {end} }}")),
         None => Stored::Yaml(start),
-    };
+    }
 }
 
 /// The Kioku type a stored computed property gets, from the values the rows have
@@ -665,18 +664,18 @@ pub fn stored_type(values: &[Value]) -> PropertyType {
             "string" => inner["string"].as_str().is_none_or(str::is_empty),
             _ => false,
         };
-        return (!is_empty).then_some(result);
+        (!is_empty).then_some(result)
     });
     let Some(first) = kinds.next() else {
         return PropertyType::Text;
     };
     let same = kinds.all(|k| k == first);
-    return match (first, same) {
+    match (first, same) {
         ("number", true) => PropertyType::Number,
         ("boolean", true) => PropertyType::Checkbox,
         ("date", true) => PropertyType::Date,
         _ => PropertyType::Text,
-    };
+    }
 }
 
 /// Pairs the two sides of each two-way relation: the side whose rows link fewer pages on average is stored, with
