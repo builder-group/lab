@@ -45,7 +45,7 @@ Every tab has a mode, read from its place (`modeOf` in `workspace/tabs/tab-mode.
 - **Opening a page from a mode** shows it in the Home tab current last, or selects a tab already showing it, and the sidebar goes to Home.
 - **A restart** keeps the Home tabs and drops the mode tabs, so the app opens on the pages.
 
-The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon and name: Home, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Settings; ⌘, and the app menu open it too, and the workspace menu doesn't. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
+The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Home, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Settings; ⌘, and the app menu open it too, and the workspace menu doesn't. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
 
 Settings is a mode, not a dialog: its sidebar lists its sections under groups, the person's before the workspace's, and its tab shows the chosen one.
 

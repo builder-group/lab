@@ -76,10 +76,11 @@ test.describe('shell', () => {
 		await workspace.open(page);
 		const name = path.basename(workspace.root);
 
-		// The trigger and the menu's head show the workspace's icon beside its name
+		// The trigger is the workspace's icon, named for hover and screen readers; the menu's head shows the icon beside
+		// the name
 		const trigger = sidebar(page).locator('footer').getByRole('button', { name });
-		await expect(trigger).toContainText(name);
 		await expect(trigger.locator('[data-slot=avatar]')).toBeVisible();
+		await expect(trigger).not.toContainText(name);
 		await trigger.click();
 		const menu = page.getByRole('menu');
 		await expect(menu.locator('[data-slot=avatar]').first()).toBeVisible();

@@ -469,14 +469,13 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				}
 			}}
 		>
-			{/* Named in full on hover, since the current mode's name beside it may cut a long one short */}
+			{/* The workspace's mark alone, so the bar keeps room for the modes; its name shows on hover and heads the menu */}
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset text-base-content flex h-7 min-w-0 cursor-pointer items-center gap-2 rounded pr-1.5 pl-0.5 text-sm font-medium transition-colors duration-100 outline-none select-none"
+					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset flex size-7 shrink-0 cursor-pointer items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
-					<span className="truncate">{name}</span>
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
