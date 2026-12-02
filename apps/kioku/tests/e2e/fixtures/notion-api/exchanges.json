@@ -2672,7 +2672,8 @@
     "properties": [
      {
       "property_id": "title",
-      "visible": true
+      "visible": true,
+      "width": 276
      },
      {
       "property_id": "st%3A1",
@@ -2680,7 +2681,9 @@
      },
      {
       "property_id": "du",
-      "visible": true
+      "visible": true,
+      "width": 140,
+      "wrap": false
      },
      {
       "property_id": "pr",
@@ -2690,7 +2693,8 @@
       "property_id": "es",
       "visible": false
      }
-    ]
+    ],
+    "wrap_cells": true
    }
   }
  },
@@ -2786,6 +2790,10 @@
     {
      "timestamp": "created_time",
      "direction": "descending"
+    },
+    {
+     "property": "gone",
+     "direction": "ascending"
     }
    ],
    "configuration": null,
@@ -2849,7 +2857,8 @@
    "sorts": null,
    "configuration": {
     "type": "timeline",
-    "date_property_id": "du"
+    "date_property_id": "du",
+    "show_table": false
    }
   }
  },
@@ -2911,7 +2920,11 @@
       "property_id": "tc",
       "visible": true
      }
-    ]
+    ],
+    "cover": {
+     "type": "page_content"
+    },
+    "cover_size": "small"
    }
   }
  },

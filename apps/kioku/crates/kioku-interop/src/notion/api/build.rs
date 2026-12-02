@@ -1243,46 +1243,32 @@ impl<'a> Build<'a> {
                         .as_str()
                         .map(id)
                 });
-            let Some((source, folder)) =
-                source.and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())))
-            else {
+            let Some(folder) = source.and_then(|s| self.source_folder.get(&s).cloned()) else {
                 self.left_out_add("Linked views of databases the integration can't read");
                 self.summary.missing_views += 1;
                 return None;
             };
-            if views_of.len() > 1 {
-                if let Some(yaml) = self.tabs_block(&views_of, page) {
-                    self.summary.views += 1;
-                    return Some(view_fence(yaml));
-                }
+            // Each of the linked view's views is a tab, also a single one, which so keeps its name and shows alone,
+            // as in Notion
+            if let Some(yaml) = self.tabs_block(&views_of, page) {
+                self.summary.views += 1;
+                return Some(view_fence(yaml));
             }
-            let schema = self.schemas.get(&source)?.clone();
-            let row_ref = |p: &str| self.row_ref(p);
-            let person_of = |user: &str| self.people.get(user).cloned();
-            let scope = Scope {
-                schema: &schema,
-                this: Some(page),
-                row_ref: &row_ref,
-                person_of: &person_of,
-            };
-            let view = views_of.first().map(|v| views::convert(v, &scope));
-            match view {
-                Some(Ok(view)) => views::block_yaml(&folder, None, Some(&view)),
-                Some(Err(what)) => {
-                    self.left_out_add(&format!("Linked views Kioku has no layout for: {what}"));
-                    views::block_yaml(&folder, None, None)
-                }
-                None => views::block_yaml(&folder, None, None),
-            }
+            views::block_yaml(&folder, None, None)
         };
         self.summary.views += 1;
         Some(view_fence(yaml))
     }
 
-    /// A linked view's tabs as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
+    /// A linked view's views as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
     /// database the integration can't read and tabs of a layout Kioku doesn't have are left out and counted;
     /// `None` when no tab is left.
     fn tabs_block(&mut self, views_of: &[Value], page: &str) -> Option<String> {
+        let what = if views_of.len() == 1 {
+            "Linked views"
+        } else {
+            "Linked views' tabs"
+        };
         let mut tabs = Vec::new();
         for notion_view in views_of {
             let folder = notion_view["data_source_id"]
@@ -1290,7 +1276,7 @@ impl<'a> Build<'a> {
                 .map(id)
                 .and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())));
             let Some((source, folder)) = folder else {
-                self.left_out_add("Linked views' tabs of databases the integration can't read");
+                self.left_out_add(&format!("{what} of databases the integration can't read"));
                 continue;
             };
             let Some(schema) = self.schemas.get(&source).cloned() else {
@@ -1306,9 +1292,9 @@ impl<'a> Build<'a> {
             };
             match views::convert(notion_view, &scope) {
                 Ok(view) => tabs.push((folder, view)),
-                Err(what) => self.left_out_add(&format!(
-                    "Linked views' tabs Kioku has no layout for: {what}"
-                )),
+                Err(layout) => {
+                    self.left_out_add(&format!("{what} Kioku has no layout for: {layout}"))
+                }
             }
         }
         (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))

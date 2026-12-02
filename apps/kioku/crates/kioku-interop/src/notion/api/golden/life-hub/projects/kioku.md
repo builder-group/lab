@@ -7,8 +7,10 @@ Tasks of this project:
 
 ```kioku-view@1
 database: life-hub/tasks
-type: list
-filter:
-  - property: Project
-    contains: $this
+tabs:
+  - name: This project's
+    type: list
+    filter:
+      - property: Project
+        contains: $this
 ```

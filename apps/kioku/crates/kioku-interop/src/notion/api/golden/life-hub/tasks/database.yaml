@@ -55,6 +55,13 @@ views:
       - Status
       - Due
       - Priority
+    wrap:
+      - Name
+      - Status
+      - Priority
+    widths:
+      Name: 276
+      Due: 140
   - name: Board
     type: board
     filter:
@@ -89,6 +96,7 @@ views:
   # From Notion: a timeline in Notion, a table here
   - name: Timeline
     type: table
+    columns: []
 
 templates:
   default: daily-task
