@@ -39,6 +39,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
 - [Undo for data is the window's inverse ops](data-undo.md): ⌘Z on cells, cards, properties and views through the same ops, the editor keeping its own
 - [Agents edit directly](agents-edit-directly.md): writes apply at once, credited per session, taken back with Discard
+- [Outside edits are credited and merged](outside-edits-are-credited.md): another app's change is credited to Outside Kioku like an agent's, never locks a page
 - [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
 - [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
 - [Every tab has a mode](tabs-and-modes.md): Home, Versions or Settings, the sidebar showing the current tab's, one tab per mode

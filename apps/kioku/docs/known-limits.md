@@ -13,11 +13,11 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## Changes and agents
 
-- A direct file edit by an agent outside `kioku mcp` that lands within 300 ms of the person typing on the same page makes the page wait for review, and the typing not saved yet is refused with a message.
-- An agent's change and the person's edits on the same or neighboring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the agents' version as a whole.
-- Changes are shown and discarded by text lines, so a change inside a table or long paragraph is one change and a frontmatter change is discarded as a whole. Changes made outside Kioku are kept or discarded as a whole file.
+- An agent's or an outside change and the person's edits on the same or neighboring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the credited version as a whole.
+- Kioku can't tell which app changed a file outside it, so every such change is credited to Outside Kioku, and a version names the files, not the apps.
+- Changes are shown and discarded by text lines, so a change inside a table or long paragraph is one change and a frontmatter change is discarded as a whole.
 - An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too.
-- A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a deleted page and a new one, each kept or discarded on its own.
+- A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a rename only where its text is close enough to its last version. A page the person renames or moves while it holds an outside change leaves that credit at its old path, so the page at its new path counts as theirs.
 
 ## Files
 

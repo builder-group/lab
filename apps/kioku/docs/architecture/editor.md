@@ -30,7 +30,7 @@ The kernel never parses or writes Markdown; `kioku-markdown` does both, through 
 
 ## Outside changes
 
-An agent's write, another editor or git reaches the open page as a `FilesChanged` naming it. The page's `PageCx` writes what the editor reported, so `save_page` merges the person's typing with the change on disk, reads the file and hands its body to the editor's `receive`. Its other reasons to read again, such as an undo or a refused write, take the same path, one read at a time.
+An agent's write, another app's or git's reaches the open page as a `FilesChanged` naming it. The page's `PageCx` writes what the editor reported, so `save_page` merges the person's typing with the change on disk, reads the file and hands its body to the editor's `receive`. Its other reasons to read again, such as an undo or a refused write, take the same path, one read at a time.
 
 `receive` works out per top-level block what changed, between the blocks of the text the editor last read or saved, the blocks of the new text, and the editor's blocks with whether the person changed each since:
 
@@ -38,14 +38,14 @@ An agent's write, another editor or git reaches the open page as a `FilesChanged
 - A block the new text changed, removed or added is replaced in one step outside the undo history, unless the person changed blocks in the same place.
 - Where both changed the same blocks, the person's text stays and the next save merges with the change, the typing taking those lines, which the page tells in a warning.
 
-While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.
+While an IME composes, the text waits, for up to a minute. ⌘Z undoes only the person's typing, never an agent's or another app's, whose change is taken back through review's Discard. An outside change applied to an open page tints the blocks it brought for a moment, unless it brought many, as a rewrite or a pull does.
 
 ## Markdown mode
 
 A page tab can show its whole file as text instead of its editor, in CodeMirror 6, see [CodeMirror for Markdown mode](../decisions/codemirror-for-markdown-mode.md). The mode is one setting for every page tab on the device, not the side peek.
 
 - Entering writes the editor's typing, reads the file and shows the text as it is; leaving writes the text's typing and hands the file to `receive`, so blocks whose bytes didn't change keep their nodes. The editor stays mounted, hidden, meanwhile.
-- Nothing is parsed or written on the way in or out, so the bytes stay as they are, `\r` included. Typing saves through `save_page` as the editor's does, and outside changes arrive as a line diff outside CodeMirror's undo history, so the selection stays unless its own lines changed. An outside change waiting for review keeps the text read-only.
+- Nothing is parsed or written on the way in or out, so the bytes stay as they are, `\r` included. Typing saves through `save_page` as the editor's does, and outside changes arrive as a line diff outside CodeMirror's undo history, so the selection stays unless its own lines changed. The text stays editable while they arrive.
 
 ## Tables
 
