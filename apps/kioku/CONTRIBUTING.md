@@ -4,7 +4,7 @@ Thanks for helping. This guide covers setting up, the checks a change must pass,
 
 ## Set up
 
-Install what the [README's requirements](README.md#requirements) list, then in the app's folder, `apps/kioku` inside the lab monorepo:
+Install what the [README's requirements](README.md#requirements) list, then in the app's folder:
 
 ```sh
 pnpm install --frozen-lockfile

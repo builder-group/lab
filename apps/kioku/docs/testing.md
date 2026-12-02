@@ -33,7 +33,7 @@ pnpm e2e:perf                 # the performance budgets
 pnpm notices                  # THIRD_PARTY_NOTICES.md written again, after a dependency changes
 ```
 
-Run them in the app's folder, `apps/kioku` inside the lab monorepo. `scripts/check.ts` runs the tiers. There is no CI yet: it comes with Kioku's move to a repository of its own, where it runs `pnpm check:full` on macOS, since the e2e tests need WebKit. `KIOKU_E2E_WORKERS` sets how many WebKit windows the e2e tests run side by side, and `KIOKU_E2E_PORT` their ports.
+Run them in the app's folder. `scripts/check.ts` runs the tiers. There is no CI yet: it comes with Kioku's move to a repository of its own, where it runs `pnpm check:full` on macOS, since the e2e tests need WebKit. `KIOKU_E2E_WORKERS` sets how many WebKit windows the e2e tests run side by side, and `KIOKU_E2E_PORT` their ports: not 6000, which WebKit refuses, nor 7000, which macOS's AirPlay Receiver holds.
 
 ## What goes where
 

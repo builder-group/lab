@@ -4,3 +4,4 @@ target/
 .turbo/
 .local/
 .DS_Store
+.env*.local

@@ -31,7 +31,7 @@ Kioku is early: it runs on macOS, from source, and its [known limits](docs/known
 
 ## Run
 
-In the app's folder, `apps/kioku` inside the lab monorepo:
+In the app's folder:
 
 ```sh
 pnpm install --frozen-lockfile

@@ -1,8 +1,9 @@
-# Generated: the bindings by `cargo test export_bindings`, the schemas by `cargo test` and the notices by
-# `pnpm notices`
+# Generated: the bindings by `cargo test export_bindings`, the schemas by `cargo test`, the notices by
+# `pnpm notices` and the lockfile by pnpm
 **/*.gen.ts
 schemas/
 THIRD_PARTY_NOTICES.md
+pnpm-lock.yaml
 
 # The format's specs: their examples are canonical bytes, which Prettier would rewrite
 crates/*/SPEC.md
