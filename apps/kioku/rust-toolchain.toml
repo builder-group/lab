@@ -1,0 +1,5 @@
+# The toolchain the checks and builds run on; the crates' `rust-version` is the oldest Rust they build with
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

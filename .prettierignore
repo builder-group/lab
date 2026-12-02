@@ -6,9 +6,15 @@
 **/*.gen.ts
 generated/
 
-# Test workspaces keep Markdown as people and agents write it, such as `*` lists
+# Kioku's generated, vendored and byte-for-byte files, as in apps/kioku/.prettierignore, which Prettier reads
+# when it runs from apps/kioku
+apps/kioku/schemas/
+apps/kioku/THIRD_PARTY_NOTICES.md
+apps/kioku/vendor/
+apps/kioku/crates/*/SPEC.md
+apps/kioku/crates/*/COMPATIBILITY.md
+apps/kioku/crates/kioku-markdown/tests/corpus/
+apps/kioku/crates/kioku-interop/src/notion/api/golden/
+apps/kioku/src-tauri/src/modules/workspace/seed/
 apps/kioku/e2e/fixtures/
 apps/kioku/playground/workspace/
-
-# The page format spec: its examples are canonical bytes, which Prettier would rewrite
-apps/kioku/crates/kioku-markdown/SPEC.md
