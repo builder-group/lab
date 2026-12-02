@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { commands, SETTINGS_FILE, type FileEntry } from '@/environment';
+import { commands, SETTINGS_FILE, type DatabaseProperty, type FileEntry } from '@/environment';
 import { readFavorites, readWorkspaceName } from './favorites';
 import { shownTitle } from './page-file';
 import { buildTree, type TPageOrders } from './tree';
@@ -36,8 +36,10 @@ export class FileTree {
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
 	readonly $favorites = createState<string[]>([]);
-	/** kioku.yaml's text as last read, `""` without one, for settings the window reads such as property types */
+	/** kioku.yaml's text as last read, `""` without one */
 	readonly $settings = createState('');
+	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
+	readonly $plainTypes = createState<DatabaseProperty[]>([]);
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
 	readonly $name: ReturnType<typeof createState<string>>;
 
@@ -107,11 +109,12 @@ export class FileTree {
 		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
 		// isn't there is never asked for
 		const wasListed = this.has(SETTINGS_FILE);
-		const [files, icons, titles, orders, settingsRead] = await Promise.all([
+		const [files, icons, titles, orders, plainTypes, settingsRead] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root).catch(logged(null)),
 			commands.pageOrders(this.root).catch(logged(null)),
+			commands.plainPropertyTypes(this.root).catch(logged(null)),
 			wasListed ? readSettings() : undefined
 		]);
 		const isListed = files.some((f) => f.path === SETTINGS_FILE);
@@ -136,6 +139,9 @@ export class FileTree {
 		}
 		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
 			this.takeTitles(titles);
+		}
+		if (plainTypes != null && JSON.stringify(plainTypes) !== JSON.stringify(this.$plainTypes.get())) {
+			this.$plainTypes.set(plainTypes);
 		}
 
 		if (settings == null) {

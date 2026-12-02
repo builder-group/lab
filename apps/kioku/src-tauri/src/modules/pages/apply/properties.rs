@@ -8,7 +8,7 @@ use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
 use crate::modules::database::schema::Schemas;
-use crate::modules::database::{option_rename, property_rename};
+use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files::names::is_database;
 use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
@@ -232,7 +232,9 @@ pub(super) fn rename_property(
     } else {
         Vec::new()
     };
-    return write_whole(root, author, rows, schema_texts);
+    let in_blocks = |text: &str| view_blocks::rename_property(text, &schemas, database, from, to);
+    let pages = in_view_blocks(root, author, rows, in_blocks)?;
+    return write_whole(root, author, pages, schema_texts);
 }
 
 /// A file's new content, worked out before any file of its op is written
@@ -412,8 +414,14 @@ pub(super) fn rename_option(
     let current = std::fs::read_to_string(resolve(root, &path)?)
         .map_err(|e| KiokuError::from(format!("Can't read {path}: {e}")))?;
     let mut schema_texts = Vec::new();
+    // A renamed option keeps the color it shows in, also one picked from its old name
+    let kept = match to {
+        Some(_) => edit::with_color_kept(&current, database, &schemas, property, from)
+            .map_err(KiokuError::invalid)?,
+        None => current.clone(),
+    };
     if let Some(next) =
-        option_rename::in_file(&current, property, from, to).map_err(KiokuError::invalid)?
+        option_rename::in_file(&kept, property, from, to).map_err(KiokuError::invalid)?
     {
         if trust::has_outside_change(root, &path)? {
             return Err(row_outside_changed(author, &path));
@@ -433,7 +441,60 @@ pub(super) fn rename_option(
     }
     let in_row = |text: &str| frontmatter::rename_option(text, property, from, to);
     let rows = in_rows(root, author, database, property, in_row)?;
-    return write_whole(root, author, rows, schema_texts);
+    let pages = match to {
+        Some(to) => {
+            let in_blocks = |text: &str| {
+                return view_blocks::rename_option(text, &schemas, database, property, from, to);
+            };
+            in_view_blocks(root, author, rows, in_blocks)?
+        }
+        // A view block's filter on an option no row has any more matches nothing, as a saved view's does
+        None => rows,
+    };
+    return write_whole(root, author, pages, schema_texts);
+}
+
+/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks `change` changes, a row
+/// among them changed further, all read under the lock and checked before any is written, for `write_whole`
+fn in_view_blocks(
+    root: &Path,
+    author: &Author,
+    mut pages: Vec<NewText>,
+    change: impl Fn(&str) -> Result<Option<String>, String>,
+) -> Result<Vec<NewText>, KiokuError> {
+    for entry in files::list(root)? {
+        if entry.is_dir || !is_page(&entry.path) {
+            continue;
+        }
+        let at = pages.iter().position(|page| page.path == entry.path);
+        let text = match at {
+            Some(at) => String::from_utf8_lossy(&pages[at].after).to_string(),
+            None => match std::fs::read_to_string(root.join(&entry.path)) {
+                Ok(text) => text,
+                Err(_) => continue,
+            },
+        };
+        if !view_blocks::has_view_blocks(&text) {
+            continue;
+        }
+        let Some(next) = change(&text).map_err(KiokuError::invalid)? else {
+            continue;
+        };
+        match at {
+            Some(at) => pages[at].after = next.into_bytes(),
+            None => {
+                if trust::has_outside_change(root, &entry.path)? {
+                    return Err(row_outside_changed(author, &entry.path));
+                }
+                pages.push(NewText {
+                    path: entry.path,
+                    before: text,
+                    after: next.into_bytes(),
+                });
+            }
+        }
+    }
+    return Ok(pages);
 }
 
 /// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write

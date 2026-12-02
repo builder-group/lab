@@ -1,6 +1,7 @@
 import { commands, type Row } from '@/environment';
 import { isoDay } from '@/lib';
-import { isTodayTemplate, propertyChange, templatePath, type WorkspaceCx } from '../../workspace';
+import { propertyChange, type WorkspaceCx } from '../../workspace';
+import { templateNamed } from '../templates/template-actions';
 import { toRowQuery, type TDatabaseSchema, type TView } from '../database';
 
 /**
@@ -31,7 +32,7 @@ export async function createRow(
 			: await workspace.newPageHold.dropOnError(newRowValues(workspace, folder, schema, place));
 	options.onValues?.(properties);
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
-	if (template != null && workspace.exists(templatePath(folder, template))) {
+	if (template != null && (await templateNamed(workspace, folder, template)) != null) {
 		const args = {
 			database: folder,
 			template,
@@ -58,10 +59,8 @@ export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promi
 	);
 	const template = schema.defaultTemplate;
 	// A template titled @Today names its page by the day, as New does
-	const title =
-		template != null && isTodayTemplate(workspace.tree.titleOf(templatePath(folder, template)))
-			? null
-			: '';
+	const picked = template == null ? null : await templateNamed(workspace, folder, template);
+	const title = picked?.isToday === true ? null : '';
 	return createRow(workspace, folder, schema, title, null, {
 		open: (path) => workspace.tabs.open(path)
 	});

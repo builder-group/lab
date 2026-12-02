@@ -46,7 +46,7 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import type { TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
-import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
+import { isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
@@ -1019,8 +1019,8 @@ export class WorkspaceCx {
 			}
 			const { path, text: content } = page;
 			if (!this.exists(path)) {
-				// A view of `this` page, such as a day's tracking, finds its rows only once the page is a file
-				if (hasViewOfThis(content)) {
+				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
+				if (page.isWrittenAtOnce) {
 					await this.writeNew(path, content);
 				} else {
 					this.drafts.set(path, content);

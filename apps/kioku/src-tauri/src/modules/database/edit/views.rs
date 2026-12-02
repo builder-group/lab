@@ -231,8 +231,8 @@ fn check_free(
     return Ok(());
 }
 
-/// Writes each setting `patch` changes from `view`, the view as the file has it
-fn write_patch(
+/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block
+pub(super) fn write_patch(
     item: &mut Hash,
     view: &DatabaseView,
     patch: &ViewPatch,

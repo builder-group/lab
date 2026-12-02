@@ -1,4 +1,3 @@
-import { useCompute } from 'feature-react/state';
 import React from 'react';
 import {
 	Badge,
@@ -29,7 +28,7 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import { isTodayTemplate, templatePath, useWorkspace, type TPeriod } from '../../workspace';
+import { useWorkspace, type TPeriod } from '../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../database';
 import { describeRepeat } from '../templates/repeat';
 import { RepeatDialog } from '../templates/RepeatDialog';
@@ -37,7 +36,7 @@ import {
 	deleteTemplate,
 	duplicateTemplate,
 	newTemplate,
-	rowTemplates
+	useTemplates
 } from '../templates/template-actions';
 import type { TRepeat } from '../templates/template-settings';
 import { useDatabaseSchema } from '../use-database';
@@ -53,9 +52,7 @@ import { useOpenRow } from './use-open-row';
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { folder, schema, properties, view, thisPath = null, isCompact = false, onCreated } = props;
 	const workspace = useWorkspace();
-	const templates = useCompute(workspace.tree.$files, (files) => rowTemplates(files, folder), [
-		folder
-	]);
+	const templates = useTemplates(folder);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
 	const { schema: own, editSchema } = useDatabaseSchema(folder);
 	// A default just picked counts at once, also for New, until database.yaml is written and read again
@@ -83,9 +80,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		const full = { ...schema, properties };
 		const picked = template === undefined ? defaultTemplate : template;
 		const title =
-			picked != null && isTodayTemplate(workspace.tree.titleOf(templatePath(folder, picked)))
-				? null
-				: '';
+			templates.find((t) => t.name === picked)?.isToday === true ? null : '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(
@@ -164,12 +159,13 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				<MenuContent align="end" className="min-w-(--w-menu)">
 					<MenuGroup>
 						<MenuLabel>Templates for {workspace.tree.titleOf(folder)}</MenuLabel>
-						{templates.map((name) => {
+						{templates.map((template) => {
+							const { name } = template;
 							const repeat = repeats.find((r) => r.template === name) ?? null;
 							return (
 								<TemplateRow
 									key={name}
-									title={workspace.tree.titleOf(templatePath(folder, name))}
+									title={template.title}
 									icon={<FileTextIcon />}
 									isDefault={name === defaultTemplate}
 									repeat={repeat}
@@ -179,17 +175,17 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 										<StarIcon />
 										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
 									</MenuItem>
-									<MenuItem onClick={() => workspace.tabs.open(templatePath(folder, name))}>
+									<MenuItem onClick={() => workspace.tabs.open(template.path)}>
 										<PencilIcon />
 										Edit
 									</MenuItem>
-									<MenuItem onClick={() => void duplicateTemplate(workspace, folder, name)}>
+									<MenuItem onClick={() => void duplicateTemplate(workspace, template)}>
 										<CopyIcon />
 										Duplicate
 									</MenuItem>
 									<MenuItem
 										intent="error"
-										onClick={() => void deleteTemplate(workspace, folder, name)}
+										onClick={() => void deleteTemplate(workspace, folder, template)}
 									>
 										<Trash2Icon />
 										Delete

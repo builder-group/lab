@@ -6,10 +6,11 @@ import {
 	PlusIcon,
 	SearchList,
 	Trash2Icon,
+	tellError,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { deviceRecord } from '@/environment';
+import { commands, deviceRecord } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema, type TView } from '../database';
@@ -30,7 +31,7 @@ import {
 	embedView,
 	parseEmbed,
 	parseEmbedTabs,
-	withEmbed,
+	blockChange,
 	type TEmbedChange,
 	type TEmbedTab
 } from './embed';
@@ -113,8 +114,27 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		[workspace, folder]
 	);
 
-	const change = (next: TEmbedChange): void =>
-		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
+	// Rust writes a change into the block's YAML, one after another, each into the text the last one left
+	const sourceRef = React.useRef(source);
+	const writingRef = React.useRef<Promise<void>>(Promise.resolve());
+	React.useEffect(() => {
+		sourceRef.current = source;
+	}, [source]);
+	const change = (next: TEmbedChange): void => {
+		const tab = tabs == null ? null : tabIndex;
+		writingRef.current = writingRef.current
+			.then(async () => {
+				const written = await commands.withViewBlock(
+					workspace.root,
+					sourceRef.current,
+					tab,
+					blockChange(next)
+				);
+				sourceRef.current = written;
+				onSourceChange(written);
+			})
+			.catch((error: unknown) => tellError("Couldn't change the view", error));
+	};
 
 	// A new database goes in the page's folder of subpages, as Notion keeps it inside the page
 	const create = (title: string): void => {

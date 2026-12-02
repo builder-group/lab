@@ -56,22 +56,29 @@ fn names_option(doc: &Value, path: &[Seg], property: &str) -> bool {
                     .is_none_or(|key| *key == Seg::Key("name".into()));
             is_option && doc["properties"][*i]["name"] == property
         }
-        [Seg::Key(top), Seg::Index(v), Seg::Key(group_by), Seg::Key(hidden), Seg::Index(_)]
-            if top == "views" && group_by == "group_by" && hidden == "hidden" =>
-        {
-            doc["views"][*v]["group_by"]["property"] == property
-        }
-        [Seg::Key(top), Seg::Index(_), Seg::Key(filter), ..]
-            if top == "views" && filter == "filter" =>
-        {
-            is_filter_value(doc, path, property)
+        [Seg::Key(top), Seg::Index(v), view @ ..] if top == "views" => {
+            names_view_option(&doc["views"][*v], view, property)
         }
         _ => false,
     };
 }
 
-/// Whether the scalar at `path`, in a view's `filter:`, is the value of a condition on `property`, or an item of its
-/// list of values
+/// Whether a scalar of `view`, at `path` from it, names an option of `property`: a filter's value on it, or a group
+/// its grouping by it hides. A page's view block names options so too (`view_blocks`).
+pub fn names_view_option(view: &Value, path: &[Seg], property: &str) -> bool {
+    return match path {
+        [Seg::Key(group_by), Seg::Key(hidden), Seg::Index(_)]
+            if group_by == "group_by" && hidden == "hidden" =>
+        {
+            view["group_by"]["property"] == property
+        }
+        [Seg::Key(filter), ..] if filter == "filter" => is_filter_value(view, path, property),
+        _ => false,
+    };
+}
+
+/// Whether the scalar at `path` from `doc`, in a view's `filter:`, is the value of a condition on `property`, or an
+/// item of its list of values
 fn is_filter_value(doc: &Value, path: &[Seg], property: &str) -> bool {
     let condition = match path {
         [parent @ .., Seg::Key(op)] if !NOT_AN_OPTION.contains(&op.as_str()) => parent,

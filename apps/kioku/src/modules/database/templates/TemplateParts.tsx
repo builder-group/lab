@@ -1,9 +1,8 @@
-import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { cn } from '@/lib';
-import { templatePath, useWorkspace } from '../../workspace';
-import { newTemplate, rowTemplates } from './template-actions';
+import { useWorkspace } from '../../workspace';
+import { newTemplate, useTemplates } from './template-actions';
 
 /**
  * Notion's banner on a template's page: what it is a template of, and Back to the database. The template's
@@ -36,9 +35,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	const { folder, onPick, onEmpty } = props;
 	const workspace = useWorkspace();
-	const templates = useCompute(workspace.tree.$files, (files) => rowTemplates(files, folder), [
-		folder
-	]);
+	const templates = useTemplates(folder);
 	const hasTemplates = templates.length > 0;
 
 	// Enter continues with an empty page, unless something took it, such as the title, whose Enter goes into the text
@@ -66,12 +63,12 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 				Press Enter to continue with an empty page, or pick a template
 			</p>
 			<PickerRow icon={<FileIcon />} label="Empty page" onClick={onEmpty} />
-			{templates.map((name) => (
+			{templates.map((template) => (
 				<PickerRow
-					key={name}
+					key={template.name}
 					icon={<FileTextIcon />}
-					label={workspace.tree.titleOf(templatePath(folder, name))}
-					onClick={() => onPick(name)}
+					label={template.title}
+					onClick={() => onPick(template.name)}
 				/>
 			))}
 			<PickerRow

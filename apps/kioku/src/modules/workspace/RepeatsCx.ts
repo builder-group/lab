@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { commands, type NewPage } from '@/environment';
+import { commands, type TodayPage } from '@/environment';
 import { isoDay } from '@/lib';
 // Note: a type only, the workspace owns this like its versions and tabs
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -46,7 +46,7 @@ export class RepeatsCx {
 	}
 
 	/** Today's page of the template that repeats daily as it starts, `null` without one */
-	todayPage(now = new Date()): Promise<NewPage | null> {
+	todayPage(now = new Date()): Promise<TodayPage | null> {
 		return commands.todayPage(this.workspace.root, localMoment(now));
 	}
 

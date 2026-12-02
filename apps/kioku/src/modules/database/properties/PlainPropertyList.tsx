@@ -216,7 +216,7 @@ const PlainPropertyMenu: React.FC<{
 					/>
 				</div>
 				<PopoverLabel>Type, on every page</PopoverLabel>
-				{PROPERTY_TYPES.filter((t) => PLAIN_TYPES.includes(t.type)).map((t) => (
+				{PROPERTY_TYPES.filter((t) => (PLAIN_TYPES as readonly string[]).includes(t.type)).map((t) => (
 					<PopoverItem
 						key={t.type}
 						onClick={() => {

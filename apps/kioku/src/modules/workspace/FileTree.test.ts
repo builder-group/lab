@@ -11,6 +11,7 @@ vi.mock('@/environment', async (importOriginal) => {
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
 			pageOrders: vi.fn(),
+			plainPropertyTypes: vi.fn(),
 			readText: vi.fn()
 		}
 	};
@@ -27,6 +28,7 @@ describe('FileTree class', () => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
 		vi.mocked(commands.pageTitles).mockResolvedValue({});
 		vi.mocked(commands.pageOrders).mockResolvedValue({});
+		vi.mocked(commands.plainPropertyTypes).mockResolvedValue([]);
 		vi.mocked(commands.readText).mockResolvedValue('');
 		listFiles.mockReset();
 	});
