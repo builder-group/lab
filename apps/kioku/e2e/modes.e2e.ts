@@ -93,10 +93,14 @@ test.describe('tabs and modes', () => {
 			.poll(async () => (await width('Home')) - (await width('Settings')))
 			.toBeGreaterThan(16);
 
-		// The bar is the one place to click for Settings, besides ⌘, and the app menu
+		// The bar is the one place to click for Settings, besides ⌘, and the app menu. The workspace menu opens a frame
+		// after the press, so its items are read, and Escape pressed, once it shows.
 		await sidebar(page).locator('footer').getByRole('button').first().click();
-		await expect(page.getByRole('menuitem', { name: /^Settings/ })).toHaveCount(0);
+		const menu = page.getByRole('menu');
+		await expect(menu.getByRole('menuitem', { name: 'Trash', exact: true })).toBeVisible();
+		await expect(menu.getByRole('menuitem', { name: /^Settings/ })).toHaveCount(0);
 		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
 
 		await sidebarTab(page, 'Settings').click();
 		await expectMode(page, 'Settings');
