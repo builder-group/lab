@@ -1,6 +1,7 @@
 import { Schema, type MarkType, type Node, type NodeType } from 'prosemirror-model';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
+import { safeHref } from './href';
 
 /*
  * The kernel's document: one `block` node for every block, whatever its kind. A block holds its first line (rich
@@ -245,7 +246,11 @@ export const schema = new Schema({
 		link: {
 			inclusive: false,
 			attrs: { url: {}, title: { default: '' }, autolink: { default: false } },
-			toDOM: (mark) => ['a', { href: mark.attrs['url'] as string, class: 'kk-link' }, 0]
+			// Drawn without its address unless it is one a link may open, see `safeHref`
+			toDOM: (mark) => {
+				const href = safeHref(mark.attrs['url'] as string);
+				return ['a', { ...(href != null ? { href } : {}), class: 'kk-link' }, 0];
+			}
 		},
 		strong: { toDOM: () => ['strong', 0] },
 		em: { toDOM: () => ['em', 0] },

@@ -347,14 +347,16 @@ pub fn open_url(url: String) -> Result<(), KiokuError> {
     });
 }
 
-/// Hands `url` to `open`, the system's launcher, once it is a web, email or phone link: a link in a page can't open
-/// a file, an app's scheme or a script
+/// How the links a page may open start: web, email and phone links. A link in a page never opens a file, an app's
+/// scheme or a script; the window draws no other link as one, see `safeHref`.
+pub const OPENABLE_LINKS: [&str; 4] = ["https://", "http://", "mailto:", "tel:"];
+
+/// Hands `url` to `open`, the system's launcher, once it is one of `OPENABLE_LINKS`
 fn open_with(
     url: &str,
     open: impl FnOnce(&str) -> std::io::Result<std::process::ExitStatus>,
 ) -> Result<(), KiokuError> {
-    let allowed = ["https://", "http://", "mailto:", "tel:"];
-    if !allowed.iter().any(|scheme| url.starts_with(scheme)) {
+    if !OPENABLE_LINKS.iter().any(|scheme| url.starts_with(scheme)) {
         return Err(KiokuError::invalid(format!(
             "{url} isn't a web, email or phone link"
         )));

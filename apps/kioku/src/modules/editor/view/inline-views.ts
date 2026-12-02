@@ -5,8 +5,8 @@ import type { EditorView, NodeView } from 'prosemirror-view';
 import { DateMention } from '../inline/DateMention';
 import { InlineMath } from '../inline/InlineMath';
 import { hasWrittenIcon, paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
+import { isOpenable } from '../model/href';
 import { nodeType, wikiValue } from '../model/schema';
-import { isOpenable } from '../ops/links';
 import { type TBlockHost } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
 

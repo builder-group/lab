@@ -5,6 +5,7 @@ import {
 	type TagParseRule
 } from 'prosemirror-model';
 import type { TMdInline } from '../markdown/ast';
+import { isOpenable } from '../model/href';
 import { newLineKey, nodeType, schema } from '../model/schema';
 import { newBlock } from '../ops/blocks';
 import { withDefaults, type BlockRegistry } from '../spec/registry';
@@ -238,10 +239,10 @@ function decorations(
 	}));
 }
 
-// A web link's mark; other links, and links without text, are read as their text
+// A web, email or phone link's mark; other links, and links without text, are read as their text
 function linkAttrs(link: HTMLElement): { url: string } | false {
 	const href = (link.getAttribute('href') ?? '').trim();
-	const isKept = /^(https?:\/\/|mailto:)/i.test(href) && (link.textContent ?? '').trim() !== '';
+	const isKept = isOpenable(href) && (link.textContent ?? '').trim() !== '';
 	return isKept ? { url: href } : false;
 }
 

@@ -169,6 +169,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("WINDOWS", database::dates::WINDOWS)
         .constant("RELATIVE_DAYS", database::dates::RELATIVE_DAYS)
         .constant("MENU_SHORTCUTS", menu::shortcuts())
+        // How the links a page may open start, which the window draws as links and `open_url` opens
+        .constant("OPENABLE_LINKS", menu::OPENABLE_LINKS)
         .constant("DATABASE_FILE", kioku_format::layout::DATABASE_FILE)
         .constant("SETTINGS_FILE", kioku_format::layout::SETTINGS_FILE)
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)

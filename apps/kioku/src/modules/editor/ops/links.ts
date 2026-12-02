@@ -14,11 +14,6 @@ export function webAddress(text: string): string | null {
 	return WHOLE_ADDRESS.test(trimmed) ? trimmed : null;
 }
 
-/** Whether a link's address may open outside the app: web pages and email only, never files or scripts */
-export function isOpenable(url: string): boolean {
-	return /^(https?:\/\/|mailto:)/i.test(url.trim());
-}
-
 /** Links the addresses typed or pasted into text as they come in */
 export function autolinkPlugin(): Plugin {
 	return new Plugin({

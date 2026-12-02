@@ -1,4 +1,5 @@
 import type { Fragment, Mark, Node } from 'prosemirror-model';
+import { safeHref } from '../model/href';
 import { blockAttrs } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 
@@ -172,8 +173,11 @@ function wrap(mark: Mark, html: string): string {
 			return `<code>${html}</code>`;
 		case 'highlight':
 			return `<mark>${html}</mark>`;
-		case 'link':
-			return `<a href="${escape(String(mark.attrs['url']))}">${html}</a>`;
+		case 'link': {
+			// Only an address a link in a page may carry, see `safeHref`
+			const href = safeHref(String(mark.attrs['url']));
+			return href != null ? `<a href="${escape(href)}">${html}</a>` : html;
+		}
 		default:
 			return html;
 	}
