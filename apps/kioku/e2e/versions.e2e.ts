@@ -440,8 +440,67 @@ test.describe('versions', () => {
 			.toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 
+		// Undo renames it again, pointing the link at it again
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
 		await expect(rename).toBeVisible();
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
+		);
+	});
+
+	test("should discard all changes as one step, and bring them back with Undo, an agent's new page too", async ({
+		page,
+		workspace
+	}) => {
+		const welcome = '---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n';
+		await workspace.write('welcome.md', welcome);
+		workspace.commit();
+		await workspace.open(page);
+		// A rename, which rewrites the link in welcome.md, and an agent's new page
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await title.fill('Garden notes');
+		await title.press('Enter');
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n');
+		await workspace.agent().call('create_page', {
+			path: 'Errands.md',
+			body: 'Buy milk.\n',
+			reason: 'Note the errands'
+		});
+		const errands = await workspace.read('Errands.md');
+		const renamed = await workspace.read('welcome.md');
+
+		await showChanges(page);
+		const errandsRow = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Errands', exact: true }) });
+		await expect(errandsRow).toBeVisible();
+		await sidebar(page).getByRole('button', { name: 'More actions' }).first().click();
+		await page.getByRole('menuitem', { name: 'Discard all changes…' }).click();
+		// The confirm names the new page it deletes, and says Undo brings it back
+		const confirm = page.getByRole('dialog', { name: /^Discard changes to/ });
+		await expect(confirm).toContainText('the new page “Errands” is deleted');
+		await expect(confirm).toContainText('Undo right after brings it all back.');
+		await confirm.getByRole('button', { name: 'Discard all' }).click();
+
+		await expect.poll(() => workspace.exists('Errands.md')).toBe(false);
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
+		expect(await workspace.read('welcome.md')).toBe(welcome);
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		// One toast for all of it, and no file reported as not discarded
+		await expect(page.getByText("Couldn't discard", { exact: false })).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => workspace.exists('Errands.md')).toBe(true);
+		expect(await workspace.read('Errands.md')).toBe(errands);
+		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
+		expect(await workspace.exists('garden-plan.md')).toBe(false);
+		expect(await workspace.read('welcome.md')).toBe(renamed);
+		// The agent's page is credited to it again
+		await page.mouse.move(800, 600);
+		await expect(errandsRow.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 	});
 });

@@ -573,6 +573,29 @@ pub fn forget_new_deletions(root: &Path, paths: &[String]) -> Result<Vec<String>
     return Ok(gone);
 }
 
+/// The entry of `rel`, `None` when the record has none, for a Discard's copy of the file (`changes::discarded`)
+pub fn entry(root: &Path, rel: &str) -> Result<Option<String>, String> {
+    return Ok(load(root)?.remove(rel));
+}
+
+/// Sets the entry of `rel` as `entry` gave it, or drops it for `None`, for the Undo of a Discard, which puts the file
+/// back as it was. The caller holds the lock.
+pub fn put_entry(root: &Path, rel: &str, entry: Option<String>) -> Result<(), String> {
+    let mut map = load(root)?;
+    match entry {
+        Some(entry) => map.insert(rel.to_string(), entry),
+        None => map.remove(rel),
+    };
+    return save(root, &map);
+}
+
+/// The blob ids an entry names, for a record that keeps entries, such as `changes::discarded`
+pub fn entry_blobs(entry: &str) -> BTreeSet<String> {
+    let mut blobs = BTreeSet::new();
+    blobs_of(entry, &mut blobs);
+    return blobs;
+}
+
 /// Brings back a deleted file whose entry keeps it, as it was deleted, with the entry it had before: the person's
 /// content, or an outside change that waits for review again. `None` when the file is there or its entry keeps
 /// nothing. The caller holds the lock.

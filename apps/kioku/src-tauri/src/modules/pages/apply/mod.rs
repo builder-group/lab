@@ -46,9 +46,9 @@ use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{edit_database, rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, rename, retitle, unrename, with_title, write_with_title,
+    duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
 };
-use remove::{delete, restore, revert, undiscard};
+use remove::{delete, restore, revert_changes, undiscard};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::{set_favorite, set_property_type, set_settings};
@@ -129,16 +129,20 @@ pub enum Op {
     Retitle { from: String, title: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
-    /// Takes changes not in a version yet out of a file. Only the person reverts.
-    Revert { path: String, scope: Revert },
-    /// Puts back what a Discard or Revert overwrote, `blob` as `Discarded::Done` kept it, while the file is still
-    /// `seen`, the blob id the revert left, `None` for no file: a discarded outside change credited to Outside Kioku
-    /// again, else as the person's. Refused with `changedSinceRead` once the file moved on, and with `notFound` once the copy is no
-    /// longer kept.
+    /// Takes changes not in a version yet out of files, each `(path, scope)`, in order, as one change: one file's
+    /// Discard and Discard all alike. Every file is checked against what the review showed before the first one
+    /// changes, see `remove::revert_changes`. Only the person reverts.
+    Revert { changes: Vec<(String, Revert)> },
+    /// Puts back a file a Discard or Revert changed, as it found it: `blob` as `Discarded::Done` kept it, `None` for
+    /// no file, with its credits and its entry in the trust record, so an agent's or an outside change is credited
+    /// again. Only while the file is still `seen`, the blob id the revert left, `None` for no file: refused with
+    /// `changedSinceRead` once the file moved on, and with `notFound` once the copy is no longer kept. With `to`, for
+    /// a rename the revert took back, the page is renamed to `to` again first, as `Rename` does, and comes back there.
     Undiscard {
         path: String,
-        blob: String,
+        blob: Option<String>,
         seen: Option<String>,
+        to: Option<String>,
     },
     /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
     /// removes the property too, and each of `empty` stays as a property with no value. Each of `rename`, `(from, to)`,
@@ -248,6 +252,18 @@ pub enum Revert {
     Rename { from: String, seen: Option<String> },
 }
 
+impl Revert {
+    /// The blob id the person reviewed, `None` for a scope that acts on no reviewed file
+    pub fn seen(&self) -> Option<&Option<String>> {
+        return match self {
+            Revert::All { seen } | Revert::Agents { seen } | Revert::Rename { seen, .. } => {
+                Some(seen)
+            }
+            Revert::Deleted => None,
+        };
+    }
+}
+
 /// How a write went
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -286,7 +302,8 @@ pub enum Done {
     Moved(Relocated),
     /// The files a delete removed: the file, or every file below the folder
     Deleted(Vec<String>),
-    Reverted(Discarded),
+    /// Each file a revert changed, in the order it did
+    Reverted(Vec<Reverted>),
     /// The page's text after its properties changed
     Properties {
         wrote: Wrote,
@@ -296,11 +313,17 @@ pub enum Done {
     Rows(Vec<String>),
     /// A database's file before and after an edit, and what it left broken
     Database(DatabaseEdited),
-    /// A rename discarded: where the page went back to, and its text's revert
-    Unrenamed {
-        relocated: Relocated,
-        discarded: Discarded,
-    },
+}
+
+/// What a revert did to one file
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reverted {
+    /// The file's path now, where its copy is kept for `Op::Undiscard`: for a rename discarded, the path it went back
+    /// to
+    pub path: String,
+    pub discarded: Discarded,
+    /// For a rename discarded, what moved and what was rewritten with it
+    pub relocated: Option<Relocated>,
 }
 
 /// Where a rename or move put a page or folder, and what moved and changed with it
@@ -494,15 +517,19 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let _ = trash::record::note_deleted(root, &path);
             Ok(step)
         }
-        Op::Revert { path, scope } => match (author, scope) {
-            (Author::You, Revert::Rename { from, seen }) => unrename(root, path, from, seen),
-            (Author::You, scope) => Ok(revert(root, path, scope)?),
-            (Author::Agent { .. }, _) => Err(Failed::from(KiokuError::invalid(
+        Op::Revert { changes } => match author {
+            Author::You => revert_changes(root, changes),
+            Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
             ))),
         },
-        Op::Undiscard { path, blob, seen } => match author {
-            Author::You => Ok(undiscard(root, path, &blob, seen)?),
+        Op::Undiscard {
+            path,
+            blob,
+            seen,
+            to,
+        } => match author {
+            Author::You => undiscard(root, path, blob.as_deref(), seen, to),
             Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
             ))),
@@ -585,15 +612,19 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
     let paths = match op {
         Op::Write { path, .. }
         | Op::Delete { path }
-        | Op::Revert { path, .. }
-        | Op::Undiscard { path, .. }
+        | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::Create { folder, .. } | Op::CreateDatabase { folder, .. } => {
             vec![folder]
         }
-        Op::Rename { from, to } => vec![from, to],
+        Op::Rename { from, to }
+        | Op::Undiscard {
+            path: from,
+            to: Some(to),
+            ..
+        } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
         Op::RenameProperty { database, .. }
@@ -601,6 +632,13 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::EditDatabase { database, .. } => vec![database],
         Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
+        Op::Revert { changes } => changes
+            .iter()
+            .flat_map(|(path, scope)| match scope {
+                Revert::Rename { from, .. } => vec![path, from],
+                _ => vec![path],
+            })
+            .collect(),
     };
     for path in paths {
         if path.split('/').any(|part| part.starts_with('.')) {
@@ -1288,8 +1326,7 @@ mod tests {
             ErrorKind::Invalid
         );
         let revert = Op::Revert {
-            path: "Plan.md".to_string(),
-            scope: Revert::All { seen: None },
+            changes: vec![("Plan.md".to_string(), Revert::All { seen: None })],
         };
         let by_agent = Author::Agent {
             agent: agent("s1"),

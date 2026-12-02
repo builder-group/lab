@@ -73,6 +73,15 @@ impl Attribution {
     pub fn is_outside(&self) -> bool {
         return self.session == OUTSIDE_SESSION;
     }
+
+    /// The blobs it names, which a record that keeps it keeps in git (`environment::keep`)
+    pub fn blobs(&self) -> impl Iterator<Item = String> + '_ {
+        return [&self.written, &self.before]
+            .into_iter()
+            .flatten()
+            .filter(|id| id.as_str() != NO_FILE)
+            .cloned();
+    }
 }
 
 /// `Attribution::before` of a file the session created
@@ -206,9 +215,7 @@ fn save_attribution(root: &Path, map: &BTreeMap<String, Vec<Attribution>>) -> Re
     let blobs = map
         .values()
         .flatten()
-        .flat_map(|by| [by.written.clone(), by.before.clone()])
-        .flatten()
-        .filter(|id| id != NO_FILE)
+        .flat_map(Attribution::blobs)
         .collect();
     return keep::write(root, RECORD, map, blobs);
 }
@@ -487,6 +494,20 @@ pub fn follow_moves_locked(
 /// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the workspace's lock.
 pub fn forget_locked(root: &Path, path: &str) -> Result<(), String> {
     return retain(root, |p| p != path);
+}
+
+/// Sets the credits of `path` as a Discard found them, `changes::discarded`, for its Undo, which puts the file back as
+/// it was. The caller holds the workspace's lock.
+pub fn put_back_locked(root: &Path, path: &str, credits: Vec<Attribution>) -> Result<(), String> {
+    let mut map = attribution(root)?;
+    if credits.is_empty() {
+        if map.remove(path).is_none() {
+            return Ok(());
+        }
+    } else {
+        map.insert(path.to_string(), credits);
+    }
+    return save_attribution(root, &map);
 }
 
 /// Drops the credits for `paths`, once a version holds the agents' change to them as it was listed, even where
