@@ -2,10 +2,11 @@
 //! and the YAML of fenced blocks alike.
 //!
 //! - Reading: YAML 1.2 with the core schema, as JSON values, so `2026-12-04` stays text and `yes` stays a word
-//!   ([`to_json`]).
+//!   ([`to_json`]), and a quoted value where a line is edited in place ([`quoted_scalar`]).
 //! - Writing: a string on one line, plain where every YAML 1.1 and 1.2 reader reads it back as the same string, else
 //!   in double quotes ([`string_scalar`]), or in the quotes of the value it replaces ([`string_scalar_in`]). Every
-//!   writer of a YAML scalar asks these, so a string is never written plain where it reads as a number, a bool or null.
+//!   Rust writer of a YAML scalar in Kioku asks these, so a string is never written plain where it reads as a number,
+//!   a bool or null.
 //!
 //! ```
 //! use kioku_format::yaml;
