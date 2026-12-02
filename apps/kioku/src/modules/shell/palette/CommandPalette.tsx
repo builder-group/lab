@@ -26,6 +26,7 @@ import {
 	pageAncestors,
 	useWorkspace,
 	type TAncestor,
+	type TPageIcon,
 	type TTabMode
 } from '../../workspace';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
@@ -551,7 +552,7 @@ interface TItem {
 	/** The page or database it opens */
 	path?: string;
 	/** The page's `icon:`, shown instead of `icon` */
-	pageIcon?: string;
+	pageIcon?: TPageIcon;
 	/** The folders above the page, shown muted after its title */
 	ancestors?: TAncestor[];
 	/** How many ancestors tell this page apart from another of its title in the list, see `toldApart` */

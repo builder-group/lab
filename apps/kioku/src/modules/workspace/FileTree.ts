@@ -1,5 +1,11 @@
 import { createComputed, createState } from 'feature-state';
-import { commands, SETTINGS_FILE, type DatabaseProperty, type FileEntry } from '@/environment';
+import {
+	commands,
+	SETTINGS_FILE,
+	type DatabaseProperty,
+	type FileEntry,
+	type Icon
+} from '@/environment';
 import { shownTitle } from './page-file';
 import { buildTree } from './tree';
 
@@ -29,7 +35,7 @@ export class FileTree {
 		(files) => new Set(files.filter((f) => f.kind === 'database').map((f) => f.path))
 	);
 	/** Page and database icons by path, see `commands.pageIcons` */
-	readonly $icons = createState<Record<string, string>>({});
+	readonly $icons = createState<Record<string, Icon>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml, as Rust reads them */
 	readonly $favorites = createState<string[]>([]);
 	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
@@ -149,7 +155,7 @@ export class FileTree {
 	}
 
 	/** Shows a new icon right away; the next read takes it from the file */
-	showIcon(path: string, icon: string | null): void {
+	showIcon(path: string, icon: Icon | null): void {
 		const { [path]: _previous, ...rest } = this.$icons.get();
 		this.$icons.set(icon == null ? rest : { ...rest, [path]: icon });
 	}

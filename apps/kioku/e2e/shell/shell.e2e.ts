@@ -94,17 +94,15 @@ test.describe('shell', () => {
 				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeppers by the shed.\n',
 				'Add the peppers'
 			);
-		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
-			timeout: 10_000
-		});
+		const edited = page.getByRole('button', { name: /^Edited .+ by Claude Code/ });
+		await expect(edited).toBeVisible({ timeout: 10_000 });
+		await expect(edited).toHaveAccessibleName(/by Claude Code, not in a version yet$/);
 
-		// Its version names the agent in its trailer, and the top bar still names it
+		// Its version names the agent in its trailer, and the top bar still names it, now in a version
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
-		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
-			timeout: 10_000
-		});
-		await expect(page.getByText('Unsaved', { exact: true })).toBeHidden();
+		await expect(edited).toBeVisible({ timeout: 10_000 });
+		await expect(edited).toHaveAccessibleName(/by Claude Code$/);
 	});
 
 	test('should list the pages of a plain folder', async ({ page, workspace }) => {

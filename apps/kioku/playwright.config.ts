@@ -1,9 +1,26 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Parallel checkouts each need their own ports. The defaults stay clear of `dev:web` on 1460 and 1461.
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const port = Number(process.env['KIOKU_E2E_PORT'] ?? '1462');
 const bridgePort = port + 1;
+
+// Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp`, go to a folder of this
+// run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in e2e/support/mcp.ts.
+// Workers load this config again and inherit the runner's folder, so only the runner makes and removes it.
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+process.env['KIOKU_E2E_STATE_DIR'] ??= newStateDir();
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const stateDir = process.env['KIOKU_E2E_STATE_DIR'];
+
+function newStateDir(): string {
+	const dir = mkdtempSync(path.join(os.tmpdir(), 'kioku-e2e-state-'));
+	process.once('exit', () => rmSync(dir, { recursive: true, force: true }));
+	return dir;
+}
 
 // The app runs in WKWebView on macOS
 const webkit = { ...devices['Desktop Safari'] };
@@ -45,7 +62,11 @@ export default defineConfig({
 			timeout: 10 * 60_000,
 			stdout: 'pipe',
 			// e2e/shell/notion-api.e2e.ts serves a stand-in for Notion's API there
-			env: { KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`, KIOKU_NOTION_RATE: '50' }
+			env: {
+				KIOKU_STATE_DIR: stateDir,
+				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
+				KIOKU_NOTION_RATE: '50'
+			}
 		},
 		{
 			command: `pnpm exec vite dev --port ${port}`,

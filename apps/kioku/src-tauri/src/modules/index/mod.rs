@@ -19,6 +19,7 @@ use crate::modules::files;
 use crate::modules::pages::links;
 use fresh::Reader;
 use kioku_format::frontmatter;
+use kioku_format::media::Icon;
 use kioku_format::names::{self, fold, is_page, stem_of};
 use kioku_format::text;
 use kioku_format::title;
@@ -910,9 +911,9 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
     return Ok(titles);
 }
 
-/// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder.
-/// The sidebar, tabs and links show them, so one call returns all of them.
-pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
+/// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder, each an
+/// emoji or a file. The sidebar, tabs and links show them, so one call returns all of them.
+pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
     refresh(conn, root, None)?;
     let mut icons = HashMap::new();
     let mut statement = conn
@@ -926,12 +927,12 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Strin
         .map_err(sql)?;
     for row in rows {
         let (path, icon) = row.map_err(sql)?;
-        if !icon.trim().is_empty() {
-            icons.insert(path, icon.trim().to_string());
+        if let Some(icon) = Icon::read(&icon) {
+            icons.insert(path, icon);
         }
     }
     for (folder, schema) in Schemas::load(root)?.databases {
-        if let Some(icon) = schema.icon {
+        if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
             icons.insert(folder, icon);
         }
     }
@@ -1248,14 +1249,17 @@ mod tests {
         let (dir, mut conn) = indexed_books();
         write(dir.path(), "Trips.md", "---\nicon: 🧭\n---\nWhere next\n");
         write(dir.path(), "Notes.md", "---\nicon: ''\n---\n");
+        write(dir.path(), "Kyoto.md", "---\nicon: Kyoto/tea.png\n---\n");
         write(
             dir.path(),
             "Books/database.yaml",
             "icon: 📚\nproperties:\n  - name: Status\n    type: select\n",
         );
         let icons = icons(&mut conn, dir.path()).unwrap();
-        assert_eq!(icons.get("Trips.md").map(String::as_str), Some("🧭"));
-        assert_eq!(icons.get("Books").map(String::as_str), Some("📚"));
+        assert_eq!(icons.get("Trips.md"), Icon::read("🧭").as_ref());
+        assert_eq!(icons.get("Books"), Icon::read("📚").as_ref());
+        assert!(!icons["Trips.md"].is_file);
+        assert!(icons["Kyoto.md"].is_file);
         assert!(!icons.contains_key("Notes.md"));
         assert!(!icons.contains_key("Books/Piranesi.md"));
     }

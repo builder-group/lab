@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { expect, moveToTrash, openTrash, pageOf, sidebar, test } from '../test';
 
@@ -56,6 +58,29 @@ test.describe('trash', () => {
 			encoding: 'utf8'
 		});
 		expect(pageOf(saved)).toEqual({ title: 'Trips', properties: {}, body: 'Where to next.\n' });
+	});
+
+	test('should say where a page went when the folder it was in is gone', async ({
+		page,
+		workspace
+	}) => {
+		// The subpage goes first, then its parent with the folder
+		await workspace.write('trips.md', '---\ntitle: Trips\n---\nWhere to next.\n');
+		await workspace.write('trips/lisbon.md', '---\ntitle: Lisbon\n---\nTrams and tiles.\n');
+		workspace.commit();
+		await fs.rm(path.join(workspace.root, 'trips'), { recursive: true });
+		workspace.commit('Delete Lisbon');
+		await fs.rm(path.join(workspace.root, 'trips.md'));
+		workspace.commit('Delete Trips');
+		await workspace.open(page);
+
+		const trash = await openTrash(page);
+		await trashRow(trash, 'Lisbon').getByRole('button', { name: 'Restore' }).click();
+		await expect.poll(() => workspace.exists('lisbon.md')).toBe(true);
+		const toast = page.getByRole('dialog', { name: 'Restored “Lisbon”' });
+		await expect(toast).toHaveAccessibleDescription(
+			'trips is gone, so it is at the top level now.'
+		);
 	});
 });
 

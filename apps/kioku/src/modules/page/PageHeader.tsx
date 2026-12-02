@@ -13,7 +13,14 @@ import {
 	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
-import { COVERS, coverStyle, iconBase, IconGlyph, useWorkspace } from '../workspace';
+import {
+	COVERS,
+	coverStyle,
+	iconBase,
+	IconGlyph,
+	useWorkspace,
+	type TPageIcon
+} from '../workspace';
 import { useImageUpload } from './image-upload';
 
 /**
@@ -33,6 +40,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 		layout = 'stacked',
 		isTight = false,
 		onSet,
+		onSetIcon,
 		children
 	} = props;
 	const top = isTight ? 'pt-2' : 'pt-4';
@@ -48,14 +56,14 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const hasIcon = icon != null;
 	const isInline = layout === 'inline';
 	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
-		onSet('icon', value);
+		onSetIcon({ value, isFile: true });
 		setIsPickingIcon(false);
 	});
 
 	// Notion's Add icon: a random emoji at once, with the picker open on it to choose another
 	const addIcon = (): void => {
 		void randomEmoji().then((emoji) => {
-			onSet('icon', emoji);
+			onSetIcon({ value: emoji, isFile: false });
 			showPicker(true);
 		});
 	};
@@ -76,11 +84,11 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				<EmojiPicker
 					key={pickerKey}
 					onPick={(emoji) => {
-						onSet('icon', emoji);
+						onSetIcon({ value: emoji, isFile: false });
 						setIsPickingIcon(false);
 					}}
 					onRemove={() => {
-						onSet('icon', null);
+						onSetIcon(null);
 						setIsPickingIcon(false);
 					}}
 					upload={
@@ -159,14 +167,17 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 interface TPageHeaderProps {
 	/** The page's path, or a database's folder, which an image icon is relative to */
 	owner: string;
-	icon: string | null;
+	icon: TPageIcon | null;
 	hasCover: boolean;
 	readOnly: boolean;
 	/** `inline` puts the icon beside the title, as on a database's page */
 	layout?: 'stacked' | 'inline';
 	/** Less room above, as in the peek, whose title sits close under its bar as in Notion's */
 	isTight?: boolean;
+	/** Sets the cover or where it is cut */
 	onSet: (name: THeaderKey, value: string | number | null) => void;
+	/** Sets the icon: an emoji picked, a file just uploaded, or none */
+	onSetIcon: (icon: TPageIcon | null) => void;
 	/** The title and anything else under the icon */
 	children: React.ReactNode;
 }
@@ -362,7 +373,7 @@ interface TPageCoverProps {
 }
 
 /** The keys of a page's or database's header: its icon, its cover and where the cover's image is cut */
-export type THeaderKey = 'icon' | 'cover' | 'cover_position';
+export type THeaderKey = 'cover' | 'cover_position';
 
 /** An image's web address as a cover: `https:` only, which the window's content security policy loads */
 const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {

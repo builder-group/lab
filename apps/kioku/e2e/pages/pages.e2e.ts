@@ -13,6 +13,7 @@ import {
 	sidebar,
 	sidebarTab,
 	test,
+	toasts,
 	windowTabs
 } from '../test';
 
@@ -214,7 +215,8 @@ test.describe('pages', () => {
 		expect(await workspace.read(today)).toMatch(
 			/^---\ntitle: "\d{4}-\d{2}-\d{2}"\nDate: \d{4}-\d{2}-\d{2}\n---\n## What happened/
 		);
-		await expect(page.getByText("Couldn't save this page")).toBeHidden();
+		// Saved without a word of trouble
+		await expect(toasts(page)).toHaveCount(0);
 	});
 
 	test('should start a new page with its title empty and focused, and Enter going on in its text', async ({
@@ -467,11 +469,12 @@ test.describe('pages', () => {
 			);
 			expect(atTop).toBe('Change icon');
 		}
-		// The cover's own Remove, not the icon picker's while it closes
-		await page
-			.locator('.group\\/cover')
-			.getByRole('button', { name: 'Remove' })
-			.click({ force: true });
+		// The cover's own Remove, shown on hover beside Change cover, once the icon picker and its Remove are gone
+		await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeHidden();
+		await clickOnHover(
+			page.getByRole('button', { name: 'Change cover' }),
+			page.getByRole('button', { name: 'Remove', exact: true })
+		);
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			properties: { icon: '🌱' },

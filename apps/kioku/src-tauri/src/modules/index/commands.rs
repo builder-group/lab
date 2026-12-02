@@ -3,6 +3,7 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::index::{self, SearchHit};
+use kioku_format::media::Icon;
 use std::collections::HashMap;
 
 #[tauri::command(async)]
@@ -45,7 +46,7 @@ pub fn page_titles(root_path: String) -> Result<HashMap<String, String>, KiokuEr
 /// Icons of pages and databases by path, see `index::icons`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn page_icons(root_path: String) -> Result<HashMap<String, String>, KiokuError> {
+pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError> {
     let root = root(&root_path)?;
     return Ok(index::with_index(&root, |conn| index::icons(conn, &root))?);
 }

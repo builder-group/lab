@@ -276,7 +276,9 @@ test.describe('agent edits', () => {
 				name: 'Claude Code'
 			})
 		).toBeVisible();
-		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
+		await expect(changesList(page).getByRole('img', { name: 'Changed outside Kioku' })).toHaveCount(
+			0
+		);
 	});
 });
 

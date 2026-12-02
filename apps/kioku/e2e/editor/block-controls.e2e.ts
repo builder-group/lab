@@ -39,7 +39,9 @@ test.describe('image controls', () => {
 	}) => {
 		const image = await openImage(page, workspace);
 		const img = image.locator('img');
-		await expect.poll(async () => (await box(img)).width).toBe(400);
+		// At rest, the image shows at its own width
+		const own = await img.evaluate((element: HTMLImageElement) => element.naturalWidth);
+		await expect.poll(async () => (await box(img)).width).toBe(own);
 		await img.hover();
 		// A centered image grows and shrinks on both sides, so dragging one edge 50px takes 100px off
 		const handle = image.getByRole('separator', { name: 'Resize from the right' });
@@ -308,10 +310,13 @@ test.describe('code toolbar', () => {
 		const toolbar = code.getByRole('toolbar', { name: 'Block tools' });
 		await page.mouse.move(1, 1);
 		await expect(toolbar).toHaveCSS('opacity', '0');
-		// No header at rest: the code starts at the card's top padding
+		// No header at rest: the code starts beside the hidden tools, which show over it rather than above it
 		await expect
-			.poll(async () => (await box(code.locator('code'))).y - (await box(code)).y)
-			.toBeLessThan(40);
+			.poll(async () => {
+				const tools = await box(toolbar);
+				return (await box(code.locator('code'))).y < tools.y + tools.height;
+			})
+			.toBe(true);
 		await code.locator('code').hover();
 		await expect(toolbar).toHaveCSS('opacity', '1');
 		await expect(toolbar.getByRole('combobox', { name: 'Language' })).toHaveText('Python');
@@ -380,18 +385,18 @@ test.describe('columns', () => {
 		await page.mouse.move(at.x + 100, at.y, { steps: 5 });
 		await page.mouse.up();
 
-		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toMatch(
-				/^::::columns\n:::column \{ratio=1\.\d+\}\nLeft\n:::\n\n:::column \{ratio=0\.\d+\}\nRight/
-			);
+		const written =
+			/^::::columns\n:::column \{ratio=(1\.\d+)\}\nLeft\n:::\n\n:::column \{ratio=(0\.\d+)\}\nRight/;
+		await expect.poll(() => workspace.read('Content.md')).toMatch(written);
+		// The columns show at the widths the ratios give them
+		const [, left = '', right = ''] = written.exec(await workspace.read('Content.md')) ?? [];
 		await expect
 			.poll(async () => {
-				const left = await box(editor(page).locator('.kk-column').first());
-				const right = await box(editor(page).locator('.kk-column').last());
-				return left.width - right.width;
+				const shown = await box(editor(page).locator('.kk-column').first());
+				const other = await box(editor(page).locator('.kk-column').last());
+				return Math.abs(shown.width / other.width - Number(left) / Number(right));
 			})
-			.toBeGreaterThan(100);
+			.toBeLessThan(0.05);
 	});
 
 	test('should make columns by dropping a block on another’s right edge', async ({
@@ -411,12 +416,15 @@ test.describe('columns', () => {
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe('::::columns\n:::column\n\nOne\n\n:::\n\n:::column\n\nThree\n\n:::\n::::\n\nTwo\n');
+		// Side by side: Three starts past the end of One's column
 		await expect
 			.poll(async () => {
-				const left = await box(editor(page).getByText('One', { exact: true }));
-				return (await box(editor(page).getByText('Three', { exact: true }))).x - left.x;
+				const left = await box(editor(page).locator('.kk-column').first());
+				return (
+					(await box(editor(page).getByText('Three', { exact: true }))).x >= left.x + left.width
+				);
 			})
-			.toBeGreaterThan(200);
+			.toBe(true);
 
 		// Dragged out again, its column goes and the other gives its block back to the page
 		await editor(page).getByText('Three', { exact: true }).hover();

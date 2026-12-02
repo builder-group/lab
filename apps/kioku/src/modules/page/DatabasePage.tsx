@@ -2,7 +2,7 @@ import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema } from '../database';
-import { useWorkspace } from '../workspace';
+import { useWorkspace, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 
 /** A database folder's page: its cover, icon and title like a page's, then its views and rows */
@@ -16,9 +16,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 		return null;
 	}
 	const setKey = (key: THeaderKey, value: string | number | null): void => {
-		if (key === 'icon') {
-			void editSchema({ kind: 'setIcon', icon: typeof value === 'string' ? value : null });
-		} else if (key === 'cover') {
+		if (key === 'cover') {
 			// Another cover, or none, starts from the middle again
 			const cover = typeof value === 'string' ? value : null;
 			void editSchema({ kind: 'setCover', cover, position: null });
@@ -26,9 +24,10 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 			const position = typeof value === 'number' ? value : null;
 			void editSchema({ kind: 'setCover', cover: schema.cover ?? null, position });
 		}
-		if (key === 'icon') {
-			workspace.tree.showIcon(folder, typeof value === 'string' ? value : null);
-		}
+	};
+	const setIcon = (icon: TPageIcon | null): void => {
+		void editSchema({ kind: 'setIcon', icon: icon?.value ?? null });
+		workspace.tree.showIcon(folder, icon);
 	};
 	// The cover's image path is relative to the database folder, as a page's is to the page
 	const coverBase = `${folder}/database.yaml`;
@@ -51,6 +50,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					readOnly={false}
 					layout="inline"
 					onSet={setKey}
+					onSetIcon={setIcon}
 				>
 					<DatabaseTitle folder={folder} readOnly={schema.isReadOnly} />
 				</PageHeader>

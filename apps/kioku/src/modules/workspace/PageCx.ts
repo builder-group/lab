@@ -5,6 +5,7 @@ import {
 	FULL_WIDTH_KEY,
 	isErrorKind,
 	LOCKED_KEY,
+	type Icon,
 	type PropertyChanges
 } from '@/environment';
 import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
@@ -494,18 +495,24 @@ export class PageCx {
 	 * Changes properties through Rust, which rewrites only their lines in the file as it is, after the page's typing.
 	 * The page shows the new values at once and then takes the text Rust wrote, without reloading its editor. In
 	 * Markdown mode the text reads the file again once Rust wrote it, and typing meanwhile merges with the change.
+	 * `shown` is what else of the page shows at once, before Rust reads the new text.
 	 */
-	setProperties(changes: PropertyChanges): void {
+	setProperties(changes: PropertyChanges, shown: Partial<Pick<TPageFile, 'icon'>> = {}): void {
 		const before = this.file;
 		if (before == null || before.isUnreadable) {
 			return;
 		}
-		this.show({ ...before, properties: changedProperties(before.properties, changes) });
+		this.show({ ...before, properties: changedProperties(before.properties, changes), ...shown });
 		if (this.isEditorBehind) {
 			void this.setPropertiesInText(changes);
 		} else {
 			void this.setPropertiesInPlace(changes, before);
 		}
+	}
+
+	/** Sets the page's `icon:`, shown at once as it was picked: an emoji, or a file just added */
+	setIcon(icon: Icon | null): void {
+		this.setProperties(propertyChange('icon', icon?.value ?? null), { icon });
 	}
 
 	setFullWidth(isFull: boolean): void {
