@@ -451,7 +451,12 @@ impl<'a> Build<'a> {
             return;
         };
         let object = &self.model.pages[page];
-        if !order::is_by_title(&titles)
+        let children: Vec<order::Child> = order
+            .iter()
+            .zip(&titles)
+            .map(|(name, title)| order::Child::new(name.as_str(), title.as_str()))
+            .collect();
+        if !order::is_by_title(&children)
             && !self.is_row(object)
             && !self.model.templates.contains_key(page)
         {

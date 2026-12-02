@@ -3,6 +3,7 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::files::{self, FileEntry};
+use crate::modules::index;
 use crate::modules::pages::order;
 
 /// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed`
@@ -10,7 +11,9 @@ use crate::modules::pages::order;
 #[specta::specta]
 pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(order::listed(&root, files::list(&root)?));
+    // Without the index, pages sort by their names rather than fail to list
+    let titles = index::with_index(&root, |conn| index::titles(conn, &root)).unwrap_or_default();
+    return Ok(order::listed(&root, files::list(&root)?, &titles));
 }
 
 /// A file's text. `NotFound` when there is no file at `path`.
