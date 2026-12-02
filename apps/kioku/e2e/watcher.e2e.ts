@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
 import {
 	budget,
+	clickOnHover,
 	editor,
 	expect,
 	expectPage,
@@ -114,8 +115,7 @@ test.describe('own writes', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		const item = sidebar(page).getByRole('treeitem', { name: 'Compost' });
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Compost.md')).toBe(false);
 

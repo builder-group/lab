@@ -173,14 +173,19 @@ export { toggle } from '../src/modules/editor/testing/markdown';
 /**
  * Clicks `control`, which shows while `hovered` is hovered, such as a row's More or a link's card. A redraw under
  * the pointer can hide it again before the click, as a save's answer or a re-sorted list does on a loaded run, so
- * it hovers again, coming from elsewhere, until the click lands.
+ * it hovers again, coming from elsewhere, until the click lands. `options` are the click's, such as a right click.
  */
-export async function clickOnHover(hovered: Locator, control: Locator): Promise<void> {
+export async function clickOnHover(
+	hovered: Locator,
+	control: Locator,
+	options: Parameters<Locator['click']>[0] = {}
+): Promise<void> {
 	await expect(async () => {
 		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
 		await hovered.page().mouse.move(0, 0);
 		await hovered.hover();
-		await control.click({ timeout: 2000 });
+		// eslint-disable-next-line no-restricted-syntax -- this is the one place a hover is followed by a click
+		await control.click({ timeout: 2000, ...options });
 	}).toPass();
 }
 

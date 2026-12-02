@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
-import { expect, expectPage, sidebar, test } from './test';
+import { clickOnHover, expect, expectPage, sidebar, test } from './test';
 
 async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Promise<void> {
 	const row = page.getByRole('row').filter({ hasText: title });
-	await row.hover();
-	await row.getByRole('button', { name: 'Open', exact: true }).click({ modifiers });
+	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }), { modifiers });
 }
 
 test.describe('row peek', () => {
@@ -338,7 +337,7 @@ test.describe('row peek', () => {
 		expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
 
 		// Matches Notion: Add icon picks one and opens the picker on it
-		await addIcon.click();
+		await clickOnHover(title, addIcon);
 		const filter = page.getByRole('searchbox', { name: 'Filter emoji' });
 		await expect(filter).toBeFocused();
 		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toMatch(/\nicon: /);

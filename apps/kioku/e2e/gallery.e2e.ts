@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, settled, sidebar, test } from './test';
+import { clickOnHover, expect, settled, sidebar, test } from './test';
 
 // A 1×1 PNG
 const PNG = Buffer.from(
@@ -35,16 +35,20 @@ test.describe('gallery', () => {
 		await expect(card('Bo Sample')).toContainText('Met at the conference.');
 
 		await page.getByRole('button', { name: /^Gallery/ }).click();
-		await page.getByRole('menuitem', { name: /Card preview/ }).hover();
-		await page.getByRole('menuitemradio', { name: 'None' }).click();
+		await clickOnHover(
+			page.getByRole('menuitem', { name: /Card preview/ }),
+			page.getByRole('menuitemradio', { name: 'None' })
+		);
 		await expect(card('Ada Example').locator('img')).toHaveCount(0);
 		// No card has the band then, as in Notion
 		await expect(card('Bo Sample').locator(':scope > [aria-hidden]')).toHaveCount(0);
 		await expect.poll(() => playground.read('people/database.yaml')).toContain('preview: none');
 
 		await page.getByRole('button', { name: /^Gallery/ }).click();
-		await page.getByRole('menuitem', { name: /Card size/ }).hover();
-		await page.getByRole('menuitemradio', { name: 'Large' }).click();
+		await clickOnHover(
+			page.getByRole('menuitem', { name: /Card size/ }),
+			page.getByRole('menuitemradio', { name: 'Large' })
+		);
 		await expect.poll(() => playground.read('people/database.yaml')).toContain('card_size: large');
 	});
 

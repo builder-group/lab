@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	openTrash,
@@ -137,8 +138,10 @@ test.describe('tabs and modes', () => {
 
 		// A mode opened from the last tab closes to the one before it
 		await page.keyboard.press('Meta+Comma');
-		await windowTab(page, 'Settings').hover();
-		await windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' }).click();
+		await clickOnHover(
+			windowTab(page, 'Settings'),
+			windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' })
+		);
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expectMode(page, 'Home');
 	});

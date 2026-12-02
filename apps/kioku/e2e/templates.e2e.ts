@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, expectPage, sidebar, test } from './test';
+import { clickOnHover, editor, expect, expectPage, sidebar, test } from './test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -46,8 +46,10 @@ test.describe('templates', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
-		await page.getByRole('menuitem', { name: /^Repeat/ }).hover();
-		await page.getByRole('menuitemradio', { name: 'Weekly' }).click();
+		await clickOnHover(
+			page.getByRole('menuitem', { name: /^Repeat/ }),
+			page.getByRole('menuitemradio', { name: 'Weekly' })
+		);
 
 		const dialog = page.getByRole('dialog', { name: /^Repeat “/ });
 		await expect(dialog).toContainText('Every week on Monday');

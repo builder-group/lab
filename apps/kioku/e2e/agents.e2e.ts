@@ -2,6 +2,7 @@ import {
 	budget,
 	changeRow,
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	expectPage,
@@ -39,8 +40,7 @@ test.describe('agent edits', () => {
 		await page.mouse.move(800, 600);
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(row.getByLabel('Edited')).toBeVisible();
-		await row.hover();
-		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
 
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
@@ -81,8 +81,7 @@ test.describe('agent edits', () => {
 
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
-		await row.hover();
-		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
 
 		const yours =
 			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
@@ -139,8 +138,7 @@ test.describe('agent edits', () => {
 		await expect(changes).toHaveCount(2);
 		await expect(changes.first().locator('ins')).toHaveText(', instantly');
 		await expect(changes.nth(1).locator('del')).toContainText('of marmalade');
-		await changes.first().hover();
-		await changes.first().getByRole('button', { name: 'Discard' }).click();
+		await clickOnHover(changes.first(), changes.first().getByRole('button', { name: 'Discard' }));
 
 		await expect.poll(() => workspace.read('welcome.md')).not.toContain('instantly');
 		expect(await workspace.read('welcome.md')).toContain('one jar.\n');

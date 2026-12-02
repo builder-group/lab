@@ -87,6 +87,20 @@ export default [
 		rules: { 'design/css-tokens': 'error' }
 	},
 	{
+		// A control shown on hover hides again when a redraw moves it under the pointer, see docs/testing.md
+		files: ['e2e/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"ExpressionStatement[expression.argument.callee.property.name='hover'] + ExpressionStatement[expression.argument.callee.property.name='click']",
+					message: 'Click a control shown on hover with clickOnHover from e2e/test.ts.'
+				}
+			]
+		}
+	},
+	{
 		// The block tests drive the kernel, which blocks themselves never reach
 		files: ['src/modules/editor/blocks/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],

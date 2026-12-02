@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
 	box,
+	clickOnHover,
 	editor,
 	expect,
 	openPage,
@@ -34,8 +35,7 @@ test.describe('blocks', () => {
 
 		// The embed's name is its heading, and ↗ opens its database
 		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveValue('Pillars');
-		await pillars.hover();
-		await pillars.getByRole('button', { name: 'Open Pillars' }).click();
+		await clickOnHover(pillars, pillars.getByRole('button', { name: 'Open Pillars' }));
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
 		expect(await playground.read('life-hub.md')).toBe(before);
 	});
@@ -243,8 +243,7 @@ test.describe('blocks', () => {
 		// The shown tab is the device's, never the file's
 		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
 
-		await reading.hover();
-		await reading.getByRole('button', { name: 'Properties' }).click();
+		await clickOnHover(reading, reading.getByRole('button', { name: 'Properties' }));
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
 		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
@@ -410,8 +409,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveValue(
 			'Reading list'
 		);
-		await embed.hover();
-		await embed.getByRole('button', { name: 'Open Reading list' }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'Open Reading list' }));
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
@@ -448,8 +446,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 
 		// The layout the tab switched is in View settings, as in Notion's
-		await embed.hover();
-		await embed.getByRole('button', { name: 'View settings' }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
 		await page.getByRole('menuitemradio', { name: 'List' }).click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
@@ -469,8 +466,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
 
-		await embed.hover();
-		await embed.getByRole('button', { name: 'Sort', exact: true }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'Sort', exact: true }));
 		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 		await expect(
 			embed
@@ -499,8 +495,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
 		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
 
-		await embed.hover();
-		await embed.getByRole('button', { name: 'Group' }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'Group' }));
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -511,8 +506,7 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
-		await embed.hover();
-		await embed.getByRole('button', { name: 'Properties' }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'Properties' }));
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		await expect.poll(() => workspace.read('Books.md')).toContain('columns: [Status]\n');
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();
@@ -720,21 +714,24 @@ test.describe('block chrome', () => {
 	}) => {
 		await openPage(page, workspace, 'Blocks', 'First\n\nSecond\n');
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
-		await editor(page).getByText('First').hover();
-		await page.getByRole('button', { name: 'Add a block below' }).click();
+		await clickOnHover(
+			editor(page).getByText('First'),
+			page.getByRole('button', { name: 'Add a block below' })
+		);
 		await expect(menu).toBeVisible();
 		// The page's margin, beside the text
 		await page.mouse.click(1200, 600);
 		await expect(menu).toBeHidden();
 
-		await editor(page).getByText('First').hover();
-		await page.getByRole('button', { name: 'Add a block below' }).click();
+		await clickOnHover(
+			editor(page).getByText('First'),
+			page.getByRole('button', { name: 'Add a block below' })
+		);
 		await expect(menu).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 
-		await editor(page).getByText('Second').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Second'), handle(page));
 		const actions = page.getByRole('textbox', { name: 'Search actions' });
 		await expect(actions).toBeVisible();
 		await page.mouse.click(1200, 600);
@@ -743,8 +740,10 @@ test.describe('block chrome', () => {
 
 	test('should add a block below with + and open the / menu on it', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Blocks', 'First\n\nSecond\n');
-		await editor(page).getByText('First').hover();
-		await page.getByRole('button', { name: 'Add a block below' }).click();
+		await clickOnHover(
+			editor(page).getByText('First'),
+			page.getByRole('button', { name: 'Add a block below' })
+		);
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
 		await expect(menu).toBeVisible();
 		await expect(editor(page).getByText('Type to filter…')).toBeVisible();
@@ -818,20 +817,19 @@ test.describe('block chrome', () => {
 
 	test('should turn a block into another from the block menu', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
-		await editor(page).getByText('One').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('One'), handle(page));
 		await expect(page.getByRole('textbox', { name: 'Search actions' })).toBeFocused();
-		await page.getByRole('option', { name: 'Turn into' }).hover();
-		await page
-			.getByRole('listbox', { name: 'Turn into' })
-			.getByRole('option', { name: 'Heading 1', exact: true })
-			.click();
+		await clickOnHover(
+			page.getByRole('option', { name: 'Turn into' }),
+			page
+				.getByRole('listbox', { name: 'Turn into' })
+				.getByRole('option', { name: 'Heading 1', exact: true })
+		);
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\nTwo\n');
 
 		// Searching the menu finds Turn into's blocks too. Typing right after the click reaches the search even
 		// before it has focus.
-		await editor(page).getByText('Two').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Two'), handle(page));
 		await page.keyboard.type('quote');
 		await expect(page.getByRole('textbox', { name: 'Search actions' })).toHaveValue('quote');
 		await page.keyboard.press('Enter');
@@ -843,8 +841,7 @@ test.describe('block chrome', () => {
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Blocks', 'One\n');
-		await editor(page).getByText('One').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('One'), handle(page));
 		await page.getByRole('option', { name: 'Turn into' }).hover();
 		const menu = page.getByRole('listbox', { name: 'Turn into' });
 		for (const [label, icon] of [
@@ -867,8 +864,7 @@ test.describe('block chrome', () => {
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 760 });
 		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
-		await editor(page).getByText('Four').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Four'), handle(page));
 		await page.getByRole('option', { name: 'Turn into' }).hover();
 		const turn = page.getByRole('listbox', { name: 'Turn into' });
 		await expect(turn).toBeVisible();
@@ -942,8 +938,7 @@ test.describe('block chrome', () => {
 	test('should move a block to another page, with Undo', async ({ page, workspace }) => {
 		const garden = await workspace.read('garden-plan.md');
 		await openPage(page, workspace, 'Blocks', 'One\n\n> [!note]\n> Two\n\nThree\n');
-		await editor(page).getByText('Two').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Two'), handle(page));
 		await page.getByRole('option', { name: 'Move to…' }).click();
 		await page.keyboard.type('gard');
 		await page.getByRole('option', { name: 'Garden plan' }).click();
@@ -1116,8 +1111,7 @@ test.describe('block chrome', () => {
 		for (const name of ['Line 1', 'Line 9']) {
 			const block = editor(page).getByText(name, { exact: true });
 			await block.scrollIntoViewIfNeeded();
-			await block.hover();
-			await handle(page).click();
+			await clickOnHover(block, handle(page));
 			await expect(menu).toBeVisible();
 			const [menuBox, blockBox, titleBox, area] = await Promise.all([
 				box(menu),
@@ -1145,22 +1139,19 @@ test.describe('block chrome', () => {
 		await expect(editor(page)).toContainText('Two, sharper');
 
 		const footer = page.getByRole('note', { name: 'Last edited' });
-		await editor(page).getByText('Two, sharper').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Two, sharper'), handle(page));
 		await expect(footer).toContainText('Claude Code · not in a version yet');
 		await expect(footer).toContainText('2 words, 12 characters');
 		await page.keyboard.press('Escape');
 
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
-		await editor(page).getByText('Two, sharper').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('Two, sharper'), handle(page));
 		await expect(footer).toContainText('Claude Code · just now');
 		await page.keyboard.press('Escape');
 
 		// The block above is still the person's own version
-		await editor(page).getByText('One').hover();
-		await handle(page).click();
+		await clickOnHover(editor(page).getByText('One'), handle(page));
 		await expect(footer).toContainText(/You · /);
 	});
 });

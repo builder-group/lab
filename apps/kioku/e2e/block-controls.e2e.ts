@@ -1,7 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { block, box, editor, expect, openPage, png, sidebar, test, type TWorkspace } from './test';
+import {
+	block,
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	openPage,
+	png,
+	sidebar,
+	test,
+	type TWorkspace
+} from './test';
 
 /*
  * Notion's controls on blocks: an image's side handles, toolbar, caption, alignment and menu rows, the empty media
@@ -46,8 +57,7 @@ test.describe('image controls', () => {
 		expect(Math.abs(center(await box(img)) - center(column))).toBeLessThan(2);
 
 		// Align left from the toolbar writes the attribute; center is the default and writes none
-		await img.hover();
-		await image.getByRole('button', { name: 'Align' }).click();
+		await clickOnHover(img, image.getByRole('button', { name: 'Align' }));
 		await page.getByRole('button', { name: 'Align left' }).click();
 		await expect
 			.poll(() => workspace.read('Content.md'))
@@ -64,8 +74,7 @@ test.describe('image controls', () => {
 		workspace
 	}) => {
 		const image = await openImage(page, workspace);
-		await image.locator('img').hover();
-		await image.getByRole('button', { name: 'Caption' }).click();
+		await clickOnHover(image.locator('img'), image.getByRole('button', { name: 'Caption' }));
 		const caption = image.getByRole('textbox', { name: 'Caption' });
 		await expect(caption).toBeFocused();
 		await expect(caption).toHaveAttribute('data-placeholder', 'Write a caption…');
@@ -100,8 +109,7 @@ test.describe('image controls', () => {
 		workspace
 	}) => {
 		const image = await openImage(page, workspace);
-		await image.locator('img').hover();
-		await image.getByRole('button', { name: 'More actions' }).click();
+		await clickOnHover(image.locator('img'), image.getByRole('button', { name: 'More actions' }));
 		const menu = page.getByRole('listbox', { name: 'Block actions' });
 		for (const row of ['Replace', 'Copy image', 'Reveal in Finder', 'Caption', 'Full screen']) {
 			await expect(menu.getByRole('option', { name: row, exact: true })).toBeVisible();

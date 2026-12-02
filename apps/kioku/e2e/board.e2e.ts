@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, openDatabase, sidebar, test, type TWorkspace } from './test';
+import { clickOnHover, expect, openDatabase, sidebar, test, type TWorkspace } from './test';
 
 /** Carries `card` with the pointer onto `target`, at its top or its bottom */
 async function drag(
@@ -180,8 +180,10 @@ test.describe('board', () => {
 		).toBeVisible();
 
 		// A hidden group moves to the drawer at the end, and shows again from there
-		await column(page, 'Idea').hover();
-		await column(page, 'Idea').getByRole('button', { name: 'Hide group' }).click();
+		await clickOnHover(
+			column(page, 'Idea'),
+			column(page, 'Idea').getByRole('button', { name: 'Hide group' })
+		);
 		await expect(column(page, 'Idea')).toBeHidden();
 		const drawer = page.getByRole('region', { name: 'Hidden groups' });
 		await expect(drawer).toContainText('Idea');
@@ -189,8 +191,10 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
-		await drawer.getByText('Researching').hover();
-		await drawer.getByRole('button', { name: 'Show Researching' }).click();
+		await clickOnHover(
+			drawer.getByText('Researching'),
+			drawer.getByRole('button', { name: 'Show Researching' })
+		);
 		await expect(column(page, 'Researching')).toContainText('Chapter outline');
 	});
 

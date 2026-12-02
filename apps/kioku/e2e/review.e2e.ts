@@ -1,6 +1,7 @@
 import {
 	changeRow,
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	expectPage,
@@ -75,8 +76,7 @@ test.describe('outside changes', () => {
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
 		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await row.hover();
-		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
 
 		// Discard takes out only the outside change: the person's typing stays, not the last version
 		await expectPage(workspace, 'garden-plan.md', yourText);
@@ -156,8 +156,7 @@ test.describe('review in the page', () => {
 		// Unchanged blocks between the changes render through the editor too, a table as its cells
 		await expect(main.locator('.kioku-kernel td', { hasText: 'Peas' })).toBeVisible();
 
-		await changes.nth(1).hover();
-		await changes.nth(1).getByRole('button', { name: 'Discard' }).click();
+		await clickOnHover(changes.nth(1), changes.nth(1).getByRole('button', { name: 'Discard' }));
 		await expect.poll(() => workspace.read('garden-plan.md')).not.toContain('Mulch');
 		expect(await workspace.read('garden-plan.md')).toContain('sunny fence');
 		await expect(changes).toHaveCount(1);

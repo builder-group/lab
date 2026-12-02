@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import { clickOnHover, editor, expect, sidebar, test } from './test';
 
 // A 1×1 PNG, for uploading an icon through the browser's file input
 const PNG = Buffer.from(
@@ -152,8 +152,10 @@ test.describe('shell', () => {
 	test('should upload an image as a page icon', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await page.getByRole('textbox', { name: 'Page title' }).hover();
-		await page.getByRole('button', { name: 'Add icon' }).click();
+		await clickOnHover(
+			page.getByRole('textbox', { name: 'Page title' }),
+			page.getByRole('button', { name: 'Add icon' })
+		);
 		await page.getByRole('tab', { name: 'Upload' }).click();
 		await expect(page.getByRole('button', { name: 'Upload an image' })).toBeVisible();
 		await page

@@ -1,4 +1,14 @@
-import { editor, expect, expectPage, openTitledPage, sidebar, test, titled, toggle } from './test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	expectPage,
+	openTitledPage,
+	sidebar,
+	test,
+	titled,
+	toggle
+} from './test';
 
 test.describe('page content', () => {
 	test('should color a block from the block menu and keep its color on Turn into', async ({
@@ -6,11 +16,14 @@ test.describe('page content', () => {
 		workspace
 	}) => {
 		await openTitledPage(page, workspace, 'Content', 'Plain line\n\nOther line\n');
-		await editor(page).getByText('Plain line').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
-		await page.getByRole('option', { name: 'Color' }).hover();
-		const colors = page.getByRole('listbox', { name: 'Color' });
-		await colors.getByRole('option', { name: 'Blue background' }).click();
+		await clickOnHover(
+			editor(page).getByText('Plain line'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await clickOnHover(
+			page.getByRole('option', { name: 'Color' }),
+			page.getByRole('listbox', { name: 'Color' }).getByRole('option', { name: 'Blue background' })
+		);
 		await expect
 			.poll(() => workspace.read('content.md'))
 			.toBe(titled('Content', 'Plain line {background=blue}\n\nOther line\n'));
@@ -18,15 +31,19 @@ test.describe('page content', () => {
 
 		// Turn into keeps the color, and the menu's search finds colors
 		await page.keyboard.press('Escape');
-		await editor(page).getByText('Plain line').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await clickOnHover(
+			editor(page).getByText('Plain line'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
 		await page.keyboard.type('heading 2');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('content.md'))
 			.toBe(titled('Content', '## Plain line {background=blue}\n\nOther line\n'));
-		await editor(page).getByText('Other line').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await clickOnHover(
+			editor(page).getByText('Other line'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
 		await page.keyboard.type('red text');
 		await page.keyboard.press('Enter');
 		await expect
@@ -285,13 +302,18 @@ test.describe('text formatting', () => {
 			'Content',
 			`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`
 		);
-		await editor(page).getByText('Seeds').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await clickOnHover(
+			editor(page).getByText('Seeds'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
 		await page.getByRole('option', { name: 'Turn into' }).hover();
 		// Matches Notion: Page follows the headings
 		const targets = page.getByRole('listbox', { name: 'Turn into' }).getByRole('option');
 		await expect(targets.nth(4)).toHaveAccessibleName('Page');
-		await targets.filter({ hasText: /^Page$/ }).click();
+		await clickOnHover(
+			page.getByRole('option', { name: 'Turn into' }),
+			targets.filter({ hasText: /^Page$/ })
+		);
 
 		// The page goes last in this page's order, as any page made in the window does
 		await expectPage(workspace, 'content.md', {
@@ -321,14 +343,17 @@ test.describe('text formatting', () => {
 			'Content',
 			`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`
 		);
-		await editor(page).getByText('Seeds').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
-		await page.getByRole('option', { name: 'Turn into' }).hover();
-		await page
-			.getByRole('listbox', { name: 'Turn into' })
-			.getByRole('option')
-			.filter({ hasText: /^Page$/ })
-			.click();
+		await clickOnHover(
+			editor(page).getByText('Seeds'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await clickOnHover(
+			page.getByRole('option', { name: 'Turn into' }),
+			page
+				.getByRole('listbox', { name: 'Turn into' })
+				.getByRole('option')
+				.filter({ hasText: /^Page$/ })
+		);
 		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(true);
 		await expect(editor(page).getByRole('link', { name: 'Seeds' })).toBeVisible();
 
@@ -349,8 +374,10 @@ test.describe('text formatting', () => {
 		const garden = await workspace.read('garden-plan.md');
 		const moved = `${garden.trimEnd()}\n\nTwo\n`;
 		await openTitledPage(page, workspace, 'Content', 'One\n\nTwo\n\nThree\n');
-		await editor(page).getByText('Two').hover();
-		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await clickOnHover(
+			editor(page).getByText('Two'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
 		await page.getByRole('option', { name: 'Move to…' }).click();
 		await page.keyboard.type('gard');
 		await page.getByRole('option', { name: 'Garden plan' }).click();

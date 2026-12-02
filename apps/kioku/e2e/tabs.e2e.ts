@@ -172,8 +172,7 @@ test.describe('tabs', () => {
 
 		// Renamed while in the tab behind
 		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
-		await row.hover();
-		await row.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Rename' }).click();
 		await page.keyboard.type('Vegetable plan');
 		await page.keyboard.press('Enter');

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, expectPage, settled, sidebar, test, type TWorkspace } from './test';
+import { clickOnHover, expect, expectPage, settled, sidebar, test, type TWorkspace } from './test';
 
 function pages(page: Page): Locator {
 	return sidebar(page).getByRole('tree', { name: 'Pages' });
@@ -76,8 +76,10 @@ test.describe('sidebar drag', () => {
 		await expect.poll(async () => (await titles(tree)).at(-1)).toBe('Apples');
 
 		// Inside a page, which keeps the order
-		await row(tree, 'Trips').hover();
-		await row(tree, 'Trips').getByRole('button', { name: 'New page inside' }).click();
+		await clickOnHover(
+			row(tree, 'Trips'),
+			row(tree, 'Trips').getByRole('button', { name: 'New page inside' })
+		);
 		await expect.poll(() => workspace.exists('trips/untitled.md')).toBe(true);
 		await expect(title).toHaveValue('');
 		await title.fill('Algarve');
@@ -102,8 +104,10 @@ test.describe('sidebar drag', () => {
 		await trips(workspace);
 		await workspace.open(page);
 		const tree = pages(page);
-		await row(tree, 'Trips').hover();
-		await row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' }).click();
+		await clickOnHover(
+			row(tree, 'Trips'),
+			row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' })
+		);
 		await expect(row(tree, 'Lisbon')).toBeVisible();
 
 		// Between two rows: the page takes that place, and its parent lists only what the place needs
@@ -181,8 +185,10 @@ test.describe('sidebar drag', () => {
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 
 		// Moved to Trash after the undo, ⌘Z brings it back at the top level, where it was trashed from
-		await row(tree, 'Notes').hover();
-		await row(tree, 'Notes').getByRole('button', { name: 'More' }).click();
+		await clickOnHover(
+			row(tree, 'Notes'),
+			row(tree, 'Notes').getByRole('button', { name: 'More' })
+		);
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('notes.md')).toBe(false);
 		await undo();
@@ -230,8 +236,10 @@ test.describe('sidebar drag', () => {
 		await trips(workspace);
 		await workspace.open(page);
 		const tree = pages(page);
-		await row(tree, 'Trips').hover();
-		await row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' }).click();
+		await clickOnHover(
+			row(tree, 'Trips'),
+			row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' })
+		);
 		await expect(row(tree, 'Lisbon')).toBeVisible();
 
 		await page.reload();

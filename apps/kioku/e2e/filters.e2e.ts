@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, rowTitles, sidebar, test } from './test';
+import { clickOnHover, expect, rowTitles, sidebar, test } from './test';
 
 async function openReadingList(page: Page): Promise<void> {
 	await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
@@ -209,8 +209,7 @@ test.describe('filters and sorts', () => {
 		const embed = page.getByRole('region', { name: 'Reading list · All' });
 		await expect(embed.getByLabel('3 pages')).toBeVisible();
 
-		await embed.hover();
-		await embed.getByRole('button', { name: 'Filter', exact: true }).click();
+		await clickOnHover(embed, embed.getByRole('button', { name: 'Filter', exact: true }));
 		await page.getByRole('option', { name: 'Status' }).click();
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await page.keyboard.press('Escape');

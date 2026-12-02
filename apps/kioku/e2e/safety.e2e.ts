@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	expectPage,
@@ -214,8 +215,7 @@ test.describe('data safety', () => {
 		await workspace.open(page);
 
 		const item = sidebar(page).getByRole('treeitem', { name: 'Trip', exact: true });
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Trip')).toBe(false);
 
@@ -234,8 +234,7 @@ test.describe('data safety', () => {
 		await workspace.open(page);
 		const deleteFromSidebar = async (title: string): Promise<void> => {
 			const item = sidebar(page).getByRole('treeitem', { name: title, exact: true });
-			await item.hover();
-			await item.getByRole('button', { name: 'More' }).click();
+			await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		};
 
@@ -271,8 +270,7 @@ test.describe('data safety', () => {
 		const row = changesList(page)
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
-		await row.hover();
-		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
 		await expect.poll(() => workspace.read('garden-plan.md').catch(() => '')).toBe(edited);
 		// One never in a version is no change to it, so only Trash lists it
 		await expect(

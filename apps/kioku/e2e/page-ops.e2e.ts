@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, expectPage, settled, sidebar, test } from './test';
+import { clickOnHover, editor, expect, expectPage, settled, sidebar, test } from './test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -91,8 +91,7 @@ test.describe('page ops', () => {
 
 		// Renamed before the page's save of the link: the rename waits for it, so the link follows
 		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
-		await row.hover();
-		await row.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Rename' }).click();
 		await page.keyboard.type('Vegetable plan');
 		await page.keyboard.press('Enter');

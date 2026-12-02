@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, openPage, test } from './test';
+import { clickOnHover, editor, expect, openPage, test } from './test';
 
 const PAGE = [
 	'Packing',
@@ -59,8 +59,7 @@ test.describe('tables', () => {
 		await page.keyboard.type('s');
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| Stoves  |   2 |');
 
-		await cell(page, 'Mat').hover();
-		await page.getByRole('button', { name: 'Add a row' }).click();
+		await clickOnHover(cell(page, 'Mat'), page.getByRole('button', { name: 'Add a row' }));
 		await page.keyboard.type('Rope');
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| Mat |  |\n| Rope |  |\n');
 	});
@@ -70,19 +69,16 @@ test.describe('tables', () => {
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Trip', PAGE);
-		await cell(page, 'Tent').hover();
-		await page.getByRole('button', { name: 'Row actions' }).click();
+		await clickOnHover(cell(page, 'Tent'), page.getByRole('button', { name: 'Row actions' }));
 		await page.getByRole('menuitem', { name: 'Delete row' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toBe(PAGE.replace('| Tent   |   1 |\n', ''));
 
-		await cell(page, 'Qty').hover();
-		await page.getByRole('button', { name: 'Column actions' }).click();
+		await clickOnHover(cell(page, 'Qty'), page.getByRole('button', { name: 'Column actions' }));
 		await page.getByRole('menuitem', { name: 'Insert right' }).click();
 		await page.keyboard.type('Bag');
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| Item   | Qty | Bag |');
 
-		await cell(page, 'Item').hover();
-		await page.getByRole('button', { name: 'Column actions' }).click();
+		await clickOnHover(cell(page, 'Item'), page.getByRole('button', { name: 'Column actions' }));
 		await page.getByRole('menuitemradio', { name: 'Align center' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| :-: | --: | --- |');
 		await expect(cell(page, 'Stove')).toHaveCSS('text-align', 'center');

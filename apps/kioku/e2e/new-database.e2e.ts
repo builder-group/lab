@@ -1,4 +1,4 @@
-import { editor, expect, sidebar, test } from './test';
+import { clickOnHover, editor, expect, sidebar, test } from './test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -168,8 +168,7 @@ test.describe('new databases', () => {
 
 		// Inside a page, in its folder of subpages
 		const item = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'New database inside' }).click();
 		await expect(title).toBeFocused();
 		await expect.poll(() => workspace.exists('garden-plan/untitled/database.yaml')).toBe(true);

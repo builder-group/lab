@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	expectPage,
@@ -377,8 +378,7 @@ test.describe('versions', () => {
 		const errands = changesList(page)
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Errands', exact: true }) });
-		await errands.hover();
-		await errands.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(errands, errands.getByRole('button', { name: 'Discard changes' }));
 		const confirm = page.getByRole('dialog', { name: /^Delete Errands/ });
 		await expect(confirm).toBeVisible();
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
@@ -433,8 +433,7 @@ test.describe('versions', () => {
 		await expect(review.getByText('Tomatoes along the fence.')).toBeVisible();
 
 		// Discard renames it back, pointing the link back at it too
-		await row.hover();
-		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Discard changes' }));
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('garden-notes.md')).toBe(false);
 		await expectPage(workspace, 'welcome.md', {

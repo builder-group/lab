@@ -73,8 +73,7 @@ test.describe('pages', () => {
 		await expect(item).toBeVisible();
 
 		// Moving to Trash happens at once, as in Notion: "Moved to Trash", and the toast's Restore brings the page back
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(false);
 		await expect(item).toBeHidden();
@@ -450,8 +449,10 @@ test.describe('pages', () => {
 	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await page.getByRole('textbox', { name: 'Page title' }).hover();
-		await page.getByRole('button', { name: 'Add icon' }).click();
+		await clickOnHover(
+			page.getByRole('textbox', { name: 'Page title' }),
+			page.getByRole('button', { name: 'Add icon' })
+		);
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toMatch(/^---\ntitle: Garden plan\nicon: .+\n---\n/);
@@ -468,8 +469,10 @@ test.describe('pages', () => {
 		// The sidebar and the breadcrumb show it too
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toContainText('🌱');
 
-		await page.getByRole('textbox', { name: 'Page title' }).hover();
-		await page.getByRole('button', { name: 'Add cover' }).click();
+		await clickOnHover(
+			page.getByRole('textbox', { name: 'Page title' }),
+			page.getByRole('button', { name: 'Add cover' })
+		);
 		await expect.poll(() => workspace.read('garden-plan.md')).toMatch(/\ncover: \w+\n/);
 		// The icon sits over the cover's bottom edge, drawn on top of it, as in Notion
 		const icon = page.getByRole('button', { name: 'Change icon' });

@@ -1,4 +1,4 @@
-import { editor, expect, openDatabase, sidebar, test } from './test';
+import { clickOnHover, editor, expect, openDatabase, sidebar, test } from './test';
 
 test.describe('right-click menus', () => {
 	test('should open the block menu from a block’s handle and a sidebar row’s menu from the row', async ({
@@ -7,10 +7,11 @@ test.describe('right-click menus', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-		await editor(page).getByText('The pantry still has one jar of marmalade.').hover();
-		await page
-			.getByRole('button', { name: 'Drag to move, click for block actions' })
-			.click({ button: 'right' });
+		await clickOnHover(
+			editor(page).getByText('The pantry still has one jar of marmalade.'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' }),
+			{ button: 'right' }
+		);
 		await expect(page.getByRole('option', { name: 'Turn into' })).toBeVisible();
 		await page.keyboard.press('Escape');
 

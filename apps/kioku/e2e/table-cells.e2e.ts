@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { cell, expect, expectPage, openDatabase, test } from './test';
+import { cell, clickOnHover, expect, expectPage, openDatabase, test } from './test';
 
 /** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
 async function selectCell(page: Page, title: string, column: string): Promise<void> {
@@ -172,8 +172,7 @@ test.describe('table cells', () => {
 
 		// A row's box shows while it is hovered
 		await expect(box(first)).toHaveCount(0);
-		await page.getByRole('row').filter({ hasText: first }).hover();
-		await box(first).click();
+		await clickOnHover(page.getByRole('row').filter({ hasText: first }), box(first));
 		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
 		await expect(bar).toContainText('1 selected');
 		await expect(box(first)).toBeChecked();
@@ -219,8 +218,7 @@ test.describe('table cells', () => {
 
 		// A property in the side peek: Escape keeps the text and leaves the peek open
 		const row = page.getByRole('row').filter({ hasText: 'Four Thousand Weeks' });
-		await row.hover();
-		await row.getByRole('button', { name: 'Open', exact: true }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await peek.locator('[data-property="Author"]').click();
 		await page.keyboard.press('ArrowRight');

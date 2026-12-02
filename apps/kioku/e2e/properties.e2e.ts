@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, sidebar, test } from './test';
+import { clickOnHover, expect, sidebar, test } from './test';
 
 const SCHEMA = 'reading-list/database.yaml';
 
@@ -67,8 +67,7 @@ test.describe('property menu', () => {
 
 		// ⋯ on an option opens its menu in place: a color, then a new name for the rows that have it
 		const option = page.getByRole('option', { name: 'Done' });
-		await option.hover();
-		await option.getByRole('button', { name: 'Edit Done' }).click();
+		await clickOnHover(option, option.getByRole('button', { name: 'Edit Done' }));
 		await page.getByRole('button', { name: 'Green' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Done, color: green }');
 		const name = page.getByRole('textbox', { name: 'Option name' });
