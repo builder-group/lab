@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { isoDay } from '@/lib';
 import {
 	calculationNamed,
 	calculationsFor,
 	conditionsFor,
 	DEFAULT_VIEW,
 	defaultOp,
-	newRowProperties,
 	parseInput,
 	relativeDay,
 	toRowQuery,
@@ -196,10 +194,6 @@ describe('databases', () => {
 		expect(query.this).toBe('life-hub.md');
 	});
 
-	it('should give a new row the values its view filters for', () => {
-		expect(newRowProperties(BOOKS, FINISHED)).toEqual({ Status: 'Done' });
-	});
-
 	it('should write relative days and on-or-after filters back as written', () => {
 		const properties: TProperty[] = [{ name: 'Date', type: 'date' }];
 		const view: TView = {
@@ -216,17 +210,9 @@ describe('databases', () => {
 		expect(written).toContain('before: tomorrow');
 	});
 
-	it('should give a new row the day a relative date filter asks for', () => {
-		const schema = testSchema([{ name: 'Date', type: 'date' }]);
-		const view: TView = {
-			name: 'Today',
-			filters: [{ property: 'Date', op: 'is', value: 'today' }],
-			sorts: []
-		};
-		const now = new Date();
-		expect(newRowProperties(schema, view)).toEqual({ Date: isoDay(now) });
+	it('should read a relative day as the day it means', () => {
 		expect(relativeDay('yesterday', new Date(2026, 2, 1))).toBe('2026-02-28');
-		expect(relativeDay('2026-02-28', now)).toBeNull();
+		expect(relativeDay('2026-02-28', new Date())).toBeNull();
 	});
 
 	it('should store numbers as numbers and empty input as nothing', () => {

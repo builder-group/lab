@@ -12,26 +12,13 @@ import {
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import {
-	baseName,
-	IconGlyph,
-	pageTitle,
-	usePageIcon,
-	useShownTitle,
-	useWorkspace
-} from '../../../workspace';
-import {
-	newRowProperties,
-	toRowQuery,
-	type TDatabaseSchema,
-	type TProperty,
-	type TView
-} from '../../database';
+import { IconGlyph, pageTitle, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
+import { toRowQuery, type TDatabaseSchema, type TProperty, type TView } from '../../database';
 import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
 import { groupKey, GroupLabel } from '../../rows/GroupHeader';
-import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from '../../rows/rows';
+import { createRow, setRowValue, groupLabel as valueLabel } from '../../rows/rows';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
@@ -248,11 +235,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	 * the view's `order` gets it last among the column's cards, as a drag would put it
 	 */
 	const create = async (group: TBoardGroup, title: string): Promise<void> => {
-		const full = { ...schema, properties };
-		const thisTitle = thisPath == null ? null : baseName(thisPath);
-		const { [groupName]: _filtered, ...rest } = newRowProperties(full, view, thisTitle);
-		const value = groupProperty == null ? null : groupValue(groupProperty, group.value);
-		const preset = value == null ? rest : { ...rest, [groupName]: value };
 		const column = (cards.get(group.key) ?? []).map((row) => row.title);
 		const placeLast = (name: string, before?: string): void => {
 			if (canOrder) {
@@ -263,23 +245,32 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				}));
 			}
 		};
-		const shown: TMove = {
-			row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: preset },
-			from: NEW_CARD,
-			to: group.key,
-			index: column.length,
-			until: Number.POSITIVE_INFINITY
+		// The card shows as soon as its values are known, before its file is written
+		const shown: { move: TMove | null } = { move: null };
+		const show = (values: Record<string, unknown>): void => {
+			const move: TMove = {
+				row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: values },
+				from: NEW_CARD,
+				to: group.key,
+				index: column.length,
+				until: Number.POSITIVE_INFINITY
+			};
+			shown.move = move;
+			setMoves((list) => [...list, move]);
+			placeLast(title);
 		};
-		setMoves((list) => [...list, shown]);
-		placeLast(title);
-		const path = await createRow(workspace, folder, full, title, preset).catch((error: unknown) => {
-			tellError("Couldn't add the page", error);
-			return null;
-		});
+		const place = { view, group: { property: groupName, value: group.value }, thisPath };
+		const full = { ...schema, properties };
+		const path = await createRow(workspace, folder, full, title, place, { onValues: show }).catch(
+			(error: unknown) => {
+				tellError("Couldn't add the page", error);
+				return null;
+			}
+		);
 		const until = reload();
 		setMoves((list) =>
 			list.flatMap((m) =>
-				m !== shown ? [m] : path == null ? [] : [{ ...m, row: { ...m.row, path }, until }]
+				m !== shown.move ? [m] : path == null ? [] : [{ ...m, row: { ...m.row, path }, until }]
 			)
 		);
 	};

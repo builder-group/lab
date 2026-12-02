@@ -107,6 +107,7 @@ commands![
     database::commands::find_databases,
     database::commands::check_database,
     database::commands::query_rows,
+    database::commands::new_row_values,
     database::commands::card_previews,
     database::commands::link_row,
     database::commands::rename_property,

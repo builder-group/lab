@@ -4,6 +4,7 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
+use crate::modules::database::new_row::{self, NewRowPlace};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
@@ -11,6 +12,7 @@ use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
+use chrono::{Local, NaiveDate};
 use kioku_format::frontmatter;
 use kioku_format::links::Resolved;
 use serde::{Deserialize, Serialize};
@@ -235,6 +237,35 @@ pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuEr
     return Ok(index::with_index(&root, |conn| {
         query::query_rows(conn, &root, &query)
     })?);
+}
+
+/// What a new row added in a view starts with
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewRowValues {
+    /// The values by property, see `new_row::values`
+    #[specta(type = HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Map<String, Value>,
+}
+
+/// The properties a new row added in a view starts with, the same for every layout, see `new_row::values`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowValues, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let folder = place.database.trim_matches('/');
+    let Some(schema) = schemas.get(folder) else {
+        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+    };
+    let today = place
+        .today
+        .as_deref()
+        .and_then(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
+        .unwrap_or_else(|| Local::now().date_naive());
+    return Ok(NewRowValues {
+        properties: new_row::values(schema, &place, today),
+    });
 }
 
 /// What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first

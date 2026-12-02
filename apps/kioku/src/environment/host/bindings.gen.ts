@@ -397,6 +397,8 @@ export const commands = {
 	 */
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
+	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
 	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
@@ -1083,6 +1085,37 @@ export type Moved = {
 export type NewPage = {
 	path: string,
 	text: string,
+};
+
+/**  A group of a grouped view, as the query answered it */
+export type NewRowGroup = {
+	/**  The property the view groups by */
+	property: string,
+	/**  The group's value, `null` for the group of rows without one */
+	value: unknown,
+};
+
+/**
+ *  Where a row is added: the view's filters as its query has them, the group it was added in, and the page showing
+ *  the view
+ */
+export type NewRowPlace = {
+	/**  The database folder */
+	database: string,
+	/**  The view's filters in the index's form, as `query_rows` takes them */
+	filters?: FilterNode[],
+	/**  The group the row was added in, such as a board's column; `None` outside a group */
+	group?: NewRowGroup | null,
+	/**  The page showing the view, which a relation filter `contains: $this` means */
+	this?: string | null,
+	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
+	today?: string | null,
+};
+
+/**  What a new row added in a view starts with */
+export type NewRowValues = {
+	/**  The values by property, see `new_row::values` */
+	properties: { [key in string]: unknown },
 };
 
 export type NotionApiOutcome = {
