@@ -13,7 +13,7 @@ pub use kioku_format::order::{kept, renamed, shortest, unlisted, without, Child}
 use crate::modules::database::definition;
 use crate::modules::files::names::is_database;
 use crate::modules::files::FileEntry;
-use crate::modules::pages::favorites;
+use crate::modules::pages::settings;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{database_file, fold, is_page, join, name_of, parent, strip_md};
@@ -41,7 +41,7 @@ pub fn holder(root: &Path, folder: &str) -> Option<String> {
 /// The names in the order kept in `path`'s text, `holder`'s file
 pub fn read(path: &str, text: &str) -> Result<Vec<String>, Refusal> {
     let list = if path == SETTINGS_FILE {
-        favorites::settings_list(text, KEY)?
+        settings::key_list(text, KEY)?
     } else {
         match frontmatter::read(text)?.get(KEY) {
             Some(Value::Array(list)) => list.clone(),
@@ -65,7 +65,7 @@ pub fn with_list(path: &str, text: &str, list: &[String]) -> Result<String, Refu
         .map(|name| Value::String(name.clone()))
         .collect();
     if path == SETTINGS_FILE {
-        return favorites::with_settings_list(text, KEY, &items);
+        return settings::with_key_list(text, KEY, &items);
     }
     return frontmatter::set_list(text, KEY, &items);
 }

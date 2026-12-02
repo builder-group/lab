@@ -8,8 +8,8 @@
 
 use super::fetch::id;
 use crate::notion::values::{date_range, mention_date, DateValue};
+use kioku_format::block_settings;
 use kioku_format::versions::Family;
-use kioku_format::yaml;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,
@@ -200,11 +200,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         // A link preview is Notion's card of a link to an app it connects to, which is a bookmark here
         "bookmark" | "link_preview" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block("bookmark", url, &plain(&content["caption"]));
+            return web_block(block_settings::BOOKMARK, url, &plain(&content["caption"]));
         }
         "embed" => {
             let url = content["url"].as_str().unwrap_or_default();
-            return web_block("embed", url, &plain(&content["caption"]));
+            return web_block(block_settings::EMBED, url, &plain(&content["caption"]));
         }
         "column_list" => {
             let raw = children_of_raw(cx, block);
@@ -491,7 +491,7 @@ fn shown_file(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let is_external = content["type"] == "external";
     let external = content["external"]["url"].as_str().unwrap_or_default();
     if kind == "video" && is_external && !has_extension(external, VIDEO_EXTENSIONS) {
-        return web_block("embed", external, &caption);
+        return web_block(block_settings::EMBED, external, &caption);
     }
     let Some(url) = source_url(cx, block, kind) else {
         return Vec::new();
@@ -541,13 +541,14 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
     if url.trim().is_empty() {
         return Vec::new();
     }
-    let mut yaml = format!("url: {}\n", yaml::string_scalar(url.trim(), false));
-    if !caption.trim().is_empty() {
-        yaml.push_str(&format!(
-            "caption: {}\n",
-            yaml::string_scalar(caption.trim(), false)
-        ));
-    }
+    let settings = [
+        (block_settings::URL_KEY, Some(url.trim())),
+        (block_settings::CAPTION_KEY, Some(caption.trim())),
+    ];
+    // A new body of one-line strings always reads back as written
+    let Ok(yaml) = block_settings::with("", name, &settings) else {
+        return Vec::new();
+    };
     vec![node(EditKind::FencedBlock {
         name: name.to_string(),
         version: Family::of_fence(name).map(Family::current),
@@ -1089,6 +1090,15 @@ mod tests {
                 "Weather: today #1"
             )),
             "embed\nurl: https://example.com/w\ncaption: \"Weather: today #1\"\n"
+        );
+        // A caption of two lines stays one line of YAML
+        assert_eq!(
+            fence_text(web_block(
+                "bookmark",
+                "https://example.com",
+                "Tides\nand moons"
+            )),
+            "bookmark\nurl: https://example.com\ncaption: \"Tides\\nand moons\"\n"
         );
         assert!(web_block("bookmark", " ", "x").is_empty());
     }

@@ -6,9 +6,9 @@ use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::favorites;
-use crate::modules::pages::favorites::{SettingsChange, TypeChange, WorkspaceSettings};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
+use crate::modules::pages::settings;
+use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::media;
@@ -341,7 +341,7 @@ pub fn set_favorite(
     };
     apply::apply_one(&root, &Author::You, op)?;
     let text = files::read(&root, SETTINGS_FILE).unwrap_or_default();
-    let list = favorites::read(&text).unwrap_or_default();
+    let list = settings::favorites(&text).unwrap_or_default();
     return Ok(list
         .into_iter()
         .filter_map(|item| item.as_str().map(str::to_string))
@@ -349,7 +349,7 @@ pub fn set_favorite(
 }
 
 /// The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
-/// `favorites::settings`
+/// `settings::read`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError> {
@@ -358,18 +358,18 @@ pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError>
         Ok(path) if path.is_file() => files::read(&root, SETTINGS_FILE)?,
         _ => String::new(),
     };
-    return Ok(favorites::settings(&text));
+    return Ok(settings::read(&text));
 }
 
 /// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
-/// `favorites::describe_change`
+/// `settings::describe_change`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn describe_settings_change(
     before: String,
     after: String,
 ) -> Result<Vec<SettingsChange>, KiokuError> {
-    return Ok(favorites::describe_change(&before, &after));
+    return Ok(settings::describe_change(&before, &after));
 }
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
@@ -403,7 +403,7 @@ pub fn set_property_type(
 ) -> Result<TypeEntry, KiokuError> {
     let root = root(&root_path)?;
     let text = files::read(&root, SETTINGS_FILE).unwrap_or_default();
-    let before = favorites::property_type(&text, &name).unwrap_or_default();
+    let before = settings::property_type(&text, &name).unwrap_or_default();
     apply::apply_one(&root, &Author::You, Op::SetPropertyType { name, change })?;
     return Ok(TypeEntry(before));
 }

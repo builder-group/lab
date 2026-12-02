@@ -3,7 +3,7 @@
 use super::write::write;
 use super::{resolve, Author, Base, Merge, Step};
 use crate::common::KiokuError;
-use crate::modules::pages::favorites::{self, TypeChange};
+use crate::modules::pages::settings::{self, TypeChange};
 use kioku_format::database::PropertyType;
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
@@ -37,7 +37,7 @@ pub(super) fn set_favorite(
             "Favorites can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
         );
     };
-    let mut list = favorites::read(&text).map_err(unreadable)?;
+    let mut list = settings::favorites(&text).map_err(unreadable)?;
     list.retain(|item| item.as_str() != Some(path));
     if is_favorite {
         let at = before
@@ -45,7 +45,7 @@ pub(super) fn set_favorite(
             .unwrap_or(list.len());
         list.insert(at, Value::String(path.to_string()));
     }
-    let next = favorites::with_list(&text, &list).map_err(unreadable)?;
+    let next = settings::with_favorites(&text, &list).map_err(unreadable)?;
     let base = current.map_or(Base::New, Base::Text);
     return write(
         root,
@@ -63,7 +63,7 @@ pub(super) fn set_settings(
     set: Map<String, Value>,
 ) -> Result<Step, KiokuError> {
     return change_settings(root, author, "Settings", |text| {
-        return favorites::with_settings(text, &set);
+        return settings::with_keys(text, &set);
     });
 }
 
@@ -82,7 +82,7 @@ pub(super) fn set_property_type(
         }
     }
     return change_settings(root, author, "The property type", |text| {
-        return favorites::with_property_type(text, name, change);
+        return settings::with_property_type(text, name, change);
     });
 }
 

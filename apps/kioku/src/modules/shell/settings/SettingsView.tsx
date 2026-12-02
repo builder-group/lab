@@ -57,7 +57,7 @@ export const SETTINGS_SECTIONS: {
  * Settings as a mode of its own: its sidebar lists the sections and its tab shows the chosen one, opened by ⌘,,
  * the app menu's Settings…, the workspace menu and ⌘K. What is the person's on this Mac, such as the theme, is kept on
  * the device; what belongs to the workspace, such as its name, goes into kioku.yaml. See
- * docs/decisions/personal-settings-on-the-device.md and docs/decisions/tabs-and-modes.md.
+ * docs/decisions/personal-state-stays-on-the-device.md and docs/decisions/tabs-and-modes.md.
  */
 export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection }> = (props) => {
 	const { shell, section } = props;

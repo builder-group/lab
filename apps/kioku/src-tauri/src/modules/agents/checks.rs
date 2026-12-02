@@ -154,9 +154,7 @@ fn stray_closers(text: &str, start: usize, end: usize) -> Vec<Problem> {
 /// The problem of frontmatter that doesn't read as YAML properties, or that is opened and never closed
 fn frontmatter_problem(text: &str) -> Option<Problem> {
     let Some(split) = frontmatter::split(text) else {
-        let opens = text.trim_start_matches('\u{feff}').starts_with("---\n")
-            || text.trim_start_matches('\u{feff}').starts_with("---\r\n");
-        return opens.then(|| Problem {
+        return frontmatter::is_opened(text).then(|| Problem {
             kind: Kind::Frontmatter,
             line: 1,
             key: String::new(),
@@ -267,6 +265,12 @@ mod tests {
         assert!(
             open.contains("line 1: the page opens frontmatter"),
             "{open}"
+        );
+        // Lines that end in a lone `\r`, as the body's grammar reads them
+        let open_cr = refusal("", "---\rStatus: Done\rIntro.\r");
+        assert!(
+            open_cr.contains("line 1: the page opens frontmatter"),
+            "{open_cr}"
         );
         // Inside a list item and a quote too
         let nested = refusal(

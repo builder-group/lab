@@ -63,7 +63,7 @@ A YouTube video with its poster, one without, a Spotify track, a map and a page 
 url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
 title: Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film
 image: images-and-files/meadow-at-sunrise.png
-caption: Big Buck Bunny, © Blender Foundation, CC BY 3.0
+caption: Big Buck Bunny by Blender Foundation, CC BY 3.0, creativecommons.org/licenses/by/3.0
 ```
 
 ```kioku-embed

@@ -58,7 +58,7 @@ A new page opens as soon as its file is written, with the keys typed since it wa
 
 ## What stays on the device
 
-Every value the window keeps on this device, settings and view state alike, is a record of `src/environment/device-storage.ts`: defined once next to the code that owns it, with a name, a version and a validator, stored as `kioku:<name>` or scoped to one workspace, page or database. Reading runs the migrations of an older version and validates, and anything else reads as the record's fallback. Lint allows `localStorage` only in that module. What belongs there and why is [personal settings on the device](../decisions/personal-settings-on-the-device.md) and [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
+Every value the window keeps on this device, settings and view state alike, is a record of `src/environment/device-storage.ts`: defined once next to the code that owns it, with a name, a version and a validator, stored as `kioku:<name>` or scoped to one workspace, page or database. Reading runs the migrations of an older version and validates, and anything else reads as the record's fallback. Lint allows `localStorage` only in that module. What belongs there and why is [personal state stays on the device](../decisions/personal-state-stays-on-the-device.md).
 
 ## Components
 

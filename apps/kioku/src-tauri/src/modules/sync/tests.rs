@@ -525,10 +525,16 @@ fn a_connect_that_fails_or_is_stopped_keeps_no_remote() {
     );
     assert_eq!(remote_url(Path::new(&root)), None);
 
-    fs::write(&hook, "#!/bin/sh\nsleep 60\n").unwrap();
+    let started = Path::new(&remote).join("upload-started");
+    let slow = format!("#!/bin/sh\ntouch '{}'\nsleep 60\n", started.display());
+    fs::write(&hook, slow).unwrap();
     let stopper = root.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(500));
+        // Stopped once the upload is under way, however long it took to start
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while !started.exists() && std::time::Instant::now() < deadline {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
         stop_connecting(stopper).unwrap();
     });
     let connect_root = root.clone();

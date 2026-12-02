@@ -24,7 +24,7 @@ use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
-use crate::modules::pages::{favorites, images, links, order};
+use crate::modules::pages::{images, links, order, settings};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{
     resolve, resolve_row, target_for, LinkedPage, Pages, PagesAfterOp, Resolved, Rows,
@@ -122,7 +122,7 @@ fn plan_as(
             } else {
                 let mut set = Map::new();
                 set.insert(TITLE_KEY.to_string(), Value::String(title.clone()));
-                favorites::with_settings(text, &set)
+                settings::with_keys(text, &set)
             };
             return written.map(Some).map_err(|refusal| {
                 KiokuError::invalid(format_words::refusal(refusal, stem_of(file)))
@@ -691,7 +691,7 @@ fn rewrite_template_settings(texts: &mut Texts, from: &str, to: &str) -> Result<
 /// moved entries, through the frontmatter writer, which keeps the file's comments, order and quotes.
 fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<(), KiokuError> {
     return texts.edit(SETTINGS_FILE, |text| {
-        let Ok(list) = favorites::read(text) else {
+        let Ok(list) = settings::favorites(text) else {
             return Ok(None);
         };
         let next: Vec<Value> = list
@@ -704,7 +704,7 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
         if next == list {
             return Ok(None);
         }
-        let written = favorites::with_list(text, &next).map_err(|_| {
+        let written = settings::with_favorites(text, &next).map_err(|_| {
             return KiokuError::invalid(
                 "The favorites in kioku.yaml can't follow the rename, since the file's YAML can't be changed line by line. Fix kioku.yaml first.",
             );

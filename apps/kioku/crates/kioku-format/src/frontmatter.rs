@@ -107,6 +107,24 @@ pub fn split(text: &str) -> Option<Split<'_>> {
     })
 }
 
+/// Whether the text's first line opens a frontmatter: `---` after a byte order mark, with a line ending. Opened and
+/// never closed, it is no frontmatter, [`split`] answers `None` and the line reads as a rule, so a check that tells
+/// the writer asks this.
+///
+/// ```
+/// use kioku_format::frontmatter;
+///
+/// assert!(frontmatter::is_opened("---\nStatus: Done\n"));
+/// assert!(frontmatter::split("---\nStatus: Done\n").is_none());
+/// assert!(!frontmatter::is_opened("---"));
+/// ```
+#[must_use]
+pub fn is_opened(text: &str) -> bool {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.strip_prefix("---")
+        .is_some_and(|rest| rest.starts_with(['\n', '\r']))
+}
+
 /// The byte order mark that starts `text`, as Windows editors write it, or `""`. It stays first, before a frontmatter.
 fn bom(text: &str) -> &'static str {
     if text.starts_with('\u{feff}') {
@@ -1120,6 +1138,25 @@ mod tests {
 
     fn removed(text: &str, key: &str) -> String {
         super::set(text, &Map::new(), &[key.to_string()]).unwrap()
+    }
+
+    #[test]
+    fn a_first_line_of_three_dashes_opens_a_frontmatter_closed_or_not() {
+        for opened in [
+            "---\n",
+            "---\r\nA: 1\n",
+            "---\rA: 1\r---\r",
+            "\u{feff}---\nA: 1\n",
+        ] {
+            assert!(is_opened(opened), "{opened:?}");
+        }
+        for not in ["", "---", "--- \n", "----\n", "Intro\n---\n", " ---\n"] {
+            assert!(!is_opened(not), "{not:?}");
+        }
+        // Every frontmatter of the corpus is closed, so it opens exactly where split finds one
+        for (name, text) in CORPUS {
+            assert_eq!(split(text).is_some(), is_opened(text), "{name}");
+        }
     }
 
     #[test]

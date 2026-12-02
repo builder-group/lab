@@ -497,10 +497,6 @@ mod tests {
             names(&Schemas::load(dir.path()).unwrap(), "Books"),
             ["Rating"]
         );
-        // Once the stamps are over a second old, loads keep what they read
-        std::thread::sleep(std::time::Duration::from_millis(1100));
-        Schemas::load(dir.path()).unwrap();
-
         write(
             "Work/Projects/database.yaml",
             "properties:\n  - name: Stage\n    type: select\n",
@@ -518,6 +514,46 @@ mod tests {
             .unwrap()
             .get("Work/Projects")
             .is_none());
+    }
+
+    // A stamp can't be made old: setting a file's mtime renews its ctime, which the stamp holds too. So the cache is
+    // given the stamps a load would have kept.
+    #[test]
+    fn a_cached_file_is_read_again_when_its_stamp_changed_or_is_too_new_to_trust() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let file = root.join("Books/database.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(&file, "properties:\n  - name: Author\n    type: text\n").unwrap();
+        let stale = || {
+            Entry::new(
+                definition::parse("properties:\n  - name: Rating\n"),
+                "Books",
+            )
+        };
+        let names = |entry: &Entry| -> Vec<String> {
+            return entry
+                .schema
+                .properties
+                .iter()
+                .map(|p| p.name.clone())
+                .collect();
+        };
+        let now = stamp_of(&fs::metadata(&file).unwrap());
+
+        // Read at a settled stamp the file no longer has, as after an edit since
+        let settled = (now.0 - 10_000_000_000, now.1 - 10_000_000_000, now.2);
+        let mut cache = HashMap::from([("Books".to_string(), (Some(settled), stale()))]);
+        assert_eq!(names(&cached(&mut cache, root, "Books", None)), ["Author"]);
+        assert_eq!(cache["Books"].0, Some(now));
+
+        // Read at the stamp the file still has, but within a second, when a second write could keep it. A machine so
+        // loaded that the second passed has nothing to check.
+        let mut cache = HashMap::from([("Books".to_string(), (Some(now), stale()))]);
+        let read = names(&cached(&mut cache, root, "Books", None));
+        if !folders::is_settled(now) {
+            assert_eq!(read, ["Author"]);
+        }
     }
 
     #[test]

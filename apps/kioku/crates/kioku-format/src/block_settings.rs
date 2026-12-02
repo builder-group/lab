@@ -17,13 +17,39 @@ use crate::yaml;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+/// A bookmark's fence, ` ```kioku-bookmark `
+pub const BOOKMARK: &str = "bookmark";
+
+/// An embed's fence, ` ```kioku-embed `
+pub const EMBED: &str = "embed";
+
+/// The blocks whose body is settings
+pub const BLOCKS: [&str; 2] = [BOOKMARK, EMBED];
+
+/// The link a bookmark or an embed shows
+pub const URL_KEY: &str = "url";
+
+/// The text under a bookmark or an embed
+pub const CAPTION_KEY: &str = "caption";
+
+/// The keys whose values are files beside the page, written as YAML links are: a bookmark's image and icon, and an
+/// embed's poster
+pub const FILE_KEYS: [&str; 2] = ["image", "icon"];
+
 /// The keys of a block's body in the order its spec lists them, the page body spec's section 10; none for a block
 /// whose body isn't settings
 #[must_use]
 pub fn keys(name: &str) -> &'static [&'static str] {
     match name {
-        "bookmark" => &["url", "title", "description", "image", "icon", "caption"],
-        "embed" => &["url", "title", "image", "caption"],
+        BOOKMARK => &[
+            URL_KEY,
+            "title",
+            "description",
+            "image",
+            "icon",
+            CAPTION_KEY,
+        ],
+        EMBED => &[URL_KEY, "title", "image", CAPTION_KEY],
         _ => &[],
     }
 }
@@ -68,6 +94,18 @@ pub fn with(body: &str, name: &str, change: &[(&str, Option<&str>)]) -> Result<S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_block_has_its_keys_and_every_file_key_is_one_of_them() {
+        for name in BLOCKS {
+            assert!(keys(name).contains(&URL_KEY), "{name}");
+            assert!(keys(name).contains(&CAPTION_KEY), "{name}");
+        }
+        for key in FILE_KEYS {
+            assert!(BLOCKS.iter().any(|name| keys(name).contains(&key)), "{key}");
+        }
+        assert!(keys("view").is_empty());
+    }
 
     #[test]
     fn reads_text_and_numbers_and_nothing_from_what_isnt_a_mapping() {

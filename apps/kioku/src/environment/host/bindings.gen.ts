@@ -137,12 +137,12 @@ export const commands = {
 	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
 	/**
 	 *  The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
-	 *  `favorites::settings`
+	 *  `settings::read`
 	 */
 	readSettings: (rootPath: string) => typedError<WorkspaceSettings, KiokuError>(__TAURI_INVOKE("read_settings", { rootPath })),
 	/**
 	 *  What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
-	 *  `favorites::describe_change`
+	 *  `settings::describe_change`
 	 */
 	describeSettingsChange: (before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { before, after })),
 	/**
