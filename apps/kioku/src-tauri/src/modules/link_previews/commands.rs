@@ -34,7 +34,7 @@ pub fn link_preview(
     let replacing = replacing.and_then(|src| media::resolve(&page, &src));
     let preview = link_previews::preview(
         &root(&root_path)?,
-        &media::folder(&page),
+        &page,
         &url,
         purpose,
         replacing.as_deref(),

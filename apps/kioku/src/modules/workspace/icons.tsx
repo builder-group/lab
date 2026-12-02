@@ -91,7 +91,10 @@ interface TIconGlyphProps {
 	className?: string;
 }
 
-/** An `icon:` that names a file rather than an emoji: a path, or a name with an extension, such as `favicon.ico` */
+/**
+ * An `icon:` that names a file rather than an emoji: a path, or a name with an extension, such as `favicon.ico`. The
+ * window decides while it draws, by the same rule as Rust's `kioku_format::media::names_a_file`.
+ */
 export function isImageIcon(icon: string): boolean {
 	const path = icon.split(/[?#]/)[0] ?? '';
 	return path.includes('/') || /\.[a-z0-9]{2,5}$/i.test(path);

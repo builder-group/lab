@@ -2,14 +2,10 @@
 //! frontmatter, read by `kioku_format::media`. When pages move, `follow` points them at their files' new places,
 //! keeping how each segment was written.
 
-use crate::modules::files;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::media::{self, LinkForm};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
 use serde_json::{Map, Value};
-
-/// The workspace path a page links by a relative path, see `kioku_format::media::resolve`
-pub use kioku_format::media::resolve;
 
 /// Points what a page links by relative path at where its files went, after the page moved from `before` to
 /// `after`. `moved` names a file's new path when it moved too, and only links to files that `exists` are followed,
@@ -22,12 +18,12 @@ pub fn follow(
     exists: &dyn Fn(&str) -> bool,
 ) -> Result<Option<String>, Refusal> {
     let place = |src: &str, form: LinkForm| -> Option<String> {
-        let target = resolve(before, src)?;
+        let target = media::resolve(before, src)?;
         if !exists(&target) {
             return None;
         }
         let target = moved(&target).unwrap_or(target);
-        if resolve(after, src).as_deref() == Some(target.as_str()) {
+        if media::resolve(after, src).as_deref() == Some(target.as_str()) {
             return None;
         }
         return Some(media::relink(after, &target, src, form));
@@ -38,7 +34,8 @@ pub fn follow(
         let Some(Value::String(value)) = properties.get(key) else {
             continue;
         };
-        if !files::is_image(value) {
+        // An icon may be an emoji and a cover a built-in one, such as `sand`; a web address `place` leaves as it is
+        if !media::names_a_file(value) {
             continue;
         }
         if let Some(next) = place(value, LinkForm::Yaml) {
@@ -218,6 +215,24 @@ mod tests {
         assert!(moved_page.contains("![Beach](Lisbon/beach%20day.png \"At noon\")"));
         assert!(moved_page.contains("[map](<../../Maps/city map.pdf>)"));
         assert!(moved_page.starts_with("---\nicon: Lisbon/icon%25.png\n"));
+    }
+
+    #[test]
+    fn follows_an_icon_named_by_its_path_alone() {
+        let text = "---\nicon: Lisbon/logo\ncover: Lisbon/beach.heic\n---\nTides\n";
+        let renamed = follow(
+            text,
+            "Trips/Lisbon.md",
+            "Trips/Porto.md",
+            &moved("Trips/Lisbon", "Trips/Porto"),
+            &|_: &str| true,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            renamed,
+            "---\nicon: Porto/logo\ncover: Porto/beach.heic\n---\nTides\n"
+        );
     }
 
     #[test]

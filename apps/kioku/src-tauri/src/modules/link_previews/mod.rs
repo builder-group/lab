@@ -35,14 +35,14 @@ pub enum PreviewFor {
     Embed,
 }
 
-/// Fetches what the page at `url` says about itself and, unless it is for a mention, keeps its image and icon in
-/// `folder`, through `pages::apply`. A page that can't be reached, or says nothing, gives an empty preview, which shows
-/// the link's host: nothing fails for a link that is merely offline. `replacing` is the image a refreshed preview had,
-/// by its workspace-relative path, which it keeps when the new one is the same and deletes once a new one replaced it,
-/// unless something else on the page names it.
+/// Fetches what the page at `url` says about itself and, unless it is for a mention, keeps its image and icon in the
+/// folder of `page`, the workspace page the link is on (`kioku_format::media::folder`), through `pages::apply`. A page
+/// that can't be reached, or says nothing, gives an empty preview, which shows the link's host: nothing fails for a
+/// link that is merely offline. `replacing` is the image a refreshed preview had, by its workspace-relative path,
+/// which it keeps when the new one is the same and deletes once a new one replaced it, unless `page` names it twice.
 pub fn preview(
     root: &Path,
-    folder: &str,
+    page: &str,
     url: &str,
     purpose: PreviewFor,
     replacing: Option<&str>,
@@ -72,6 +72,8 @@ pub fn preview(
         return Ok(preview);
     }
     let host = host_of(url);
+    let folder = kioku_format::media::folder(page);
+    let folder = folder.as_str();
     let images: Vec<String> = match &video {
         // YouTube's own thumbnails, a small one for a card and a larger one for a poster that fills the page
         Some(id) if purpose == PreviewFor::Embed => vec![
@@ -94,13 +96,7 @@ pub fn preview(
         .iter()
         .find_map(|image| download(&agent, image, MAX_IMAGE_BYTES))
         .map(|(bytes, extension)| {
-            replace(
-                root,
-                folder,
-                &format!("{stem}.{extension}"),
-                bytes,
-                replacing,
-            )
+            replace(root, page, &format!("{stem}.{extension}"), bytes, replacing)
         })
         .transpose()?;
     if purpose == PreviewFor::Bookmark {
@@ -293,12 +289,13 @@ fn keep(
 /// deleted when it is a file beside the page that only this preview's block names
 fn replace(
     root: &Path,
-    folder: &str,
+    page: &str,
     name: &str,
     bytes: Vec<u8>,
     replacing: Option<&str>,
 ) -> Result<String, KiokuError> {
-    let folder = folder.trim_matches('/');
+    let folder = kioku_format::media::folder(page);
+    let folder = folder.as_str();
     let old = replacing.filter(|old| {
         let parent = old.rsplit_once('/').map_or("", |(parent, _)| parent);
         parent == folder && root.join(old).is_file()
@@ -309,7 +306,7 @@ fn replace(
         }
     }
     let kept = keep(root, folder, name, bytes, false)?;
-    if let Some(old) = old.filter(|old| !named_elsewhere(root, folder, old)) {
+    if let Some(old) = old.filter(|old| !named_elsewhere(root, page, old)) {
         apply::apply_one(
             root,
             &Author::You,
@@ -321,10 +318,10 @@ fn replace(
     return Ok(kept);
 }
 
-/// Whether the page of `folder` names the file `path` more than once, as a duplicated block does, so deleting it would
-/// break another. A page that can't be read counts as naming it.
-fn named_elsewhere(root: &Path, folder: &str, path: &str) -> bool {
-    let Ok(text) = std::fs::read_to_string(root.join(format!("{folder}.md"))) else {
+/// Whether `page` names the file `path` more than once, as a duplicated block does, so deleting it would break
+/// another. A page that can't be read counts as naming it.
+fn named_elsewhere(root: &Path, page: &str, path: &str) -> bool {
+    let Ok(text) = std::fs::read_to_string(root.join(page)) else {
         return true;
     };
     let name = path.rsplit('/').next().unwrap_or(path);

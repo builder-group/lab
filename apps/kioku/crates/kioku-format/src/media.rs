@@ -73,6 +73,19 @@ pub fn resolve(page: &str, src: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
+/// Whether a page's `icon:` or `cover:` names a file, rather than an emoji or a built-in cover such as `sand`, by the
+/// spec's page keys: a value with a `/` or a file extension, such as `favicon.ico`, is a path
+#[must_use]
+pub fn names_a_file(value: &str) -> bool {
+    let path = value.split(['?', '#']).next().unwrap_or("");
+    if path.contains('/') {
+        return true;
+    }
+    path.rsplit_once('.').is_some_and(|(_, extension)| {
+        (2..=5).contains(&extension.len()) && extension.chars().all(|c| c.is_ascii_alphanumeric())
+    })
+}
+
 /// The folder the files added to `page` go in: a page's folder of the same name beside it, where its subpages and
 /// the attachments an importer copies live, and for a database's `database.yaml` the database's own folder
 #[must_use]
@@ -146,6 +159,21 @@ fn is_scheme(scheme: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_value_with_a_slash_or_an_extension_names_a_file() {
+        for icon in [
+            "favicon.ico",
+            "Kyoto/logo",
+            "logo.svg?v=2",
+            "../icons/tea.webp",
+        ] {
+            assert!(names_a_file(icon), "{icon}");
+        }
+        for icon in ["🌱", "sand", "v1.0.0.", "x.toolong"] {
+            assert!(!names_a_file(icon), "{icon}");
+        }
+    }
 
     #[test]
     fn resolves_relative_to_the_page_each_segment_decoded() {

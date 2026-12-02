@@ -74,7 +74,7 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
 
 /// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
 /// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's
-/// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`images::resolve`). Links
+/// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`kioku_format::media::resolve`). Links
 /// are read as `rewrite` reads them, so links in code, math and HTML stay text.
 pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> String {
     let document = kioku_markdown::parse(text);
@@ -90,7 +90,7 @@ pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> Strin
         found.push((start, end, named(self::target(&text[start..end]))));
     }
     for (start, end) in super::images::destinations(text, &document.blocks) {
-        if let Some(path) = super::images::resolve(page, &text[start..end]) {
+        if let Some(path) = kioku_format::media::resolve(page, &text[start..end]) {
             found.push((start, end, path));
         }
     }
