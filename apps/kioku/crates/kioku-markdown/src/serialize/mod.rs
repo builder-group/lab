@@ -30,6 +30,7 @@ use index::{BlockInfo, Carried, Index};
 
 /// What [`serialize`] wrote
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Output {
     /// The new page
     pub text: String,
@@ -46,6 +47,7 @@ pub struct Output {
 
 /// A block's span in the output, and its child blocks' (a table's rows', and a written row's cells')
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Placed {
     /// The block's span in [`Output::text`]
     pub span: Span,
@@ -56,6 +58,7 @@ pub struct Placed {
 
 /// A range of the original page replaced by a range of the output
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct Change {
     /// The bytes of the original that were replaced
     pub original: Span,

@@ -140,7 +140,7 @@ function writtenPaths(blocks: readonly TEditBlock[], path: number[] = []): numbe
 		if (isKeep(block)) {
 			return [];
 		}
-		const children = 'children' in block ? block.children : [];
+		const children = block.children ?? [];
 		const below = writtenPaths(children, [...path, index]);
 		return below.length > 0 ? below : [[...path, index]];
 	});

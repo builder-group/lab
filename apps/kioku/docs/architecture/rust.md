@@ -16,7 +16,7 @@ src-tauri (the app) → kioku-interop → kioku-format → kioku-markdown
 - **`kioku-format`** is the workspace format's rules that need no disk: names, titles, which page a link names, frontmatter edited line by line, YAML read and merged, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
 - **`kioku-interop`** brings other tools' notes in, Notion's export and, behind a feature, its API. It writes a workspace's files into a staging folder and hands the moved paths to the app to save as a version. See [its README](../../crates/kioku-interop/README.md).
 
-The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes: `common::format_words` for `kioku-format`'s and `modules::import` for `kioku-interop`'s. `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type. A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
+The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes: `common::format_words` for `kioku-format`'s and `modules::import` for `kioku-interop`'s. `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type; `kioku-markdown`'s gives its trees theirs, which only the app's tests turn on, see [commands](#commands). A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
 
 ## Layers
 
@@ -59,6 +59,8 @@ A command is a plain function in its module's `commands.rs`, marked `#[tauri::co
 - **The dev bridge's routes.** `kioku serve` calls a command by its name, with its arguments read by the names specta records, so the bridge has no list of its own.
 
 The window imports `commands` and `events` from `@/environment`. In the app they go through Tauri. In a plain browser, `src/environment/host/bridge.ts` installs Tauri's IPC mock, which sends each command to the bridge and re-emits its event stream, so the desktop app, the browser build, the e2e tests and the Rust tests run the same code through the same client.
+
+The Markdown engine's trees, what `parse_page` answers and what `serialize_page` takes and answers, cross as JSON text: their optional fields and flattened kinds read differently from how they are written, which the bindings' one type per Rust type can't hold. Their TypeScript types are generated apart, as serde writes and reads them, from `kioku-markdown`'s `specta` feature into `src/modules/editor/markdown/ast.gen.ts`; `cargo test export_bindings` writes and checks them with the bindings.
 
 To add a command:
 

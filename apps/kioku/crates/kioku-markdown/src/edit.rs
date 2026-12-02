@@ -51,6 +51,7 @@ use crate::ast::{
 /// - Without an `anchor` a written node keeps its origin's, since a writer adds none.
 /// - An empty paragraph writes nothing, since Markdown can't hold one; its placed span is empty.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditDocument {
     /// `None` writes no frontmatter
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -61,6 +62,7 @@ pub struct EditDocument {
 
 /// The frontmatter to write
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(untagged)]
 pub enum EditFrontmatter {
     /// The frontmatter as it was, by its span
@@ -75,6 +77,7 @@ pub enum EditFrontmatter {
 /// A node the person didn't touch, by its span in the page as it was read. Its bytes are copied, with only the
 /// line prefixes changed when it moved into another container.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(deny_unknown_fields)]
 pub struct Keep {
     /// The node's span in the page as it was read
@@ -83,6 +86,7 @@ pub struct Keep {
 
 /// A block of the edit tree: kept by its span, or written out
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(untagged)]
 pub enum EditBlock {
     /// A block the person didn't touch, `{"span": [start, end]}`
@@ -93,6 +97,7 @@ pub enum EditBlock {
 
 /// A changed or new block
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditNode {
     /// The block this one was read as, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,6 +109,7 @@ pub struct EditNode {
 
 /// What a written block is. In JSON the variant is the block's `type`, as in [`BlockKind`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum EditKind {
@@ -140,6 +146,7 @@ pub enum EditKind {
         list: ListKind,
         /// The number of an ordered item; without one, the one before it plus one
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "specta", specta(type = Option<u32>))]
         number: Option<u64>,
         /// Whether a to-do is checked; `None` for an item that isn't a to-do
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -284,6 +291,7 @@ pub enum EditKind {
 
 /// A table row of the edit tree: kept by its span, or written as its cells
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(untagged)]
 pub enum EditRow {
     /// A row the person didn't touch
@@ -300,6 +308,7 @@ pub enum EditRow {
 
 /// A written row's cell
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditCell {
     /// The cell this one was read as, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -311,6 +320,7 @@ pub struct EditCell {
 /// `{key=value .class #id}`. Written in Kioku's order, `color` and `background` first, then other keys, ids and
 /// classes; kept as written when `span` names attributes with the same entries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditAttrs {
     /// The attributes these were read as, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -321,6 +331,7 @@ pub struct EditAttrs {
 
 /// An inline node of the edit tree: kept by its span, or written out
 #[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(untagged)]
 pub enum EditInline {
     /// An inline node the person didn't touch, `{"span": [start, end]}`
@@ -331,6 +342,7 @@ pub enum EditInline {
 
 /// A changed or new inline node
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 pub struct EditInlineNode {
     /// The inline node this one was read as, if any
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -342,6 +354,7 @@ pub struct EditInlineNode {
 
 /// What a written inline node is. In JSON the variant is the node's `type`, as in [`InlineKind`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "specta", derive(specta::Type))]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum EditInlineKind {

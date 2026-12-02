@@ -211,7 +211,7 @@ function firstLineBlock(
 	spec: TBlockDefinition,
 	native: TBlockAttrs,
 	blocks: readonly TMdBlock[],
-	attrs: TMdAttrs | undefined,
+	attrs: TMdAttrs | null | undefined,
 	make: (attrs: Partial<TBlockNodeAttrs>, first: Node, nested: readonly TMdBlock[]) => Node
 ): Node {
 	const [first, ...rest] = blocks;
@@ -233,7 +233,7 @@ function calloutAttrs(
 	spec: TBlockDefinition,
 	kind: string,
 	metadata: string | null | undefined,
-	attrs: TMdAttrs | undefined
+	attrs: TMdAttrs | null | undefined
 ): Partial<TBlockNodeAttrs> {
 	const read = attrsOf(spec, { kind }, attrs);
 	if (metadata == null || !isMetadataColor(metadata) || read.data?.['background'] != null) {
@@ -270,7 +270,7 @@ const METADATA_COLORS = new Set([
 function attrsOf(
 	spec: TBlockDefinition,
 	native: TBlockAttrs,
-	attrs: TMdAttrs | undefined
+	attrs: TMdAttrs | null | undefined
 ): Partial<TBlockNodeAttrs> {
 	const { data, extra } = splitEntries(spec, attrs?.entries ?? []);
 	return {
@@ -292,14 +292,10 @@ export function splitEntries(
 	const data: TBlockAttrs = {};
 	const extra: TMdAttr[] = [];
 	for (const entry of entries) {
-		if ('key' in entry && known.includes(entry.key)) {
-			const type = spec.attrs?.[entry.key]?.type;
-			data[entry.key] =
-				type === 'number'
-					? Number(entry.value)
-					: type === 'boolean'
-						? entry.value === 'true'
-						: entry.value;
+		const { key, value } = entry;
+		if (key != null && value != null && known.includes(key)) {
+			const type = spec.attrs?.[key]?.type;
+			data[key] = type === 'number' ? Number(value) : type === 'boolean' ? value === 'true' : value;
 		} else {
 			extra.push(entry);
 		}
@@ -336,9 +332,9 @@ function codeText(text: string): Node | null {
 export function plainText(nodes: readonly TMdInline[]): string {
 	return nodes
 		.map((node) =>
-			'children' in node
+			node.children != null
 				? plainText(node.children)
-				: 'text' in node
+				: node.text != null
 					? node.text
 					: node.type === 'date'
 						? `@${node.value}`

@@ -110,7 +110,7 @@ export function colorAttrs(entries: readonly TMdAttr[]): {
 } {
 	const pick = (key: string): string | null => {
 		const entry = entries.find((e) => 'key' in e && e.key === key);
-		return entry != null && 'value' in entry ? entry.value : null;
+		return entry?.value ?? null;
 	};
 	return {
 		color: pick('color'),
@@ -339,11 +339,12 @@ function withOrigins(node: TEditInlineNode, origin: TMdInline, shift: number): T
 		return node;
 	}
 	const span: TSpan = [origin.span[0] + shift, origin.span[1] + shift];
-	if (!('children' in node) || !('children' in origin)) {
+	const below = origin.children;
+	if (node.children == null || below == null) {
 		return { ...node, span };
 	}
 	const children = node.children.map((child, index) => {
-		const before = origin.children[index];
+		const before = below[index];
 		return before != null && 'type' in child ? withOrigins(child, before, shift) : child;
 	});
 	return { ...node, span, children } as TEditInlineNode;

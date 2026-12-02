@@ -69,7 +69,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 `cargo test --workspace` runs the app's tests and the crate's.
 
 - **Commands.** A command's tests sit beside it and call it as a plain function on a temporary workspace. `modules/testing.rs` holds the shared helpers, such as writing a file the way the app does or as an agent's edit, and making a git call fail.
-- **Bindings.** `export_bindings` keeps the generated bindings in step with the command table, see [commands](architecture/rust.md#commands).
+- **Bindings.** `export_bindings` keeps the generated bindings in step with the command table, and `export_bindings_of_the_engine` the editor's types of the Markdown crate's trees in step with the crate, see [commands](architecture/rust.md#commands).
 - **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
 - **Queries** run over a copy of the [playground](../playground/README.md) for relations, rollups, formulas and grouped queries.
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database/database-signals.e2e.ts` and `e2e/source-control/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.

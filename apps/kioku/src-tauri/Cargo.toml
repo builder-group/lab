@@ -58,3 +58,7 @@ tempfile = "3"
 syn = { version = "2", features = ["full", "visit", "visit-mut"] }
 quote = "1"
 proc-macro2 = "1"
+# The engine's trees in TypeScript as serde writes and reads them, see `modules::markdown`: the app's own bindings
+# take one type per Rust type, which the trees' optional fields and flattened kinds don't fit
+kioku-markdown = { path = "../crates/kioku-markdown", features = ["specta"] }
+specta-serde = "=0.0.12"
