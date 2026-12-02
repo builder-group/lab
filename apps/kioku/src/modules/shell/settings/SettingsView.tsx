@@ -391,6 +391,13 @@ const AboutSection: React.FC = () => {
 					<LinkButton url={appConfig.links.license}>Read</LinkButton>
 				</SettingRow>
 				<SettingRow
+					id="notices"
+					label="Third-party software"
+					description="The open-source libraries and fonts Kioku is built with, and their licenses"
+				>
+					<LinkButton url={appConfig.links.notices}>Read</LinkButton>
+				</SettingRow>
+				<SettingRow
 					id="source"
 					label="Source code"
 					description="Kioku is open source, built in the open"

@@ -28,6 +28,7 @@
 		"e2e:visual": "playwright test --project=visual",
 		"format": "prettier --write .",
 		"lint": "eslint . --max-warnings 0",
+		"notices": "node scripts/third-party-notices.ts",
 		"start:dev": "tauri dev",
 		"test": "vitest run",
 		"test:markdown": "cargo test -p kioku-markdown",

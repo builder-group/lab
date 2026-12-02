@@ -7,8 +7,8 @@ import path from 'node:path';
  * - `check`, after every change: typecheck, lint, unit tests and the docs' links side by side, the Rust tests and
  *   the crates' clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged
  *   `@smoke`
- * - `check:full`, before a merge: the same with the Rust tests and clippy always and every e2e test of the `app`
- *   project
+ * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
+ *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
  *   a release build with its random pages, then the native checklist to go through by hand
  *
@@ -33,6 +33,11 @@ const STATIC: TStep[] = [
 	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] },
 	{ name: 'doc links', command: 'node', args: ['scripts/check-doc-links.ts'] }
 ];
+const NOTICES: TStep = {
+	name: 'notices',
+	command: 'node',
+	args: ['scripts/third-party-notices.ts', '--check']
+};
 const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
 // The crates are written as idiomatic libraries; the app keeps its own style, so clippy holds only them
 const CLIPPY: TStep = {
@@ -57,6 +62,9 @@ const times: [string, number][] = [];
 
 // Typecheck, lint and unit tests use little of each other's time, so they run side by side
 await Promise.all(STATIC.map(run));
+if (tier !== 'check') {
+	await run(NOTICES);
+}
 if (tier !== 'check' || rustChanged()) {
 	await run(RUST);
 	await run(CLIPPY);

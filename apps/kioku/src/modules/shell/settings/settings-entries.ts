@@ -79,6 +79,12 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 	},
 	{ id: 'version', label: 'Version', section: 'about', keywords: ['build', 'about kioku'] },
 	{ id: 'license', label: 'License', section: 'about', keywords: ['licence', 'agpl'] },
+	{
+		id: 'notices',
+		label: 'Third-party software',
+		section: 'about',
+		keywords: ['notices', 'acknowledgements', 'credits', 'fonts']
+	},
 	{ id: 'source', label: 'Source code', section: 'about', keywords: ['github', 'open source'] },
 	{ id: 'issues', label: 'Report a problem', section: 'about', keywords: ['bug', 'feedback'] }
 ];
