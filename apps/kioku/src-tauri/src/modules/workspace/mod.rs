@@ -6,7 +6,8 @@ pub mod commands;
 #[cfg(test)]
 mod examples;
 pub mod media;
-pub mod schemas;
+#[cfg(test)]
+mod schemas;
 mod set_up;
 
 pub use set_up::WorkspaceStart;
