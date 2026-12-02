@@ -132,7 +132,7 @@ fn imports_a_zipped_export_with_its_parts() {
     );
     assert_eq!(
         read(root, "life-hub/goals/run-a-marathon.md"),
-        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[life-hub/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
+        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar:\n  - \"[[life-hub/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
     );
     assert!(read(root, "life-hub/goals/read-20-books.md")
         .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
@@ -153,7 +153,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(!goals.contains("Days"));
     assert_eq!(
         read(root, "life-hub/daily/17-06.md"),
-        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal:\n  - \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // The report is a page

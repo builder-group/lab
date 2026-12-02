@@ -1318,14 +1318,11 @@ impl<'a> Import<'a> {
                         }
                     }
                     let quote = |t: &str| yaml::string_scalar(&format!("[[{t}]]"), false);
-                    match targets.as_slice() {
-                        [] => {}
-                        [one] => out.push_str(&format!("{key}: {}\n", quote(one))),
-                        many => {
-                            out.push_str(&format!("{key}:\n"));
-                            for target in many {
-                                out.push_str(&format!("  - {}\n", quote(target)));
-                            }
+                    // A list also with one link, one item per line, as the format's section 6 writes it
+                    if !targets.is_empty() {
+                        out.push_str(&format!("{key}:\n"));
+                        for target in &targets {
+                            out.push_str(&format!("  - {}\n", quote(target)));
                         }
                     }
                 }

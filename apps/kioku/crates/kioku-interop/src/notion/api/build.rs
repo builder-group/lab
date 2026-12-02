@@ -932,7 +932,7 @@ impl<'a> Build<'a> {
             let Some(every) = every.filter(|_| !is_preset) else {
                 continue;
             };
-            out.push_str(&format!("{key}: \"[[{{{{{every}:title}}}}]]\"\n"));
+            out.push_str(&format!("{key}:\n  - \"[[{{{{{every}:title}}}}]]\"\n"));
             let folder = self.source_folder[source].clone();
             self.repeats.push(format!(
                 "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
@@ -1139,14 +1139,11 @@ impl<'a> Build<'a> {
                     }
                     self.summary.relation_links += targets.len();
                     let quote = |t: &str| yaml::string_scalar(&format!("[[{t}]]"), false);
-                    match targets.as_slice() {
-                        [] => {}
-                        [one] => out.push_str(&format!("{key}: {}\n", quote(one))),
-                        many => {
-                            out.push_str(&format!("{key}:\n"));
-                            for target in many {
-                                out.push_str(&format!("  - {}\n", quote(target)));
-                            }
+                    // A list also with one link, one item per line, as the format's section 6 writes it
+                    if !targets.is_empty() {
+                        out.push_str(&format!("{key}:\n"));
+                        for target in &targets {
+                            out.push_str(&format!("  - {}\n", quote(target)));
                         }
                     }
                 }
@@ -1162,20 +1159,11 @@ impl<'a> Build<'a> {
                             }
                         })
                         .collect();
-                    // A list of paths and addresses, one per line as the app writes a list it makes
-                    match copied.as_slice() {
-                        [] => {}
-                        [one] => {
-                            out.push_str(&format!("{key}: {}\n", yaml::string_scalar(one, false)))
-                        }
-                        many => {
-                            out.push_str(&format!("{key}:\n"));
-                            for file in many {
-                                out.push_str(&format!(
-                                    "  - {}\n",
-                                    yaml::string_scalar(file, false)
-                                ));
-                            }
+                    // A list of paths and addresses, also with one, one per line as the app writes a list it makes
+                    if !copied.is_empty() {
+                        out.push_str(&format!("{key}:\n"));
+                        for file in &copied {
+                            out.push_str(&format!("  - {}\n", yaml::string_scalar(file, false)));
                         }
                     }
                 }
