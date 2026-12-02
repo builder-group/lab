@@ -411,6 +411,7 @@ dependencies = [
 [[package]]
 name = "comrak"
 version = "1.2.0"
+source = "git+https://github.com/bennobuilder/comrak?rev=ede0ce629a0b7f70f8e8bb5939a5d04a6f46b231#ede0ce629a0b7f70f8e8bb5939a5d04a6f46b231"
 dependencies = [
  "caseless",
  "entities",

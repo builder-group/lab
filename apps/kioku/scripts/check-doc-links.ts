@@ -12,14 +12,13 @@ import ts from 'typescript';
  *   that name, or `outer › inner › title` for nested ones, as the test runner shows it
  * - a `docs/….md#anchor` named in code or a comment exists too
  *
- * Example workspaces, fixtures, corpora and the vendored crate hold Markdown that isn't Kioku's docs, so they're left
- * out. Prints each broken link and exits with 1 when there is one.
+ * Example workspaces, fixtures and corpora hold Markdown that isn't Kioku's docs, so they're left out. Prints each
+ * broken link and exits with 1 when there is one.
  */
 
 const APP = path.join(import.meta.dirname, '..');
 const SKIP = [
 	/^playground\//,
-	/^vendor\//,
 	/^e2e\/fixtures\//,
 	/\/tests\/corpus\//,
 	/\/golden\//,
