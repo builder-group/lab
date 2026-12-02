@@ -1,7 +1,6 @@
 import { parse } from 'yaml';
 import { PAGE_OWN_KEYS } from '@/environment';
 import type { TProperty, TPropertyType } from '../database';
-import type { TOption } from '../schema-edit';
 import { readDate } from './format';
 
 /*
@@ -17,6 +16,12 @@ export type TPlainProperty =
 	| { kind: 'links'; items: string[] }
 	| { kind: 'list'; items: string[] }
 	| { kind: 'other'; text: string };
+
+/** An option of a workspace's select or multi-select, with its color as written */
+export interface TOption {
+	name: string;
+	color?: string;
+}
 
 /** A property type of the workspace, `properties:` in kioku.yaml */
 export interface TPlainType {

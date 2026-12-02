@@ -2,6 +2,7 @@ import { createState } from 'feature-state';
 import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
+	DATABASE_FILE,
 	deviceRecord,
 	isErrorKind,
 	isListOf,
@@ -9,6 +10,8 @@ import {
 	onFilesChanged,
 	SETTINGS_FILE,
 	type Database,
+	type DatabaseEdit,
+	type DatabaseEdited,
 	type Discarded,
 	type FileEntry,
 	type FilesChanged,
@@ -601,6 +604,35 @@ export class WorkspaceCx {
 			[database]
 		);
 		await run;
+	}
+
+	/**
+	 * Changes a database's database.yaml as `edit` says, such as a new property or a view's filters, in one op in Rust
+	 * that changes only the lines of what changes (`commands::edit_database`). ⌘Z writes the file's text before the
+	 * edit back from its text after, merged with what changed since like any write, and ⌘⇧Z the other way.
+	 */
+	async editDatabase(database: string, edit: DatabaseEdit): Promise<DatabaseEdited> {
+		const path = `${database}/${DATABASE_FILE}`;
+		const run = (async () => {
+			const edited = await commands.editDatabase(this.root, database, edit);
+			await this.afterWrite([path]);
+			return edited;
+		})();
+		this.recordWrite(
+			run,
+			{
+				undo: async () => {
+					const { before, after } = await run;
+					await this.write(path, before, after);
+				},
+				redo: async () => {
+					const { before, after } = await run;
+					await this.write(path, after, before);
+				}
+			},
+			[database]
+		);
+		return run;
 	}
 
 	/**

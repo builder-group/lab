@@ -11,7 +11,7 @@
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
 //!   or change properties line by line through `kioku_format::frontmatter`: of one page, or a property's or option's name
-//!   in every row of a database at once. A rename that fails partway, of a page or across a database, undoes the
+//!   in every row of a database at once, or a `database.yaml` line by line through `database::edit`. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
 //!   an agent credited to its session with its reason (`history::agent_edits`). A file is recorded by the bytes the
@@ -35,6 +35,7 @@ mod write;
 
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::TypeChange;
@@ -43,7 +44,7 @@ use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
-use properties::{rename_option, rename_property, set_properties};
+use properties::{edit_database, rename_option, rename_property, set_properties};
 use relocate::{
     duplicate, move_into, new_title, place, rename, retitle, unrename, with_title, write_with_title,
 };
@@ -167,6 +168,13 @@ pub enum Op {
         from: String,
         to: Option<String>,
     },
+    /// Changes a database's `database.yaml` as `edit` says, such as adding a property or setting a view's filters,
+    /// changing only the lines of what it changes (`database::edit`). It is refused where the file has an outside
+    /// change waiting for review, or its text can't be changed line by line.
+    EditDatabase {
+        database: String,
+        edit: DatabaseEdit,
+    },
     /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
     /// takes it out, changing only the list's lines (`pages::favorites`). A favorite added again moves to its new
     /// place. A missing `kioku.yaml` is made.
@@ -286,6 +294,8 @@ pub enum Done {
     },
     /// The rows a rename across a database changed
     Rows(Vec<String>),
+    /// A database's file before and after an edit, and what it left broken
+    Database(DatabaseEdited),
     /// A rename discarded: where the page went back to, and its text's revert
     Unrenamed {
         relocated: Relocated,
@@ -550,6 +560,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             &from,
             to.as_deref(),
         )?),
+        Op::EditDatabase { database, edit } => Ok(edit_database(root, author, &database, &edit)?),
         Op::SetFavorite {
             path,
             is_favorite,
@@ -585,7 +596,9 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Rename { from, to } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
-        Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
+        Op::RenameProperty { database, .. }
+        | Op::RenameOption { database, .. }
+        | Op::EditDatabase { database, .. } => vec![database],
         Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
     };

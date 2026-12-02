@@ -194,4 +194,26 @@ test.describe('property menu', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Date\n    type: date');
 	});
+
+	test('should name the rollups a removed property breaks, and bring it back with Undo', async ({
+		page,
+		playground
+	}) => {
+		const path = 'property-types/database.yaml';
+		const schema = await playground.read(path);
+		await playground.open(page);
+		await sidebar(page)
+			.getByRole('tree', { name: 'Pages' })
+			.getByRole('treeitem', { name: 'Property types', exact: true })
+			.click();
+		await header(page, 'Count').click();
+		await page.getByRole('button', { name: 'Delete property' }).click();
+		await expect.poll(() => playground.read(path)).not.toContain('- name: Count\n');
+
+		// Notion leaves a rollup or formula reading it broken; the toast says which
+		const toast = page.getByRole('dialog').filter({ hasText: 'Deleted Count' });
+		await expect(toast).toContainText('Related total and Total read it and show an error now.');
+		await toast.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => playground.read(path)).toBe(schema);
+	});
 });

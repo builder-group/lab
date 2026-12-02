@@ -1,10 +1,12 @@
-//! The ops that change properties line by line: `SetProperties` on one page, and `RenameProperty` and
-//! `RenameOption` across a database's rows and the `database.yaml` files naming them together
+//! The ops that change properties line by line: `SetProperties` on one page, `RenameProperty` and `RenameOption`
+//! across a database's rows and the `database.yaml` files naming them together, and `EditDatabase` of one
+//! `database.yaml`
 
 use super::write::{check_config, check_format};
-use super::{refused, resolve, Author, Base, Done, Step, Touched, Wrote};
+use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
 use crate::modules::database::schema::Schemas;
 use crate::modules::database::{option_rename, property_rename};
 use crate::modules::files;
@@ -408,4 +410,109 @@ pub(super) fn rename_option(
     let in_row = |text: &str| frontmatter::rename_option(text, property, from, to);
     let rows = in_rows(root, author, database, property, in_row)?;
     return write_whole(root, author, rows, schema_texts);
+}
+
+/// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write
+/// of it is. A removed property's readers are named, of every database (`property_rename::readers`).
+pub(super) fn edit_database(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    edit: &DatabaseEdit,
+) -> Result<Step, KiokuError> {
+    let database = database.trim_matches('/');
+    resolve(root, database)?;
+    let schemas = Schemas::load(root)?;
+    if schemas.get(database).is_none() {
+        return Err(KiokuError::invalid(format!("{database} is not a database")));
+    }
+    let path = database_file(database);
+    let before = std::fs::read_to_string(resolve(root, &path)?)
+        .map_err(|e| KiokuError::from(format!("Can't read {path}: {e}")))?;
+    if trust::has_outside_change(root, &path)? {
+        return Err(row_outside_changed(author, &path));
+    }
+    let after = edit::in_file(&before, database, &schemas, edit).map_err(KiokuError::invalid)?;
+    let broken = match edit {
+        DatabaseEdit::RemoveProperty { name } => broken_by_removal(root, &schemas, database, name)?,
+        _ => Vec::new(),
+    };
+    let done = Done::Database(DatabaseEdited {
+        before: before.clone(),
+        after: after.clone(),
+        broken,
+    });
+    if after == before {
+        return Ok(Step {
+            done,
+            touched: Vec::new(),
+        });
+    }
+    check_config(
+        root,
+        author,
+        &path,
+        Some(before.as_bytes()),
+        after.as_bytes(),
+    )?;
+    let found = found(root, author, &path)?;
+    files::write(root, &path, &after)?;
+    return Ok(Step {
+        done,
+        touched: vec![Touched {
+            path,
+            found,
+            record: true,
+            kept: None,
+            written: Some(after.into_bytes()),
+        }],
+    });
+}
+
+/// The rollups and formulas of every database that read the property `name` of `database`, and for a relation those
+/// that read the side it adds to the other database, which goes with it
+fn broken_by_removal(
+    root: &Path,
+    schemas: &Schemas,
+    database: &str,
+    name: &str,
+) -> Result<Vec<BrokenProperty>, KiokuError> {
+    use crate::modules::database::schema::Kind;
+    let mut read = vec![(database.to_string(), name.to_string())];
+    if let Some(Kind::Relation {
+        database: target,
+        reverse: Some(reverse),
+        ..
+    }) = schemas
+        .get(database)
+        .and_then(|s| s.property(name))
+        .map(|p| &p.kind)
+    {
+        read.push((target.clone(), reverse.clone()));
+    }
+    let mut broken = Vec::new();
+    for folder in schemas.folders() {
+        let Ok(text) = std::fs::read_to_string(resolve(root, &database_file(&folder))?) else {
+            continue;
+        };
+        let Ok(doc) = kioku_format::yaml::to_json(&text) else {
+            continue;
+        };
+        let title = schemas
+            .get(&folder)
+            .map_or_else(|| folder.clone(), |s| s.title.clone());
+        for (of, property) in &read {
+            for reader in property_rename::readers(&doc, &folder, schemas, of, property) {
+                let item = BrokenProperty {
+                    database: folder.clone(),
+                    title: title.clone(),
+                    property: reader,
+                };
+                if !broken.contains(&item) {
+                    broken.push(item);
+                }
+            }
+        }
+    }
+    return Ok(broken);
 }

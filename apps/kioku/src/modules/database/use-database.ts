@@ -4,6 +4,8 @@ import { tryOrTell } from '@/components';
 import {
 	commands,
 	DATABASE_FILE,
+	type DatabaseEdit,
+	type DatabaseEdited,
 	type Row,
 	type RowGroup,
 	type RowPage,
@@ -11,7 +13,7 @@ import {
 } from '@/environment';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
 import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
-import { withViews, type TDatabaseSchema, type TProperty, type TView } from './database';
+import type { TDatabaseSchema, TProperty } from './database';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
@@ -71,45 +73,42 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 
 	const schema = exists && loaded?.schema.folder === folder ? loaded.schema : null;
 
-	/** Writes views into database.yaml, keeping the rest of the file as written */
-	const properties = schema?.properties;
-	const shownViews = schema?.views;
-	const saveViews = React.useCallback(
-		async (views: TView[]): Promise<void> => {
-			if (properties == null) {
-				return;
+	/** Sends an edit of database.yaml to Rust and reads the database again; a refused one throws */
+	const edit = React.useCallback(
+		async (change: DatabaseEdit): Promise<DatabaseEdited> => {
+			try {
+				return await workspace.editDatabase(folder, change);
+			} finally {
+				await reload();
 			}
-			const text = await workspace.read(schemaPath);
-			const next = withViews(text, views, properties, shownViews);
-			await workspace.write(schemaPath, next, text);
-			await reload();
 		},
-		[workspace, schemaPath, properties, shownViews, reload]
+		[workspace, folder, reload]
 	);
 
 	/**
-	 * Changes database.yaml's text, such as with the edits in schema-edit.ts. Rust refuses a write it couldn't read
-	 * back (`pages::apply`), such as while the file changed outside Kioku; that is told, and the menus show the file
-	 * as it is.
+	 * `edit`, telling a refusal, such as of a file that changed outside Kioku, so the menus show the file as it is.
+	 * Answers what the edit did, `null` when it was refused.
 	 */
 	const editSchema = React.useCallback(
-		async (change: (text: string) => string): Promise<void> => {
+		async (change: DatabaseEdit): Promise<DatabaseEdited | null> => {
+			let edited: DatabaseEdited | null = null;
 			await tryOrTell("Couldn't change the database", async () => {
-				const text = await workspace.read(schemaPath);
-				await workspace.write(schemaPath, change(text), text);
+				edited = await edit(change);
 			});
-			await reload();
+			return edited;
 		},
-		[workspace, schemaPath, reload]
+		[edit]
 	);
 
-	return { schema, saveViews, editSchema, reload };
+	return { schema, edit, editSchema, reload };
 }
 
 export interface TDatabaseSchemaState {
 	schema: TDatabaseSchema | null;
-	saveViews: (views: TView[]) => Promise<void>;
-	editSchema: (change: (text: string) => string) => Promise<void>;
+	/** Changes database.yaml through Rust and reads it again, throwing a refusal */
+	edit: (edit: DatabaseEdit) => Promise<DatabaseEdited>;
+	/** `edit`, telling a refusal, which answers `null` */
+	editSchema: (edit: DatabaseEdit) => Promise<DatabaseEdited | null>;
 	/** Reads the database again, such as after a write elsewhere */
 	reload: () => Promise<void>;
 }
