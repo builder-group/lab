@@ -1292,6 +1292,14 @@ mod tests {
             read(&dir, "Goals/Squat.md"),
             "---\nPillar: \"[[Pillars/body-mind]]\"\nTerm: Short\n---\nFor [[Pillars/body-mind#Strength]].\n"
         );
+        // The rewritten files are the app's own edits, not changes waiting for review
+        let outside: Vec<String> = crate::modules::changes::commands::changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.agents.iter().any(|a| a.outside))
+            .map(|c| c.change.path)
+            .collect();
+        assert!(outside.is_empty(), "{outside:?}");
 
         // A title whose slug is the page's own name changes only `title:`, and links by name stay
         let same =

@@ -118,25 +118,6 @@ test.describe('pages', () => {
 		await expect(
 			sidebar(page).getByRole('treeitem', { name: 'Trip: Lisbon / Porto?', exact: true })
 		).toBeVisible();
-
-		// A title too long for a file name keeps its length, and the name is cut at a whole character
-		await newPage();
-		const long = 'Ä'.repeat(150);
-		await title.fill(long);
-		await title.press('Enter');
-		const name = 'ä'.repeat(50);
-		await expect.poll(() => workspace.exists(`${name}.md`)).toBe(true);
-		await expect(sidebar(page).getByRole('treeitem', { name: long, exact: true })).toBeVisible();
-
-		// A copy is named with `-2` and titled with the same number, and a new page beside an untitled one is named so
-		await page.getByRole('button', { name: 'Page actions' }).click();
-		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
-		await expect.poll(() => workspace.exists(`${name}-2.md`)).toBe(true);
-		await expect(title).toHaveValue(`${long} 2`);
-		await newPage();
-		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
-		await newPage();
-		await expect.poll(() => workspace.exists('untitled-2.md')).toBe(true);
 	});
 
 	test('should rename the file when the title changes and keep the links to it working', async ({

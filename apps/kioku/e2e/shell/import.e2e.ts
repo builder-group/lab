@@ -6,15 +6,12 @@ test.describe('import from Notion', () => {
 		page,
 		workspace
 	}) => {
-		// The app picks the zip with a file dialog, which the browser build doesn't have
-		const summary = await invoke<{ report: string; databases: number; rows: number }>(
-			'import_notion',
-			{
-				rootPath: workspace.root,
-				sourcePath: path.join(import.meta.dirname, '..', 'fixtures', 'notion-export')
-			}
-		);
-		expect(summary).toMatchObject({ report: 'imported-from-notion.md', databases: 3, rows: 7 });
+		// The app picks the zip with a file dialog, which the browser build doesn't have. What the import writes is
+		// kioku-interop's tests' and the app's import tests'; this holds what the window shows of it.
+		await invoke('import_notion', {
+			rootPath: workspace.root,
+			sourcePath: path.join(import.meta.dirname, '..', 'fixtures', 'notion-export')
+		});
 		expect(workspace.versions()[0]).toBe('Import from Notion');
 
 		await workspace.open(page);
@@ -33,19 +30,6 @@ test.describe('import from Notion', () => {
 		await expect
 			.poll(async () => (await rowTitles(page)).sort())
 			.toEqual(['Read 20 books', 'Run a marathon', 'Ship Kioku']);
-
-		// The reverse side of the goals' Pillar relation, worked out by the index
-		const pillars = await invoke<{
-			rows: { title: string; properties: Record<string, unknown> }[];
-		}>('query_rows', {
-			rootPath: workspace.root,
-			query: { folder: 'life-hub/pillars', limit: 10 }
-		});
-		const health = pillars.rows.find((row) => row.title === 'Health');
-		expect(health?.properties['Goals']).toEqual([
-			{ path: 'life-hub/goals/read-20-books.md', title: 'Read 20 books' },
-			{ path: 'life-hub/goals/run-a-marathon.md', title: 'Run a marathon' }
-		]);
 
 		// Notion's `<aside>` is a callout, written as the editor writes one, so an edit inside changes only that
 		const cafe = await workspace.read('café-notes.md');

@@ -716,35 +716,6 @@ mod tests {
     }
 
     #[test]
-    fn renaming_a_page_rewrites_links_to_it() {
-        let (_dir, root) = workspace();
-        rename_path(
-            root.clone(),
-            "Pillars/Health.md".into(),
-            "Pillars/Body.md".into(),
-        )
-        .unwrap();
-        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
-        assert_eq!(
-            read("Goals/Squat.md"),
-            "---\nPillar: \"[[Pillars/Body]]\"\nTerm: Short\n---\nFor [[Pillars/Body#Strength]].\n"
-        );
-        // A link with its folder gets the shortest end of the new path that names only the page
-        assert_eq!(
-            read("Journal.md"),
-            "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]].\n"
-        );
-        // The rewritten files are the app's own edits, not changes waiting for review
-        let outside: Vec<String> = changes(root.clone())
-            .unwrap()
-            .into_iter()
-            .filter(|c| c.agents.iter().any(|a| a.outside))
-            .map(|c| c.change.path)
-            .collect();
-        assert!(outside.is_empty(), "{outside:?}");
-    }
-
-    #[test]
     fn a_title_two_pages_share_keeps_links_by_title_outside_relations() {
         let (_dir, root) = workspace();
         write_text(
