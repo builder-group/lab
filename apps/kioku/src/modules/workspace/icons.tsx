@@ -1,7 +1,7 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { FileTextIcon, FolderIcon, SettingsIcon, Table2Icon } from '@/components';
-import { SETTINGS_FILE } from '@/environment';
+import { SETTINGS_FILE, type Icon } from '@/environment';
 import { cn } from '@/lib';
 import type { TTreeKind } from './tree';
 import { useWorkspace } from './WorkspaceProvider';
@@ -53,19 +53,21 @@ export const ICON_SIZES: Record<TIconSize, string> = {
 	header: 'size-(--icon-header)'
 };
 
+/** A page's or database's `icon:` as Rust reads it: an emoji, or a file, which Rust tells apart */
+export type TPageIcon = Icon;
+
 /**
- * An `icon:`: an emoji, or an image file relative to `owner`, the page or database folder whose icon it is. Both
- * scale from the box `size` gives, see `icon-glyph` in styles.css. An image that doesn't load, such as a file that is
- * gone or one the window can't decode, shows the page glyph, never its path.
+ * An `icon:` as Rust reads it: an emoji, or an image file relative to `owner`, the page or database folder whose icon
+ * it is. Both scale from the box `size` gives, see `icon-glyph` in styles.css. An image that doesn't load, such as a
+ * file that is gone or one the window can't decode, shows the page glyph, never its path.
  */
 export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	const { icon, owner, size = 'row', className } = props;
 	const workspace = useWorkspace();
-	const isImage = isImageIcon(icon);
 	// A workspace file only, never a web address
-	const file = isImage ? workspace.media.url(iconBase(owner), icon) : null;
+	const file = icon.isFile ? workspace.media.url(iconBase(owner), icon.value) : null;
 	const [brokenFile, setBrokenFile] = React.useState<string | null>(null);
-	if (isImage && (file == null || file === brokenFile)) {
+	if (icon.isFile && (file == null || file === brokenFile)) {
 		return (
 			<span aria-hidden className={cn('icon-glyph text-faint', ICON_SIZES[size], className)}>
 				<FileTextIcon />
@@ -77,27 +79,18 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 			{file != null ? (
 				<img src={file} alt="" draggable={false} onError={() => setBrokenFile(file)} />
 			) : (
-				<span>{icon}</span>
+				<span>{icon.value}</span>
 			)}
 		</span>
 	);
 };
 
 interface TIconGlyphProps {
-	icon: string;
+	icon: Icon;
 	/** The page's path, or a database's folder */
 	owner: string;
 	size?: TIconSize;
 	className?: string;
-}
-
-/**
- * An `icon:` that names a file rather than an emoji: a path, or a name with an extension, such as `favicon.ico`. The
- * window decides while it draws, by the same rule as Rust's `kioku_format::media::names_a_file`.
- */
-export function isImageIcon(icon: string): boolean {
-	const path = icon.split(/[?#]/)[0] ?? '';
-	return path.includes('/') || /\.[a-z0-9]{2,5}$/i.test(path);
 }
 
 /** The file an icon or cover path is relative to: the page itself, or a database's `database.yaml` */
@@ -106,7 +99,7 @@ export function iconBase(owner: string): string {
 }
 
 /** The icon of a page, or of a database by its folder, `null` when it has none */
-export function usePageIcon(path: string | null | undefined): string | null {
+export function usePageIcon(path: string | null | undefined): Icon | null {
 	const workspace = useWorkspace();
 	return useCompute(
 		workspace.tree.$icons,
@@ -121,11 +114,8 @@ const FALLBACKS: Record<TTreeKind, React.FC<{ className?: string }>> = {
 	folder: FolderIcon
 };
 
-/** The `icon:` or `cover:` of a page's frontmatter, ignoring values that aren't text */
-export function frontmatterText(
-	properties: Record<string, unknown>,
-	key: 'icon' | 'cover'
-): string | null {
+/** The `cover:` of a page's frontmatter, ignoring values that aren't text */
+export function frontmatterText(properties: Record<string, unknown>, key: 'cover'): string | null {
 	const value = properties[key];
 	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 }

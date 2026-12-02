@@ -86,6 +86,30 @@ pub fn names_a_file(value: &str) -> bool {
     })
 }
 
+/// A page's or database's `icon:` as a reader draws it: an emoji, or a file by its path relative to the page or
+/// `database.yaml` it is in, which `names_a_file` tells apart
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[cfg_attr(feature = "specta", derive(serde::Serialize, specta::Type))]
+#[cfg_attr(feature = "specta", serde(rename_all = "camelCase"))]
+pub struct Icon {
+    /// The value as written, without the spaces around it
+    pub value: String,
+    /// Whether `value` is a file's path rather than an emoji
+    pub is_file: bool,
+}
+
+impl Icon {
+    /// The icon an `icon:` of `value` gives, `None` for an empty one
+    #[must_use]
+    pub fn read(value: &str) -> Option<Icon> {
+        let value = value.trim();
+        (!value.is_empty()).then(|| Icon {
+            value: value.to_string(),
+            is_file: names_a_file(value),
+        })
+    }
+}
+
 /// The folder the files added to `page` go in: a page's folder of the same name beside it, where its subpages and
 /// the attachments an importer copies live, and for a database's `database.yaml` the database's own folder
 #[must_use]
@@ -173,6 +197,18 @@ mod tests {
         for icon in ["🌱", "sand", "v1.0.0.", "x.toolong"] {
             assert!(!names_a_file(icon), "{icon}");
         }
+    }
+
+    #[test]
+    fn an_icon_reads_as_an_emoji_or_a_file_and_an_empty_one_as_none() {
+        let emoji = Icon::read(" 🌱 ").unwrap();
+        assert_eq!((emoji.value.as_str(), emoji.is_file), ("🌱", false));
+        let file = Icon::read("Kyoto/logo.png").unwrap();
+        assert_eq!(
+            (file.value.as_str(), file.is_file),
+            ("Kyoto/logo.png", true)
+        );
+        assert_eq!(Icon::read("  "), None);
     }
 
     #[test]

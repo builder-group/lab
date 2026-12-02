@@ -529,6 +529,8 @@ pub struct PageFile {
     pub is_unreadable: bool,
     /// The text after the frontmatter
     pub body: String,
+    /// The page's `icon:`, an emoji or a file, `None` without one
+    pub icon: Option<media::Icon>,
 }
 
 /// `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile`
@@ -545,14 +547,22 @@ pub fn page_file(text: &str) -> PageFile {
             frontmatter: None,
             is_unreadable: false,
             body: text.to_string(),
+            icon: None,
         };
     };
     let read = frontmatter::read(text);
+    let is_unreadable = read.is_err();
+    let properties = read.unwrap_or_default();
+    let icon = properties
+        .get("icon")
+        .and_then(Value::as_str)
+        .and_then(media::Icon::read);
     return PageFile {
-        is_unreadable: read.is_err(),
-        properties: read.unwrap_or_default(),
+        is_unreadable,
+        properties,
         frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
         body: split.body.to_string(),
+        icon,
     };
 }
 
@@ -1175,5 +1185,17 @@ mod tests {
             (plain.frontmatter, plain.body.as_str()),
             (None, "No frontmatter\n")
         );
+    }
+
+    #[test]
+    fn a_page_file_reads_its_icon_as_an_emoji_or_a_file() {
+        let emoji = page_file("---\nicon: 🌱\n---\n").icon.unwrap();
+        assert!(!emoji.is_file);
+        let file = page_file("---\nicon: Garden/logo.png\n---\n").icon.unwrap();
+        assert_eq!(
+            (file.value.as_str(), file.is_file),
+            ("Garden/logo.png", true)
+        );
+        assert_eq!(page_file("---\nicon: 3\n---\n").icon, None);
     }
 }

@@ -104,7 +104,7 @@ describe('LinkResolver class', () => {
 			entry('Daily.md', 'page', 'Daily'),
 			entry('Daily', 'database', 'Daily.md')
 		]);
-		tree.$icons.set({ Daily: '📅' });
+		tree.$icons.set({ Daily: { value: '📅', isFile: false } });
 		const seen: TWatchedLink[] = [];
 
 		// Act
@@ -115,7 +115,7 @@ describe('LinkResolver class', () => {
 		// Assert
 		expect(seen[0]).toEqual({
 			target: { kind: 'page', path: 'Daily.md' },
-			icon: '📅',
+			icon: { value: '📅', isFile: false },
 			iconOwner: 'Daily',
 			isDatabase: true
 		});

@@ -193,7 +193,7 @@ export function describeSchemaChange(old: TDatabaseSchema, next: TDatabaseSchema
 	];
 	const settings: [string, string | null | undefined, string | null | undefined][] = [
 		['Default template', old.defaultTemplate, next.defaultTemplate],
-		['Icon', old.icon, next.icon],
+		['Icon', old.icon?.value, next.icon?.value],
 		['Cover', old.cover, next.cover]
 	];
 	for (const [label, before, after] of settings) {

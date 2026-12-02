@@ -16,6 +16,7 @@ use kioku_format::database::{
     OPTION_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
 };
 use kioku_format::layout::DATABASE_FILE;
+use kioku_format::media;
 use kioku_format::versions::{Family, Tag};
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
@@ -46,7 +47,7 @@ pub struct Database {
     pub repeats: Vec<Repeat>,
     /// An emoji or an image path relative to the database folder
     #[specta(optional)]
-    pub icon: Option<String>,
+    pub icon: Option<media::Icon>,
     /// A built-in cover's name or an image path relative to the database folder
     #[specta(optional)]
     pub cover: Option<String>,
@@ -1006,7 +1007,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
         title: schema.title.clone(),
         default_template: definition.default_template.clone(),
         repeats: definition.repeats.clone(),
-        icon: definition.icon.clone(),
+        icon: definition.icon.as_deref().and_then(media::Icon::read),
         cover: definition.cover.clone(),
         cover_position: definition.cover_position,
         version: definition.version,
@@ -1247,7 +1248,7 @@ mod tests {
         let films = corpus("good");
         assert_eq!(films.diagnostics, []);
         assert_eq!((films.version, films.is_read_only), (1, false));
-        assert_eq!(films.icon.as_deref(), Some("🎬"));
+        assert_eq!(films.icon, media::Icon::read("🎬"));
         let status = &films.properties[0];
         assert_eq!(status.kind, PropertyType::Status);
         assert_eq!(

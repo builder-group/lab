@@ -27,7 +27,6 @@ import {
 import {
 	frontmatterText,
 	iconBase,
-	isImageIcon,
 	isPeekClick,
 	openTargetOf,
 	pageText,
@@ -36,6 +35,7 @@ import {
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
+	type TPageIcon,
 	type TWatchedLink,
 	type WorkspaceCx
 } from '../workspace';
@@ -164,9 +164,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		page.setProperties(
 			name === 'cover' ? { ...change, remove: [...change.remove, 'cover_position'] } : change
 		);
-		if (name === 'icon') {
-			workspace.tree.showIcon(path, typeof value === 'string' ? value : null);
-		}
+	};
+	const setIcon = (icon: TPageIcon | null): void => {
+		page.setIcon(icon);
+		workspace.tree.showIcon(path, icon);
 	};
 	const pickLinkTarget = (link: HTMLElement): void => {
 		const value = link.dataset['value'] ?? '';
@@ -241,11 +242,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
 					<PageHeader
 						owner={path}
-						icon={frontmatterText(file.properties, 'icon')}
+						icon={file.icon}
 						hasCover={cover != null}
 						readOnly={isHeaderReadOnly}
 						isTight={isPeek}
 						onSet={setFrontmatter}
+						onSetIcon={setIcon}
 					>
 						<PageTitle
 							page={page}
@@ -497,7 +499,14 @@ interface TPagePartProps {
  */
 export const PAGE_RENDER: TPageRender = {
 	header: (path, icon, title) => (
-		<PageHeader owner={path} icon={icon} hasCover={false} readOnly onSet={() => {}}>
+		<PageHeader
+			owner={path}
+			icon={icon}
+			hasCover={false}
+			readOnly
+			onSet={() => {}}
+			onSetIcon={() => {}}
+		>
 			{title}
 		</PageHeader>
 	),
@@ -559,16 +568,16 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
 	);
 }
 
-/**
- * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
- * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
- * the page glyph.
- */
 /** The title of the page or database a link names, as it shows, `null` while it names no one page */
 function linkTitle(workspace: WorkspaceCx, link: TWatchedLink): string | null {
 	return link.target.kind === 'page' ? workspace.tree.pageTitle(link.target.path) : null;
 }
 
+/**
+ * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
+ * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
+ * the page glyph.
+ */
 function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
 	const { target, icon, iconOwner, isDatabase } = link;
 	if (target.kind === 'ambiguous') {
@@ -577,10 +586,10 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 	if (icon == null) {
 		return isDatabase ? { none: true } : null;
 	}
-	if (!isImageIcon(icon)) {
-		return { emoji: icon };
+	if (!icon.isFile) {
+		return { emoji: icon.value };
 	}
-	const file = iconOwner != null ? workspace.media.url(iconBase(iconOwner), icon) : null;
+	const file = iconOwner != null ? workspace.media.url(iconBase(iconOwner), icon.value) : null;
 	return file != null ? { image: file } : null;
 }
 

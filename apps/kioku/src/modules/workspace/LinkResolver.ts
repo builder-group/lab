@@ -1,11 +1,11 @@
 import { createState } from 'feature-state';
-import { commands, type LinkTarget } from '@/environment';
+import { commands, type Icon, type LinkTarget } from '@/environment';
 import type { FileTree } from './FileTree';
 
 /** What a `[[link]]` names, and that page's icon, see `LinkResolver.watch` */
 export interface TWatchedLink {
 	target: LinkTarget;
-	icon: string | null;
+	icon: Icon | null;
 	/** Whose icon it is: the page, or the database it introduces */
 	iconOwner: string | null;
 	/** Whether the link names a database, by its folder or the page that introduces it */

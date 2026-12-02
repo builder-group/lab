@@ -14,11 +14,11 @@ import {
 	WindowHeader
 } from '@/components';
 import {
-	frontmatterText,
 	ownerPath,
 	pageSettings,
 	usePageFile,
 	useWorkspace,
+	type TPageIcon,
 	type TReviewTarget
 } from '../../workspace';
 import { ActorMark } from '../ActorMark';
@@ -279,7 +279,7 @@ export interface TAuthorLine {
  * one, so the shell provides both from it, see `Workbench`.
  */
 export interface TPageRender {
-	header: (path: string, icon: string | null, title: React.ReactNode) => React.ReactNode;
+	header: (path: string, icon: TPageIcon | null, title: React.ReactNode) => React.ReactNode;
 	markdown: (path: string, markdown: string, before?: string) => React.ReactNode;
 }
 
@@ -295,7 +295,7 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 	const workspace = useWorkspace();
 	const render = React.use(PageRenderContext);
 	const file = usePageFile(text);
-	const icon = file == null ? null : frontmatterText(file.properties, 'icon');
+	const icon = file?.icon ?? null;
 	const isRetitled =
 		from != null && workspace.tree.pageTitle(from) !== workspace.tree.pageTitle(path);
 	const title = (

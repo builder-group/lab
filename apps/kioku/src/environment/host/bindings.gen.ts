@@ -501,7 +501,7 @@ export const commands = {
 	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
-	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
+	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
 	/**  Titles of pages and databases by path, see `index::titles` */
 	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
@@ -839,7 +839,7 @@ export type Database = {
 	/**  The templates that make a page every day, week, month, quarter or year */
 	repeats: Repeat[],
 	/**  An emoji or an image path relative to the database folder */
-	icon?: string | null,
+	icon?: Icon | null,
 	/**  A built-in cover's name or an image path relative to the database folder */
 	cover?: string | null,
 	/**  Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:` */
@@ -1196,6 +1196,17 @@ export type GroupSort =
 /**  By their text, Z to A */
 "descending";
 
+/**
+ *  A page's or database's `icon:` as a reader draws it: an emoji, or a file by its path relative to the page or
+ *  `database.yaml` it is in, which `names_a_file` tells apart
+ */
+export type Icon = {
+	/**  The value as written, without the spaces around it */
+	value: string,
+	/**  Whether `value` is a file's path rather than an emoji */
+	isFile: boolean,
+};
+
 /**  How far a running import is, sent to the window as `import-progress` events */
 export type ImportProgress = {
 	phase: string,
@@ -1390,6 +1401,8 @@ export type PageFile = {
 	isUnreadable: boolean,
 	/**  The text after the frontmatter */
 	body: string,
+	/**  The page's `icon:`, an emoji or a file, `None` without one */
+	icon: Icon | null,
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */
