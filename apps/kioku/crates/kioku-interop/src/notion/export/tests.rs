@@ -1,4 +1,4 @@
-//! Imports `e2e/fixtures/notion-export`, a small made-up export in Notion's format, packed the way Notion
+//! Imports `tests/e2e/fixtures/notion-export`, a small made-up export in Notion's format, packed the way Notion
 //! delivers big exports: a zip holding a `…-Part-1.zip`.
 
 use super::*;
@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use zip::write::SimpleFileOptions;
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/fixtures/notion-export")
 }
 
 fn relative(root: &Path, path: &Path) -> String {

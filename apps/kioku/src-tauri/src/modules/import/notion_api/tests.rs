@@ -1,4 +1,4 @@
-//! The API import in the app, against `e2e/fixtures/notion-api` with Kioku's own database engine: it writes
+//! The API import in the app, against `tests/e2e/fixtures/notion-api` with Kioku's own database engine: it writes
 //! `kioku-interop`'s golden files, which the crate's tests check with a stand-in for the engine, as one version the
 //! app reads without problems.
 
@@ -13,7 +13,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-api");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/e2e/fixtures/notion-api");
 }
 
 fn golden() -> PathBuf {

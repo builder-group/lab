@@ -1078,7 +1078,7 @@ mod tests {
     /// that changes its files
     fn playground() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/playground/workspace");
         copy(&workspace, dir.path(), &workspace.join("inventory"));
         fs::create_dir_all(dir.path().join(".git")).unwrap();
         let conn = open(dir.path()).unwrap();

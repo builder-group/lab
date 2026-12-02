@@ -17,7 +17,7 @@ Rust, a Cargo workspace at the app's root, whose crates and layers, and what eac
 
 - `src-tauri/src/`: the app, in the layers `cli/`, `app/`, `modules/` (one folder per feature), `environment/` and `common/`
 - `crates/kioku-markdown/`: the page body's grammar; it is pure: no files, names or versions
-- `crates/kioku-format/`: the workspace format's rules that need no disk, on `kioku-markdown`
+- `crates/kioku-format/`: the workspace format's rules that need no disk, on `kioku-markdown`, and in `schemas/` the JSON Schemas of its YAML files
 - `crates/kioku-interop/`: other tools' notes into a workspace in its format, on both
 
 The window, React under `src/`:
@@ -26,7 +26,7 @@ The window, React under `src/`:
 - `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
-`e2e/` drives the real app in WebKit against the real Rust commands. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
+`tests/` holds the tests of the app as a whole: `e2e/`, the suites that drive the real app in WebKit against the real Rust commands, and `playground/`, the developers' workspace with one of everything, which the suites and Rust's query tests share. Unit tests sit beside their code, and Rust's tests in their crates and modules. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
 
 ## Where things are written down
 

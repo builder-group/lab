@@ -9,8 +9,9 @@ const port = Number(process.env['KIOKU_E2E_PORT'] ?? '1462');
 const bridgePort = port + 1;
 
 // Kioku's records on this Mac, `KIOKU_STATE_DIR`, such as the agents seen through `kioku mcp`, go to a folder of this
-// run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in e2e/support/mcp.ts.
-// Workers load this config again and inherit the runner's folder, so only the runner makes and removes it.
+// run's, never the developer's Application Support. The bridge gets it here and `kioku mcp` in
+// tests/e2e/support/mcp.ts. Workers load this config again and inherit the runner's folder, so only the runner makes
+// and removes it.
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 process.env['KIOKU_E2E_STATE_DIR'] ??= newStateDir();
 // eslint-disable-next-line turbo/no-undeclared-env-vars
@@ -26,7 +27,7 @@ function newStateDir(): string {
 const webkit = { ...devices['Desktop Safari'] };
 
 export default defineConfig({
-	testDir: 'e2e',
+	testDir: 'tests/e2e',
 	testMatch: '*.e2e.ts',
 	outputDir: '.local/e2e/results',
 	// One set of images, whichever project takes them, since every project runs WebKit
@@ -49,7 +50,7 @@ export default defineConfig({
 		// `pnpm e2e`: behavior, without timings and screenshots, which depend on the machine
 		{ name: 'app', use: webkit, grepInvert: /@perf|@visual/ },
 		// `pnpm e2e:perf`: the budgets, run on a quiet machine. Tests tagged `@budget` also run in `app`, without
-		// their budget, see `budget()` in e2e/support/fixtures.ts.
+		// their budget, see `budget()` in tests/e2e/support/fixtures.ts.
 		{ name: 'perf', use: webkit, grep: /@perf|@budget/ },
 		// `pnpm e2e:visual`: the screenshots, whose images belong to macOS and WebKit
 		{ name: 'visual', use: webkit, grep: /@visual/ }
@@ -61,7 +62,7 @@ export default defineConfig({
 			url: `http://127.0.0.1:${bridgePort}/`,
 			timeout: 10 * 60_000,
 			stdout: 'pipe',
-			// e2e/shell/notion-api.e2e.ts serves a stand-in for Notion's API there
+			// tests/e2e/shell/notion-api.e2e.ts serves a stand-in for Notion's API there
 			env: {
 				KIOKU_STATE_DIR: stateDir,
 				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,

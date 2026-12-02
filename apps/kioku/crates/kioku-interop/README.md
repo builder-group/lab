@@ -10,7 +10,7 @@ let dir = tempfile::tempdir()?;
 let root = dir.path().join("workspace");
 std::fs::create_dir(&root)?;
 let local_dir = dir.path().join("local");
-let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export");
+let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/fixtures/notion-export");
 
 let staged = export::stage(&root, &local_dir, &source, &|p| eprintln!("{:?} {}/{}", p.phase, p.done, p.total))?;
 // The caller saves the moved paths as one version; an error moves them back out
@@ -80,7 +80,7 @@ cargo test -p kioku-interop --features notion-api    # and the API
 cargo clippy -p kioku-interop --features notion-api --all-targets -- -D warnings
 ```
 
-The tests run on temporary folders with made-up fixtures that the app's e2e tests share, so they read them from Kioku's `e2e/fixtures/` beside the crates: Notion's export in `notion-export` and the API's answers in `notion-api`, which a stand-in transport and local HTTP servers answer from. No test reads a Notion token or reaches Notion. The API's import of its fixture is compared file by file with `src/notion/api/golden/`, using a stand-in for Kioku's database engine. After a deliberate change, write the files again and review the diff:
+The tests run on temporary folders with made-up fixtures that the app's e2e tests share, so they read them from Kioku's `tests/e2e/fixtures/` beside the crates: Notion's export in `notion-export` and the API's answers in `notion-api`, which a stand-in transport and local HTTP servers answer from. No test reads a Notion token or reaches Notion. The API's import of its fixture is compared file by file with `src/notion/api/golden/`, using a stand-in for Kioku's database engine. After a deliberate change, write the files again and review the diff:
 
 ```sh
 KIOKU_UPDATE_GOLDEN=1 cargo test -p kioku-interop --features notion-api

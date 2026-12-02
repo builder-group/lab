@@ -46,6 +46,8 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Templates** (`template`): a template's variables, `{{date:iso}}`, and its frontmatter read and changed with them in it.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
+`schemas/` holds the JSON Schemas of `database.yaml` and `kioku.yaml`, for editors and agents. The app writes them from the types it reads those files into, and a test fails when they are stale.
+
 Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
 
 ## What it isn't

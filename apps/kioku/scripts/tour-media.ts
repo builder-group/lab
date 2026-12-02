@@ -1,23 +1,43 @@
-import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { deflateSync } from 'node:zlib';
 
 /**
- * Writes the previews of the tour's and the playground's bookmark and embed: a wave for the bookmark's image, a globe
- * for its site's icon, and a meadow at sunrise for the video's poster. Kioku draws them here, pixel by pixel, so they
- * are Kioku's own and under its license, as the morning chime is (`scripts/morning-chime.ts`). The pages link the
- * real sites; only the previews kept offline are drawn. Run it with `node scripts/tour-media.ts` after changing a
- * picture; the same code writes the same bytes.
+ * Writes the media of the tour a new workspace starts with, which Kioku makes here so they are its own and under its
+ * license:
+ *
+ * - the previews of the bookmark and the embed: a wave for the bookmark's image, a globe for its site's icon, and a
+ *   meadow at sunrise for the video's poster, drawn pixel by pixel. The pages link the real sites; only the previews
+ *   kept offline are drawn.
+ * - the morning chime, the audio file: three soft notes rising, C, E and G, each a sine with a short attack and a long
+ *   fade, written as a WAV, which macOS's `afconvert` turns into AAC.
+ *
+ * Run it with `node scripts/tour-media.ts` after changing a picture or the notes; the same code writes the same bytes.
+ * `afconvert` stamps the file with the time it ran, so the chime is written only when its sound changed. The
+ * playground holds copies, which `tests/playground/generate.ts` takes from the tour.
  */
 
 const APP = path.join(import.meta.dirname, '..');
 const SEED = 'src-tauri/src/modules/workspace/seed/welcome-to-kioku/images-and-files';
-const PLAYGROUND = 'playground/workspace/blocks/images-and-files';
 
 type TColor = [number, number, number, number];
 type TPaint = (x: number, y: number) => TColor;
 
 const SAMPLES = 3;
+
+const RATE = 22050;
+const SECONDS = 2.6;
+/** Each note's pitch in Hz and when it starts, in seconds */
+const NOTES = [
+	{ hz: 523.25, at: 0 },
+	{ hz: 659.25, at: 0.35 },
+	{ hz: 783.99, at: 0.7 }
+];
+const ATTACK = 0.01;
+const FADE = 0.55;
+const VOLUME = 0.25;
 
 /** An image of `width` by `height` from `paint`, which is given a point in pixels, each pixel the mean of samples */
 function draw(width: number, height: number, paint: TPaint): Uint8Array {
@@ -167,6 +187,84 @@ function crc(bytes: Buffer): number {
 	return (value ^ 0xffffffff) >>> 0;
 }
 
+// MARK: - Chime
+
+/**
+ * The morning chime: three soft notes rising, C, E and G, each a sine with a short attack and a long fade, as a
+ * mono 16-bit WAV
+ */
+function chime(): Buffer {
+	const samples = new Int16Array(Math.round(RATE * SECONDS));
+	for (let i = 0; i < samples.length; i++) {
+		const t = i / RATE;
+		let value = 0;
+		for (const note of NOTES) {
+			const since = t - note.at;
+			if (since < 0) {
+				continue;
+			}
+			const envelope = Math.min(since / ATTACK, 1) * Math.exp(-since / FADE);
+			value += Math.sin(2 * Math.PI * note.hz * since) * envelope;
+		}
+		samples[i] = Math.round(Math.max(-1, Math.min(1, value * VOLUME)) * 32767);
+	}
+	const data = Buffer.from(samples.buffer);
+	const header = Buffer.alloc(44);
+	header.write('RIFF', 0);
+	header.writeUInt32LE(36 + data.length, 4);
+	header.write('WAVE', 8);
+	header.write('fmt ', 12);
+	header.writeUInt32LE(16, 16);
+	header.writeUInt16LE(1, 20);
+	header.writeUInt16LE(1, 22);
+	header.writeUInt32LE(RATE, 24);
+	header.writeUInt32LE(RATE * 2, 28);
+	header.writeUInt16LE(2, 32);
+	header.writeUInt16LE(16, 34);
+	header.write('data', 36);
+	header.writeUInt32LE(data.length, 40);
+	return Buffer.concat([header, data]);
+}
+
+/** The AAC `.m4a` macOS's `afconvert` makes of a WAV */
+function m4a(wav: Buffer): Buffer {
+	const dir = mkdtempSync(path.join(tmpdir(), 'kioku-chime-'));
+	try {
+		writeFileSync(path.join(dir, 'chime.wav'), wav);
+		execFileSync('afconvert', [
+			'-f',
+			'm4af',
+			'-d',
+			'aac',
+			'-b',
+			'32000',
+			path.join(dir, 'chime.wav'),
+			path.join(dir, 'chime.m4a')
+		]);
+		return readFileSync(path.join(dir, 'chime.m4a'));
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+/**
+ * The `.m4a` without the times `afconvert` stamps it with, when it was made and changed, in the movie's, the track's
+ * and the media's header, so two files of the same sound compare equal
+ */
+function withoutStamps(bytes: Buffer): Buffer {
+	const copy = Buffer.from(bytes);
+	for (const box of ['mvhd', 'tkhd', 'mdhd']) {
+		const at = copy.indexOf(box, 0, 'ascii');
+		if (at < 0) {
+			continue;
+		}
+		// After the box's version and flags come its two times, 4 bytes each in version 0 and 8 in version 1
+		const size = copy[at + 4] === 1 ? 16 : 8;
+		copy.fill(0, at + 8, at + 8 + size);
+	}
+	return copy;
+}
+
 // MARK: - Writing
 
 const PICTURES: { name: string; width: number; height: number; paint: TPaint }[] = [
@@ -174,11 +272,19 @@ const PICTURES: { name: string; width: number; height: number; paint: TPaint }[]
 	{ name: 'globe.png', width: 32, height: 32, paint: globe },
 	{ name: 'meadow-at-sunrise.png', width: 640, height: 360, paint: meadow }
 ];
+const CHIME = 'morning-chime.m4a';
 
 for (const { name, width, height, paint } of PICTURES) {
 	const bytes = png(width, height, draw(width, height, paint));
-	for (const folder of [SEED, PLAYGROUND]) {
-		writeFileSync(path.join(APP, folder, name), bytes);
-	}
+	writeFileSync(path.join(APP, SEED, name), bytes);
 	console.log(`${name}: ${bytes.length} bytes`);
+}
+
+const chimeFile = path.join(APP, SEED, CHIME);
+const sound = m4a(chime());
+if (existsSync(chimeFile) && withoutStamps(sound).equals(withoutStamps(readFileSync(chimeFile)))) {
+	console.log(`${CHIME}: unchanged`);
+} else {
+	writeFileSync(chimeFile, sound);
+	console.log(`${CHIME}: ${sound.length} bytes`);
 }

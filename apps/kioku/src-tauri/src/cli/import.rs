@@ -194,7 +194,8 @@ mod tests {
     fn an_import_into_a_new_folder_starts_a_bare_workspace() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("Notes");
-        let export = Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-export");
+        let export =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/e2e/fixtures/notion-export");
         let args = [
             root.to_string_lossy().to_string(),
             export.to_string_lossy().to_string(),

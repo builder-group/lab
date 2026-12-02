@@ -3,7 +3,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 
 // Built by playwright.config.ts before the tests run
-const KIOKU = path.join(import.meta.dirname, '..', '..', 'target', 'debug', 'kioku');
+const KIOKU = path.join(import.meta.dirname, '..', '..', '..', 'target', 'debug', 'kioku');
 // This run's folder for Kioku's records on this Mac, shared with the bridge, see playwright.config.ts
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const STATE_DIR = process.env['KIOKU_E2E_STATE_DIR'];
