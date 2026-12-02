@@ -206,7 +206,9 @@ export const commands = {
 	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Restored, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
 	/**
 	 *  Takes a page or database off Trash on this device. Its versions stay in history, where the page's history and
-	 *  the review still read them; a deletion not in a version yet stays in Changes until the next version.
+	 *  the review still read them; a deletion not in a version yet stays in Changes until the next version. Files no
+	 *  version has are let go of for good: the trust record and agents' credits drop them, so Changes and Undo no longer
+	 *  bring them back.
 	 */
 	deleteForever: (rootPath: string, path: string, version: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("delete_forever", { rootPath, path, version })),
 	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),

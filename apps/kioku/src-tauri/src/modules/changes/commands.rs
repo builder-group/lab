@@ -476,7 +476,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_never_in_a_version_comes_back_after_its_delete_until_the_next_version() {
+    fn a_page_never_in_a_version_comes_back_after_its_delete_also_after_a_version() {
         let (dir, root) = saved_plan();
         let page = "Fresh start\r\n\tindented ✓\n";
         write_text(root.clone(), "Today.md".into(), page.into()).unwrap();
@@ -491,11 +491,16 @@ mod tests {
             page.as_bytes()
         );
 
-        // Deleted again, it is gone once a version is saved
+        // Deleted again, no version holds the deletion, so it still comes back after one
         remove_path(root.clone(), "Today.md".into()).unwrap();
         write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap();
         crate::modules::history::commands::make_version(root.clone(), None).unwrap();
-        assert!(changes(root).unwrap().is_empty());
+        assert!(changes(root.clone()).unwrap().is_empty());
+        revert_change(root, "Today.md".into()).unwrap();
+        assert_eq!(
+            std::fs::read(dir.path().join("Today.md")).unwrap(),
+            page.as_bytes()
+        );
     }
 
     #[test]

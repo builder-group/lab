@@ -9,9 +9,10 @@
 //! A file the person or an agent deleted keeps what was deleted, `deleted:<blob>`, so Changes lists the deletion
 //! and Revert brings the file back as it was, also one never in a version. When what the person deleted was an
 //! outside change, the entry also keeps the entry before it, `deleted:<blob>:<entry before>`, empty for none, so the
-//! file comes back still waiting for review. Plain `deleted` keeps nothing. A deletion of a file that was never in
-//! a version is listed until the next version, which drops it with the entries of files that match their last
-//! version.
+//! file comes back still waiting for review. Plain `deleted` keeps nothing. A deletion of a file the last version
+//! doesn't have is `deleted-new:<blob>`, in the same form: no version can hold it, so versions and syncs keep it, and
+//! it stays in Changes, Trash and Undo until the person brings the file back or lets it go with Delete forever
+//! (`forget_new_deletions`).
 //!
 //! No write records a file with an outside change as the person's or an agent's, since that would make
 //! the change theirs without review. `pages::apply` refuses such writes, or, for link rewrites after a
@@ -31,6 +32,9 @@ const RECORD: &str = "trusted";
 /// Larger files are hashed by git rather than read into memory, see `has_outside_change`
 const IN_PROCESS_BYTES: u64 = 8 * 1024 * 1024;
 const DELETED: &str = "deleted";
+/// How a deletion's entry starts: of a file in the last version, or of one no version has, which only the entry keeps
+const DELETED_IN_VERSION: &str = "deleted:";
+const DELETED_NEW: &str = "deleted-new:";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -70,13 +74,20 @@ impl Change {
 }
 
 fn is_deleted(entry: &str) -> bool {
-    return entry == DELETED || entry.starts_with("deleted:");
+    return entry == DELETED || entry.starts_with(DELETED_IN_VERSION) || is_new_deletion(entry);
+}
+
+/// Whether `entry` is a deletion of a file no version has, which only the entry keeps
+fn is_new_deletion(entry: &str) -> bool {
+    return entry.starts_with(DELETED_NEW);
 }
 
 /// What a deletion's entry keeps: the blob that was deleted, and the entry before it when that blob was an outside
 /// change
 fn kept(entry: &str) -> Option<(&str, Option<&str>)> {
-    let rest = entry.strip_prefix("deleted:")?;
+    let rest = entry
+        .strip_prefix(DELETED_IN_VERSION)
+        .or_else(|| entry.strip_prefix(DELETED_NEW))?;
     return Some(match rest.split_once(':') {
         Some((blob, before)) => (blob, Some(before)),
         None => (rest, None),
@@ -169,26 +180,31 @@ pub fn record_written(root: &Path, written: &[(String, &[u8])]) -> Result<(), St
 }
 
 /// Records files just deleted, each with the blob it was, stored. Each keeps that blob, and a file whose blob was
-/// an outside change also the entry before it. The caller holds the lock.
+/// an outside change also the entry before it. A file the last version doesn't have gets a `deleted-new:` entry,
+/// which versions and syncs keep. The caller holds the lock.
 pub fn record_deleted(root: &Path, deleted: &[(String, String)]) -> Result<(), String> {
     let mut map = load(root)?;
-    let mut head: Option<HashMap<String, String>> = None;
+    let head = if deleted.is_empty() {
+        HashMap::new()
+    } else {
+        git::head_blob_ids(root)?
+    };
     for (rel, blob) in deleted {
         let before = map.get(rel).cloned();
         let is_yours = match &before {
             Some(entry) => entry == blob,
             // Never written by Kioku, so the person's when it is the last version
-            None => {
-                if head.is_none() {
-                    head = Some(git::head_blob_ids(root)?);
-                }
-                head.as_ref().and_then(|h| h.get(rel)) == Some(blob)
-            }
+            None => head.get(rel) == Some(blob),
+        };
+        let kind = if head.contains_key(rel) {
+            DELETED_IN_VERSION
+        } else {
+            DELETED_NEW
         };
         let entry = if is_yours {
-            format!("deleted:{blob}")
+            format!("{kind}{blob}")
         } else {
-            format!("deleted:{blob}:{}", before.unwrap_or_default())
+            format!("{kind}{blob}:{}", before.unwrap_or_default())
         };
         map.insert(rel.clone(), entry);
     }
@@ -231,8 +247,9 @@ fn trust_reviewed_locked(
         }
         let entry = match (id, map.get(rel)) {
             (Some(id), _) => id.clone(),
-            // A deletion kept keeps the person's own last text, as their own deletion does
-            (None, Some(before)) if !is_deleted(before) => format!("deleted:{before}"),
+            // A deletion kept keeps the person's own last text, as their own deletion does. Git lists an outside
+            // deletion only of a file in the last version.
+            (None, Some(before)) if !is_deleted(before) => format!("{DELETED_IN_VERSION}{before}"),
             (None, _) => DELETED.to_string(),
         };
         map.insert(rel.clone(), entry);
@@ -397,7 +414,7 @@ fn kept_deletions(
     let listed: HashSet<&str> = listed.iter().map(|e| e.path.as_str()).collect();
     return map
         .iter()
-        .filter(|(path, _)| !listed.contains(path.as_str()) && !root.join(path).exists())
+        .filter(|(path, _)| !listed.contains(path.as_str()) && is_gone(root, path))
         .filter_map(|(path, entry)| {
             let (blob, _) = kept(entry)?;
             return Some(Change {
@@ -486,9 +503,9 @@ fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>,
     return Ok(checked);
 }
 
-/// Drops records of files that match their last version, which is then the baseline, and deletions of files that
-/// were never in a version. Run after every commit and pull, so a record never points at content older than what
-/// came from another device.
+/// Drops records of files that match their last version, which is then the baseline, and of deletions a version now
+/// holds. Deletions of files no version has stay, since only their entry keeps them. Run after every commit and pull,
+/// so a record never points at content older than what came from another device.
 #[cfg(test)]
 pub fn prune_clean(root: &Path) -> Result<(), String> {
     let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
@@ -504,11 +521,38 @@ pub fn prune_clean_locked(root: &Path) -> Result<(), String> {
 fn retain(root: &Path, dirty: &HashSet<String>) -> Result<(), String> {
     let mut map = load(root)?;
     let before = map.len();
-    map.retain(|path, _| dirty.contains(path));
+    map.retain(|path, entry| {
+        return dirty.contains(path) || (is_new_deletion(entry) && is_gone(root, path));
+    });
     if map.len() != before {
         save(root, &map)?;
     }
     return Ok(());
+}
+
+/// Whether nothing is at `rel` on disk
+fn is_gone(root: &Path, rel: &str) -> bool {
+    return !root.join(rel).exists();
+}
+
+/// Lets go of the deletions of `paths` that no version has, when the person deletes them forever: their entries go,
+/// and with them the blobs' ref, so the files are gone from Changes, Trash and Undo. Answers the paths let go. The
+/// caller holds the lock.
+pub fn forget_new_deletions(root: &Path, paths: &[String]) -> Result<Vec<String>, String> {
+    let mut map = load(root)?;
+    let gone: Vec<String> = paths
+        .iter()
+        .filter(|path| map.get(*path).is_some_and(|e| is_new_deletion(e)) && is_gone(root, path))
+        .cloned()
+        .collect();
+    if gone.is_empty() {
+        return Ok(gone);
+    }
+    for path in &gone {
+        map.remove(path);
+    }
+    save(root, &map)?;
+    return Ok(gone);
 }
 
 /// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte. Taking
