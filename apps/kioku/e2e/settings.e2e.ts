@@ -1,7 +1,7 @@
 import { expect, sidebar, sidebarTab, test, windowTabs } from './test';
 
 /*
- * Settings, a mode like Linear's: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
+ * Settings, a mode of its own: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
  * and ⌘K. The theme stays on this device; the workspace's name goes into kioku.yaml.
  */
 test.describe('settings', () => {

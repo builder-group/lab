@@ -54,7 +54,7 @@ export const SETTINGS_SECTIONS: {
 ];
 
 /**
- * Settings as a mode, like Linear's: its sidebar lists the sections and its tab shows the chosen one, opened by ⌘,,
+ * Settings as a mode of its own: its sidebar lists the sections and its tab shows the chosen one, opened by ⌘,,
  * the app menu's Settings…, the workspace menu and ⌘K. What is the person's on this Mac, such as the theme, is kept on
  * the device; what belongs to the workspace, such as its name, goes into kioku.yaml. See
  * docs/decisions/personal-settings-on-the-device.md and docs/decisions/tabs-and-modes.md.
@@ -425,8 +425,8 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 };
 
 /**
- * Rows under a section's title on a card, divided by hairlines, as Capy's settings group them, with a heading of their
- * own above the card when given
+ * Rows under a section's title on a card, divided by hairlines, so related settings read as one group, with a heading
+ * of their own above the card when given
  */
 const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
 	const { title, children } = props;

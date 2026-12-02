@@ -14,7 +14,7 @@ import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './his
 import { useIsSlow, type THistory } from './use-history';
 
 /**
- * The workspace's versions, newest first, under a header per day like Tolaria's history, without a graph's line. A
+ * The workspace's versions, newest first, under a header per day, as a plain list without a graph's line. A
  * version shows its message, who made it, when and how many pages or files it holds, and opens in place into its
  * files, each opening its change in that version. Older versions load as the list nears its end.
  */
