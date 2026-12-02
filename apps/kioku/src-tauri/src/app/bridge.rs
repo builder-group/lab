@@ -16,7 +16,7 @@ use super::commands;
 use crate::common::KiokuError;
 use crate::environment::events;
 use crate::modules::agents::{self, connect::ConnectResult};
-use crate::modules::workspace::{self, media};
+use crate::modules::workspace::{self, media, WorkspaceStart};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -189,7 +189,12 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         self::call(move || Ok::<_, KiokuError>(folder.clone())),
     );
     // Opens without remembering the folder for `kioku mcp`, so a test's workspace never becomes an agent's
-    replace("open_workspace", self::call(workspace::open));
+    replace(
+        "open_workspace",
+        self::call(|path: String, start: Option<WorkspaceStart>| {
+            return workspace::open(path, start.unwrap_or_default());
+        }),
+    );
     // Leaves Claude Code's settings alone and answers with the setup to copy
     replace(
         "connect_agent",

@@ -12,8 +12,15 @@ export const commands = {
 	 *  Only a full path counts, so a word such as `serve` is never taken for a folder.
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
-	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
-	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
+	/**
+	 *  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
+	 *  as `start` says, the sample without it.
+	 */
+	openWorkspace: (path: string, start: 
+/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+"sample" | 
+/**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
+"bare" | null) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path, start })),
 	/**
 	 *  How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
 	 *  `set_up::own_pages`
@@ -1529,6 +1536,13 @@ export type WorkspaceInfo = {
 	 */
 	isWatched: boolean,
 };
+
+/**  What an empty folder starts with when it is opened as a workspace */
+export type WorkspaceStart = 
+/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+"sample" | 
+/**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
+"bare";
 
 /**  How a write went */
 export type Wrote = "written" | 

@@ -25,6 +25,7 @@ import {
 	type TrashItem,
 	type TypeChange,
 	type WorkspaceInfo,
+	type WorkspaceStart,
 	type Wrote
 } from '@/environment';
 import { blurActive, isoDay } from '@/lib';
@@ -180,9 +181,12 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	/** Opens the workspace at `path`. Rust sets up a folder without versions as it opens it. */
-	static async open(path: string): Promise<WorkspaceCx> {
-		const info = await commands.openWorkspace(path);
+	/**
+	 * Opens the workspace at `path`. Rust sets up a folder without versions as it opens it, an empty one as `start`
+	 * says: the sample, or bare for an import.
+	 */
+	static async open(path: string, start: WorkspaceStart = 'sample'): Promise<WorkspaceCx> {
+		const info = await commands.openWorkspace(path, start);
 		const cx = new WorkspaceCx(info);
 		// The pages due are made first, so the first open of a day reads the tree once, after them
 		const made = await cx.repeats.run();

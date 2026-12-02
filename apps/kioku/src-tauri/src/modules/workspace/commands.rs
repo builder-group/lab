@@ -2,13 +2,17 @@
 
 use crate::common::KiokuError;
 use crate::modules::agents;
-use crate::modules::workspace::{self, WorkspaceInfo};
+use crate::modules::workspace::{self, WorkspaceInfo, WorkspaceStart};
 
-/// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`
+/// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
+/// as `start` says, the sample without it.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn open_workspace(path: String) -> Result<WorkspaceInfo, KiokuError> {
-    let info = workspace::open(path)?;
+pub fn open_workspace(
+    path: String,
+    start: Option<WorkspaceStart>,
+) -> Result<WorkspaceInfo, KiokuError> {
+    let info = workspace::open(path, start.unwrap_or_default())?;
     // So `kioku mcp` finds the workspace while the app is closed
     agents::mcp::remember_workspace(&info.path);
     return Ok(info);
