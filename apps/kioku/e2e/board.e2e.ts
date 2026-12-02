@@ -1,11 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, test, type TWorkspace } from './test';
-
-/** Opens a database from the sidebar */
-async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
-	await expect(page.getByRole('heading', { name })).toBeVisible();
-}
+import { expect, openDatabase, sidebar, test, type TWorkspace } from './test';
 
 /** Carries `card` with the pointer onto `target`, at its top or its bottom */
 async function drag(

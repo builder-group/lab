@@ -4,13 +4,13 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	editor,
 	expect,
+	openPage,
 	showHistory,
 	sidebar,
 	sidebarTab,
 	test,
 	toggle,
-	windowTabs,
-	type TWorkspace
+	windowTabs
 } from './test';
 
 /** The page panel on the right of a page tab */
@@ -22,12 +22,6 @@ function panel(page: Page): Locator {
 /** The peeked page's panel, inside the peek */
 function peekPanel(page: Page): Locator {
 	return page.locator('[data-page-panel="peek"]');
-}
-
-async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
 }
 
 test.describe('page panel', () => {

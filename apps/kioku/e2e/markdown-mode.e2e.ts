@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, openPage, sidebar, test } from './test';
 
 /** The open page's file as Markdown text */
 function markdownText(page: Page): Locator {
@@ -13,12 +13,6 @@ function textLine(page: Page, text: string): Locator {
 
 function panel(page: Page): Locator {
 	return page.getByRole('complementary', { name: 'Page panel' });
-}
-
-async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
 }
 
 test.describe('markdown mode', () => {

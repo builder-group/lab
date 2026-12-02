@@ -1,24 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, settled, sidebar, test } from './test';
-
-function tabs(page: Page): Locator {
-	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
-}
-
-function tab(page: Page, name: string): Locator {
-	return page.getByRole('tab', { name, exact: true });
-}
-
-/** Opens Welcome in the current tab and Garden plan in a tab behind it */
-async function openTwoTabs(page: Page): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-	await sidebar(page)
-		.getByRole('treeitem', { name: 'Garden plan' })
-		.click({ modifiers: ['Meta'] });
-	await expect(tabs(page)).toHaveCount(2);
-}
+import {
+	clickOnHover,
+	editor,
+	expect,
+	openTwoTabs,
+	settled,
+	sidebar,
+	test,
+	windowTab,
+	windowTabs
+} from './test';
 
 test.describe('tabs', () => {
 	test('should open a ⌘-clicked page in a tab behind, and switch tabs by clicking and by shortcut @smoke', async ({
@@ -27,22 +19,22 @@ test.describe('tabs', () => {
 	}) => {
 		await workspace.open(page);
 		await openTwoTabs(page);
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'false');
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'false');
 		await expect(editor(page)).toContainText('one jar of marmalade');
 
-		await tab(page, 'Garden plan').click();
+		await windowTab(page, 'Garden plan').click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await page.keyboard.press('Meta+1');
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('one jar of marmalade');
 		await page.keyboard.press('Control+Tab');
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await page.keyboard.press('Meta+Shift+BracketLeft');
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		// ⌘9 is the last tab
 		await page.keyboard.press('Meta+9');
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should close a tab with ⌘W and reopen it with ⌘⇧T', async ({ page, workspace }) => {
@@ -50,20 +42,20 @@ test.describe('tabs', () => {
 		await openTwoTabs(page);
 
 		await page.keyboard.press('Meta+w');
-		await expect(tabs(page)).toHaveCount(1);
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		await page.keyboard.press('Meta+Shift+t');
-		await expect(tabs(page)).toHaveCount(2);
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
-		await expect(tabs(page).first()).toHaveAccessibleName('Welcome');
+		await expect(windowTabs(page)).toHaveCount(2);
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page).first()).toHaveAccessibleName('Welcome');
 
 		// Closing the last tab leaves an empty one, not a closed window
 		await page.keyboard.press('Meta+w');
 		await page.keyboard.press('Meta+w');
-		await expect(tabs(page)).toHaveCount(1);
-		await expect(tab(page, 'New tab')).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'New tab')).toBeVisible();
 		await expect(page.getByRole('group', { name: 'Quick actions' })).toBeVisible();
 	});
 
@@ -77,8 +69,8 @@ test.describe('tabs', () => {
 		const before = await files();
 
 		await page.keyboard.press('Meta+t');
-		await expect(tabs(page)).toHaveCount(2);
-		await expect(tab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(2);
+		await expect(windowTab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
 		const actions = page.getByRole('group', { name: 'Quick actions' });
 		await expect(actions.getByRole('button', { name: /^New page/ })).toBeVisible();
 		// Today shows only with a daily journal set up, which this workspace has none of
@@ -91,8 +83,8 @@ test.describe('tabs', () => {
 		expect(await files()).toEqual(before);
 
 		await recent.filter({ hasText: 'Welcome' }).click();
-		await expect(tabs(page)).toHaveCount(2);
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(2);
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('one jar of marmalade');
 	});
 
@@ -100,21 +92,21 @@ test.describe('tabs', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await expect(tabs(page)).toHaveCount(1);
+		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		await page.keyboard.press('Meta+BracketLeft');
-		await expect(tab(page, 'Welcome')).toBeVisible();
+		await expect(windowTab(page, 'Welcome')).toBeVisible();
 		await expect(editor(page)).toContainText('one jar of marmalade');
 		await page.getByRole('button', { name: 'Forward', exact: true }).click();
-		await expect(tab(page, 'Garden plan')).toBeVisible();
+		await expect(windowTab(page, 'Garden plan')).toBeVisible();
 		await page.getByRole('button', { name: 'Back', exact: true }).click();
-		await expect(tab(page, 'Welcome')).toBeVisible();
+		await expect(windowTab(page, 'Welcome')).toBeVisible();
 		// Opening another page drops what was ahead
 		const forward = page.getByRole('button', { name: 'Forward', exact: true });
 		await expect(forward).toBeEnabled();
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await expect(tab(page, 'Reading list')).toBeVisible();
+		await expect(windowTab(page, 'Reading list')).toBeVisible();
 		await expect(forward).toBeDisabled();
 	});
 
@@ -137,15 +129,15 @@ test.describe('tabs', () => {
 		await expect.poll(scrolled).toBeGreaterThan(990);
 
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-		await expect(tab(page, 'Welcome')).toBeVisible();
+		await expect(windowTab(page, 'Welcome')).toBeVisible();
 		await page.keyboard.press('Meta+BracketLeft');
-		await expect(tab(page, 'Garden plan')).toBeVisible();
+		await expect(windowTab(page, 'Garden plan')).toBeVisible();
 		await expect.poll(scrolled).toBeGreaterThan(990);
 		await expect.poll(scrolled).toBeLessThan(1010);
 
 		// Forward comes back to the top of the short page, where it was left
 		await page.keyboard.press('Meta+BracketRight');
-		await expect(tab(page, 'Welcome')).toBeVisible();
+		await expect(windowTab(page, 'Welcome')).toBeVisible();
 		await expect.poll(scrolled).toBe(0);
 	});
 
@@ -158,19 +150,19 @@ test.describe('tabs', () => {
 		await sidebar(page)
 			.getByRole('treeitem', { name: 'Reading list' })
 			.click({ modifiers: ['Meta'] });
-		await tab(page, 'Garden plan').click();
-		await expect(tabs(page)).toHaveCount(3);
+		await windowTab(page, 'Garden plan').click();
+		await expect(windowTabs(page)).toHaveCount(3);
 
 		await page.reload();
-		await expect(tabs(page)).toHaveCount(3);
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTabs(page)).toHaveCount(3);
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		await fs.rm(path.join(workspace.root, 'welcome.md'));
 		await page.reload();
-		await expect(tabs(page)).toHaveCount(2);
-		await expect(tab(page, 'Welcome')).toBeHidden();
-		await tab(page, 'Reading list').click();
+		await expect(windowTabs(page)).toHaveCount(2);
+		await expect(windowTab(page, 'Welcome')).toBeHidden();
+		await windowTab(page, 'Reading list').click();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 	});
 
@@ -186,23 +178,23 @@ test.describe('tabs', () => {
 		await page.keyboard.type('Vegetable plan');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('vegetable-plan.md')).toBe(true);
-		await expect(tab(page, 'Vegetable plan')).toBeVisible();
-		await expect(tab(page, 'Garden plan')).toBeHidden();
+		await expect(windowTab(page, 'Vegetable plan')).toBeVisible();
+		await expect(windowTab(page, 'Garden plan')).toBeHidden();
 
 		// Renamed from its title while it shows
-		await tab(page, 'Welcome').click();
+		await windowTab(page, 'Welcome').click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveValue('Welcome');
 		await title.fill('Hello');
 		await title.press('Enter');
-		await expect(tab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
 		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Hello' })).toBeVisible();
 		const item = sidebar(page).getByRole('treeitem', { name: 'Vegetable plan' });
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-		await expect(tabs(page)).toHaveCount(1);
-		await expect(tab(page, 'Hello')).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'Hello')).toBeVisible();
 	});
 });

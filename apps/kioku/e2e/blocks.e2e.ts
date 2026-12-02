@@ -1,7 +1,18 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
+import {
+	box,
+	editor,
+	expect,
+	openPage,
+	overlaps,
+	settled,
+	sidebar,
+	test,
+	toggle,
+	type TBox
+} from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
@@ -667,15 +678,6 @@ test.describe('blocks', () => {
 });
 
 test.describe('block chrome', () => {
-	/** Opens a page written with `text`, as the person's own */
-	async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-		await workspace.write('Blocks.md', text);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
-		await expect(editor(page)).toBeVisible();
-	}
-
 	function handle(page: Page): Locator {
 		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
 	}
@@ -687,6 +689,7 @@ test.describe('block chrome', () => {
 		await openPage(
 			page,
 			workspace,
+			'Blocks',
 			'Intro\n\n```js\nconst answer = 42;\n```\n\n> [!tip]\n> A callout\n\n| A | B |\n| - | - |\n| a | b |\n'
 		);
 		const code = editor(page).locator('.kioku-code');
@@ -715,7 +718,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'First\n\nSecond\n');
+		await openPage(page, workspace, 'Blocks', 'First\n\nSecond\n');
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
 		await editor(page).getByText('First').hover();
 		await page.getByRole('button', { name: 'Add a block below' }).click();
@@ -739,7 +742,7 @@ test.describe('block chrome', () => {
 	});
 
 	test('should add a block below with + and open the / menu on it', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'First\n\nSecond\n');
+		await openPage(page, workspace, 'Blocks', 'First\n\nSecond\n');
 		await editor(page).getByText('First').hover();
 		await page.getByRole('button', { name: 'Add a block below' }).click();
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
@@ -758,7 +761,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n');
+		await openPage(page, workspace, 'Blocks', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -782,7 +785,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 		await editor(page).getByText('One').hover();
 		const from = await handle(page).boundingBox();
 		const to = await editor(page).getByText('Three').boundingBox();
@@ -805,7 +808,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 		await editor(page).getByText('Two').click();
 		await page.keyboard.press('Escape');
 		await expect(editor(page).locator('.kioku-block-selected')).toHaveText('Two');
@@ -814,7 +817,7 @@ test.describe('block chrome', () => {
 	});
 
 	test('should turn a block into another from the block menu', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'One\n\nTwo\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
 		await editor(page).getByText('One').hover();
 		await handle(page).click();
 		await expect(page.getByRole('textbox', { name: 'Search actions' })).toBeFocused();
@@ -839,7 +842,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'One\n');
+		await openPage(page, workspace, 'Blocks', 'One\n');
 		await editor(page).getByText('One').hover();
 		await handle(page).click();
 		await page.getByRole('option', { name: 'Turn into' }).hover();
@@ -863,7 +866,7 @@ test.describe('block chrome', () => {
 		workspace
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 760 });
-		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
 		await editor(page).getByText('Four').hover();
 		await handle(page).click();
 		await page.getByRole('option', { name: 'Turn into' }).hover();
@@ -880,7 +883,7 @@ test.describe('block chrome', () => {
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 640 });
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`);
-		await openPage(page, workspace, `${lines.join('\n\n')}\n\nDue @2026-12-02\n`);
+		await openPage(page, workspace, 'Blocks', `${lines.join('\n\n')}\n\nDue @2026-12-02\n`);
 		const last = editor(page).getByText('Line 30', { exact: true });
 		await last.scrollIntoViewIfNeeded();
 		const scrolled = (): Promise<number[]> =>
@@ -924,7 +927,7 @@ test.describe('block chrome', () => {
 	});
 
 	test('should keep the caret in a list item typed into at once', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Intro\n');
+		await openPage(page, workspace, 'Blocks', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -938,7 +941,7 @@ test.describe('block chrome', () => {
 
 	test('should move a block to another page, with Undo', async ({ page, workspace }) => {
 		const garden = await workspace.read('garden-plan.md');
-		await openPage(page, workspace, 'One\n\n> [!note]\n> Two\n\nThree\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\n> [!note]\n> Two\n\nThree\n');
 		await editor(page).getByText('Two').hover();
 		await handle(page).click();
 		await page.getByRole('option', { name: 'Move to…' }).click();
@@ -970,7 +973,12 @@ test.describe('block chrome', () => {
 		const copied = (): Promise<string[]> =>
 			page.evaluate(() => (window as unknown as { copied: string[] }).copied);
 		// The list keeps its `*` as written, since copying takes blocks as the file has them
-		await openPage(page, workspace, 'Title\n\n* Milk\n* Eggs\n\n> [!tip]\n> Fresh\n\nEnd\n');
+		await openPage(
+			page,
+			workspace,
+			'Blocks',
+			'Title\n\n* Milk\n* Eggs\n\n> [!tip]\n> Fresh\n\nEnd\n'
+		);
 		await editor(page).getByText('Milk').click();
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Shift+ArrowDown');
@@ -1004,7 +1012,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n');
+		await openPage(page, workspace, 'Blocks', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -1037,7 +1045,7 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, '> [!note]\n> Water at dawn\n\nTwo\n');
+		await openPage(page, workspace, 'Blocks', '> [!note]\n> Water at dawn\n\nTwo\n');
 		await editor(page).getByText('Two').hover();
 		const from = await handle(page).boundingBox();
 		const to = await editor(page).getByText('Water at dawn').boundingBox();
@@ -1058,7 +1066,7 @@ test.describe('block chrome', () => {
 		workspace
 	}) => {
 		const lines = Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`);
-		await openPage(page, workspace, `${lines.join('\n\n')}\n`);
+		await openPage(page, workspace, 'Blocks', `${lines.join('\n\n')}\n`);
 		const menu = page.getByRole('listbox', { name: 'Blocks' });
 		const pill = editor(page).locator('.kioku-slash-pill');
 
@@ -1101,7 +1109,7 @@ test.describe('block chrome', () => {
 		workspace
 	}) => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`);
-		await openPage(page, workspace, `${lines.join('\n\n')}\n`);
+		await openPage(page, workspace, 'Blocks', `${lines.join('\n\n')}\n`);
 		const menu = page.locator('[data-block-chrome][aria-label="Block actions"]');
 		const title = page.getByRole('textbox', { name: 'Page title' });
 
@@ -1132,7 +1140,7 @@ test.describe('block chrome', () => {
 	}) => {
 		// Versions only by hand, so the agent's edit waits as a change not in a version yet
 		await workspace.saveVersionsByHand(page);
-		await openPage(page, workspace, 'One\n\nTwo\n');
+		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
 		await workspace.agent().edit('Blocks.md', 'One\n\nTwo, sharper\n', 'Clearer');
 		await expect(editor(page)).toContainText('Two, sharper');
 
@@ -1156,22 +1164,6 @@ test.describe('block chrome', () => {
 		await expect(footer).toContainText(/You · /);
 	});
 });
-
-async function box(
-	locator: Locator
-): Promise<{ x: number; y: number; width: number; height: number }> {
-	const found = await locator.boundingBox();
-	if (found == null) {
-		throw new Error('Not on screen');
-	}
-	return found;
-}
-
-function overlaps(a: TBox, b: TBox): boolean {
-	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
-
-type TBox = { x: number; y: number; width: number; height: number };
 
 /** The page's scrolling panel below the top bar, which editor popovers stay inside */
 async function contentArea(page: Page): Promise<TBox> {

@@ -3,9 +3,21 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import path from 'node:path';
-import zlib from 'node:zlib';
-import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, settled, sidebar, test, type TWorkspace } from './test';
+import {
+	block,
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	newLine,
+	openTitledPage,
+	paste,
+	png,
+	settled,
+	sidebar,
+	test,
+	titled
+} from './test';
 
 /*
  * Files, bookmarks and embeds: what a drop or a paste of files makes, file rows with their size, the paste menu of a
@@ -28,7 +40,7 @@ test.describe('files', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n\nAfter\n');
+		await openTitledPage(page, workspace, 'Content', 'Before\n\nAfter\n');
 		const after = await box(editor(page).getByText('After'));
 		// As from Finder: each file is saved beside the page, and the first block taking its kind makes its block
 		await editor(page).evaluate(
@@ -83,7 +95,7 @@ test.describe('files', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n\nAfter\n');
+		await openTitledPage(page, workspace, 'Content', 'Before\n\nAfter\n');
 		const before = await box(editor(page).getByText('Before'));
 		const after = await box(editor(page).getByText('After'));
 		// As a drag from Finder: over the upper half of a line, the line shows above it
@@ -136,9 +148,10 @@ test.describe('files', () => {
 		const big = await fs.open(path.join(workspace.root, 'content/Trip film.mov'), 'w');
 		await big.truncate(120 * 1024 * 1024);
 		await big.close();
-		await openPage(
+		await openTitledPage(
 			page,
 			workspace,
+			'Content',
 			'[Prices.csv](content/Prices.csv "Last year")\n\n[Trip film.mov](content/Trip%20film.mov)\n'
 		);
 
@@ -184,7 +197,7 @@ test.describe('files', () => {
 			'origin',
 			'https://github.com/me/notes.git'
 		]);
-		await openPage(page, workspace, 'Before\n');
+		await openTitledPage(page, workspace, 'Content', 'Before\n');
 		await editor(page)
 			.getByText('Before')
 			.evaluate((element) => {
@@ -209,7 +222,7 @@ test.describe('paste menu and bookmarks', () => {
 		workspace
 	}) => {
 		const site = await serveSite();
-		await openPage(page, workspace, 'Intro\n');
+		await openTitledPage(page, workspace, 'Content', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), { 'text/plain': site.page });
 
@@ -233,7 +246,7 @@ test.describe('paste menu and bookmarks', () => {
 		workspace
 	}) => {
 		const site = await serveSite();
-		await openPage(page, workspace, 'Intro\n');
+		await openTitledPage(page, workspace, 'Content', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), { 'text/plain': site.page });
 		await page
@@ -289,7 +302,7 @@ test.describe('paste menu and bookmarks', () => {
 		workspace
 	}) => {
 		const site = await serveSite();
-		await openPage(page, workspace, 'Intro\n');
+		await openTitledPage(page, workspace, 'Content', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), { 'text/plain': site.page });
 		await expect(page.getByRole('listbox', { name: 'Paste as' })).toBeVisible();
@@ -303,7 +316,7 @@ test.describe('paste menu and bookmarks', () => {
 	});
 
 	test('should not offer the menu for an address pasted into text', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'See\n');
+		await openTitledPage(page, workspace, 'Content', 'See\n');
 		await editor(page).getByText('See').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' ');
@@ -323,9 +336,10 @@ test.describe('embeds', () => {
 			path.join(workspace.root, 'content/youtube.com QEcGImetsBc.png'),
 			png(64, 36)
 		);
-		await openPage(
+		await openTitledPage(
 			page,
 			workspace,
+			'Content',
 			[
 				'Intro',
 				'',
@@ -377,9 +391,10 @@ test.describe('embeds', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(
+		await openTitledPage(
 			page,
 			workspace,
+			'Content',
 			[
 				'```kioku-embed',
 				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
@@ -431,7 +446,7 @@ test.describe('embeds', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n');
+		await openTitledPage(page, workspace, 'Content', 'Intro\n');
 		await newLine(page, 'Intro');
 		await page.keyboard.type('/video');
 		await page.keyboard.press('Enter');
@@ -452,9 +467,10 @@ test.describe('embeds', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(
+		await openTitledPage(
 			page,
 			workspace,
+			'Content',
 			[
 				'```kioku-embed',
 				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
@@ -490,7 +506,7 @@ test.describe('embeds', () => {
 		workspace
 	}) => {
 		const site = await serveSite();
-		await openPage(page, workspace, 'Intro\n');
+		await openTitledPage(page, workspace, 'Content', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), { 'text/plain': site.page });
 		await page
@@ -525,53 +541,6 @@ test.describe('embeds', () => {
 		site.close();
 	});
 });
-
-/** A page's file as Kioku writes it: `title:` first, then `text` */
-function titled(title: string, text: string): string {
-	return `---\ntitle: ${title}\n---\n${text}`;
-}
-
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('content.md', titled('Content', text));
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
-	await expect(editor(page)).toBeVisible();
-}
-
-/** Puts the caret on a new empty line after the line reading `text` */
-async function newLine(page: Page, text: string): Promise<void> {
-	await editor(page).getByText(text, { exact: true }).click();
-	await page.keyboard.press('End');
-	await page.keyboard.press('Enter');
-}
-
-function block(page: Page, kind: string): Locator {
-	return editor(page).locator(`.kk-block[data-kind="${kind}"]`);
-}
-
-async function box(
-	locator: Locator
-): Promise<{ x: number; y: number; width: number; height: number }> {
-	const found = await locator.boundingBox();
-	if (found == null) {
-		throw new Error('Not on screen');
-	}
-	return found;
-}
-
-/** Pastes as another app's copy would, since WebKit's clipboard can't be written in tests */
-async function paste(target: Locator, data: Record<string, string>): Promise<void> {
-	await target.evaluate((element, entries) => {
-		const transfer = new DataTransfer();
-		for (const [type, value] of Object.entries(entries)) {
-			transfer.setData(type, value);
-		}
-		element.dispatchEvent(
-			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
-		);
-	}, data);
-}
 
 /** A site on this Mac with a page whose tags describe it, its image, which `setImage` changes, and its icon */
 async function serveSite(): Promise<{
@@ -609,40 +578,4 @@ async function serveSite(): Promise<{
 			image = next;
 		}
 	};
-}
-
-function png(width: number, height: number): Buffer {
-	const row = Buffer.alloc(width * 3 + 1, 160);
-	row[0] = 0;
-	const header = Buffer.alloc(13);
-	header.writeUInt32BE(width, 0);
-	header.writeUInt32BE(height, 4);
-	header[8] = 8;
-	header[9] = 2;
-	return Buffer.concat([
-		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		chunk('IHDR', header),
-		chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
-		chunk('IEND', Buffer.alloc(0))
-	]);
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-	const length = Buffer.alloc(4);
-	length.writeUInt32BE(data.length);
-	const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-	const crc = Buffer.alloc(4);
-	crc.writeUInt32BE(crc32(body) >>> 0);
-	return Buffer.concat([length, body, crc]);
-}
-
-function crc32(bytes: Buffer): number {
-	let crc = -1;
-	for (const byte of bytes) {
-		crc ^= byte;
-		for (let k = 0; k < 8; k++) {
-			crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
-		}
-	}
-	return ~crc;
 }

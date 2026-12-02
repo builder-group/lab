@@ -1,5 +1,5 @@
-import type { Locator, Page } from '@playwright/test';
 import {
+	changeRow,
 	changesList,
 	editor,
 	expect,
@@ -12,13 +12,6 @@ import {
 
 const GARDEN =
 	'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
-
-/** A changed file's row in Changes */
-function changeRow(page: Page, title: string): Locator {
-	return changesList(page)
-		.getByRole('treeitem')
-		.filter({ has: page.getByRole('button', { name: title, exact: true }) });
-}
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {

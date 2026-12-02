@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, openPage, test } from './test';
 
 const PAGE = [
 	'Packing',
@@ -13,14 +13,6 @@ const PAGE = [
 	''
 ].join('\n');
 
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Trip.md', text);
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Trip' }).click();
-	await expect(editor(page)).toBeVisible();
-}
-
 function cell(page: Page, text: string): Locator {
 	return editor(page).locator('td', { hasText: text });
 }
@@ -30,7 +22,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, PAGE);
+		await openPage(page, workspace, 'Trip', PAGE);
 		await cell(page, 'Tent').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' (2p)');
@@ -54,7 +46,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, PAGE);
+		await openPage(page, workspace, 'Trip', PAGE);
 		await cell(page, 'Stove').click();
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Mat');
@@ -77,7 +69,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, PAGE);
+		await openPage(page, workspace, 'Trip', PAGE);
 		await cell(page, 'Tent').hover();
 		await page.getByRole('button', { name: 'Row actions' }).click();
 		await page.getByRole('menuitem', { name: 'Delete row' }).click();
@@ -100,7 +92,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, PAGE);
+		await openPage(page, workspace, 'Trip', PAGE);
 		await cell(page, 'Stove').dblclick();
 		await page.keyboard.press('Meta+b');
 		await expect
@@ -120,7 +112,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n\n| a | b |\n| - | - |\n| 1 | 2 | 3 |\n');
+		await openPage(page, workspace, 'Trip', 'Intro\n\n| a | b |\n| - | - |\n| 1 | 2 | 3 |\n');
 		await expect(editor(page).getByText('Edited as Markdown')).toBeVisible();
 		await expect(editor(page).locator('.kk-table-frame')).toHaveCount(0);
 	});
@@ -129,7 +121,7 @@ test.describe('tables', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n');
+		await openPage(page, workspace, 'Trip', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');

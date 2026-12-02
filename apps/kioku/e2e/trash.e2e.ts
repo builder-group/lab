@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import type { Locator, Page } from '@playwright/test';
-import { expect, invoke, openTrash, sidebar, test } from './test';
+import type { Locator } from '@playwright/test';
+import { expect, invoke, moveToTrash, openTrash, sidebar, test } from './test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -16,14 +16,14 @@ test.describe('trash', () => {
 		await workspace.open(page);
 
 		// Deleted from the sidebar, it is in Trash at once and after its version
-		await deleteFromSidebar(page, 'Garden plan');
+		await moveToTrash(page, 'Garden plan');
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(false);
 		const trash = await openTrash(page);
 		await expect(trashRow(trash, 'Garden plan')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toContain('Garden plan');
-		await deleteFromSidebar(page, 'Trips');
+		await moveToTrash(page, 'Trips');
 		await openTrash(page);
 		await expect(trash.getByRole('listitem')).toHaveCount(2);
 		await expect(trash.getByRole('listitem').first()).toHaveAccessibleName('Trips');
@@ -71,7 +71,7 @@ test.describe('trash', () => {
 		await invoke('remove_path', { rootPath: workspace.root, path: 'Trips/Lisbon.md' });
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toContain('Lisbon');
-		await deleteFromSidebar(page, 'Trips');
+		await moveToTrash(page, 'Trips');
 		await expect.poll(() => workspace.exists('Trips')).toBe(false);
 
 		const trash = await openTrash(page);
@@ -93,12 +93,4 @@ test.describe('trash', () => {
 
 function trashRow(trash: Locator, title: string): Locator {
 	return trash.getByRole('listitem', { name: title, exact: true });
-}
-
-async function deleteFromSidebar(page: Page, title: string): Promise<void> {
-	const item = sidebar(page).getByRole('treeitem', { name: title, exact: true }).first();
-	await item.hover();
-	await item.getByRole('button', { name: 'More' }).click();
-	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-	await expect(item).toBeHidden();
 }

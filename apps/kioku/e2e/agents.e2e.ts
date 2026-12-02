@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
 import {
 	budget,
+	changeRow,
 	changesList,
 	editor,
 	expect,
@@ -13,13 +13,6 @@ import {
 } from './test';
 
 const PEPPERS = '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeppers by the shed.\n';
-
-/** A changed file's row in Changes */
-function changeRow(page: Page, title: string) {
-	return changesList(page)
-		.getByRole('treeitem')
-		.filter({ has: page.getByRole('button', { name: title, exact: true }) });
-}
 
 // The test plays an agent through the real `kioku mcp`
 test.describe('agent edits', () => {

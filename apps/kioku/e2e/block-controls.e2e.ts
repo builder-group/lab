@@ -1,42 +1,19 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import zlib from 'node:zlib';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { block, box, editor, expect, openPage, png, sidebar, test, type TWorkspace } from './test';
 
 /*
  * Notion's controls on blocks: an image's side handles, toolbar, caption, alignment and menu rows, the empty media
  * bar with its Upload and Link tabs, an equation's popover, the code block's hover toolbar, and columns.
  */
 
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Content.md', text);
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
-	await expect(editor(page)).toBeVisible();
-}
-
-async function box(
-	locator: Locator
-): Promise<{ x: number; y: number; width: number; height: number }> {
-	const found = await locator.boundingBox();
-	if (found == null) {
-		throw new Error('Not on screen');
-	}
-	return found;
-}
-
-function block(page: Page, kind: string): Locator {
-	return editor(page).locator(`.kk-block[data-kind="${kind}"]`);
-}
-
 const IMAGE_PAGE = 'Before\n\n![Photo](Content/photo.png)\n\nAfter\n';
 
 async function openImage(page: Page, workspace: TWorkspace, text = IMAGE_PAGE): Promise<Locator> {
 	await fs.mkdir(path.join(workspace.root, 'Content'), { recursive: true });
 	await fs.writeFile(path.join(workspace.root, 'Content/photo.png'), png(400, 200));
-	await openPage(page, workspace, text);
+	await openPage(page, workspace, 'Content', text);
 	const image = block(page, 'image');
 	await expect
 		.poll(() => image.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -137,7 +114,7 @@ test.describe('image controls', () => {
 
 test.describe('empty media', () => {
 	test('should upload an image beside the page from the empty bar', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Before\n\n![]()\n\nAfter\n');
+		await openPage(page, workspace, 'Content', 'Before\n\n![]()\n\nAfter\n');
 		const bar = block(page, 'image').getByRole('button', { name: 'Add an image' });
 		await expect(bar).toBeVisible();
 		await bar.click();
@@ -170,7 +147,7 @@ test.describe('empty media', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n');
+		await openPage(page, workspace, 'Content', 'Before\n');
 		await editor(page).getByText('Before').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -187,7 +164,7 @@ test.describe('empty media', () => {
 	});
 
 	test('should embed an image from a link', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Before\n\n![]()\n\nAfter\n');
+		await openPage(page, workspace, 'Content', 'Before\n\n![]()\n\nAfter\n');
 		await block(page, 'image').getByRole('button', { name: 'Add an image' }).click();
 		const popover = page.getByRole('dialog', { name: 'Add an image' });
 		await popover.getByRole('tab', { name: 'Link' }).click();
@@ -207,7 +184,7 @@ test.describe('file', () => {
 	}) => {
 		const original =
 			'[Report 2026.pdf](Content/Report%202026.pdf)\n\n[]()\n\n[Web](https://example.com/a.pdf)\n';
-		await openPage(page, workspace, original);
+		await openPage(page, workspace, 'Content', original);
 		const files = block(page, 'file');
 		// A link to the web stays a link in text
 		await expect(files).toHaveCount(2);
@@ -228,7 +205,7 @@ test.describe('file', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n\nAfter\n');
+		await openPage(page, workspace, 'Content', 'Before\n\nAfter\n');
 		const after = await box(editor(page).getByText('After'));
 		// As from Finder: the files are saved beside the page, and each spec's `files.accept` picks its block
 		await editor(page).evaluate(
@@ -265,7 +242,7 @@ test.describe('equation popover', () => {
 		workspace
 	}) => {
 		const original = 'Before\n\n$$\nx^2\n$$\n\nAfter\n';
-		await openPage(page, workspace, original);
+		await openPage(page, workspace, 'Content', original);
 		const equation = block(page, 'math');
 		const source = equation.locator('pre.kioku-source-code');
 		await expect(equation.locator('.katex-display')).toBeVisible();
@@ -296,7 +273,7 @@ test.describe('equation popover', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n\n$$\n$$\n\nAfter\n');
+		await openPage(page, workspace, 'Content', 'Before\n\n$$\n$$\n\nAfter\n');
 		const equation = block(page, 'math');
 		await equation.getByRole('button', { name: 'Add a TeX equation' }).click();
 		await expect(equation.locator('pre.kioku-source-code')).toBeVisible();
@@ -312,7 +289,7 @@ test.describe('code toolbar', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Before\n\n```python\nprint(1)\n```\n');
+		await openPage(page, workspace, 'Content', 'Before\n\n```python\nprint(1)\n```\n');
 		const code = block(page, 'code');
 		const toolbar = code.getByRole('toolbar', { name: 'Block tools' });
 		await page.mouse.move(1, 1);
@@ -338,7 +315,7 @@ test.describe('columns', () => {
 	const COLUMNS = '::::columns\n:::column\nLeft\n:::\n\n:::column\nRight\n:::\n::::\n\nAfter\n';
 
 	test('should show columns side by side and keep their Markdown', async ({ page, workspace }) => {
-		await openPage(page, workspace, COLUMNS);
+		await openPage(page, workspace, 'Content', COLUMNS);
 		const left = await box(editor(page).getByText('Left', { exact: true }));
 		const right = await box(editor(page).getByText('Right', { exact: true }));
 		expect(right.x).toBeGreaterThan(left.x + 200);
@@ -353,7 +330,7 @@ test.describe('columns', () => {
 	});
 
 	test('should add two columns from the / menu', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Before\n');
+		await openPage(page, workspace, 'Content', 'Before\n');
 		await editor(page).getByText('Before').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -374,7 +351,7 @@ test.describe('columns', () => {
 	});
 
 	test('should resize two columns by the bar between them', async ({ page, workspace }) => {
-		await openPage(page, workspace, COLUMNS);
+		await openPage(page, workspace, 'Content', COLUMNS);
 		const bar = editor(page).getByRole('separator', { name: 'Resize columns' });
 		// The whole gap resizes, below the gutter of the right column's first line, as in Notion
 		const from = await box(bar);
@@ -399,7 +376,7 @@ test.describe('columns', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await openPage(page, workspace, 'Content', 'One\n\nTwo\n\nThree\n');
 		const one = await box(editor(page).locator('.kk-block', { hasText: 'One' }));
 		await editor(page).getByText('Three', { exact: true }).hover();
 		const handle = await box(
@@ -431,40 +408,3 @@ test.describe('columns', () => {
 });
 
 // MARK: - A PNG
-
-function crc32(buf: Buffer): number {
-	let c = ~0;
-	for (const b of buf) {
-		c ^= b;
-		for (let k = 0; k < 8; k++) {
-			c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
-		}
-	}
-	return ~c >>> 0;
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-	const length = Buffer.alloc(4);
-	length.writeUInt32BE(data.length);
-	const body = Buffer.concat([Buffer.from(type), data]);
-	const crc = Buffer.alloc(4);
-	crc.writeUInt32BE(crc32(body));
-	return Buffer.concat([length, body, crc]);
-}
-
-/** A gray PNG of a size, so an image has room to resize */
-function png(width: number, height: number): Buffer {
-	const row = Buffer.alloc(width * 3 + 1, 160);
-	row[0] = 0;
-	const header = Buffer.alloc(13);
-	header.writeUInt32BE(width, 0);
-	header.writeUInt32BE(height, 4);
-	header[8] = 8;
-	header[9] = 2;
-	return Buffer.concat([
-		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-		chunk('IHDR', header),
-		chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
-		chunk('IEND', Buffer.alloc(0))
-	]);
-}

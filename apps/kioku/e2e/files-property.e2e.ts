@@ -1,10 +1,4 @@
-import type { Page } from '@playwright/test';
-import { expect, settled, sidebar, test } from './test';
-
-async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
-	await expect(page.getByRole('heading', { name })).toBeVisible();
-}
+import { expect, openDatabase, settled, test } from './test';
 
 test.describe('Files & media', () => {
 	test('should add a Files & media property, upload a file beside the row and link a web address', async ({

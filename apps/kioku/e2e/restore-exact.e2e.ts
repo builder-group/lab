@@ -1,7 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
-import { expect, sidebar, test, type TWorkspace } from './test';
+import { expect, moveToTrash, sidebar, test, type TWorkspace } from './test';
 
 // Bytes no text editor writes, so a restore that changed them shows
 const PHOTO = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x80]);
@@ -16,14 +15,6 @@ async function trips(workspace: TWorkspace): Promise<void> {
 
 async function photo(workspace: TWorkspace): Promise<Buffer | null> {
 	return fs.readFile(path.join(workspace.root, 'Trips/Plan #1.PNG')).catch(() => null);
-}
-
-async function moveToTrash(page: Page, title: string): Promise<void> {
-	const item = sidebar(page).getByRole('treeitem', { name: title, exact: true }).first();
-	await item.hover();
-	await item.getByRole('button', { name: 'More' }).click();
-	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-	await expect(item).toBeHidden();
 }
 
 // What comes back from a delete is what was deleted, byte for byte and under its own name

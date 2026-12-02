@@ -1,13 +1,15 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
 	changesList,
 	editor,
 	expect,
 	openTrash,
+	openTwoTabs,
 	showChanges,
 	sidebar,
 	sidebarTab,
 	test,
+	windowTab,
 	windowTabs
 } from './test';
 
@@ -15,22 +17,6 @@ import {
  * Tabs and the sidebar's modes as one model, see docs/decisions/tabs-and-modes.md: every tab has a mode, Home,
  * Versions or Settings, and the sidebar shows the current tab's. Versions and Settings have one tab each.
  */
-
-/** A window tab by its title, not the sidebar's */
-function tab(page: Page, name: string): Locator {
-	return page
-		.getByRole('tablist', { name: 'Tabs', exact: true })
-		.getByRole('tab', { name, exact: true });
-}
-
-/** Opens Welcome in the current tab and Garden plan in a tab behind it */
-async function openTwoTabs(page: Page): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-	await sidebar(page)
-		.getByRole('treeitem', { name: 'Garden plan' })
-		.click({ modifiers: ['Meta'] });
-	await expect(windowTabs(page)).toHaveCount(2);
-}
 
 async function expectMode(page: Page, name: 'Home' | 'Versions' | 'Settings'): Promise<void> {
 	await expect(sidebarTab(page, name)).toHaveAttribute('aria-selected', 'true');
@@ -47,27 +33,27 @@ test.describe('tabs and modes', () => {
 		// A mode opens its tab after the current one
 		await sidebarTab(page, 'Versions').click();
 		await expect(windowTabs(page)).toHaveCount(3);
-		await expect(tab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 		await expect(windowTabs(page).nth(1)).toHaveAccessibleName('Versions');
 
 		// A page's tab brings Home back, and the mode's tab brings the mode back
-		await tab(page, 'Garden plan').click();
+		await windowTab(page, 'Garden plan').click();
 		await expectMode(page, 'Home');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
-		await tab(page, 'Versions').click();
+		await windowTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');
 
 		// The mode reuses its tab
-		await tab(page, 'Welcome').click();
+		await windowTab(page, 'Welcome').click();
 		await sidebarTab(page, 'Versions').click();
 		await expect(windowTabs(page)).toHaveCount(3);
-		await expect(tab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 
 		// ⌘, opens Settings in a tab of its own, its sections in the sidebar, leaving Versions, whose tab closes
 		await page.keyboard.press('Meta+Comma');
 		await expectMode(page, 'Settings');
 		await expect(windowTabs(page)).toHaveCount(3);
-		await expect(tab(page, 'Versions')).toHaveCount(0);
+		await expect(windowTab(page, 'Versions')).toHaveCount(0);
 		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
@@ -110,7 +96,7 @@ test.describe('tabs and modes', () => {
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		await sidebarTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');
-		await expect(tab(page, 'Settings')).toHaveCount(0);
+		await expect(windowTab(page, 'Settings')).toHaveCount(0);
 		await expect(windowTabs(page)).toHaveCount(2);
 	});
 
@@ -128,7 +114,7 @@ test.describe('tabs and modes', () => {
 		await expect(page.getByRole('main').getByText(/Choose a change or a version/)).toBeVisible();
 
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
-		await expect(tab(page, 'Changes: Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Changes: Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(windowTabs(page)).toHaveCount(2);
 		// The tab's own close is the one place to close it
 		await expect(page.getByRole('main').getByRole('button', { name: 'Close' })).toHaveCount(0);
@@ -140,20 +126,20 @@ test.describe('tabs and modes', () => {
 	}) => {
 		await workspace.open(page);
 		await openTwoTabs(page);
-		await tab(page, 'Garden plan').click();
+		await windowTab(page, 'Garden plan').click();
 		await page.keyboard.press('Meta+Shift+g');
 		await expectMode(page, 'Versions');
 
 		await page.keyboard.press('Meta+w');
 		await expect(windowTabs(page)).toHaveCount(2);
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expectMode(page, 'Home');
 
 		// A mode opened from the last tab closes to the one before it
 		await page.keyboard.press('Meta+Comma');
-		await tab(page, 'Settings').hover();
-		await tab(page, 'Settings').getByRole('button', { name: 'Close tab' }).click();
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await windowTab(page, 'Settings').hover();
+		await windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' }).click();
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expectMode(page, 'Home');
 	});
 
@@ -163,19 +149,19 @@ test.describe('tabs and modes', () => {
 	}) => {
 		await workspace.open(page);
 		await openTwoTabs(page);
-		await tab(page, 'Garden plan').click();
+		await windowTab(page, 'Garden plan').click();
 		await page.keyboard.press('Meta+Comma');
 		await expect(windowTabs(page)).toHaveCount(3);
 		// Selecting a page's tab switches to Home without closing Settings
-		await tab(page, 'Welcome').click();
+		await windowTab(page, 'Welcome').click();
 		await expectMode(page, 'Home');
-		await tab(page, 'Settings').click();
+		await windowTab(page, 'Settings').click();
 
 		await sidebarTab(page, 'Home').click();
 
 		await expectMode(page, 'Home');
-		await expect(tab(page, 'Settings')).toHaveCount(0);
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Settings')).toHaveCount(0);
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should open a mode on what it showed last, and leave modes out after a restart', async ({
@@ -196,7 +182,7 @@ test.describe('tabs and modes', () => {
 
 		await page.reload();
 		await expect(windowTabs(page)).toHaveCount(1);
-		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		await expectMode(page, 'Home');
 	});
 
@@ -224,7 +210,7 @@ test.describe('tabs and modes', () => {
 			.getByRole('textbox', { name: 'Search pages or type a command' })
 			.fill('Garden plan');
 		await page.keyboard.press('Enter');
-		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(ring).toHaveCount(0);
 	});
 });
@@ -252,7 +238,7 @@ test.describe('background work', () => {
 
 		await line.click();
 		await expectMode(page, 'Versions');
-		await expect(tab(page, 'Changes: Garden plan')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'Changes: Garden plan')).toHaveAttribute('aria-selected', 'true');
 		// It fades a few seconds after the last write
 		await expect(line).toBeHidden({ timeout: 15_000 });
 	});

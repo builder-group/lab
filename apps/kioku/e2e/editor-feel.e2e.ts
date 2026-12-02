@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	editor,
 	expect,
+	openPage,
 	settled,
 	sidebar,
 	sidebarTab,
@@ -22,7 +24,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Said\n');
+			await openPage(page, workspace, 'Blocks', 'Said\n');
 			await caretAtEnd(page, 'Said');
 			await page.keyboard.type(' "so" it');
 			await page.keyboard.type("'");
@@ -44,7 +46,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Hi\n');
+			await openPage(page, workspace, 'Blocks', 'Hi\n');
 			await caretAtEnd(page, 'Hi');
 			await page.keyboard.type(' :rocke');
 			const grid = page.getByRole('listbox', { name: 'Emoji' });
@@ -66,7 +68,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Tog', 'Child')}\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Tog', 'Child')}\n`);
 			await editor(page).getByText('Tog').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+/');
@@ -81,7 +83,12 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`);
+			await openPage(
+				page,
+				workspace,
+				'Blocks',
+				`${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`
+			);
 			await expect(toggleButton(page, 'Full')).toHaveAttribute('aria-expanded', 'false');
 			await expect(toggleButton(page, 'Empty')).toHaveAttribute('aria-expanded', 'false');
 			await expect(editor(page).getByText('Inside')).toBeHidden();
@@ -95,7 +102,7 @@ test.describe('editor feel', () => {
 			workspace
 		}) => {
 			const text = `${toggle('Tog', 'Inside')}\n\nOne\n\nTwo\n`;
-			await openPage(page, workspace, text);
+			await openPage(page, workspace, 'Blocks', text);
 			await toggleButton(page, 'Tog').click();
 			await expect(editor(page).getByText('Inside')).toBeVisible();
 			// Moving other blocks redraws the page around the toggle
@@ -114,7 +121,7 @@ test.describe('editor feel', () => {
 			workspace
 		}) => {
 			const text = `${toggle('Packing', 'Socks')}\n\n${toggle('Later', 'Tent')}\n\n[[Welcome]]\n`;
-			await openPage(page, workspace, text);
+			await openPage(page, workspace, 'Blocks', text);
 			await toggleButton(page, 'Packing').click();
 			await expect(editor(page).getByText('Socks')).toBeVisible();
 			// A link and back
@@ -138,7 +145,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Empty')}\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Empty')}\n`);
 			await toggleButton(page, 'Empty').click();
 			const hint = editor(page).getByText('Empty toggle. Click or drop blocks inside.');
 			await expect(hint).toBeVisible();
@@ -150,7 +157,7 @@ test.describe('editor feel', () => {
 
 	test.describe('drag and drop', () => {
 		test('should drop a block into an open empty toggle [D3]', async ({ page, workspace }) => {
-			await openPage(page, workspace, `${toggle('Empty')}\n\nMove me\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Empty')}\n\nMove me\n`);
 			await toggleButton(page, 'Empty').click();
 			const hint = await box(editor(page).getByText('Empty toggle. Click or drop blocks inside.'));
 			await dragBlock(page, 'Move me', { x: hint.x + 20, y: hint.y + hint.height / 2 });
@@ -161,7 +168,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nMove me\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Tog', 'Inside')}\n\nMove me\n`);
 			const line = await box(editor(page).getByText('Tog'));
 			await dragBlock(page, 'Move me', { x: line.x + 80, y: line.y + line.height * 0.8 });
 			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'Inside', 'Move me')}\n`);
@@ -171,7 +178,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nMove me\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Tog', 'Inside')}\n\nMove me\n`);
 			await toggleButton(page, 'Tog').click();
 			const line = await box(editor(page).getByText('Tog'));
 			await dragBlock(page, 'Move me', { x: line.x + 80, y: line.y + line.height * 0.8 });
@@ -182,7 +189,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `Move me\n\n${toggle('Tog', 'Inside')}\n\nEnd\n`);
+			await openPage(page, workspace, 'Blocks', `Move me\n\n${toggle('Tog', 'Inside')}\n\nEnd\n`);
 			await toggleButton(page, 'Tog').click();
 			const title = await box(editor(page).getByText('Tog'));
 			const inside = await box(editor(page).getByText('Inside'));
@@ -197,7 +204,12 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Dinner with Sam @2026-11-29 about [[Welcome]]\n\nOther\n');
+			await openPage(
+				page,
+				workspace,
+				'Blocks',
+				'Dinner with Sam @2026-11-29 about [[Welcome]]\n\nOther\n'
+			);
 			const chip = editor(page).getByRole('button', { name: /^Date / });
 			await expect(chip).toBeVisible();
 			const label = (await chip.textContent()) ?? '';
@@ -216,7 +228,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, '- One\n  - Nested\n\nEnd\n');
+			await openPage(page, workspace, 'Blocks', '- One\n  - Nested\n\nEnd\n');
 			const end = await box(editor(page).getByText('End'));
 			await dragBlock(page, 'One', { x: end.x + 10, y: end.y + end.height * 0.8 });
 			await expect.poll(() => read(workspace)).toBe('End\n\n- One\n  - Nested\n');
@@ -228,7 +240,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
 			await editor(page).getByText('Two').click();
 			await page.keyboard.press('Escape');
 			await expect(selectedBlocks(page)).toHaveText(['Two']);
@@ -237,7 +249,7 @@ test.describe('editor feel', () => {
 		});
 
 		test('should extend the selection with Shift+arrows [B2]', async ({ page, workspace }) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 			await editor(page).getByText('One').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Shift+ArrowDown');
@@ -249,7 +261,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, '- One\n  - Nested\n- Two\n');
+			await openPage(page, workspace, 'Blocks', '- One\n  - Nested\n- Two\n');
 			await editor(page).getByText('Nested').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Shift+ArrowDown');
@@ -261,7 +273,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One line\n\nTwo\n');
+			await openPage(page, workspace, 'Blocks', 'One line\n\nTwo\n');
 			await editor(page).getByText('One line').click();
 			await page.keyboard.press('Meta+a');
 			expect(await page.evaluate(() => window.getSelection()?.toString())).toBe('One line');
@@ -273,7 +285,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, `${toggle('Tog', 'Inside')}\n\nAfter\n`);
+			await openPage(page, workspace, 'Blocks', `${toggle('Tog', 'Inside')}\n\nAfter\n`);
 			await editor(page).getByText('Tog').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+Shift+ArrowDown');
@@ -281,7 +293,7 @@ test.describe('editor feel', () => {
 		});
 
 		test('should duplicate the selected block with ⌘D [B5]', async ({ page, workspace }) => {
-			await openPage(page, workspace, 'One\n\nTwo\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
 			await editor(page).getByText('One').click();
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+d');
@@ -292,7 +304,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 			await caretAtEnd(page, 'One');
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Shift+ArrowDown');
@@ -318,7 +330,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, '> [!note] Remember\n');
+			await openPage(page, workspace, 'Blocks', '> [!note] Remember\n');
 			await caretAtEnd(page, 'Remember');
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+/');
@@ -333,7 +345,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 			await caretAtEnd(page, 'Two');
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Shift+ArrowDown');
@@ -350,7 +362,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 			const [one, two, text] = await Promise.all([
 				box(editor(page).getByText('One', { exact: true })),
 				box(editor(page).getByText('Two', { exact: true })),
@@ -369,7 +381,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n');
 			await caretAtEnd(page, 'One');
 			await page.keyboard.press('Escape');
 			await editor(page)
@@ -384,7 +396,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n\nFour\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n\nFour\n');
 			await caretAtEnd(page, 'One');
 			await page.keyboard.press('Escape');
 			await editor(page)
@@ -410,6 +422,7 @@ test.describe('editor feel', () => {
 			await openPage(
 				page,
 				workspace,
+				'Blocks',
 				'::::columns\n:::column\nLeft column text\n:::\n\n:::column\nRight column text\n:::\n::::\n\nLast paragraph.\n'
 			);
 			const left = await box(editor(page).getByText('Left column text'));
@@ -430,7 +443,7 @@ test.describe('editor feel', () => {
 		});
 
 		test('should duplicate a block dragged with Option held [D8]', async ({ page, workspace }) => {
-			await openPage(page, workspace, 'One\n\nTwo\n');
+			await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n');
 			const two = await box(editor(page).getByText('Two', { exact: true }));
 			await page.keyboard.down('Alt');
 			await dragBlock(page, 'One', { x: two.x + 20, y: two.y + two.height - 2 });
@@ -444,7 +457,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Last paragraph.\n');
+			await openPage(page, workspace, 'Blocks', 'Last paragraph.\n');
 			const last = await box(editor(page).getByText('Last paragraph.'));
 			await page.mouse.click(last.x + 40, last.y + last.height + 120);
 			await page.keyboard.type('typed below');
@@ -455,7 +468,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Last paragraph.\n');
+			await openPage(page, workspace, 'Blocks', 'Last paragraph.\n');
 			const last = await box(editor(page).getByText('Last paragraph.'));
 			await page.mouse.click(last.x + 40, last.y + last.height + 120);
 			await page.mouse.click(last.x + 300, last.y + last.height + 200);
@@ -471,7 +484,7 @@ test.describe('editor feel', () => {
 			workspace
 		}) => {
 			const view = '```kioku-view\ndatabase: Reading list\n```\n';
-			await openPage(page, workspace, `Intro\n\n${view}`);
+			await openPage(page, workspace, 'Blocks', `Intro\n\n${view}`);
 			const embed = editor(page).locator('.kioku-embed');
 			await expect(embed.getByRole('grid')).toBeVisible();
 			const shown = await box(embed);
@@ -484,7 +497,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Short line\n\nSecond\n');
+			await openPage(page, workspace, 'Blocks', 'Short line\n\nSecond\n');
 			const text = await box(editor(page));
 			const line = await box(editor(page).getByText('Short line'));
 			await page.mouse.click(text.x + text.width + 80, line.y + line.height / 2);
@@ -503,7 +516,7 @@ test.describe('editor feel', () => {
 			workspace
 		}) => {
 			await workspace.write('Target.md', '---\nicon: 🌱\n---\nBody\n');
-			await openPage(page, workspace, '[[Target]]\n\nText with [[Target]] inside\n');
+			await openPage(page, workspace, 'Blocks', '[[Target]]\n\nText with [[Target]] inside\n');
 			const links = editor(page).getByRole('link', { name: 'Target' });
 			await expect(links).toHaveCount(2);
 			for (const link of await links.all()) {
@@ -526,7 +539,7 @@ test.describe('editor feel', () => {
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Start\n');
+			await openPage(page, workspace, 'Blocks', 'Start\n');
 			await caretAtEnd(page, 'Start');
 			await page.keyboard.press('Enter');
 			await expect.poll(() => placeholderAtCaret(page)).toBe('Press / to insert blocks');
@@ -554,14 +567,6 @@ test.describe('editor feel', () => {
 });
 
 // MARK: - Helpers
-
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Blocks.md', text);
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
-	await expect(editor(page)).toBeVisible();
-}
 
 function read(workspace: TWorkspace): Promise<string> {
 	return workspace.read('Blocks.md');
@@ -625,14 +630,4 @@ function placeholderAtCaret(page: Page): Promise<string | null> {
 		}
 		return null;
 	});
-}
-
-async function box(
-	locator: Locator
-): Promise<{ x: number; y: number; width: number; height: number }> {
-	const found = await locator.boundingBox();
-	if (found == null) {
-		throw new Error('Not on screen');
-	}
-	return found;
 }

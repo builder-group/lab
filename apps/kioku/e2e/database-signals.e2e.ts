@@ -1,29 +1,11 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
-
-/**
- * The window's calls from now on: `query_rows` as the database it queries, such as `query_rows Tasks`, others as
- * their command
- */
-function recordCalls(page: Page): () => string[] {
-	const calls: string[] = [];
-	page.on('request', (request) => {
-		const command = /\/invoke\/(\w+)$/.exec(request.url())?.[1];
-		if (command === 'query_rows') {
-			const args = (request.postDataJSON() ?? {}) as { query?: { folder?: unknown } };
-			calls.push(`${command} ${String(args.query?.folder)}`);
-		} else if (command != null) {
-			calls.push(command);
-		}
-	});
-	return () => calls;
-}
+import { editor, expect, recordCalls, sidebar, test, type TWorkspace } from './test';
 
 /**
  * The reads of rows and schemas, once the change list's followers have answered the write, the next version's name
  * being read last
  */
-async function settled(calls: () => string[]): Promise<string[]> {
+async function quietReads(calls: () => string[]): Promise<string[]> {
 	await expect.poll(() => calls().includes('version_message')).toBe(true);
 	// Then no call for half a second
 	let last = -1;
@@ -71,7 +53,7 @@ test.describe('database views on disk changes', () => {
 			.poll(() => workspace.read('Dashboard.md'))
 			.toContain('Plans for the week. Read more.');
 
-		expect(await settled(calls)).toEqual([]);
+		expect(await quietReads(calls)).toEqual([]);
 	});
 
 	test("should query only the edited row's database again after a cell edit", async ({
@@ -87,7 +69,7 @@ test.describe('database views on disk changes', () => {
 
 		// Its own read after the write, which the change it caused waits for rather than reading twice; two when the
 		// machine is slow enough for the change to arrive first
-		const reads = await settled(calls);
+		const reads = await quietReads(calls);
 		expect(reads.length).toBeGreaterThan(0);
 		expect(reads.length).toBeLessThanOrEqual(2);
 		expect(reads.every((read) => read === 'query_rows Tasks')).toBe(true);

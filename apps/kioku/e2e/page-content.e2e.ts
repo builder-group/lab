@@ -1,26 +1,11 @@
-import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
-
-/** A page's file as Kioku writes it: `title:` first, then `text` */
-function titled(title: string, text: string): string {
-	return `---\ntitle: ${title}\n---\n${text}`;
-}
-
-/** Opens a page written with `text`, as the person's own */
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('content.md', titled('Content', text));
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
-	await expect(editor(page)).toBeVisible();
-}
+import { editor, expect, openTitledPage, sidebar, test, titled, toggle } from './test';
 
 test.describe('page content', () => {
 	test('should color a block from the block menu and keep its color on Turn into', async ({
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Plain line\n\nOther line\n');
+		await openTitledPage(page, workspace, 'Content', 'Plain line\n\nOther line\n');
 		await editor(page).getByText('Plain line').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
 		await page.getByRole('option', { name: 'Color' }).hover();
@@ -53,7 +38,7 @@ test.describe('page content', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Water the tomatoes early.\n');
+		await openTitledPage(page, workspace, 'Content', 'Water the tomatoes early.\n');
 		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
 		await editor(page)
 			.getByText('Water the tomatoes')
@@ -88,7 +73,12 @@ test.describe('page content', () => {
 	});
 
 	test('should change a callout’s emoji from the emoji picker', async ({ page, workspace }) => {
-		await openPage(page, workspace, '> [!note] Water early\n> Before the sun is up.\n');
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			'> [!note] Water early\n> Before the sun is up.\n'
+		);
 		const callout = editor(page).locator('.kioku-callout');
 		await expect(callout.getByRole('button', { name: 'Change callout icon' })).toHaveText('💡');
 		await callout.getByRole('button', { name: 'Change callout icon' }).click();
@@ -104,7 +94,12 @@ test.describe('page content', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Intro\n\n[[Garden plan]]\n\nSee [[Welcome]] inline.\n');
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			'Intro\n\n[[Garden plan]]\n\nSee [[Welcome]] inline.\n'
+		);
 		const row = editor(page).locator('.kioku-link-row');
 		await expect(row).toHaveCount(1);
 		await expect(row).toContainText('Garden plan');
@@ -159,7 +154,7 @@ test.describe('text formatting', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Water the tomatoes early.\n');
+		await openTitledPage(page, workspace, 'Content', 'Water the tomatoes early.\n');
 		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
 		await editor(page)
 			.getByText('Water the tomatoes')
@@ -196,7 +191,12 @@ test.describe('text formatting', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Water the tomatoes early.\n\nFeed the roses.\n');
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			'Water the tomatoes early.\n\nFeed the roses.\n'
+		);
 		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
 		await editor(page)
 			.getByText('Water the tomatoes')
@@ -258,7 +258,7 @@ test.describe('text formatting', () => {
 	}) => {
 		const long = 'Plant the seedlings out once the nights stay warm '.repeat(6).trim();
 		const filler = Array.from({ length: 30 }, (_, i) => `Line ${String(i + 1)}`).join('\n\n');
-		await openPage(page, workspace, `Intro\n\n${long}\n\n${filler}\n`);
+		await openTitledPage(page, workspace, 'Content', `Intro\n\n${long}\n\n${filler}\n`);
 		const paragraph = editor(page).locator('.kk-block', { hasText: 'Plant the seedlings' });
 		const text = paragraph.locator('.kk-line');
 		// At the top of the page's scroll, so there is no room above it
@@ -279,7 +279,12 @@ test.describe('text formatting', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, `${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`
+		);
 		await editor(page).getByText('Seeds').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
 		await page.getByRole('option', { name: 'Turn into' }).hover();
@@ -308,7 +313,12 @@ test.describe('text formatting', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, `${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`
+		);
 		await editor(page).getByText('Seeds').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
 		await page.getByRole('option', { name: 'Turn into' }).hover();
@@ -336,7 +346,7 @@ test.describe('text formatting', () => {
 	}) => {
 		const garden = await workspace.read('garden-plan.md');
 		const moved = `${garden.trimEnd()}\n\nTwo\n`;
-		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await openTitledPage(page, workspace, 'Content', 'One\n\nTwo\n\nThree\n');
 		await editor(page).getByText('Two').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
 		await page.getByRole('option', { name: 'Move to…' }).click();

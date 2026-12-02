@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import { budget, editor, expect, settled, showHistory, sidebar, test } from './test';
+import { budget, editor, expect, recordCalls, settled, showHistory, sidebar, test } from './test';
 
 /** Counts the window's calls of `command` from now on */
 function countCalls(page: Page, command: string): () => number {
@@ -11,19 +11,6 @@ function countCalls(page: Page, command: string): () => number {
 		}
 	});
 	return () => count;
-}
-
-/** The window's calls from now on, each as its command and the path it names, such as `read_text Welcome.md` */
-function recordCalls(page: Page): () => string[] {
-	const calls: string[] = [];
-	page.on('request', (request) => {
-		const command = /\/invoke\/(\w+)$/.exec(request.url())?.[1];
-		if (command != null) {
-			const args = (request.postDataJSON() ?? {}) as { path?: unknown };
-			calls.push(typeof args.path === 'string' ? `${command} ${args.path}` : command);
-		}
-	});
-	return () => calls;
 }
 
 // Rust's watcher tells the window of changes on disk, so nothing polls

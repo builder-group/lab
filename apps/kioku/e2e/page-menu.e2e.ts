@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { clickOnHover, editor, expect, openPage, sidebar, test, toggle } from './test';
 
 /*
  * The page's ⋯ menu, like Notion's: Copy link, Full width and Lock page kept in the page's frontmatter, Find in page
@@ -286,20 +286,6 @@ test.describe('page menu', () => {
 		expect(await hasRing(trigger)).toBe(true);
 	});
 });
-
-/** Writes a page with `text`, saves it in a version and opens it from the sidebar */
-async function openPage(
-	page: Page,
-	workspace: TWorkspace,
-	title: string,
-	text: string
-): Promise<void> {
-	await workspace.write(`${title}.md`, text);
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
-	await expect(editor(page)).toBeVisible();
-}
 
 /** How wide the page's text is */
 async function widthOf(page: Page): Promise<number> {

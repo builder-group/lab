@@ -1,21 +1,16 @@
-import type { Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, test, type TWorkspace } from './test';
-
-/** Opens a page written with `text`, as the person's own */
-async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Content.md', text);
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
-	await expect(editor(page)).toBeVisible();
-}
+import { editor, expect, openPage, settled, test } from './test';
 
 test.describe('content blocks', () => {
 	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, `\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`);
+		await openPage(
+			page,
+			workspace,
+			'Content',
+			`\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`
+		);
 		const block = editor(page).locator('.kioku-code');
 		const wrap = block.getByRole('button', { name: 'Wrap lines' });
 		const isWrapped = (): Promise<boolean> =>
@@ -41,7 +36,7 @@ test.describe('content blocks', () => {
 			});
 		});
 		const original = 'Before\n\n```ts\nconst a = 1;\nconst b = "two";\n```\n\nAfter\n';
-		await openPage(page, workspace, original);
+		await openPage(page, workspace, 'Content', original);
 		const block = editor(page).locator('.kioku-code');
 		await expect(block.locator('code')).toHaveText('const a = 1;\nconst b = "two";');
 		// The toolbar names the language as Notion's does
@@ -77,6 +72,7 @@ test.describe('content blocks', () => {
 		await openPage(
 			page,
 			workspace,
+			'Content',
 			[
 				'The settle races the heartbeat. See [[Garden plan]].',
 				'',
@@ -112,7 +108,7 @@ test.describe('content blocks', () => {
 	}) => {
 		// A price before an equation on its line is escaped, or the equation's closing `$` would close its `$`
 		const original = 'It costs \\$5 and \\$10, where $p = 1 - q$.\n\n$$\nE = mc^2\n$$\n\nAfter\n';
-		await openPage(page, workspace, original);
+		await openPage(page, workspace, 'Content', original);
 		const paragraph = editor(page).locator('.kk-line').first();
 		await expect(paragraph).toContainText('It costs $5 and $10, where');
 		await expect(paragraph.locator('.kioku-math-inline .katex')).toBeVisible();
@@ -138,6 +134,7 @@ test.describe('content blocks', () => {
 		await openPage(
 			page,
 			workspace,
+			'Content',
 			'Flow:\n\n```mermaid\ngraph TD\n  A[Start] --> B[Done]\n```\n\n```mermaid\nnot a diagram\n```\n'
 		);
 		const broken = editor(page).locator('.kioku-source[data-type="mermaid"]').nth(1);
@@ -155,7 +152,7 @@ test.describe('content blocks', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, '```\ngraph LR\n  A --> B\n```\n');
+		await openPage(page, workspace, 'Content', '```\ngraph LR\n  A --> B\n```\n');
 		await editor(page).getByRole('combobox', { name: 'Language' }).click();
 		await page.getByPlaceholder('Search languages…').fill('Merm');
 		await page.getByRole('option', { name: 'Mermaid' }).click();
@@ -173,7 +170,7 @@ test.describe('content blocks', () => {
 	}) => {
 		const original =
 			'Costs \\$5 and \\$10, or $x$.\n\n```   ts\nlet a\n```\n\n$$\n  x^2\n$$\n\n```mermaid\ngraph TD\n  A-->B\n```\n\n* star\n';
-		await openPage(page, workspace, original);
+		await openPage(page, workspace, 'Content', original);
 		await expect(editor(page).locator('.kioku-math-inline .katex')).toBeVisible();
 		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({
 			timeout: 15_000

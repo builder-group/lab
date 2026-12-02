@@ -1,22 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, test } from './test';
-
-/** Opens a database from the sidebar */
-async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
-	await expect(page.getByRole('heading', { name })).toBeVisible();
-}
-
-/** The table cell of a row's property, found by the column's header */
-async function cell(page: Page, title: string, column: string): Promise<Locator> {
-	await expect(page.getByRole('columnheader', { name: column })).toBeVisible();
-	const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
-	const index = headers.indexOf(column);
-	expect(index, column).toBeGreaterThan(-1);
-	return page.getByRole('row').filter({ hasText: title }).locator('td').nth(index);
-}
+import { cell, expect, openDatabase, test } from './test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({

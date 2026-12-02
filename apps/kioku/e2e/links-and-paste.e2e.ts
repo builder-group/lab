@@ -1,7 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, sidebar, test, type TWorkspace } from './test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	newLine,
+	openTitledPage,
+	paste,
+	sidebar,
+	test,
+	titled
+} from './test';
 
 test.describe('web links', () => {
 	test('should link an address as it is typed, open it on a click and show its card', async ({
@@ -9,7 +19,7 @@ test.describe('web links', () => {
 		workspace
 	}) => {
 		await recordOpened(page);
-		await openPage(page, workspace, 'Links', 'Intro\n');
+		await openTitledPage(page, workspace, 'Links', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -38,7 +48,7 @@ test.describe('web links', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Links', 'Read the docs today\n');
+		await openTitledPage(page, workspace, 'Links', 'Read the docs today\n');
 		await editor(page)
 			.getByText('Read the docs today')
 			.dblclick({ position: { x: 70, y: 8 } });
@@ -76,7 +86,7 @@ test.describe('web links', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Links', 'Intro\n');
+		await openTitledPage(page, workspace, 'Links', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -93,7 +103,7 @@ test.describe('web links', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Links', 'Water the garden\n');
+		await openTitledPage(page, workspace, 'Links', 'Water the garden\n');
 		await editor(page)
 			.getByText('Water the garden')
 			.dblclick({ position: { x: 100, y: 8 } });
@@ -120,7 +130,7 @@ test.describe('paste from other apps', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Pasted', 'Intro\n');
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), {
 			'text/html': await fixture('wikipedia.html'),
@@ -149,7 +159,7 @@ test.describe('paste from other apps', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Pasted', 'Intro\n');
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n');
 		await newLine(page, 'Intro');
 		await paste(editor(page), {
 			'text/html': await fixture('github-readme.html'),
@@ -193,7 +203,7 @@ test.describe('paste from other apps', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Pasted', 'Intro\n\nOutro\n');
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n\nOutro\n');
 		await newLine(page, 'Intro');
 		await pasteImage(editor(page), 'image.png');
 		await expect
@@ -213,7 +223,7 @@ test.describe('paste from other apps', () => {
 	});
 
 	test('should paste plain text as it reads', async ({ page, workspace }) => {
-		await openPage(page, workspace, 'Pasted', 'Intro\n');
+		await openTitledPage(page, workspace, 'Pasted', 'Intro\n');
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await paste(editor(page), { 'text/plain': ' and **not bold**' });
@@ -246,7 +256,7 @@ test.describe('copy', () => {
 				}
 			});
 		});
-		await openPage(
+		await openTitledPage(
 			page,
 			workspace,
 			'Copied',
@@ -276,7 +286,7 @@ test.describe('copy', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Copied', 'See **Milk** in [[Garden plan]] now\n\nEnd\n');
+		await openTitledPage(page, workspace, 'Copied', 'See **Milk** in [[Garden plan]] now\n\nEnd\n');
 		await editor(page).getByText('See').click();
 		await page.keyboard.press('Home');
 		// The line's 16 characters and its page link
@@ -314,7 +324,7 @@ test.describe('sub-pages', () => {
 		page,
 		workspace
 	}) => {
-		await openPage(page, workspace, 'Trip', 'Intro\n');
+		await openTitledPage(page, workspace, 'Trip', 'Intro\n');
 		await newLine(page, 'Intro');
 		await page.keyboard.type('/page');
 		await page.getByRole('option', { name: 'Page', exact: true }).click();
@@ -339,44 +349,6 @@ test.describe('sub-pages', () => {
 		);
 	});
 });
-
-async function openPage(
-	page: Page,
-	workspace: TWorkspace,
-	title: string,
-	text: string
-): Promise<void> {
-	await workspace.write(`${title.toLowerCase()}.md`, titled(title, text));
-	workspace.commit();
-	await workspace.open(page);
-	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
-	await expect(editor(page)).toBeVisible();
-}
-
-/** A page's file as Kioku writes it: `title:` first, then `text` */
-function titled(title: string, text: string): string {
-	return `---\ntitle: ${title}\n---\n${text}`;
-}
-
-// A new line below the line reading `text`, with the caret in it
-async function newLine(page: Page, text: string): Promise<void> {
-	await editor(page).getByText(text).click();
-	await page.keyboard.press('End');
-	await page.keyboard.press('Enter');
-}
-
-/** Pastes as another app's copy would, since WebKit's clipboard can't be written in tests */
-async function paste(target: Locator, data: Record<string, string>): Promise<void> {
-	await target.evaluate((element, entries) => {
-		const transfer = new DataTransfer();
-		for (const [type, value] of Object.entries(entries)) {
-			transfer.setData(type, value);
-		}
-		element.dispatchEvent(
-			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
-		);
-	}, data);
-}
 
 /** Pastes a one-pixel PNG named `name` as a copied image or screenshot would */
 async function pasteImage(target: Locator, name: string): Promise<void> {

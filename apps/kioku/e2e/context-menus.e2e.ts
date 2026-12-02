@@ -1,10 +1,4 @@
-import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test } from './test';
-
-async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
-	await expect(page.getByRole('heading', { name })).toBeVisible();
-}
+import { editor, expect, openDatabase, sidebar, test } from './test';
 
 test.describe('right-click menus', () => {
 	test('should open the block menu from a block’s handle and a sidebar row’s menu from the row', async ({

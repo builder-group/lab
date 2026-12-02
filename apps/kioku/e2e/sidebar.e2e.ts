@@ -1,23 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { changesList, clickOnHover, expect, sidebar, sidebarTab, test } from './test';
-
-/** Where an element is on screen, failing the test when it isn't shown */
-async function box(
-	locator: Locator
-): Promise<{ x: number; y: number; width: number; height: number }> {
-	const found = await locator.boundingBox();
-	expect(found).not.toBeNull();
-	return found ?? { x: 0, y: 0, width: 0, height: 0 };
-}
-
-function overlaps(
-	a: { x: number; y: number; width: number; height: number },
-	b: { x: number; y: number; width: number; height: number }
-): boolean {
-	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
+import {
+	box,
+	changesList,
+	clickOnHover,
+	expect,
+	overlaps,
+	sidebar,
+	sidebarTab,
+	test
+} from './test';
 
 /** Search, the tabs and the workspace, each where it is in the sidebar */
 async function frame(page: Page) {
