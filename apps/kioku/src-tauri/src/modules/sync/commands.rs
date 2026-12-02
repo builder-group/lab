@@ -38,7 +38,7 @@ pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, Kiok
     let root = root(&root_path)?;
     let url = url.trim();
     if url.is_empty() {
-        return Err(KiokuError::invalid("Paste the repository's address."));
+        return Err(KiokuError::invalid("Paste the repository's address"));
     }
     let stop = remote::stop_flag(&root);
     stop.store(false, Ordering::Relaxed);

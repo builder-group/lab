@@ -125,7 +125,7 @@ pub fn add_file(
             link: media::link(&page, &path, form),
             path,
         }),
-        _ => Err(KiokuError::from("The image wasn't added")),
+        _ => Err(KiokuError::from("The file wasn't added")),
     };
 }
 
@@ -267,7 +267,7 @@ pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuEr
     let op = Op::Duplicate { path };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
         Done::Added(path) => Ok(path),
-        _ => Err(KiokuError::from("The database wasn't copied")),
+        _ => Err(KiokuError::from("Nothing was copied")),
     };
 }
 
