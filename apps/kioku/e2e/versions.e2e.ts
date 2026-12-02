@@ -498,7 +498,8 @@ test.describe('versions', () => {
 		expect(await workspace.read('Errands.md')).toBe(errands);
 		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
 		expect(await workspace.exists('garden-plan.md')).toBe(false);
-		expect(await workspace.read('welcome.md')).toBe(renamed);
+		// The undo's rename lands before the links it rewrites
+		await expect.poll(() => workspace.read('welcome.md')).toBe(renamed);
 		// The agent's page is credited to it again
 		await page.mouse.move(800, 600);
 		await expect(errandsRow.getByRole('img', { name: 'Claude Code' })).toBeVisible();
