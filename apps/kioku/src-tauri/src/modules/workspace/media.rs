@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// A media file in a page, by its absolute path as the editor shows it, whole or the part an HTTP `Range` header asks
 /// for. Only files inside a workspace opened in this run, and only media, see `files::read_media`.
-pub fn media_file(file: &str, range: Option<&str>) -> Result<files::Media, String> {
+fn media_file(file: &str, range: Option<&str>) -> Result<files::Media, String> {
     let Some((root, rel)) = inside(file) else {
         return Err(format!("{file} is outside the workspace"));
     };

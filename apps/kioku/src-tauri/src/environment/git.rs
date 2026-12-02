@@ -75,7 +75,7 @@ pub fn run_with_env(
 pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Like `run`, failing when git hasn't finished within `timeout`
-pub fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
+fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
     let output = run_bytes_within(root, args, None, Some(timeout), &[])?;
     return Ok(GitOutput {
         ok: output.ok,
@@ -658,7 +658,7 @@ pub struct StatusEntry {
 pub const WRITING_PREFIX: &str = ".kioku-write-";
 
 /// Whether `path` is such a file, which is gone a moment later and never a change
-pub fn is_being_written(path: &str) -> bool {
+fn is_being_written(path: &str) -> bool {
     let name = path.rsplit('/').next().unwrap_or(path);
     return name.starts_with(WRITING_PREFIX);
 }

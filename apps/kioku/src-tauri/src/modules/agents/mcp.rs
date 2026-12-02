@@ -157,7 +157,7 @@ fn state_dir_from(set: Option<String>, is_debug: bool) -> PathBuf {
 }
 
 /// The folder in Application Support of debug builds or of the release app
-pub fn support_dir(is_debug: bool) -> PathBuf {
+fn support_dir(is_debug: bool) -> PathBuf {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
     return home
         .join("Library")
@@ -195,7 +195,7 @@ pub fn workspace() -> Result<PathBuf, String> {
 }
 
 /// The agent's name and session: Claude Code's session id when it passes one, else one per process
-pub fn identify(client: Option<&Implementation>, started: u64) -> Agent {
+fn identify(client: Option<&Implementation>, started: u64) -> Agent {
     let raw = client.map(|c| c.name.clone()).unwrap_or_default();
     let name = client
         .and_then(|c| c.title.clone())

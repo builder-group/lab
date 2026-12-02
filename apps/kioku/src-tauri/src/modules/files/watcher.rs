@@ -91,7 +91,7 @@ pub fn start(root: &Path) -> bool {
 }
 
 /// Like `start`, telling `sink` instead of the window, as tests do
-pub fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
+fn start_with(root: &Path, sink: impl Fn(Notice) + Send + 'static) -> bool {
     let workspace = workspace::get(root);
     let watch = workspace.state::<Watch>();
     let mut running = watch.running.lock().unwrap_or_else(|e| e.into_inner());

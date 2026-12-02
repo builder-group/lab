@@ -137,7 +137,7 @@ fn sign_in_help(url: &str, host: &str) -> String {
 }
 
 /// `git@github.com:me/notes.git` and `ssh://…` connect over SSH
-pub fn is_ssh(url: &str) -> bool {
+fn is_ssh(url: &str) -> bool {
     if url.starts_with("ssh://") {
         return true;
     }

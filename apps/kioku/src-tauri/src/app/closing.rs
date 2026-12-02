@@ -18,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use tauri_specta::Event;
 
 /// How long a close waits for a window to write its typing
-pub const FLUSH_TIMEOUT: Duration = Duration::from_secs(2);
+const FLUSH_TIMEOUT: Duration = Duration::from_secs(2);
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 static ANSWERED: Mutex<Vec<u64>> = Mutex::new(Vec::new());

@@ -48,7 +48,7 @@ pub const SETTINGS: [&str; 12] = [
 
 /// The keys of a repository's config that name a program git runs, as `section.subsection.key` with `*` for any
 /// subsection, and whether a filter must succeed, so a filter turned off fails no call
-pub const PROGRAM_KEYS: [&str; 15] = [
+const PROGRAM_KEYS: [&str; 15] = [
     "filter.*.clean",
     "filter.*.smudge",
     "filter.*.process",

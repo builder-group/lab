@@ -30,7 +30,7 @@ pub struct Agent {
 
 /// The name and session changes made outside Kioku are credited under: one session, since Kioku can't tell apps apart
 pub const OUTSIDE_NAME: &str = "Outside Kioku";
-pub const OUTSIDE_SESSION: &str = "outside";
+const OUTSIDE_SESSION: &str = "outside";
 
 impl Agent {
     /// Whatever wrote a file outside Kioku

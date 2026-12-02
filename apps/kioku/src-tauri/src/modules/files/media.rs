@@ -31,7 +31,7 @@ pub enum Part {
 
 /// The most one range answer holds. A player asking for `bytes=0-` of a long video gets the file in parts this size,
 /// as HTTP allows, and asks for the next part when it needs it.
-pub const MAX_PART: u64 = 4 * 1024 * 1024;
+const MAX_PART: u64 = 4 * 1024 * 1024;
 
 /// An image or other media file a page shows, such as an attachment the importer copied next to it, with its media
 /// type, whole or the part `range` asks for, an HTTP `Range` header's value. Other files and hidden ones such as
@@ -73,7 +73,7 @@ pub fn is_image(rel: &str) -> bool {
 }
 
 /// The media type of a file pages show, by its extension; `None` for every other file
-pub fn media_type(rel: &str) -> Option<&'static str> {
+fn media_type(rel: &str) -> Option<&'static str> {
     let extension = rel.rsplit_once('.')?.1.to_ascii_lowercase();
     return Some(match extension.as_str() {
         "png" => "image/png",

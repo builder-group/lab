@@ -213,7 +213,7 @@ fn merged_yaml(path: &str, current: &[u8], base: &[u8], text: &str) -> Option<St
 /// the frontmatter of the side that changed it, and the text merged on its own, so a new first line and a new
 /// `title:` above it don't count as touching the same lines. `None` when both changed the frontmatter, or the texts
 /// don't merge.
-pub(super) fn merged_by_parts(
+fn merged_by_parts(
     root: &Path,
     current: &[u8],
     base: &[u8],

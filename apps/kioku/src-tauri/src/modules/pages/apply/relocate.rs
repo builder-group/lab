@@ -519,12 +519,7 @@ pub(super) fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step
 /// The text of a copy's page or `database.yaml` with its `title:` numbered as its name was, "Van list 2" for
 /// `van-list-2.md` beside "Van list", so the two read apart wherever titles show. A title from a heading or the file
 /// name, or a name without a number, leaves the text as it is: `None`.
-pub(super) fn copy_title(
-    text: &str,
-    original: &str,
-    copy: &str,
-    is_database: bool,
-) -> Option<String> {
+fn copy_title(text: &str, original: &str, copy: &str, is_database: bool) -> Option<String> {
     let number = stem_of(copy)
         .strip_prefix(stem_of(original))?
         .strip_prefix('-')?
@@ -548,7 +543,7 @@ pub(super) fn copy_title(
 
 /// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
 /// order lists the original; one that doesn't keeps the copy after it by title. A list that can't be written stays.
-pub(super) fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<Touched> {
+fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<Touched> {
     let Some(holder) = order::holder(root, parent(original)) else {
         return Vec::new();
     };
@@ -699,7 +694,7 @@ pub(super) fn retitle(
 }
 
 /// `retitle`, writing the title into the file with `is_written`, else leaving it for the write that follows
-pub(super) fn retitle_as(
+fn retitle_as(
     root: &Path,
     author: &Author,
     from: String,
@@ -752,7 +747,7 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
 }
 
 /// A rename or move that left the page where it is
-pub(super) fn unmoved(path: String) -> Relocated {
+fn unmoved(path: String) -> Relocated {
     return Relocated {
         path,
         moves: Vec::new(),
@@ -760,7 +755,7 @@ pub(super) fn unmoved(path: String) -> Relocated {
     };
 }
 
-pub(super) fn into_itself(from: &str) -> KiokuError {
+fn into_itself(from: &str) -> KiokuError {
     return KiokuError::invalid(format!(
         "{} can't move into itself or its own folder",
         stem_of(from)

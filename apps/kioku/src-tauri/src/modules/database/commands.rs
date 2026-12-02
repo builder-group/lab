@@ -365,7 +365,7 @@ pub fn card_previews(
 
 /// A row's preview from its text: the cover in its frontmatter, the first image outside code, and up to
 /// `PREVIEW_CHARS` of its first lines of text without Markdown's marks
-pub fn card_preview(path: String, text: &str) -> CardPreview {
+fn card_preview(path: String, text: &str) -> CardPreview {
     let (properties, body) = frontmatter::parse(text);
     let cover = properties
         .get("cover")

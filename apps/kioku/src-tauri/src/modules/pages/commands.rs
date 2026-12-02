@@ -593,7 +593,7 @@ pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
     return Ok(page_file(&text));
 }
 
-pub fn page_file(text: &str) -> PageFile {
+fn page_file(text: &str) -> PageFile {
     let Some(split) = frontmatter::split(text) else {
         return PageFile {
             properties: Map::new(),
