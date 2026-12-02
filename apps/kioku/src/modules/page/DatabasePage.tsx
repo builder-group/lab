@@ -2,7 +2,7 @@ import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema } from '../database';
-import { titleOf, useWorkspace } from '../workspace';
+import { useWorkspace } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 
 /** A database folder's page: its cover, icon and title like a page's, then its views and rows */
@@ -27,7 +27,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 			void editSchema({ kind: 'setCover', cover: schema.cover ?? null, position });
 		}
 		if (key === 'icon') {
-			workspace.showIcon(folder, typeof value === 'string' ? value : null);
+			workspace.tree.showIcon(folder, typeof value === 'string' ? value : null);
 		}
 	};
 	// The cover's image path is relative to the database folder, as a page's is to the page
@@ -73,7 +73,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	const { folder, readOnly } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = titleOf(folder);
+	const title = workspace.tree.titleOf(folder);
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);

@@ -1,6 +1,6 @@
 import type { FileEntry } from '@/environment';
 import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
-import { isTemplatePath, pageTitle, parentPath } from '../../workspace';
+import { isTemplatePath, parentPath } from '../../workspace';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */
 export const IMPORT_REPORT = 'imported-from-notion.md';
@@ -16,7 +16,10 @@ export interface TPalettePage {
  * as the page Notion exports beside a database. The Notion import's report and templates are left out, as in Notion's
  * search; a database's New menu lists its templates. Worked out once per file list, not per key.
  */
-export function palettePages(files: FileEntry[]): TPalettePage[] {
+export function palettePages(
+	files: FileEntry[],
+	pageTitle: (path: string) => string
+): TPalettePage[] {
 	const seen = new Set<string>();
 	const pages: TPalettePage[] = [];
 	const paths = [

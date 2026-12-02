@@ -1,57 +1,20 @@
-import { parse } from 'yaml';
-import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
+import { commands, DATABASE_FILE, type PageFile, type PropertyChanges } from '@/environment';
 import { titleDay, weekTitle } from '@/lib';
 
 /**
- * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
- * `set_properties` and `crates/kioku-format/src/frontmatter.rs`.
+ * A page's text as Rust splits it: its properties, its frontmatter as written and its body, see `read_page_file`.
+ * The window only reads properties; Rust writes them line by line, see `set_properties`.
  */
-export interface TPageFile {
-	/** Properties from the YAML frontmatter, empty when there is none */
-	properties: Record<string, unknown>;
-	/** The frontmatter exactly as written, its `---` lines included, `null` when there is none */
-	rawFrontmatter: string | null;
-	/**
-	 * Whether the frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read
-	 * as empty and can't be changed, so writing them never drops the keys that are there.
-	 */
-	isUnreadable: boolean;
-	body: string;
-}
+export type TPageFile = PageFile;
 
-// The next line that is `---` closes it, as `kioku_markdown::frontmatter` reads it: a line ends in `\n`, `\r\n` or a
-// lone `\r`. A byte order mark before it is part of the opening line.
-const FRONTMATTER = /^\uFEFF?---(?:\r\n|\r|\n)(?:([\s\S]*?)(?:\r\n|\r|\n))?---(?:\r\n|\r|\n|$)/;
-
-export function parsePageFile(text: string): TPageFile {
-	const match = FRONTMATTER.exec(text);
-	if (match == null) {
-		return { properties: {}, rawFrontmatter: null, isUnreadable: false, body: text };
-	}
-	let properties: Record<string, unknown> = {};
-	let isUnreadable = false;
-	try {
-		// Core schema keeps dates as plain strings
-		const loaded: unknown = parse(match[1] ?? '', { schema: 'core' });
-		if (loaded != null && typeof loaded === 'object' && !Array.isArray(loaded)) {
-			properties = loaded as Record<string, unknown>;
-		} else if (loaded != null) {
-			isUnreadable = true;
-		}
-	} catch {
-		isUnreadable = true;
-	}
-	return {
-		properties,
-		rawFrontmatter: match[0],
-		isUnreadable,
-		body: text.slice(match[0].length)
-	};
+/** Splits a page's text where every reader of the format does, see `TPageFile` */
+export function readPageFile(text: string): Promise<TPageFile> {
+	return commands.readPageFile(text);
 }
 
 /** The page's text: its frontmatter as written, then its body */
 export function pageText(file: TPageFile): string {
-	return (file.rawFrontmatter ?? '') + file.body;
+	return (file.frontmatter ?? '') + file.body;
 }
 
 /** The change that gives property `name` the value a cell or a page's property field picked */
@@ -91,8 +54,8 @@ export function changedProperties(
 }
 
 /** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
-export function appendBlocks(text: string, markdown: string): string {
-	const file = parsePageFile(text);
+export async function appendBlocks(text: string, markdown: string): Promise<string> {
+	const file = await readPageFile(text);
 	const body = file.body.trimEnd();
 	return pageText({
 		...file,
@@ -124,47 +87,9 @@ export function joinPath(...parts: string[]): string {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
 const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
-// The titles Rust read for the open workspace's pages and databases, by path (`commands.pageTitles`)
-let knownTitles: Readonly<Record<string, string>> = {};
-// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
-// toast, its row in Changes or its review, names it by its title
-let formerTitles: Readonly<Record<string, string>> = {};
-
 /**
- * Sets the titles `titleOf` and `pageTitle` answer, the open workspace's as Rust reads them: `title:` of a page or a
- * database's file, else its file name. `WorkspaceCx` sets them whenever it reads the files, since one workspace is
- * open in a window.
- */
-export function setKnownTitles(titles: Readonly<Record<string, string>>): void {
-	if (titles !== knownTitles) {
-		formerTitles = { ...formerTitles, ...knownTitles };
-	}
-	knownTitles = titles;
-}
-
-/**
- * A page's or database's title as written, `""` for an untitled one: what Rust read, else the file's name, as Rust
- * reads a page without `title:`
- */
-export function titleOf(path: string): string {
-	return knownTitles[path] ?? formerTitles[path] ?? baseName(path);
-}
-
-/**
- * Title shown for a page: its title, "Untitled" for an untitled one, and a journal title like `2026-11-27` as a
- * readable date, `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)". The workspace's
- * `kioku.yaml` is its settings.
- */
-export function pageTitle(path: string): string {
-	if (path === SETTINGS_FILE) {
-		return 'Workspace settings';
-	}
-	return shownTitle(titleOf(path));
-}
-
-/**
- * How a title shows, as `pageTitle` shows a page's: "Untitled" for an empty one, and a journal title like
- * `2026-11-27` as a readable date
+ * How a title shows: "Untitled" for an empty one, and a journal title like `2026-11-27` as a readable date,
+ * `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)"
  */
 export function shownTitle(name: string): string {
 	if (name.trim() === '') {

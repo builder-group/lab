@@ -31,6 +31,7 @@ import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
 import type { BlockHistory } from './BlockHistory';
 import { mapRun, setBlockSelection, type BlockSelection } from './BlockSelection';
+import type { TBlockContext } from './context';
 
 /**
  * What can be done to blocks, from the block menu, the gutter, the keys and the selection toolbar: what the menu shows
@@ -40,16 +41,28 @@ import { mapRun, setBlockSelection, type BlockSelection } from './BlockSelection
  * of the editor's history with what it changed there.
  */
 export class BlockActions {
+	private readonly attached: TAttached;
+	private readonly registry: BlockRegistry;
+	private readonly host: TBlockChromeHost;
+	private readonly env: TBlockChromeEnv;
+	private readonly selection: BlockSelection;
+	private readonly history: BlockHistory;
+
+	/** `menus` name the blocks as the `/` menu does, whose `slashMenu` Turn into a new block opens */
 	constructor(
-		private readonly attached: TAttached,
-		private readonly registry: BlockRegistry,
+		context: TBlockContext,
 		private readonly menus: MenuCatalog,
-		private readonly host: TBlockChromeHost,
-		private readonly env: TBlockChromeEnv,
-		private readonly selection: BlockSelection,
-		private readonly history: BlockHistory,
 		private readonly slashMenu: SlashMenuCx
-	) {}
+	) {
+		({
+			attached: this.attached,
+			registry: this.registry,
+			host: this.host,
+			env: this.env,
+			selection: this.selection,
+			history: this.history
+		} = context);
+	}
 
 	// MARK: - What the menu shows
 

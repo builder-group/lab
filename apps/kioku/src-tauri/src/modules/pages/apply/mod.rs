@@ -944,16 +944,19 @@ mod tests {
             vec!["Goals/Squat.md".to_string(), template.to_string()]
         );
         assert!(read(&dir, "Goals/Squat.md").contains("Term: Near\n"));
-        assert_eq!(
-            read(&dir, "Goals/database.yaml"),
-            schema.replace("[Short, Long]", "[Near, Long]")
-        );
+        // The option keeps the color it showed in, picked from its old name, now written
+        let kept = |name: &str| {
+            let list = format!("\n      - {{ name: {name}, color: gray }}\n      - Long\n");
+            return schema.replace(" [Short, Long]\n", &list);
+        };
+        assert_eq!(read(&dir, "Goals/database.yaml"), kept("Near"));
         assert!(outside_paths(&root).is_empty());
-        // A name the option list has is refused, and undo is the rename the other way
+        // A name the option list has is refused, and undo is the rename the other way, keeping the color
         assert!(rename("Near", "Long").is_err());
         rename("Near", "Short").unwrap();
         let after: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
-        assert_eq!(after, before);
+        assert_eq!(after[..3], before[..3]);
+        assert_eq!(after[3], kept("Short"));
     }
 
     #[test]

@@ -4,10 +4,10 @@ import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../../workspace';
 import { allProperties, isComputedType, type TDatabaseSchema } from '../database';
 import { lastRowValues, useDatabaseRows, useDatabaseSchemas } from '../use-database';
-import { linksInFolder } from './format';
 import { PropertyField } from './PropertyField';
 import { AddPropertyButton, PropertyName, type TSchemaControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
+import { useFrontmatterLinks } from './use-frontmatter-links';
 
 /**
  * Notion-style property rows under a page title: the property's icon and muted name, then its value, in 34px rows
@@ -59,6 +59,14 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	// shows its formulas with it rather than "Empty" or the row before's
 	const indexed =
 		(isStale ? null : page?.rows[0]?.properties) ?? lastRowValues(workspace, path) ?? {};
+	// Relations the index hasn't read yet, from the page's own links
+	// Read again only when they change, see `useFrontmatterLinks`
+	const unread = Object.fromEntries(
+		properties
+			.filter((p) => p.type === 'relation' && indexed[p.name] == null && values[p.name] != null)
+			.map((p) => [p.name, values[p.name]])
+	);
+	const linked = useFrontmatterLinks(path, unread);
 
 	return (
 		<div className="kioku-properties mt-4 flex flex-col">
@@ -77,10 +85,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				const stored = values[property.name];
 				const value =
 					isComputed || isUnreadable
-						? (indexed[property.name] ??
-							(property.type === 'relation'
-								? linksInFolder(stored, property.databaseFolder ?? null, (p) => workspace.exists(p))
-								: stored))
+						? (indexed[property.name] ?? linked[property.name] ?? stored)
 						: stored;
 				return (
 					<div key={property.name} className="flex min-h-(--content-property-row) items-start">

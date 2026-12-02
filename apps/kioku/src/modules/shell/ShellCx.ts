@@ -395,9 +395,7 @@ export class ShellCx {
 			return false;
 		}
 		if (key === 'parent') {
-			const ancestors = pageAncestors(path, this.workspace.$tree.get(), (p) =>
-				this.workspace.exists(p)
-			);
+			const ancestors = pageAncestors(path, this.workspace.tree);
 			const parent = [...ancestors].reverse().find((ancestor) => ancestor.target != null)?.target;
 			if (parent != null) {
 				this.workspace.tabs.open(parent);
@@ -513,7 +511,7 @@ export class ShellCx {
 	 * newest edit opens in the Versions tab.
 	 */
 	openPageHistory(path: string): void {
-		if (!path.endsWith('.md')) {
+		if (!this.workspace.isPage(path)) {
 			void openLatestEdit(this.workspace, path);
 			return;
 		}
@@ -542,7 +540,7 @@ export class ShellCx {
 
 	/** Whether the current tab shows a page, the only kind of tab with a page panel */
 	isPageTab(): boolean {
-		return this.workspace.tabs.$path.get()?.endsWith('.md') === true;
+		return this.workspace.isPage(this.workspace.tabs.$path.get());
 	}
 
 	private setPagePanel(change: Partial<TPagePanel>): void {

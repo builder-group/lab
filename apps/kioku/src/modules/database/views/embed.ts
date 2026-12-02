@@ -1,15 +1,11 @@
-import { Document, isMap, isSeq, parse, parseDocument } from 'yaml';
-import { FILTER_OPERATORS, VIEW_TYPES } from '@/environment';
+import { parse } from 'yaml';
+import { FILTER_OPERATORS, VIEW_TYPES, type ViewBlockChange } from '@/environment';
 import {
 	DEFAULT_VIEW,
-	filtersToYaml,
-	groupByToYaml,
-	sortsToYaml,
 	type TFilter,
 	type TFilterGroup,
 	type TFilterNode,
 	type TGroupBy,
-	type TProperty,
 	type TSort,
 	type TView,
 	type TViewType
@@ -312,84 +308,39 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
 }
 
 /**
- * The block's YAML with a change, keeping its other keys, comments and formatting as written. `tab` is the index
- * of the tab under `tabs:` the change is for, in a block with tabs.
+ * A block's change as Rust writes it into the block's YAML (`with_view_block`), keeping its other keys, comments and
+ * formatting, in the words `database.yaml`'s views use
  */
-export function withEmbed(
-	source: string,
-	change: TEmbedChange,
-	properties: TProperty[],
-	tab?: number
-): string {
-	let doc: Document = parseDocument(source);
-	if (doc.errors.length || !isMap(doc.contents)) {
-		if (tab != null) {
-			return source;
-		}
-		// A block map, so keys are written one per line
-		doc = new Document({});
-	}
-	const target = tab == null ? doc.contents : doc.getIn(['tabs', tab], true);
-	if (!isMap(target)) {
-		return source;
-	}
-	const set = (key: string, value: unknown): void => {
-		if (value == null || (Array.isArray(value) && !value.length)) {
-			target.delete(key);
-		} else {
-			target.set(key, doc.createNode(value));
-		}
-	};
-	if (change.database !== undefined) {
-		set('database', change.database);
-	}
-	if (change.view !== undefined) {
-		set('view', change.view);
-	}
-	if (change.type !== undefined) {
-		set('type', change.type);
-	}
+export function blockChange(change: TEmbedChange): ViewBlockChange {
+	const patch: NonNullable<ViewBlockChange['patch']> = {};
 	if (change.filters !== undefined) {
-		set('filter', filtersToYaml(change.filters, properties));
+		patch.filters = change.filters.filters;
+		patch.groups = change.filters.groups ?? null;
 	}
 	if (change.sorts !== undefined) {
-		set('sort', change.sorts == null ? null : sortsToYaml(change.sorts));
+		// No sort of its own is the saved view's
+		patch.sorts = change.sorts ?? [];
 	}
-	if (change.groupBy !== undefined) {
-		const { groupBy } = change;
-		set('group_by', groupBy == null || groupBy === 'none' ? groupBy : groupByToYaml(groupBy));
+	if (change.type !== undefined) {
+		patch.type = change.type;
+	}
+	if (change.groupBy !== undefined && change.groupBy !== 'none') {
+		patch.groupBy = change.groupBy;
+	}
+	if (change.columns !== undefined) {
+		patch.columns = change.columns;
 	}
 	if (change.order !== undefined) {
-		set('order', change.order);
-	}
-	if (change.limit !== undefined) {
-		set('limit', change.limit);
+		patch.order = change.order;
 	}
 	if (change.widths !== undefined) {
-		set('widths', change.widths);
+		patch.widths = change.widths;
 	}
-	if (change.columns === null) {
-		target.delete('columns');
-	} else if (change.columns !== undefined) {
-		// On one line, like database.yaml's examples; an empty list stays, since it hides every property
-		const node = doc.createNode(change.columns);
-		if (isSeq(node)) {
-			node.flow = true;
-		}
-		target.set('columns', node);
-	}
-	// A fence's text has no final newline
-	return toText(doc)
-		.replace(/^\{\}\n?$/, '')
-		.trimEnd();
-}
-
-/**
- * The block's settings as text, in the style people write by hand: `[A, B]` lists and `{ name: A }` maps. The YAML
- * library pads both kinds or neither. Template variables such as `{{start:DD.MM}}` stay as written.
- */
-function toText(doc: Document): string {
-	return doc
-		.toString({ lineWidth: 0, flowCollectionPadding: false })
-		.replace(/(?<!\{)\{(\w[^{}\n]*?:[^{}\n]*)\}(?!\})/g, '{ $1 }');
+	return {
+		...(change.database !== undefined ? { database: change.database } : {}),
+		...(change.view !== undefined ? { view: change.view } : {}),
+		...(change.limit !== undefined ? { limit: change.limit } : {}),
+		...(change.groupBy === 'none' ? { isUngrouped: true } : {}),
+		patch
+	};
 }

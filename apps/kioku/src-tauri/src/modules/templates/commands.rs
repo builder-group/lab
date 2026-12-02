@@ -7,9 +7,9 @@ use crate::modules::database::definition::Repeat;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats::{self, RepeatsRun};
-use crate::modules::templates::{self, periods, render, FromTemplate, Made, NewPage};
+use crate::modules::templates::{self, periods, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`
 #[tauri::command(async)]
@@ -74,11 +74,37 @@ pub fn run_repeats(root_path: String, now: String) -> Result<RepeatsRun, KiokuEr
     return repeats::run_repeats(&root(&root_path)?, moment(&now)?);
 }
 
+/// A database's templates, for its New menu, see `Template`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn database_templates(root_path: String, database: String) -> Result<Vec<Template>, KiokuError> {
+    return Ok(templates::list(&root(&root_path)?, database.trim_matches('/')));
+}
+
+/// Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct TodayPage {
+    pub path: String,
+    pub text: String,
+    /// Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file
+    pub title: String,
+    /// A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
+    /// is a file, so the page is written at once rather than waiting for its first edit
+    pub is_written_at_once: bool,
+}
+
 /// Today's page of the template that repeats daily, as it starts, see `repeats::today_page`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn today_page(root_path: String, now: String) -> Result<Option<NewPage>, KiokuError> {
-    return repeats::today_page(&root(&root_path)?, moment(&now)?);
+pub fn today_page(root_path: String, now: String) -> Result<Option<TodayPage>, KiokuError> {
+    let page = repeats::today_page(&root(&root_path)?, moment(&now)?)?;
+    return Ok(page.map(|page| TodayPage {
+        is_written_at_once: templates::shows_this_page(&page.text),
+        title: kioku_format::title::read(&page.path, &page.text).text,
+        path: page.path,
+        text: page.text,
+    }));
 }
 
 /// The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings

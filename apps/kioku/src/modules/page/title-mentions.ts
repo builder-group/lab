@@ -1,7 +1,6 @@
 import { createState } from 'feature-state';
 import { isoDay, nearDay } from '@/lib';
 import { contentBounds, MENTION_QUERY, type TLinkQuery, type TLinkSearch } from '../editor';
-import { titleOf } from '../workspace';
 
 /**
  * The mention menu in a page's title, as `@` opens it in the text. The title is the page's file name, so a pick
@@ -13,6 +12,9 @@ export class TitleMentions implements TLinkSearch {
 	private onKey: ((key: string) => boolean) | null = null;
 	private input: HTMLInputElement | null = null;
 	private onEdit: ((text: string, caret: number) => void) | null = null;
+
+	/** `titleOf` gives the title of the page a picked link names */
+	constructor(private readonly titleOf: (link: string) => string) {}
 
 	/** Takes the title's text and caret after a pick; returns how to stop */
 	listen(onEdit: (text: string, caret: number) => void): () => void {
@@ -71,7 +73,7 @@ export class TitleMentions implements TLinkSearch {
 		if (query == null || input == null) {
 			return;
 		}
-		const text = node === 'date_mention' ? value : titleOf(value);
+		const text = node === 'date_mention' ? value : this.titleOf(value);
 		const before = input.value.slice(0, query.from);
 		const after = input.value.slice(query.to);
 		const spaced = after.startsWith(' ') || after === '' ? text : `${text} `;

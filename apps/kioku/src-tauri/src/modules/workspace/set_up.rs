@@ -132,17 +132,18 @@ pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
         "welcome-to-kioku/images-and-files/trip-budget.csv",
         include_bytes!("seed/welcome-to-kioku/images-and-files/trip-budget.csv"),
     ),
+    // The bookmark's and the embed's previews, which `scripts/tour-media.ts` draws
     (
-        "welcome-to-kioku/images-and-files/en-wikipedia-org-the-great-wave-off-kanagawa.jpg",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/en-wikipedia-org-the-great-wave-off-kanagawa.jpg"),
+        "welcome-to-kioku/images-and-files/great-wave.png",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/great-wave.png"),
     ),
     (
-        "welcome-to-kioku/images-and-files/en-wikipedia-org.ico",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/en-wikipedia-org.ico"),
+        "welcome-to-kioku/images-and-files/globe.png",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/globe.png"),
     ),
     (
-        "welcome-to-kioku/images-and-files/youtube-com-aqz-ke-bpkq.jpg",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/youtube-com-aqz-ke-bpkq.jpg"),
+        "welcome-to-kioku/images-and-files/meadow-at-sunrise.png",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/meadow-at-sunrise.png"),
     ),
 ];
 

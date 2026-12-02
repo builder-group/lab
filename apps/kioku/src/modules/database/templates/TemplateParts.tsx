@@ -1,9 +1,8 @@
-import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { cn } from '@/lib';
-import { templatePath, titleOf, useWorkspace } from '../../workspace';
-import { newTemplate, rowTemplates } from './template-actions';
+import { useWorkspace } from '../../workspace';
+import { newTemplate, useTemplates } from './template-actions';
 
 /**
  * Notion's banner on a template's page: what it is a template of, and Back to the database. The template's
@@ -18,7 +17,8 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 			className="mt-3 flex min-h-10 items-center gap-3 rounded-lg bg-[color:color-mix(in_oklch,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
 		>
 			<p className="text-base-content min-w-0 flex-1">
-				You're editing a template in <span className="font-medium">{titleOf(database)}</span>
+				You're editing a template in{' '}
+				<span className="font-medium">{workspace.tree.titleOf(database)}</span>
 			</p>
 			<Button variant="ghost" size="sm" onClick={() => workspace.tabs.open(database)}>
 				<ArrowLeftIcon />
@@ -35,7 +35,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	const { folder, onPick, onEmpty } = props;
 	const workspace = useWorkspace();
-	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
+	const templates = useTemplates(folder);
 	const hasTemplates = templates.length > 0;
 
 	// Enter continues with an empty page, unless something took it, such as the title, whose Enter goes into the text
@@ -63,12 +63,12 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 				Press Enter to continue with an empty page, or pick a template
 			</p>
 			<PickerRow icon={<FileIcon />} label="Empty page" onClick={onEmpty} />
-			{templates.map((name) => (
+			{templates.map((template) => (
 				<PickerRow
-					key={name}
+					key={template.name}
 					icon={<FileTextIcon />}
-					label={titleOf(templatePath(folder, name))}
-					onClick={() => onPick(name)}
+					label={template.title}
+					onClick={() => onPick(template.name)}
 				/>
 			))}
 			<PickerRow

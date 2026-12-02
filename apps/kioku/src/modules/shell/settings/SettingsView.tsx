@@ -219,7 +219,7 @@ const PreferencesSection: React.FC = () => {
 const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
-	const name = useFeatureState(workspace.$name);
+	const name = useFeatureState(workspace.tree.$name);
 	const versions = useFeatureState(workspace.versions.$settings);
 	const [user, setUser] = React.useState(workspace.info.user);
 	return (

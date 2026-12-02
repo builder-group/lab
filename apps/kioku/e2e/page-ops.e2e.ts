@@ -216,24 +216,29 @@ test.describe('page ops', () => {
 			await dialog.getByRole('option', { name, exact: true }).click();
 		};
 
+		// The breadcrumb names the page's parent once the window took in where it is, which comes after Rust wrote the
+		// file; the next move starts from what the window shows
+		const crumbs = page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' });
+		const isUnder = (parent: string) => crumbs.getByRole('button', { name: parent, exact: true });
+
 		await moveTo('Welcome');
-		await expect.poll(() => workspace.exists('welcome/garden-plan.md')).toBe(true);
+		await expect(isUnder('Welcome')).toBeVisible();
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
-		expect(await workspace.exists('welcome/garden-plan.md')).toBe(false);
-		// The tab follows the page back once the move's answer is in, which the next Move to starts from
-		await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).not.toContainText('Welcome');
+		await expect(isUnder('Welcome')).toHaveCount(0);
+		await expect.poll(() => workspace.exists('welcome/garden-plan.md')).toBe(false);
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
 
 		// A database is a place to move to, and the page becomes one of its rows
 		await moveTo('Reading list');
-		await expect.poll(() => workspace.exists('reading-list/garden-plan.md')).toBe(true);
+		await expect(isUnder('Reading list')).toBeVisible();
 		// The toast of this move, in front of the one before it
 		await page
 			.getByRole('dialog', { name: 'Moved “Garden plan” to Reading list' })
 			.getByRole('button', { name: 'Undo' })
 			.click();
-		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
-		expect(await workspace.exists('reading-list/garden-plan.md')).toBe(false);
+		await expect(isUnder('Reading list')).toHaveCount(0);
+		await expect.poll(() => workspace.exists('reading-list/garden-plan.md')).toBe(false);
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
 		// The toast's Undo was the step's, so ⌘Z doesn't move it back a second time
 		await page.keyboard.press('Meta+z');
 		await settled(page);

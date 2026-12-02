@@ -1,5 +1,4 @@
-import { parse } from 'yaml';
-import { PAGE_OWN_KEYS } from '@/environment';
+import { PAGE_OWN_KEYS, PLAIN_TYPES } from '@/environment';
 import type { TProperty, TPropertyType } from '../database';
 import { readDate } from './format';
 
@@ -17,21 +16,8 @@ export type TPlainProperty =
 	| { kind: 'list'; items: string[] }
 	| { kind: 'other'; text: string };
 
-/** An option of a workspace's select or multi-select, with its color as written */
-export interface TOption {
-	name: string;
-	color?: string;
-}
-
-/** A property type of the workspace, `properties:` in kioku.yaml */
-export interface TPlainType {
-	type: TPropertyType;
-	/** A select's or multi-select's options, in order */
-	options: TOption[];
-}
-
-/** The workspace's property types by name */
-export type TPlainTypes = ReadonlyMap<string, TPlainType>;
+/** The workspace's property types by name, `properties:` of kioku.yaml as Rust reads them (`plain_property_types`) */
+export type TPlainTypes = ReadonlyMap<string, TProperty>;
 
 // The frontmatter keys a page uses for itself, such as `title:` and `icon:`, which aren't its properties
 const OWN_KEYS: ReadonlySet<string> = new Set(PAGE_OWN_KEYS);
@@ -41,18 +27,8 @@ export function isOwnKey(name: string): boolean {
 	return OWN_KEYS.has(name);
 }
 
-/** The types a page outside a database offers, those that need no database: Notion's order */
-export const PLAIN_TYPES: TPropertyType[] = [
-	'text',
-	'number',
-	'select',
-	'multi_select',
-	'date',
-	'checkbox',
-	'url',
-	'email',
-	'phone'
-];
+/** The types a page outside a database offers, those that need no database, in Notion's order, as Rust lists them */
+export { PLAIN_TYPES };
 
 /** The names of a page's properties, in its frontmatter's order */
 export function plainNames(values: Record<string, unknown>): string[] {
@@ -67,7 +43,7 @@ export function plainNames(values: Record<string, unknown>): string[] {
 export function plainProperty(name: string, value: unknown, types: TPlainTypes): TPlainProperty {
 	const typed = types.get(name);
 	if (typed != null) {
-		return { kind: 'field', property: typedProperty(name, typed) };
+		return { kind: 'field', property: typed };
 	}
 	const field = (type: TPropertyType): TPlainProperty => ({
 		kind: 'field',
@@ -95,59 +71,6 @@ export function plainProperty(name: string, value: unknown, types: TPlainTypes):
 			: { kind: 'list', items };
 	}
 	return value == null ? field('text') : { kind: 'other', text: JSON.stringify(value) };
-}
-
-function typedProperty(name: string, typed: TPlainType): TProperty {
-	const colors = Object.fromEntries(
-		typed.options.flatMap((o) => (o.color != null ? [[o.name, o.color]] : []))
-	);
-	return {
-		name,
-		type: typed.type,
-		options: typed.options.map((o) => o.name),
-		colors: Object.keys(colors).length > 0 ? (colors as TProperty['colors']) : null
-	};
-}
-
-// MARK: - kioku.yaml
-
-/**
- * The workspace's property types from kioku.yaml's `properties:`, each `Name: type` or, with options,
- * `Name: { type: select, options: [A, B] }`. An entry of a type a page outside a database can't have is left out.
- */
-export function readPlainTypes(settings: string): TPlainTypes {
-	const types = new Map<string, TPlainType>();
-	let properties: unknown;
-	try {
-		properties = (parse(settings) as Record<string, unknown> | null)?.['properties'];
-	} catch {
-		return types;
-	}
-	if (properties == null || typeof properties !== 'object' || Array.isArray(properties)) {
-		return types;
-	}
-	for (const [name, entry] of Object.entries(properties)) {
-		const type = typeof entry === 'string' ? entry : (entry as { type?: unknown } | null)?.type;
-		if (typeof type !== 'string' || !PLAIN_TYPES.includes(type as TPropertyType)) {
-			continue;
-		}
-		const options = (entry as { options?: unknown } | null)?.options;
-		types.set(name, {
-			type: type as TPropertyType,
-			options: Array.isArray(options) ? options.flatMap(readOption) : []
-		});
-	}
-	return types;
-}
-
-function readOption(option: unknown): TOption[] {
-	if (typeof option === 'string' || typeof option === 'number') {
-		return [{ name: String(option) }];
-	}
-	const { name, color } = (option ?? {}) as { name?: unknown; color?: unknown };
-	return typeof name === 'string'
-		? [{ name, ...(typeof color === 'string' ? { color } : {}) }]
-		: [];
 }
 
 // MARK: - Values

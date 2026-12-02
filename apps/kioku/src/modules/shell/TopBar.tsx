@@ -23,7 +23,6 @@ import {
 	pageAncestors,
 	PageIcon,
 	pageName,
-	pageTitle,
 	useShownTitle,
 	useTabPage,
 	useWorkspace,
@@ -44,17 +43,17 @@ import type { ShellCx, TPanelTarget } from './ShellCx';
 export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props) => {
 	const { path, trailing } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$tree);
-	const title = pageName(useShownTitle(path, pageTitle(path)));
-	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
+	const tree = useFeatureState(workspace.tree.$tree);
+	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
+	const ancestors = pageAncestors(path, workspace.tree);
 	const kind: TTreeKind =
-		findNode(tree, path)?.kind ?? (path.endsWith('.md') ? 'page' : 'database');
+		findNode(tree, path)?.kind ?? (workspace.isPage(path) ? 'page' : 'database');
 	const crumbs: TCrumb[] = [
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
 		{
 			folder: path,
 			title,
-			target: trailing != null && workspace.exists(path) && path.endsWith('.md') ? path : null,
+			target: trailing != null && workspace.isPage(path) ? path : null,
 			kind,
 			icon: path,
 			companion: findNode(tree, path)?.companion ?? undefined
@@ -289,7 +288,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(path), [path]);
+	const isFavorite = useCompute(workspace.tree.$favorites, (list) => list.includes(path), [path]);
 	return (
 		<IconButton
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}

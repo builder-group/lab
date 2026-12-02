@@ -308,7 +308,7 @@ describe('KernelEditorCx class', () => {
 			const errors: unknown[] = [];
 			const { editor, view, changes } = await mount('One\n\nTwo\n\nThree\n', {
 				readText: () => Promise.resolve('One\n\nTwo\n\nThree\n'),
-				onError: (error) => errors.push(error)
+				onSaveRefused: (error) => errors.push(error)
 			});
 			untie(view, 'Two', [1, 3]);
 			const caret = lineEnd(view.state.doc, 'Two');
@@ -331,7 +331,7 @@ describe('KernelEditorCx class', () => {
 			const errors: unknown[] = [];
 			const { editor, view, changes } = await mount('One\n\nTwo\n', {
 				readText: () => Promise.resolve('One, by an agent\n\nTwo, by an agent\n'),
-				onError: (error) => errors.push(error)
+				onSaveRefused: (error) => errors.push(error)
 			});
 			untie(view, 'Two', [1, 3]);
 
@@ -359,7 +359,7 @@ describe('KernelEditorCx class', () => {
 			const errors: unknown[] = [];
 			const { editor, view, changes } = await mount('One\n\nTwo\n', {
 				host: broken,
-				onError: (error) => errors.push(error)
+				onSaveRefused: (error) => errors.push(error)
 			});
 
 			// Act
@@ -375,6 +375,34 @@ describe('KernelEditorCx class', () => {
 			expect(refused).toBe(2);
 			expect(errors).toHaveLength(1);
 			expect(changes).toEqual(['One?\n\nTwo!\n']);
+		});
+
+		it('should keep edits refused twice waiting, so the page settling before it closes tries them again', async () => {
+			// Prepare: an engine that refuses every save until it is fixed
+			let isBroken = true;
+			const broken: TMarkdownHost = {
+				parse: (text) => host.parse(text),
+				serialize: (edit, original) =>
+					isBroken ? Promise.reject(new Error('refused')) : host.serialize(edit, original)
+			};
+			const errors: unknown[] = [];
+			const { editor, view, changes } = await mount('One\n\nTwo\n', {
+				host: broken,
+				onSaveRefused: (error) => errors.push(error)
+			});
+			type(view, 'Two', '!');
+			await editor.settle();
+			const isWaiting = editor.hasRefused;
+
+			// Act: the page writes its typing as it closes, with no change since
+			isBroken = false;
+			await editor.settle();
+
+			// Assert
+			expect(isWaiting).toBe(true);
+			expect(errors).toHaveLength(1);
+			expect(editor.hasRefused).toBe(false);
+			expect(changes).toEqual(['One\n\nTwo!\n']);
 		});
 	});
 });
@@ -414,7 +442,7 @@ async function mount(
 		hasTitleKey?: boolean;
 		host?: TMarkdownHost;
 		readText?: () => Promise<string | null>;
-		onError?: (error: unknown) => void;
+		onSaveRefused?: (error: unknown) => void;
 	} = {}
 ): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
 	const changes: string[] = [];
@@ -428,11 +456,14 @@ async function mount(
 		hasTitleKey: () => options.hasTitleKey ?? false,
 		onChange: (next) => changes.push(next),
 		readText: options.readText,
-		onError:
-			options.onError ??
+		onSaveRefused:
+			options.onSaveRefused ??
 			((error) => {
 				throw error;
-			})
+			}),
+		onError: (error) => {
+			throw error;
+		}
 	});
 	const root = document.createElement('div');
 	document.body.append(root);

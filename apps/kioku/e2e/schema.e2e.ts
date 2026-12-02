@@ -134,7 +134,13 @@ test.describe('database schemas', () => {
 		await renameReading('Started');
 		await expect
 			.poll(() => workspace.read(SCHEMA))
-			.toBe(outside.replace('[To read, Reading, Done]', '[To read, Started, Done]'));
+			.toBe(
+				// The renamed option keeps the color it showed in, picked from its old name, now written
+				outside.replace(
+					' [To read, Reading, Done]',
+					'\n      - To read\n      - { name: Started, color: pink }\n      - Done'
+				)
+			);
 		expect(await workspace.read(row)).toBe(before.replace('Status: Reading', 'Status: Started'));
 	});
 });

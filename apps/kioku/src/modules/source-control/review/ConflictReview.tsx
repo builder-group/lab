@@ -6,10 +6,10 @@ import { cn } from '@/lib';
 import { MarkdownText } from '../../editor';
 import {
 	ownerPath,
-	pageTitle,
 	parentPath,
 	useWorkspace,
-	type TReviewTarget
+	type TReviewTarget,
+	type WorkspaceCx
 } from '../../workspace';
 import { SourceDiff } from '../diff/SourceDiff';
 import { useSplitTexts, useTexts } from '../use-review-data';
@@ -127,8 +127,8 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 				return (
 					<div key={copy} className="flex items-center gap-2 text-sm">
 						<p className="text-base-content">
-							Kept both: the other device&apos;s copy is “{pageTitle(copy)}”
-							{folder === '' ? '' : ` in ${pageTitle(folder)}`}.
+							Kept both: the other device&apos;s copy is “{workspace.tree.pageTitle(copy)}”
+							{folder === '' ? '' : ` in ${workspace.tree.pageTitle(folder)}`}.
 						</p>
 						<Button
 							variant="ghost"
@@ -147,7 +147,8 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 /** What the person does with a file, or what they chose for it, with a way to choose again */
 const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 	const { file, choice, isEditing, onChoose, onEdit, onChangeChoice } = props;
-	const title = fileTitle(file.path);
+	const workspace = useWorkspace();
+	const title = fileTitle(workspace, file.path);
 	return (
 		<div
 			role="group"
@@ -236,7 +237,7 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 					onClick={() => workspace.tabs.openReview({ kind: 'conflict', path: f.path })}
 				>
 					{choices[f.path] != null ? <CheckIcon /> : null}
-					{fileTitle(f.path)}
+					{fileTitle(workspace, f.path)}
 				</Button>
 			))}
 		</nav>
@@ -408,8 +409,7 @@ interface TConflictEditorProps {
 	onDone: (text: string) => void;
 }
 
-function fileTitle(path: string): string {
-	return path.endsWith('.md') || path.endsWith('database.yaml')
-		? pageTitle(ownerPath(path))
-		: (path.split('/').pop() ?? path);
+/** The page or database a file of the conflict is, by its title; another file by its name */
+function fileTitle(workspace: WorkspaceCx, path: string): string {
+	return workspace.tree.pageTitle(ownerPath(path));
 }

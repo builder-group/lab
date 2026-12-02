@@ -5,13 +5,14 @@ import {
 	IconButton,
 	PlusIcon,
 	SearchList,
+	tellError,
 	Trash2Icon,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { deviceRecord } from '@/environment';
+import { commands, deviceRecord } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
-import { PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, type TDatabaseSchema, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, useChipBar } from '../filters/FilterBar';
@@ -26,11 +27,11 @@ import {
 	useDatabaseSchemas
 } from '../use-database';
 import {
+	blockChange,
 	embedChange,
 	embedView,
 	parseEmbed,
 	parseEmbedTabs,
-	withEmbed,
 	type TEmbedChange,
 	type TEmbedTab
 } from './embed';
@@ -113,12 +114,31 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		[workspace, folder]
 	);
 
-	const change = (next: TEmbedChange): void =>
-		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
+	// Rust writes a change into the block's YAML, one after another, each into the text the last one left
+	const sourceRef = React.useRef(source);
+	const writingRef = React.useRef<Promise<void>>(Promise.resolve());
+	React.useEffect(() => {
+		sourceRef.current = source;
+	}, [source]);
+	const change = (next: TEmbedChange): void => {
+		const tab = tabs == null ? null : tabIndex;
+		writingRef.current = writingRef.current
+			.then(async () => {
+				const written = await commands.withViewBlock(
+					workspace.root,
+					sourceRef.current,
+					tab,
+					blockChange(next)
+				);
+				sourceRef.current = written;
+				onSourceChange(written);
+			})
+			.catch((error: unknown) => tellError("Couldn't change the view", error));
+	};
 
 	// A new database goes in the page's folder of subpages, as Notion keeps it inside the page
 	const create = (title: string): void => {
-		const inside = thisPath.replace(/\.md$/i, '');
+		const inside = workspace.tree.entry(thisPath)?.companion ?? thisPath;
 		void tryOrTell("Couldn't make the database", async () => {
 			change({ database: await workspace.createDatabase(inside, title, false) });
 			setIsNaming(true);
@@ -143,7 +163,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const saved =
 		shownSpec.view == null ? null : (views.find((v) => v.name === shownSpec.view) ?? null);
 	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
-	const title = pageTitle(folder);
+	const title = workspace.tree.pageTitle(folder);
 	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
 	const { groups: _viewGroups, ...shown } = view;
 	const local: TView = {
@@ -292,7 +312,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = titleOf(folder);
+	const title = workspace.tree.titleOf(folder);
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	if (draftFor !== title) {

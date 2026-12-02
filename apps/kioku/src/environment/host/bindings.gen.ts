@@ -129,6 +129,8 @@ export const commands = {
 	 *  page from a template that waits in memory for its first edit
 	 */
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
+	/**  `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile` */
+	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
 	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
@@ -449,6 +451,17 @@ export const commands = {
 	 *  text before and after, for the window's Undo, with what a removed property left broken. See `database::edit`.
 	 */
 	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
+	/**
+	 *  `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+	 *  changing only the lines of what changes. The page's editor writes it into the block, as typing; see
+	 *  `edit::in_block`.
+	 */
+	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	/**
+	 *  The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
+	 *  `definition::plain_types`; none without the file
+	 */
+	plainPropertyTypes: (rootPath: string) => typedError<DatabaseProperty[], KiokuError>(__TAURI_INVOKE("plain_property_types", { rootPath })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -463,7 +476,16 @@ export const commands = {
 	todayPage: (rootPath: string, now: string) => typedError<{
 	path: string,
 	text: string,
+	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
+	title: string,
+	/**
+	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
+	 *  is a file, so the page is written at once rather than waiting for its first edit
+	 */
+	isWrittenAtOnce: boolean,
 } | null, KiokuError>(__TAURI_INVOKE("today_page", { rootPath, now })),
+	/**  A database's templates, for its New menu, see `Template` */
+	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
 	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
 	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
@@ -544,6 +566,8 @@ export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","co
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
+
+export const PLAIN_TYPES = ["text","number","select","multi_select","date","checkbox","url","email","phone"] as const;
 
 export const PROPERTY_TYPE_RULES = [{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":null},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"text"},{"calculations":["count","count_values","empty","not_empty","sum","average","min","max"],"defaultOperator":"is","isComputed":false,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"number"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","is_empty","is_not_empty"],"type":"select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"multi_select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","in_group","is_empty","is_not_empty"],"type":"status"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":false,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"date"},{"calculations":["count","count_values","empty","not_empty","checked","unchecked","percent_checked"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is"],"type":"checkbox"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"url"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"email"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"phone"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is_not_empty","isComputed":false,"isGroupable":false,"operators":["is_empty","is_not_empty"],"type":"files"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"created"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"edited"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":true,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"relation"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"rollup"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"formula"}] as const;
 
@@ -794,8 +818,10 @@ export type DatabaseProperty = {
 	options?: string[] | null,
 	/**  Status options by group */
 	groups?: { [key in string]: StatusGroup } | null,
-	/**  Options' colors from their `color:`; an option without one gets one picked from its name */
+	/**  Options' colors as written, from their `color:` */
 	colors?: { [key in string]: OptionColor } | null,
+	/**  Every option's color as it shows, see `option_colors` */
+	optionColors?: { [key in string]: OptionColor } | null,
 	/**  How numbers, rollups and formulas show */
 	format?: NumberFormat | null,
 	/**  How dates and created or edited times show, from the same `format:` key */
@@ -1175,12 +1201,6 @@ export type Moved = {
 	to: string,
 };
 
-/**  A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it */
-export type NewPage = {
-	path: string,
-	text: string,
-};
-
 /**  A group of a grouped view, as the query answered it */
 export type NewRowGroup = {
 	/**  The property the view groups by */
@@ -1237,6 +1257,24 @@ export type OpenPagesIn = "side_peek" | "center_peek" | "full_page";
 
 /**  Notion's option colors, by the name `color:` takes */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
+
+/**
+ *  A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
+ *  frontmatter itself
+ */
+export type PageFile = {
+	/**  The properties of its frontmatter, none without one */
+	properties: { [key in string]: unknown },
+	/**  The frontmatter as written, its `---` lines and a byte order mark before it included, `None` without one */
+	frontmatter: string | null,
+	/**
+	 *  The frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read as none
+	 *  and can't be changed, so a change never drops the keys that are there.
+	 */
+	isUnreadable: boolean,
+	/**  The text after the frontmatter */
+	body: string,
+};
 
 /**  Who made a part */
 export type PartAuthor = { kind: "you" } | 
@@ -1513,6 +1551,29 @@ export type SyncStatus = {
 	isDefaultBranch: boolean,
 };
 
+/**  A template of a database as its New menu lists it */
+export type Template = {
+	/**  Its name in the database's `_templates/`, as `templates:` in `database.yaml` names it */
+	name: string,
+	path: string,
+	title: string,
+	/**  It is titled @Today, so a page made from it is named and dated by its day */
+	isToday: boolean,
+};
+
+/**  Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it */
+export type TodayPage = {
+	path: string,
+	text: string,
+	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
+	title: string,
+	/**
+	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
+	 *  is a file, so the page is written at once rather than waiting for its first edit
+	 */
+	isWrittenAtOnce: boolean,
+};
+
 /**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
 export type Total = {
 	property: string | null,
@@ -1600,6 +1661,26 @@ export type VersionFile = {
 /**  A version or branch moved: a commit, a checkout, a pull or a fetch, by the app or outside it */
 export type VersionsChanged = {
 	root: string,
+};
+
+/**
+ *  What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
+ *  saved view's shows again.
+ */
+export type ViewBlockChange = {
+	/**  The database it shows, by its folder */
+	database?: string | null,
+	/**  The saved view it shows; `null` shows every row */
+	view?: string | null,
+	/**  How many rows show before Load more; `null` goes back to the block's default */
+	limit?: number | null,
+	/**  Turns the saved view's grouping off, `group_by: none` */
+	isUngrouped?: boolean,
+	/**
+	 *  The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
+	 *  since a table can replace a saved board.
+	 */
+	patch?: ViewPatch,
 };
 
 export type ViewFilter = {

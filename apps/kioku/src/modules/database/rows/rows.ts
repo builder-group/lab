@@ -1,13 +1,8 @@
 import { commands, type Row } from '@/environment';
 import { isoDay } from '@/lib';
-import {
-	isTodayTemplate,
-	propertyChange,
-	templatePath,
-	titleOf,
-	type WorkspaceCx
-} from '../../workspace';
+import { propertyChange, type WorkspaceCx } from '../../workspace';
 import { toRowQuery, type TDatabaseSchema, type TView } from '../database';
+import { templateNamed } from '../templates/template-actions';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
@@ -37,7 +32,7 @@ export async function createRow(
 			: await workspace.newPageHold.dropOnError(newRowValues(workspace, folder, schema, place));
 	options.onValues?.(properties);
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
-	if (template != null && workspace.exists(templatePath(folder, template))) {
+	if (template != null && (await templateNamed(workspace, folder, template)) != null) {
 		const args = {
 			database: folder,
 			template,
@@ -48,7 +43,7 @@ export async function createRow(
 		return workspace.createFromTemplate(args, open ?? false);
 	}
 	const content = await workspace.newPageHold.dropOnError(
-		workspace.withProperties('', { set: properties, remove: [] })
+		commands.withProperties('', { set: properties, remove: [] })
 	);
 	return workspace.createPage(folder, title ?? '', content, open ?? false);
 }
@@ -60,12 +55,12 @@ export async function createRow(
 export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promise<string> {
 	workspace.newPageHold.hold();
 	const schema: TDatabaseSchema = await workspace.newPageHold.dropOnError(
-		workspace.readDatabase(folder)
+		commands.readDatabase(workspace.root, folder)
 	);
 	const template = schema.defaultTemplate;
 	// A template titled @Today names its page by the day, as New does
-	const title =
-		template != null && isTodayTemplate(titleOf(templatePath(folder, template))) ? null : '';
+	const picked = template == null ? null : await templateNamed(workspace, folder, template);
+	const title = picked?.isToday === true ? null : '';
 	return createRow(workspace, folder, schema, title, null, {
 		open: (path) => workspace.tabs.open(path)
 	});

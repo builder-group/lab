@@ -11,6 +11,7 @@ vi.mock('@/environment', async (importOriginal) => {
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
 			pageOrders: vi.fn(),
+			plainPropertyTypes: vi.fn(),
 			readText: vi.fn()
 		}
 	};
@@ -27,6 +28,7 @@ describe('FileTree class', () => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
 		vi.mocked(commands.pageTitles).mockResolvedValue({});
 		vi.mocked(commands.pageOrders).mockResolvedValue({});
+		vi.mocked(commands.plainPropertyTypes).mockResolvedValue([]);
 		vi.mocked(commands.readText).mockResolvedValue('');
 		listFiles.mockReset();
 	});
@@ -66,6 +68,25 @@ describe('FileTree class', () => {
 		// Assert
 		expect(onFiles).not.toHaveBeenCalled();
 		expect(tree.entry('Ideas.md')).toEqual(page('Ideas.md'));
+	});
+
+	it('should title pages as Rust reads them, a page gone since by its last title, and a folder by its name', async () => {
+		// Prepare
+		const tree = new FileTree('/workspace', 'Workspace', () => {});
+		listFiles.mockResolvedValue([page('garden-plan.md')]);
+		vi.mocked(commands.pageTitles)
+			.mockResolvedValueOnce({ 'garden-plan.md': 'Garden plan' })
+			.mockResolvedValueOnce({ 'ideas/garden-plan.md': 'Garden plan' });
+		await tree.refresh();
+
+		// Act: the page moved, and the next read lists it at its new path
+		await tree.refresh();
+
+		// Assert
+		expect(tree.titleOf('ideas/garden-plan.md')).toBe('Garden plan');
+		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
+		expect(tree.pageTitle('Journal/2026-11-27')).toBe('Friday, 27 November 2026');
+		expect(tree.titleOf('ideas')).toBe('ideas');
 	});
 
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {

@@ -13,7 +13,7 @@ import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { authorTint, changeVerb, versionActivity, versionAuthors } from '../authors';
 import { FileChange } from '../review/FileChange';
-import { isFullWidthText } from '../review/ReviewFrame';
+import { useIsFullWidth } from '../review/ReviewFrame';
 import { useReviewSettings } from '../review/use-review-settings';
 import { useVersion } from '../use-review-data';
 import { CompareWith } from './CompareWith';
@@ -75,7 +75,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	const user = workspace.info.user;
 	const lead = versionAuthors(version, user)[0];
 	const { who } = versionActivity(version, user);
-	const isFullWidth = isFullWidthText(shown?.after);
+	const isFullWidth = useIsFullWidth(shown?.after);
 	const tint = authorTint(lead);
 	// Restored, the page shows again with the version's text as your edit
 	const restoreAndClose = async (): Promise<void> => {

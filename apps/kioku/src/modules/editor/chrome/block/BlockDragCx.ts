@@ -13,6 +13,7 @@ import type { TAttached } from './attached';
 import { besideAt, dropAt, NO_RANGE, type TDrop, type TLine } from './block-drop';
 import { ViewLayout } from './block-layout';
 import type { BlockSelection } from './BlockSelection';
+import type { TBlockContext } from './context';
 
 /**
  * Dragging blocks by their handle, and files from outside, such as from Finder, over the page: the one owner of where
@@ -29,13 +30,17 @@ export class BlockDragCx {
 	// The pointer's x where the drag started, so a column left of a block takes a pointer that came from aside
 	private startX = 0;
 
+	private readonly attached: TAttached;
+	private readonly registry: BlockRegistry;
+	private readonly selection: BlockSelection;
+
 	constructor(
-		private readonly attached: TAttached,
-		private readonly registry: BlockRegistry,
-		private readonly selection: BlockSelection,
+		context: TBlockContext,
 		/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
 		private readonly acceptsFiles: () => boolean
-	) {}
+	) {
+		({ attached: this.attached, registry: this.registry, selection: this.selection } = context);
+	}
 
 	/**
 	 * Follows a press on the handle of `range`'s first block: once the pointer moves a few pixels it drags the blocks

@@ -6,9 +6,8 @@ import { KeyHold } from './key-hold';
 import {
 	changedProperties,
 	pageText,
-	pageTitle,
-	parsePageFile,
 	propertyChange,
+	readPageFile,
 	type TPageFile
 } from './page-file';
 import { FULL_WIDTH_KEY, LOCKED_KEY, pageSettings } from './page-settings';
@@ -57,8 +56,10 @@ export interface TPageOptions {
  * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
- *   sequence, since it is the editor's save that a read here would wait for.
- * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page, which reads show as typed rather than the file, and waits in a toast that writes it
+ *   sequence, since it is the editor's save that a read here would wait for. Edits it refuses again stay waiting in
+ *   the editor, which every flush tries again, and are told like typing a write couldn't land (`keepRefused`).
+ * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page,
+ *   which reads show as typed rather than the file, and waits in a toast that writes it
  *   again. The text it merges from stays where it was until it lands.
  */
 export class PageCx {
@@ -196,7 +197,7 @@ export class PageCx {
 		await this.writePending();
 		const path = await this.workspace.paths.pathAfterMoves(this.path);
 		const text = await this.workspace.read(path).catch(() => null);
-		return text != null ? parsePageFile(text).body : null;
+		return text != null ? (await readPageFile(text)).body : null;
 	}
 
 	private async writePending(): Promise<void> {
@@ -211,11 +212,16 @@ export class PageCx {
 		window.clearTimeout(pending.timer);
 		this.pending = null;
 		const isMarkdownTyping = this.isEditorBehind;
-		if (isMarkdownTyping) {
-			// The panel's properties follow the frontmatter as typed
-			this.show(parsePageFile(pending.text));
-		}
-		const saving = this.write(pending.text, isMarkdownTyping);
+		const saving = (async () => {
+			// Only Markdown mode's typing can change the frontmatter, which the panel's properties then follow as typed
+			let isFrontmatterTyped = false;
+			if (isMarkdownTyping) {
+				const typed = await readPageFile(pending.text);
+				isFrontmatterTyped = typed.frontmatter !== this.file?.frontmatter;
+				this.show(typed);
+			}
+			await this.write(pending.text, isMarkdownTyping, isFrontmatterTyped);
+		})();
 		this.saving = saving;
 		await saving;
 		if (this.saving === saving) {
@@ -235,10 +241,14 @@ export class PageCx {
 		this.pending = { text, timer: window.setTimeout(() => void this.flush(), 0) };
 	}
 
-	private async write(text: string, isMarkdownTyping: boolean): Promise<void> {
+	private async write(
+		text: string,
+		isMarkdownTyping: boolean,
+		isFrontmatterTyped: boolean
+	): Promise<void> {
 		const base = this.diskText;
 		try {
-			const wrote = await this.workspace.savePage(this, text, base);
+			const wrote = await this.workspace.savePage(this, text, base, isFrontmatterTyped);
 			this.diskText = text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -264,7 +274,7 @@ export class PageCx {
 		this.unsaved = { text, base: isDeleted ? null : base };
 		// The next change saves the whole text again
 		this.lastWritten = null;
-		const title = pageTitle(this.path);
+		const title = this.workspace.tree.pageTitle(this.path);
 		if (isDeleted) {
 			// Such as by an agent or a pull
 			this.tellUnsaved(
@@ -281,10 +291,26 @@ export class PageCx {
 	}
 
 	/**
-	 * Tells that typing couldn't be written, with Write it again. The toast stays until it is closed or the typing is
-	 * written, and a later one replaces it, such as when writing it again fails too.
+	 * Tells of edits the Markdown engine refused to write again after the editor recovered: they wait in the editor,
+	 * which the next change or flush tries again, as Write it again does
 	 */
-	private tellUnsaved(title: string, description: string): void {
+	keepRefused(error: unknown): void {
+		this.tellUnsaved(
+			`Couldn't save your typing in “${this.workspace.tree.pageTitle(this.path)}”`,
+			`${errorMessage(error)} Your typing is kept here until you write it again.`,
+			() => void this.flush()
+		);
+	}
+
+	/**
+	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast stays until it is
+	 * closed or the typing is written, and a later one replaces it, such as when writing it again fails too.
+	 */
+	private tellUnsaved(
+		title: string,
+		description: string,
+		retry: () => void = () => void this.writeUnsaved()
+	): void {
 		if (this.unsavedToast != null) {
 			toasts.close(this.unsavedToast);
 		}
@@ -298,7 +324,7 @@ export class PageCx {
 				onClick: () => {
 					toasts.close(id);
 					this.unsavedToast = null;
-					void this.writeUnsaved();
+					retry();
 				}
 			}
 		});
@@ -312,7 +338,7 @@ export class PageCx {
 		}
 		const path = this.path;
 		try {
-			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base);
+			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base, true);
 			this.diskText = unsaved.text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -390,7 +416,7 @@ export class PageCx {
 			if (text == null && this.file != null) {
 				return;
 			}
-			const parsed = text == null ? null : parsePageFile(text);
+			const parsed = text == null ? null : await readPageFile(text);
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
@@ -488,12 +514,12 @@ export class PageCx {
 		const change = ++this.propertyChanges;
 		try {
 			const text = await this.workspace.setProperties(this.path, changes, before.properties, this);
+			const written = await readPageFile(text);
 			// A later change shows its values already and its answer the file: showing this one would take the page
 			// back to older values, which the next change would then be checked against and refused
 			if (change !== this.propertyChanges) {
 				return;
 			}
-			const written = parsePageFile(text);
 			// Typing since the write stays, below the new frontmatter
 			const next = { ...written, body: (this.file ?? written).body };
 			this.diskText = text;
@@ -513,7 +539,7 @@ export class PageCx {
 	private async setPropertiesInText(changes: PropertyChanges): Promise<void> {
 		try {
 			await this.flush();
-			const before = parsePageFile(this.lastWritten ?? '');
+			const before = await readPageFile(this.lastWritten ?? '');
 			if (before.isUnreadable) {
 				return;
 			}
@@ -534,7 +560,7 @@ export class PageCx {
 			if (current == null) {
 				return;
 			}
-			const next = parsePageFile(
+			const next = await readPageFile(
 				await this.workspace.startFromTemplate(database, template, this.path, pageText(current))
 			);
 			this.show(next);
@@ -623,7 +649,7 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 		names.length > 0 ? `${named.charAt(0).toUpperCase()}${named.slice(1)}` : 'Another edit';
 	toasts.add({
 		title: `Your typing replaced part of ${names.length > 0 ? `${named}'s edit` : 'another edit'}`,
-		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
+		description: `${who} changed the same lines of ${workspace.tree.pageTitle(path)} while you typed. Your text is there now.`,
 		type: 'warning'
 	});
 }

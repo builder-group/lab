@@ -32,7 +32,7 @@ editor ← database, source-control, page
 
 `WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and is the gateway for every write:
 
-- `FileTree` holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. `WorkspaceCx` shows its states as its own.
+- `FileTree`, `workspace.tree`, holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. It is the window's one source of titles: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
 - `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
 - `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.
@@ -46,7 +46,7 @@ The window calls Rust's commands from `@/environment`, by one rule each:
 
 - **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in one refresh: the tree when the write made or removed files, before the write resolves, and the change list, which views follow rather than wait for. Callers refresh nothing themselves.
 - **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`.**
-- **Reads and commands that change no workspace file** are called where they are needed, such as a file's text at a version, a page parsed into blocks, or answers that change a text without writing it.
+- **Reads and commands that change no workspace file** are called from `@/environment` where they are needed, with `workspace.root`, never through a forward on `WorkspaceCx`: a database read or queried, a search, a file's text at a version, a page split or parsed into blocks, or answers that change a text without writing it, such as a view block's settings. `WorkspaceCx.read` is the one read of its own, since a page that waits in memory reads as its draft.
 
 A new page opens as soon as its file is written, with the keys typed since it was asked for held for its title, then typed into its editor as if pressed then. A rename or move keeps the open page's view and editor, since tabs and the peek key a page by `PathFollower`'s identity, and while a title is typed, the tab, sidebar and rows show it before the rename lands.
 
@@ -62,7 +62,7 @@ Every value the window keeps on this device, settings and view state alike, is a
 
 `src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in `src/styles.css`, see [writing the UI](../writing-ui.md#color). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
 
-Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. YAML is read and written with the `yaml` library: `parse` with the core schema where only values matter, `parseDocument` where a file is edited keeping its comments. The window never writes frontmatter, which Rust does.
+Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. A page's text is split into its properties, frontmatter and body by Rust (`read_page_file`), which also writes frontmatter. What YAML the window still reads, such as a block's settings, it reads with the `yaml` library: `parse` with the core schema where only values matter, `parseDocument` where a text is edited keeping its comments.
 
 ## The frame
 

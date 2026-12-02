@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW, type TView } from '../database';
 import { testSchema } from '../test-schema';
-import { embedChange, embedView, parseEmbed, parseEmbedTabs, withEmbed } from './embed';
+import { blockChange, embedChange, embedView, parseEmbed, parseEmbedTabs } from './embed';
 
 const SCHEMA = testSchema(
 	[
@@ -71,61 +71,17 @@ describe('embedView function', () => {
 	});
 });
 
-describe('withEmbed function', () => {
-	it('should change the view and keep other keys and comments as written', () => {
-		const source = 'database: Actions # the open ones\nview: Open\ntype: list';
-		expect(withEmbed(source, { view: null }, SCHEMA.properties)).toBe(
-			'database: Actions # the open ones\ntype: list'
-		);
-		expect(withEmbed(source, { view: 'Done' }, SCHEMA.properties)).toBe(
-			'database: Actions # the open ones\nview: Done\ntype: list'
-		);
-	});
-
-	it('should write filters and sorts in database.yaml’s style', () => {
-		const next = withEmbed(
-			'database: Actions',
-			{
-				filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] },
-				sorts: [{ property: 'Status', descending: true }]
-			},
-			SCHEMA.properties
-		);
-		expect(next).toBe(
-			'database: Actions\nfilter:\n  - property: Week\n    contains: $this\nsort:\n  - property: Status\n    order: descending'
-		);
-		expect(withEmbed(next, { filters: { filters: [] }, sorts: null }, SCHEMA.properties)).toBe(
-			'database: Actions'
-		);
-	});
-
-	it('should start a block from the picked database', () => {
-		expect(withEmbed('', { database: 'Daily Tracking' }, [])).toBe('database: Daily Tracking');
-	});
-
-	it('should write grouping and columns, and an empty list of columns', () => {
-		const next = withEmbed(
-			'database: Actions',
-			{ groupBy: { property: 'Status', hideEmpty: true }, columns: ['Status', 'Week'] },
-			SCHEMA.properties
-		);
-		expect(next).toBe(
-			'database: Actions\ngroup_by:\n  property: Status\n  hide_empty: true\ncolumns: [Status, Week]'
-		);
-		expect(withEmbed(next, { groupBy: 'none', columns: [] }, SCHEMA.properties)).toBe(
-			'database: Actions\ngroup_by: none\ncolumns: []'
-		);
-		expect(withEmbed(next, { groupBy: null, columns: null }, SCHEMA.properties)).toBe(
-			'database: Actions'
-		);
-	});
-
-	it('should write a load limit and read it back, ignoring one that isn’t a count of rows', () => {
-		const next = withEmbed('database: Actions', { limit: 25 }, []);
-		expect(next).toBe('database: Actions\nlimit: 25');
-		expect(parseEmbed(next).limit).toBe(25);
-		expect(withEmbed(next, { limit: null }, [])).toBe('database: Actions');
-		expect(parseEmbed('database: Actions\nlimit: lots').limit).toBeUndefined();
+describe('blockChange function', () => {
+	it('should send a change as the block settings Rust writes, a saved view’s sort and grouping by leaving out its own', () => {
+		expect(blockChange({ sorts: null, groupBy: 'none', columns: [] })).toEqual({
+			isUngrouped: true,
+			patch: { sorts: [], columns: [] }
+		});
+		expect(blockChange({ view: null, limit: 25, groupBy: null })).toEqual({
+			view: null,
+			limit: 25,
+			patch: { groupBy: null }
+		});
 	});
 
 	it('should keep column widths dragged in the block over the saved view’s, in whole px', () => {
@@ -137,10 +93,15 @@ describe('withEmbed function', () => {
 			saved
 		);
 		expect(change).toEqual({ widths: { Status: 180 } });
-		const next = withEmbed('database: Actions\nview: Table', change, []);
-		expect(next).toBe('database: Actions\nview: Table\nwidths:\n  Status: 180');
-		expect(embedView(parseEmbed(next), [saved]).widths).toEqual({ Name: 240, Status: 180 });
+		expect(
+			embedView(parseEmbed('database: Actions\nview: Table\nwidths:\n  Status: 180'), [saved])
+				.widths
+		).toEqual({
+			Name: 240,
+			Status: 180
+		});
 		expect(parseEmbed('widths:\n  Name: wide\n  Status: 99.5').widths).toBeUndefined();
+		expect(parseEmbed('database: Actions\nlimit: lots').limit).toBeUndefined();
 	});
 });
 
@@ -213,23 +174,5 @@ describe('embedded tabs', () => {
 			['Open 2', 'Actions', null, undefined]
 		]);
 		expect(parseEmbedTabs('database: Actions\nview: Open')).toBeNull();
-	});
-
-	it('should write a change into its tab only, keeping the others as written', () => {
-		const next = withEmbed(
-			TABS,
-			{ filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] } },
-			SCHEMA.properties,
-			1
-		);
-		expect(next).toBe(
-			TABS.replace(
-				'    group_by: Status',
-				'    group_by: Status\n    filter:\n      - property: Week\n        contains: $this'
-			)
-		);
-		expect(withEmbed(TABS, { view: null }, SCHEMA.properties, 0)).toBe(
-			TABS.replace('    view: Open # the usual\n', '')
-		);
 	});
 });

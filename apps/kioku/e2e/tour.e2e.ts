@@ -69,9 +69,9 @@ test.describe('tour', () => {
 					'morning-chime.m4a',
 					'packing-list.pdf',
 					'trip-budget.csv',
-					'en-wikipedia-org-the-great-wave-off-kanagawa.jpg',
-					'en-wikipedia-org.ico',
-					'youtube-com-aqz-ke-bpkq.jpg'
+					'great-wave.png',
+					'globe.png',
+					'meadow-at-sunrise.png'
 				].sort()
 			);
 		} finally {

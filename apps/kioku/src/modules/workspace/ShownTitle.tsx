@@ -1,6 +1,5 @@
 import { useCompute } from 'feature-react/state';
 import type React from 'react';
-import { pageTitle } from './page-file';
 import { useWorkspace } from './WorkspaceProvider';
 
 /**
@@ -13,7 +12,7 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 		path
 	]);
 	// Shown again when Rust reads a new title for the path, such as one only its case changed in
-	useCompute(workspace.$fileTitles, (titles) => (path == null ? null : titles[path]), [path]);
+	useCompute(workspace.tree.$fileTitles, (titles) => (path == null ? null : titles[path]), [path]);
 	if (typed == null) {
 		return title;
 	}
@@ -23,5 +22,6 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 /** A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page */
 export const ShownTitle: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
-	return useShownTitle(path, pageTitle(path));
+	const workspace = useWorkspace();
+	return useShownTitle(path, workspace.tree.pageTitle(path));
 };

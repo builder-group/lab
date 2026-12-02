@@ -16,7 +16,7 @@ import {
 	tryOrTell,
 	XIcon
 } from '@/components';
-import { pageTitle, useWorkspace } from '../../workspace';
+import { useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import { SETUP_LABELS, type TSetupStep } from './setup-steps';
 
@@ -155,7 +155,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 								);
 							}}
 						>
-							Add “{pageTitle(openPath)}” to Favorites
+							Add “{workspace.tree.pageTitle(openPath)}” to Favorites
 						</Button>
 					) : null}
 				</DialogFooter>

@@ -30,8 +30,8 @@ import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import {
 	AuthorDetails,
-	isFullWidthText,
 	ReviewFrame,
+	useIsFullWidth,
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';
@@ -83,6 +83,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const parts = change?.parts ?? NO_PARTS;
 	const before = item.before == null ? null : partsText(parts, 'before');
 	const after = item.after == null ? null : partsText(parts, 'after');
+	const isFullWidth = useIsFullWidth(after ?? before);
 	const canDiscardParts = item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
 	const discard = (): void => {
@@ -117,7 +118,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			activity={changeActivity(item)}
 			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
-			isFullWidth={isFullWidthText(after ?? before)}
+			isFullWidth={isFullWidth}
 			action={
 				<IconButton label="Discard changes" shortcut="⌘⌫" size="xs" onClick={discard}>
 					<Undo2Icon />
@@ -189,10 +190,9 @@ function changeLines(item: TReviewItem): TAuthorLine[] {
 const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	const canOpen = path != null && workspace.exists(path) && path.endsWith('.md');
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
-			{canOpen ? (
+			{path != null && workspace.isPage(path) ? (
 				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>
@@ -286,6 +286,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 		file,
 		settings.compareWith
 	);
+	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
 	const restoreAndShow = async (): Promise<void> => {
@@ -306,7 +307,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			}}
 			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}
-			isFullWidth={isFullWidthText(shown?.after)}
+			isFullWidth={isFullWidth}
 			controls={
 				// A deleted page has nothing to show as it was
 				file.state === 'deleted' ? null : (

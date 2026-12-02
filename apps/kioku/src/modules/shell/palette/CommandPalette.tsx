@@ -25,7 +25,6 @@ import {
 	isTemplatePath,
 	ownerPath,
 	pageAncestors,
-	pageTitle,
 	useWorkspace,
 	type TAncestor,
 	type TTabMode
@@ -95,13 +94,14 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const now = useNow(60_000);
 	const workspace = useWorkspace();
 	const { setTheme } = useTheme();
-	const files = useFeatureState(workspace.$files);
-	const icons = useFeatureState(workspace.$icons);
-	const tree = useFeatureState(workspace.$tree);
+	const files = useFeatureState(workspace.tree.$files);
+	const icons = useFeatureState(workspace.tree.$icons);
+	// Rows name pages by the tree's titles
+	useFeatureState(workspace.tree.$tree);
 	const recent = useFeatureState(workspace.$recent);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
-		path?.endsWith('.md') === true ? path : null
+		workspace.isPage(path) ? path : null
 	);
 	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
 	// Keys typed between ⌘K and the field showing, which the shell held, start the query
@@ -111,22 +111,23 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const { hits, isSearching } = useTextSearch(query);
-	const pages = React.useMemo(() => palettePages(files), [files]);
+	const pages = React.useMemo(
+		() => palettePages(files, (path) => workspace.tree.pageTitle(path)),
+		[files, workspace]
+	);
 
 	// Rows are made only for what shows, never for every page on a key
 	const pageItem = React.useMemo(() => {
-		const paths = new Set(files.map((f) => f.path));
-		const exists = (path: string): boolean => paths.has(path);
 		return (path: string, id = path): TItem => ({
 			id,
-			icon: (workspace.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
+			icon: (workspace.tree.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
-			ancestors: pageAncestors(path, tree, exists),
-			label: pageTitle(path),
+			ancestors: pageAncestors(path, workspace.tree),
+			label: workspace.tree.pageTitle(path),
 			run: () => workspace.tabs.open(path)
 		});
-	}, [files, tree, icons, workspace]);
+	}, [icons, workspace]);
 
 	// Pages put away as archived or deprecated, read once per opening, which rank after all others, and pages by
 	// their last edit, which rank next after the ones opened lately
@@ -172,7 +173,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			reviewItems.map((item) => ({
 				id: `change:${item.path}`,
 				icon: GitCompareArrowsIcon,
-				label: pageTitle(ownerPath(item.path)),
+				label: workspace.tree.pageTitle(ownerPath(item.path)),
 				trail: 'Changes',
 				run: () => workspace.tabs.openReview(item.target)
 			})),
@@ -318,7 +319,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			onOpenPage();
 		}
 		shell.$isPaletteOpen.set(false);
-		if (isPeek && item.path?.endsWith('.md') === true) {
+		if (isPeek && item.path != null && workspace.isPage(item.path)) {
 			workspace.peekPage(item.path);
 		} else {
 			item.run();
@@ -708,8 +709,8 @@ function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean
 		}
 		let isCurrent = true;
 		const timer = window.setTimeout(() => {
-			workspace
-				.search(text)
+			host
+				.search(workspace.root, text, 20)
 				.catch((error: unknown) => {
 					console.error(error);
 					return [];

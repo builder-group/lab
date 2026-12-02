@@ -1,5 +1,4 @@
 import { parseDocument } from 'yaml';
-import { pageTitle } from './page-file';
 
 /*
  * kioku.yaml as the window reads it. `favorites:` lists pages by file path and databases by folder, in the order the
@@ -35,7 +34,11 @@ export interface TSettingsChange {
  * What a change to kioku.yaml does, in words: favorites added, removed or reordered, the sidebar's order and the
  * workspace's name. Keys it doesn't know read as "Other settings changed".
  */
-export function describeSettingsChange(before: string, after: string): TSettingsChange[] {
+export function describeSettingsChange(
+	before: string,
+	after: string,
+	pageTitle: (path: string) => string
+): TSettingsChange[] {
 	const old = readSettings(before) ?? {};
 	const next = readSettings(after) ?? {};
 	const changes: TSettingsChange[] = [];

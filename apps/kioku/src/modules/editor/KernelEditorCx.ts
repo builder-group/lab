@@ -70,6 +70,8 @@ export class KernelEditorCx {
 	private saving: Promise<void> | null = null;
 	private savingMapping: Mapping | null = null;
 	private isDirty = false;
+	// The engine refused the edits waiting in `isDirty` again after the editor recovered, see `save`
+	private isRefused = false;
 	private isDisposed = false;
 	private reported: string | null = null;
 	// How often `onChange` was called, which tells `receive` the caller may hold text the file it read lacks
@@ -201,6 +203,7 @@ export class KernelEditorCx {
 		if (tr.docChanged && tr.getMeta(PLACED) == null) {
 			this.savingMapping?.appendMapping(tr.mapping);
 			this.isDirty = true;
+			this.isRefused = false;
 			this.flushSoon(TYPING_SAVE_MS);
 		}
 	}
@@ -212,9 +215,17 @@ export class KernelEditorCx {
 		return this.reported;
 	}
 
-	/** Waits until every change so far is saved and reported */
+	/**
+	 * Waits until every change so far is saved and reported. Edits the engine refused are tried once more, as before a
+	 * read or as the page closes, and stay waiting when it refuses them again.
+	 */
 	async settle(): Promise<void> {
-		for (let i = 0; i < 20 && (this.isDirty || this.saving != null || this.isReceiving); i++) {
+		this.isRefused = false;
+		for (
+			let i = 0;
+			i < 20 && ((this.isDirty && !this.isRefused) || this.saving != null || this.isReceiving);
+			i++
+		) {
 			await this.receiving;
 			this.flushSoon(0);
 			await this.saving;
@@ -233,12 +244,12 @@ export class KernelEditorCx {
 	/**
 	 * Saves the document through the engine. A refused save means the document's ties to the text, its spans and
 	 * the nodes counted as unchanged, no longer hold, whichever bug broke them, and every later save would be refused
-	 * too: the editor recovers once, see `recover`, and saves again. A save refused after that is told, and the edits
-	 * stay in the document, unsaved, until the next change saves them.
+	 * too: the editor recovers once, see `recover`, and saves again. A save refused after that is told through
+	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
 		const isWaiting = this.isReceiving && !this.isDisposed;
-		if (this.saving != null || this.state == null || !this.isDirty || isWaiting) {
+		if (this.saving != null || this.state == null || !this.isDirty || this.isRefused || isWaiting) {
 			return;
 		}
 		this.isDirty = false;
@@ -247,14 +258,23 @@ export class KernelEditorCx {
 				await this.recover();
 				await this.write();
 			})
-			.catch((error: unknown) => this.options.onError(error))
+			.catch((error: unknown) => {
+				this.isDirty = true;
+				this.isRefused = true;
+				this.options.onSaveRefused(error);
+			})
 			.finally(() => {
 				this.saving = null;
 				this.savingMapping = null;
-				if (this.isDirty) {
+				if (this.isDirty && !this.isRefused) {
 					this.flushSoon(TYPING_SAVE_MS);
 				}
 			});
+	}
+
+	/** Whether edits wait that the engine refused, see `save` */
+	get hasRefused(): boolean {
+		return this.isRefused;
 	}
 
 	private async write(): Promise<void> {
@@ -922,7 +942,12 @@ export interface TKernelEditorOptions {
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
-	/** A save failed, also after the editor recovered from a refused one, or a file couldn't be added */
+	/**
+	 * The engine refused a save again after the editor recovered from a refusal; the edits wait until the next change
+	 * or `settle` saves them
+	 */
+	onSaveRefused: (error: unknown) => void;
+	/** A file pasted or dropped into the page couldn't be added, unless `onFileError` takes it */
 	onError: (error: unknown) => void;
 	/**
 	 * The page's text on disk, without its frontmatter, once every text `onChange` reported is written, for a save to

@@ -110,9 +110,11 @@ export function iconBase(owner: string): string {
 /** The icon of a page, or of a database by its folder, `null` when it has none */
 export function usePageIcon(path: string | null | undefined): string | null {
 	const workspace = useWorkspace();
-	return useCompute(workspace.$icons, (icons) => (path == null ? null : (icons[path] ?? null)), [
-		path
-	]);
+	return useCompute(
+		workspace.tree.$icons,
+		(icons) => (path == null ? null : (icons[path] ?? null)),
+		[path]
+	);
 }
 
 const FALLBACKS: Record<TTreeKind, React.FC<{ className?: string }>> = {

@@ -9,7 +9,7 @@ import {
 	SunIcon,
 	type TIcon
 } from '@/components';
-import { openTargetOf, pageAncestors, PageIcon, pageTitle, useWorkspace } from '../workspace';
+import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -20,8 +20,9 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
 	const recent = useFeatureState(workspace.$recent);
-	const files = useFeatureState(workspace.$files);
-	const tree = useFeatureState(workspace.$tree);
+	const files = useFeatureState(workspace.tree.$files);
+	// The breadcrumbs under each page follow the tree
+	useFeatureState(workspace.tree.$tree);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const pages = React.useMemo(() => {
 		const exists = new Set(files.map((f) => f.path));
@@ -66,7 +67,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 				) : (
 					<div className="flex flex-col gap-px">
 						{pages.map((path) => {
-							const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
+							const ancestors = pageAncestors(path, workspace.tree);
 							return (
 								<button
 									key={path}
@@ -76,11 +77,11 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 								>
 									<PageIcon
 										path={path}
-										kind={workspace.entry(path)?.kind === 'page' ? 'page' : 'database'}
+										kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
 										size="row"
 									/>
 									<span className="text-base-content shrink-0 truncate text-sm font-medium">
-										{pageTitle(path)}
+										{workspace.tree.pageTitle(path)}
 									</span>
 									{ancestors.length > 0 ? (
 										<span className="text-subtle min-w-0 truncate text-xs">

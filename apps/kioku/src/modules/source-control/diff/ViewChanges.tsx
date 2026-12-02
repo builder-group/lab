@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
+import { commands } from '@/environment';
 import { cn } from '@/lib';
 // Note: imported directly, since the database module's barrel reaches back to this one
 import {
@@ -79,8 +80,8 @@ export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 		let isCurrent = true;
 		const folder = parentPath(path);
 		void Promise.all([
-			workspace.checkDatabase(folder, before),
-			workspace.checkDatabase(folder, after)
+			commands.checkDatabase(workspace.root, folder, before),
+			commands.checkDatabase(workspace.root, folder, after)
 		])
 			.then(([old, next]) => describeSchemaChange(old, next))
 			.catch((error: unknown) => {
@@ -167,7 +168,8 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
  */
 export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
-	const changes = describeSettingsChange(before, after);
+	const workspace = useWorkspace();
+	const changes = describeSettingsChange(before, after, (path) => workspace.tree.pageTitle(path));
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;

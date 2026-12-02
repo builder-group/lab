@@ -211,8 +211,9 @@ impl Rename<'_> {
     }
 }
 
-/// Whether a scalar under a view, at `path` from the view, names one of its database's properties
-fn is_view_name(path: &[Seg], is_key: bool) -> bool {
+/// Whether a scalar under a view, at `path` from the view, names one of its database's properties, also in a page's
+/// view block (`view_blocks`)
+pub fn is_view_name(path: &[Seg], is_key: bool) -> bool {
     let key = |at: usize| match path.get(at) {
         Some(Seg::Key(key)) => Some(key.as_str()),
         _ => None,

@@ -64,6 +64,7 @@ commands![
     pages::commands::with_link_pointed,
     pages::commands::set_properties,
     pages::commands::with_properties,
+    pages::commands::read_page_file,
     pages::commands::set_favorite,
     pages::commands::set_workspace_name,
     pages::commands::set_property_type,
@@ -113,10 +114,13 @@ commands![
     database::commands::rename_property,
     database::commands::rename_option,
     database::commands::edit_database,
+    database::commands::with_view_block,
+    database::commands::plain_property_types,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,
     templates::commands::today_page,
+    templates::commands::database_templates,
     templates::commands::repeat_title,
     index::commands::search,
     index::commands::page_icons,
@@ -166,6 +170,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("DATABASE_FILE", kioku_format::layout::DATABASE_FILE)
         .constant("SETTINGS_FILE", kioku_format::layout::SETTINGS_FILE)
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
+        // The property types a page outside a database can have, which the window offers
+        .constant("PLAIN_TYPES", database::definition::PLAIN_TYPES)
         // A page's frontmatter keys that aren't its properties, such as `title` and `icon`
         .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
         // A filter's value for the page showing a view

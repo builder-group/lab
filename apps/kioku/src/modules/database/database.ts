@@ -75,52 +75,6 @@ export function isEditableRelation(property: TProperty): boolean {
 	return property.type === 'relation' && property.matchDate == null;
 }
 
-/** A view's filters and groups as the YAML list an embedded view's block uses */
-export function filtersToYaml(
-	view: Pick<TView, 'filters' | 'groups'>,
-	properties: TProperty[]
-): Record<string, unknown>[] {
-	return [...view.filters, ...(view.groups ?? [])].map((node) => filterToYaml(node, properties));
-}
-
-export function sortsToYaml(sorts: TSort[]): Record<string, unknown>[] {
-	return sorts.map((s) => ({
-		property: s.property,
-		order: s.descending ? 'descending' : 'ascending'
-	}));
-}
-
-/** A view's `group_by` as an embedded view's block writes it */
-export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
-	return {
-		property: groupBy.property,
-		...(groupBy.hideEmpty ? { hide_empty: true } : {}),
-		...(groupBy.sort != null && groupBy.sort !== 'manual' ? { sort: groupBy.sort } : {}),
-		...(groupBy.colors === false ? { colors: false } : {}),
-		...(groupBy.showNoValue === true ? { show_no_value: true } : {}),
-		...(groupBy.hidden != null && groupBy.hidden.length > 0 ? { hidden: groupBy.hidden } : {})
-	};
-}
-
-function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string, unknown> {
-	if ('any' in node) {
-		return { any: node.any.map((n) => filterToYaml(n, properties)) };
-	}
-	if ('all' in node) {
-		return { all: node.all.map((n) => filterToYaml(n, properties)) };
-	}
-	if (node.op === 'is_empty' || node.op === 'is_not_empty') {
-		return { property: node.property, is_empty: node.op === 'is_empty' };
-	}
-	const type = properties.find((p) => p.name === node.property)?.type;
-	const isDate = isDateType(type);
-	// The words database.yaml reads best in: `after: today` for a date, `at_least: 3` for a number
-	const words: Partial<Record<FilterOp, string>> = isDate
-		? { above: 'after', below: 'before' }
-		: { on_or_after: 'at_least', on_or_before: 'at_most' };
-	return { property: node.property, [words[node.op] ?? node.op]: node.value ?? null };
-}
-
 /**
  * What the index needs to show a view. `thisPath` is the page showing it, which `contains: $this` means, and
  * `search` the words typed in the view's search, which isn't saved.

@@ -12,7 +12,7 @@ import {
 	type RowQuery
 } from '@/environment';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
-import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
+import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
 
 /**
@@ -22,7 +22,7 @@ import type { TDatabaseSchema, TProperty } from './database';
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const workspace = useWorkspace();
 	const schemaPath = joinPath(folder, DATABASE_FILE);
-	const exists = useCompute(workspace.$files, () => workspace.entry(schemaPath) != null, [
+	const exists = useCompute(workspace.tree.$files, () => workspace.tree.entry(schemaPath) != null, [
 		schemaPath
 	]);
 	// Its rows aren't part of it, but the folder moving or going is
@@ -45,7 +45,7 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const reload = React.useCallback((): Promise<void> => {
 		const read = ++readRef.current;
 		const done = (async (): Promise<void> => {
-			const schema = await workspace.readDatabase(folder).catch((error: unknown) => {
+			const schema = await commands.readDatabase(workspace.root, folder).catch((error: unknown) => {
 				console.error(error);
 				return null;
 			});
@@ -120,7 +120,7 @@ export interface TDatabaseSchemaState {
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	const workspace = useWorkspace();
 	const paths = useCompute(
-		workspace.$files,
+		workspace.tree.$files,
 		(files) =>
 			files
 				.filter((f) => f.kind === 'database')
@@ -274,7 +274,7 @@ function readSchemas(workspace: WorkspaceCx, cause: TSchemaReadCause): Promise<T
 	const list =
 		cause.paths === ''
 			? Promise.resolve([])
-			: workspace.readDatabases().catch((error: unknown) => {
+			: commands.readDatabases(workspace.root).catch((error: unknown) => {
 					console.error(error);
 					return [];
 				});
@@ -315,8 +315,8 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		}
 		let isCurrent = true;
 		const asked = JSON.parse(key) as RowQuery;
-		workspace
-			.queryRows(asked)
+		commands
+			.queryRows(workspace.root, asked)
 			.then((result) => {
 				rememberRows(workspace, result.rows);
 				remember(workspace, `rows:${key}`, result);
@@ -470,11 +470,11 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 		}
 		let isCurrent = true;
 		void (async () => {
-			const schema = await workspace.readDatabase(folder).catch(() => null);
+			const schema = await commands.readDatabase(workspace.root, folder).catch(() => null);
 			const byType = (type: string): TProperty | undefined =>
 				schema?.properties.find((p) => p.type === type);
 			const newest = byType('date') ?? byType('edited') ?? byType('created');
-			const page = await workspace.queryRows({
+			const page = await commands.queryRows(workspace.root, {
 				folder,
 				filters: [],
 				sorts:
@@ -490,7 +490,7 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 				today: isoDay(new Date())
 			});
 			if (isCurrent) {
-				setRows(page.rows.map((r) => ({ path: r.path, title: pageTitle(r.path) })));
+				setRows(page.rows.map((r) => ({ path: r.path, title: workspace.tree.pageTitle(r.path) })));
 			}
 		})().catch(() => {});
 		return () => {
@@ -551,7 +551,7 @@ export function useRowQueries(
 		}
 		let isCurrent = true;
 		const list = JSON.parse(key) as RowQuery[];
-		Promise.all(list.map((q) => workspace.queryRows(q)))
+		Promise.all(list.map((q) => commands.queryRows(workspace.root, q)))
 			.then((pages) => {
 				remember(workspace, `columns:${key}`, pages);
 				if (isCurrent) {

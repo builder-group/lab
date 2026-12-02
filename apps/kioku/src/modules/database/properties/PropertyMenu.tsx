@@ -31,7 +31,7 @@ import {
 } from '@/components';
 import type { DatabaseEdit, DatabaseEdited, PropertyOption, Setting } from '@/environment';
 import { cn } from '@/lib';
-import { titleOf, useWorkspace } from '../../workspace';
+import { useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -622,6 +622,7 @@ const PropertySettings: React.FC<{
 	editSchema: TDatabaseControls['editSchema'];
 }> = (props) => {
 	const { property, properties, schemas, editSchema } = props;
+	const workspace = useWorkspace();
 	const set = (settings: TSettings): void =>
 		void editSchema({ kind: 'setProperty', name: property.name, settings });
 	const folders = [...schemas.keys()];
@@ -648,7 +649,7 @@ const PropertySettings: React.FC<{
 						<Input
 							size="sm"
 							defaultValue={property.reverse ?? ''}
-							placeholder={`Not on ${target != null ? titleOf(target) : 'the other side'}`}
+							placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
 							aria-label="Name on the related database"
 							onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
 							className="min-w-0 flex-1"

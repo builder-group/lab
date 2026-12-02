@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { tellError } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { pageTitle, useWorkspace, type TDataStep } from '../../workspace';
+import { useWorkspace, type TDataStep } from '../../workspace';
 import type { TPart } from '../diff/parts';
 import { useSplitTexts, useTexts } from '../use-review-data';
 import { useText } from '../use-text';
@@ -56,7 +56,7 @@ export function usePageVersion(
 			return false;
 		}
 		workspace.history.toast(step, {
-			title: `Restored ${pageTitle(file.path)}`,
+			title: `Restored ${workspace.tree.pageTitle(file.path)}`,
 			type: 'success',
 			failure: "Couldn't undo the restore"
 		});

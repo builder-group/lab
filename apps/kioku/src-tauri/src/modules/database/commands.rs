@@ -4,7 +4,7 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
-use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
+use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::{self, NewRowPlace};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
@@ -228,6 +228,32 @@ pub fn edit_database(
         Done::Database(edited) => Ok(edited),
         _ => Err(KiokuError::from("The database wasn't edited")),
     };
+}
+
+/// The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
+/// `definition::plain_types`; none without the file
+#[tauri::command(async)]
+#[specta::specta]
+pub fn plain_property_types(root_path: String) -> Result<Vec<definition::DatabaseProperty>, KiokuError> {
+    let root = root(&root_path)?;
+    let settings = files::read(&root, kioku_format::layout::SETTINGS_FILE).unwrap_or_default();
+    return Ok(definition::plain_types(&settings));
+}
+
+/// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+/// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
+/// `edit::in_block`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_view_block(
+    root_path: String,
+    source: String,
+    tab: Option<u32>,
+    change: ViewBlockChange,
+) -> Result<String, KiokuError> {
+    let schemas = Schemas::load(&root(&root_path)?)?;
+    let tab = tab.map(|i| i as usize);
+    return edit::in_block(&source, tab, &schemas, &change).map_err(KiokuError::invalid);
 }
 
 fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {

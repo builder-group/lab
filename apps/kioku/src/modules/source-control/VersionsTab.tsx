@@ -17,7 +17,7 @@ import {
 	SidebarSection
 } from '@/components';
 import { cn } from '@/lib';
-import { pageTitle, useWorkspace } from '../workspace';
+import { useWorkspace } from '../workspace';
 import { ChangesView } from './changes/ChangesView';
 import { discardAll, discardAllWarning } from './changes/review-actions';
 import { HistoryView } from './history/HistoryView';
@@ -181,10 +181,15 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 					<DialogHeader>
 						<DialogTitle>
 							{toDiscard.length === 1
-								? `Discard changes to ${pageTitle(toDiscard[0]?.path ?? '')}?`
+								? `Discard changes to ${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}?`
 								: `Discard changes to ${toDiscard.length} files?`}
 						</DialogTitle>
-						<DialogDescription>{discardAllWarning(toDiscard)}</DialogDescription>
+						<DialogDescription>
+							{discardAllWarning(toDiscard, {
+								isPage: (path) => workspace.isPage(path),
+								title: (path) => workspace.tree.pageTitle(path)
+							})}
+						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
 						<Button variant="ghost" onClick={() => setIsConfirming(false)}>

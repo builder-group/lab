@@ -5,6 +5,7 @@ import { belowHeader, type TBox } from '../placement';
 import type { TAttached } from './attached';
 import { boxAround, ViewLayout, type TRect } from './block-layout';
 import type { BlockSelection } from './BlockSelection';
+import type { TBlockContext } from './context';
 
 /**
  * Whether the block menu shows, for which blocks, where, and what its search holds. `BlockMenu` draws it from
@@ -13,11 +14,13 @@ import type { BlockSelection } from './BlockSelection';
 export class BlockMenuCx {
 	readonly $menu = createState<TBlockMenu | null>(null);
 
-	constructor(
-		private readonly attached: TAttached,
-		private readonly registry: BlockRegistry,
-		private readonly selection: BlockSelection
-	) {}
+	private readonly attached: TAttached;
+	private readonly registry: BlockRegistry;
+	private readonly selection: BlockSelection;
+
+	constructor(context: TBlockContext) {
+		({ attached: this.attached, registry: this.registry, selection: this.selection } = context);
+	}
 
 	/** Opens the menu of `range` from `anchor`, selecting the blocks unless they are one of several selected runs */
 	open(range: TBlockRange, anchor: TRect, isMoving = false): void {

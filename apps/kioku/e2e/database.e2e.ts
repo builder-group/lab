@@ -305,7 +305,8 @@ test.describe('frontmatter', () => {
 		await option.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toContain('options: [To read, Started, Done]');
+			// Keeping the color it showed in, picked from its old name
+			.toContain('      - { name: Started, color: pink }\n');
 		await expect
 			.poll(now)
 			.toEqual(renamed.map((text) => text.replace('Stage: Reading', 'Stage: Started')));

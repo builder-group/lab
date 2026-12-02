@@ -10,6 +10,7 @@ import type { TAttached } from './attached';
 import { rangeInBox, ViewLayout, type TMarquee } from './block-layout';
 import { isMac } from './BlockKeys';
 import { setBlockSelection, type BlockSelection } from './BlockSelection';
+import type { TBlockContext } from './context';
 
 /**
  * Presses on the page that the editor doesn't take itself, as in Notion: ⇧click and ⌘⇧click select blocks, a drag
@@ -21,12 +22,16 @@ export class PagePressCx {
 	/** The selection rectangle while it is dragged, in viewport coordinates */
 	readonly $marquee = createState<TMarquee | null>(null);
 
+	private readonly attached: TAttached;
+	private readonly registry: BlockRegistry;
+	private readonly selection: BlockSelection;
+
 	constructor(
-		private readonly attached: TAttached,
-		private readonly registry: BlockRegistry,
-		private readonly selection: BlockSelection,
+		context: TBlockContext,
 		private readonly slashMenu: SlashMenuCx
-	) {}
+	) {
+		({ attached: this.attached, registry: this.registry, selection: this.selection } = context);
+	}
 
 	mount(): () => void {
 		const onDown = (event: PointerEvent): void => {

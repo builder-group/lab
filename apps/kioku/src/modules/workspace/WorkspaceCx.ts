@@ -9,24 +9,19 @@ import {
 	isString,
 	onFilesChanged,
 	SETTINGS_FILE,
-	type Database,
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type Discarded,
 	type DiscardedFile,
-	type FileEntry,
+	type FileKind,
 	type FilesChanged,
 	type FromTemplate,
 	type ImportSummary,
-	type LastEdit,
 	type NotionApiOutcome,
 	type PropertyChanges,
 	type Relocated,
 	type Relocations,
 	type ReviewedChange,
-	type RowPage,
-	type RowQuery,
-	type SearchHit,
 	type TrashItem,
 	type TypeChange,
 	type WorkspaceInfo,
@@ -39,15 +34,7 @@ import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
-import {
-	appendBlocks,
-	baseName,
-	linkValue,
-	pageTitle,
-	parentPath,
-	parsePageFile,
-	titleOf
-} from './page-file';
+import { appendBlocks, baseName, linkValue, parentPath } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import { PathFollower } from './PathFollower';
 import { RepeatsCx } from './RepeatsCx';
@@ -56,7 +43,7 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import type { TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
-import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
+import { isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
@@ -79,7 +66,7 @@ export interface TPlace {
 
 /**
  * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
- * (`FileTree`, whose states it shows as its own), what links name (`LinkResolver`), pages followed through renames
+ * (`FileTree`, `tree`), what links name (`LinkResolver`), pages followed through renames
  * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
  * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
  * and repeats. Every write goes through here, see "Calling Rust" in docs/architecture/window.md.
@@ -91,21 +78,11 @@ export class WorkspaceCx {
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
 
-	// The files as Rust last listed them, with their orders, titles, icons and kioku.yaml, whose states follow
-	private readonly tree: FileTree;
-	readonly $files: FileTree['$files'];
-	readonly $orders: FileTree['$orders'];
-	readonly $fileTitles: FileTree['$fileTitles'];
 	/**
-	 * The tree the sidebar shows. A database's rows and templates are in its folder, whose pages the sidebar doesn't
-	 * list: like Notion's, rows show in its views and templates open from its New menu.
+	 * The files as Rust last listed them, with the sidebar's tree, the titles and icons of pages and databases and what
+	 * kioku.yaml says, see `FileTree`
 	 */
-	readonly $tree: FileTree['$tree'];
-	readonly $databases: FileTree['$databases'];
-	readonly $icons: FileTree['$icons'];
-	readonly $favorites: FileTree['$favorites'];
-	readonly $settings: FileTree['$settings'];
-	readonly $name: FileTree['$name'];
+	readonly tree: FileTree;
 
 	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
 	readonly links: LinkResolver;
@@ -120,7 +97,7 @@ export class WorkspaceCx {
 	readonly places = new ScreenPlaces(
 		() => this.tabs.$current.get().path,
 		() => this.$peek.get()?.path ?? null,
-		() => this.$databases.get(),
+		() => this.tree.$databases.get(),
 		(path) => this.paths.latestPath(path)
 	);
 	/**
@@ -151,8 +128,11 @@ export class WorkspaceCx {
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// Pages just written and opened, which exist before the tree read after them lists them
-	private readonly made = new Set<string>();
+	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
+	// lists them
+	private readonly made = new Map<string, 'page' | 'database'>();
+	// Renames and moves done here whose new paths the tree doesn't list yet, latest last, so what a path is follows it
+	private moves: { from: string; to: string }[] = [];
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
@@ -160,15 +140,6 @@ export class WorkspaceCx {
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
-		this.$files = this.tree.$files;
-		this.$orders = this.tree.$orders;
-		this.$fileTitles = this.tree.$fileTitles;
-		this.$tree = this.tree.$tree;
-		this.$databases = this.tree.$databases;
-		this.$icons = this.tree.$icons;
-		this.$favorites = this.tree.$favorites;
-		this.$settings = this.tree.$settings;
-		this.$name = this.tree.$name;
 		this.links = new LinkResolver(info.path, this.tree);
 		this.media = new WorkspaceMedia(info.path, (paths) => this.afterWrite(paths));
 		this.tabs = new TabsCx(info.path);
@@ -211,7 +182,7 @@ export class WorkspaceCx {
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
-		const unlistenFiles = this.$files.listen(() =>
+		const unlistenFiles = this.tree.$files.listen(() =>
 			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
@@ -300,13 +271,14 @@ export class WorkspaceCx {
 		}
 		this.paths.forgetListed(read);
 		this.links.filesListed();
+		this.moves = this.moves.filter((move) => !this.isOnDisk(move.to));
 	}
 
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
 	async setName(name: string): Promise<void> {
 		await commands.setWorkspaceName(this.root, name);
 		await this.afterWrite([SETTINGS_FILE]);
-		this.$name.set(name.trim() || this.info.name);
+		this.tree.$name.set(name.trim() || this.info.name);
 	}
 
 	/**
@@ -347,7 +319,7 @@ export class WorkspaceCx {
 	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
 		await this.afterWrite([SETTINGS_FILE]);
-		this.$favorites.set(favorites);
+		this.tree.$favorites.set(favorites);
 	}
 
 	/**
@@ -372,21 +344,6 @@ export class WorkspaceCx {
 		await run;
 	}
 
-	/** When a page or database last changed and by whom, see `commands.lastEdit` */
-	lastEdit(path: string): Promise<LastEdit | null> {
-		return commands.lastEdit(this.root, path);
-	}
-
-	/** When lines of a page as the editor holds it last changed and by whom, see `commands.blockEdit` */
-	blockEdit(path: string, text: string, from: number, to: number): Promise<LastEdit | null> {
-		return commands.blockEdit(this.root, path, text, from, to);
-	}
-
-	/** Shows a new icon right away; the next refresh reads it back from the file */
-	showIcon(path: string, icon: string | null): void {
-		this.tree.showIcon(path, icon);
-	}
-
 	/**
 	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
 	 * that isn't there, which would show as an empty editor.
@@ -395,7 +352,7 @@ export class WorkspaceCx {
 		if (today != null && this.exists(today)) {
 			return today;
 		}
-		const first = this.$tree.get().find((node) => node.kind !== 'folder');
+		const first = this.tree.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
 	}
 
@@ -404,13 +361,31 @@ export class WorkspaceCx {
 		return this.drafts.has(path) || this.made.has(path) || this.isOnDisk(path);
 	}
 
-	private isOnDisk(path: string): boolean {
-		return this.tree.has(path);
+	/**
+	 * Whether `path` is a page, as Rust listed it, or as it waits in memory or was just made: what opens in the editor
+	 * with a page panel, rather than a database, a folder or another file
+	 */
+	isPage(path: string | null | undefined): boolean {
+		if (path == null) {
+			return false;
+		}
+		const kind = this.tree.entry(path)?.kind ?? this.made.get(path) ?? this.kindBeforeMoves(path);
+		return kind === 'page' || this.drafts.has(path);
 	}
 
-	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
-	entry(path: string): FileEntry | null {
-		return this.tree.entry(path);
+	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
+	private kindBeforeMoves(path: string): FileKind | 'page' | 'database' | null {
+		let at = path;
+		for (const { from, to } of [...this.moves].reverse()) {
+			if (at === to || at.startsWith(`${to}/`)) {
+				at = from + at.slice(to.length);
+			}
+		}
+		return at === path ? null : (this.tree.entry(at)?.kind ?? this.made.get(at) ?? null);
+	}
+
+	private isOnDisk(path: string): boolean {
+		return this.tree.has(path);
 	}
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
@@ -438,29 +413,6 @@ export class WorkspaceCx {
 		this.peek({ path, rows: [path], mode: 'side_peek' });
 	}
 
-	queryRows(query: RowQuery): Promise<RowPage> {
-		return commands.queryRows(this.root, query);
-	}
-
-	/** A database as Rust reads its database.yaml, with what doesn't fit in `diagnostics`, see `read_database` */
-	readDatabase(folder: string): Promise<Database> {
-		return commands.readDatabase(this.root, folder);
-	}
-
-	/** Every database, sorted by folder */
-	readDatabases(): Promise<Database[]> {
-		return commands.readDatabases(this.root);
-	}
-
-	/** `text` read as the database.yaml of the database at `folder`, such as a version of it */
-	checkDatabase(folder: string, text: string): Promise<Database> {
-		return commands.checkDatabase(this.root, folder, text);
-	}
-
-	search(text: string, limit = 20): Promise<SearchHit[]> {
-		return commands.search(this.root, text, limit);
-	}
-
 	read(path: string): Promise<string> {
 		const draft = this.drafts.get(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
@@ -479,7 +431,7 @@ export class WorkspaceCx {
 			await this.afterWrite([path]);
 		})();
 		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
-		if (base != null && /\.yaml$/i.test(path)) {
+		if (base != null && !this.isPage(path)) {
 			this.recordWrite(
 				run,
 				{
@@ -578,11 +530,6 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** `text` with its properties changed the way `setProperties` changes them, for a page not written yet */
-	withProperties(text: string, changes: PropertyChanges): Promise<string> {
-		return commands.withProperties(text, changes);
-	}
-
 	/**
 	 * Renames a property in every row of a database at once, changing only that key in each, and in every
 	 * database.yaml naming it, in one op, so the rename is whole or not done. Open rows write their typing first and
@@ -673,20 +620,23 @@ export class WorkspaceCx {
 	/**
 	 * Writes the typing of an open page from `base`, the text its editor started from. A write that landed since
 	 * merges with it, and where both change the same lines the typing wins and the answer is `replaced`. See
-	 * `commands::save_page`.
+	 * `commands::save_page`. `isFrontmatterTyped` says the typing may have changed the frontmatter, as Markdown mode's
+	 * can.
 	 */
-	async savePage(page: PageCx, content: string, base: string | null): Promise<Wrote> {
+	async savePage(
+		page: PageCx,
+		content: string,
+		base: string | null,
+		isFrontmatterTyped: boolean
+	): Promise<Wrote> {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
 		const target = await this.paths.pathAfterMoves(page.path);
 		const wrote = await this.sendWrite(target, base, (from) =>
 			commands.savePage(this.root, target, content, from)
 		);
 		await this.afterWrite([target], { isTyping: true, by: page });
-		// Typing in Markdown mode can change the frontmatter, such as an icon or an order the sidebar shows
-		if (
-			base == null ||
-			parsePageFile(content).rawFrontmatter !== parsePageFile(base).rawFrontmatter
-		) {
+		// Such as an icon or an order the sidebar shows
+		if (base == null || isFrontmatterTyped) {
 			this.tree.refreshSoon();
 		}
 		return wrote;
@@ -784,12 +734,14 @@ export class WorkspaceCx {
 			const target = await this.paths.pathAfterMoves(path);
 			await this.openPages.flushBelow(target);
 			const before = await this.read(target);
-			const after = appendBlocks(before, markdown);
+			const after = await appendBlocks(before, markdown);
 			await this.write(target, after, before);
 			return async () => {
 				await this.openPages.flushBelow(target);
 				if ((await this.read(target)) !== after) {
-					throw new Error(`${pageTitle(target)} changed since, so the blocks stay there too.`);
+					throw new Error(
+						`${this.tree.pageTitle(target)} changed since, so the blocks stay there too.`
+					);
 				}
 				await this.write(target, before, after);
 			};
@@ -839,7 +791,7 @@ export class WorkspaceCx {
 		const { path } = await this.newPageHold.dropOnError(
 			commands.createFromTemplate(this.root, args)
 		);
-		await this.afterMade(path, open);
+		await this.afterMade(path, 'page', open);
 		return path;
 	}
 
@@ -874,7 +826,7 @@ export class WorkspaceCx {
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
-		return this.makeIn(folder, title, open, (shown) =>
+		return this.makeIn('page', folder, title, open, (shown) =>
 			commands.createPage(this.root, folder, title, content, shown)
 		);
 	}
@@ -885,7 +837,7 @@ export class WorkspaceCx {
 	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
 	 */
 	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn(folder, title, open, (shown) =>
+		return this.makeIn('database', folder, title, open, (shown) =>
 			commands.createDatabase(this.root, folder, title, shown)
 		);
 	}
@@ -896,6 +848,7 @@ export class WorkspaceCx {
 	 * reloads after.
 	 */
 	private async makeIn(
+		kind: 'page' | 'database',
 		folder: string,
 		title: string,
 		open: TOpenMade,
@@ -904,7 +857,7 @@ export class WorkspaceCx {
 		if (open !== false) {
 			this.newPageHold.hold();
 		}
-		const tree = this.$tree.get();
+		const tree = this.tree.$tree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
@@ -913,7 +866,7 @@ export class WorkspaceCx {
 		}
 		const path = await this.newPageHold.dropOnError(make(shown));
 		this.tree.knowTitle(path, title);
-		await this.afterMade(path, open, holder);
+		await this.afterMade(path, kind, open, holder);
 		return path;
 	}
 
@@ -928,8 +881,8 @@ export class WorkspaceCx {
 		place: (link: string) => void,
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
-		const node = findNode(this.$tree.get(), parent);
-		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
+		const node = findNode(this.tree.$tree.get(), parent);
+		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
 		const open = (path: string): void => {
 			place(linkValue(path));
 			void this.openPages.flushBelow(parent).finally(() => this.tabs.open(path));
@@ -949,8 +902,8 @@ export class WorkspaceCx {
 		title: string,
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const node = findNode(this.$tree.get(), parent);
-		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
+		const node = findNode(this.tree.$tree.get(), parent);
+		const folder = node?.folder ?? this.tree.entry(parent)?.companion ?? parent;
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
@@ -975,6 +928,7 @@ export class WorkspaceCx {
 	 */
 	private async afterMade(
 		path: string,
+		kind: 'page' | 'database',
 		open: TOpenMade,
 		holder: string | null = null
 	): Promise<void> {
@@ -982,7 +936,7 @@ export class WorkspaceCx {
 		this.paths.forget(path);
 		if (open !== false) {
 			this.newPageHold.giveTo(path);
-			this.made.add(path);
+			this.made.set(path, kind);
 			if (open === true) {
 				this.tabs.open(path);
 			} else {
@@ -1041,8 +995,9 @@ export class WorkspaceCx {
 			}
 			const { path, text: content } = page;
 			if (!this.exists(path)) {
-				// A view of `this` page, such as a day's tracking, finds its rows only once the page is a file
-				if (hasViewOfThis(content)) {
+				this.tree.knowTitle(path, page.title);
+				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
+				if (page.isWrittenAtOnce) {
 					await this.writeNew(path, content);
 				} else {
 					this.drafts.set(path, content);
@@ -1136,7 +1091,7 @@ export class WorkspaceCx {
 	 * keeps every character typed; only the file name drops what a slug can't hold.
 	 */
 	rename(path: string, title: string): Promise<string> {
-		const before = titleOf(path);
+		const before = this.tree.titleOf(path);
 		const run = this.relocate(path, async () => {
 			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
 			await this.openPages.readsBelow(path);
@@ -1164,19 +1119,22 @@ export class WorkspaceCx {
 	 * `-2` added when that is taken there
 	 */
 	async move(path: string, folder: string): Promise<string> {
-		if (parentPath(path) === folder) {
-			return path;
+		// What asked, such as the Move dialog, may name the page where it was before a rename or move still on its way,
+		// such as an Undo of the last move
+		const from = await this.paths.pathAfterMoves(path);
+		if (parentPath(from) === folder) {
+			return from;
 		}
-		const run = this.moveNow(path, folder);
+		const run = this.moveNow(from, folder);
 		// Where the page is now, followed through the undo, which puts it back under its old name, and the redo
 		let current = run;
 		this.recordWrite(
 			run,
 			{
-				undo: async () => (current = Promise.resolve(await this.renameTo(await current, path))),
+				undo: async () => (current = Promise.resolve(await this.renameTo(await current, from))),
 				redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder)))
 			},
-			[path, this.places.holderOf(path), this.places.placeOf(folder)],
+			[from, this.places.holderOf(from), this.places.placeOf(folder)],
 			true
 		);
 		return run;
@@ -1211,7 +1169,9 @@ export class WorkspaceCx {
 	}
 
 	private async placeNow(path: string, to: TPlace): Promise<string> {
-		const holder = to.folder === '' ? null : `${to.folder}.md`;
+		// The page whose subpages the folder holds keeps the order
+		const parent = to.folder === '' ? null : findHolder(this.tree.$tree.get(), to.folder);
+		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
 			await this.openPages.flushBelow(holder);
 		}
@@ -1290,7 +1250,7 @@ export class WorkspaceCx {
 	): Promise<string> {
 		const moving = typeof paths === 'string' ? [paths] : paths;
 		const stopMoving = this.paths.startMoving(
-			moving.flatMap((path) => [path, this.entry(path)?.companion ?? path])
+			moving.flatMap((path) => [path, this.tree.entry(path)?.companion ?? path])
 		);
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
@@ -1315,6 +1275,7 @@ export class WorkspaceCx {
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		const old: string[] = [];
+		this.moves.push(...relocated.moves);
 		for (const { from, to } of relocated.moves) {
 			old.push(...this.paths.follow(from, to));
 			this.tabs.followRename(from, to);
@@ -1369,7 +1330,7 @@ export class WorkspaceCx {
 	 * Trash does, and returns a function that puts them back
 	 */
 	private async removeWhole(path: string): Promise<() => Promise<void>> {
-		const companion = this.entry(path)?.companion;
+		const companion = this.tree.entry(path)?.companion;
 		const restores = [await this.removeNow(path)];
 		if (companion != null && this.exists(companion)) {
 			restores.push(await this.removeNow(companion));

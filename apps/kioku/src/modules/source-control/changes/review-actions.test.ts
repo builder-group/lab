@@ -17,7 +17,11 @@ function change(path: string, state: FileChange['state']): FileChange {
 }
 
 function warning(changes: FileChange[]): string {
-	return discardAllWarning(reviewItems(changes, 'You'));
+	const pages = {
+		isPage: (path: string) => path.endsWith('.md'),
+		title: (path: string) => (path.split('/').pop() ?? path).replace(/\.md$/, '')
+	};
+	return discardAllWarning(reviewItems(changes, 'You'), pages);
 }
 
 describe('discardAllWarning', () => {

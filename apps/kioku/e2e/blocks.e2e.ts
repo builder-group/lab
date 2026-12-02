@@ -235,7 +235,7 @@ test.describe('blocks', () => {
 		await reading.hover();
 		await reading.getByRole('button', { name: 'Properties' }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
-		const hidden = block.replace(/```$/, '    columns: [Status, Rating]\n```');
+		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
 		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
 	});
 
@@ -495,7 +495,7 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Books.md'))
 			.toContain(
-				'columns: [Status, Author]\ngroup_by:\n  property: Status\n  hide_empty: true\n```'
+				'group_by:\n  property: Status\n  hide_empty: true\ncolumns: [Status, Author]\n```'
 			);
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();

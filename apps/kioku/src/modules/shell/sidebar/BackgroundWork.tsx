@@ -4,7 +4,7 @@ import { CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn, count, counted } from '@/lib';
 import { ActorMark } from '../../source-control';
-import { ownerPath, pageTitle, useWorkspace, type WorkspaceCx } from '../../workspace';
+import { ownerPath, useWorkspace, type WorkspaceCx } from '../../workspace';
 import type { TAgentBurst } from '../agents/AgentActivityCx';
 import type { ShellCx } from '../ShellCx';
 
@@ -159,7 +159,7 @@ function useActivities(shell: ShellCx): TActivity[] {
 }
 
 function agentActivity(burst: TAgentBurst, shell: ShellCx, workspace: WorkspaceCx): TActivity {
-	const title = pageTitle(ownerPath(burst.latest));
+	const title = workspace.tree.pageTitle(ownerPath(burst.latest));
 	const count = burst.paths.length;
 	return {
 		key: 'agent',

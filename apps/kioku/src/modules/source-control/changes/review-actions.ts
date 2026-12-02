@@ -1,7 +1,7 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import type { Discarded, DiscardedFile } from '@/environment';
-import { pageTitle, type WorkspaceCx } from '../../workspace';
+import type { WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
 /**
@@ -50,7 +50,7 @@ async function discarded(
 	].join(' and ');
 	const id = toasts.add({
 		title: `Your edits and ${agents}'s change overlap`,
-		description: `They change the same lines of ${pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
+		description: `They change the same lines of ${workspace.tree.pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
 		type: 'warning',
 		actionProps: {
 			children: 'Discard all',
@@ -97,7 +97,7 @@ async function discardRename(
 		workspace.history.record(step);
 	}
 	workspace.history.toast(step, {
-		title: `Discarded renaming ${pageTitle(from)}`,
+		title: `Discarded renaming ${workspace.tree.pageTitle(from)}`,
 		failure: "Couldn't bring the change back"
 	});
 	return true;
@@ -133,7 +133,7 @@ function tellDiscarded(
 		workspace.history.record(step);
 	}
 	workspace.history.toast(step, {
-		title: `Discarded changes to ${pageTitle(path)}`,
+		title: `Discarded changes to ${workspace.tree.pageTitle(path)}`,
 		failure: "Couldn't bring the change back"
 	});
 }
@@ -170,7 +170,7 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 	workspace.history.toast(step, {
 		title:
 			only != null
-				? `Discarded changes to ${pageTitle(only.path)}`
+				? `Discarded changes to ${workspace.tree.pageTitle(only.path)}`
 				: `Discarded changes to ${items.length} files`,
 		failure: "Couldn't bring the changes back"
 	});
@@ -180,10 +180,10 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
  * What Discard all's confirm says goes: every file back to its last version, and by name the new pages it deletes,
  * which no version holds, then that Undo brings it back
  */
-export function discardAllWarning(items: readonly TReviewItem[]): string {
+export function discardAllWarning(items: readonly TReviewItem[], pages: TPages): string {
 	const added = items
-		.filter((item) => item.status === 'added' && item.path.endsWith('.md'))
-		.map((item) => `“${pageTitle(item.path)}”`);
+		.filter((item) => item.status === 'added' && pages.isPage(item.path))
+		.map((item) => `“${pages.title(item.path)}”`);
 	const undo = 'Undo right after brings it all back.';
 	if (added.length === 0) {
 		return `Every file goes back to its last version. ${undo}`;
@@ -191,8 +191,8 @@ export function discardAllWarning(items: readonly TReviewItem[]): string {
 	const named = added.length > 3 ? [...added.slice(0, 2), `${added.length - 2} more`] : added;
 	const list =
 		named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
-	const pages = added.length === 1 ? `the new page ${list} is` : `the new pages ${list} are`;
-	return `Every file goes back to its last version, and ${pages} deleted. ${undo}`;
+	const deleted = added.length === 1 ? `the new page ${list} is` : `the new pages ${list} are`;
+	return `Every file goes back to its last version, and ${deleted} deleted. ${undo}`;
 }
 
 /** Files whose change shows as text; images and other attachments don't */
@@ -239,4 +239,10 @@ function focusedChanges(): number[] | null {
 	const section = document.activeElement?.closest<HTMLElement>('[data-changes]');
 	const value = section?.dataset['changes'];
 	return value == null || value === '' ? null : value.split(' ').map(Number);
+}
+
+/** Which paths are pages and their titles, as the workspace knows them (`WorkspaceCx.isPage`, `FileTree.pageTitle`) */
+export interface TPages {
+	isPage: (path: string) => boolean;
+	title: (path: string) => string;
 }

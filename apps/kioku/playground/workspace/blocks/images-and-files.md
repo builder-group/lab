@@ -41,8 +41,8 @@ A bookmark with its image and icon, one whose page said nothing, and one with a 
 ```kioku-bookmark
 url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
 title: The Great Wave off Kanagawa - Wikipedia
-image: images-and-files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg
-icon: images-and-files/en.wikipedia.org.ico
+image: images-and-files/great-wave.png
+icon: images-and-files/globe.png
 ```
 
 ```kioku-bookmark
@@ -53,7 +53,7 @@ url: https://example.com/notes/tides
 url: https://en.wikipedia.org/wiki/Mount_Fuji
 title: Mount Fuji - Wikipedia
 description: Mount Fuji is an active stratovolcano on the Japanese island of Honshu, and the tallest peak in Japan.
-icon: images-and-files/en.wikipedia.org.ico
+icon: images-and-files/globe.png
 caption: Seen from the wave
 ```
 
@@ -62,7 +62,7 @@ A YouTube video with its poster, one without, a Spotify track, a map and a page 
 ```kioku-embed
 url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
 title: Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film
-image: images-and-files/youtube.com aqz-KE-bpKQ.jpg
+image: images-and-files/meadow-at-sunrise.png
 caption: Big Buck Bunny, © Blender Foundation, CC BY 3.0
 ```
 

@@ -3,7 +3,7 @@ import React from 'react';
 import { GlobeIcon, SearchList, Trash2Icon, type TSearchListItem } from '@/components';
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
-import { PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
+import { PageIcon, parentPath, useWorkspace } from '../workspace';
 import { linkTargets, linkValue, matchPages } from './page-search';
 
 /**
@@ -14,7 +14,7 @@ import { linkTargets, linkValue, matchPages } from './page-search';
 export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 	const { current, onPickUrl, onPickPage, onRemove, onClose } = props;
 	const workspace = useWorkspace();
-	const pages = useCompute(workspace.$files, (files) => linkTargets(files), []);
+	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const [query, setQuery] = React.useState(current);
 	const items = React.useMemo((): TSearchListItem<string>[] => {
 		const url = webUrl(query);
@@ -37,21 +37,22 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 		const pageItems = matchPages(
 			pages,
 			url != null ? '' : foldText(query.trim()),
+			(path) => workspace.tree.pageTitle(path),
 			url != null ? 0 : 8
 		).map((path): TSearchListItem<string> => ({
 			value: `page:${linkValue(path)}`,
-			label: pageTitle(path),
+			label: workspace.tree.pageTitle(path),
 			group: 'Link to page',
 			content: (
 				<>
 					<PageIcon
 						path={path}
-						kind={workspace.entry(path)?.kind === 'database' ? 'database' : 'page'}
+						kind={workspace.tree.entry(path)?.kind === 'database' ? 'database' : 'page'}
 					/>
-					<span className="min-w-0 flex-1 truncate">{pageTitle(path)}</span>
+					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-faint max-w-36 shrink-0 truncate text-xs">
-							{pageTitle(parentPath(path))}
+							{workspace.tree.pageTitle(parentPath(path))}
 						</span>
 					) : null}
 				</>

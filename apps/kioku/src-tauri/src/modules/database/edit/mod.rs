@@ -6,10 +6,12 @@
 //! it with `lines::rewrite`, which changes only the lines of what changed and refuses a file whose text can't be
 //! changed so. Comments, the order of keys and keys Kioku doesn't read stay as written.
 
+mod blocks;
 mod lines;
 mod properties;
 mod views;
 
+pub use blocks::{in_block, ViewBlockChange};
 pub use properties::{PropertyOption, Setting};
 pub use views::ViewPatch;
 
@@ -183,6 +185,50 @@ pub fn in_file(
         }
     }
     return lines::rewrite(text, &Yaml::Hash(doc));
+}
+
+/// `text`, `folder`'s `database.yaml`, with the color `option` of `property` shows in written as its `color:` when
+/// it has none, so a rename keeps it: an option without one takes a color picked from its name
+/// (`definition::option_colors`). `text` as it is when the option has its own color or isn't there.
+pub fn with_color_kept(
+    text: &str,
+    folder: &str,
+    schemas: &Schemas,
+    property: &str,
+    option: &str,
+) -> Result<String, String> {
+    let Some(read) = schemas.definition(folder) else {
+        return Ok(text.to_string());
+    };
+    let Some(shown) = read.properties.iter().find(|p| p.name == property) else {
+        return Ok(text.to_string());
+    };
+    let written = shown.colors.clone().unwrap_or_default();
+    let colors = shown.option_colors.clone().unwrap_or_default();
+    let options = shown.options.clone().unwrap_or_default();
+    if written.contains_key(option) || !options.iter().any(|o| o == option) {
+        return Ok(text.to_string());
+    }
+    let groups = shown.groups.clone().unwrap_or_default();
+    let options = options
+        .iter()
+        .map(|name| PropertyOption {
+            name: name.clone(),
+            group: groups.get(name).copied(),
+            color: if name == option {
+                colors.get(name).copied()
+            } else {
+                written.get(name).copied()
+            },
+        })
+        .collect();
+    let edit = DatabaseEdit::SetProperty {
+        name: property.to_string(),
+        kind: None,
+        settings: BTreeMap::new(),
+        options: Some(options),
+    };
+    return in_file(text, folder, schemas, &edit);
 }
 
 /// The top-level keys in the order a new one is put among them: what the file is first, so it opens with that

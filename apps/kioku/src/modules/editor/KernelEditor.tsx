@@ -54,6 +54,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		addFile,
 		linkForUrl,
 		onChange,
+		onSaveRefused,
 		readText,
 		lastEdit,
 		moveTo,
@@ -84,6 +85,15 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// Read when text comes in, which a retitle that adds `title:` follows
 	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
 	const handleChange = useEventCallback(onChange);
+	const handleSaveRefused = useEventCallback(
+		(error: unknown) =>
+			onSaveRefused?.(error) ??
+			toasts.add({
+				title: "Couldn't save this page",
+				description: errorMessage(error),
+				type: 'error'
+			})
+	);
 	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
@@ -237,10 +247,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
 			readText: () => handleReadText(),
-			// A save refused again after the editor recovered from a refusal; the next change tries again
+			onSaveRefused: (error) => handleSaveRefused(error),
 			onError: (error) =>
 				toasts.add({
-					title: "Couldn't save this page",
+					title: "Couldn't add the file",
 					description: errorMessage(error),
 					type: 'error'
 				})
@@ -335,6 +345,11 @@ export interface TKernelEditorProps {
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */
 	onChange: (markdown: string) => void;
+	/**
+	 * The engine refused a save again after the editor recovered, see `TKernelEditorOptions`; left out, it is told in
+	 * a toast
+	 */
+	onSaveRefused?: (error: unknown) => void;
 	/** The page's text on disk without frontmatter, for a save to recover from a refusal, see `TKernelEditorOptions` */
 	readText?: () => Promise<string | null>;
 	/** A `[[link]]` was clicked, with the link as written */

@@ -66,9 +66,12 @@ pub struct DatabaseProperty {
     /// Status options by group
     #[specta(optional)]
     pub groups: Option<BTreeMap<String, StatusGroup>>,
-    /// Options' colors from their `color:`; an option without one gets one picked from its name
+    /// Options' colors as written, from their `color:`
     #[specta(optional)]
     pub colors: Option<BTreeMap<String, OptionColor>>,
+    /// Every option's color as it shows, see `option_colors`
+    #[specta(optional)]
+    pub option_colors: Option<BTreeMap<String, OptionColor>>,
     /// How numbers, rollups and formulas show
     #[specta(optional)]
     pub format: Option<NumberFormat>,
@@ -113,6 +116,7 @@ impl DatabaseProperty {
             options: None,
             groups: None,
             colors: None,
+            option_colors: None,
             format: None,
             date_format: None,
             currency: None,
@@ -226,6 +230,115 @@ impl OptionColor {
             _ => return None,
         });
     }
+}
+
+/// The colors an option without `color:` takes from its name, never `default`
+const PICKED: [OptionColor; 9] = [
+    OptionColor::Gray,
+    OptionColor::Brown,
+    OptionColor::Orange,
+    OptionColor::Yellow,
+    OptionColor::Green,
+    OptionColor::Blue,
+    OptionColor::Purple,
+    OptionColor::Pink,
+    OptionColor::Red,
+];
+
+/// Each option's color as it shows, by the format spec's "Options": its `color:`, else a status option's group's,
+/// as Notion's are (to-do gray, in progress blue, complete green), else one picked from its name, the same for every
+/// reader. The options without `color:` take different colors while the nine last: one whose pick an option before it
+/// has, written or picked, takes the next free one.
+pub fn option_colors(
+    options: &[String],
+    written: &BTreeMap<String, OptionColor>,
+    groups: Option<&BTreeMap<String, StatusGroup>>,
+) -> BTreeMap<String, OptionColor> {
+    let mut taken: Vec<OptionColor> = written.values().copied().collect();
+    let mut colors = BTreeMap::new();
+    for name in options {
+        if let Some(color) = written.get(name) {
+            colors.insert(name.clone(), *color);
+            continue;
+        }
+        let mut color = picked_color(name);
+        for _ in 1..PICKED.len() {
+            if !taken.contains(&color) {
+                break;
+            }
+            let at = PICKED.iter().position(|c| *c == color).unwrap_or(0);
+            color = PICKED[(at + 1) % PICKED.len()];
+        }
+        taken.push(color);
+        let group = groups.and_then(|groups| groups.get(name)).map(|group| match group {
+            StatusGroup::Todo => OptionColor::Gray,
+            StatusGroup::Doing => OptionColor::Blue,
+            StatusGroup::Done => OptionColor::Green,
+        });
+        colors.insert(name.clone(), group.unwrap_or(color));
+    }
+    return colors;
+}
+
+/// The color picked from an option's name, without case or the spaces around it: FNV-1a over its UTF-16 units, then
+/// MurmurHash3's finalizer, since FNV-1a alone spreads short names unevenly over the nine colors
+fn picked_color(name: &str) -> OptionColor {
+    let mut hash: u32 = 0x811c_9dc5;
+    for unit in name.trim().to_lowercase().encode_utf16() {
+        hash ^= u32::from(unit);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    hash ^= hash >> 16;
+    hash = hash.wrapping_mul(0x85eb_ca6b);
+    hash ^= hash >> 13;
+    hash = hash.wrapping_mul(0xc2b2_ae35);
+    hash ^= hash >> 16;
+    return PICKED[(hash % PICKED.len() as u32) as usize];
+}
+
+/// The types a page outside a database can have, those that need no database, in Notion's order
+pub const PLAIN_TYPES: [PropertyType; 9] = [
+    PropertyType::Text,
+    PropertyType::Number,
+    PropertyType::Select,
+    PropertyType::MultiSelect,
+    PropertyType::Date,
+    PropertyType::Checkbox,
+    PropertyType::Url,
+    PropertyType::Email,
+    PropertyType::Phone,
+];
+
+/// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, each
+/// `Name: type` or `Name: { type, options }`, read like a database's properties. An entry of a type such a page
+/// can't have, or that doesn't read, is left out.
+pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
+    let Ok(docs) = YamlLoader::load_from_str(settings) else {
+        return Vec::new();
+    };
+    let Some(Yaml::Hash(entries)) = docs.first().map(|doc| &doc["properties"]) else {
+        return Vec::new();
+    };
+    let mut ignored = Vec::new();
+    return entries
+        .iter()
+        .enumerate()
+        .filter_map(|(i, (key, entry))| {
+            let name = scalar_text(key)?;
+            let mut item = match entry {
+                Yaml::Hash(item) => item.clone(),
+                Yaml::String(kind) => {
+                    let mut item = yaml_rust2::yaml::Hash::new();
+                    item.insert(Yaml::String("type".into()), Yaml::String(kind.clone()));
+                    item
+                }
+                _ => return None,
+            };
+            item.insert(Yaml::String("name".into()), Yaml::String(name));
+            let property = read_property(&Yaml::Hash(item), i, &mut ignored)?;
+            return PLAIN_TYPES.contains(&property.kind).then_some(property);
+        })
+        .collect();
 }
 
 /// A saved way to look at a database: which rows show, in what order and how
@@ -803,6 +916,8 @@ fn read_property(
             }
             names.push(option_name);
         }
+        let status = (kind == PropertyType::Status).then_some(&groups);
+        property.option_colors = Some(option_colors(&names, &colors, status));
         property.options = Some(names);
         if !colors.is_empty() {
             property.colors = Some(colors);
@@ -1724,5 +1839,37 @@ mod tests {
             films.properties[0].database_folder.as_deref(),
             Some("People")
         );
+    }
+
+    #[test]
+    fn options_without_a_color_take_different_ones_from_their_names_and_status_options_their_groups() {
+        let names = |list: &[&str]| list.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+        let options = names(&["Writing", "Money", "Home", "Fitness"]);
+        let written = BTreeMap::from([("Home".to_string(), OptionColor::Red)]);
+
+        let colors = option_colors(&options, &written, None);
+
+        assert_eq!(colors["Home"], OptionColor::Red);
+        let mut shown: Vec<OptionColor> = colors.values().copied().collect();
+        shown.dedup();
+        assert_eq!(shown.len(), 4);
+        assert!(!shown.contains(&OptionColor::Default));
+        // The same name picks the same color wherever it is, whatever its case
+        assert_eq!(picked_color(" writing "), picked_color("Writing"));
+        let groups = BTreeMap::from([("Doing".to_string(), StatusGroup::Doing)]);
+        let status = option_colors(&names(&["Doing"]), &BTreeMap::new(), Some(&groups));
+        assert_eq!(status["Doing"], OptionColor::Blue);
+    }
+
+    #[test]
+    fn plain_types_read_kioku_yamls_properties_of_the_types_a_page_can_have() {
+        let types = plain_types(
+            "properties:\n  Due: date\n  Mood: { type: select, options: [Good, { name: Bad, color: red }] }\n  Owner: relation\n  Odd: 3\n",
+        );
+
+        let read: Vec<(&str, PropertyType)> = types.iter().map(|p| (p.name.as_str(), p.kind)).collect();
+        assert_eq!(read, [("Due", PropertyType::Date), ("Mood", PropertyType::Select)]);
+        assert_eq!(types[1].option_colors.as_ref().unwrap()["Bad"], OptionColor::Red);
+        assert!(plain_types("properties: [unclosed").is_empty());
     }
 }

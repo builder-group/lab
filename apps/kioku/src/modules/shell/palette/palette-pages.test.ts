@@ -26,15 +26,18 @@ const database = (path: string): FileEntry => ({
 
 describe('palettePages', () => {
 	it('should list a database before the page of its name and leave out templates and the import report', () => {
-		const pages = palettePages([
-			page('imported-from-notion.md'),
-			database('Projects'),
-			page('Projects.md'),
-			file('Projects/database.yaml'),
-			page('Projects/Garden.md'),
-			page('Projects/_templates/Project.md'),
-			page('Notes.md')
-		]);
+		const pages = palettePages(
+			[
+				page('imported-from-notion.md'),
+				database('Projects'),
+				page('Projects.md'),
+				file('Projects/database.yaml'),
+				page('Projects/Garden.md'),
+				page('Projects/_templates/Project.md'),
+				page('Notes.md')
+			],
+			(path) => (path.split('/').pop() ?? path).replace(/\.md$/, '')
+		);
 		expect(pages.map((page) => page.path)).toEqual(['Projects', 'Projects/Garden.md', 'Notes.md']);
 	});
 });

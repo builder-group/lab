@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
-import { commands, SETTINGS_FILE, type FileEntry } from '@/environment';
+import { commands, SETTINGS_FILE, type DatabaseProperty, type FileEntry } from '@/environment';
 import { readFavorites, readWorkspaceName } from './favorites';
-import { setKnownTitles } from './page-file';
+import { shownTitle } from './page-file';
 import { buildTree, type TPageOrders } from './tree';
 
 /**
@@ -9,6 +9,9 @@ import { buildTree, type TPageOrders } from './tree';
  * icons of pages and databases, and kioku.yaml's favorites and name. Reads can overlap, such as one after a write and
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
+ *
+ * The window's titles are the ones read here: every page and database has one from Rust, a plain folder is called by
+ * its name, and a path gone since keeps the title it had, see `titleOf`.
  */
 export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
@@ -16,12 +19,13 @@ export class FileTree {
 	readonly $orders = createState<TPageOrders>({});
 	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
+	/**
+	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
+	 * Notion's, rows show in its views and templates open from its New menu.
+	 */
 	readonly $tree = createComputed(
 		[this.$files, this.$orders, this.$fileTitles],
-		([files, orders, titles]) => {
-			setKnownTitles(titles);
-			return buildTree(files, orders);
-		}
+		([files, orders]) => buildTree(files, orders, (path) => this.pageTitle(path))
 	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
@@ -32,8 +36,10 @@ export class FileTree {
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
 	readonly $favorites = createState<string[]>([]);
-	/** kioku.yaml's text as last read, `""` without one, for settings the window reads such as property types */
+	/** kioku.yaml's text as last read, `""` without one */
 	readonly $settings = createState('');
+	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
+	readonly $plainTypes = createState<DatabaseProperty[]>([]);
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
 	readonly $name: ReturnType<typeof createState<string>>;
 
@@ -42,6 +48,9 @@ export class FileTree {
 		this.$files,
 		(files) => new Map(files.map((file) => [file.path, file]))
 	);
+	// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
+	// toast, its row in Changes or its review, names it by its title; the oldest go first past `FORMER_TITLES`
+	private readonly formerTitles = new Map<string, string>();
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
 	// Reads asked for and the latest applied, so an answer older than one applied is dropped
@@ -75,6 +84,22 @@ export class FileTree {
 		return this.$entries.get().get(path) ?? null;
 	}
 
+	/**
+	 * A page's or database's title as written, `""` for an untitled one, as Rust reads it (`commands.pageTitles`); for a
+	 * path gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version
+	 * had, is called by its name.
+	 */
+	titleOf(path: string): string {
+		return (
+			this.$fileTitles.get()[path] ?? this.formerTitles.get(path) ?? path.split('/').pop() ?? path
+		);
+	}
+
+	/** A page's title as it shows, see `shownTitle`. The workspace's `kioku.yaml` is its settings. */
+	pageTitle(path: string): string {
+		return path === SETTINGS_FILE ? 'Workspace settings' : shownTitle(this.titleOf(path));
+	}
+
 	/** Reads the files and what goes with them again, see the class */
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
@@ -84,11 +109,12 @@ export class FileTree {
 		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
 		// isn't there is never asked for
 		const wasListed = this.has(SETTINGS_FILE);
-		const [files, icons, titles, orders, settingsRead] = await Promise.all([
+		const [files, icons, titles, orders, plainTypes, settingsRead] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root).catch(logged(null)),
 			commands.pageOrders(this.root).catch(logged(null)),
+			commands.plainPropertyTypes(this.root).catch(logged(null)),
 			wasListed ? readSettings() : undefined
 		]);
 		const isListed = files.some((f) => f.path === SETTINGS_FILE);
@@ -112,8 +138,13 @@ export class FileTree {
 			this.$icons.set(icons);
 		}
 		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
-			setKnownTitles(titles);
-			this.$fileTitles.set(titles);
+			this.takeTitles(titles);
+		}
+		if (
+			plainTypes != null &&
+			JSON.stringify(plainTypes) !== JSON.stringify(this.$plainTypes.get())
+		) {
+			this.$plainTypes.set(plainTypes);
 		}
 
 		if (settings == null) {
@@ -153,13 +184,37 @@ export class FileTree {
 		this.$icons.set(icon == null ? rest : { ...rest, [path]: icon });
 	}
 
-	/** Takes the title a page or database has at `path` now, as Kioku just wrote it, before the next read of titles */
+	/**
+	 * Takes the title a page or database has at `path` now, as Kioku just wrote it or Rust answered it, before the next
+	 * read of titles
+	 */
 	knowTitle(path: string, title: string): void {
-		const titles = { ...this.$fileTitles.get(), [path]: title };
-		setKnownTitles(titles);
+		this.takeTitles({ ...this.$fileTitles.get(), [path]: title });
+	}
+
+	// The titles of the paths read now; those of paths no longer there are kept as former titles
+	private takeTitles(titles: Readonly<Record<string, string>>): void {
+		for (const [path, title] of Object.entries(this.$fileTitles.get())) {
+			if (!Object.hasOwn(titles, path)) {
+				this.formerTitles.delete(path);
+				this.formerTitles.set(path, title);
+			}
+		}
+		for (const path of Object.keys(titles)) {
+			this.formerTitles.delete(path);
+		}
+		for (const path of this.formerTitles.keys()) {
+			if (this.formerTitles.size <= FORMER_TITLES) {
+				break;
+			}
+			this.formerTitles.delete(path);
+		}
 		this.$fileTitles.set(titles);
 	}
 }
+
+// Titles of paths gone kept at most, more than a session renames or deletes
+const FORMER_TITLES = 2000;
 
 // Every field of a `FileEntry`; the type below fails to compile when Rust adds one that isn't listed here
 const ENTRY_FIELDS = ['path', 'isDir', 'kind', 'companion', 'isHidden'] as const;
