@@ -99,7 +99,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			return;
 		}
 		const ids = partIds(parts, changes);
-		void workspace.discardParts(item.path, change.seen, ids).catch((error: unknown) => {
+		void workspace.changes.discardParts(item.path, change.seen, ids).catch((error: unknown) => {
 			tellError("Couldn't discard the change", error);
 		});
 	};

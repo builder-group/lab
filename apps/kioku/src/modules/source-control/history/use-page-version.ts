@@ -41,11 +41,11 @@ export function usePageVersion(
 		try {
 			step = await workspace.history.recordAction(async () => {
 				// From the page as compared, so an edit that landed since merges or refuses the restore
-				await workspace.restore(file.path, after, was);
+				await workspace.changes.restore(file.path, after, was);
 				return was != null
 					? {
-							undo: () => workspace.restore(file.path, was, after),
-							redo: () => workspace.restore(file.path, after, was),
+							undo: () => workspace.changes.restore(file.path, was, after),
+							redo: () => workspace.changes.restore(file.path, after, was),
 							places: []
 						}
 					: null;

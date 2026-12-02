@@ -6,20 +6,16 @@ import {
 	isListOf,
 	isString,
 	onFilesChanged,
-	type Discarded,
-	type DiscardedFile,
 	type FileKind,
 	type FilesChanged,
 	type FromTemplate,
 	type ImportSummary,
 	type NotionApiOutcome,
-	type Relocated,
-	type Relocations,
-	type ReviewedChange,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
 import { blurActive } from '@/lib';
+import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
 import { FileContent } from './FileContent';
@@ -129,6 +125,8 @@ export class WorkspaceCx {
 	readonly databases = new DatabaseWrites(this, this.writes);
 	/** Pages and databases renamed, moved, placed, duplicated, deleted and restored, see `PageFiles` */
 	readonly pages = new PageFiles(this, this.writes);
+	/** Changes taken back from Changes, review and history: reverts, discards and their undo, see `ChangeWrites` */
+	readonly changes = new ChangeWrites(this, this.writes);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
@@ -619,116 +617,6 @@ export class WorkspaceCx {
 			.join('/')}`;
 		void copyText(url, 'link');
 	}
-
-	/**
-	 * Puts a changed file back to its last version, the person's edits and agents' alike, while it is still `seen`.
-	 * See `commands::revert_change`.
-	 */
-	async revert(path: string, seen: string | null): Promise<Discarded> {
-		// Typing still waiting to save would otherwise land after the revert
-		await this.openPages.flushBelow(path);
-		// Byte for byte, so images and PDFs come back intact too
-		const discarded = await commands.revertChange(this.root, path, seen);
-		await this.writes.refresh([path], { isTreeChanged: true });
-		return discarded;
-	}
-
-	/**
-	 * Discards a file's change: in a file agents wrote, only the agents' change, keeping the person's edits; in one
-	 * only the person changed, all of it. Only while the file is still `seen`. See `commands::discard_change`.
-	 */
-	async discard(path: string, seen: string | null): Promise<Discarded> {
-		await this.openPages.flushBelow(path);
-		const discarded = await commands.discardChange(this.root, path, seen);
-		await this.writes.refresh([path], { isTreeChanged: true });
-		return discarded;
-	}
-
-	/**
-	 * Discards the rename or move of the page at `path` from `from`, its path in the last version, while it is still
-	 * `seen`: one op renames it back with the links the rename changed and puts its text back, see
-	 * `commands::discard_rename`. The tabs follow it as after any rename.
-	 */
-	async discardRename(path: string, from: string, seen: string | null): Promise<Discarded> {
-		let discarded: Discarded | null = null;
-		await this.pages.relocate(path, async () => {
-			const done = await commands.discardRename(this.root, path, from, seen);
-			discarded = done.discarded;
-			return done.relocated;
-		});
-		// The page's text went back too
-		await this.writes.refresh([from]);
-		return discarded ?? { kind: 'tangled' };
-	}
-
-	/**
-	 * Discards every change of `changes` as the review showed them, in one op, see `commands::discard_all`. The tabs
-	 * follow the renames it takes back, and open pages it changed reload. Answers what it changed, in order, for
-	 * `undoDiscardAll`.
-	 */
-	async discardAll(changes: ReviewedChange[]): Promise<DiscardedFile[]> {
-		let files: DiscardedFile[] = [];
-		const renamed = changes.flatMap((change) => (change.from != null ? [change.path] : []));
-		await this.pages.relocate(renamed, async () => {
-			const done = await commands.discardAll(this.root, changes);
-			files = done.files;
-			return relocatedBy(done.relocations);
-		});
-		return files;
-	}
-
-	/**
-	 * Puts back what `discardAll` changed, `files` as it answered, in one op: each file as it was, with who made its
-	 * change, and each rename done again. See `commands::undo_discard_all`.
-	 */
-	async undoDiscardAll(files: DiscardedFile[]): Promise<void> {
-		const renamed = files.flatMap((file) => (file.renamed != null ? [file.path] : []));
-		await this.pages.relocate(renamed, async () =>
-			relocatedBy(await commands.undoDiscardAll(this.root, files))
-		);
-	}
-
-	/**
-	 * Puts back what a discard overwrote, `kept` as it answered, while the file is still `seen`, what the discard
-	 * left. For a rename discarded, `to` is the path it had, which the page is renamed to again first, and the tabs
-	 * follow it. See `commands::undo_discard`.
-	 */
-	async undoDiscard(
-		path: string,
-		kept: string,
-		seen: string | null,
-		to: string | null = null
-	): Promise<void> {
-		if (to != null) {
-			await this.pages.relocate(path, async () =>
-				relocatedBy(await commands.undoDiscard(this.root, path, kept, seen, to))
-			);
-			return;
-		}
-		await this.openPages.flushBelow(path);
-		await commands.undoDiscard(this.root, path, kept, seen, null);
-		await this.writes.refresh([path], { isTreeChanged: true });
-	}
-
-	/**
-	 * Discards some of a file's parts by id, as `change_parts` split them from `seen`, the file's blob then. See
-	 * `commands::discard_parts`.
-	 */
-	async discardParts(path: string, seen: string, ids: string[]): Promise<void> {
-		await this.openPages.flushBelow(path);
-		try {
-			await commands.discardParts(this.root, path, seen, ids);
-		} finally {
-			// Also when refused, so the review shows the file as it is now
-			await this.writes.refresh([path], { isTreeChanged: true });
-		}
-	}
-
-	/** Writes `content` as the person's edit, from `base`, the text the caller last saw, `null` for no file */
-	async restore(path: string, content: string, base: string | null): Promise<void> {
-		await this.openPages.flushBelow(path);
-		await this.content.write(path, content, base);
-	}
 }
 
 // The pages visited last, per workspace, newest first
@@ -738,15 +626,3 @@ const RECENT_PAGES = deviceRecord<string[]>({
 	is: isListOf(isString),
 	fallback: []
 });
-
-/**
- * What a Discard's Undo or Discard all did as one relocation, for `relocate`: the renames it moved, and as rewritten
- * every file it changed, so the open pages of each read it again
- */
-function relocatedBy(relocations: Relocations): Relocated {
-	return {
-		path: relocations.moves[0]?.to ?? '',
-		moves: relocations.moves,
-		rewritten: [...new Set([...relocations.rewritten, ...relocations.paths])]
-	};
-}

@@ -17,7 +17,7 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 	return discarded(
 		workspace,
 		item.path,
-		(seen) => workspace.discard(item.path, seen),
+		(seen) => workspace.changes.discard(item.path, seen),
 		item.id,
 		item
 	);
@@ -56,7 +56,7 @@ async function discarded(
 			children: 'Discard all',
 			onClick: () => {
 				toasts.close(id);
-				void discarded(workspace, path, (from) => workspace.revert(path, from), seen);
+				void discarded(workspace, path, (from) => workspace.changes.revert(path, from), seen);
 			}
 		}
 	});
@@ -74,7 +74,7 @@ async function discardRename(
 ): Promise<boolean> {
 	let done: Discarded;
 	try {
-		done = await workspace.discardRename(item.path, from, item.id);
+		done = await workspace.changes.discardRename(item.path, from, item.id);
 	} catch (error) {
 		tellError("Couldn't discard the rename", error);
 		return false;
@@ -85,9 +85,9 @@ async function discardRename(
 	const step =
 		kept != null
 			? {
-					undo: () => workspace.undoDiscard(from, kept, now, item.path),
+					undo: () => workspace.changes.undoDiscard(from, kept, now, item.path),
 					redo: async () => {
-						const again = await workspace.discardRename(item.path, from, kept);
+						const again = await workspace.changes.discardRename(item.path, from, kept);
 						now = again.kind === 'done' ? again.id : null;
 					},
 					places: []
@@ -119,7 +119,7 @@ function tellDiscarded(
 	const step =
 		kept != null
 			? {
-					undo: () => workspace.undoDiscard(path, done.kept ?? kept, done.id),
+					undo: () => workspace.changes.undoDiscard(path, done.kept ?? kept, done.id),
 					redo: async () => {
 						const again = await discard(kept);
 						if (again.kind === 'done') {
@@ -148,7 +148,7 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 	const changes = items.map((item) => ({ path: item.path, from: item.from, seen: item.id }));
 	let files: DiscardedFile[];
 	try {
-		files = await workspace.discardAll(changes);
+		files = await workspace.changes.discardAll(changes);
 	} catch (error) {
 		tellError("Couldn't discard the changes", error);
 		return;
@@ -156,9 +156,9 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 	const step =
 		files.length > 0
 			? {
-					undo: () => workspace.undoDiscardAll(files),
+					undo: () => workspace.changes.undoDiscardAll(files),
 					redo: async () => {
-						files = await workspace.discardAll(changes);
+						files = await workspace.changes.discardAll(changes);
 					},
 					places: []
 				}
