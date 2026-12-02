@@ -2,6 +2,7 @@
 //! frontmatter, read by `kioku_format::media`. When pages move, `follow` points them at their files' new places,
 //! keeping how each segment was written.
 
+use kioku_format::block_settings;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::media::{self, LinkForm};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
@@ -70,8 +71,8 @@ pub fn follow(
     let current = linked.as_deref().unwrap_or(text);
     let in_fences = super::links::rewrite_fence_keys(
         current,
-        &["bookmark", "embed"],
-        &["image", "icon"],
+        &block_settings::BLOCKS,
+        &block_settings::FILE_KEYS,
         &|value| place(value, LinkForm::Yaml),
     );
     return Ok(in_fences.or(linked));

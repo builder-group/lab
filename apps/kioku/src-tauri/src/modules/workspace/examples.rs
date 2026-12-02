@@ -10,8 +10,8 @@ use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::resolve;
-use kioku_format::frontmatter;
 use kioku_format::names::{asset_name, name_of, NameStyle};
+use kioku_format::{block_settings, frontmatter};
 use kioku_markdown::{extract, parse, serialize, walk, BlockKind, EditDocument};
 use std::collections::BTreeSet;
 use std::fs;
@@ -71,13 +71,12 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
                 }
             }
             // A bookmark's image and icon and an embed's poster are files beside the page
-            if name == "bookmark" || name == "embed" {
-                for line in text.lines() {
-                    let kept = ["image:", "icon:"]
-                        .iter()
-                        .find_map(|key| line.strip_prefix(key))
-                        .map(str::trim);
-                    let file = kept.and_then(|src| kioku_format::media::resolve(path, src));
+            if block_settings::BLOCKS.contains(&name.as_str()) {
+                let settings = block_settings::read(text);
+                for key in block_settings::FILE_KEYS {
+                    let file = settings
+                        .get(key)
+                        .and_then(|src| kioku_format::media::resolve(path, src));
                     if let Some(file) = file.filter(|file| !root.join(file).is_file()) {
                         out.push(format!(
                             "{path}: its {name} names {file}, which isn't there"
