@@ -152,10 +152,13 @@ class Page {
 			plugins: [],
 			isReadOnly: () => false,
 			onChange: () => undefined,
-			onError: (error) => {
+			onSaveRefused: (error) => {
 				if (page != null) {
 					page.error = error instanceof Error ? error.message : String(error);
 				}
+			},
+			onError: (error) => {
+				throw error;
 			}
 		});
 		const root = document.createElement('div');

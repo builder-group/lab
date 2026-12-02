@@ -57,7 +57,8 @@ export interface TPageOptions {
  * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
- *   sequence, since it is the editor's save that a read here would wait for.
+ *   sequence, since it is the editor's save that a read here would wait for. Edits it refuses again stay waiting in
+ *   the editor, which every flush tries again, and are told like typing a write couldn't land (`keepRefused`).
  * - Typing a write couldn't land, for any reason, such as a page deleted or changed outside Kioku meanwhile or a full
  *   disk, stays on the page, which reads show as typed rather than the file, and waits in a toast that writes it
  *   again. The text it merges from stays where it was until it lands.
@@ -286,10 +287,26 @@ export class PageCx {
 	}
 
 	/**
-	 * Tells that typing couldn't be written, with Write it again. The toast stays until it is closed or the typing is
-	 * written, and a later one replaces it, such as when writing it again fails too.
+	 * Tells of edits the Markdown engine refused to write again after the editor recovered: they wait in the editor,
+	 * which the next change or flush tries again, as Write it again does
 	 */
-	private tellUnsaved(title: string, description: string): void {
+	keepRefused(error: unknown): void {
+		this.tellUnsaved(
+			`Couldn't save your typing in “${pageTitle(this.path)}”`,
+			`${errorMessage(error)} Your typing is kept here until you write it again.`,
+			() => void this.flush()
+		);
+	}
+
+	/**
+	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast stays until it is
+	 * closed or the typing is written, and a later one replaces it, such as when writing it again fails too.
+	 */
+	private tellUnsaved(
+		title: string,
+		description: string,
+		retry: () => void = () => void this.writeUnsaved()
+	): void {
 		if (this.unsavedToast != null) {
 			toasts.close(this.unsavedToast);
 		}
@@ -303,7 +320,7 @@ export class PageCx {
 				onClick: () => {
 					toasts.close(id);
 					this.unsavedToast = null;
-					void this.writeUnsaved();
+					retry();
 				}
 			}
 		});

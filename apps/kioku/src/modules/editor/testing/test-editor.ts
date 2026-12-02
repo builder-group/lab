@@ -35,6 +35,9 @@ export async function openEditor(
 		isReadOnly: () => false,
 		hasTitleKey,
 		onChange: () => undefined,
+		onSaveRefused: (error) => {
+			throw error;
+		},
 		onError: (error) => {
 			throw error;
 		},

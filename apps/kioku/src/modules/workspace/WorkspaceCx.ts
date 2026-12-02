@@ -1162,19 +1162,22 @@ export class WorkspaceCx {
 	 * `-2` added when that is taken there
 	 */
 	async move(path: string, folder: string): Promise<string> {
-		if (parentPath(path) === folder) {
-			return path;
+		// What asked, such as the Move dialog, may name the page where it was before a rename or move still on its way,
+		// such as an Undo of the last move
+		const from = await this.paths.pathAfterMoves(path);
+		if (parentPath(from) === folder) {
+			return from;
 		}
-		const run = this.moveNow(path, folder);
+		const run = this.moveNow(from, folder);
 		// Where the page is now, followed through the undo, which puts it back under its old name, and the redo
 		let current = run;
 		this.recordWrite(
 			run,
 			{
-				undo: async () => (current = Promise.resolve(await this.renameTo(await current, path))),
+				undo: async () => (current = Promise.resolve(await this.renameTo(await current, from))),
 				redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder)))
 			},
-			[path, this.places.holderOf(path), this.places.placeOf(folder)],
+			[from, this.places.holderOf(from), this.places.placeOf(folder)],
 			true
 		);
 		return run;
