@@ -967,7 +967,8 @@ mod tests {
         );
         // Such a git doesn't know `merge-file --object-id`
         let _merge = crate::environment::git::faults::fail(&["merge-file", "-p", "--object-id"]);
-        let _keeping = crate::environment::git::faults::fail(&["merge-file", "-p", "--theirs", "--object-id"]);
+        let _keeping =
+            crate::environment::git::faults::fail(&["merge-file", "-p", "--theirs", "--object-id"]);
 
         let wrote = save_page(
             root.clone(),

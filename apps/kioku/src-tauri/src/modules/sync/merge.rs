@@ -274,7 +274,10 @@ fn merge_file(
     if !output.ok && output.stdout.is_empty() && !output.stderr.is_empty() {
         return Err(output.stderr);
     }
-    return Ok((String::from_utf8_lossy(&output.stdout).to_string(), output.ok));
+    return Ok((
+        String::from_utf8_lossy(&output.stdout).to_string(),
+        output.ok,
+    ));
 }
 
 /// Files both devices changed that git merged line by line into YAML that no longer reads, such as a frontmatter
