@@ -94,7 +94,7 @@ export async function openTitledPage(
 	text: string
 ): Promise<void> {
 	await invoke('create_page', {
-		rootPath: workspace.root,
+		rootPath: await workspace.opened(),
 		folder: '',
 		title,
 		text: titled(title, text),
