@@ -186,7 +186,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			const isAll = allRows != null ? name === allRows.name : name === ALL_LABEL;
 			change({ view: isAll ? null : name });
 		},
-		change: () => undefined,
+		flush: () => Promise.resolve(),
 		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
 		addView: () => '',
 		renameView: () => undefined,

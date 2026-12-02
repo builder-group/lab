@@ -13,9 +13,9 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { OVERLAY_ROW } from '@/components/overlay';
-import { DATABASE_FILE } from '@/environment';
+import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
-import { baseName, joinPath, PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
+import { baseName, PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
 	isEditableRelation,
@@ -24,11 +24,10 @@ import {
 	type TProperty,
 	type TPropertyType
 } from '../database';
-import { withOptions, withPropertyConfig } from '../schema-edit';
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, readDate, readLinks, readList, writeDate } from './format';
-import { OptionMenu } from './PropertyMenu';
+import { OptionMenu, optionsOf } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -316,30 +315,29 @@ const OptionEditor: React.FC<{
 			toggle(name);
 			return;
 		}
-		const path = joinPath(folder, DATABASE_FILE);
-		const text = await workspace.read(path);
-		await workspace.write(
-			path,
-			withOptions(text, property.name, [...options.map((o) => ({ name: o })), { name }]),
-			text
-		);
+		const added = [...optionsOf(property), { name }];
+		await workspace.editDatabase(folder, {
+			kind: 'setProperty',
+			name: property.name,
+			options: added
+		});
 		toggle(name);
 	};
 
 	if (editing != null) {
-		const schemaPath = joinPath(folder, DATABASE_FILE);
 		return (
 			<OptionMenu
 				key={editing}
 				folder={folder}
 				property={property}
 				option={editing}
-				editSchema={(change) =>
-					tryOrTell(`Couldn't change ${property.name}`, async () => {
-						const text = await workspace.read(schemaPath);
-						await workspace.write(schemaPath, change(text), text);
-					}).then(() => undefined)
-				}
+				editSchema={async (edit) => {
+					let edited: DatabaseEdited | null = null;
+					await tryOrTell(`Couldn't change ${property.name}`, async () => {
+						edited = await workspace.editDatabase(folder, edit);
+					});
+					return edited;
+				}}
 				// The database reads database.yaml again once it is written
 				reload={() => Promise.resolve()}
 				onBack={() => setEditing(null)}
@@ -411,12 +409,10 @@ const DateEditor: React.FC<{
 		if (folder == null) {
 			return;
 		}
-		const path = joinPath(folder, DATABASE_FILE);
-		void tryOrTell(`Couldn't change ${property.name}`, async () => {
-			const text = await workspace.read(path);
-			const config = { format: format === 'default' ? null : format };
-			await workspace.write(path, withPropertyConfig(text, property.name, config), text);
-		});
+		const settings = { format: format === 'default' ? null : format };
+		void tryOrTell(`Couldn't change ${property.name}`, () =>
+			workspace.editDatabase(folder, { kind: 'setProperty', name: property.name, settings })
+		);
 	};
 	return (
 		<DatePicker

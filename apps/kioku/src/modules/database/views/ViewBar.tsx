@@ -658,7 +658,9 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								Rename
 							</MenuItem>
 							<MenuItem
-								onClick={() => views.addView({ ...views.view, name: `${views.view.name} copy` })}
+								onClick={() =>
+									views.addView({ ...views.view, name: `${views.view.name} copy` }, views.view.name)
+								}
 							>
 								<CopyIcon />
 								Duplicate

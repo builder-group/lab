@@ -15,9 +15,9 @@ import { ViewBar } from './views/ViewBar';
  */
 export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { folder, schema, database } = props;
-	const { saveViews, editSchema, reload } = database;
+	const { edit, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
-	const views = useViews(folder, schema, saveViews);
+	const views = useViews(folder, schema, edit);
 	// Not saved in the view, as in Notion
 	const [search, setSearch] = React.useState('');
 	const rows = useViewRows(folder, schema, views.view, null, null, search);

@@ -1,7 +1,7 @@
 # What Rust Owns and What the Window Owns
 
 Date: 2026-11-28
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -38,13 +38,13 @@ Rust owns:
 
 - files, the watcher, the trust record and every write, see [one write pipeline](one-write-pipeline.md)
 - the Markdown grammar, parsing and serializing, see [one Markdown engine](one-markdown-engine.md)
-- frontmatter writes, reading `database.yaml`, file names and link resolution
+- frontmatter writes, reading and editing `database.yaml`, file names and link resolution
 - the index, search, database queries and computed values
 - templates and repeats
 - versions, sync, blame and agents' attribution
 - `kioku mcp` and the importers
 
-The window owns the editor, the views, property editors, menus and what the person is doing right now. It never parses Markdown or reads `database.yaml` itself. It reads frontmatter, and edits `database.yaml` as text to keep comments, which Rust checks before it is written. Constants both sides need, such as the filter operators, what each property type offers in a view, a page's own frontmatter keys and the workspace format's file names, come from Rust through the generated bindings.
+The window owns the editor, the views, property editors, menus and what the person is doing right now. It never parses Markdown or reads or writes `database.yaml` itself. It reads frontmatter, and changes `database.yaml` by sending what to change, such as a new property or a view's filters, which Rust writes keeping the file's comments and lines (`database::edit`). Constants both sides need, such as the filter operators, what each property type offers in a view, a page's own frontmatter keys and the workspace format's file names, come from Rust through the generated bindings.
 
 ## Consequences
 

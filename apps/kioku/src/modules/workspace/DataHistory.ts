@@ -114,14 +114,21 @@ export class DataHistory {
 	 * (`undoStep`), so a later ⌘Z doesn't take it back again. Without a step, the toast has no Undo.
 	 */
 	toast(step: TDataStep | null, toast: TStepToast): void {
-		const { title, type, label, failure } = toast;
+		const { title, description, type, label, failure } = toast;
 		if (step == null) {
-			toasts.add({ title, type });
+			toasts.add({ title, description, type });
 			return;
 		}
 		this.toastIds.set(
 			step,
-			toastWithUndo({ title, type, label, failure, undo: () => this.undoStep(step, failure) })
+			toastWithUndo({
+				title,
+				description,
+				type,
+				label,
+				failure,
+				undo: () => this.undoStep(step, failure)
+			})
 		);
 	}
 
@@ -245,6 +252,8 @@ export interface TDataStep {
 /** What a step's toast says, see `DataHistory.toast` */
 export interface TStepToast {
 	title: string;
+	/** What else the person should know, such as what an action left broken */
+	description?: string;
 	type?: 'success' | 'warning';
 	/** The action's name, Undo unless it says otherwise, such as Trash's Restore */
 	label?: string;

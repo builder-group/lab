@@ -29,6 +29,7 @@ import {
 	tryOrTell,
 	WrapTextIcon
 } from '@/components';
+import type { DatabaseEdit, DatabaseEdited, PropertyOption, Setting } from '@/environment';
 import { cn } from '@/lib';
 import { titleOf, useWorkspace } from '../../workspace';
 import {
@@ -44,19 +45,8 @@ import {
 	type TDatabaseSchema,
 	type TNumberFormat,
 	type TProperty,
-	type TPropertyType,
-	type TView
+	type TPropertyType
 } from '../database';
-import {
-	withOptions,
-	withPropertyAdded,
-	withPropertyConfig,
-	withPropertyDuplicated,
-	withPropertyRemoved,
-	withPropertyType,
-	type TOption,
-	type TPropertyConfig
-} from '../schema-edit';
 import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
@@ -70,7 +60,8 @@ export type TViews = ReturnType<typeof useViews>;
 /** What a database's own page can change: its saved views and its database.yaml */
 export interface TDatabaseControls {
 	views: TViews;
-	editSchema: (change: (text: string) => string) => Promise<void>;
+	/** Changes database.yaml through Rust, telling a refusal, which answers `null` */
+	editSchema: (edit: DatabaseEdit) => Promise<DatabaseEdited | null>;
 	/** Reads database.yaml again, after a change made through Rust such as a rename */
 	reload: () => Promise<void>;
 	/** Adds a filter chip on a property, or opens the one there */
@@ -293,11 +284,11 @@ const PropertyMenu: React.FC<
 		await reload();
 	};
 	const changeType = (type: TPropertyType): void => {
-		const config: TPropertyConfig = {};
+		const settings: TSettings = {};
 		if (type === 'relation') {
-			config['database'] = [...schemas.keys()].find((f) => f !== folder) ?? folder;
+			settings.database = [...schemas.keys()].find((f) => f !== folder) ?? folder;
 		}
-		void editSchema((text) => withPropertyType(text, name, type, config));
+		void editSchema({ kind: 'setProperty', name, type, settings });
 		onDone();
 	};
 	// The view lists its columns once one is placed by hand, as Notion keeps each view's own order
@@ -313,7 +304,7 @@ const PropertyMenu: React.FC<
 	const insert = async (side: 'left' | 'right'): Promise<void> => {
 		onDone();
 		const added = freeName(taken, 'Property');
-		await editSchema((text) => withPropertyAdded(text, added, 'text'));
+		await editSchema({ kind: 'addProperty', name: added, type: 'text' });
 		const shown = (
 			views != null ? shownProperties(views.view, properties, views.layout.shownProperties) : []
 		).map((p) => p.name);
@@ -323,10 +314,28 @@ const PropertyMenu: React.FC<
 			side === 'left' ? (shown[index - 1] ?? null) : property == null ? null : name
 		);
 	};
+	// Rust takes it out of the views too, after the view changes still waiting, and names what read it, which stays
+	// broken as in Notion
+	const remove = async (): Promise<void> => {
+		let broken: TBroken = [];
+		const step = await workspace.history.action(async () => {
+			await views?.flush();
+			const edited = await editSchema({ kind: 'removeProperty', name });
+			broken = edited?.broken ?? [];
+		});
+		if (broken.length > 0) {
+			workspace.history.toast(step, {
+				title: `Deleted ${name}`,
+				description: brokenText(broken, folder),
+				type: 'warning',
+				failure: `Couldn't bring ${name} back`
+			});
+		}
+	};
 	const duplicate = async (): Promise<void> => {
 		onDone();
 		const copy = freeName(taken, name);
-		await editSchema((text) => withPropertyDuplicated(text, name, copy));
+		await editSchema({ kind: 'duplicateProperty', name, copy });
 		placeColumn(copy, name);
 	};
 
@@ -542,9 +551,7 @@ const PropertyMenu: React.FC<
 						intent="error"
 						onClick={() => {
 							onDone();
-							void editSchema((text) => withPropertyRemoved(text, name));
-							// Views waiting to be saved drop it too, or their save would name it again
-							views?.change(views.views.map((v) => withoutProperty(v, name)));
+							void remove();
 						}}
 					>
 						<Trash2Icon />
@@ -558,18 +565,24 @@ const PropertyMenu: React.FC<
 
 const OPTION_TYPES = new Set<TPropertyType>(['select', 'multi_select', 'status']);
 
-/** A view without a property in its columns, wrapped columns, sorts and filters */
-function withoutProperty(view: TView, name: string): TView {
-	return {
-		...view,
-		filters: view.filters.filter((f) => f.property !== name),
-		sorts: view.sorts.filter((sort) => sort.property !== name),
-		...(view.columns != null ? { columns: view.columns.filter((n) => n !== name) } : {}),
-		...(view.wrap != null ? { wrap: view.wrap.filter((n) => n !== name) } : {}),
-		...(view.widths != null
-			? { widths: Object.fromEntries(Object.entries(view.widths).filter(([n]) => n !== name)) }
-			: {})
-	};
+type TBroken = DatabaseEdited['broken'];
+
+/** What a removed property left broken, such as "Score and Director rating in Films read it and show an error now." */
+function brokenText(broken: TBroken, folder: string): string {
+	const byDatabase = new Map<string, string[]>();
+	for (const item of broken) {
+		const where = item.database === folder ? '' : ` in ${item.title}`;
+		byDatabase.set(where, [...(byDatabase.get(where) ?? []), item.property]);
+	}
+	const parts = [...byDatabase].map(([where, names]) => `${listed(names)}${where}`);
+	const verb = broken.length === 1 ? 'reads it and shows' : 'read it and show';
+	return `${listed(parts)} ${verb} an error now.`;
+}
+
+function listed(items: string[]): string {
+	return items.length <= 1
+		? (items[0] ?? '')
+		: `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 }
 
 const BackRow: React.FC<{ label: string; onBack: () => void }> = (props) => (
@@ -609,8 +622,8 @@ const PropertySettings: React.FC<{
 	editSchema: TDatabaseControls['editSchema'];
 }> = (props) => {
 	const { property, properties, schemas, editSchema } = props;
-	const set = (config: TPropertyConfig): void =>
-		void editSchema((text) => withPropertyConfig(text, property.name, config));
+	const set = (settings: TSettings): void =>
+		void editSchema({ kind: 'setProperty', name: property.name, settings });
 	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
 	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
@@ -731,7 +744,7 @@ const PropertySettings: React.FC<{
 	return null;
 };
 
-const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfig) => void }> = (
+const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) => void }> = (
 	props
 ) => {
 	const { property, set } = props;
@@ -762,8 +775,11 @@ const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfi
 	);
 };
 
+/** A property's settings by their key in database.yaml, `null` taking one out */
+type TSettings = Partial<Record<Setting, string | null>>;
+
 /** A property's options as database.yaml lists them, with their groups and colors */
-function optionsOf(property: TProperty): TOption[] {
+export function optionsOf(property: TProperty): PropertyOption[] {
 	return (property.options ?? []).map((name) => ({
 		name,
 		...(property.type === 'status' ? { group: property.groups?.[name] ?? 'todo' } : {}),
@@ -786,8 +802,9 @@ const OptionsEditor: React.FC<{
 	const { property, editSchema, onOpen } = props;
 	const [draft, setDraft] = React.useState('');
 	const options = optionsOf(property);
-	const save = (next: TOption[]): Promise<void> =>
-		editSchema((text) => withOptions(text, property.name, next));
+	const save = async (options: PropertyOption[]): Promise<void> => {
+		await editSchema({ kind: 'setProperty', name: property.name, options });
+	};
 	const add = (): void => {
 		const name = draft.trim();
 		if (name === '' || options.some((o) => o.name === name)) {
@@ -800,7 +817,7 @@ const OptionsEditor: React.FC<{
 		]);
 	};
 	// A status's options move within their group; the groups keep their order
-	const reorder = (subset: TOption[], from: number, to: number): void => {
+	const reorder = (subset: PropertyOption[], from: number, to: number): void => {
 		const next = moved(subset, from, to);
 		if (property.type !== 'status') {
 			void save(next);
@@ -860,7 +877,7 @@ const OptionsEditor: React.FC<{
 
 const OptionRows: React.FC<{
 	property: TProperty;
-	options: TOption[];
+	options: PropertyOption[];
 	onOpen: (option: string) => void;
 	onReorder: (from: number, to: number) => void;
 }> = (props) => {
@@ -920,8 +937,9 @@ export const OptionMenu: React.FC<{
 	const options = optionsOf(property);
 	const current = options.find((o) => o.name === option);
 	const color = optionColor(property, option);
-	const save = (next: TOption[]): Promise<void> =>
-		editSchema((text) => withOptions(text, property.name, next));
+	const save = async (options: PropertyOption[]): Promise<void> => {
+		await editSchema({ kind: 'setProperty', name: property.name, options });
+	};
 	// Renaming or removing an option changes the rows that have it and database.yaml in one op in Rust, so neither
 	// is left with a stale value
 	const renameOption = async (to: string | null): Promise<boolean> => {
@@ -1024,11 +1042,11 @@ export const AddPropertyButton: React.FC<{
 	const { properties, editSchema, views, schemas, folder, trigger } = props;
 
 	const add = async (name: string, type: TPropertyType): Promise<void> => {
-		const config: TPropertyConfig = {};
+		const settings: TSettings = {};
 		if (type === 'relation') {
-			config['database'] = [...schemas.keys()].find((f) => f !== folder) ?? folder;
+			settings.database = [...schemas.keys()].find((f) => f !== folder) ?? folder;
 		}
-		await editSchema((text) => withPropertyAdded(text, name, type, config));
+		await editSchema({ kind: 'addProperty', name, type, settings });
 		views?.updateView((v) => (v.columns == null ? v : { ...v, columns: [...v.columns, name] }));
 	};
 

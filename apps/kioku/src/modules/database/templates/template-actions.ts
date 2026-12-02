@@ -1,15 +1,13 @@
 import { tryOrTell } from '@/components';
-import { DATABASE_FILE, type FileEntry } from '@/environment';
+import type { FileEntry } from '@/environment';
 import {
 	baseName,
-	joinPath,
 	parentPath,
 	templateFolder,
 	templatePath,
 	titleOf,
 	type WorkspaceCx
 } from '../../workspace';
-import { withTemplateRemoved } from './template-settings';
 
 /*
  * What a database's New menu does with its templates, like Notion's: templates stay pages in the database's
@@ -52,16 +50,17 @@ export async function deleteTemplate(
 	folder: string,
 	name: string
 ): Promise<void> {
-	const schemaPath = joinPath(folder, DATABASE_FILE);
 	// Read while its file is there
 	const title = titleOf(templatePath(folder, name));
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
-			const before = await workspace.read(schemaPath);
-			const after = withTemplateRemoved(before, name);
+			const { defaultTemplate, repeats } = await workspace.readDatabase(folder);
 			await workspace.remove(templatePath(folder, name));
-			if (after !== before) {
-				await workspace.write(schemaPath, after, before);
+			if (defaultTemplate === name) {
+				await workspace.editDatabase(folder, { kind: 'setDefaultTemplate', template: null });
+			}
+			if (repeats.some((r) => r.template === name)) {
+				await workspace.editDatabase(folder, { kind: 'setRepeat', template: name, repeat: null });
 				await workspace.repeats.run();
 			}
 		});

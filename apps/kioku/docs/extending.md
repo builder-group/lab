@@ -24,14 +24,14 @@ A layout, such as a table or a board, is how a database's view shows its rows. R
 3. **The registry.** Add it to `LAYOUTS`, in `VIEW_TYPES`'s order; a unit test checks the two agree.
 4. **Its words.** Name it in the spec's [views](../crates/kioku-format/SPEC.md#75-views) and [behavior](behavior.md) with a test of what a person sees.
 
-These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a calendar's date property, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its part of the view menu.
+These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a calendar's date property, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, write it from `ViewPatch` in `database::edit::views`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its part of the view menu.
 
 ## A property type
 
 A property type is a value in a row's frontmatter that the whole app agrees on: Rust reads, checks, queries and computes it, and the window shows and edits it. There is no registry of types yet, so a type is added in each place that reads one, in this order:
 
 1. **The file format.** How it is written in `database.yaml` and in a row's frontmatter, and how a value that doesn't fit is read, in the spec's [properties](../crates/kioku-format/SPEC.md#72-properties). Prefer a form that reads well as plain YAML.
-2. **Rust's reader.** The type's name in `database::definition`, and its kind in `database::schema`, which the index, queries and `kioku mcp` use. Then how its values filter, sort, group and compare in `database::query` and `database::compute`, and what it offers in a view, its filter conditions, calculations and grouping, in `database::property_types`. The bindings follow from `test:rust`.
+2. **Rust's reader.** The type's name in `database::definition`, and its kind in `database::schema`, which the index, queries and `kioku mcp` use. Then how its values filter, sort, group and compare in `database::query` and `database::compute`, and what it offers in a view, its filter conditions, calculations and grouping, in `database::property_types`. A setting of its own is a `Setting` of `database::edit`, and what a change to or from the type keeps is `edit::properties`' retype. The bindings follow from `test:rust`.
 3. **The window.** How a value shows and how a person edits it, in the property value and property field components, with its icon and label in the list of types a person can pick; and how cells of it copy and paste.
 4. **Writing values.** Values are written through the frontmatter writer by `set_properties`, as for every type, so a new type needs no writer of its own; its form goes in the writer's rules only when YAML alone can't hold it.
 5. **Imports**, when Notion has the same type: map it in the importers.

@@ -15,7 +15,6 @@ import {
 	type TViewType
 } from '../database';
 import { layoutOf } from '../layouts';
-import { toText } from '../yaml-edit';
 
 /**
  * A ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters added and its
@@ -383,4 +382,14 @@ export function withEmbed(
 	return toText(doc)
 		.replace(/^\{\}\n?$/, '')
 		.trimEnd();
+}
+
+/**
+ * The block's settings as text, in the style people write by hand: `[A, B]` lists and `{ name: A }` maps. The YAML
+ * library pads both kinds or neither. Template variables such as `{{start:DD.MM}}` stay as written.
+ */
+function toText(doc: Document): string {
+	return doc
+		.toString({ lineWidth: 0, flowCollectionPadding: false })
+		.replace(/(?<!\{)\{(\w[^{}\n]*?:[^{}\n]*)\}(?!\})/g, '{ $1 }');
 }

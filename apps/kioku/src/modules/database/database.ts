@@ -1,4 +1,3 @@
-import { isMap, isScalar, isSeq } from 'yaml';
 import {
 	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
@@ -18,12 +17,11 @@ import {
 } from '@/environment';
 import { addDays, decimal, isoDay, percent } from '@/lib';
 import type { TLayout } from './layouts/types';
-import { editYaml, mergeValue } from './yaml-edit';
 
 /*
  * A database as Rust reads its database.yaml (`read_database`, `src-tauri/src/modules/database/definition.rs`):
  * its properties, the reverse sides other databases add, views, templates and diagnostics. The window never
- * parses the file itself; it edits it keeping its comments, see `withViews` and schema-edit.ts.
+ * parses or writes the file itself: it sends edits Rust makes (`WorkspaceCx.editDatabase`).
  */
 export type TDatabaseSchema = Omit<Database, 'views'> & { views: TView[] };
 export type TProperty = DatabaseProperty;
@@ -77,7 +75,7 @@ export function isEditableRelation(property: TProperty): boolean {
 	return property.type === 'relation' && property.matchDate == null;
 }
 
-/** A view's filters and groups as the YAML list database.yaml and embedded views use */
+/** A view's filters and groups as the YAML list an embedded view's block uses */
 export function filtersToYaml(
 	view: Pick<TView, 'filters' | 'groups'>,
 	properties: TProperty[]
@@ -92,7 +90,7 @@ export function sortsToYaml(sorts: TSort[]): Record<string, unknown>[] {
 	}));
 }
 
-/** A view's `group_by` as database.yaml and embedded views write it */
+/** A view's `group_by` as an embedded view's block writes it */
 export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 	return {
 		property: groupBy.property,
@@ -101,54 +99,6 @@ export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 		...(groupBy.colors === false ? { colors: false } : {}),
 		...(groupBy.showNoValue === true ? { show_no_value: true } : {}),
 		...(groupBy.hidden != null && groupBy.hidden.length > 0 ? { hidden: groupBy.hidden } : {})
-	};
-}
-
-/**
- * `written`, a view as the file has it, with each key whose value differs between `before` and `after` set to
- * `after`'s, or taken out where `after` has none
- */
-function changedKeys(
-	written: unknown,
-	before: Record<string, unknown>,
-	after: Record<string, unknown>
-): unknown {
-	if (typeof written !== 'object' || written == null || Array.isArray(written)) {
-		return after;
-	}
-	const changed = new Set(
-		[...Object.keys(before), ...Object.keys(after)].filter(
-			(key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
-		)
-	);
-	const next = Object.entries(written).filter(([key]) => !changed.has(key) || key in after);
-	return Object.fromEntries([
-		...next.map(([key, value]) => [key, changed.has(key) ? after[key] : value] as const),
-		...[...changed]
-			.filter((key) => key in after && !(key in written))
-			.map((key) => [key, after[key]] as const)
-	]);
-}
-
-function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
-	const filter = filtersToYaml(view, properties);
-	const sort = sortsToYaml(view.sorts);
-	return {
-		name: view.name,
-		...(view.type != null ? { type: view.type } : {}),
-		...(filter.length ? { filter } : {}),
-		...(sort.length ? { sort } : {}),
-		...(view.groupBy != null ? { group_by: groupByToYaml(view.groupBy) } : {}),
-		...(view.columns != null ? { columns: view.columns } : {}),
-		...(view.order != null && view.order.length > 0 ? { order: view.order } : {}),
-		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
-		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
-		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {}),
-		...(view.calculate != null && Object.keys(view.calculate).length > 0
-			? { calculate: view.calculate }
-			: {}),
-		...(view.preview != null ? { preview: view.preview } : {}),
-		...(view.cardSize != null && view.cardSize !== 'medium' ? { card_size: view.cardSize } : {})
 	};
 }
 
@@ -169,49 +119,6 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 		? { above: 'after', below: 'before' }
 		: { on_or_after: 'at_least', on_or_before: 'at_most' };
 	return { property: node.property, [words[node.op] ?? node.op]: node.value ?? null };
-}
-
-/**
- * Writes the views into database.yaml, changing only the lines of what changed: a filter added to a view is the
- * filter's lines. Every other key, comment and line stays as written. Given `before`, the views as they were read,
- * a view's key is written only when its value changed from `before`'s, so a view that changed nothing, or a key of
- * one that did, stays as written even where Kioku would write it otherwise, such as a filter's groups among its
- * conditions.
- */
-export function withViews(
-	text: string,
-	views: TView[],
-	properties: TProperty[],
-	before?: TView[]
-): string {
-	const value = views.map((v) => viewToYaml(v, properties));
-	return editYaml(
-		text,
-		(doc) => {
-			const current = doc.get('views', true);
-			if (current != null) {
-				const written = isSeq(current) ? (current.toJSON() as unknown[]) : null;
-				const next =
-					before != null && written?.length === views.length && before.length === views.length
-						? value.map((view, i) =>
-								changedKeys(written[i], viewToYaml(before[i] as TView, properties), view)
-							)
-						: value;
-				doc.set('views', mergeValue(doc, current, next));
-				return;
-			}
-			const pair = doc.createPair('views', mergeValue(doc, null, value));
-			if (!isMap(doc.contents)) {
-				doc.contents = doc.createNode({});
-			}
-			// A new section gets a blank line before it, like the sections people write by hand
-			if (isScalar(pair.key) && doc.contents.items.length > 0) {
-				pair.key.spaceBefore = true;
-			}
-			doc.contents.items.push(pair);
-		},
-		'database.yaml has a syntax error, so views were not saved'
-	);
 }
 
 /**
