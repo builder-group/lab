@@ -100,11 +100,11 @@ export class WorkspaceCx {
 	/** The one way writes reach Rust, which also keeps the pages that wait in memory, see `WriteGateway` */
 	private readonly writes = new WriteGateway(this);
 
-	/** The workspace's name, Favorites and property types in kioku.yaml, and the author name, see `WorkspaceSettings` */
+	/** kioku.yaml's name, Favorites and property types, and the author name, see `WorkspaceSettings` */
 	readonly settings = new WorkspaceSettings(this, this.writes);
 	/** New pages and databases, made one at a time or imported, see `PageMaker` */
 	readonly maker = new PageMaker(this, this.writes);
-	/** What is inside a file: a page's typing, properties, relations and links, and a file's text, see `FileContent` */
+	/** What is inside a file: a page's typing, properties and links, and a file's text, see `FileContent` */
 	readonly content = new FileContent(this, this.writes);
 	/** A database's database.yaml and the renames of its properties and options, see `DatabaseWrites` */
 	readonly databases = new DatabaseWrites(this, this.writes);
@@ -112,6 +112,7 @@ export class WorkspaceCx {
 	readonly pages = new PageFiles(this, this.writes);
 	/** Changes taken back from Changes, review and history: reverts, discards and their undo, see `ChangeWrites` */
 	readonly changes = new ChangeWrites(this, this.writes);
+
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 
 	constructor(info: WorkspaceInfo) {
