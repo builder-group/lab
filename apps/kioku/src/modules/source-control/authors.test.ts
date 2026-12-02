@@ -52,5 +52,5 @@ describe('versionAuthors function', () => {
 });
 
 function version(message: string, agents: string[] = []): Version {
-	return { message, agents, author: 'Ada' } as unknown as Version;
+	return { message, agents, outside: [], author: 'Ada' } as unknown as Version;
 }

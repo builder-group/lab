@@ -19,9 +19,8 @@ import {
 	versionByline,
 	type TAuthor
 } from '../authors';
-import { KeepDiscard } from '../changes/ChangeActions';
 import { FileLine, VersionFileList } from '../changes/FileLine';
-import { discardChange, isText, keepOutside, useReviewKeys } from '../changes/review-actions';
+import { discardChange, isText, useReviewKeys } from '../changes/review-actions';
 import { changeCount, partIds, partsText, type TPart } from '../diff/parts';
 import { CompareWith } from '../history/CompareWith';
 import { usePageVersion } from '../history/use-page-version';
@@ -76,10 +75,7 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	return <ChangeReview item={item} settings={settings} />;
 };
 
-/**
- * A file's change not in a version yet: Discard for the whole file, and with more than one change, Discard on each.
- * A change made outside Kioku is kept or discarded as a whole.
- */
+/** A file's change not in a version yet: Discard for the whole file, and with more than one change, Discard on each */
 const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const { item, settings } = props;
 	const workspace = useWorkspace();
@@ -87,8 +83,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const parts = change?.parts ?? NO_PARTS;
 	const before = item.before == null ? null : partsText(parts, 'before');
 	const after = item.after == null ? null : partsText(parts, 'after');
-	const canDiscardParts =
-		!item.isOutside && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
+	const canDiscardParts = item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
 	const discard = (): void => {
 		void discardChange(workspace, item).then((isDiscarded) => {
@@ -107,14 +102,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			tellError("Couldn't discard the change", error);
 		});
 	};
-	const keep = (): void => {
-		void keepOutside(workspace, item.path).then((isKept) => {
-			if (isKept) {
-				workspace.tabs.clearReview();
-			}
-		});
-	};
-	useReviewKeys(item.isOutside ? keep : null, (changes) => {
+	useReviewKeys((changes) => {
 		if (changes != null && canDiscardParts) {
 			discardParts(changes);
 		} else {
@@ -131,13 +119,9 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			settings={settings}
 			isFullWidth={isFullWidthText(after ?? before)}
 			action={
-				item.isOutside ? (
-					<KeepDiscard size="xs" onKeep={keep} onDiscard={discard} />
-				) : (
-					<IconButton label="Discard changes" shortcut="⌘⌫" size="xs" onClick={discard}>
-						<Undo2Icon />
-					</IconButton>
-				)
+				<IconButton label="Discard changes" shortcut="⌘⌫" size="xs" onClick={discard}>
+					<Undo2Icon />
+				</IconButton>
 			}
 		>
 			{change !== undefined ? (
@@ -148,7 +132,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					after={after}
 					parts={parts}
 					settings={settings}
-					changeLabel={item.isOutside ? 'Outside change' : 'Change'}
+					changeLabel="Change"
 					renderActions={
 						canDiscardParts
 							? (changes) => (
@@ -183,21 +167,17 @@ function changeActivity(item: TReviewItem): TActivity {
 		who: lead == null ? 'You' : authorWords(lead),
 		did: changeVerb(item.status),
 		page: item.path,
-		when: item.isOutside
-			? null
-			: agentTime > 0 && lead?.kind === 'agent'
+		when:
+			agentTime > 0 && (lead?.kind === 'agent' || lead?.kind === 'outside')
 				? relativeTime(agentTime)
 				: 'Not in a version yet'
 	};
 }
 
-/** Who changed a file, for the authors' hover: each agent with its reasons, then you, or the outside change */
+/** Who changed a file, for the authors' hover: each agent with its reasons and the outside change, then you */
 function changeLines(item: TReviewItem): TAuthorLine[] {
-	if (item.isOutside) {
-		return [{ who: 'Changed outside Kioku', notes: [] }];
-	}
 	const agents = item.agents.map((edit) => ({
-		who: edit.agent,
+		who: edit.outside ? 'Changed outside Kioku' : edit.agent,
 		when: edit.time > 0 ? relativeTime(edit.time) : null,
 		notes: edit.reasons
 	}));

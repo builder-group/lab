@@ -57,9 +57,9 @@ interface TFloatingBarHostProps {
 
 /**
  * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page: what is going on on
- * the left, then its actions, and × when it can be left, which Escape does too. A
- * bar that waits for a decision, such as an outside change, has no ×. Only the host's highest `priority` shows, see
- * `BAR_PRIORITY`; without a host it renders nothing.
+ * the left, then its actions, and × when it can be left, which Escape does too. A bar that waits for a decision, such
+ * as a page changed on both devices, has no ×. Only the host's highest `priority` shows, see `BAR_PRIORITY`; without
+ * a host it renders nothing.
  */
 export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 	const { label, priority, onClose, closeLabel = 'Close', className, children } = props;
@@ -151,9 +151,7 @@ export const BAR_PRIORITY = {
 	/** Selected rows in a database */
 	selection: 30,
 	/** The open page changed on this Mac and on another device */
-	conflict: 20,
-	/** The open page changed outside Kioku */
-	outside: 10
+	conflict: 20
 } as const;
 
 interface TBarEntry {

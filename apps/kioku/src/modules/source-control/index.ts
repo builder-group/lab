@@ -2,7 +2,7 @@ export * from './ActorMark';
 export * from './history/page-history';
 export * from './history/PageHistory';
 export * from './diff/page-marks';
-export * from './review/PageReviewBar';
+export * from './review/PageConflictBar';
 export * from './history/PageVersionInPlace';
 export * from './review-items';
 export * from './review/ReviewFrame';

@@ -33,8 +33,8 @@ export function authorWords(author: TAuthor): string {
 const NOTION_IMPORT = 'Import from Notion';
 
 /**
- * A version's authors, the first leading: the agents whose writes are in it, or Notion for an import, then whoever
- * saved it. `user` is the name your versions are saved under.
+ * A version's authors, the first leading: the agents whose writes are in it and outside Kioku when it holds changes
+ * made there, or Notion for an import, then whoever saved it. `user` is the name your versions are saved under.
  */
 export function versionAuthors(version: Version, user: string): TAuthor[] {
 	const saver: TAuthor =
@@ -45,16 +45,21 @@ export function versionAuthors(version: Version, user: string): TAuthor[] {
 		return [{ kind: 'service', name: 'Notion' }, saver];
 	}
 	const agents = version.agents.map((name): TAuthor => ({ kind: 'agent', name }));
-	return [...agents, saver];
+	const outside: TAuthor[] = version.outside.length > 0 ? [{ kind: 'outside' }] : [];
+	return [...agents, ...outside, saver];
 }
 
-/** "Claude Code · saved by you", "You" or "Ada": who made a version, in the person's words */
+/**
+ * "Claude Code · saved by you", "Outside Kioku · saved by you", "You" or "Ada": who made a version, in the person's
+ * words
+ */
 export function versionByline(version: Version, user: string): string {
 	const saver = version.author === user ? 'you' : version.author;
-	if (!version.agents.length) {
+	const credited = [...version.agents, ...(version.outside.length > 0 ? ['Outside Kioku'] : [])];
+	if (!credited.length) {
 		return version.author === user ? 'You' : version.author;
 	}
-	return `${version.agents.join(', ')} · saved by ${saver}`;
+	return `${credited.join(', ')} · saved by ${saver}`;
 }
 
 /**

@@ -58,8 +58,7 @@ export interface TPageOptions {
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
  *   sequence, since it is the editor's save that a read here would wait for.
- * - Typing a write couldn't land, for any reason, such as a page deleted or changed outside Kioku meanwhile or a full
- *   disk, stays on the page, which reads show as typed rather than the file, and waits in a toast that writes it
+ * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page, which reads show as typed rather than the file, and waits in a toast that writes it
  *   again. The text it merges from stays where it was until it lands.
  */
 export class PageCx {
@@ -269,12 +268,6 @@ export class PageCx {
 			this.tellUnsaved(
 				`${title} was deleted while you typed`,
 				'Your typing is kept here until you write the page again.'
-			);
-		} else if (isErrorKind(error, 'outsideChanged')) {
-			// Rust writes nothing over that change, which waits for review and shows read-only
-			this.tellUnsaved(
-				`Couldn't save your typing in “${title}”`,
-				'It changed outside Kioku meanwhile. Keep or discard that change, then write your typing again.'
 			);
 		} else {
 			// Such as a full disk, a file that can't be written, or a workspace a newer Kioku made read-only
@@ -604,15 +597,19 @@ export class PageCx {
 const MAX_TRIES = 10;
 
 /**
- * Tells the person their typing took the place of lines an agent changed at the same time, so that edit isn't lost
- * without a word. See `commands::save_page`.
+ * Tells the person their typing took the place of lines an agent or another app changed at the same time, so that
+ * edit isn't lost without a word. See `commands::save_page`.
  */
 function tellReplaced(workspace: WorkspaceCx, path: string): void {
 	const change = workspace.versions.$changes.get().find((c) => c.path === path);
-	const agents = [...new Set((change?.agents ?? []).map((edit) => edit.agent))];
-	const who = agents.length > 0 ? agents.join(' and ') : 'Another edit';
+	const credits = change?.agents ?? [];
+	const agents = [...new Set(credits.filter((edit) => !edit.outside).map((edit) => edit.agent))];
+	const names = [...agents, ...(credits.some((edit) => edit.outside) ? ['another app'] : [])];
+	const named = names.join(' and ');
+	const who =
+		names.length > 0 ? `${named.charAt(0).toUpperCase()}${named.slice(1)}` : 'Another edit';
 	toasts.add({
-		title: `Your typing replaced part of ${agents.length > 0 ? `${who}'s edit` : 'another edit'}`,
+		title: `Your typing replaced part of ${names.length > 0 ? `${named}'s edit` : 'another edit'}`,
 		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
 		type: 'warning'
 	});

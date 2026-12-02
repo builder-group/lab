@@ -1,46 +1,64 @@
-import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
+import type { Locator, Page } from '@playwright/test';
+import {
+	changesList,
+	editor,
+	expect,
+	historyList,
+	showChanges,
+	sidebar,
+	sidebarTab,
+	test
+} from './test';
+
+const GARDEN =
+	'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+
+/** A changed file's row in Changes */
+function changeRow(page: Page, title: string): Locator {
+	return changesList(page)
+		.getByRole('treeitem')
+		.filter({ has: page.getByRole('button', { name: title, exact: true }) });
+}
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {
-	test('should show an outside edit for review and keep it @smoke', async ({ page, workspace }) => {
+	test('should merge an outside edit into the open page while you keep typing, credited to Outside Kioku @smoke', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('garden-plan.md', GARDEN);
+		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
 
-		const otherText =
-			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nAnother app added peppers.\n';
-		await workspace.write('garden-plan.md', otherText);
-		const bar = page.getByRole('toolbar', { name: 'Changed outside Kioku' });
-		await expect(bar).toBeVisible();
-		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
-		// The page shows the change in place and can't be edited until it is kept or discarded
-		const change = page.getByRole('main').getByRole('group', { name: 'Outside change' });
-		await expect(change).toContainText('Another app added peppers.');
-		await expect(editor(page)).toBeHidden();
-
-		await bar.getByRole('button', { name: 'Open diff' }).click();
-		const main = page.getByRole('main');
-		await expect(main.getByText('Another app added peppers.')).toBeVisible();
-		await expect(
-			main.locator('header').getByRole('img', { name: 'Changed outside Kioku' })
-		).toBeVisible();
-		await main.getByRole('button', { name: 'Keep', exact: true }).click();
-		expect(await workspace.read('garden-plan.md')).toBe(otherText);
-
-		// Keeping leaves the review, and ⌘W goes back to the page, which can be edited again
-		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
-		await page.keyboard.press('Meta+w');
-		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
-		await expect(editor(page)).toContainText('Another app added peppers.');
+		// Another app writes the file as it had it, before the typing reached the disk
+		const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
+		await workspace.write('garden-plan.md', GARDEN.replace('Sundays.', 'Sundays and Wednesdays.'));
+		await expect(editor(page)).toContainText('Wednesdays');
+		await typing;
+		// The page never locks: no bar, and the typing goes on in the same place
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
-		// A kept change counts as the person's own, so it goes into the next version
+		await page.keyboard.type(' Done.');
+		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toHaveCount(0);
+
+		const both =
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(both);
+		await expect(editor(page)).toContainText('Tomatoes along the fence. Beans and squash. Done.');
+
+		// Changes credits the file to Outside Kioku and to you, and nothing waits for a decision
 		await showChanges(page);
-		await expect(
-			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
-		).toBeVisible();
+		const row = changeRow(page, 'Garden plan');
+		await page.mouse.move(800, 600);
+		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect(row.getByRole('img', { name: 'Kioku Test' })).toBeVisible();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toHaveCount(0);
+		await expect(row.getByRole('button', { name: 'Keep', exact: true })).toHaveCount(0);
 	});
 
-	test("should restore the person's last text when discarding an outside edit, and bring the edit back with Undo", async ({
+	test("should discard an outside edit back to the person's last text, and bring it back with Undo", async ({
 		page,
 		workspace
 	}) => {
@@ -52,32 +70,34 @@ test.describe('outside changes', () => {
 		const yourText = '---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
 
-		await workspace.write(
-			'garden-plan.md',
-			'---\ntitle: Garden plan\n---\nRewritten by another app.\n'
-		);
-		await page
-			.getByRole('toolbar', { name: 'Changed outside Kioku' })
-			.getByRole('button', { name: 'Open diff' })
-			.click();
-		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
+		const otherText = '---\ntitle: Garden plan\n---\nRewritten by another app.\n';
+		await workspace.write('garden-plan.md', otherText);
+		await expect(editor(page)).toContainText('Rewritten by another app.');
+		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 
-		// Discard brings back the unsaved typing, not the last version, and leaves the review; ⌘W goes back to the page
+		await showChanges(page);
+		const row = changeRow(page, 'Garden plan');
+		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await row.hover();
+		await row.getByRole('button', { name: 'Discard changes' }).click();
+
+		// Discard takes out only the outside change: the person's typing stays, not the last version
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
-		await page.keyboard.press('Meta+w');
-		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
+		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).toContainText('Beans by the shed.');
-		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toHaveCount(0);
 
-		// Undo puts the outside edit back, waiting for review again
+		// Undo puts the outside edit back, credited to Outside Kioku again
 		await page.getByRole('button', { name: 'Undo' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nRewritten by another app.\n');
-		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(otherText);
+		await expect(editor(page)).toContainText('Rewritten by another app.');
+		await showChanges(page);
+		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
 	});
 
-	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {
+	test('should save an outside edit as a version of its own, with its trailer and its mark in History', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
@@ -86,21 +106,25 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
 
-		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
-		await sidebarTab(page, 'Versions').click();
-		const outside = changesList(page)
-			.getByRole('treeitem')
-			.filter({ has: page.getByRole('button', { name: 'Welcome', exact: true }) });
-		await expect(outside.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await showChanges(page);
+		await expect(
+			changeRow(page, 'Welcome').getByRole('img', { name: 'Changed outside Kioku' })
+		).toBeVisible();
 		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 
 		await expect
 			.poll(() => workspace.versions())
-			.toEqual(['Edited Garden plan', 'Create workspace']);
-		await expect(outside).toBeVisible();
-		await expect(
-			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
-		).toBeHidden();
+			.toEqual(['Edited Welcome', 'Edited Garden plan', 'Create workspace']);
+		expect(workspace.lastVersion()).toBe('Edited Welcome\n\nKioku-Outside: welcome.md');
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		const version = historyList(page).getByRole('listitem', {
+			name: 'Edited Welcome',
+			exact: true
+		});
+		await expect(version.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect(version.getByRole('button')).toHaveAccessibleName(
+			/^Edited Welcome, Something outside Kioku, /
+		);
 	});
 });
 

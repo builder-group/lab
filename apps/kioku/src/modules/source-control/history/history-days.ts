@@ -75,11 +75,12 @@ function dayRows(versions: Version[], user: string, hasNewest: boolean): THistor
 			return;
 		}
 		const last = run.at(-1);
-		const isSameRun = last != null && last.author === version.author && !version.agents.length;
+		const isCredited = version.agents.length > 0 || version.outside.length > 0;
+		const isSameRun = last != null && last.author === version.author && !isCredited;
 		if (!isSameRun) {
 			endRun();
 		}
-		if (version.agents.length > 0) {
+		if (isCredited) {
 			rows.push({ kind: 'version', version, isNewest: false });
 		} else {
 			run.push(version);

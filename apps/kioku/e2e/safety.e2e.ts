@@ -285,18 +285,23 @@ test.describe('data safety', () => {
 		await expect.poll(() => workspace.read('shopping-list.md').catch(() => '')).toBe(made);
 	});
 
-	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {
+	test('should edit a row that changed outside Kioku, keeping that change', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const changed = '---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 4\n---\n';
 		await workspace.write('reading-list/piranesi.md', changed);
 
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
-		await expect(row.getByLabel('Changed outside Kioku')).toBeVisible();
-		await row.locator('[data-property="Author"]').click();
-		await page.keyboard.type('X');
-		await expect(row.getByRole('textbox')).toHaveCount(0);
-		await settled(page);
-		expect(await workspace.read('reading-list/piranesi.md')).toBe(changed);
+		// The row shows the other app's rating, so the cell's edit is made from it
+		await expect(row.locator('[data-property="Rating"]')).toHaveText('4');
+		await row.locator('[data-property="Rating"]').click();
+		await page.keyboard.type('5');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toBe(changed.replace('Rating: 4', 'Rating: 5'));
 	});
 });

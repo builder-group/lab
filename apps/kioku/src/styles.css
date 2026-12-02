@@ -91,7 +91,7 @@
 	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
 	--secondary: var(--purple-500);
 	--secondary-content: var(--gray-0);
-	/* What waits for the person, such as a change made outside Kioku */
+	/* What stands out for the person, such as a change made outside Kioku */
 	--accent: var(--orange-450);
 	--accent-content: var(--gray-850);
 	--info: var(--sky-500);

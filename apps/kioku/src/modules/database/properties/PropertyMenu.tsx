@@ -124,7 +124,7 @@ interface TPropertyNameProps {
 	property: TProperty;
 	properties: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
-	/** `null` where the database can't be changed, such as an outside change waiting for review */
+	/** `null` where the database can't be changed */
 	controls: TSchemaControls | null;
 	className?: string;
 	children: React.ReactNode;

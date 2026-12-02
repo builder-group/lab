@@ -21,7 +21,7 @@ export function usePageVersion(
 	const changes = useFeatureState(workspace.versions.$changes);
 	// Read again when the page changes on disk, which moves its entry in the change list
 	const change = changes.find((c) => c.path === file.path);
-	const now = useText(workspace.root, `disk:${file.path}`, `${change?.origin}:${change?.id}`);
+	const now = useText(workspace.root, `disk:${file.path}`, `${change?.id}`);
 	const [previous, after] = useVersionTexts(version, file);
 	// Compared with nothing, the page shows as it was, the same text on both sides
 	const before =

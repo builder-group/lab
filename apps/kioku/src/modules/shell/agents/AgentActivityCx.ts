@@ -36,7 +36,7 @@ export class AgentActivityCx {
 		const next = new Map<string, number>();
 		const writes: { agent: string; path: string; time: number }[] = [];
 		for (const change of changes) {
-			for (const edit of change.agents) {
+			for (const edit of change.agents.filter((credit) => !credit.outside)) {
 				const key = `${edit.session}\u0000${change.path}`;
 				next.set(key, edit.time);
 				// Only writes of the last moments count, so opening a workspace with older agent edits shows nothing

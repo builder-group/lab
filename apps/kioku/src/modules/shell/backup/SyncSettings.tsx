@@ -3,7 +3,6 @@ import React from 'react';
 import { Button, CloudIcon, Input, tellError } from '@/components';
 import { cn, errorMessage, fileSize } from '@/lib';
 import { useWorkspace, type TUpload } from '../../workspace';
-import type { ShellCx } from '../ShellCx';
 import { actOnSyncNeed } from './BackupBadge';
 import { syncLabel } from './sync-view';
 import { useSyncView } from './use-sync-view';
@@ -14,14 +13,13 @@ import { useSyncView } from './use-sync-view';
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
  * Signing in is the Mac's own git setup, so nothing here asks for a password.
  */
-export const SyncSettings: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+export const SyncSettings: React.FC = () => {
 	const workspace = useWorkspace();
 	const status = useFeatureState(workspace.versions.$sync);
 	if (status.remote == null) {
 		return <ConnectForm />;
 	}
-	return <Connected remote={status.remote} shell={shell} />;
+	return <Connected remote={status.remote} />;
 };
 
 const ConnectForm: React.FC = () => {
@@ -127,8 +125,8 @@ function uploadWords(upload: TUpload | null): string {
 	return `Uploading ${size}… ${upload.percent}%`;
 }
 
-const Connected: React.FC<{ remote: string; shell: ShellCx }> = (props) => {
-	const { remote, shell } = props;
+const Connected: React.FC<{ remote: string }> = (props) => {
+	const { remote } = props;
 	const workspace = useWorkspace();
 	const view = useSyncView();
 	const isNeeded = view?.tone === 'needs';
@@ -169,7 +167,7 @@ const Connected: React.FC<{ remote: string; shell: ShellCx }> = (props) => {
 				view.need !== 'signIn' &&
 				view.need !== 'failed' &&
 				view.action != null ? (
-					<Button variant="solid" size="base" onClick={() => actOnSyncNeed(workspace, shell, view)}>
+					<Button variant="solid" size="base" onClick={() => actOnSyncNeed(workspace, view)}>
 						{view.action}
 					</Button>
 				) : (

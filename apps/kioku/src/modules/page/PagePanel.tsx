@@ -140,7 +140,7 @@ const InfoSection: React.FC<{
 	const { path, editor, isFirst } = props;
 	const workspace = useWorkspace();
 	const user = workspace.info.user;
-	const { edit } = useLastEdit(path);
+	const edit = useLastEdit(path);
 	const created = usePageCreated(path);
 	const words = useEditorValue(editor, (e) => e.words());
 	const folder = parentPath(path);
@@ -332,7 +332,7 @@ function useBacklinks(path: string): Backlink[] | null {
 
 const HistorySection: React.FC<THistorySectionProps> = (props) => {
 	const { path, focus, shown, onShow } = props;
-	const { edit } = useLastEdit(path);
+	const edit = useLastEdit(path);
 	const sectionRef = React.useRef<HTMLDivElement>(null);
 	React.useEffect(() => {
 		if (focus > 0) {

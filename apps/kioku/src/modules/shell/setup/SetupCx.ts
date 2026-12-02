@@ -45,7 +45,7 @@ export class SetupCx {
 		};
 		window.addEventListener('focus', read);
 		const unlisten = this.workspace.versions.$changes.listen(({ value }) => {
-			const agent = value.flatMap((change) => change.agents)[0]?.agent;
+			const agent = value.flatMap((change) => change.agents).find((edit) => !edit.outside)?.agent;
 			if (agent != null && !this.$agents.get().length) {
 				this.$agents.set([agent]);
 			}

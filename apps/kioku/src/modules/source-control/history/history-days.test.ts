@@ -11,6 +11,7 @@ function version(id: string, author = 'Ada', agents: string[] = [], at = NOW): V
 		author,
 		time: at / 1000,
 		agents,
+		outside: [],
 		files: [],
 		fileCount: 0,
 		pageCount: 0,

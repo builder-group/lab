@@ -42,22 +42,19 @@ import { StatusBadge } from './FileLine';
 import { discardChange } from './review-actions';
 
 /**
- * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and while you have changes,
- * Save version under it, which stays in view however long the list is. Shown only while there are changes.
+ * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and Save version under it,
+ * which stays in view however long the list is. Shown only while there are changes.
  */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
-	const hasYours = items.some((i) => !i.isOutside);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
 				<ChangeTree items={items} />
 			</div>
-			{hasYours ? (
-				<div className="shrink-0 px-2 pt-1 pb-2">
-					<SaveVersion />
-				</div>
-			) : null}
+			<div className="shrink-0 px-2 pt-1 pb-2">
+				<SaveVersion />
+			</div>
 		</div>
 	);
 };
@@ -196,7 +193,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
 	const canOpenPage = item.path.endsWith('.md') && workspace.exists(item.path);
-	const isNewPage = item.status === 'added' && !item.isOutside && item.path.endsWith('.md');
+	const isNewPage = item.status === 'added' && item.path.endsWith('.md');
 	const discard = (): void => {
 		if (isNewPage) {
 			setIsConfirming(true);

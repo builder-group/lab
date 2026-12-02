@@ -117,7 +117,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 				message: item.message ?? ''
 			});
 		} else {
-			workspace.tabs.openReview({ kind: item.isOutside ? 'outside' : 'change', path: main });
+			workspace.tabs.openReview({ kind: 'change', path: main });
 		}
 		onClose();
 	};
@@ -252,12 +252,9 @@ function whereOf(item: TrashItem): string {
 
 /** Where it was, then who deleted it and when */
 function detailOf(item: TrashItem, now: number): string {
-	const when = item.isOutside
-		? 'Deleted outside Kioku'
-		: item.deletedAt != null
-			? relativeTime(item.deletedAt * 1000, now)
-			: null;
-	const by = item.agent != null ? `by ${item.agent}` : null;
+	const when = item.deletedAt != null ? relativeTime(item.deletedAt * 1000, now) : null;
+	const by =
+		item.agent != null ? `by ${item.agent}` : item.isOutside ? 'Deleted outside Kioku' : null;
 	const inside =
 		item.pagesInside > 0
 			? `${item.pagesInside} ${item.pagesInside === 1 ? 'page' : 'pages'} inside`
