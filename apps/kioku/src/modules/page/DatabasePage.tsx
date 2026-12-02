@@ -1,13 +1,18 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema } from '../database';
 import { useWorkspace, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
+import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 
-/** A database folder's page: its cover, icon and title like a page's, then its views and rows */
+/**
+ * A database folder's page: its cover, icon and title like a page's, then its views and rows. With `panel`, it also
+ * renders its page panel there.
+ */
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
-	const { folder } = props;
+	const { folder, panel = null } = props;
 	const workspace = useWorkspace();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
@@ -56,12 +61,17 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
+			{panel != null
+				? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
+				: null}
 		</>
 	);
 };
 
 interface TDatabasePageProps {
 	folder: string;
+	/** Where the page panel shows, while it does */
+	panel?: TPagePanelSlot | null;
 }
 
 /**

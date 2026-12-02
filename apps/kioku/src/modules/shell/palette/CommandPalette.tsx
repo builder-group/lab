@@ -31,7 +31,7 @@ import {
 } from '../../workspace';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
 import { SETTINGS_SECTIONS } from '../settings/SettingsView';
-import type { ShellCx } from '../ShellCx';
+import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
 import { snippetText } from './snippet-text';
@@ -104,6 +104,13 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		workspace.isPage(path) ? path : null
 	);
 	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
+	const isPeekOpen = useCompute(workspace.$peek, (peek) => peek != null);
+	const inFront =
+		isPeekOpen || openPage != null
+			? 'page'
+			: hasPagePanel(workspace, workspace.tabs.$path.get())
+				? 'database'
+				: null;
 	// Keys typed between ⌘K and the field showing, which the shell held, start the query
 	const [query, setQuery] = React.useState(() => shell.takePaletteKeys());
 	// The field shows each key at once, and the results follow when React has time
@@ -140,8 +147,16 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const edited = useEditOrder();
 
 	const context = React.useMemo(
-		(): TCommandContext => ({ shell, workspace, setTheme, openPage, isPanelOpen, hasDaily }),
-		[shell, workspace, setTheme, openPage, isPanelOpen, hasDaily]
+		(): TCommandContext => ({
+			shell,
+			workspace,
+			setTheme,
+			openPage,
+			inFront,
+			isPanelOpen,
+			hasDaily
+		}),
+		[shell, workspace, setTheme, openPage, inFront, isPanelOpen, hasDaily]
 	);
 	const commands = React.useMemo(
 		(): TItem[] =>

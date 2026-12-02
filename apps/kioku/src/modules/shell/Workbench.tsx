@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Card, EmptyState, FloatingBarHost, WindowHeader } from '@/components';
+import { Card, EmptyState, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabasePage, PAGE_RENDER, PageView } from '../page';
 import { PageRenderContext, ReviewView } from '../source-control';
@@ -10,9 +10,9 @@ import { FolderView } from './FolderView';
 import { ImportDialog } from './import/ImportDialog';
 import { NewTab } from './NewTab';
 import { MoveDialog } from './page-menu/MoveDialog';
-import { PagePanelFrame } from './PagePanelFrame';
+import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import { CommandPalette } from './palette/CommandPalette';
-import { hasRoomBesidePeek, RowPeek } from './RowPeek';
+import { RowPeek } from './RowPeek';
 import { SettingsView } from './settings/SettingsView';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './sidebar/Sidebar';
@@ -33,11 +33,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
-	const pagePanel = useFeatureState(shell.$pagePanel);
-	const historyFocus = useFeatureState(shell.$historyFocus);
 	const peek = useFeatureState(workspace.$peek);
-	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
-	const mainRef = React.useRef<HTMLElement>(null);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const treeKind = useCompute(
 		workspace.tree.$tree,
@@ -80,19 +76,14 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isFolder = openKind === 'folder';
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
-	// The page panel shows beside the side peek where the window holds both at their smallest; in a narrower one the
-	// peek keeps its width and the panel opens over the page's right edge
-	useRoomBesidePeek(mainRef, shell, pagePanel.width);
 	// By who the page is, which a rename keeps, so renaming it never scrolls it
 	useReturnScroll(
 		scrollRef,
 		workspace.tabs,
 		shownPath == null ? null : workspace.paths.pageKey(shownPath)
 	);
-	const hasRoom = useFeatureState(shell.$hasRoomBesidePeek);
-	const hasPanel = isPage && !isDesignOpen && review == null;
-	const isPanelShown = hasPanel && pagePanel.isOpen;
-	const isPanelBesidePeek = isPanelShown && peek?.mode === 'side_peek' && hasRoom;
+	const hasPanel = shownPath != null && !isFolder;
+	const isPanelOpen = useFeatureState(shell.$pagePanel).isOpen;
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -106,13 +97,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					onClose={onClose}
 				/>
 				<main
-					ref={mainRef}
 					className={cn('relative isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
 				>
-					<Card
-						variant="panel"
-						className={cn('@container relative min-w-0 flex-1', !isReview && 'flex-row')}
-					>
+					<Card variant="panel" className="@container relative min-w-0 flex-1">
 						{review != null && isReview ? (
 							// A review draws its own header, with its actions on the right
 							<PageRenderContext value={PAGE_RENDER}>
@@ -121,19 +108,15 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 						) : modeView != null ? (
 							modeView
 						) : (
-							<>
-								{/* Floating bars, such as a version's or selected rows', show at the column's foot */}
-								<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
+							<PagePane
+								shell={shell}
+								scrollRef={scrollRef}
+								header={
 									<WindowHeader
 										className="pr-1.5 pl-4"
 										trailing={
 											shownPath != null && !isFolder ? (
-												<PageActions
-													path={shownPath}
-													shell={shell}
-													hasPanel={hasPanel}
-													isPanelShown={isPanelShown}
-												/>
+												<PageActions path={shownPath} shell={shell} isPanelOpen={isPanelOpen} />
 											) : null
 										}
 									>
@@ -144,56 +127,43 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											</>
 										) : null}
 									</WindowHeader>
-									{/* A size container, so a database's table can run to the panel's right padding */}
-									<div
-										ref={scrollRef}
-										data-page-scroll
-										className="@container relative min-h-0 flex-1 overflow-y-auto"
-									>
-										{isDesignOpen && DesignGallery != null ? (
-											<React.Suspense>
-												<DesignGallery />
-											</React.Suspense>
-										) : isDatabase && openPath != null ? (
-											<DatabasePage key={openPath} folder={openPath} />
-										) : isFolder && openPath != null ? (
-											<FolderView key={openPath} folder={openPath} />
-										) : isPage && openPath != null ? (
-											<PageView
-												// Kept as the page's title renames it, so typing goes on in the same editor
-												key={workspace.paths.pageKey(openPath)}
-												path={openPath}
-												canEditAsMarkdown
-												panel={
-													isPanelShown && panelSlot != null
-														? {
-																element: panelSlot,
-																view: pagePanel.view,
-																historyFocus:
-																	historyFocus.target === 'page' ? historyFocus.count : 0
-															}
-														: null
-												}
-											/>
-										) : (
-											<NewTab shell={shell} />
-										)}
-									</div>
-								</FloatingBarHost>
-								{hasPanel ? (
-									<PagePanelFrame
-										shell={shell}
-										target="page"
-										isShown={isPanelShown}
-										onSlot={setPanelSlot}
-									/>
-								) : null}
-							</>
+								}
+								panel={
+									hasPanel && shownPath != null
+										? {
+												path: shownPath,
+												views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS,
+												// The peek's page is in front while it shows
+												isShown: peek == null
+											}
+										: null
+								}
+							>
+								{(panel) =>
+									isDesignOpen && DesignGallery != null ? (
+										<React.Suspense>
+											<DesignGallery />
+										</React.Suspense>
+									) : isDatabase && openPath != null ? (
+										<DatabasePage key={openPath} folder={openPath} panel={panel} />
+									) : isFolder && openPath != null ? (
+										<FolderView key={openPath} folder={openPath} />
+									) : isPage && openPath != null ? (
+										<PageView
+											// Kept as the page's title renames it, so typing goes on in the same editor
+											key={workspace.paths.pageKey(openPath)}
+											path={openPath}
+											canEditAsMarkdown
+											panel={panel}
+										/>
+									) : (
+										<NewTab shell={shell} />
+									)
+								}
+							</PagePane>
 						)}
 					</Card>
-					{isReview || modeView != null ? null : (
-						<RowPeek shell={shell} reserved={isPanelBesidePeek ? pagePanel.width : 0} />
-					)}
+					{isReview || modeView != null ? null : <RowPeek shell={shell} />}
 				</main>
 			</div>
 			<CommandPalette shell={shell} />
@@ -215,37 +185,6 @@ interface TWorkbenchProps {
 	onOpen: (path: string) => void;
 	onSwitch: () => void;
 	onClose: () => void;
-}
-
-/**
- * Keeps `ShellCx.$hasRoomBesidePeek`: whether the main area, inside its padding, holds the page panel `panelWidth`
- * wide beside the side peek, followed as the window and the sidebar change it. Only a change of the answer is set, so
- * resizing never renders the open page anew.
- */
-function useRoomBesidePeek(
-	ref: React.RefObject<HTMLElement | null>,
-	shell: ShellCx,
-	panelWidth: number
-): void {
-	React.useLayoutEffect(() => {
-		const element = ref.current;
-		if (element == null) {
-			return;
-		}
-		const measure = (): void => {
-			const style = getComputedStyle(element);
-			const width =
-				element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-			const hasRoom = hasRoomBesidePeek(width, panelWidth);
-			if (hasRoom !== shell.$hasRoomBesidePeek.get()) {
-				shell.$hasRoomBesidePeek.set(hasRoom);
-			}
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		return () => observer.disconnect();
-	}, [ref, shell, panelWidth]);
 }
 
 /**

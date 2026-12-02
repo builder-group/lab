@@ -159,6 +159,35 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await expect(page).toHaveScreenshot('side-peek.png', { ...WINDOW, mask: changing(page) });
 	});
 
+	test('should draw the page panel, docked beside a page and floating over a narrow database', async ({
+		page,
+		visual
+	}) => {
+		await open(page, visual, 'Field notes');
+		await blocksDrawn(page);
+		await page.keyboard.press('Meta+Shift+i');
+		const panel = page.getByRole('complementary', { name: 'Page panel' });
+		await expect(panel.getByRole('list', { name: 'Page history' })).toBeVisible();
+		// Info's times are the clock's at the run's start
+		const times = [
+			panel.getByRole('group', { name: 'Edited' }),
+			panel.getByRole('group', { name: 'Created' })
+		];
+		await expect(page).toHaveScreenshot('page-panel-docked.png', {
+			...WINDOW,
+			mask: [...changing(page), ...times]
+		});
+
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
+		await expect(panel.getByLabel('Path reading-list')).toBeVisible();
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await expect(panel).toHaveAttribute('data-placement', 'floating');
+		await expect(page).toHaveScreenshot('page-panel-floating.png', {
+			...WINDOW,
+			mask: [...changing(page), ...times]
+		});
+	});
+
 	test('should draw ⌘K, Trash and Versions', async ({ page, visual }) => {
 		await open(page, visual, 'Field notes');
 		await page.keyboard.press('Meta+k');

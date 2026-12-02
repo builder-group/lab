@@ -148,7 +148,8 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 					}
 				]
 			: []),
-		...(isNative && (isSidebar || !isPage)
+		// The open page's and database's are in their panel's Info
+		...(isNative && isSidebar
 			? [
 					{
 						id: 'reveal',

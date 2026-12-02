@@ -29,7 +29,7 @@ import {
 	type TTreeKind
 } from '../workspace';
 import { PageMenu } from './page-menu/PageMenu';
-import type { ShellCx, TPanelTarget } from './ShellCx';
+import type { ShellCx } from './ShellCx';
 
 /**
  * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
@@ -215,34 +215,31 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 
 /**
  * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
- * a page's panel and its menu, each acting on `path`
+ * the page panel's toggle and its menu, each acting on `path`. The toggle opens and closes the one page panel, which
+ * shows for the page in front.
  */
 export const PageActions: React.FC<{
 	path: string;
 	shell: ShellCx;
-	hasPanel: boolean;
-	isPanelShown: boolean;
-	/** The tab's page, or the peeked page, whose panel the toggle opens inside the peek */
-	target?: TPanelTarget;
+	isPanelOpen: boolean;
+	/** In the peek's bar, whose page's menu leaves out what only the tab's page has */
+	isPeek?: boolean;
 }> = (props) => {
-	const { path, shell, hasPanel, isPanelShown, target = 'page' } = props;
+	const { path, shell, isPanelOpen, isPeek = false } = props;
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
-			{hasPanel ? (
-				<IconButton
-					label="Page info"
-					shortcut="⇧⌘I"
-					data-page-panel-toggle
-					data-selected={isPanelShown ? '' : undefined}
-					aria-pressed={isPanelShown}
-					onClick={() => shell.togglePagePanel(target)}
-				>
-					<PagePanelIcon />
-				</IconButton>
-			) : null}
-			<PageMenu path={path} shell={shell} isPeek={target === 'peek'} />
+			<IconButton
+				label="Page info"
+				shortcut="⇧⌘I"
+				data-selected={isPanelOpen ? '' : undefined}
+				aria-pressed={isPanelOpen}
+				onClick={() => shell.togglePagePanel()}
+			>
+				<PagePanelIcon />
+			</IconButton>
+			<PageMenu path={path} shell={shell} isPeek={isPeek} />
 		</div>
 	);
 };

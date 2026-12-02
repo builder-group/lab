@@ -58,7 +58,7 @@ import { TitleMentions } from './title-mentions';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
- * the tab's page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
+ * the page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
  * while Markdown mode is on, see `MarkdownMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
@@ -443,7 +443,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 interface TPageViewProps {
 	path: string;
-	/** Where the tab's page panel shows, while it does */
+	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
 	/** Whether the page follows Markdown mode, as a tab's page does and the side peek's doesn't */
 	canEditAsMarkdown?: boolean;

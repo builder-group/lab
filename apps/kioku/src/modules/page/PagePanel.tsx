@@ -27,7 +27,7 @@ import { editAuthor, useLastEdit, usePageCreated } from './use-page-edits';
 /** The page panel's two views: the page's Properties, Info, Linked from and History; or its headings */
 export type TPagePanelView = 'info' | 'contents';
 
-/** Where the window shows a page tab's panel, given to the tab's `PageView` while the panel shows */
+/** Where the window shows the page panel, given to the `PageView` or `DatabasePage` in front while it shows */
 export interface TPagePanelSlot {
 	/** The panel's body, which the page renders its view into */
 	element: HTMLElement;
@@ -49,7 +49,9 @@ export const PagePanel: React.FC<TPagePanelProps> = (props) => {
 	return (
 		<div className="flex flex-col pb-4">
 			{properties != null ? <PropertiesSection path={path} {...properties} /> : null}
-			<InfoSection path={path} editor={editor} isFirst={properties == null} />
+			<InfoSection path={path} isFirst={properties == null}>
+				<WordsRow editor={editor} />
+			</InfoSection>
 			<LinkedFromSection path={path} />
 			<HistorySection path={path} focus={slot.historyFocus} {...history} />
 		</div>
@@ -74,6 +76,23 @@ interface TPanelProperties {
 	isUnreadable: boolean;
 	onChange: (changes: PropertyChanges) => void;
 }
+
+/**
+ * The body of a database's panel, its page's Info as a row's is: when it was changed and made and by whom, its
+ * folder, the pages that link to it and its history. Its title, icon and cover are on its page, and its properties in
+ * its views, as in Notion, so it has no Properties, and no Contents, having no headings. A version in its History
+ * opens its review in Versions.
+ */
+export const DatabasePanel: React.FC<{ folder: string; slot: TPagePanelSlot }> = (props) => {
+	const { folder, slot } = props;
+	return (
+		<div className="flex flex-col pb-4">
+			<InfoSection path={folder} isFirst />
+			<LinkedFromSection path={folder} />
+			<HistorySection path={folder} focus={slot.historyFocus} />
+		</div>
+	);
+};
 
 // MARK: - Sections
 
@@ -133,17 +152,17 @@ const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props)
 	);
 };
 
+/** Edited and Created, then `children`, such as a page's words, then the path with Reveal in Finder and Copy path */
 const InfoSection: React.FC<{
 	path: string;
-	editor: TKernelEditorHandle | null;
 	isFirst: boolean;
+	children?: React.ReactNode;
 }> = (props) => {
-	const { path, editor, isFirst } = props;
+	const { path, isFirst, children } = props;
 	const workspace = useWorkspace();
 	const user = workspace.info.user;
 	const edit = useLastEdit(path);
 	const created = usePageCreated(path);
-	const words = useEditorValue(editor, (e) => e.words());
 	const folder = parentPath(path);
 	const name = path.slice(folder === '' ? 0 : folder.length + 1);
 	// The extension stays whole while the name before it gives way
@@ -153,7 +172,7 @@ const InfoSection: React.FC<{
 		<Section label="Info" isFirst={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
-			<InfoRow label="Words">{words != null ? count(words) : null}</InfoRow>
+			{children}
 			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
@@ -191,6 +210,13 @@ const InfoSection: React.FC<{
 			</div>
 		</Section>
 	);
+};
+
+/** A page's words, live as it is typed */
+const WordsRow: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
+	const { editor } = props;
+	const words = useEditorValue(editor, (e) => e.words());
+	return <InfoRow label="Words">{words != null ? count(words) : null}</InfoRow>;
 };
 
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
@@ -348,7 +374,7 @@ const HistorySection: React.FC<THistorySectionProps> = (props) => {
 					path={path}
 					waitingSince={edit?.isUnsaved === true ? edit.time * 1000 : null}
 					focus={focus}
-					shown={shown}
+					shown={shown ?? null}
 					onShow={onShow}
 				/>
 			</Section>
@@ -359,6 +385,7 @@ const HistorySection: React.FC<THistorySectionProps> = (props) => {
 interface THistorySectionProps {
 	path: string;
 	focus: number;
-	shown: string | null;
-	onShow: (id: string | null) => void;
+	/** A page's version shown in its place and how to show another; without, a version opens its review */
+	shown?: string | null;
+	onShow?: (id: string | null) => void;
 }

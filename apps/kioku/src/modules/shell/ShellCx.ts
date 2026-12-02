@@ -14,7 +14,6 @@ import {
 } from '@/environment';
 import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
-import { openLatestEdit } from '../source-control';
 import {
 	KeyHold,
 	pageAncestors,
@@ -113,16 +112,12 @@ export class ShellCx {
 	readonly $renamingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
-	/** The page panel on the right of a page tab */
-	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
 	/**
-	 * The peeked page's own panel, inside the peek, open and on which view. It stays as the peek moves between rows and
-	 * is kept while the app runs; its width is the page panel's.
+	 * The page panel: open or closed, on which view and how wide, one state for every page and database, kept per
+	 * device. It shows in the page in front: the peek's while one is open, else the tab's.
 	 */
-	readonly $peekPanel = createState<Omit<TPagePanel, 'width'>>({ isOpen: false, view: 'info' });
-	/** Whether the window has room for the page panel beside the side peek, which `Workbench` measures */
-	readonly $hasRoomBesidePeek = createState(true);
-	/** Counts requests to show a page's history in its panel, and which panel, see `openPageHistory` */
+	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
+	/** Counts requests to show a page's history in its panel, and for which page, see `openPageHistory` */
 	readonly $historyFocus = createState<THistoryFocus>(NO_HISTORY_FOCUS);
 	/**
 	 * The sidebar's expanded rows by key, `f:` and the path in Favorites and the path under Pages, kept per workspace
@@ -388,8 +383,7 @@ export class ShellCx {
 			return true;
 		}
 		const peek = this.workspace.$peek.get();
-		const path =
-			this.panelTarget() === 'peek' && peek != null ? peek.path : this.workspace.tabs.$path.get();
+		const path = this.isPeekInFront() && peek != null ? peek.path : this.workspace.tabs.$path.get();
 		if (path == null || !this.isPageTab()) {
 			return false;
 		}
@@ -412,7 +406,7 @@ export class ShellCx {
 				return;
 			}
 			this.$renamingPath.set(null);
-			const scope = this.panelTarget() === 'peek' ? '[data-peek] ' : '';
+			const scope = this.isPeekInFront() ? '[data-peek] ' : '';
 			const title = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
 				`${scope}[aria-label="Page title"]`
 			);
@@ -464,35 +458,22 @@ export class ShellCx {
 	}
 
 	/**
-	 * Opens or closes a page panel on the view it showed last: the peeked page's, inside the peek, while the peek has
-	 * the keys or is a center peek, otherwise the tab's page's. Neither closes the peek: where the window has no room
-	 * for a panel beside its page, it opens over the page's right edge.
+	 * Opens or closes the page panel on the view it showed last, for the page or database in front, see `$pagePanel`.
+	 * It never closes the peek: where a pane has no room for the panel beside its page, it floats over the page.
 	 */
-	togglePagePanel(target: TPanelTarget = this.panelTarget()): void {
-		if (target === 'peek') {
-			this.setPeekPanel({ isOpen: !this.$peekPanel.get().isOpen });
-			return;
-		}
-		if (this.isPageTab()) {
+	togglePagePanel(): void {
+		if (this.hasPagePanel()) {
 			this.setPagePanel({ isOpen: !this.$pagePanel.get().isOpen });
 		}
 	}
 
-	/** Opens a page panel on Info or Contents, the one `togglePagePanel` would */
-	showPagePanel(view: TPagePanelView, target: TPanelTarget = this.panelTarget()): void {
-		if (target === 'peek') {
-			this.setPeekPanel({ isOpen: true, view });
-		} else {
-			this.setPagePanel({ isOpen: true, view });
-		}
+	/** Opens the page panel on Info or Contents */
+	showPagePanel(view: TPagePanelView): void {
+		this.setPagePanel({ isOpen: true, view });
 	}
 
-	hidePagePanel(target: TPanelTarget = 'page'): void {
-		if (target === 'peek') {
-			this.setPeekPanel({ isOpen: false });
-		} else {
-			this.setPagePanel({ isOpen: false });
-		}
+	hidePagePanel(): void {
+		this.setPagePanel({ isOpen: false });
 	}
 
 	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */
@@ -505,46 +486,44 @@ export class ShellCx {
 	}
 
 	/**
-	 * A page's history, from "Edited …" in a top bar and Version history in a page's menu: its panel on Info with its
-	 * History in view and the newest row selected, the peek's for the peeked page. A database has no panel, so its
-	 * newest edit opens in the Versions tab.
+	 * A page's or database's history, from "Edited …" in a top bar and Version history in its menu: the panel on Info
+	 * with its History in view and the newest row selected. The panel shows the page in front, so asking for the tab's
+	 * page while the peek shows another closes the peek.
 	 */
 	openPageHistory(path: string): void {
-		if (!this.workspace.isPage(path)) {
-			void openLatestEdit(this.workspace, path);
-			return;
+		const peek = this.workspace.$peek.get();
+		if (peek != null && peek.path !== path) {
+			this.workspace.peek(null);
 		}
-		const target: TPanelTarget = this.workspace.$peek.get()?.path === path ? 'peek' : 'page';
-		this.showPagePanel('info', target);
-		this.$historyFocus.set(({ count }) => ({ target, count: count + 1 }));
+		this.showPagePanel('info');
+		this.$historyFocus.set(({ count }) => ({ path, count: count + 1 }));
 	}
 
-	/** The peek while one is open and has the keys, or covers the page as a center peek; else the tab's page */
-	private panelTarget(): TPanelTarget {
+	/** Whether the peek has the keys or covers the page as a center peek, so page shortcuts act on its page */
+	private isPeekInFront(): boolean {
 		const peek = this.workspace.$peek.get();
 		if (peek == null) {
-			return 'page';
+			return false;
 		}
-		const hasKeys = document.activeElement?.closest('[data-peek]') != null;
-		return peek.mode === 'center_peek' || hasKeys ? 'peek' : 'page';
+		return peek.mode === 'center_peek' || document.activeElement?.closest('[data-peek]') != null;
 	}
 
-	private setPeekPanel(change: Partial<Omit<TPagePanel, 'width'>>): void {
-		const next = { ...this.$peekPanel.get(), ...change };
-		if (!next.isOpen && this.$historyFocus.get().target === 'peek') {
-			this.$historyFocus.set(NO_HISTORY_FOCUS);
-		}
-		this.$peekPanel.set(next);
-	}
-
-	/** Whether the current tab shows a page, the only kind of tab with a page panel */
+	/** Whether the current tab shows a page, the only kind of tab with Markdown mode and page shortcuts */
 	isPageTab(): boolean {
 		return this.workspace.isPage(this.workspace.tabs.$path.get());
 	}
 
+	/** Whether a page or database is in front for the panel: the peek's page, or the tab's page or database */
+	hasPagePanel(): boolean {
+		return (
+			this.workspace.$peek.get() != null ||
+			hasPagePanel(this.workspace, this.workspace.tabs.$path.get())
+		);
+	}
+
 	private setPagePanel(change: Partial<TPagePanel>): void {
 		const next = { ...this.$pagePanel.get(), ...change };
-		if (!next.isOpen && this.$historyFocus.get().target === 'page') {
+		if (!next.isOpen) {
 			this.$historyFocus.set(NO_HISTORY_FOCUS);
 		}
 		PAGE_PANEL.write(next);
@@ -552,16 +531,20 @@ export class ShellCx {
 	}
 }
 
-/** The tab's page's panel, or the peeked page's inside the peek */
-export type TPanelTarget = 'page' | 'peek';
+/** Whether `path` has a page panel: a page or a database, not a folder */
+export function hasPagePanel(workspace: WorkspaceCx, path: string | null): boolean {
+	return (
+		path != null && (workspace.isPage(path) || workspace.tree.entry(path)?.kind === 'database')
+	);
+}
 
-/** A request to show a page's history in a panel, counted so each one scrolls and selects anew */
+/** A request to show a page's history in the panel, counted so each one scrolls and selects anew */
 export interface THistoryFocus {
-	target: TPanelTarget;
+	path: string | null;
 	count: number;
 }
 
-const NO_HISTORY_FOCUS: THistoryFocus = { target: 'page', count: 0 };
+const NO_HISTORY_FOCUS: THistoryFocus = { path: null, count: 0 };
 
 /** Whether the page panel is open, on which view and how wide, kept per device */
 export interface TPagePanel {
