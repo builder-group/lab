@@ -460,6 +460,8 @@ export const commands = {
 	todayPage: (rootPath: string, now: string) => typedError<{
 	path: string,
 	text: string,
+	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
+	title: string,
 	/**
 	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
 	 *  is a file, so the page is written at once rather than waiting for its first edit
@@ -1510,6 +1512,8 @@ export type Template = {
 export type TodayPage = {
 	path: string,
 	text: string,
+	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
+	title: string,
 	/**
 	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
 	 *  is a file, so the page is written at once rather than waiting for its first edit

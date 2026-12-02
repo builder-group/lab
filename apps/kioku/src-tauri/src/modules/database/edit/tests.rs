@@ -274,7 +274,7 @@ fn a_new_view_is_a_copy_or_starts_from_its_patch() {
     let copy = edit(json!({ "kind": "addView", "name": "All books copy", "like": "All books" }));
     assert_eq!(
         edited(copy).unwrap(),
-        format!("{BOOKS}  - name: All books copy\n    columns:\n      - Status\n      - Rating\n    widths:\n      Rating: 90\n")
+        format!("{BOOKS}  - name: All books copy\n    columns: [Status, Rating]\n    widths:\n      Rating: 90\n")
     );
     let board = edit(json!({
         "kind": "addView", "name": "Board",

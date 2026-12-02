@@ -1016,6 +1016,7 @@ export class WorkspaceCx {
 			}
 			const { path, text: content } = page;
 			if (!this.exists(path)) {
+				this.tree.knowTitle(path, page.title);
 				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
 				if (page.isWrittenAtOnce) {
 					await this.writeNew(path, content);

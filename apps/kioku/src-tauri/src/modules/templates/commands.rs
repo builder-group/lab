@@ -87,6 +87,8 @@ pub fn database_templates(root_path: String, database: String) -> Result<Vec<Tem
 pub struct TodayPage {
     pub path: String,
     pub text: String,
+    /// Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file
+    pub title: String,
     /// A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
     /// is a file, so the page is written at once rather than waiting for its first edit
     pub is_written_at_once: bool,
@@ -99,6 +101,7 @@ pub fn today_page(root_path: String, now: String) -> Result<Option<TodayPage>, K
     let page = repeats::today_page(&root(&root_path)?, moment(&now)?)?;
     return Ok(page.map(|page| TodayPage {
         is_written_at_once: templates::shows_this_page(&page.text),
+        title: kioku_format::title::read(&page.path, &page.text).text,
         path: page.path,
         text: page.text,
     }));

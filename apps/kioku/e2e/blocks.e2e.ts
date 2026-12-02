@@ -495,7 +495,7 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Books.md'))
 			.toContain(
-				'columns: [Status, Author]\ngroup_by:\n  property: Status\n  hide_empty: true\n```'
+				'group_by:\n  property: Status\n  hide_empty: true\ncolumns: [Status, Author]\n```'
 			);
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
