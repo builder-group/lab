@@ -3,7 +3,9 @@ import {
 	type Created,
 	type FromTemplate,
 	type ImportSummary,
-	type NotionApiOutcome
+	type Made,
+	type NotionApiOutcome,
+	type RowLink
 } from '@/environment';
 import { findHolder, findNode, orderName } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -14,6 +16,23 @@ import type { WriteGateway } from './WriteGateway';
  * elsewhere, such as in its view's peek, or `false` not at all
  */
 export type TOpenMade = boolean | ((path: string) => void);
+
+/** A row to make in a database, see `PageMaker.createRow` */
+export interface TNewRow {
+	folder: string;
+	/** The template it starts from, by name, `null` for an empty row */
+	template: string | null;
+	/** `null` lets the template name it, as a repeat's or an @Today template's day, else "Untitled" */
+	title: string | null;
+	/** The day `{{date}}` and the other variables mean, `YYYY-MM-DD` */
+	at: string;
+	/** Its values, which win over the template's presets */
+	properties: Record<string, unknown>;
+	/** The links other rows get to it, written in those rows */
+	links: RowLink[];
+	/** The page showing the view it was added in, a place of its ⌘Z step */
+	showing: string | null;
+}
 
 /**
  * New pages and databases: made one at a time, from the sidebar, a link, a template or `/page`, or many at once by
@@ -66,13 +85,89 @@ export class PageMaker {
 	 * resolves to its path. See `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`.
 	 */
 	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
+		const { path } = await this.makeFromTemplate(args, open);
+		return path;
+	}
+
+	/**
+	 * Makes a row of the database at `row.folder`, from its template `row.template` or empty, with `row.properties`
+	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
+	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
+	 * written in and moves it to Trash, and the redo brings both back. A repeat's page that was there already is no
+	 * new row, so its step does nothing. `open` opens it, see `TOpenMade`.
+	 */
+	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
+		const { content, pages, paths, places } = this.workspace;
+		const run = this.makeRow(row, open);
+		let restore: (() => Promise<void>) | null = null;
+		const linkAll = async (path: string, linked: boolean): Promise<void> => {
+			for (const link of row.links) {
+				await content.linkRow(row.folder, path, link.property, link.target, linked);
+			}
+		};
+		this.writes.record(run, {
+			undo: async () => {
+				const made = await run;
+				if (!made.isNew) {
+					return;
+				}
+				const path = await paths.pathAfterMoves(made.path);
+				// While the row is there, so the links that name it are found
+				await linkAll(path, false);
+				restore = await pages.removeWhole(path);
+			},
+			redo: async () => {
+				const back = restore;
+				restore = null;
+				if (back == null) {
+					return;
+				}
+				await back();
+				await linkAll((await run).path, true);
+			},
+			places: [places.placeOf(row.folder), row.showing]
+		});
+		return run.then((made) => made.path);
+	}
+
+	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Made> {
+		const { newPageHold } = this.workspace;
+		const links = row.links.length > 0 ? row.links : null;
+		// The rows the links go in write their typing first, and their file when they only wait in memory
+		if (links != null) {
+			await this.writes.prepare(links.map((link) => link.target));
+		}
+		if (row.template != null) {
+			return this.makeFromTemplate(
+				{
+					database: row.folder,
+					template: row.template,
+					title: row.title ?? undefined,
+					properties: row.properties,
+					at: row.at,
+					...(links != null ? { links } : {})
+				},
+				open
+			);
+		}
+		if (open !== false) {
+			newPageHold.hold();
+		}
+		const text = await newPageHold.dropOnError(
+			commands.withProperties('', { set: row.properties, remove: [] })
+		);
+		const created = await this.makePage(row.folder, row.title ?? '', text, open, undefined, links);
+		return { path: created.path, isNew: true, linked: created.linked };
+	}
+
+	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Made> {
 		const { root, newPageHold } = this.workspace;
 		if (open !== false) {
 			newPageHold.hold();
 		}
-		const { path } = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
-		await this.afterMade(path, 'page', open);
-		return path;
+		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
+		await this.afterMade(made.path, 'page', open, null, made.linked);
+		return made;
 	}
 
 	/**
@@ -183,7 +278,7 @@ export class PageMaker {
 		const created = await newPageHold.dropOnError(make(shown));
 		tree.knowTitle(created.path, title);
 		onMade?.(created);
-		await this.afterMade(created.path, kind, open, holder);
+		await this.afterMade(created.path, kind, open, holder, created.linked);
 		return created;
 	}
 
@@ -192,10 +287,11 @@ export class PageMaker {
 		title: string,
 		content: string,
 		open: TOpenMade,
-		onMade?: (created: Created) => void
+		onMade?: (created: Created) => void,
+		links: RowLink[] | null = null
 	): Promise<Created> {
 		const make = (shown: string[]): Promise<Created> =>
-			commands.createPage(this.workspace.root, folder, title, content, shown);
+			commands.createPage(this.workspace.root, folder, title, content, shown, links);
 		return this.makeIn('page', folder, title, open, make, onMade);
 	}
 
@@ -213,13 +309,15 @@ export class PageMaker {
 	/*
 	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
 	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
-	 * `holder` is the parent page whose order Rust wrote, which reads its file again.
+	 * `holder` is the parent page whose order Rust wrote, and `linked` the rows a link to it was written in, which read
+	 * their files again.
 	 */
 	private async afterMade(
 		path: string,
 		kind: 'page' | 'database',
 		open: TOpenMade,
-		holder: string | null = null
+		holder: string | null = null,
+		linked: readonly string[] = []
 	): Promise<void> {
 		const { paths, newPageHold, tabs } = this.workspace;
 		// A page made where another was moved from is a page of its own
@@ -235,7 +333,8 @@ export class PageMaker {
 		}
 		try {
 			// The new page reads its file as it opens
-			await this.writes.refresh([path], { reload: holder != null ? [holder] : [] });
+			const reload = [...(holder != null ? [holder] : []), ...linked];
+			await this.writes.refresh([path, ...linked], { reload });
 		} finally {
 			this.made.delete(path);
 		}

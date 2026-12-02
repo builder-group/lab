@@ -61,10 +61,11 @@ export const commands = {
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
-	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
+	 *  database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null, links: RowLink[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong, links })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
 	 *  is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
@@ -447,13 +448,17 @@ export const commands = {
 	 *  reading the workspace, so a view's change asks once
 	 */
 	viewQueries: (requests: ViewRequest[]) => typedError<ViewQuery[], KiokuError>(__TAURI_INVOKE("view_queries", { requests })),
-	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
+	/**
+	 *  What a new row added in a view starts with, the same for every layout: its properties, and the links other rows
+	 *  get to it, which the row is made with; see `new_row::values`
+	 */
 	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
 	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
-	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
+	 *  property the link is written in the other row, which holds the relation, so it is never stored twice; see
+	 *  `Op::Link`.
 	 */
 	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
@@ -827,10 +832,14 @@ export type ConnectResult =
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
 
-/**  A page or database just made: its path, and how a link names it, `kioku_format::links::target_for` */
+/**
+ *  A page or database just made: its path, how a link names it, `kioku_format::links::target_for`, and the rows a
+ *  link to it was written in
+ */
 export type Created = {
 	path: string,
 	link: string,
+	linked: string[],
 };
 
 /**
@@ -1194,6 +1203,11 @@ export type FromTemplate = {
 	title?: string | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
+	/**
+	 *  Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
+	 *  in the same `pages::apply` as the row
+	 */
+	links?: RowLink[] | null,
 };
 
 export type GroupBy = {
@@ -1327,6 +1341,8 @@ export type Made = {
 	path: string,
 	/**  False when a repeat's page for the day was there already, which is then left as it is */
 	isNew: boolean,
+	/**  The rows a link to the new page was written in, see `FromTemplate::links` */
+	linked: string[],
 };
 
 export type Moved = {
@@ -1361,8 +1377,10 @@ export type NewRowPlace = {
 
 /**  What a new row added in a view starts with */
 export type NewRowValues = {
-	/**  The values by property, see `new_row::values` */
+	/**  Its values by property */
 	properties: { [key in string]: unknown },
+	/**  The links other rows get to it through the reverse sides the view's filters name, written in those rows */
+	links: RowLink[],
 };
 
 export type NotionApiOutcome = {
@@ -1632,6 +1650,17 @@ export type RowGroup = {
 	 */
 	title: string | null,
 	count: number,
+};
+
+/**
+ *  A link to a new row from another row, through a reverse side of the new row's database, as `link_row` takes one:
+ *  written in `target`, which holds the relation
+ */
+export type RowLink = {
+	/**  The reverse side */
+	property: string,
+	/**  The row of the database declaring the relation, by its path */
+	target: string,
 };
 
 export type RowPage = {

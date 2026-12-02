@@ -131,6 +131,17 @@ export class WriteGateway {
 		}
 	}
 
+	/**
+	 * Writes the typing of the open pages at `paths`, and the file of each that waits in memory, before an op that
+	 * changes them besides what it is sent for, such as a new row's link written in the page showing its view
+	 */
+	async prepare(paths: readonly string[]): Promise<void> {
+		await this.flush(paths);
+		for (const path of paths) {
+			await this.writeDraft(path);
+		}
+	}
+
 	/** The text of the page at `path` while it waits in memory, `null` once it has a file or never waited */
 	draftOf(path: string): string | null {
 		return this.drafts.get(path) ?? null;

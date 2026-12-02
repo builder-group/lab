@@ -1,4 +1,4 @@
-import { commands, type Row } from '@/environment';
+import { commands, type NewRowValues, type Row } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
@@ -7,12 +7,13 @@ import { shownViews, viewRequest } from '../views/view-query';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
- * filters ask for and its group's value, the same in every layout (`newRowValues`). The row starts from a template
- * in `Templates/<database name>/`: `template` by name, or the database's default when it is `undefined`, or none
- * when `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
- * row's title and its presets set, which the view's values override; see `templates::create_from_template` in
- * src-tauri. A `null` title lets the template name the row, as a repeat's or an @Today template's day, else
- * "Untitled".
+ * filters ask for and its group's value, the same in every layout, and a filter on a reverse side links it from the
+ * row it names, such as the page showing the view (`newRowValues`). The row starts from a template in the database's
+ * `_templates/`: `template` by name, or the database's default when it is `undefined`, or none when `null` or when
+ * its file is gone. Rust makes it from the template, its variables filled in for `date` and the row's title and its
+ * presets set, which the view's values override, with its links in the same write; see
+ * `templates::create_from_template` in src-tauri. A `null` title lets the template name the row, as a repeat's or an
+ * @Today template's day, else "Untitled". The row and its links are one step for ⌘Z (`PageMaker.createRow`).
  */
 export async function createRow(
 	workspace: WorkspaceCx,
@@ -27,26 +28,24 @@ export async function createRow(
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
 		workspace.newPageHold.hold();
 	}
-	const properties =
+	const { properties, links }: NewRowValues =
 		place == null
-			? {}
+			? { properties: {}, links: [] }
 			: await workspace.newPageHold.dropOnError(newRowValues(workspace, folder, schema, place));
 	options.onValues?.(properties);
-	const template = options.template === undefined ? schema.defaultTemplate : options.template;
-	if (template != null && (await templateNamed(workspace, folder, template)) != null) {
-		const args = {
-			database: folder,
-			template,
-			title: title ?? undefined,
-			properties,
-			at: isoDay(date)
-		};
-		return workspace.maker.createFromTemplate(args, open ?? false);
-	}
-	const content = await workspace.newPageHold.dropOnError(
-		commands.withProperties('', { set: properties, remove: [] })
-	);
-	return workspace.maker.createPage(folder, title ?? '', content, open ?? false);
+	const named = options.template === undefined ? schema.defaultTemplate : options.template;
+	const template =
+		named != null && (await templateNamed(workspace, folder, named)) != null ? named : null;
+	const row = {
+		folder,
+		template,
+		title,
+		at: isoDay(date),
+		properties,
+		links,
+		showing: place?.thisPath ?? null
+	};
+	return workspace.maker.createRow(row, open ?? false);
 }
 
 /**
@@ -77,27 +76,27 @@ export interface TNewRowPlace {
 }
 
 /**
- * The properties a row added at `place` starts with: what the view's filters ask for, and in a group the group's
- * value. Rust works them out from the view's query, see `database::new_row`.
+ * What a row added at `place` starts with: the properties the view's filters ask for, and in a group the group's
+ * value, and the links other rows get to it through the reverse sides the filters name. Rust works them out from the
+ * view's query, see `database::new_row`.
  */
 export async function newRowValues(
 	workspace: WorkspaceCx,
 	folder: string,
 	schema: TDatabaseSchema,
 	place: TNewRowPlace
-): Promise<Record<string, unknown>> {
+): Promise<NewRowValues> {
 	const thisPath = place.thisPath ?? null;
 	const request = viewRequest(folder, schema, { kind: 'shown', view: place.view }, thisPath);
 	const [shown] = await shownViews([request]);
 	const { filters = [], today } = shown?.query ?? {};
-	const { properties } = await commands.newRowValues(workspace.root, {
+	return commands.newRowValues(workspace.root, {
 		database: folder,
 		filters,
 		...(place.group != null ? { group: place.group } : {}),
 		...(thisPath != null ? { this: thisPath } : {}),
 		...(today != null ? { today } : {})
 	});
-	return properties;
 }
 
 export interface TCreateRowOptions {

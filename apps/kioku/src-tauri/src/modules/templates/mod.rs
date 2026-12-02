@@ -21,6 +21,7 @@ pub mod repeats;
 use crate::common::{ErrorKind, KiokuError};
 use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, PropertyType};
+use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
@@ -58,6 +59,11 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
     pub properties: Option<Map<String, Value>>,
+    /// Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
+    /// in the same `pages::apply` as the row
+    #[serde(default)]
+    #[specta(optional)]
+    pub links: Option<Vec<RowLink>>,
 }
 
 /// The page `create_from_template` made, or found
@@ -68,6 +74,8 @@ pub struct Made {
     pub path: String,
     /// False when a repeat's page for the day was there already, which is then left as it is
     pub is_new: bool,
+    /// The rows a link to the new page was written in, see `FromTemplate::links`
+    pub linked: Vec<String>,
 }
 
 /// A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it
@@ -141,6 +149,7 @@ pub fn create_from_template(
                 return Ok(Made {
                     path: found.path,
                     is_new: false,
+                    linked: Vec::new(),
                 });
             }
             (found.path, Some(occurrence.value), occurrence.title)
@@ -166,7 +175,19 @@ pub fn create_from_template(
         set.insert(property, value);
     }
     set.extend(args.properties.unwrap_or_default());
-    let (text, linked) = made_text(root, &schemas, &folder, &template, day, &title, &set, true)?;
+    let (text, pages) = made_text(root, &schemas, &folder, &template, day, &title, &set, true)?;
+    let links = args.links.unwrap_or_default();
+    let linked = links.iter().map(|l| l.target.clone()).collect();
+    let link_ops = links
+        .into_iter()
+        .map(|link| Op::Link {
+            database: folder.clone(),
+            path: path.clone(),
+            property: link.property,
+            target: link.target,
+            linked: true,
+        })
+        .collect();
     write_new(
         root,
         author,
@@ -174,9 +195,14 @@ pub fn create_from_template(
             path: path.clone(),
             text,
         },
-        linked,
+        pages,
+        link_ops,
     )?;
-    return Ok(Made { path, is_new: true });
+    return Ok(Made {
+        path,
+        is_new: true,
+        linked,
+    });
 }
 
 /// The text of a page titled `title` made from `template` of the database at `folder` for `day`, with `set` set and
@@ -238,15 +264,18 @@ pub fn template_vars(
     return Ok((vars, linked));
 }
 
-/// Writes a page made from a template after the period pages its links name, as `author`
+/// Writes a page made from a template after the period pages its links name, as `author`, and in the same
+/// `pages::apply` the `links` other rows get to it
 pub fn write_new(
     root: &Path,
     author: &Author,
     page: NewPage,
     linked: Vec<NewPage>,
+    links: Vec<Op>,
 ) -> Result<(), KiokuError> {
     write_linked(root, author, linked)?;
-    apply::apply_one(root, author, new_page_op(page))?;
+    let ops = std::iter::once(new_page_op(page)).chain(links).collect();
+    apply::apply(root, author, ops)?;
     return Ok(());
 }
 
@@ -454,7 +483,8 @@ mod tests {
             made,
             Made {
                 path: "Journal/2026-11-28.md".to_string(),
-                is_new: true
+                is_new: true,
+                linked: Vec::new()
             }
         );
         assert_eq!(

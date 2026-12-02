@@ -871,6 +871,7 @@ pub fn create_from_template(
         at: args.at,
         title: args.title,
         properties: args.properties,
+        links: None,
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);

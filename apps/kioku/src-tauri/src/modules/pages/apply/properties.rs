@@ -1,6 +1,6 @@
-//! The ops that change properties line by line: `SetProperties` on one page, `RenameProperty` and `RenameOption`
-//! across a database's rows and the `database.yaml` files naming them together, and `EditDatabase` of one
-//! `database.yaml`
+//! The ops that change properties line by line: `SetProperties` on one page, `Link` of two rows through a relation,
+//! `RenameProperty` and `RenameOption` across a database's rows and the `database.yaml` files naming them together,
+//! and `EditDatabase` of one `database.yaml`
 
 use super::write::{check_config, check_format};
 use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
@@ -8,13 +8,16 @@ use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
 use crate::modules::files::names::is_database;
+use crate::modules::index;
 use crate::modules::pages::links as pages_links;
 use crate::modules::pages::rename;
+use crate::modules::pages::resolve::IndexPages;
 use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::links::{self as format_links, Resolved};
 use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
 use kioku_format::template;
 use serde_json::{Map, Value};
@@ -30,6 +33,79 @@ pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
             return (key, value);
         })
         .collect();
+}
+
+/// `Op::Link`: the link between the row `path` of `database` and the row `target` through `property`, added or
+/// taken out in the row that holds the relation
+pub(super) fn link(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    path: &str,
+    property: &str,
+    target: &str,
+    linked: bool,
+) -> Result<Step, KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let kind = schemas
+        .get(database)
+        .and_then(|s| s.property(property))
+        .map(|p| p.kind.clone());
+    let (file, relation, other) = match kind {
+        Some(Kind::Relation {
+            match_date: None, ..
+        }) => (path, property.to_string(), target),
+        Some(Kind::Reverse { relation, .. }) => (target, relation, path),
+        Some(Kind::Relation { .. }) => {
+            return Err(KiokuError::invalid(format!(
+                "{property} follows dates, so it can't be edited"
+            )))
+        }
+        _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
+    };
+    let text = files::read(root, file)?;
+    let (properties, _) = frontmatter::parse(&text);
+    let listed = format_links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
+    // The links that name the other row are taken out, and it is linked in the form writers write
+    let (mut targets, form) = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let named = Resolved::Page(other.to_string());
+        let kept: Vec<String> = listed
+            .into_iter()
+            .filter(|t| format_links::resolve(&pages, file, t) != named)
+            .collect();
+        let form = format_links::target_for(other);
+        return pages.checked((kept, form));
+    })?;
+    if linked {
+        targets.push(form);
+    }
+    // One link as a value, several as a list, none removes the property
+    let mut links: Vec<Value> = targets
+        .iter()
+        .map(|t| Value::String(format!("[[{t}]]")))
+        .collect();
+    let value = match links.len() {
+        0 => Value::Null,
+        1 => links.remove(0),
+        _ => Value::Array(links),
+    };
+    let set = Map::from_iter([(relation, value)]);
+    let step = set_properties(
+        root,
+        author,
+        file.to_string(),
+        set,
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Base::Text(text),
+    )?;
+    return Ok(Step {
+        done: Done::Rows(vec![file.to_string()]),
+        touched: step.touched,
+    });
 }
 
 // The fields of `Op::SetProperties`, as it holds them
