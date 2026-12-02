@@ -109,12 +109,21 @@ test.describe('tabs and modes', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		const bar = sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' });
 		await expect(bar.getByRole('tab')).toHaveCount(3);
-		// The current mode shows its name beside its icon, the others their icon alone
-		const width = async (name: 'Home' | 'Settings'): Promise<number> =>
-			(await sidebarTab(page, name).boundingBox())?.width ?? 0;
-		await expect
-			.poll(async () => (await width('Home')) - (await width('Settings')))
-			.toBeGreaterThan(16);
+		// The current mode shows its name beside its icon, the others their icon alone: the share of a tab's name
+		// that its clip leaves in view
+		const shown = (name: 'Home' | 'Settings'): Promise<number> =>
+			sidebarTab(page, name)
+				.getByText(name, { exact: true })
+				.evaluate((label: HTMLElement) => {
+					const range = document.createRange();
+					range.selectNodeContents(label);
+					const text = range.getBoundingClientRect();
+					const clip = label.parentElement?.getBoundingClientRect() ?? text;
+					const inView = Math.min(text.right, clip.right) - Math.max(text.left, clip.left);
+					return Math.max(0, inView) / text.width;
+				});
+		await expect.poll(() => shown('Home')).toBeGreaterThan(0.99);
+		await expect.poll(() => shown('Settings')).toBe(0);
 
 		// The bar is the one place to click for Settings, besides ⌘, and the app menu. The workspace menu opens a frame
 		// after the press, so its items are read, and Escape pressed, once it shows.
@@ -127,9 +136,8 @@ test.describe('tabs and modes', () => {
 
 		await sidebarTab(page, 'Settings').click();
 		await expectMode(page, 'Settings');
-		await expect
-			.poll(async () => (await width('Settings')) - (await width('Home')))
-			.toBeGreaterThan(16);
+		await expect.poll(() => shown('Settings')).toBeGreaterThan(0.99);
+		await expect.poll(() => shown('Home')).toBe(0);
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		await sidebarTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');

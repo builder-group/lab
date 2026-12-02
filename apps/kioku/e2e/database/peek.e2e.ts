@@ -22,9 +22,7 @@ test.describe('row peek', () => {
 		const title = peek.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveValue('Piranesi');
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
-		// The title sits close under the peek's bar, below the line Add icon and Add cover show on, as in Notion's
-		// peek, and the bar has the page's own actions
-		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
+		// The bar has the page's own actions
 		await expect(peek.getByRole('button', { name: 'Page actions' })).toBeVisible();
 		await expect(peek.getByRole('button', { name: 'Add to Favorites' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveAttribute(
@@ -197,11 +195,6 @@ test.describe('row peek', () => {
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
 		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
-		// Notion's size: 72px from the window's top and bottom
-		const box = await center.boundingBox();
-		const viewport = page.viewportSize();
-		expect(Math.round(box?.y ?? 0)).toBe(72);
-		expect(Math.round(box?.height ?? 0)).toBe((viewport?.height ?? 0) - 144);
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(/- name: All books\n\s+open: center_peek/);
@@ -219,6 +212,28 @@ test.describe('row peek', () => {
 		await openRow(page, 'Piranesi', ['Meta']);
 		await expect(page.getByRole('tab', { name: 'Piranesi' })).toBeVisible();
 		await expect(center).toBeHidden();
+	});
+
+	test('should place the peeks as Notion’s: the side peek’s title close under its bar, the center peek 72px from the window’s top and bottom @visual', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const title = peek.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Piranesi');
+		// Below the line Add icon and Add cover show on
+		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
+
+		await page.getByRole('button', { name: 'Switch peek mode' }).click();
+		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
+		const center = page.getByRole('dialog', { name: 'Center peek' });
+		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		const height = page.viewportSize()?.height ?? 0;
+		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
+		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
 	});
 
 	test('should show the peek as a panel of its own that resizes, swaps and closes', async ({

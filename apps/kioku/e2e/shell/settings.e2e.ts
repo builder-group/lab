@@ -23,8 +23,9 @@ test.describe('settings', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
 		// Its shortcut as macOS menus write it
-		await expect(palette.getByRole('button', { name: /^Settings/ })).toContainText('⌘,');
-		await expect(palette.getByText('⌘Comma')).toHaveCount(0);
+		await expect(palette.getByRole('button', { name: /^Settings/ }).locator('kbd')).toHaveText(
+			'⌘,'
+		);
 		await palette.getByRole('button', { name: /^Settings/ }).click();
 		await expect(settings).toBeVisible();
 

@@ -13,7 +13,9 @@ import {
 	sidebar,
 	sidebarTab,
 	test,
-	versionsPart
+	toasts,
+	versionsPart,
+	windowTabs
 } from '../test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
@@ -46,7 +48,7 @@ test.describe('versions', () => {
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
 		).toBeVisible();
-		await expect(changes.getByText(/min idle/)).toHaveCount(0);
+		await expect(changes.getByRole('timer')).toHaveCount(0);
 		expect(workspace.versions()).toEqual(['Create workspace']);
 
 		await setIdle(page, 500);
@@ -81,7 +83,9 @@ test.describe('versions', () => {
 		await expect(row('Garden plan').getByRole('img', { name: 'Kioku Test' })).toBeVisible();
 		await expect(changesList(page).getByRole('button', { name: 'Save version' })).toBeVisible();
 		// No captions: the sections say what they hold by their names
-		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
+		for (const part of ['Changes', 'History'] as const) {
+			await expect(versionsPart(page, part).getByRole('paragraph')).toHaveCount(0);
+		}
 	});
 
 	test('should stack Changes above History, each folding, Changes counting its files', async ({
@@ -416,7 +420,7 @@ test.describe('versions', () => {
 		// Saved in a version, the change's review leaves rather than staying empty
 		await changesList(page).getByRole('button', { name: 'Save version' }).click();
 		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
-		await expect(page.getByText('No changes', { exact: true })).toHaveCount(0);
+		await expect(windowTabs(page).filter({ hasText: /^Changes: / })).toHaveCount(0);
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({
@@ -523,7 +527,7 @@ test.describe('versions', () => {
 		expect(await workspace.read('welcome.md')).toBe(welcome);
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 		// One toast for all of it, and no file reported as not discarded
-		await expect(page.getByText("Couldn't discard", { exact: false })).toHaveCount(0);
+		await expect(toasts(page)).toHaveCount(1);
 
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => workspace.exists('Errands.md')).toBe(true);

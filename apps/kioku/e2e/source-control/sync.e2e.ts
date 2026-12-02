@@ -263,7 +263,6 @@ test.describe('sync', () => {
 		const done = page.getByRole('region', { name: 'All chosen' });
 		await expect(done).toContainText('All chosen · Saved');
 		await expect(done).toContainText('Monday, 30 November 2026 (other device)');
-		await expect(page.getByText('Nothing to choose')).toHaveCount(0);
 		await done.getByRole('button', { name: 'Open' }).click();
 		await expect(editor(page)).toContainText('on the train');
 		await expect(

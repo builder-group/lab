@@ -195,8 +195,11 @@ test.describe('page history', () => {
 		const main = page.getByRole('main');
 		const text = main.getByText(/^A long line about the garden/).first();
 		await expect(text).toBeVisible();
-		// A page-width column holds about 700px of text; full width runs past it
-		await expect.poll(async () => (await box(text)).width).toBeGreaterThan(800);
+		// Full width runs past the column a page of page width sits in
+		const column = await page.evaluate(() =>
+			parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-page-column'))
+		);
+		await expect.poll(async () => (await box(text)).width).toBeGreaterThan(column);
 	});
 
 	test('should start a deleted page folded, opening on a click', async ({ page, workspace }) => {

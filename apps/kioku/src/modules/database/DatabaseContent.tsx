@@ -137,7 +137,11 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	if (page == null) {
 		// The first query of a big database reads every row into the index
-		return <p className="text-subtle mt-6 animate-pulse text-sm">Loading pages…</p>;
+		return (
+			<p role="status" aria-busy="true" className="text-subtle mt-6 animate-pulse text-sm">
+				Loading pages…
+			</p>
+		);
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);

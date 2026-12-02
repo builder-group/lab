@@ -167,7 +167,7 @@ test.describe('blocks', () => {
 		await expect(inbox).toBeVisible();
 		// A view above still loading its first rows grows when they come and moves Inbox down the page, so a press
 		// and its release could land on different elements
-		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);
+		await expect(editor(page).locator('[aria-busy="true"]')).toHaveCount(0);
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
@@ -187,7 +187,7 @@ test.describe('blocks', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await inbox.scrollIntoViewIfNeeded();
-		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);
+		await expect(editor(page).locator('[aria-busy="true"]')).toHaveCount(0);
 		await expect(inbox).toBeInViewport();
 	});
 
@@ -733,8 +733,8 @@ test.describe('block chrome', () => {
 			page.getByRole('button', { name: 'Add a block below' })
 		);
 		await expect(menu).toBeVisible();
-		// The page's margin, beside the text
-		await page.mouse.click(1200, 600);
+		// Elsewhere on the page, its title
+		await page.getByRole('textbox', { name: 'Page title' }).click();
 		await expect(menu).toBeHidden();
 
 		await clickOnHover(
@@ -748,7 +748,7 @@ test.describe('block chrome', () => {
 		await clickOnHover(editor(page).getByText('Second'), handle(page));
 		const actions = page.getByRole('textbox', { name: 'Search actions' });
 		await expect(actions).toBeVisible();
-		await page.mouse.click(1200, 600);
+		await page.getByRole('textbox', { name: 'Page title' }).click();
 		await expect(actions).toBeHidden();
 	});
 

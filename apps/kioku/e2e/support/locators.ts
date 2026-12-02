@@ -62,6 +62,11 @@ export async function cell(page: Page, title: string, column: string): Promise<L
 	return page.getByRole('row').filter({ hasText: title }).locator('td').nth(index);
 }
 
+/** The toasts on screen, each named by its title */
+export function toasts(page: Page): Locator {
+	return page.getByRole('region', { name: 'Notifications' }).getByRole('dialog');
+}
+
 /** Titles of the database rows in the table, top to bottom */
 export async function rowTitles(page: Page): Promise<string[]> {
 	const firstCells = page
