@@ -6,14 +6,9 @@ Whatever you add, give it a test of what a person sees and does, add its behavio
 
 ## A block
 
-A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes.
+A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. [Adding a block](blocks.md#adding-a-block) has the steps, and [a fixed grammar](decisions/fixed-grammar.md) the reasons.
 
-1. Pick its form: a CommonMark or GFM form where one fits, a directive (`:::name`) for a block holding Markdown, a fence (` ```kioku-name `) for one configured by settings.
-2. Make a folder for it among the built-in blocks with its spec, its React parts and its CSS, importing the editor only from the block core, and list it in `BUILT_IN_BLOCKS`.
-3. Give it the traits of the behavior it shares with a built-in, such as `open` for one that folds, rather than code of its own in the kernel.
-4. Write its Markdown form into the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), with a unit test that reads, saves untouched and saves an edit.
-
-Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait. [Blocks](blocks.md#adding-a-block) has every field and the steps in full; [a fixed grammar](decisions/fixed-grammar.md) has the reasons.
+Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait.
 
 ## A view layout
 

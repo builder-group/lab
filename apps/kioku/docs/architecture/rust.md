@@ -16,7 +16,7 @@ src-tauri (the app) → kioku-interop → kioku-format → kioku-markdown
 - **`kioku-format`** is the workspace format's rules that need no disk: names, titles, which page a link names, frontmatter edited line by line, YAML read and merged, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
 - **`kioku-interop`** brings other tools' notes in, Notion's export and, behind a feature, its API. It writes a workspace's files into a staging folder and hands the moved paths to the app to save as a version. See [its README](../../crates/kioku-interop/README.md).
 
-The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes (`common::format_words`). `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type. A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
+The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes: `common::format_words` for `kioku-format`'s and `modules::import` for `kioku-interop`'s. `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type. A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
 
 ## Layers
 
@@ -35,7 +35,7 @@ A test, `layers.rs`, holds the code outside tests to these layers. The modules t
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
-- **`modules`** holds one folder per feature, such as `pages`, `database`, `history` or `agents`. [AGENTS.md](../../AGENTS.md#module-map) maps them.
+- **`modules`** holds one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (the MCP server), `import` (Notion, around `kioku-interop`), `markdown` and `link_previews` (bookmarks and embeds).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, text compared without case or accents, and the words for `kioku-format`'s refusals (`format_words`).
 
@@ -54,7 +54,7 @@ A command is a plain function in its module's `commands.rs`, marked `#[tauri::co
 `app/commands.rs` lists every command and event once, and four things come from that table:
 
 - **The Tauri handler.**
-- **The TypeScript bindings,** `src/environment/host/bindings.gen.ts`: `commands.*`, `events.*` and a type for each Rust type they use. `cargo test export_bindings` writes them and fails when the file it found was stale, so `test:rust` catches a binding that wasn't committed.
+- **The TypeScript bindings,** `src/environment/host/bindings.gen.ts`: `commands.*`, `events.*` and a type for each Rust type they use. `cargo test export_bindings`, part of `test:rust`, writes them and fails when the file it found was stale, so a change to a command, an event or a type they use fails once; run it again and commit the file. Prettier never formats it.
 - **Constants** both runtimes read, so the window can't offer what Rust doesn't take, such as the filter operators, the relative dates of a date filter, the app menu's shortcuts for the browser build and the names of the format's own files. What the window would otherwise work out again comes with a command's answer instead, such as a relation's database folder or a repeat's page name.
 - **The dev bridge's routes.** `kioku serve` calls a command by its name, with its arguments read by the names specta records, so the bridge has no list of its own.
 

@@ -13,14 +13,12 @@ Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and 
 
 ## Module map
 
-Rust, a Cargo workspace at the app's root:
+Rust, a Cargo workspace at the app's root, whose crates and layers, and what each holds, are in [Rust](docs/architecture/rust.md):
 
-- `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
-- `src-tauri/src/environment/`: what every module runs on: the app's identity in `configs/`, the workspace registry and its lock, events, git, and Kioku's local records; `src-tauri/src/common/`: what every layer shares, `KiokuError` and waiting for a program
-- `src-tauri/src/modules/`: one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (the MCP server), `import` (Notion, around `kioku-interop`), `markdown` and `link_previews` (bookmarks and embeds); `src-tauri/src/cli/`: the commands in a terminal, `kioku mcp`, `kioku serve` and the imports, which `main.rs` hands over to
-- `crates/kioku-format/`: the workspace format's rules that need no disk, by its `SPEC.md` and `COMPATIBILITY.md`: file names, titles, which page a link names, the format's own files, versions and their update step, frontmatter editing, YAML merge and the sidebar's order. It builds on `kioku-markdown`, never the reverse.
-- `crates/kioku-interop/`: other tools' notes into a workspace in its format: Notion's export, and Notion's API behind the `notion-api` feature. It writes into a staging folder that the app moves in as a version, and depends on `kioku-format` and `kioku-markdown`, never on the app.
-- `crates/kioku-markdown/`: the page body's grammar, by its `SPEC.md` and `COMPATIBILITY.md`, which parses a body into blocks with byte spans and writes edits back byte for byte. It is pure: no files, names or versions.
+- `src-tauri/src/`: the app, in the layers `cli/`, `app/`, `modules/` (one folder per feature), `environment/` and `common/`
+- `crates/kioku-markdown/`: the page body's grammar; it is pure: no files, names or versions
+- `crates/kioku-format/`: the workspace format's rules that need no disk, on `kioku-markdown`
+- `crates/kioku-interop/`: other tools' notes into a workspace in its format, on both
 
 The window, React under `src/`:
 
@@ -44,17 +42,7 @@ Docs and comments say how Kioku works now, in plain present-tense sentences, and
 
 ## Checking a change
 
-In the app's folder, `apps/kioku` inside the lab monorepo:
+Run `pnpm check` after every change, the e2e suites of the surfaces you touched, and `pnpm check:full` before a merge, in the app's folder. [Testing](docs/testing.md) lists every check and how tests are written; [commands](docs/architecture/rust.md#commands) say when the generated bindings change and how they are kept.
 
-```sh
-pnpm check                  # after every change: typecheck, lint, unit, Rust when it changed, e2e smoke
-pnpm e2e <suites>           # the suites of the surfaces you touched
-pnpm check:full             # before a merge
-```
-
-[Testing](docs/testing.md) lists the single checks.
-
-- A change to a command, an event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs; commit it. Never run Prettier on it.
-- `KIOKU_E2E_PORT` moves the e2e ports when another checkout runs them. Don't edit the app's files while an e2e run is going: Vite reloads the window.
-- The screenshots (`e2e:visual`) and budgets (`e2e:perf`) run on their own, see [testing](docs/testing.md). A dependency change runs `pnpm notices`.
-- Tests are named by what they check, fixtures are made up, and no test or doc holds personal data.
+- Don't edit the app's files while an e2e run is going: Vite reloads the window.
+- No test or doc holds personal data.
