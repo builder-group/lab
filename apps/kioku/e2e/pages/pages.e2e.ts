@@ -90,7 +90,7 @@ test.describe('pages', () => {
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(false);
 	});
 
-	test('should name a page by the slug of its title and keep the title as typed', async ({
+	test('should name a page by its title and keep the title as typed', async ({
 		page,
 		workspace
 	}) => {
@@ -106,14 +106,13 @@ test.describe('pages', () => {
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 		await expectPage(workspace, 'untitled.md', { title: '', body: '' });
 
-		// Its title takes every character typed, and its file name is the title's slug
+		// Its title takes every character typed, and the file follows it, named as kioku-format names files
 		await title.fill('Trip: Lisbon / Porto?');
 		await title.press('Enter');
+		await expect.poll(() => workspace.pathOf('Trip: Lisbon / Porto?')).not.toBeNull();
+		const file = (await workspace.pathOf('Trip: Lisbon / Porto?')) ?? '';
 		// The rename moves the file, then writes its title, so the title is polled for
-		await expectPage(workspace, 'trip-lisbon-porto.md', {
-			title: 'Trip: Lisbon / Porto?',
-			body: ''
-		});
+		await expectPage(workspace, file, { title: 'Trip: Lisbon / Porto?', body: '' });
 		expect(await workspace.exists('untitled.md')).toBe(false);
 		await expect(title).toHaveValue('Trip: Lisbon / Porto?');
 		await expect(

@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 
-#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct RowQuery {
     /// The database folder; its rows are the pages directly inside it
@@ -69,7 +69,7 @@ pub struct Total {
     pub value: Value,
 }
 
-#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(untagged)]
 pub enum FilterNode {
     Any { any: Vec<FilterNode> },
@@ -77,7 +77,7 @@ pub enum FilterNode {
     Condition(Filter),
 }
 
-#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Filter {
     /// Property name, or `None` for the page title
@@ -117,7 +117,7 @@ pub enum FilterOp {
     Between,
 }
 
-#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Sort {
     /// Property name, or `None` for the page title
@@ -125,7 +125,7 @@ pub struct Sort {
     pub descending: bool,
 }
 
-#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct GroupBy {
     /// Property name, or `None` for the page title

@@ -92,7 +92,7 @@ export function inlineToEdit(node: TMdInline): TEditInlineNode {
 				children: children(node.children)
 			};
 		case 'date':
-			return { type: 'date', value: node.value };
+			return { type: 'date', start: node.start, end: node.end };
 		case 'span':
 			return {
 				type: 'span',

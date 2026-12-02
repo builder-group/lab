@@ -70,7 +70,7 @@ describe('built-in blocks', () => {
 			alt: 'photo',
 			title: 'At dawn'
 		});
-		expect((await page.inline('date')).value).toBe('2026-12-02');
+		expect((await page.inline('date')).start).toBe('2026-12-02');
 		expect((await page.inline('math')).value).toBe('p = 1 - q');
 		expect(await page.saved()).toBe(PAGE.replace('Fourth', 'Fourth!'));
 	});
@@ -126,7 +126,7 @@ describe('built-in blocks', () => {
 		const page = await open(PAGE);
 
 		// Act
-		(await page.inline('date')).onChange('2026-12-03');
+		(await page.inline('date')).onChange({ start: '2026-12-03', end: null });
 		(await page.inline('math')).onChange('p = q');
 		page.color('daily', { background: 'yellow' });
 
@@ -155,6 +155,19 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(
 			'See [[Welcome]] on @2026-12-09 or $x^2$ and [red]{color=red}\n'
 		);
+	});
+
+	it('should make a page link of `[[…]]` typed by hand, read by the engine with its heading and label', async () => {
+		// Prepare
+		const page = await open('See\n');
+
+		// Act
+		page.caret('See');
+		page.type(' [[Garden plan#Beds|my beds]] and');
+
+		// Assert
+		await expect.poll(() => page.saved()).toBe('See [[Garden plan#Beds|my beds]] and\n');
+		expect(page.view.state.doc.textContent).not.toContain('[[');
 	});
 
 	it('should write what parts change: code, an image’s file and a database view’s settings', async () => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { linkTarget, useWorkspace } from '../../workspace';
+import { useWorkspace } from '../../workspace';
 import { linkTitle, type TLinkedRow } from './format';
 
 /**
@@ -26,8 +26,7 @@ export function useFrontmatterLinks(
 				);
 				const rows = await Promise.all(
 					items.map(async (item): Promise<TLinkedRow> => {
-						const inner = /^\[\[([^\]]*)\]\]$/.exec(item.trim())?.[1] ?? item.trim();
-						const target = await workspace.links.resolve(from, linkTarget(inner)).catch(() => null);
+						const target = await workspace.links.resolve(from, item).catch(() => null);
 						const path = target?.kind === 'page' ? target.path : null;
 						return { path, title: linkTitle(item) };
 					})

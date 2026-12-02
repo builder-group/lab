@@ -31,7 +31,6 @@ export const gallery: TLayout = {
 	icon: LayoutGridIcon,
 	View: GalleryLayout,
 	Settings: GallerySettings,
-	shownProperties: 4,
 	groups: 'optional',
 	newPage: 'groups',
 	rows: 'pages',

@@ -27,8 +27,8 @@ import {
 import type { FilterOp } from '@/environment';
 import { cn } from '@/lib';
 import {
+	columnsOf,
 	conditionsFor,
-	shownProperties,
 	TITLE,
 	type TFilter,
 	type TProperty,
@@ -264,8 +264,7 @@ export const PropertyPicker: React.FC<{
 	const { properties, view, placeholder, exclude = [], onPick, footer } = props;
 	const [query, setQuery] = React.useState('');
 	// Without `columns:`, every layout shows the first properties, so their order lists them however many it shows
-	const shown =
-		view != null ? shownProperties(view, properties, Number.POSITIVE_INFINITY) : properties;
+	const shown = view?.columns != null ? columnsOf(view.columns, properties) : properties;
 	const listed: (TProperty | null)[] =
 		view != null ? [null, ...shown, ...properties.filter((p) => !shown.includes(p))] : properties;
 	return (

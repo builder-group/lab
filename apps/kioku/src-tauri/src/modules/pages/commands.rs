@@ -448,7 +448,8 @@ pub fn set_property_type(
 pub struct TypeEntry(#[specta(type = Option<specta_typescript::Unknown>)] pub Option<Value>);
 
 /// Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
-/// `Name:`, and properties to rename, which keep their place and value
+/// `Name:`, and properties to rename, which keep their place and value. A date is set as `{ start, end }`, `end` null
+/// for one day, and written as the format writes dates.
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct PropertyChanges {
     #[serde(default)]
@@ -506,13 +507,15 @@ pub fn set_properties(
 }
 
 /// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
-/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same.
+/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, and
+/// a date seen as the window handed it, `{ start, end }`, as the format writes it.
 fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     // A page that isn't there or can't be read is refused by `apply` before its base counts
     let Ok(current) = files::read(root, path) else {
         return String::new();
     };
     let (now, _) = frontmatter::parse(&current);
+    let seen = apply::written_dates(seen.clone());
     let differs: Map<String, Value> = seen
         .iter()
         .filter(|(key, value)| !is_same(now.get(key.as_str()).unwrap_or(&Value::Null), value))
@@ -544,7 +547,8 @@ pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String,
     for PropertyRename { from, to } in &changes.rename {
         text = frontmatter::rename_key(&text, from, to).map_err(refused)?;
     }
-    return frontmatter::set_with_empty(&text, &changes.set, &changes.remove, &changes.empty)
+    let set = apply::written_dates(changes.set);
+    return frontmatter::set_with_empty(&text, &set, &changes.remove, &changes.empty)
         .map_err(refused);
 }
 
@@ -786,6 +790,57 @@ mod tests {
         )
         .unwrap();
         assert_eq!(text, "---\nStatus: Done\nTags: [a, b]\n---\nBody\n");
+    }
+
+    #[test]
+    fn a_date_is_written_as_the_format_writes_dates() {
+        let (dir, root) = workspace();
+        let set = |name: &str, value: Value| {
+            let path = format!("{name}.md");
+            write_text(root.clone(), path.clone(), "Body\n".into()).unwrap();
+            let seen = Map::from_iter([("When".to_string(), Value::Null)]);
+            let changes = props(&[("When", value)]);
+            set_properties(root.clone(), path.clone(), changes, SeenValues(seen)).unwrap();
+            return read(&dir, &path);
+        };
+        // One day, a range of one day, and a range with a time on one end
+        assert_eq!(
+            set("Day", json!({ "start": "2026-11-30", "end": null })),
+            "---\nWhen: 2026-11-30\n---\nBody\n"
+        );
+        assert_eq!(
+            set(
+                "Same",
+                json!({ "start": "2026-11-30", "end": "2026-11-30" })
+            ),
+            "---\nWhen: 2026-11-30\n---\nBody\n"
+        );
+        assert_eq!(
+            set(
+                "Range",
+                json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" })
+            ),
+            "---\nWhen: { start: 2026-11-30T09:30, end: 2026-12-02T00:00 }\n---\nBody\n"
+        );
+        // A change made before the window read the last one back, which it saw as it handed it over
+        let path = "Range.md";
+        let seen = Map::from_iter([(
+            "When".to_string(),
+            json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" }),
+        )]);
+        let changes = props(&[("When", json!({ "start": "2026-12-01", "end": null }))]);
+        set_properties(root.clone(), path.into(), changes, SeenValues(seen)).unwrap();
+        assert_eq!(read(&dir, path), "---\nWhen: 2026-12-01\n---\nBody\n");
+        // A page not written yet the same way
+        let text = with_properties(
+            "Body\n".into(),
+            props(&[(
+                "When",
+                json!({ "start": "2026-11-30", "end": "2026-11-30" }),
+            )]),
+        )
+        .unwrap();
+        assert_eq!(text, "---\nWhen: 2026-11-30\n---\nBody\n");
     }
 
     #[test]
@@ -1165,8 +1220,24 @@ mod tests {
 
         // A full-page database's link line names it by path, and a link by its folder name names it too
         assert_eq!(
-            resolve(&["Pillars", "Goals|my goals", "Nowhere"]),
-            [page("Pillars"), page("Goals"), LinkTarget::Missing]
+            resolve(&["Pillars", "Goals|my goals", "Nowhere#Plans"]),
+            [
+                page("Pillars"),
+                page("Goals"),
+                LinkTarget::Missing {
+                    target: "Nowhere".into()
+                }
+            ]
+        );
+        // A relation's value names its page the same way
+        assert_eq!(
+            resolve(&["[[Pillars]]", "[[Nowhere|somewhere]]"]),
+            [
+                page("Pillars"),
+                LinkTarget::Missing {
+                    target: "Nowhere".into()
+                }
+            ]
         );
         // A page of the name, such as the page that introduces the database, comes first
         write_text(root.clone(), "Goals.md".into(), "What I aim for\n".into()).unwrap();

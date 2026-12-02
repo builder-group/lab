@@ -19,8 +19,8 @@ import {
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
-import { shownProperties, viewProblems, type TDatabaseSchema, type TView } from './database';
-import { layoutOf, layoutView } from './layouts';
+import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
+import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
 import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
@@ -30,6 +30,7 @@ import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
 import { EMBED_LIMITS } from './use-database';
+import type { TShownView } from './views/view-query';
 
 /**
  * A view's rows in its layout, grouped when the view groups, with "Load more" when the view shows only its first
@@ -42,6 +43,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		schema,
 		schemas,
 		rows,
+		shown,
 		thisPath = null,
 		controls = null,
 		views = null,
@@ -51,7 +53,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		isInPage = false
 	} = props;
 	const { properties } = rows;
-	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
+	// The view as Rust works out its layout shows it, and the properties it shows
+	const view = shown?.view ?? DEFAULT_VIEW;
 	const layout = layoutOf(view);
 	const workspace = useWorkspace();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
@@ -69,8 +72,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		[rows.page, edits, revision]
 	);
 	const columns = React.useMemo(
-		() => shownProperties(view, properties, layout.shownProperties),
-		[view, properties, layout]
+		() => (shown?.columns ?? []).flatMap((name) => properties.find((p) => p.name === name) ?? []),
+		[shown, properties]
 	);
 	const groups = page?.groups;
 	const openRow = useOpenRow(
@@ -135,7 +138,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			</p>
 		);
 	}
-	if (page == null) {
+	if (page == null || shown == null) {
 		// The first query of a big database reads every row into the index
 		return (
 			<p role="status" aria-busy="true" className="text-subtle mt-6 animate-pulse text-sm">
@@ -206,6 +209,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				schema={schema}
 				schemas={schemas}
 				view={view}
+				query={shown.query}
 				properties={properties}
 				columns={columns}
 				page={page}
@@ -240,7 +244,8 @@ interface TDatabaseContentProps {
 	folder: string;
 	schema: TDatabaseSchema;
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
-	view: TView;
+	/** What the view shows, as Rust works it out, `null` until it answers, see `useShownView` */
+	shown: TShownView | null;
 	rows: ReturnType<typeof useViewRows>;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;

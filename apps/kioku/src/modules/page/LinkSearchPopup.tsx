@@ -14,7 +14,7 @@ import {
 	parseDateText,
 	weekday
 } from '@/lib';
-import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
+import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, parentPath, useWorkspace } from '../workspace';
 import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 
@@ -49,7 +49,11 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const isHidden = query?.trigger === '@' && !options.length && needle.includes(' ');
 
 	const pick = (option: TOption): void => {
-		search.pick(option.kind === 'date' ? 'date_mention' : 'wiki_link', option.value);
+		if (option.kind === 'date') {
+			search.pick('date_mention', option.isTemplateDay === true ? null : option.value);
+		} else {
+			search.pick('wiki_link', option.value);
+		}
 	};
 
 	const onKey = useEventCallback((key: string): boolean => {
@@ -260,8 +264,10 @@ export interface TLinkSearchPopupProps {
 
 interface TOption {
 	kind: 'page' | 'new' | 'date';
-	/** A page link's value, or a date mention's */
+	/** A page link's target, or a date mention's day */
 	value: string;
+	/** A template's Today, which mentions the day a page is made from it */
+	isTemplateDay?: boolean;
 	label: string;
 	/** What the row is called for screen readers and tests: a page's title, a date as shown */
 	name: string;
@@ -319,7 +325,8 @@ function dateOptions(needle: string, isTemplate: boolean): TOption[] {
 		const isTemplateToday = isTemplate && day === today;
 		return {
 			kind: 'date',
-			value: isTemplateToday ? TEMPLATE_TODAY : day,
+			value: day,
+			isTemplateDay: isTemplateToday,
 			label: label ?? fullDay(day),
 			name: label ?? fullDay(day),
 			detail: isTemplateToday ? 'When used' : label != null ? fullDay(day) : weekday(day),

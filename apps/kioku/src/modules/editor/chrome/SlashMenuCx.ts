@@ -4,13 +4,12 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { deviceRecord, isListOf, isString } from '@/environment';
-import { blockAttrs, nodeType } from '../model/schema';
+import { blockAttrs, linkTo, nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode, isTable } from '../spec/types';
 import { setOpen } from '../state/view-state';
-import { linkAttrs } from '../view/inline-views';
 import { filterBlocks, type MenuCatalog, type TMenuEntry } from './catalog';
 import type { TBlockChromeHost, TSubPageKind } from './chrome-host';
 import { contentBounds, type TBox } from './placement';
@@ -212,7 +211,7 @@ export class SlashMenuCx {
 			return;
 		}
 		create((value) => {
-			const link = linkAttrs(value);
+			const link = linkTo(value);
 			if (link == null || this.editor !== view) {
 				return;
 			}

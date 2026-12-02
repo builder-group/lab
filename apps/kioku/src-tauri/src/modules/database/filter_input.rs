@@ -7,6 +7,7 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
+use crate::modules::database::view_query;
 use serde_json::{json, Value};
 
 /// Operators as database.yaml writes them, and the index's name for each. A view reads the first of them its
@@ -125,7 +126,7 @@ fn checked_filter(
     if op == "is_empty" && value == json!(false) {
         op = "is_not_empty";
     }
-    let is_waiting = value.is_null() || value == json!("") || value == json!([]);
+    let is_waiting = view_query::waits_for_value(&value);
     if op == "is_empty" || op == "is_not_empty" {
         value = Value::Null;
     } else if is_waiting && is_view {

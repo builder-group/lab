@@ -176,7 +176,7 @@ pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
 }
 
 /// A saved way to look at a database: which rows show, in what order and how
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct DatabaseView {
     pub name: String,

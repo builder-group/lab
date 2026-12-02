@@ -1,5 +1,6 @@
 import type { Fragment, Mark, Node } from 'prosemirror-model';
-import { blockAttrs } from '../model/schema';
+import { safeHref } from '../model/href';
+import { blockAttrs, mentionText } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 
 /**
@@ -150,7 +151,7 @@ export function leafText(node: Node): string {
 			return label ?? target.split('/').pop() ?? target;
 		}
 		case 'date':
-			return String(node.attrs['value']);
+			return mentionText(node);
 		case 'math_inline':
 			return String(node.attrs['text']);
 		default:
@@ -172,8 +173,11 @@ function wrap(mark: Mark, html: string): string {
 			return `<code>${html}</code>`;
 		case 'highlight':
 			return `<mark>${html}</mark>`;
-		case 'link':
-			return `<a href="${escape(String(mark.attrs['url']))}">${html}</a>`;
+		case 'link': {
+			// Only an address a link in a page may carry, see `safeHref`
+			const href = safeHref(String(mark.attrs['url']));
+			return href != null ? `<a href="${escape(href)}">${html}</a>` : html;
+		}
 		default:
 			return html;
 	}

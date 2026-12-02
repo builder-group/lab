@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { cell, expect, openDatabase, test } from '../test';
+import { cell, expect, openDatabase, settled, test } from '../test';
 
 test.describe('database views', () => {
 	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
@@ -303,6 +303,8 @@ test.describe('database views', () => {
 		await expect(page.getByRole('listbox')).toBeVisible();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('listbox')).toBeHidden();
+		// Nothing written, once a write the picker made would have been answered
+		await settled(page);
 		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 
 		// Another option leaves the filtered view at once, as Notion's does

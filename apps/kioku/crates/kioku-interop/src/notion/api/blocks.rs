@@ -7,7 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
-use crate::notion::values::{date_range, mention_date, DateValue};
+use crate::notion::values::{date_range, mention_ends, DateValue};
 use kioku_format::block_settings;
 use kioku_format::versions::Family;
 use kioku_markdown::{
@@ -698,7 +698,8 @@ enum Leaf {
     Math(String),
     /// A page link's target, and its text when that isn't the target's name
     Wiki(String, Option<String>),
-    Date(String),
+    /// A date mention's first and last day, `None` for a template's mention of the day a page is made for
+    Date(Option<DateValue>),
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -810,13 +811,13 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
             let start = mention["date"]["start"].as_str().and_then(|s| cx.date(s));
             let end = mention["date"]["end"].as_str().and_then(|s| cx.date(s));
             if let Some(start) = start {
-                return Leaf::Date(mention_date(&date_range(start, end)));
+                return Leaf::Date(Some(date_range(start, end)));
             }
         }
         Some("template_mention") => {
             let date = mention["template_mention"]["template_mention_date"].as_str();
             if cx.is_template() && matches!(date, Some("today") | Some("now")) {
-                return Leaf::Date("{{date:iso}}".to_string());
+                return Leaf::Date(None);
             }
         }
         Some("link_preview") | Some("link_mention") => {
@@ -1042,7 +1043,7 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
             embed: false,
             children: vec![text_node(&label.replace(['|', '[', ']'], " "))],
         })),
-        Leaf::Date(value) => {
+        Leaf::Date(date) => {
             let after_word = match out.last() {
                 Some(EditInline::Node(node)) => match &node.kind {
                     EditInlineKind::Text { text } => text
@@ -1056,9 +1057,11 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
             if after_word {
                 out.push(text_node(" "));
             }
-            out.push(inline(EditInlineKind::Date {
-                value: value.clone(),
-            }));
+            let (start, end) = match date.as_ref().map(mention_ends) {
+                Some((start, end)) => (Some(start), end),
+                None => (None, None),
+            };
+            out.push(inline(EditInlineKind::Date { start, end }));
         }
     }
 }

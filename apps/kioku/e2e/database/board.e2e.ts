@@ -125,16 +125,17 @@ test.describe('board', () => {
 
 		// While carried, the column under it makes room of the card's height, so the card never hangs past its foot
 		const card = page.getByRole('link', { name: 'Balcony garden' });
-		const from = await card.boundingBox();
-		const to = await column(page, 'Backlog').boundingBox();
-		await page.mouse.move((from?.x ?? 0) + 20, (from?.y ?? 0) + 10);
+		const from = await box(card);
+		const to = await box(column(page, 'Backlog'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
-		await page.mouse.move((to?.x ?? 0) + 40, (to?.y ?? 0) + (to?.height ?? 0) - 6, { steps: 8 });
+		// Over the column's foot, below its last card
+		await page.mouse.move(to.x + to.width / 2, to.y + to.height - 6, { steps: 8 });
 		const slot = column(page, 'Backlog').locator('[data-drop-slot]');
 		await expect(slot).toBeVisible();
 		await expect
 			.poll(async () => Math.round((await box(slot)).height))
-			.toBe(Math.round(from?.height ?? 0));
+			.toBe(Math.round(from.height));
 		await expect
 			.poll(async () => {
 				const lifted = await box(page.locator('[data-board-card][tabindex="-1"]'));

@@ -9,7 +9,7 @@ import {
 	PencilIcon,
 	RefreshCwIcon
 } from '@/components';
-import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
+import { defineBlock, safeHref, useBlockAction, type TBlockPartProps } from '../../spec';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
@@ -88,7 +88,7 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 		<div ref={rootRef} className="kioku-media">
 			<div className="kioku-media-box kioku-bookmark-box">
 				<a
-					href={url}
+					href={safeHref(url) ?? undefined}
 					className="kioku-bookmark"
 					data-loading={preview.isLoading ? '' : undefined}
 					draggable={false}

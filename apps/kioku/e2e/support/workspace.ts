@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { invoke } from './calls';
 import { callTool } from './mcp';
 
 export interface TWorkspace {
@@ -14,6 +15,11 @@ export interface TWorkspace {
 	/** Writes a file like an agent or another app would, outside Kioku, making the folders it is in */
 	write: (file: string, content: string) => Promise<void>;
 	exists: (file: string) => Promise<boolean>;
+	/**
+	 * The file of the page titled `title`, as Rust lists the workspace's titles, `null` while none has it, so a test
+	 * finds a page by its title rather than by a copy of how its file is named
+	 */
+	pathOf: (title: string) => Promise<string | null>;
 	/** Saves every file as it is now in a version, so pages written by the test open as the person's own */
 	commit: (message?: string) => void;
 	/** Makes versions only when saved by hand in this workspace, for the next page load */
@@ -76,6 +82,10 @@ export async function createWorkspace(
 				() => true,
 				() => false
 			),
+		pathOf: async (title) => {
+			const titles = await invoke<Record<string, string>>('page_titles', { rootPath: root });
+			return Object.entries(titles).find(([, named]) => named === title)?.[0] ?? null;
+		},
 		commit: (message = 'Set up test') => {
 			git('add', '-A');
 			git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);

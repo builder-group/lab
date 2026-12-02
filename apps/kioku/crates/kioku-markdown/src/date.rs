@@ -2,8 +2,19 @@
 //! `@2026-11-23/2026-11-29` whose ends may have times. A template's `@{{date:iso}}` is a mention too. The `@` must
 //! start a word, and the mention must end one, so `me@2026-12-02.com` stays text, as do days that don't exist.
 
-/// The template variable a mention can hold instead of a day
-pub(crate) const TEMPLATE_TODAY: &str = "{{date:iso}}";
+/// The template variable a mention can hold instead of a day, `@{{date:iso}}`: the day a page is made from the template
+pub const TEMPLATE_TODAY: &str = "{{date:iso}}";
+
+/// What follows the `@` of a mention from `start` to `end`: the day alone when there is no end or it is the same, and
+/// `TEMPLATE_TODAY` without a start
+pub(crate) fn mention_value(start: Option<&str>, end: Option<&str>) -> String {
+    match (start, end) {
+        (None, None) => TEMPLATE_TODAY.to_string(),
+        (None, Some(end)) => format!("{TEMPLATE_TODAY}/{end}"),
+        (Some(start), Some(end)) if end != start => format!("{start}/{end}"),
+        (Some(start), _) => start.to_string(),
+    }
+}
 
 pub(crate) struct Mention {
     /// The length of the mention, `@` included

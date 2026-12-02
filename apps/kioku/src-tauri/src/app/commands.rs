@@ -111,6 +111,7 @@ commands![
     database::commands::find_databases,
     database::commands::check_database,
     database::commands::query_rows,
+    database::commands::view_queries,
     database::commands::new_row_values,
     database::commands::card_previews,
     database::commands::link_row,
@@ -170,6 +171,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("WINDOWS", database::dates::WINDOWS)
         .constant("RELATIVE_DAYS", database::dates::RELATIVE_DAYS)
         .constant("MENU_SHORTCUTS", menu::shortcuts())
+        // How the links a page may open start, which the window draws as links and `open_url` opens
+        .constant("OPENABLE_LINKS", menu::OPENABLE_LINKS)
         .constant("DATABASE_FILE", kioku_format::layout::DATABASE_FILE)
         .constant("SETTINGS_FILE", kioku_format::layout::SETTINGS_FILE)
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
@@ -186,6 +189,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("IMPORT_REPORT", import::report_page())
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
+        // What a date mention in a template holds for the day a page is made from it
+        .constant("TEMPLATE_TODAY", kioku_markdown::TEMPLATE_TODAY)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
         // Each Kioku fenced block's current version by its name after `kioku-`, which a new block is written with

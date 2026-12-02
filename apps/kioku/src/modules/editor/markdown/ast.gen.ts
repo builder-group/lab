@@ -707,35 +707,35 @@ export type EditInlineKind_Deserialize =
 /**  Written with the escapes it needs to read back as this text */
 ({ type: "text"; 
 /**  The text as it should read */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A line ending within a paragraph */
-({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A hard line break, written as `\` at the end of the line */
-({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A code span */
 ({ type: "code"; 
 /**  The code, written between as many backticks as it needs */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  Emphasis */
 ({ type: "emph"; 
 /**  The emphasized text */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Strong emphasis */
 ({ type: "strong"; 
 /**  The emphasized text */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Strikethrough */
 ({ type: "strike"; 
 /**  The struck text */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  An underline, written between `<u>` and `</u>` */
 ({ type: "underline"; 
 /**  The text between the tags */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A highlight, `==text==` */
 ({ type: "highlight"; 
 /**  The text between the `==`s */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A link */
 ({ type: "link"; 
 /**  The destination */
@@ -745,7 +745,7 @@ title?: string;
 /**  Whether its text is its address, written bare or as `<url>` */
 autolink?: boolean; 
 /**  The link's text */
-children: EditInline_Deserialize[] }) & { attrs?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never } | 
 /**  An image */
 ({ type: "image"; 
 /**  The image's address */
@@ -753,7 +753,7 @@ url: string;
 /**  The title, empty without one */
 title?: string; 
 /**  The alt text */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never } | 
 /**  A page link, `[[target#heading|label]]` */
 ({ type: "wiki_link"; 
 /**  The page it names, which can't hold `]]`, `|`, `#` or a line ending */
@@ -763,70 +763,75 @@ heading?: string | null;
 /**  Whether it's an embed, `![[…]]` */
 embed?: boolean; 
 /**  The label after `|`, empty for none */
-children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  A date mention */
+children: EditInline_Deserialize[] }) & { attrs?: never; autolink?: never; display?: never; end?: never; start?: never; text?: never; title?: never; url?: never } | 
+/**  A date mention, which the serializer writes `@start` or `@start/end`; a range whose ends are the same is the day */
 ({ type: "date"; 
-/**  What follows the `@`, such as `2026-12-02` */
-value: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never } | 
+/**
+ *  The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
+ *  made for, `@{{date:iso}}`
+ */
+start?: string | null; 
+/**  A range's last day, with a time or without */
+end?: string | null }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A span, `[text]{attrs}` */
 ({ type: "span"; 
 /**  The attributes after the brackets */
 attrs: EditAttrs_Deserialize; 
 /**  The text between the brackets */
-children: EditInline_Deserialize[] }) & { autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Deserialize[] }) & { autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Inline math */
 ({ type: "math"; 
 /**  The LaTeX, without spaces at its ends or a `$` */
 text: string; 
 /**  Whether it's `$$x$$`, display math */
-display?: boolean }) & { attrs?: never; autolink?: never; children?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+display?: boolean }) & { attrs?: never; autolink?: never; children?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  Inline HTML, written as it is */
 ({ type: "html"; 
 /**  The HTML */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A comment in a line or a footnote reference, written as it is */
 ({ type: "comment"; 
 /**  The comment with its `%%`s */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A footnote reference, written as it is */
 ({ type: "footnote"; 
 /**  The reference, `[^label]` */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never };
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never };
 
 /**  What a written inline node is. In JSON the variant is the node's `type`, as in [`InlineKind`]. */
 export type EditInlineKind_Serialize = 
 /**  Written with the escapes it needs to read back as this text */
 ({ type: "text"; 
 /**  The text as it should read */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A line ending within a paragraph */
-({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A hard line break, written as `\` at the end of the line */
-({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A code span */
 ({ type: "code"; 
 /**  The code, written between as many backticks as it needs */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  Emphasis */
 ({ type: "emph"; 
 /**  The emphasized text */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Strong emphasis */
 ({ type: "strong"; 
 /**  The emphasized text */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Strikethrough */
 ({ type: "strike"; 
 /**  The struck text */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  An underline, written between `<u>` and `</u>` */
 ({ type: "underline"; 
 /**  The text between the tags */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A highlight, `==text==` */
 ({ type: "highlight"; 
 /**  The text between the `==`s */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A link */
 ({ type: "link"; 
 /**  The destination */
@@ -836,7 +841,7 @@ title?: string;
 /**  Whether its text is its address, written bare or as `<url>` */
 autolink?: boolean; 
 /**  The link's text */
-children: EditInline_Serialize[] }) & { attrs?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never } | 
 /**  An image */
 ({ type: "image"; 
 /**  The image's address */
@@ -844,7 +849,7 @@ url: string;
 /**  The title, empty without one */
 title?: string; 
 /**  The alt text */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never } | 
 /**  A page link, `[[target#heading|label]]` */
 ({ type: "wiki_link"; 
 /**  The page it names, which can't hold `]]`, `|`, `#` or a line ending */
@@ -854,35 +859,40 @@ heading?: string | null;
 /**  Whether it's an embed, `![[…]]` */
 embed?: boolean; 
 /**  The label after `|`, empty for none */
-children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  A date mention */
+children: EditInline_Serialize[] }) & { attrs?: never; autolink?: never; display?: never; end?: never; start?: never; text?: never; title?: never; url?: never } | 
+/**  A date mention, which the serializer writes `@start` or `@start/end`; a range whose ends are the same is the day */
 ({ type: "date"; 
-/**  What follows the `@`, such as `2026-12-02` */
-value: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never } | 
+/**
+ *  The day, `YYYY-MM-DD` with a time `THH:MM` or without; absent for a template's mention of the day a page is
+ *  made for, `@{{date:iso}}`
+ */
+start?: string | null; 
+/**  A range's last day, with a time or without */
+end?: string | null }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  A span, `[text]{attrs}` */
 ({ type: "span"; 
 /**  The attributes after the brackets */
 attrs: EditAttrs_Serialize; 
 /**  The text between the brackets */
-children: EditInline_Serialize[] }) & { autolink?: never; display?: never; embed?: never; heading?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
+children: EditInline_Serialize[] }) & { autolink?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never } | 
 /**  Inline math */
 ({ type: "math"; 
 /**  The LaTeX, without spaces at its ends or a `$` */
 text: string; 
 /**  Whether it's `$$x$$`, display math */
-display?: boolean }) & { attrs?: never; autolink?: never; children?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+display?: boolean }) & { attrs?: never; autolink?: never; children?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  Inline HTML, written as it is */
 ({ type: "html"; 
 /**  The HTML */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A comment in a line or a footnote reference, written as it is */
 ({ type: "comment"; 
 /**  The comment with its `%%`s */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never } | 
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never } | 
 /**  A footnote reference, written as it is */
 ({ type: "footnote"; 
 /**  The reference, `[^label]` */
-text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; heading?: never; target?: never; title?: never; url?: never; value?: never };
+text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never };
 
 /**  A changed or new inline node */
 export type EditInlineNode = EditInlineNode_Serialize | EditInlineNode_Deserialize;

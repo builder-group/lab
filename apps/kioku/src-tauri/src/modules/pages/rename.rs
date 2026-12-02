@@ -1255,7 +1255,12 @@ mod tests {
             resolve("Journal.md", "Archive/Health"),
             page("Archive/Health.md")
         );
-        assert_eq!(resolve("Journal.md", "Nowhere"), LinkTarget::Missing);
+        assert_eq!(
+            resolve("Journal.md", "Nowhere"),
+            LinkTarget::Missing {
+                target: "Nowhere".into()
+            }
+        );
 
         // Picking one writes the link by its full path, keeping its heading and label
         assert_eq!(

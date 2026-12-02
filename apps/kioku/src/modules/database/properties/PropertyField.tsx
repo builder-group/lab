@@ -26,7 +26,7 @@ import {
 } from '../database';
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
-import { DATE_FORMATS, readDate, readLinks, readList, writeDate } from './format';
+import { DATE_FORMATS, readDate, readLinks, readList } from './format';
 import { OptionMenu, optionsOf } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
@@ -392,7 +392,7 @@ const OptionEditor: React.FC<{
 };
 
 /**
- * A date property's value in the shared date picker, written as frontmatter stores dates, with the property's Date
+ * A date property's value in the shared date picker, changed to the day or range picked, with the property's Date
  * format as Notion's picker has it when the row is in a database
  */
 const DateEditor: React.FC<{
@@ -417,7 +417,8 @@ const DateEditor: React.FC<{
 	return (
 		<DatePicker
 			value={readDate(value)}
-			onChange={(next) => onChange(writeDate(next))}
+			// Rust writes the date it is handed as the format stores dates, see `PropertyChanges`
+			onChange={onChange}
 			onDone={onDone}
 			settings={
 				folder != null ? (

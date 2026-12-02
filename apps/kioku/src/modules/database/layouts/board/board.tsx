@@ -1,7 +1,6 @@
 import React from 'react';
 import { SquareKanbanIcon, Switch } from '@/components';
 import { cn } from '@/lib';
-import type { TPropertyType, TView } from '../../database';
 import type { TLayout, TLayoutProps, TLayoutSettingsProps } from '../types';
 import { BoardView } from './BoardView';
 
@@ -11,6 +10,7 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		folder={props.folder}
 		schema={props.schema}
 		view={props.view}
+		query={props.query}
 		properties={props.properties}
 		columns={props.columns}
 		page={props.page}
@@ -19,7 +19,6 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		views={props.views}
 		reload={props.reload}
 		onOpenRow={props.onOpenRow}
-		search={props.search}
 	/>
 );
 
@@ -75,9 +74,6 @@ const BoardGroupSettings: React.FC<TLayoutSettingsProps> = (props) => {
 	);
 };
 
-/** Types a board makes its columns from first, like Notion, which offers a status, then a select */
-const BOARD_TYPES: TPropertyType[] = ['status', 'select'];
-
 /** Rows as cards in a column per group, dragged between them, like Notion's board */
 export const board: TLayout = {
 	type: 'board',
@@ -85,15 +81,6 @@ export const board: TLayout = {
 	icon: SquareKanbanIcon,
 	View: BoardLayout,
 	GroupSettings: BoardGroupSettings,
-	// Without `group_by`, it groups by the first status or select property, as Notion picks one for a new board
-	defaults: (view: TView, properties) => {
-		if (view.groupBy != null) {
-			return view;
-		}
-		const first = BOARD_TYPES.flatMap((type) => properties.filter((p) => p.type === type))[0];
-		return first == null ? view : { ...view, groupBy: { property: first.name, hideEmpty: false } };
-	},
-	shownProperties: 3,
 	groups: 'columns',
 	newPage: 'groups',
 	rows: 'groups',

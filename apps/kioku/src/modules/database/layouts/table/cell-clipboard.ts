@@ -1,4 +1,4 @@
-import { foldText, isoDay } from '@/lib';
+import { foldText, isoDay, type TDateRange } from '@/lib';
 import { isDateType, type TProperty } from '../../database';
 import { formatNumber, formatValue, readDate } from '../../properties/format';
 
@@ -102,7 +102,8 @@ function pastedNumber(text: string, property: TProperty): number | null {
 	return property.format === 'percent' && text.includes('%') ? number / 100 : number;
 }
 
-function pastedDate(text: string): unknown {
+/** The day or range pasted text names, which Rust writes as the format stores dates */
+function pastedDate(text: string): TDateRange | null {
 	const [start = '', end] = text.split(/\s*→\s*/);
 	const day = (part: string): string | null => {
 		if (/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(part)) {
@@ -119,5 +120,5 @@ function pastedDate(text: string): unknown {
 	if (first == null) {
 		return null;
 	}
-	return last == null || last === first ? first : { start: first, end: last };
+	return { start: first, end: last };
 }

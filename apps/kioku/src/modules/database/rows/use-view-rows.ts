@@ -1,31 +1,23 @@
 import React from 'react';
 import type { RowPage, RowQuery } from '@/environment';
-import {
-	allProperties,
-	toRowQuery,
-	type TDatabaseSchema,
-	type TProperty,
-	type TView
-} from '../database';
-import { layoutOf, layoutView } from '../layouts';
+import { allProperties, type TDatabaseSchema, type TProperty } from '../database';
+import { layoutOf } from '../layouts';
 import { PAGE_SIZE, useDatabaseRows } from '../use-database';
+import type { TShownView } from '../views/view-query';
 import { rowWindow, type TRowWindow } from './row-window';
 
 /**
  * The rows a view shows, with every property the database has, its own and the reverse sides other databases
- * add, fetched as its layout's `rows` says. A table or list shows every row but fetches only those around the part
- * in view, which it tells with `showRows`; a gallery fetches every row it shows. `firstRows` is how many show until
- * "Load more", which adds as many again, like Notion's load limit; `null` shows all of them, or `PAGE_SIZE` in a
- * gallery. `thisPath` is the page showing the view. A board fetches its own rows, by column, so here it only counts
- * rows and groups.
+ * add, fetched as its layout's `rows` says, by the query Rust worked out for it (`shown`, see `useShownView`). A
+ * table or list shows every row but fetches only those around the part in view, which it tells with `showRows`; a
+ * gallery fetches every row it shows. `firstRows` is how many show until "Load more", which adds as many again, like
+ * Notion's load limit; `null` shows all of them, or `PAGE_SIZE` in a gallery. A board fetches its own rows, by
+ * column, so here it only counts rows and groups.
  */
 export function useViewRows(
-	folder: string,
 	schema: TDatabaseSchema | null,
-	view: TView,
-	thisPath: string | null = null,
-	firstRows: number | null = null,
-	search = ''
+	shown: TShownView | null,
+	firstRows: number | null = null
 ): TViewRowsState {
 	const [cap, setCap] = React.useState<{ key: string; rows: number | null }>({
 		key: '',
@@ -33,10 +25,9 @@ export function useViewRows(
 	});
 	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
 	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
-	const shown = React.useMemo(() => layoutView(view, properties), [view, properties]);
 	// A different view, or another load limit, starts again from the first rows
-	const capKey = `${String(firstRows)}:${JSON.stringify(view)}`;
-	const { rows } = layoutOf(view);
+	const capKey = `${String(firstRows)}:${JSON.stringify(shown?.query ?? null)}`;
+	const { rows } = layoutOf(shown?.view ?? {});
 	const isPaged = rows === 'pages';
 	const isCounted = rows === 'groups';
 	const step = firstRows ?? PAGE_SIZE;
@@ -48,12 +39,12 @@ export function useViewRows(
 	const limit = isCounted ? 0 : windowLimit;
 	const offset = isCounted ? 0 : fetched.offset;
 	const query = React.useMemo(() => {
-		if (schema == null) {
+		if (shown == null) {
 			return null;
 		}
-		const base = toRowQuery(folder, { ...schema, properties }, shown, limit, thisPath, search);
+		const base = { ...shown.query, limit };
 		return { ...(isCounted ? countedGroups(base, properties) : base), offset };
-	}, [folder, schema, properties, shown, limit, thisPath, offset, search, isCounted]);
+	}, [shown, properties, limit, offset, isCounted]);
 	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
 	const showRows = React.useCallback(
 		(start: number, end: number) => setInView((current) => rowWindow(current, start, end)),

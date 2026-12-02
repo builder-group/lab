@@ -2,10 +2,9 @@ import { createState } from 'feature-state';
 import type { MarkType } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { blockAttrs, isTextLine, markType, nodeType } from '../model/schema';
+import { blockAttrs, isTextLine, linkTo, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
 import { clearFormatting, colorText } from '../ops/marks';
-import { linkAttrs } from '../view/inline-views';
 import type { BlockChromeCx } from './block/BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TColor, TColorAttrs } from './colors';
@@ -92,7 +91,7 @@ export class SelectionToolbarCx {
 	/** Links the selected text to a page, as `[[Page|selected text]]` */
 	linkPage(value: string): void {
 		const view = this.editor;
-		const link = linkAttrs(value);
+		const link = linkTo(value);
 		if (view == null || link == null) {
 			return;
 		}

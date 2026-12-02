@@ -19,8 +19,9 @@ describe('cell clipboard', () => {
 	it('should give pasted text the target cell’s type', () => {
 		expect(pastedValue('done', STATUS)).toBe('Done');
 		expect(pastedValue('writing, New', TAGS)).toEqual(['Writing', 'New']);
-		expect(pastedValue('2026-12-02', DUE)).toBe('2026-12-02');
-		expect(pastedValue('December 2, 2026', DUE)).toBe('2026-12-02');
+		// The day pasted, which Rust writes as the format stores a day
+		expect(pastedValue('2026-12-02', DUE)).toEqual({ start: '2026-12-02', end: null });
+		expect(pastedValue('December 2, 2026', DUE)).toEqual({ start: '2026-12-02', end: null });
 		expect(pastedValue('50%', SHARE)).toBe(0.5);
 		expect(pastedValue('Yes', { name: 'Done', type: 'checkbox' })).toBe(true);
 		expect(pastedValue('', STATUS)).toBeNull();

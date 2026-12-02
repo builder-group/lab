@@ -13,7 +13,7 @@ use super::scalars::{self, Scalar, Seg};
 use super::schema::Schemas;
 use kioku_format::yaml;
 use kioku_markdown::{walk, BlockKind};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashSet};
 
@@ -39,7 +39,7 @@ pub struct BlockTab {
 /// One view of a block: the database and saved view it shows, and what the block sets itself, read as
 /// `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
 /// saved view's where it is set.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct BlockView {
     /// `database:`, the database's folder, or its name when only one database has it

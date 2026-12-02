@@ -14,9 +14,14 @@ const TOUR = [
 	'Backup'
 ];
 
-/** A tour page's file name, its title as a slug */
-function fileOf(title: string): string {
-	return title.toLowerCase().replaceAll(' ', '-');
+/** The file of the page titled `title` in the workspace at `root`, as Rust lists its titles */
+async function fileOf(root: string, title: string): Promise<string> {
+	const titles = await invoke<Record<string, string>>('page_titles', { rootPath: root });
+	const file = Object.entries(titles).find(([, named]) => named === title)?.[0];
+	if (file == null) {
+		throw new Error(`No page is titled ${title}`);
+	}
+	return file;
 }
 
 test.describe('tour', () => {
@@ -36,13 +41,14 @@ test.describe('tour', () => {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			// A new workspace opens on the welcome page rather than today's journal page
 			await expect(title).toHaveValue('Welcome to Kioku');
-			await expectLinksResolve(root, 'welcome-to-kioku.md');
+			const welcome = await fileOf(root, 'Welcome to Kioku');
+			await expectLinksResolve(root, welcome);
 
 			for (const name of TOUR) {
 				await editor(page).getByRole('link', { name, exact: true }).click();
 				await expect(title).toHaveValue(name);
 				await expect(editor(page)).not.toBeEmpty();
-				await expectLinksResolve(root, `welcome-to-kioku/${fileOf(name)}.md`);
+				await expectLinksResolve(root, await fileOf(root, name));
 				await sidebar(page)
 					.getByRole('treeitem', { name: 'Welcome to Kioku', exact: true })
 					.click();
@@ -57,13 +63,14 @@ test.describe('tour', () => {
 			await expect(page.getByRole('alert')).toHaveCount(0);
 			expect(errors).toEqual([]);
 			// Reading the tour writes nothing: no page made by a link, no page saved
-			const files = await fs.readdir(path.join(root, 'welcome-to-kioku'));
-			expect(files.sort()).toEqual(
-				[...TOUR.map((name) => `${fileOf(name)}.md`), 'images-and-files'].sort()
-			);
+			const subpages = welcome.replace(/\.md$/, '');
+			const files = await fs.readdir(path.join(root, subpages));
+			const tour = await Promise.all(TOUR.map((name) => fileOf(root, name)));
+			const media = (await fileOf(root, 'Images and files')).replace(/\.md$/, '');
+			expect(files.map((file) => `${subpages}/${file}`).sort()).toEqual([...tour, media].sort());
 			// The media page's files are the tour's own: its bookmark and embed fetched nothing on open
-			const media = await fs.readdir(path.join(root, 'welcome-to-kioku/images-and-files'));
-			expect(media.sort()).toEqual(
+			const mediaFiles = await fs.readdir(path.join(root, media));
+			expect(mediaFiles.sort()).toEqual(
 				[
 					'lake-at-dawn.svg',
 					'morning-chime.m4a',

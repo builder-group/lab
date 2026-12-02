@@ -442,6 +442,11 @@ export const commands = {
 	 */
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+	/**
+	 *  What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
+	 *  reading the workspace, so a view's change asks once
+	 */
+	viewQueries: (requests: ViewRequest[]) => typedError<ViewQuery[], KiokuError>(__TAURI_INVOKE("view_queries", { requests })),
 	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
 	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
@@ -599,6 +604,8 @@ export const LOCKED_KEY = "locked" as const;
 
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
+export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
+
 export const OPTION_COLORS = ["default","gray","brown","orange","yellow","green","blue","purple","pink","red"] as const;
 
 export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
@@ -612,6 +619,8 @@ export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as co
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
+
+export const TEMPLATE_TODAY = "{{date:iso}}" as const;
 
 export const THIS_PAGE = "$this" as const;
 
@@ -1305,7 +1314,9 @@ export type LinkTarget =
  *  More than one page fits, sorted by path. Writing the link by more of its path, `[[ideas/garden-plan]]`, picks
  *  one.
  */
-{ kind: "ambiguous"; paths: string[] } | { kind: "missing" };
+{ kind: "ambiguous"; paths: string[] } | 
+/**  No page fits. `target` is the page the link names, as read from it, which opening it makes. */
+{ kind: "missing"; target: string };
 
 /**  The page `create_from_template` made, or found */
 export type Made = {
@@ -1458,7 +1469,8 @@ export type PreviewFor = "mention" | "bookmark" | "embed";
 
 /**
  *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
- *  `Name:`, and properties to rename, which keep their place and value
+ *  `Name:`, and properties to rename, which keep their place and value. A date is set as `{ start, end }`, `end` null
+ *  for one day, and written as the format writes dates.
  */
 export type PropertyChanges = {
 	set?: { [key in string]: unknown },
@@ -1898,6 +1910,16 @@ export type ViewBlockChange = {
 	patch?: ViewPatch,
 };
 
+/**
+ *  What a view's rules read of its database: its own properties, the reverse sides other databases add, and its saved
+ *  views
+ */
+export type ViewDatabase = {
+	properties: ViewProperty[],
+	reverse: ViewProperty[],
+	views: DatabaseView[],
+};
+
 export type ViewFilter = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
@@ -1954,11 +1976,52 @@ export type ViewPatch = {
 	cardSize?: CardSize | null,
 };
 
+/**  A property as a view's rules read it: its name and type */
+export type ViewProperty = {
+	name: string,
+	type: PropertyType,
+};
+
+/**  What a view shows: the view as its layout shows it, the properties it shows, and its rows' query */
+export type ViewQuery = {
+	/**
+	 *  The view with a block's settings over its saved view's, a board's grouping filled in, and without
+	 *  calculations where its layout has none
+	 */
+	view: DatabaseView,
+	/**  The properties it shows, in order: its `columns`, or the first its layout shows without them */
+	columns: string[],
+	/**  Its rows' query, from the first row and without a limit, which the caller sets */
+	query: RowQuery,
+};
+
+/**  A view to show, see `view_query::view_query`: the database it is of, as the window read it, and where it shows */
+export type ViewRequest = {
+	folder: string,
+	database: ViewDatabase,
+	source: ViewSource,
+	/**  The page showing the view, which `$this` means */
+	this: string | null,
+	/**  `YYYY-MM-DD` in the person's time zone */
+	today: string | null,
+	/**  The words typed in the view's search, never saved */
+	search: string | null,
+};
+
 export type ViewSort = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
 	descending: boolean,
 };
+
+/**  Which view to show */
+export type ViewSource = 
+/**  A saved view by name: every row without one, or with a name the database has no view of */
+{ kind: "saved"; name: string | null } | 
+/**  A view as the window shows it, with changes not written yet */
+{ kind: "shown"; view: DatabaseView } | 
+/**  One view of a ` ```kioku-view ` block, with the saved view it names */
+{ kind: "block"; block: BlockView };
 
 /**  A view's layout */
 export type ViewType = 

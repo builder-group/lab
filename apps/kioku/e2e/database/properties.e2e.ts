@@ -23,14 +23,12 @@ test.describe('property menu', () => {
 		await page.getByRole('button', { name: 'Back from Status' }).click();
 
 		// Done dragged by its handle above To read
-		const handle = page.getByLabel('Move Done');
-		const box = await handle.boundingBox();
-		if (box == null) {
-			throw new Error('The handle is not on screen');
-		}
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		const from = await box(page.getByLabel('Move Done'));
+		const above = await box(page.getByLabel('Move To read'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
-		await page.mouse.move(box.x + box.width / 2, box.y - 60, { steps: 6 });
+		// Onto the top of To read's row, so it drops before it
+		await page.mouse.move(above.x + above.width / 2, above.y + 2, { steps: 6 });
 		await page.mouse.up();
 		await expect
 			.poll(async () => {

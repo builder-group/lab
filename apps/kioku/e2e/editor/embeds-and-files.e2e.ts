@@ -10,6 +10,7 @@ import {
 	editor,
 	expect,
 	newLine,
+	openPage,
 	openTitledPage,
 	paste,
 	png,
@@ -151,11 +152,16 @@ test.describe('files', () => {
 		const big = await fs.open(path.join(workspace.root, 'content/Trip film.mov'), 'w');
 		await big.truncate(120 * 1024 * 1024);
 		await big.close();
-		await openTitledPage(
+		// The page beside its folder of files, which is there first
+		await openPage(
 			page,
 			workspace,
 			'Content',
-			'[Prices.csv](content/Prices.csv "Last year")\n\n[Trip film.mov](content/Trip%20film.mov)\n'
+			titled(
+				'Content',
+				'[Prices.csv](content/Prices.csv "Last year")\n\n[Trip film.mov](content/Trip%20film.mov)\n'
+			),
+			'content.md'
 		);
 
 		const prices = block(page, 'file').filter({ hasText: 'Prices.csv' });

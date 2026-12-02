@@ -49,6 +49,8 @@ test.describe('agent edits', () => {
 		await expect(row).toBeHidden();
 		// Versions is a tab of its own, so the page shows again from Home
 		await sidebarTab(page, 'Home').click();
+		// The page's text shows, without the agent's line
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await expect(editor(page)).not.toContainText('Peppers');
 		// Undo in the toast brings it back
 		await page.getByRole('button', { name: 'Undo' }).click();

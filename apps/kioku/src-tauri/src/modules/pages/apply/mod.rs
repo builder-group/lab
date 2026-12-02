@@ -33,6 +33,8 @@ mod remove;
 mod settings;
 mod write;
 
+pub use properties::written_dates;
+
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};

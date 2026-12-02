@@ -28,7 +28,7 @@ export interface TLinkSearch {
 	/** Lets the popup take arrow keys and Enter while it shows; returns how to stop */
 	handleKeys: (onKey: (key: string) => boolean) => () => void;
 	/** Replaces the typed text with a page link or a date mention */
-	pick: (node: 'wiki_link' | 'date_mention', value: string) => void;
+	pick: (node: 'wiki_link' | 'date_mention', value: string | null) => void;
 	/** Replaces the typed text with `text`, such as the emoji `:smile` names; the page text has it, a title not */
 	pickText?: (text: string) => void;
 	close: () => void;

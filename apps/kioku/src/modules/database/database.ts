@@ -4,11 +4,9 @@ import {
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
-	type FilterNode,
 	type FilterOp,
 	type NumberFormat,
 	type PropertyType,
-	type RowQuery,
 	type StatusGroup,
 	type ViewFilter,
 	type ViewGroupBy,
@@ -75,85 +73,6 @@ export function isEditableRelation(property: TProperty): boolean {
 	return property.type === 'relation' && property.matchDate == null;
 }
 
-/**
- * What the index needs to show a view. `thisPath` is the page showing it, which `contains: $this` means, and
- * `search` the words typed in the view's search, which isn't saved.
- * The index reads property types from database.yaml itself, including reverse sides other databases add.
- */
-export function toRowQuery(
-	folder: string,
-	schema: TDatabaseSchema,
-	view: TView,
-	limit: number,
-	thisPath: string | null = null,
-	search = ''
-): RowQuery {
-	const find = (name: string): TProperty | undefined =>
-		schema.properties.find((p) => p.name === name);
-	const property = (name: string): string | null => (name === TITLE ? null : name);
-	const condition = (filter: TFilter): FilterNode[] => {
-		if (filter.op === 'is_empty' || filter.op === 'is_not_empty') {
-			return [{ property: property(filter.property), op: filter.op, value: null }];
-		}
-		const type = filter.property === TITLE ? 'text' : (find(filter.property)?.type ?? 'text');
-		const value = filterValue(type, filter.value);
-		// Like Notion, a filter without a value yet doesn't hide anything
-		return value == null ? [] : [{ property: property(filter.property), op: filter.op, value }];
-	};
-	const node = (n: TFilterNode): FilterNode[] => {
-		if ('any' in n) {
-			return [{ any: n.any.flatMap(node) }];
-		}
-		if ('all' in n) {
-			return [{ all: n.all.flatMap(node) }];
-		}
-		return condition(n);
-	};
-	// The filter editor only offers declared properties, so a removed one is skipped. Groups are written
-	// by hand and may name reverse relations, which only the index knows about.
-	const filters = [
-		...view.filters
-			.filter((f) => f.property === TITLE || find(f.property) != null)
-			.flatMap(condition),
-		...(view.groups ?? []).flatMap(node)
-	];
-	const sorts = view.sorts.flatMap((sort): NonNullable<RowQuery['sorts']> =>
-		sort.property === TITLE || find(sort.property) != null
-			? [{ property: property(sort.property), descending: sort.descending }]
-			: []
-	);
-	const groupSort = view.groupBy?.sort;
-	const groupBy =
-		view.groupBy == null
-			? null
-			: {
-					property: property(view.groupBy.property),
-					hideEmpty: view.groupBy.hideEmpty,
-					...(groupSort === 'ascending' || groupSort === 'descending'
-						? { descending: groupSort === 'descending' }
-						: {})
-				};
-	// A table's foot, worked out over every matching row; other layouts' views have none, see `layoutView`
-	const calculate = Object.entries(view.calculate ?? {}).flatMap(([name, fn]) =>
-		name === TITLE || find(name) != null ? [{ property: property(name), function: fn }] : []
-	);
-	// A dragged order applies while the view has no sort, like Notion's manual order
-	const order =
-		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
-	return {
-		folder,
-		filters,
-		sorts,
-		groupBy,
-		...(order != null ? { order } : {}),
-		limit,
-		this: thisPath,
-		today: isoDay(new Date()),
-		...(calculate.length > 0 ? { calculate } : {}),
-		...(search.trim() !== '' ? { search: search.trim() } : {})
-	};
-}
-
 /** Days a date filter takes besides a date, by their distance from today, counted in the person's time zone */
 export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
 
@@ -162,36 +81,6 @@ export function relativeDay(value: string, now: Date): string | null {
 	const offset = RELATIVE_DAYS.get(value);
 	return offset == null ? null : addDays(isoDay(now), offset);
 }
-
-/** A filter's value as the index compares it; `null` while it has none yet, which hides nothing */
-function filterValue(type: TPropertyType, value: unknown): TFilterValue {
-	if (Array.isArray(value)) {
-		const items = value.flatMap((item) => {
-			const one = filterValue(type, item);
-			return one == null || typeof one === 'object' ? [] : [one];
-		});
-		return items.length > 0 ? items : null;
-	}
-	if (isDaySpan(value)) {
-		return value.start !== '' && value.end !== '' ? value : null;
-	}
-	if (value == null || value === '') {
-		return null;
-	}
-	if (type === 'checkbox') {
-		return value === true || value === 'true';
-	}
-	if (typeof value === 'number' || typeof value === 'boolean') {
-		return value;
-	}
-	if (type === 'number') {
-		const n = Number(value);
-		return Number.isFinite(n) ? n : null;
-	}
-	return String(value);
-}
-
-type TFilterValue = string | number | boolean | (string | number | boolean)[] | TDaySpan | null;
 
 /** The days `between` takes, both included */
 export interface TDaySpan {
@@ -297,15 +186,9 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 	return trimmed;
 }
 
-/**
- * The properties a view shows, in order: its `columns`, or the first `count`, how many its layout shows without
- * them (`TLayout.shownProperties`): every property in a table, the first few where a row is one line or a small card
- */
-export function shownProperties(view: TView, properties: TProperty[], count: number): TProperty[] {
-	if (view.columns != null) {
-		return view.columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
-	}
-	return properties.slice(0, count);
+/** The properties `columns` names, in their order, such as those a view shows as Rust works them out */
+export function columnsOf(columns: readonly string[], properties: TProperty[]): TProperty[] {
+	return columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
 }
 
 /** `name`, or `name 2`, `name 3` and so on when it is taken */

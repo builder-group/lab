@@ -5,6 +5,7 @@
  */
 
 export type { TPortalContext } from '../view/BlockPortals';
+export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
 export { useEmbedLoading, type TEmbedLoading } from '../state/embed-loading';
 export { useBlockAction } from './actions';

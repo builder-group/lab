@@ -106,6 +106,34 @@ fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
 }
 
 #[test]
+fn a_date_mention_is_written_from_its_days() {
+    let mention = |start: Option<&str>, end: Option<&str>| {
+        let (text, _) = write(vec![paragraph(vec![
+            text("On "),
+            inline(EditInlineKind::Date {
+                start: start.map(String::from),
+                end: end.map(String::from),
+            }),
+        ])]);
+        text
+    };
+    assert_eq!(mention(Some("2026-12-02"), None), "On @2026-12-02\n");
+    assert_eq!(
+        mention(Some("2026-11-23"), Some("2026-11-29T18:00")),
+        "On @2026-11-23/2026-11-29T18:00\n"
+    );
+    // A range of one day is the day, and a mention without a day is a template's of the day a page is made for
+    assert_eq!(
+        mention(Some("2026-12-02"), Some("2026-12-02")),
+        "On @2026-12-02\n"
+    );
+    assert_eq!(
+        mention(None, None),
+        format!("On @{}\n", kioku_markdown::TEMPLATE_TODAY)
+    );
+}
+
+#[test]
 fn text_that_would_read_as_syntax_is_escaped() {
     let cases = [
         "# not a heading",
@@ -409,7 +437,8 @@ fn kiokus_forms_are_written_canonically() {
                 }),
                 text(" on "),
                 inline(EditInlineKind::Date {
-                    value: "2026-12-02T09:30".into(),
+                    start: Some("2026-12-02T09:30".into()),
+                    end: None,
                 }),
                 text(", "),
                 inline(EditInlineKind::Highlight {
@@ -889,7 +918,8 @@ fn unwritable_nodes_are_refused() {
     let date_after_word = paragraph(vec![
         text("word"),
         inline(EditInlineKind::Date {
-            value: "2026-12-02".into(),
+            start: Some("2026-12-02".into()),
+            end: None,
         }),
     ]);
     assert_eq!(

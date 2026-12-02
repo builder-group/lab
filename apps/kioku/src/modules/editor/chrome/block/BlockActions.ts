@@ -3,7 +3,7 @@ import { Selection, type Transaction } from 'prosemirror-state';
 import { toasts } from '@/components';
 import { errorMessage } from '@/lib';
 import { blocksHtml, writeClipboard } from '../../clipboard/clipboard';
-import { blockAttrs, nodeType, wikiValue } from '../../model/schema';
+import { blockAttrs, linkOf, linkTo, nodeType } from '../../model/schema';
 import {
 	blockRange,
 	duplicateRange,
@@ -23,7 +23,6 @@ import type { TBlockAction, TBlockAttrs, TBlockDefinition } from '../../spec/typ
 import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
-import { linkAttrs } from '../../view/inline-views';
 import type { MenuCatalog, TMenuEntry } from '../catalog';
 import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit } from '../chrome-host';
 import type { TColor, TColorAttrs } from '../colors';
@@ -146,7 +145,7 @@ export class BlockActions {
 		let value: string | null = null;
 		line.forEach((child) => {
 			if (child.type.name === 'wiki_link') {
-				value = wikiValue(child);
+				value = linkOf(child).target;
 			}
 		});
 		if (value == null) {
@@ -387,7 +386,7 @@ export class BlockActions {
 				await made.undo();
 				return;
 			}
-			const link = linkAttrs(made.link);
+			const link = linkTo(made.link);
 			if (link == null) {
 				return;
 			}

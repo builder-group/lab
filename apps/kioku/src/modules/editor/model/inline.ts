@@ -94,7 +94,13 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 						)
 					];
 		case 'date':
-			return [nodeType('date').create({ value: node.value, md: node }, null, marks)];
+			return [
+				nodeType('date').create(
+					{ start: node.start ?? null, end: node.end ?? null, md: node },
+					null,
+					marks
+				)
+			];
 		case 'math':
 			return [nodeType('math_inline').create({ text: node.text, md: node }, null, marks)];
 		default:
@@ -121,6 +127,11 @@ export function colorAttrs(entries: readonly TMdAttr[]): {
 
 function atomOf(node: TMdInline, marks: readonly Mark[]): Node {
 	return nodeType('inline_atom').create({ md: node, label: labelOf(node) }, null, marks);
+}
+
+/** The text of inline nodes as they show, such as a page link's label */
+export function labelText(nodes: readonly TMdInline[]): string {
+	return nodes.map(labelOf).join('');
 }
 
 /** What an inline node the kernel doesn't edit yet shows */
@@ -200,8 +211,11 @@ function leafOf(node: Node): TEditInlineNode {
 			};
 		}
 		case 'date': {
-			const value = node.attrs['value'] as string;
-			return md?.type === 'date' && md.value === value ? inlineToEdit(md) : { type: 'date', value };
+			const start = node.attrs['start'] as string | null;
+			const end = node.attrs['end'] as string | null;
+			return md?.type === 'date' && (md.start ?? null) === start && (md.end ?? null) === end
+				? inlineToEdit(md)
+				: { type: 'date', start, end };
 		}
 		case 'math_inline': {
 			const text = node.attrs['text'] as string;

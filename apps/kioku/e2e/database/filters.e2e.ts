@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { clickOnHover, expect, rowTitles, sidebar, test } from '../test';
+import { box, clickOnHover, expect, rowTitles, sidebar, test } from '../test';
 
 async function openReadingList(page: Page): Promise<void> {
 	await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
@@ -169,14 +169,12 @@ test.describe('filters and sorts', () => {
 			);
 
 		// Dragging Name's handle above Rating makes it the first sort
-		const handle = page.getByLabel('Move Name');
-		const box = await handle.boundingBox();
-		if (box == null) {
-			throw new Error('The handle is not on screen');
-		}
-		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		const from = await box(page.getByLabel('Move Name'));
+		const above = await box(page.getByLabel('Move Rating'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
-		await page.mouse.move(box.x + box.width / 2, box.y - 34, { steps: 6 });
+		// Onto the top of Rating's row, so it drops before it
+		await page.mouse.move(above.x + above.width / 2, above.y + 2, { steps: 6 });
 		await page.mouse.up();
 		await expect
 			.poll(yaml)

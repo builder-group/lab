@@ -19,16 +19,6 @@ export function readDate(value: unknown): TDateRange | null {
 	return null;
 }
 
-/** The stored form of a date or range: a string for one day, `{ start, end }` for a range */
-export function writeDate(date: TDateRange | null): unknown {
-	if (date == null) {
-		return null;
-	}
-	return date.end == null || date.end === date.start
-		? date.start
-		: { start: date.start, end: date.end };
-}
-
 /** Notion's Date format choices, as `format:` names them on a date property; `default` writes none */
 export const DATE_FORMATS: readonly { value: DateFormat | 'default'; label: string }[] = [
 	{ value: 'default', label: 'Default' },
