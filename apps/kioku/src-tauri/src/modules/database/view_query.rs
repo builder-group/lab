@@ -7,7 +7,7 @@
 //!   else its first `select`, and a view without `columns` shows as many properties as its layout does
 //!   (`ViewType::default_columns`). Only a table calculates.
 //! - **The query** leaves out a condition without a value yet, which hides nothing, and the filters, sorts and
-//!   calculations of properties the database no longer has; a dragged order applies only while the view has no sort.
+//!   calculations of properties the database no longer has; a dragged order orders the rows its sorts tie.
 
 use crate::modules::database::definition::{
     Database, DatabaseProperty, DatabaseView, FilterGroup, GroupSort, PropertyType, ViewFilter,
@@ -258,11 +258,9 @@ fn row_query(
             function: function.clone(),
         })
         .collect();
-    // A dragged order applies while the view has no sort, as Notion's manual order
-    let order = view
-        .order
-        .clone()
-        .filter(|order| sorts.is_empty() && !order.is_empty());
+    // A dragged order is Notion's manual order: the rows' order while the view has no sort, and the order of rows its
+    // sorts tie
+    let order = view.order.clone().filter(|order| !order.is_empty());
     let search = search
         .map(|words| words.trim().to_string())
         .filter(|words| !words.is_empty());
@@ -556,7 +554,7 @@ mod tests {
     }
 
     #[test]
-    fn a_dragged_order_applies_until_the_view_sorts() {
+    fn a_dragged_order_orders_the_rows_and_then_the_ties_of_a_sort() {
         let board = json!({
             "name": "Pipeline", "type": "board", "filters": [], "sorts": [],
             "groupBy": { "property": "Status", "hideEmpty": false }, "order": ["Piranesi", "Dune"],
@@ -565,9 +563,15 @@ mod tests {
             query(&books(), shown(board.clone()))["order"],
             json!(["Piranesi", "Dune"])
         );
+        // A sort comes first, and rows it ties keep the dragged order, as Notion's manual order breaks its ties
         let mut sorted = board;
         sorted["sorts"] = json!([{ "property": "Rating", "descending": true }]);
-        assert_eq!(query(&books(), shown(sorted))["order"], Value::Null);
+        let q = query(&books(), shown(sorted));
+        assert_eq!(
+            q["sorts"],
+            json!([{ "property": "Rating", "descending": true }])
+        );
+        assert_eq!(q["order"], json!(["Piranesi", "Dune"]));
     }
 
     #[test]

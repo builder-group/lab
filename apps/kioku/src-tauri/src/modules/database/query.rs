@@ -1651,6 +1651,21 @@ mod tests {
         let sorted = run(&mut conn, dir.path(), &projects);
         let sorted = titles(&sorted);
         assert_eq!(shipped(&sorted), ["Budget spreadsheet", "Race plan"]);
+        // Rows a sort ties keep the dragged order, not their titles'
+        projects.group_by = None;
+        projects.sorts =
+            vec![
+                serde_json::from_value(json!({ "property": "Stage", "descending": false }))
+                    .unwrap(),
+            ];
+        let tied = run(&mut conn, dir.path(), &projects);
+        assert_eq!(shipped(&titles(&tied)), ["Race plan", "Budget spreadsheet"]);
+        projects.order = None;
+        let by_title = run(&mut conn, dir.path(), &projects);
+        assert_eq!(
+            shipped(&titles(&by_title)),
+            ["Budget spreadsheet", "Race plan"]
+        );
     }
 
     #[test]

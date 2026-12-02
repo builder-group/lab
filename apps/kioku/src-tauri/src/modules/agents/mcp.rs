@@ -537,7 +537,6 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         view.filters.append(&mut query.filters);
         if !query.sorts.is_empty() {
             view.sorts = std::mem::take(&mut query.sorts);
-            view.order = None;
         }
         view.limit = query.limit;
         query = view;

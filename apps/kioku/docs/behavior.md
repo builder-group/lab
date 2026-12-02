@@ -498,6 +498,7 @@ Notion has no such mode; Kioku's files are the truth, so a page can show its fil
 - A view that doesn't fit, such as one naming a property the database doesn't have, shows without that part and a notice saying why: [database schemas › should show a bad view’s problem in the view and its rows without the condition](../tests/e2e/database/schema.e2e.ts)
 - A row page lists its properties in Notion's 34px rows with Add a property, then a hairline rule 16px above the page's text: see the rule under "Other blocks"
 - The properties keep one order, the database's own then the reverse sides of relations by the linking database, and every empty one says Empty, rollups too: the order is held by `schema::tests::reverse_sides_keep_one_order_across_loads` in Rust, the rest is **untested**
+- Rows a view's sort ties come in its dragged order, as Notion's manual order breaks ties, then by title: held by `query::tests::a_dragged_order_comes_first_in_each_group` in Rust, **untested** in the window
 - A row changed outside Kioku stays editable, and a cell's edit keeps that change: [data safety › should edit a row that changed outside Kioku, keeping that change](../tests/e2e/pages/safety.e2e.ts)
 
 ## Dates

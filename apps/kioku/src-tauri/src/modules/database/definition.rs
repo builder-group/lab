@@ -194,7 +194,8 @@ pub struct DatabaseView {
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort
+    /// Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+    /// order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
     /// Properties whose cells wrap their text onto more lines, `wrap:`

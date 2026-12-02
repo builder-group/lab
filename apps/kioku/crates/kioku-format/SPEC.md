@@ -293,12 +293,12 @@ A view is a mapping. Every layout reads:
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
 - `group_by`: `{ property, hide_empty, hidden, sort, colors, show_no_value }`, or a property's name alone, or `none`
 - `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
-- `order`: row titles in the order they were placed by hand, which come first in their group while the view has no sort; a title that names no row is skipped
+- `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
 
 A table also reads `wrap`, the columns whose text wraps, `Name` for the title; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
-- **Sorts** apply in order. Select and status sort by option order, and empty values last in either direction.
+- **Sorts** apply in order. Select and status sort by option order, and empty values last in either direction. Rows they tie come in `order`, then by title.
 - **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, unless `hide_empty`. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
 - **Boards** show a column per group. The column of rows without a value is left out while it is empty, unless `show_no_value: true`. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
 
