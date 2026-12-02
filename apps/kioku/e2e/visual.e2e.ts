@@ -1,5 +1,13 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, openTrash, sidebar, sidebarTab, test, type TWorkspace } from './test';
+import {
+	clickOnHover,
+	expect,
+	openTrash,
+	sidebar,
+	sidebarTab,
+	test,
+	type TWorkspace
+} from './test';
 
 /*
  * Screenshots of the surfaces that share the design scales, so a change of size, spacing, radius or color shows as
@@ -123,11 +131,10 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await expect(page.getByRole('listbox').last()).toHaveScreenshot('slash-menu.png', SURFACE);
 		await page.keyboard.press('Escape');
 
-		await page.getByText('Heading two', { exact: true }).hover();
-		await page
-			.getByRole('button', { name: 'Drag to move, click for block actions' })
-			.first()
-			.click();
+		await clickOnHover(
+			page.getByText('Heading two', { exact: true }),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' }).first()
+		);
 		await expect(page.getByRole('dialog', { name: 'Block actions' })).toHaveScreenshot(
 			'block-menu.png',
 			{
@@ -147,8 +154,7 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await page.keyboard.press('Escape');
 
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
-		await row.hover();
-		await row.getByRole('button', { name: 'Open', exact: true }).click();
+		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		await expect(page.getByRole('complementary', { name: 'Side peek' })).toBeVisible();
 		await expect(page).toHaveScreenshot('side-peek.png', { ...WINDOW, mask: changing(page) });
 	});

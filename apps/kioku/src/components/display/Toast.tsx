@@ -20,11 +20,19 @@ export const toasts = ToastPrimitive.createToastManager();
 
 export type TToastType = 'success' | 'error' | 'warning' | 'loading';
 
+/**
+ * How long a toast shows. The e2e tests lengthen it with `window.kiokuToastTimeout` in a development build, so a toast
+ * a test acts on is still there on a loaded machine, and they dismiss a toast rather than wait for it to go.
+ */
+const TIMEOUT = import.meta.env.DEV
+	? ((globalThis as { kiokuToastTimeout?: number }).kiokuToastTimeout ?? 6000)
+	: 6000;
+
 /** Renders the toasts, stacked in the bottom right corner, 382px wide */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
-		<ToastPrimitive.Provider toastManager={toasts} limit={3} timeout={6000}>
+		<ToastPrimitive.Provider toastManager={toasts} limit={3} timeout={TIMEOUT}>
 			{children}
 			<ToastPrimitive.Portal>
 				<ToastPrimitive.Viewport className="fixed right-4 bottom-4 z-(--z-toast) w-[min(382px,calc(100vw-2rem))] outline-none">

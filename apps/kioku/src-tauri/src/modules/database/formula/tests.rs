@@ -371,33 +371,12 @@ fn converts_timestamps() {
     assert_eq!(run(r#"parseDate("not a date")"#), Val::Empty);
 }
 
+/// The tokens are `dates::format`'s, see its tests; these are the formulas Notion setups write with it
 #[test]
 fn formats_dates_with_moment_tokens() {
     // 23 Nov 2026 is a Monday
     assert_eq!(run(r#"formatDate(prop("Date"), "d")"#), text("1"));
-    assert_eq!(run(r#"formatDate(prop("Date"), "L")"#), text("11/23/2026"));
-    assert_eq!(
-        run(r#"formatDate(prop("Date"), "MMM DD, YYYY")"#),
-        text("Nov 23, 2026")
-    );
     assert_eq!(run(r#"formatDate(now(), "h:mm A")"#), text("9:30 AM"));
-    assert_eq!(
-        run(r#"formatDate(prop("Date"), "Do [of] MMMM")"#),
-        text("23rd of November")
-    );
-    // Weeks from Sunday: Sunday 22 Nov starts week 48 of 2026, Saturday 28 Nov ends it
-    assert_eq!(
-        run(r#"formatDate(parseDate("2026-11-22"), "w")"#),
-        text("48")
-    );
-    assert_eq!(
-        run(r#"formatDate(parseDate("2026-11-28"), "w")"#),
-        text("48")
-    );
-    assert_eq!(
-        run(r#"formatDate(parseDate("2026-12-31"), "w")"#),
-        text("1")
-    );
     // A week from Monday, as Notion setups compare it, by the day before
     assert_eq!(
         run(

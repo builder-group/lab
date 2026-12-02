@@ -425,5 +425,17 @@ mod tests {
             "Friday, 27 Nov 2026 at 09:05"
         );
         assert_eq!(format(date, "[W]W"), "W48");
+        // 23 Nov 2026 is a Monday
+        let monday = day("2026-11-23").and_hms_opt(21, 30, 0).unwrap();
+        assert_eq!(format(monday, "d"), "1");
+        assert_eq!(format(monday, "L"), "11/23/2026");
+        assert_eq!(format(monday, "MMM DD, YYYY"), "Nov 23, 2026");
+        assert_eq!(format(monday, "h:mm A"), "9:30 PM");
+        assert_eq!(format(monday, "Do [of] MMMM"), "23rd of November");
+        // Weeks from Sunday: Sunday 22 Nov starts week 48 of 2026, Saturday 28 Nov ends it
+        let week = |text: &str| format(day(text).and_hms_opt(0, 0, 0).unwrap(), "w");
+        assert_eq!(week("2026-11-22"), "48");
+        assert_eq!(week("2026-11-28"), "48");
+        assert_eq!(week("2026-12-31"), "1");
     }
 }

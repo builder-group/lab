@@ -4,7 +4,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import zlib from 'node:zlib';
 import { test as base, expect, type Locator, type Page, type Request } from '@playwright/test';
+import { parse as parseYaml } from 'yaml';
 
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
@@ -19,6 +21,10 @@ export const test = base.extend<{
 }>({
 	page: async ({ page }, provide) => {
 		trackCalls(page);
+		// Toasts stay until a test acts on them or dismisses them, see `TIMEOUT` in src/components/display/Toast.tsx
+		await page.addInitScript(() => {
+			(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 10 * 60_000;
+		});
 		const violations = await watchPolicy(page);
 		const errors = await watchErrors(page);
 		await provide(page);
@@ -166,26 +172,24 @@ export async function settled(page: Page, ms = 500): Promise<void> {
 	await expect.poll(() => pendingCalls.get(page)?.size ?? 0).toBe(0);
 }
 
-/**
- * A toggle's Markdown with its blocks, each one line, as a writer writes a new one: `:::toggle Title`, a blank line,
- * the blocks, a blank line and `:::`
- */
-export function toggle(title: string, ...blocks: string[]): string {
-	const inside = blocks.length > 0 ? ['', blocks.join('\n\n'), ''] : [];
-	return [`:::toggle ${title}`, ...inside, ':::'].join('\n');
-}
+export { toggle } from '../src/modules/editor/testing/markdown';
 
 /**
  * Clicks `control`, which shows while `hovered` is hovered, such as a row's More or a link's card. A redraw under
  * the pointer can hide it again before the click, as a save's answer or a re-sorted list does on a loaded run, so
- * it hovers again, coming from elsewhere, until the click lands.
+ * it hovers again, coming from elsewhere, until the click lands. `options` are the click's, such as a right click.
  */
-export async function clickOnHover(hovered: Locator, control: Locator): Promise<void> {
+export async function clickOnHover(
+	hovered: Locator,
+	control: Locator,
+	options: Parameters<Locator['click']>[0] = {}
+): Promise<void> {
 	await expect(async () => {
 		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
 		await hovered.page().mouse.move(0, 0);
 		await hovered.hover();
-		await control.click({ timeout: 2000 });
+		// eslint-disable-next-line no-restricted-syntax -- this is the one place a hover is followed by a click
+		await control.click({ timeout: 2000, ...options });
 	}).toPass();
 }
 
@@ -243,6 +247,236 @@ export function historyList(page: Page): Locator {
 /** The open page's editor */
 export function editor(page: Page): Locator {
 	return page.getByRole('textbox', { name: 'Page text' });
+}
+
+/** A window tab by its title, not one of the sidebar's */
+export function windowTab(page: Page, name: string): Locator {
+	return page
+		.getByRole('tablist', { name: 'Tabs', exact: true })
+		.getByRole('tab', { name, exact: true });
+}
+
+/** Opens Welcome in the current tab and Garden plan in a tab behind it */
+export async function openTwoTabs(page: Page): Promise<void> {
+	await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+	await sidebar(page)
+		.getByRole('treeitem', { name: 'Garden plan' })
+		.click({ modifiers: ['Meta'] });
+	await expect(windowTabs(page)).toHaveCount(2);
+}
+
+/** A changed file's row in Changes, by the title it shows */
+export function changeRow(page: Page, title: string): Locator {
+	return changesList(page)
+		.getByRole('treeitem')
+		.filter({ has: page.getByRole('button', { name: title, exact: true }) });
+}
+
+/** Moves the sidebar's row `title` to Trash from its More menu */
+export async function moveToTrash(page: Page, title: string): Promise<void> {
+	const item = sidebar(page).getByRole('treeitem', { name: title, exact: true }).first();
+	await clickOnHover(item, item.getByRole('button', { name: 'More' }));
+	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+	await expect(item).toBeHidden();
+}
+
+/**
+ * Opens the app on `workspace` and the page `title` in it. With `text`, it first writes the page's file, `file` or
+ * `<title>.md`, and saves it in a version, so the page opens as the person's own.
+ */
+export async function openPage(
+	page: Page,
+	workspace: TWorkspace,
+	title: string,
+	text?: string,
+	file = `${title}.md`
+): Promise<void> {
+	if (text != null) {
+		await workspace.write(file, text);
+		workspace.commit();
+	}
+	await workspace.open(page);
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
+	await expect(editor(page)).toBeVisible();
+}
+
+/** `openPage` on a page written as Kioku writes a new one: `title:` first, in a file named by the title's slug */
+export async function openTitledPage(
+	page: Page,
+	workspace: TWorkspace,
+	title: string,
+	text: string
+): Promise<void> {
+	const file = `${title.toLowerCase().replace(/\s+/g, '-')}.md`;
+	await openPage(page, workspace, title, titled(title, text), file);
+}
+
+/** A page's text with `title:` as its one property, as Kioku writes a new page */
+export function titled(title: string, text: string): string {
+	return `---\ntitle: ${title}\n---\n${text}`;
+}
+
+/** The open page's top-level or nested block of `kind`, such as `image` or `code` */
+export function block(page: Page, kind: string): Locator {
+	return editor(page).locator(`.kk-block[data-kind="${kind}"]`);
+}
+
+/** Puts the caret on a new empty line after the line reading `text` */
+export async function newLine(page: Page, text: string): Promise<void> {
+	await editor(page).getByText(text, { exact: true }).click();
+	await page.keyboard.press('End');
+	await page.keyboard.press('Enter');
+}
+
+/** Pastes as another app's copy would, since WebKit's clipboard can't be written in tests */
+export async function paste(target: Locator, data: Record<string, string>): Promise<void> {
+	await target.evaluate((element, entries) => {
+		const transfer = new DataTransfer();
+		for (const [type, value] of Object.entries(entries)) {
+			transfer.setData(type, value);
+		}
+		element.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+		);
+	}, data);
+}
+
+/** Opens the database `name` from the sidebar */
+export async function openDatabase(page: Page, name: string): Promise<void> {
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+/** The table cell of a row's property, found by the column's header */
+export async function cell(page: Page, title: string, column: string): Promise<Locator> {
+	await expect(page.getByRole('columnheader', { name: column })).toBeVisible();
+	const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+	const index = headers.indexOf(column);
+	expect(index, column).toBeGreaterThan(-1);
+	return page.getByRole('row').filter({ hasText: title }).locator('td').nth(index);
+}
+
+/**
+ * The window's calls to Rust from now on, each as its command and what it names: the path it reads or writes, such
+ * as `read_text welcome.md`, or the database it queries, such as `query_rows Tasks`
+ */
+export function recordCalls(page: Page): () => string[] {
+	const calls: string[] = [];
+	page.on('request', (request) => {
+		const command = /\/invoke\/(\w+)$/.exec(request.url())?.[1];
+		if (command == null) {
+			return;
+		}
+		const args = (request.postDataJSON() ?? {}) as { path?: unknown; query?: { folder?: unknown } };
+		const named = command === 'query_rows' ? args.query?.folder : args.path;
+		calls.push(typeof named === 'string' ? `${command} ${named}` : command);
+	});
+	return () => calls;
+}
+
+export interface TBox {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/**
+ * Where an element is on screen, failing when it isn't shown. A check of where things are reads it inside
+ * `expect.poll`, so a layout still settling after a resize, an open or a scroll passes once it settles.
+ */
+export async function box(locator: Locator): Promise<TBox> {
+	const found = await locator.boundingBox();
+	if (found == null) {
+		throw new Error('Not on screen');
+	}
+	return found;
+}
+
+export function overlaps(a: TBox, b: TBox): boolean {
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+/** A gray PNG of a size, for an image with room to resize or a preview a site serves */
+export function png(width: number, height: number): Buffer {
+	const row = Buffer.alloc(width * 3 + 1, 160);
+	row[0] = 0;
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	// 8 bits per channel, RGB
+	header[8] = 8;
+	header[9] = 2;
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		pngChunk('IHDR', header),
+		pngChunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+		pngChunk('IEND', Buffer.alloc(0))
+	]);
+}
+
+function pngChunk(type: string, data: Buffer): Buffer {
+	const length = Buffer.alloc(4);
+	length.writeUInt32BE(data.length);
+	const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+	const crc = Buffer.alloc(4);
+	crc.writeUInt32BE(crc32(body));
+	return Buffer.concat([length, body, crc]);
+}
+
+function crc32(bytes: Buffer): number {
+	let crc = -1;
+	for (const byte of bytes) {
+		crc ^= byte;
+		for (let k = 0; k < 8; k++) {
+			crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+		}
+	}
+	return ~crc >>> 0;
+}
+
+/** A page's file as a reader of the format reads it: its title, its other properties and its body */
+export interface TPageRead {
+	title?: string;
+	properties: Record<string, unknown>;
+	body: string;
+}
+
+/**
+ * Waits until the page `file` reads as `expected`, comparing values rather than bytes: how frontmatter is written,
+ * its quoting, key order and list layout, is `kioku-format`'s to test. A test whose subject is the bytes, such as a
+ * page left untouched or another app's edit kept, compares the file instead.
+ */
+export async function expectPage(
+	workspace: TWorkspace,
+	file: string,
+	expected: { title?: string; properties?: Record<string, unknown>; body: string }
+): Promise<void> {
+	const wanted: TPageRead = { properties: expected.properties ?? {}, body: expected.body };
+	if (expected.title != null) {
+		wanted.title = expected.title;
+	}
+	await expect.poll(() => readPage(workspace, file).catch(() => null)).toEqual(wanted);
+}
+
+/** The page `file` read as `expectPage` compares it */
+export async function readPage(workspace: TWorkspace, file: string): Promise<TPageRead> {
+	return pageOf(await workspace.read(file));
+}
+
+/** A page's text read as `expectPage` compares it, such as a page as a version saved it */
+export function pageOf(text: string): TPageRead {
+	const front = /^---\n([\s\S]*?)^---(?:\n|$)/m.exec(text);
+	if (front == null) {
+		return { properties: {}, body: text };
+	}
+	const { title, ...properties } = (parseYaml(front[1] ?? '') ?? {}) as Record<string, unknown>;
+	const read: TPageRead = { properties, body: text.slice(front[0].length) };
+	if (title != null) {
+		read.title = String(title);
+	}
+	return read;
 }
 
 /** Titles of the database rows in the table, top to bottom */

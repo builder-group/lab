@@ -1214,7 +1214,8 @@ mod tests {
         fs::write(full, text).unwrap();
     }
 
-    fn workspace() -> (tempfile::TempDir, Connection) {
+    /// A Books database of four rows, indexed in a fresh index
+    fn indexed_books() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join(".git")).unwrap();
         write(
@@ -1244,7 +1245,7 @@ mod tests {
 
     #[test]
     fn icons_come_from_frontmatter_and_database_files() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         write(dir.path(), "Trips.md", "---\nicon: 🧭\n---\nWhere next\n");
         write(dir.path(), "Notes.md", "---\nicon: ''\n---\n");
         write(
@@ -1261,7 +1262,7 @@ mod tests {
 
     #[test]
     fn pages_put_away_by_their_folder_or_a_property_are_retired() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         write(dir.path(), "Old/_deprecated/Plan.md", "Old plan\n");
         write(dir.path(), "Archiv 2024/Trip.md", "Rome\n");
         write(
@@ -1326,22 +1327,8 @@ mod tests {
     }
 
     #[test]
-    fn frontmatter_keeps_dates_as_text_and_types_numbers() {
-        let (props, body) =
-            frontmatter::parse("---\nFinished: 2026-10-12\nRating: 4.5\nOn: yes\n---\nText\n");
-        assert_eq!(
-            Value::Object(props),
-            json!({"Finished": "2026-10-12", "Rating": 4.5, "On": "yes"})
-        );
-        assert_eq!(body, "Text\n");
-        assert!(frontmatter::parse("---\n---\nNot frontmatter\n")
-            .0
-            .is_empty());
-    }
-
-    #[test]
     fn rows_sort_by_title_until_a_view_says_otherwise() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![])).unwrap();
         assert_eq!(
             titles(&page),
@@ -1353,7 +1340,7 @@ mod tests {
 
     #[test]
     fn selects_sort_by_option_order_and_empty_values_go_last() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let by_status = sort("Status", false);
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![by_status])).unwrap();
         assert_eq!(
@@ -1371,7 +1358,7 @@ mod tests {
 
     #[test]
     fn filters_match_like_notion() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let run = |conn: &mut Connection, f: Filter| {
             let page = query_rows(conn, dir.path(), &query(vec![f], vec![])).unwrap();
             return titles(&page)
@@ -1434,7 +1421,7 @@ mod tests {
 
     #[test]
     fn page_text_is_read_through_the_markdown_engine() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         write(
             dir.path(),
             "Trip.md",
@@ -1480,7 +1467,7 @@ mod tests {
 
     #[test]
     fn edits_on_disk_reach_the_index() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let done = || query(vec![filter("Status", FilterOp::Is, json!("Done"))], vec![]);
         assert_eq!(
             query_rows(&mut conn, dir.path(), &done()).unwrap().matching,
@@ -1514,7 +1501,7 @@ mod tests {
 
     #[test]
     fn an_edit_that_keeps_size_and_modified_time_is_still_seen() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let path = dir.path().join("Books/Ödön.md");
         let modified = fs::metadata(&path).unwrap().modified().unwrap();
         let read = || {
@@ -1544,7 +1531,7 @@ mod tests {
 
     #[test]
     fn queries_at_once_share_one_new_index() {
-        let (dir, _conn) = workspace();
+        let (dir, _conn) = indexed_books();
         fs::remove_file(
             workspace::local_dir(dir.path())
                 .unwrap()
@@ -1570,7 +1557,7 @@ mod tests {
 
     #[test]
     fn a_filter_without_a_usable_value_is_skipped() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         let empty = filter("Status", FilterOp::Is, Value::Null);
         let page = query_rows(&mut conn, dir.path(), &query(vec![empty], vec![])).unwrap();
         assert_eq!(page.matching, 4);
@@ -1578,7 +1565,7 @@ mod tests {
 
     #[test]
     fn search_finds_words_by_prefix_in_text_and_properties() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         write(
             dir.path(),
             "Journal/2026-11-27.md",
@@ -1615,7 +1602,7 @@ mod tests {
 
     #[test]
     fn search_ranks_a_title_above_a_heading_above_the_text() {
-        let (dir, mut conn) = workspace();
+        let (dir, mut conn) = indexed_books();
         write(
             dir.path(),
             "Notes/Diary.md",

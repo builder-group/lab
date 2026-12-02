@@ -492,7 +492,10 @@ fn within<T: Send + 'static>(seconds: u64, call: impl FnOnce() -> T + Send + 'st
         .unwrap_or_else(|_| panic!("didn't end within {seconds} seconds"));
 }
 
+/// Guards a first upload that never ended. It takes about twenty seconds, so it runs in `check:release`, `cargo test
+/// --release -p kioku ten_thousand_files -- --ignored`.
 #[test]
+#[ignore]
 fn the_first_backup_of_a_workspace_with_ten_thousand_files_finishes() {
     let (_dir, root, remote) = big_workspace(10_000);
 

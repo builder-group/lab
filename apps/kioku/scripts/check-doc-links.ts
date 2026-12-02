@@ -160,7 +160,7 @@ interface TTest {
 	title: TWritten;
 }
 
-/** A test's name from a link's text `suite › title`, without the `@smoke` tag the docs leave out */
+/** A test's name from a link's text `suite › title`, without the `@smoke` or `@visual` tag the docs leave out */
 function testName(label: string): TTestName | null {
 	const parts = label.split(' › ').map((part) => part.replace(/\\(.)/g, '$1').trim());
 	if (parts.length < 2) {
@@ -224,8 +224,8 @@ function shown(name: TWritten): string {
 }
 
 /**
- * Whether `text` is the name as written, also without a trailing `@smoke`. A template fits when the text fits it and
- * every part filled in is itself in the file, or fits a template in turn, such as the keyboard cases'
+ * Whether `text` is the name as written, also without a trailing `@smoke` or `@visual`. A template fits when the text
+ * fits it and every part filled in is itself in the file, or fits a template in turn, such as the keyboard cases'
  * `${caseName(item)} [${item.id}]`.
  */
 function fits(source: string, name: TWritten, text: string): boolean {
@@ -236,7 +236,7 @@ function fits(source: string, name: TWritten, text: string): boolean {
 	// `it.each`'s `%s` and the like are filled in as a template's parts are
 	const written = typeof name === 'string' ? name.split(/%[sdifjo]/) : name;
 	const parts = written.map((part, i) =>
-		i === written.length - 1 ? part.replace(/\s+@smoke$/, '') : part
+		i === written.length - 1 ? part.replace(/\s+@(smoke|visual)$/, '') : part
 	);
 	if (parts.length === 1) {
 		return parts[0] === text;

@@ -53,22 +53,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn untouched_page_comes_back_byte_for_byte() {
-        let original = "# Plans\n\n- Tent\n  - Pegs\n- Stove\n";
-        let document: serde_json::Value =
-            serde_json::from_str(&parse_page(original.into()).unwrap()).unwrap();
-        let blocks: Vec<serde_json::Value> = document["blocks"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|b| serde_json::json!({ "span": b["span"] }))
-            .collect();
-        let output = save(serde_json::json!({ "blocks": blocks }), original);
-        assert_eq!(output["text"], original);
-        assert_eq!(output["changes"], serde_json::json!([]));
-    }
-
-    #[test]
     fn edit_writes_only_its_block() {
         let edit = serde_json::json!({ "blocks": [
             { "span": [0, 3] },

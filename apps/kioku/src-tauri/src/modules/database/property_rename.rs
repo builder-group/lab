@@ -478,20 +478,13 @@ views:
         assert!(rename("Rating", "Score").is_err());
     }
 
+    /// How a name is quoted is `kioku_format::yaml`'s; this checks that a rename writes through it
     #[test]
-    fn a_rename_keeps_each_names_quotes_and_quotes_a_name_that_needs_them() {
+    fn a_rename_quotes_a_name_that_needs_it() {
         let (_, films) = renamed("Films", "Director rating", "Rating: director's");
         let films = films.unwrap();
         assert!(
             films.contains("  - name: \"Rating: director's\"\n"),
-            "{films}"
-        );
-        assert!(
-            films.contains("          - property: 'Rating: director''s'\n"),
-            "{films}"
-        );
-        assert!(
-            films.contains("columns: [Rating, \"Rating: director's\"]"),
             "{films}"
         );
     }

@@ -536,7 +536,8 @@ mod tests {
     use crate::modules::testing::{agent_write as write, Edit};
     use std::fs;
 
-    fn workspace() -> tempfile::TempDir {
+    /// A workspace whose one page, Note.md, is in its first version
+    fn note_in_a_version() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         git::init_if_needed(dir.path()).unwrap();
         files::write(dir.path(), "Note.md", "one\ntwo\nthree\n").unwrap();
@@ -580,7 +581,7 @@ mod tests {
 
     #[test]
     fn an_edit_is_written_at_once_and_credited_to_the_agent() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
 
@@ -603,7 +604,7 @@ mod tests {
 
     #[test]
     fn an_edit_from_an_older_base_merges_with_the_persons_edit() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         files::write(root, "Note.md", "one\ntwo\nthree\nfour\n").unwrap();
@@ -615,7 +616,7 @@ mod tests {
 
     #[test]
     fn an_edit_that_overlaps_the_persons_edit_is_refused() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
@@ -638,7 +639,7 @@ mod tests {
 
     #[test]
     fn an_outside_change_is_credited_to_outside_kioku_from_what_kioku_last_had() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
         trust::trust_current(root, &["Note.md".to_string()]).unwrap();
@@ -661,7 +662,7 @@ mod tests {
 
     #[test]
     fn an_agents_write_over_an_outside_change_merges_and_both_are_credited() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         fs::write(root.join("Note.md"), "one\ntwo\nthree\nfour elsewhere\n").unwrap();
@@ -683,7 +684,7 @@ mod tests {
 
     #[test]
     fn the_persons_typing_merges_with_an_outside_change_and_wins_where_both_changed() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let typed_from = "one\ntwo\nthree\n".to_string();
         fs::write(
@@ -719,7 +720,7 @@ mod tests {
 
     #[test]
     fn a_version_of_outside_changes_carries_their_trailer() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         fs::write(root.join("Note.md"), "one\ntwo\nthree\nfour elsewhere\n").unwrap();
         fs::write(root.join("New.md"), "from a script\n").unwrap();
@@ -747,7 +748,7 @@ mod tests {
 
     #[test]
     fn an_edit_that_changes_nothing_credits_nobody() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
 
@@ -757,7 +758,7 @@ mod tests {
 
     #[test]
     fn credits_follow_a_page_the_person_or_an_agent_moves() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let root_path = root.to_string_lossy().to_string();
         let base = disk_blob(root, "Note.md").unwrap();
@@ -803,7 +804,7 @@ mod tests {
 
     #[test]
     fn renaming_moves_files_that_are_not_text_byte_for_byte() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let bytes: Vec<u8> = vec![0x89, b'P', b'N', b'G', 0xff, 0x00, 0xfe];
         fs::write(root.join("logo.png"), &bytes).unwrap();
@@ -826,7 +827,7 @@ mod tests {
 
     #[test]
     fn create_rename_and_delete_are_credited_on_every_path_they_touch() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let create = |path: &str| {
             write(
@@ -879,7 +880,7 @@ mod tests {
 
     #[test]
     fn the_newest_write_has_the_latest_time_even_in_the_same_second() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         let start = now_ms();
@@ -919,7 +920,7 @@ mod tests {
 
     #[test]
     fn lines_are_credited_to_the_agent_that_wrote_them() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         edit(root, base, "one\nTWO\nthree\n").unwrap();
@@ -938,7 +939,7 @@ mod tests {
 
     #[test]
     fn saving_a_version_carries_the_trailers_and_forgets_them() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let base = disk_blob(root, "Note.md").unwrap();
         edit(root, base, "one\nTWO\nthree\n").unwrap();

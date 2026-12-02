@@ -630,7 +630,8 @@ mod tests {
     use crate::modules::history;
     use std::fs;
 
-    fn workspace() -> tempfile::TempDir {
+    /// A workspace whose one page, Note.md, is in its first version
+    fn note_in_a_version() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         git::init_if_needed(dir.path()).unwrap();
         crate::modules::files::write(dir.path(), "Note.md", "one\n").unwrap();
@@ -649,7 +650,7 @@ mod tests {
 
     #[test]
     fn app_writes_are_yours_and_other_writes_are_outside() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
 
         crate::modules::files::write(root, "Note.md", "two\n").unwrap();
@@ -665,7 +666,7 @@ mod tests {
 
     #[test]
     fn a_write_by_another_app_before_the_record_stays_outside() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
 
         // The app writes, another app writes over it before the app records its write
@@ -686,7 +687,7 @@ mod tests {
 
     #[test]
     fn an_outside_change_knows_what_kioku_last_had_of_its_file() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         crate::modules::files::write(root, "Mine.md", "mine\n").unwrap();
         trust_current(root, &["Mine.md".to_string()]).unwrap();
@@ -719,7 +720,7 @@ mod tests {
 
     #[test]
     fn a_recheck_clears_app_writes_that_landed_meanwhile() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         fs::write(root.join("Note.md"), "two\n").unwrap();
         let list = changes(root).unwrap();
@@ -736,7 +737,7 @@ mod tests {
 
     #[test]
     fn outside_changes_are_found_but_ignored_and_saved_files_are_not() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         crate::modules::files::write(root, ".gitignore", "Private/\n").unwrap();
         trust_current(root, &[".gitignore".to_string()]).unwrap();
@@ -759,7 +760,7 @@ mod tests {
 
     #[test]
     fn a_pull_resets_the_baseline_to_the_new_version() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
 
         // Another device's version lands as a commit, as after a pull
@@ -794,7 +795,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn symlinks_and_nested_repositories_stay_out_of_changes() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         std::os::unix::fs::symlink(".", root.join("loop")).unwrap();
         fs::create_dir(root.join("nested")).unwrap();
@@ -809,7 +810,7 @@ mod tests {
     #[test]
     #[ignore]
     fn changes_of_many_files_stay_fast() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
         let paths: Vec<String> = (0..2000).map(|i| format!("Notes/Page {i}.md")).collect();
         for path in &paths {
@@ -840,7 +841,7 @@ mod tests {
 
     #[test]
     fn saving_a_version_leaves_outside_changes_out() {
-        let dir = workspace();
+        let dir = note_in_a_version();
         let root = dir.path();
 
         crate::modules::files::write(root, "Mine.md", "a\n").unwrap();

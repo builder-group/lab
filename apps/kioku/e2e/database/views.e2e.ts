@@ -1,0 +1,401 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { cell, expect, openDatabase, test } from '../test';
+
+test.describe('database views', () => {
+	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		// Nobody is reading anything, so the Reading group is empty
+		await workspace.write(
+			'reading-list/the-dispossessed.md',
+			'---\ntitle: The Dispossessed\nStatus: Done\nAuthor: Ursula K. Le Guin\nRating: 4\n---\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Group' }).click();
+		await page.getByRole('combobox', { name: 'Group by' }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toContain('group_by:\n      property: Status\n      hide_empty: true\n');
+		await page.keyboard.press('Escape');
+
+		// A status no page has shows no group; the others each end in their own New page
+		await expect(page.getByRole('button', { name: /^Done\s*\d/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Reading\s*\d/ })).toHaveCount(0);
+		const add = page.getByRole('textbox', { name: 'New page in Done' });
+		await add.fill('Gideon the Ninth');
+		await add.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
+			.toContain('Status: Done');
+		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+	});
+
+	test('should link relations from both sides', async ({ page, playground }) => {
+		await playground.open(page);
+		await openDatabase(page, 'Goal Outcomes');
+		await page.getByRole('button', { name: 'Planning' }).click();
+
+		// From the side that holds the relation, in a table cell
+		await (await cell(page, 'Squat 100 kg', 'Pillar')).click();
+		await page.getByRole('textbox', { name: 'Link a page from Pillars' }).fill('care');
+		await page.getByRole('option', { name: 'Career' }).click();
+		await expect
+			.poll(() => playground.read('goal-outcomes/squat-100-kg.md'))
+			.toContain('"[[pillars/career]]"');
+		await page.keyboard.press('Escape');
+		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
+
+		// From the reverse side, in a page's properties: the link is written in the goal
+		await openDatabase(page, 'Pillars');
+		await page.getByRole('link', { name: 'Health' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
+		const outcomes = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('[data-property="Goal Outcomes"]');
+		await expect(outcomes).toContainText('Sub-four marathon');
+		// Past the chips, at the field's end
+		const field = await outcomes.boundingBox();
+		await outcomes.click({ position: { x: (field?.width ?? 300) - 12, y: 12 } });
+		await page.getByRole('textbox', { name: 'Link a page from Goal Outcomes' }).fill('date');
+		await page.getByRole('option', { name: 'Weekly date night' }).click();
+		await expect
+			.poll(() => playground.read('goal-outcomes/weekly-date-night.md'))
+			.toContain('"[[pillars/health]]"');
+		await page.keyboard.press('Escape');
+		await expect(outcomes).toContainText('Weekly date night');
+		// A linked page opens from its chip
+		await outcomes.getByRole('button', { name: 'Weekly date night' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+			'Weekly date night'
+		);
+	});
+
+	test('should list and find related rows by the titles tables show, with their icons, newest first', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Days/database.yaml', 'properties:\n  - name: Date\n    type: date\n');
+		for (const day of ['2026-11-28', '2026-11-29', '2026-11-30']) {
+			const icon = day === '2026-11-29' ? 'icon: 🌙\n' : '';
+			await workspace.write(`Days/${day}.md`, `---\n${icon}Date: ${day}\n---\n`);
+		}
+		await workspace.write(
+			'Weeks/database.yaml',
+			'properties:\n  - name: Days\n    type: relation\n    database: Days\n'
+		);
+		await workspace.write('Weeks/Week 48.md', '---\nDays:\n  - "[[2026-11-30]]"\n---\n');
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Weeks');
+		// Past the chip, which opens its page
+		const days = await cell(page, 'Week 48', 'Days');
+		const box = await days.boundingBox();
+		await days.click({ position: { x: (box?.width ?? 200) - 8, y: 8 } });
+
+		// Each day reads as tables show it, the linked one first, then the newest
+		const picker = page.getByRole('listbox');
+		await expect(picker.getByRole('option')).toHaveText([
+			/Monday, 30 November 2026$/,
+			/Sunday, 29 November 2026$/,
+			/Saturday, 28 November 2026$/
+		]);
+		await expect(picker.getByRole('option', { name: 'Sunday, 29 November 2026' })).toContainText(
+			'🌙'
+		);
+
+		// Found by the words it shows, not only by its file's name
+		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('29 November');
+		await picker.getByRole('option', { name: 'Sunday, 29 November 2026' }).click();
+		await expect.poll(() => workspace.read('Weeks/Week 48.md')).toContain('[[Days/2026-11-29]]');
+	});
+
+	test('should create a multi-select option by typing it', async ({ page, playground }) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await (await cell(page, 'Bo Sample', 'Tags')).click();
+		await page.getByRole('textbox', { name: 'Search or create' }).fill('Neighbor');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('people/database.yaml'))
+			.toContain('options: [Friend, Mentor, Author, Colleague, Neighbor]');
+		await expect
+			.poll(() => playground.read('people/bo-sample.md'))
+			.toMatch(/Tags:\n {2}- Friend\n {2}- Neighbor/);
+		await page.keyboard.press('Escape');
+		await expect(await cell(page, 'Bo Sample', 'Tags')).toContainText('FriendNeighbor');
+	});
+
+	test('should filter by status group with Or and add rows that match', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Add a view' }).click();
+		await page.getByRole('menuitem', { name: 'Table' }).click();
+		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
+		await expect(page.getByLabel('6 pages', { exact: true })).toBeVisible();
+
+		// Notion's advanced filter, from the foot of the property picker
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('button', { name: 'Add advanced filter' }).click();
+		// The picker hands over to the advanced filter. While it fades out it is inert but still lists Stage, so
+		// the next lookup waits for it to go.
+		await expect(page.getByPlaceholder('Filter by…')).toBeHidden();
+		// The advanced filter draws itself again as it settles in, which can take the field from under the click
+		const stage = page.getByRole('option', { name: 'Stage', exact: true });
+		await expect(async () => {
+			await page.getByRole('combobox', { name: 'Filter property' }).click({ timeout: 2000 });
+			await expect(stage).toBeVisible({ timeout: 2000 });
+		}).toPass();
+		await stage.click();
+		await page.getByRole('combobox', { name: 'Condition' }).click();
+		await page.getByRole('option', { name: 'Is in group' }).click();
+		await page.getByRole('button', { name: 'Filter value' }).click();
+		await page.getByRole('option', { name: 'Complete' }).click();
+		await expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible();
+
+		// A new rule starts as a copy of the last
+		await page.getByRole('button', { name: 'Add filter rule' }).click();
+		await page.getByRole('menuitem', { name: 'Add filter rule' }).click();
+		await page.getByRole('button', { name: 'Filter value' }).nth(1).click();
+		await page.getByRole('option', { name: 'In progress' }).click();
+		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
+		await page.getByRole('combobox', { name: 'And or Or' }).click();
+		await page.getByRole('option', { name: 'Or' }).click();
+		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toMatch(
+				/- name: Table\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
+			);
+		await page.keyboard.press('Escape');
+
+		// A new row in the Doing view starts in that group
+		await page.getByRole('button', { name: 'Doing' }).click();
+		await page.getByRole('textbox', { name: 'New page' }).fill('Kiln');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('Projects/Kiln.md').catch(() => ''))
+			.toContain('Stage: Researching');
+		await expect(page.getByRole('row').filter({ hasText: 'Kiln' })).toBeVisible();
+	});
+
+	test('should show lists and galleries in groups', async ({ page, playground }) => {
+		await playground.open(page);
+		// At home is a list grouped by Bundle without empty groups
+		await openDatabase(page, 'Habits');
+		// The view's groups, not the sidebar's sections, which fold too
+		const groups = page.getByRole('main').getByRole('button', { expanded: true });
+		await expect(groups).toHaveText(['Wake up1', 'Deep work1', 'Wind down2', 'Weekend1']);
+		await expect(page.getByRole('link', { name: 'Journal' })).toBeVisible();
+		await page.getByRole('button', { name: /^Wind down/ }).click();
+		await expect(page.getByRole('link', { name: 'Journal' })).toBeHidden();
+		// Showing empty groups lists every option in order
+		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
+		await page.getByRole('switch').click();
+		await expect
+			.poll(() => playground.read('habits/database.yaml'))
+			.toMatch(/group_by:\n\s+property: Bundle\n(?!\s+hide_empty)/);
+		await page.keyboard.press('Escape');
+
+		// The layout switches in the view's menu
+		await page.getByRole('button', { name: 'At home' }).click();
+		await page.getByRole('menuitemradio', { name: 'Table' }).click();
+		await expect(page.getByRole('columnheader', { name: 'Bundle' })).toBeVisible();
+
+		// Active pillars as cards grouped by Category
+		await openDatabase(page, 'Pillars');
+		await expect(page.getByRole('button', { name: /^Personal/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Career' })).toContainText('Active');
+	});
+
+	test('should add and rename properties and edit cells with the keyboard', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('textbox', { name: 'New property name' }).fill('Birthday');
+		await page.getByRole('button', { name: 'Date' }).click();
+		await expect
+			.poll(() => playground.read('people/database.yaml'))
+			.toContain('  - name: Birthday\n    type: date\n');
+		await expect(page.getByRole('columnheader', { name: 'Birthday' })).toBeVisible();
+
+		await page.getByRole('columnheader', { name: 'Organization' }).getByRole('button').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Company');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.read('people/database.yaml')).toContain('- name: Company');
+		await expect
+			.poll(() => playground.read('people/ada-example.md'))
+			.toContain('Company: Example Labs');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('columnheader', { name: 'Company' })).toBeVisible();
+
+		// Click edits, Enter saves, arrows move and typing replaces the value
+		await (await cell(page, 'Bo Sample', 'Company')).click();
+		await page.keyboard.type('Acme');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.read('people/bo-sample.md')).toContain('Company: Acme');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.type('Quill');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.read('people/cleo-writer.md')).toContain('Company: Quill');
+	});
+	test('should keep the keyboard in the table after a cell edit closes', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		// A toolbar button has the focus last, so a closing popover must not hand the focus back to it
+		await page.getByRole('button', { name: 'Properties' }).click();
+		await page.keyboard.press('Escape');
+
+		await (await cell(page, 'Ada Example', 'Tags')).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await expect(grid).toBeFocused();
+
+		// Arrows move from the cell, typing edits, and Enter saves and stays in the table
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.type('Zeta');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('people/ada-example.md'))
+			.toContain('Organization: Zeta');
+		await expect(grid).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.type('Quill');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('people/bo-sample.md'))
+			.toContain('Organization: Quill');
+		await expect(grid).toBeFocused();
+	});
+
+	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once', async ({
+		page,
+		workspace
+	}) => {
+		const before = await workspace.read('reading-list/piranesi.md');
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Finished' }).click();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// The picker opens on the chosen option, so Enter keeps it
+		await (await cell(page, 'Piranesi', 'Status')).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
+
+		// Another option leaves the filtered view at once, as Notion's does
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toContain('Status: Reading');
+		await expect(page.getByLabel('0 of 3 pages', { exact: true })).toBeVisible();
+		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveCount(0);
+	});
+
+	test('should open an option’s menu from the select picker’s search', async ({
+		page,
+		workspace
+	}) => {
+		const before = await workspace.read('reading-list/piranesi.md');
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await (await cell(page, 'Piranesi', 'Status')).click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeFocused();
+
+		// Tab never lands on an option's ⋯, which is for the pointer
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(3);
+		for (const button of await page.getByRole('button', { name: /^Edit / }).all()) {
+			await expect(button).not.toBeFocused();
+		}
+
+		// → at the search's end opens the highlighted option's menu, and one Escape closes the picker
+		await search.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
+		await expect(page.getByRole('listbox')).toBeHidden();
+		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
+	});
+
+	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
+		page,
+		playground
+	}) => {
+		const archived = async (): Promise<number> => {
+			const folder = path.join(playground.root, 'Daily');
+			const names = (await fs.readdir(folder)).filter((name) => name.endsWith('.md'));
+			const texts = await Promise.all(
+				names.map((name) => fs.readFile(path.join(folder, name), 'utf8'))
+			);
+			return texts.filter((text) => text.includes('Archived: true')).length;
+		};
+		const ticked = await archived();
+		// A table of every day first, so the page is long enough to scroll
+		const schema = await playground.read('daily/database.yaml');
+		await playground.write(
+			'daily/database.yaml',
+			schema.replace('views:\n', 'views:\n  - name: All days\n')
+		);
+		playground.commit('Add a table');
+		await playground.open(page);
+		await openDatabase(page, 'Daily');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const scrollTop = (): Promise<number> =>
+			grid.evaluate((element) => {
+				let box = element.parentElement;
+				while (box != null && getComputedStyle(box).overflowY !== 'auto') {
+					box = box.parentElement;
+				}
+				return box?.scrollTop ?? 0;
+			});
+
+		// A date cell, left selected once its picker closes
+		const firstRow = grid.getByRole('row').nth(1);
+		const title = (await firstRow.locator('[data-row-title]').innerText()).trim();
+		await (await cell(page, title, 'Date')).click();
+		await page.keyboard.press('Escape');
+		await expect(grid).toBeFocused();
+		const top = await scrollTop();
+		await page.keyboard.press(' ');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		expect(await scrollTop()).toBe(top);
+
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press(' ');
+		await expect.poll(archived).not.toBe(ticked);
+
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press(' ');
+		await expect(firstRow.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		expect(await scrollTop()).toBe(top);
+	});
+});

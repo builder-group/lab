@@ -26,8 +26,9 @@ pnpm test:rust                # cargo test --workspace
 pnpm test:markdown            # the Markdown crate's tests alone
 pnpm e2e                      # every e2e suite
 pnpm e2e tabs versions        # some suites, by file name
+pnpm e2e database/            # the suites of one part of the app
 pnpm e2e:smoke                # the core journeys
-pnpm e2e:visual               # the screenshots
+pnpm e2e:visual               # the look: screenshots and alignment
 pnpm e2e:perf                 # the performance budgets
 pnpm notices                  # THIRD_PARTY_NOTICES.md written again, after a dependency changes
 ```
@@ -38,7 +39,7 @@ Run them in the app's folder, `apps/kioku` inside the lab monorepo. `scripts/che
 
 Cover the behavior that matters, not every line, component or combination. Core logic with a clear contract gets unit tests; behavior a person sees and does gets e2e tests, kept few and data-driven, such as one table of keys. Typing and editing that the test editor can drive, keys, Markdown shortcuts and the `/` menu, is a unit test; what needs the window, such as clicks, drags, block selection, menus and focus, is an e2e test. One behavior has one test: a second test of the same thing merges into the first.
 
-A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
+A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. Where something is on screen is checked only as a relation a person needs, such as a menu inside the window or the breadcrumb clear of the buttons, read again until it holds. The `visual` project is the one exception to "no pixel sizes", since the look is what it holds: its screenshots and its alignment checks, such as an icon centered on its text.
 
 The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core journey, so `check` stays near two minutes. Tag a test only when it covers a journey the others don't; most tests stay untagged and run in `check:full`.
 
@@ -71,7 +72,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Bindings.** `export_bindings` writes `src/environment/host/bindings.gen.ts` from the command table and fails when the file it found was stale, so a binding that wasn't committed fails the run. Run it again after it rewrote the file, and commit the file.
 - **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
 - **Queries** run over a copy of the [playground](../playground/README.md) for relations, rollups, formulas and grouped queries.
-- **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database-signals.e2e.ts` and `e2e/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
+- **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database/database-signals.e2e.ts` and `e2e/source-control/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
 - **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart.
@@ -94,33 +95,33 @@ Fixtures are made up: no real notes, names, emails or recordings of a real Notio
 
 The [playground](../playground/README.md) is a workspace with one of everything Kioku reads, every block, property type and layout, a database of 1,500 rows and the file and frontmatter edge cases, for trying a change by hand. It is also the shared fixture of the suites that need more than `basic`, through the `playground` fixture, and of the Rust query tests. Both copy it without `Inventory/`, its 1,500 rows, so each test stays fast; `createWorkspace('playground', { inventory: true })` includes them for a test of the big database. `workspace::examples` checks that it and the tour a new workspace starts with read as written, and `tour.e2e.ts` walks the tour in the app.
 
-Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behavior.md) lists the Notion behaviors the app keeps, with the test holding each.
+Each suite holds one surface, such as `tabs`, `versions` or `templates`, in the folder of the part of the app it belongs to: `editor/`, `database/`, `source-control/`, `pages/` or `shell/`, as in `src/modules`. `pnpm e2e <name>` runs the suites whose path holds the name, a folder or a suite. Shared fixtures and helpers are in `e2e/test.ts`, and the screenshots in `e2e/visual.e2e.ts`. [Behavior](behavior.md) lists the Notion behaviors the app keeps, with the test holding each.
 
 ### Projects
 
 `playwright.config.ts` has three projects, all in WebKit:
 
 - **`app`**, `pnpm e2e`: behavior. What it checks holds on a loaded machine.
-- **`visual`**, `pnpm e2e:visual`: the screenshots, tagged `@visual`.
+- **`visual`**, `pnpm e2e:visual`: the look, tagged `@visual`: the screenshots, and tests of alignment and spacing kept beside the behavior they belong to.
 - **`perf`**, `pnpm e2e:perf`: the budgets, tagged `@perf`, run on a quiet machine. A test tagged `@budget` runs in both: in `perf` its `expect` takes the budget through `budget(ms)` from `e2e/test.ts`, in `app` the usual timeout, so the default run checks that the thing happens and `perf` how fast.
 
 ### Writing a sturdy e2e test
 
 The suites share one debug build of the Rust side and Vite's unbundled dev build, several windows at a time, often beside other work. So:
 
-- **Wait on what the person would see**, with Playwright's auto-waiting `expect` and `expect.poll` for files. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
+- **Wait on what the person would see**, with Playwright's auto-waiting `expect`, and `expect.poll` for files and for where things are on screen, read again with `box()` on each try, since layout settles after a resize, an open or a scroll. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
 - **No fixed sleeps.** To check that something was _not_ written, call `settled(page)` from `e2e/test.ts` first: a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep passes early on a slow run.
 - **No timing budgets in `app`.** A check of how fast belongs in `perf`, through `budget()` or a `@perf` suite.
-- **Act after the redraw.** A control shown on hover is clicked through `clickOnHover`, which hovers again until the click lands, and a step that a write redraws waits for that write first, since a save's answer or a re-sorted list can hide a menu or a card under the pointer.
+- **Act after the redraw.** A control shown on hover is clicked through `clickOnHover`, which hovers again until the click lands (lint refuses a `hover()` followed by a `click()`), and a step that a write redraws waits for that write first, since a save's answer or a re-sorted list can hide a menu or a card under the pointer.
 - **Something brief**, such as the tint an agent's edit leaves for a moment, is recorded by the window as it happens (a `MutationObserver`) and read afterwards, rather than caught in passing.
 - **Share setup only where cases can't touch each other.** The keyboard cases share one workspace and window per worker, each on a page of its own; the cases that rename the page get their own.
 
 ### The editor
 
-The editor's typing behavior that needs no window, Enter, Backspace and Tab at a line's edges, the Markdown shortcuts and the turn-into keys, is unit tests on the test editor in `src/modules/editor/ops/typing.test.ts`. `e2e/editor-feel.e2e.ts` holds the rest of Notion's editor behavior, what needs clicks, drags, block selection or menus, by the checklist's ids. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behavior is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behavior checklist runs with:
+The editor's typing behavior that needs no window, Enter, Backspace and Tab at a line's edges, the Markdown shortcuts and the turn-into keys, is unit tests on the test editor in `src/modules/editor/ops/typing.test.ts`. `e2e/editor/editor-feel.e2e.ts` holds the rest of Notion's editor behavior, what needs clicks, drags, block selection or menus, by the checklist's ids. `e2e/editor/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behavior is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behavior checklist runs with:
 
 ```sh
-pnpm e2e keyboard editor-feel blocks page-content content tables links-and-paste
+pnpm e2e editor/
 pnpm vitest run src/modules/editor
 ```
 

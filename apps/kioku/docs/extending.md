@@ -36,7 +36,7 @@ A property type is a value in a row's frontmatter that the whole app agrees on: 
 4. **Writing values.** Values are written through the frontmatter writer by `set_properties`, as for every type, so a new type needs no writer of its own; its form goes in the writer's rules only when YAML alone can't hold it.
 5. **Imports**, when Notion has the same type: map it in the importers.
 
-Example: Files & media, `files`, which went through each of these steps in one change, with `e2e/files-property.e2e.ts` as its test.
+Example: Files & media, `files`, which went through each of these steps in one change, with `e2e/database/files-property.e2e.ts` as its test.
 
 ## A command
 

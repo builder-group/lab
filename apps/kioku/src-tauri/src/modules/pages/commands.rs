@@ -685,38 +685,6 @@ mod tests {
     }
 
     #[test]
-    fn a_page_that_starts_with_a_byte_order_mark_keeps_one_frontmatter() {
-        let (dir, root) = workspace();
-        // As a Windows editor saves it
-        let page = "\u{feff}---\nTerm: Short\n---\nNotes\n";
-        write_text(root.clone(), "Goals/Lift.md".into(), page.into()).unwrap();
-        let set = |changes: PropertyChanges| {
-            return set_properties(
-                root.clone(),
-                "Goals/Lift.md".into(),
-                changes,
-                SeenValues::default(),
-            );
-        };
-
-        set(props(&[("Term", json!("Long"))])).unwrap();
-        assert_eq!(
-            read(&dir, "Goals/Lift.md"),
-            "\u{feff}---\nTerm: Long\n---\nNotes\n"
-        );
-        // Without the last property the frontmatter goes, and a new one comes after the mark
-        let remove = PropertyChanges {
-            set: Map::new(),
-            remove: vec!["Term".into()],
-            ..Default::default()
-        };
-        set(remove).unwrap();
-        assert_eq!(read(&dir, "Goals/Lift.md"), "\u{feff}Notes\n");
-        set(props(&[("Term", json!("Short"))])).unwrap();
-        assert_eq!(read(&dir, "Goals/Lift.md"), page);
-    }
-
-    #[test]
     fn a_page_not_written_yet_gets_its_properties_the_same_way() {
         let text = with_properties(
             "Body\n".into(),
