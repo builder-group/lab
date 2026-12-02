@@ -91,12 +91,11 @@ export class WorkspaceCx {
 	readonly $files: FileTree['$files'];
 	readonly $orders: FileTree['$orders'];
 	readonly $fileTitles: FileTree['$fileTitles'];
-	readonly $tree: FileTree['$tree'];
 	/**
-	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
-	 * like Notion's, templates open from a database's New menu.
+	 * The tree the sidebar shows. A database's rows and templates are in its folder, whose pages the sidebar doesn't
+	 * list: like Notion's, rows show in its views and templates open from its New menu.
 	 */
-	readonly $pageTree: FileTree['$tree'];
+	readonly $tree: FileTree['$tree'];
 	readonly $databases: FileTree['$databases'];
 	readonly $icons: FileTree['$icons'];
 	readonly $favorites: FileTree['$favorites'];
@@ -160,7 +159,6 @@ export class WorkspaceCx {
 		this.$orders = this.tree.$orders;
 		this.$fileTitles = this.tree.$fileTitles;
 		this.$tree = this.tree.$tree;
-		this.$pageTree = this.tree.$tree;
 		this.$databases = this.tree.$databases;
 		this.$icons = this.tree.$icons;
 		this.$favorites = this.tree.$favorites;
@@ -874,7 +872,7 @@ export class WorkspaceCx {
 		if (open !== false) {
 			this.newPageHold.hold();
 		}
-		const tree = this.$pageTree.get();
+		const tree = this.$tree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
@@ -898,7 +896,7 @@ export class WorkspaceCx {
 		place: (link: string) => void,
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
-		const node = findNode(this.$pageTree.get(), parent);
+		const node = findNode(this.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(linkValue(path));
@@ -919,7 +917,7 @@ export class WorkspaceCx {
 		title: string,
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const node = findNode(this.$pageTree.get(), parent);
+		const node = findNode(this.$tree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done

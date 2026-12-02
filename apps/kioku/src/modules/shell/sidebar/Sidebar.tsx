@@ -75,7 +75,7 @@ import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-dr
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
-	const tree = useFeatureState(workspace.$pageTree);
+	const tree = useFeatureState(workspace.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
 	const width = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
@@ -107,7 +107,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 	const drag = useTreeDrag({
 		containerRef: treeRef,
-		tree: () => workspace.$pageTree.get(),
+		tree: () => workspace.$tree.get(),
 		favorites: () => workspace.$favorites.get(),
 		onRest: (key) => shell.setExpanded(key, true),
 		onDrop: (item, drop) => {
@@ -118,7 +118,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				);
 				return;
 			}
-			const shown = childrenOf(workspace.$pageTree.get(), drop.folder).map(orderName);
+			const shown = childrenOf(workspace.$tree.get(), drop.folder).map(orderName);
 			const next = [...drop.others];
 			next.splice(drop.index, 0, orderName(item.node));
 			const isUnchanged = parentPath(path) === drop.folder && next.join('\n') === shown.join('\n');
@@ -130,7 +130,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			}
 			// Where it was, for ⌘Z
 			const folder = parentPath(path);
-			const siblings = childrenOf(workspace.$pageTree.get(), folder).map(orderName);
+			const siblings = childrenOf(workspace.$tree.get(), folder).map(orderName);
 			const at = siblings.indexOf(orderName(item.node));
 			const from = { folder, others: siblings.filter((_, i) => i !== at), index: at };
 			// Dropped onto a page, it goes after the pages that page lists, so the drop changes one line at most
