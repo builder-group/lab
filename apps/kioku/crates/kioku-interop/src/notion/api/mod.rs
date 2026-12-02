@@ -34,6 +34,7 @@ pub use client::{ApiError, Http, Secret, Transport, API_URL};
 pub use fetch::Start;
 
 use crate::stage::{Files, Progress, Staged};
+use crate::{ImportError, Phase};
 use build::Build;
 use chrono::NaiveDate;
 use serde_json::json;
@@ -52,38 +53,36 @@ pub enum Source {
     Replay(PathBuf),
 }
 
+/// How an import through the API runs
 pub struct Options {
+    /// What it reads: everything shared with the integration, or one page and what's under it
     pub start: Start,
+    /// How many requests run side by side
     pub threads: usize,
+    /// The time zone Notion's times are written in
     pub zone: Zone,
 }
 
 impl Default for Options {
     fn default() -> Options {
-        return Options {
+        Options {
             start: Start::Shared,
             threads: 3,
             zone: Zone::Local,
-        };
+        }
     }
 }
 
+/// How an import through the API ended
 pub enum Outcome {
     /// Read and written, ready to move in
-    Staged(Staged),
+    Staged(Box<Staged>),
     /// Stopped while reading; the next import resumes
     Stopped,
 }
 
-/// How often a repeating template makes its page
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Period {
-    Day,
-    Week,
-    Month,
-    Quarter,
-    Year,
-}
+/// How often a repeating template makes its page, the workspace format's
+pub use kioku_format::database::Period;
 
 /// What the import asks of Kioku's database engine, which the app owns
 pub trait Rules: Sync {
@@ -104,35 +103,36 @@ pub trait Rules: Sync {
 /// The folder in the workspace's local folder `local_dir` holding a running or stopped import's recorded answers
 /// and progress
 pub fn checkpoint_dir(local_dir: &Path) -> PathBuf {
-    return local_dir.join("notion-api");
+    local_dir.join("notion-api")
 }
 
 /// How far a stopped import got, `None` without one
 pub fn checkpoint(local_dir: &Path) -> Option<serde_json::Value> {
     let text = fs::read_to_string(checkpoint_dir(local_dir).join("progress.json")).ok()?;
-    return serde_json::from_str(&text).ok();
+    serde_json::from_str(&text).ok()
 }
 
-pub fn discard_checkpoint(local_dir: &Path) -> Result<(), String> {
+/// Forgets a stopped import's recorded answers, so the next import starts again
+pub fn discard_checkpoint(local_dir: &Path) -> Result<(), ImportError> {
     let dir = checkpoint_dir(local_dir);
     if dir.exists() {
-        fs::remove_dir_all(&dir).map_err(|e| format!("Can't remove the stopped import: {e}"))?;
+        fs::remove_dir_all(&dir).map_err(ImportError::io(&dir))?;
     }
-    return Ok(());
+    Ok(())
 }
 
 fn start_json(start: &Start) -> serde_json::Value {
-    return match start {
+    match start {
         Start::Shared => serde_json::Value::Null,
         Start::Root(root) => json!(root),
-    };
+    }
 }
 
 fn start_of(value: &serde_json::Value) -> Start {
-    return match value.as_str() {
+    match value.as_str() {
         Some(root) => Start::Root(root.to_string()),
         None => Start::Shared,
-    };
+    }
 }
 
 /// Reads from `source` and writes the workspace at `root`'s new files into a staging folder in `local_dir`, the
@@ -146,7 +146,7 @@ pub fn stage(
     rules: &dyn Rules,
     progress: &(dyn Fn(Progress) + Sync),
     stop: Arc<AtomicBool>,
-) -> Result<Outcome, String> {
+) -> Result<Outcome, ImportError> {
     let started = Instant::now();
     let checkpoint_dir = checkpoint_dir(local_dir);
     let (dir, transport, start) = match source {
@@ -184,12 +184,12 @@ pub fn stage(
     let api = Api::new(store, transport, stop.clone());
     save_progress(0, 0, recorded);
     progress(Progress {
-        phase: READING_PAGES,
+        phase: Phase::ReadingPages,
         done: 0,
         total: 0,
         requests: recorded,
     });
-    let shown = std::sync::Mutex::new((Instant::now(), READING_PAGES, Instant::now()));
+    let shown = std::sync::Mutex::new((Instant::now(), Phase::ReadingPages, Instant::now()));
     let tick = |p: &fetch::Progress| {
         let mut shown = shown.lock().unwrap_or_else(|e| e.into_inner());
         let (last, phase, since) = &mut *shown;
@@ -208,7 +208,7 @@ pub fn stage(
         let requests =
             recorded + api.sent.load(Ordering::Relaxed) + api.downloaded.load(Ordering::Relaxed);
         progress(Progress {
-            phase,
+            phase: *phase,
             done: walked,
             total: found,
             requests,
@@ -219,7 +219,7 @@ pub fn stage(
     let model = match walk.run(&start, options.threads, &tick) {
         Ok(model) => model,
         Err(ApiError::Stopped) => return Ok(Outcome::Stopped),
-        Err(error) => return Err(error.to_string()),
+        Err(error) => return Err(ImportError::Api(error)),
     };
     let failed_files = api.failed_files.lock().map(|f| f.len()).unwrap_or(0);
     drop(api);
@@ -232,27 +232,25 @@ pub fn stage(
     build.report(&model.missing, failed_files)?;
     let (files, summary) = build.finish();
     let staged = Staged::new(files, summary, started);
-    return Ok(Outcome::Staged(match is_live {
+    Ok(Outcome::Staged(Box::new(match is_live {
         true => staged.removing(checkpoint_dir),
         false => staged,
-    }));
+    })))
 }
-
-const READING_PAGES: &str = "Reading pages";
 
 /// What the walk is mostly waiting on: files once downloads are as many as the pages being read, views and
 /// linked databases once only those are left, pages otherwise
-fn reading_phase(progress: &fetch::Progress, api: &Api) -> &'static str {
+fn reading_phase(progress: &fetch::Progress, api: &Api) -> Phase {
     let pages = progress.reading_pages.load(Ordering::Relaxed);
     let views = progress.reading_views.load(Ordering::Relaxed);
     let downloads = api.downloading.load(Ordering::Relaxed);
     if downloads > 0 && downloads * 2 >= pages {
-        return "Downloading files";
+        return Phase::DownloadingFiles;
     }
     if pages == 0 && views > 0 {
-        return "Reading views and linked databases";
+        return Phase::ReadingViews;
     }
-    return READING_PAGES;
+    Phase::ReadingPages
 }
 
 /// Reads from Notion into `out`, so its answers can be imported again without Notion. A run into a folder recorded
@@ -265,10 +263,11 @@ pub fn record(
     max_pages: Option<usize>,
     fresh: bool,
     progress: &(dyn Fn(usize, usize) + Sync),
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, ImportError> {
     let store = Store::open(out)?;
     let recording = json!({ "start": start_json(start), "maxPages": max_pages, "apiVersion": client::API_VERSION });
-    fs::write(out.join("recording.json"), recording.to_string()).map_err(|e| e.to_string())?;
+    let file = out.join("recording.json");
+    fs::write(&file, recording.to_string()).map_err(ImportError::io(&file))?;
     let reuse = if fresh {
         Reuse::None
     } else {
@@ -282,13 +281,13 @@ pub fn record(
             p.found.load(Ordering::Relaxed),
         );
     };
-    let model = walk.run(start, 3, &tick).map_err(|e| e.to_string())?;
+    let model = walk.run(start, 3, &tick).map_err(ImportError::Api)?;
     let failed: Vec<String> = api
         .failed_files
         .lock()
         .map(|f| f.iter().map(|(k, why)| format!("{k}: {why}")).collect())
         .unwrap_or_default();
-    return Ok(json!({
+    Ok(json!({
         "pages": model.pages.len(),
         "databases": model.databases.len(),
         "dataSources": model.data_sources.len(),
@@ -297,10 +296,10 @@ pub fn record(
         "replayed": api.replayed.load(Ordering::Relaxed),
         "notShared": model.missing.len(),
         "filesNotDownloaded": failed,
-    }));
+    }))
 }
 
 /// A page's id from its id or its Notion URL
 pub fn page_id(text: &str) -> Option<String> {
-    return super::ids::find_id(text.trim());
+    super::ids::find_id(text.trim())
 }

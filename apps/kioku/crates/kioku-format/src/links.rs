@@ -181,6 +181,37 @@ pub fn target_for(path: &str) -> String {
     strip_md(path).to_string()
 }
 
+// MARK: - Relations
+
+/// A database's rows, which a relation's link names before any other page (the spec's section 7.3)
+pub trait Rows {
+    /// A row, such as its place in a list or its path
+    type Row;
+    /// The rows whose file name without `.md` is `name`, compared as names
+    fn named(&self, name: &str) -> Vec<Self::Row>;
+    /// A row's path from the workspace's root, with `.md`
+    fn path<'a>(&'a self, row: &'a Self::Row) -> &'a str;
+    /// The first row whose title is `title`, compared as names
+    fn titled(&self, title: &str) -> Option<Self::Row>;
+}
+
+/// The row of a relation's target database that the link `target` names, by section 7.3: a row whose path is the
+/// target or ends with it after a folder separator, else a row titled as the target. `None` leaves the link to
+/// [`resolve`] over every page.
+pub fn resolve_row<R: Rows>(rows: &R, target: &str) -> Option<R::Row> {
+    let target = strip_md(target.trim().trim_matches('/'));
+    if target.is_empty() {
+        return None;
+    }
+    let wanted = fold(target);
+    let ending = format!("/{wanted}");
+    let by_path = rows.named(name_of(target)).into_iter().find(|row| {
+        let page = fold(strip_md(rows.path(row)));
+        page == wanted || page.ends_with(&ending)
+    });
+    by_path.or_else(|| rows.titled(target))
+}
+
 /// A page as links match it: its path, title and aliases
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LinkedPage {
@@ -481,5 +512,40 @@ mod tests {
             resolve(&changed, "a.md", "Library"),
             Resolved::Database("library".into())
         );
+    }
+
+    /// A database's rows: path and title
+    struct Table(Vec<(&'static str, &'static str)>);
+
+    impl Rows for Table {
+        type Row = usize;
+
+        fn named(&self, name: &str) -> Vec<usize> {
+            let rows = self.0.iter().enumerate();
+            rows.filter(|(_, (path, _))| same(stem_of(path), name))
+                .map(|(i, _)| i)
+                .collect()
+        }
+
+        fn path<'a>(&'a self, row: &'a usize) -> &'a str {
+            self.0[*row].0
+        }
+
+        fn titled(&self, title: &str) -> Option<usize> {
+            self.0.iter().position(|(_, t)| same(t, title))
+        }
+    }
+
+    #[test]
+    fn a_relation_names_a_row_by_its_path_or_an_end_of_it_then_by_its_title() {
+        let table = Table(vec![
+            ("life/pillars/health.md", "Body"),
+            ("pillars/wealth.md", "Health"),
+        ]);
+        assert_eq!(resolve_row(&table, "health"), Some(0));
+        assert_eq!(resolve_row(&table, "Pillars/Health.md"), Some(0));
+        assert_eq!(resolve_row(&table, "body"), Some(0), "by title");
+        assert_eq!(resolve_row(&table, "areas/health"), None);
+        assert_eq!(resolve_row(&table, "alth"), None);
     }
 }

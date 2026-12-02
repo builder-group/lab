@@ -16,7 +16,7 @@ pub fn toggle(
     attrs: Option<EditAttrs>,
     children: Vec<EditBlock>,
 ) -> EditBlock {
-    return EditBlock::Node(Box::new(EditNode {
+    EditBlock::Node(Box::new(EditNode {
         span: None,
         kind: EditKind::Container {
             name: "toggle".to_string(),
@@ -26,7 +26,7 @@ pub fn toggle(
             children,
             anchor: None,
         },
-    }));
+    }))
 }
 
 /// `block` with other children, keeping its own fields; `None` for a block that holds no blocks
@@ -39,7 +39,7 @@ pub fn with_children(block: &Block, children: Vec<EditBlock>) -> Option<EditBloc
         | EditKind::Container { children: c, .. } => *c = children,
         _ => return None,
     }
-    return Some(EditBlock::Node(Box::new(node)));
+    Some(EditBlock::Node(Box::new(node)))
 }
 
 /// Writes `blocks` over `original` with the frontmatter kept, through the serializer and the write guard
@@ -56,5 +56,5 @@ pub fn write(
         blocks,
     };
     let output = kioku_markdown::serialize(&edit, original).map_err(|e| e.to_string())?;
-    return Ok(output.text);
+    Ok(output.text)
 }

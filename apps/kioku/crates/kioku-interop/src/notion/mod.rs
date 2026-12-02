@@ -21,7 +21,7 @@ fn property_name(source: &str, columns: &[String]) -> String {
     if name.eq_ignore_ascii_case("name") || name.eq_ignore_ascii_case("title") {
         return format!("{name} (Notion)");
     }
-    return name.to_string();
+    name.to_string()
 }
 
 #[cfg(test)]

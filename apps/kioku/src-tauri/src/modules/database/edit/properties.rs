@@ -1,10 +1,9 @@
 //! The schema's edits: `properties:` of a `database.yaml`, and the `templates:` section
 
 use super::{kept_order, list_mut, set_key, string, word, TOP_ORDER};
-use crate::modules::database::definition::{
-    OptionColor, Period, PropertyType, Repeat, PROPERTY_KEYS,
-};
+use crate::modules::database::definition::{OptionColor, Period, PropertyType, Repeat};
 use crate::modules::database::schema::StatusGroup;
+use kioku_format::database::{OPTION_KEYS, PROPERTY_KEYS, TEMPLATE_KEYS};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use yaml_rust2::yaml::Hash;
@@ -117,7 +116,7 @@ pub fn set(
     apply_settings(item, settings);
     if let Some(options) = options {
         let kind = type_of(item);
-        if !kind.is_some_and(has_options) {
+        if !kind.is_some_and(PropertyType::has_options) {
             return Err(format!("{name} has no options to set"));
         }
         set_options(item, kind.unwrap_or(PropertyType::Select), options);
@@ -168,13 +167,6 @@ fn type_of(item: &Hash) -> Option<PropertyType> {
     };
 }
 
-fn has_options(kind: PropertyType) -> bool {
-    return matches!(
-        kind,
-        PropertyType::Select | PropertyType::MultiSelect | PropertyType::Status
-    );
-}
-
 /// Which `format:` a type reads: a number's or a date's
 fn format_family(kind: PropertyType) -> Option<bool> {
     return match kind {
@@ -209,7 +201,7 @@ fn retype(item: &mut Hash, kind: PropertyType) {
     if format_family(kind) != Some(true) {
         drop(item, &["currency"]);
     }
-    if !has_options(kind) {
+    if !kind.has_options() {
         drop(item, &["options"]);
     } else if previous != Some(kind) && !options.is_empty() {
         // Each option keeps its color; a status puts the others' in To-do
@@ -321,11 +313,7 @@ fn set_options(item: &mut Hash, kind: PropertyType, options: &[PropertyOption]) 
     set_key(item, "options", Some(value), PROPERTY_KEYS);
 }
 
-const OPTION_KEYS: &[&str] = &["name", "group", "color"];
-
 // MARK: - Templates
-
-const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 
 /// Sets the template New starts from, moving an old `default_template:` into `templates:`
 pub fn set_default_template(doc: &mut Hash, template: Option<&str>) {

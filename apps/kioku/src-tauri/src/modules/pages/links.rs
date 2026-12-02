@@ -5,6 +5,7 @@
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 
 use kioku_format::names::{fold, strip_md};
+use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 
@@ -39,23 +40,6 @@ pub fn in_value(value: &Value) -> Vec<String> {
             .collect(),
         _ => vec![],
     };
-}
-
-/// The last part of a target or path, which a file name matches
-pub fn last_part(target: &str) -> &str {
-    return target.rsplit('/').next().unwrap_or(target);
-}
-
-/// A target's last part as names compare, the key the index finds links by file name under
-pub fn name_key(target: &str) -> String {
-    return fold(last_part(target));
-}
-
-/// Whether a target names the page at `path` by its path: the whole path or an end of it after a `/`, without `.md`,
-/// compared as names
-pub fn names_by_path(target: &str, path: &str) -> bool {
-    let (target, page) = (fold(target.trim_matches('/')), fold(strip_md(path)));
-    return page == target || page.ends_with(&format!("/{target}"));
 }
 
 /// Rewrites every link whose target `rename` maps to a new one, keeping its `#heading` and `|label`. Links in the
@@ -460,27 +444,25 @@ fn key_line(
     let (value, quote, rest) = match value_part.chars().next() {
         Some(q @ ('"' | '\'')) => {
             let close = value_part[1..].find(q)? + 1;
-            (&value_part[1..close], Some(q), &value_part[close + 1..])
+            let quote = if q == '"' {
+                Quote::Double
+            } else {
+                Quote::Single
+            };
+            (&value_part[1..close], quote, &value_part[close + 1..])
         }
         _ => {
             let end = value_part.find(" #").unwrap_or(value_part.len());
             let value = value_part[..end].trim_end();
-            (value, None, &value_part[value.len()..])
+            (value, Quote::Plain, &value_part[value.len()..])
         }
     };
     if value.is_empty() {
         return None;
     }
     let next = rename(value)?;
-    let is_plain = !next.contains(": ")
-        && !next.contains(" #")
-        && !next.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c));
-    let written = match quote {
-        Some('\'') => format!("'{}'", next.replace('\'', "''")),
-        Some(_) => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
-        None if is_plain => next,
-        None => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
-    };
+    // In the value's own quotes, and plain only where YAML reads it back as the same text, not as `2026` or `true`
+    let written = yaml::string_scalar_in(&next, quote, false);
     return Some(format!(
         "{lead}{key}{}{written}{rest}",
         &after[..value_start]
@@ -525,10 +507,6 @@ mod tests {
             Some("Pillars/Health")
         );
         assert_eq!(parse_value("see [[Health]]"), None);
-        assert!(names_by_path("health", "pillars/health.md"));
-        assert!(names_by_path("Pillars/Health", "ppv/pillars/health.md"));
-        assert!(!names_by_path("areas/health", "pillars/health.md"));
-        assert!(!names_by_path("alth", "pillars/health.md"));
     }
 
     #[test]

@@ -20,27 +20,9 @@ Try changes on a copy of a workspace, or on a new folder, never on notes you can
 - Behavior that copies Notion is checked against Notion itself, not from memory, and goes into [behavior](docs/behavior.md) with its test.
 - Files are the contract. A change to what Kioku writes updates the [specs](docs/workspace-format.md) first, and never rewrites people's files on its own, see [format versions](docs/decisions/format-versions.md).
 
-## Checks
+## Checks and tests
 
-Run `pnpm check` after every change and `pnpm check:full` before you send one. [Testing](docs/testing.md) lists what each runs and the single checks, such as one e2e suite. Format what you changed with `pnpm exec prettier --write <files>`, never `bindings.gen.ts`, which Rust writes.
-
-- **Bindings.** A change to a command, event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs. The run fails once to say so; run it again and commit the file.
-- **Rust.** Format with `cargo fmt`. Debug builds optimize the dependencies and the Markdown crate, so the first build takes a few minutes longer and a big workspace opens several times faster; Kioku's own crate rebuilds as quickly as before. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
-- **e2e.** A full run takes a while. Run the suites for the surfaces you touched, such as `e2e tabs versions`, and the editor's checklist when you change the editor, see [testing](docs/testing.md#the-editor). `KIOKU_E2E_PORT` moves the ports when two checkouts run at once.
-- **Screenshots.** A change to the look runs `e2e:visual`, see [screenshots](docs/testing.md#screenshots).
-- **Performance.** A change to the editor's rendering, saving or ⌘K runs `e2e:perf` and the budgets in [performance](docs/testing.md#performance).
-- **Dependencies.** A change to `Cargo.lock` or the packages writes `THIRD_PARTY_NOTICES.md` again with `pnpm notices`; `check:full` fails while it is stale. A new dependency's license must be compatible with the AGPL, see [the license decision](docs/decisions/license.md).
-
-## Tests
-
-Core logic gets unit tests. Behavior a person sees and does gets e2e tests.
-
-- **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behavior, `should …`.
-- **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`. They wait on what a person would see, never on a fixed sleep, and hold no timing budget outside `e2e:perf`, so they pass on a loaded machine, see [writing a sturdy e2e test](docs/testing.md#writing-a-sturdy-e2e-test).
-- **Names say what a test checks.** A test of Notion's behavior says whether Kioku matches Notion or differs from it on purpose, see [behavior](docs/behavior.md#where-kioku-differs).
-- **No churn.** A refactor that keeps the behavior keeps the test as it is, see [what goes where](docs/testing.md#what-goes-where).
-- When better logic changes an expectation, update it and say why in the commit.
-- Fixtures are made up. Never commit real notes, a recording of a real Notion workspace, or anything with a name, an email or a secret in it. Checks over real pages, such as the dry run, read a folder outside the repository.
+Run `pnpm check` after every change and `pnpm check:full` before you send one. [Testing](docs/testing.md) lists what each tier runs, the single checks and when to run the screenshots and budgets, and says how a test is written: what goes where, its name, its fixtures and how an e2e test stays sturdy. The generated bindings follow [commands](docs/architecture/rust.md#commands). A dependency's license must be compatible with the AGPL, see [the license decision](docs/decisions/license.md).
 
 ## Extending
 

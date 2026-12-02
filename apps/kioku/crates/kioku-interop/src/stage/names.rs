@@ -8,17 +8,17 @@ use std::path::Path;
 
 /// Names taken in each folder of the workspace, by the rule of `kioku_format::names::free_name`. Starts from what is
 /// already on disk, so an import never overwrites a page, and keeps the names it claimed.
-pub struct Names<'a> {
+pub(crate) struct Names<'a> {
     root: &'a Path,
     taken: HashMap<String, HashSet<String>>,
 }
 
 impl<'a> Names<'a> {
     pub fn new(root: &'a Path) -> Names<'a> {
-        return Names {
+        Names {
             root,
             taken: HashMap::new(),
-        };
+        }
     }
 
     /// A free name in `folder` for `name`, a file or, with `is_dir`, a folder, claimed with its companion, which the
@@ -31,7 +31,7 @@ impl<'a> Names<'a> {
             .or_insert_with(|| taken_in(root, folder));
         let claimed = names::free_name(name, is_dir, |key| taken.contains(key));
         taken.insert(names::name_key(&claimed));
-        return claimed;
+        claimed
     }
 
     /// The name of a page titled `title` in `folder`, without `.md`, whose folder of the same name, for its
@@ -39,20 +39,20 @@ impl<'a> Names<'a> {
     pub fn claim_page(&mut self, folder: &str, title: &str) -> String {
         let name = names::file_name(title, NameStyle::Slug);
         let page = self.claim(folder, &format!("{name}.md"), false);
-        return names::strip_md(&page).to_string();
+        names::strip_md(&page).to_string()
     }
 
     /// The name of a database titled `title` in `folder`, or of a folder of the source's own, whose page of the
     /// same name is free too
     pub fn claim_folder(&mut self, folder: &str, title: &str) -> String {
         let name = names::file_name(title, NameStyle::Slug);
-        return self.claim(folder, &name, true);
+        self.claim(folder, &name, true)
     }
 
     /// The name of an attachment called `name` in the source, keeping its extension
     pub fn claim_file(&mut self, folder: &str, name: &str) -> String {
         let name = names::asset_name(name, NameStyle::Slug);
-        return self.claim(folder, &name, false);
+        self.claim(folder, &name, false)
     }
 }
 
@@ -61,15 +61,15 @@ fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
     let Ok(entries) = std::fs::read_dir(root.join(folder)) else {
         return HashSet::new();
     };
-    return entries
+    entries
         .flatten()
         .map(|entry| names::name_key(&entry.file_name().to_string_lossy()))
-        .collect();
+        .collect()
 }
 
 /// A title as the target of a link to a page the import doesn't have, which may name a page with that title later:
 /// without the characters that end a link's target, `[`, `]`, `|`, `#` and `^`, or control characters
-pub fn dangling(title: &str) -> String {
+pub(crate) fn dangling(title: &str) -> String {
     let replaced: String = title
         .chars()
         .map(|c| match c {
@@ -79,11 +79,11 @@ pub fn dangling(title: &str) -> String {
         })
         .collect();
     let target = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
-    return if target.is_empty() {
+    if target.is_empty() {
         names::UNTITLED.to_string()
     } else {
         target
-    };
+    }
 }
 
 #[cfg(test)]

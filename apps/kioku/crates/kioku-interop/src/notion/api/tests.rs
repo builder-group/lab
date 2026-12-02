@@ -15,11 +15,11 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 fn fixture() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-api");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-api")
 }
 
 fn golden() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notion/api/golden");
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notion/api/golden")
 }
 
 /// Kioku's database engine as far as the fixture needs it: every formula reads, and titles fill in Moment's tokens
@@ -27,7 +27,7 @@ pub(crate) struct Stand;
 
 impl Rules for Stand {
     fn check_formula(&self, _: &str) -> Result<(), String> {
-        return Ok(());
+        Ok(())
     }
 
     fn period_title(
@@ -62,7 +62,7 @@ impl Rules for Stand {
             };
             text.replace_range(open..close + 2, &value);
         }
-        return text;
+        text
     }
 }
 
@@ -97,14 +97,14 @@ fn moment(day: NaiveDate, format: &str) -> String {
         });
         rest = &rest[token.len()..];
     }
-    return out;
+    out
 }
 
 fn utc() -> Options {
-    return Options {
+    Options {
         zone: Zone::Fixed(chrono::FixedOffset::east_opt(0).unwrap()),
         ..Options::default()
-    };
+    }
 }
 
 fn copy_dir(from: &Path, to: &Path) {
@@ -126,15 +126,15 @@ impl Workspace {
     fn new() -> Workspace {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir_all(dir.path().join("workspace")).unwrap();
-        return Workspace(dir);
+        Workspace(dir)
     }
 
     fn root(&self) -> PathBuf {
-        return self.0.path().join("workspace");
+        self.0.path().join("workspace")
     }
 
     fn local(&self) -> PathBuf {
-        return self.0.path().join("local");
+        self.0.path().join("local")
     }
 
     /// Stages from `source` and moves the files in
@@ -149,10 +149,10 @@ impl Workspace {
             stop,
         )
         .unwrap();
-        return match outcome {
+        match outcome {
             Outcome::Staged(staged) => Some(staged.move_in(&self.root(), |_| Ok(())).unwrap()),
             Outcome::Stopped => None,
-        };
+        }
     }
 }
 
@@ -160,20 +160,19 @@ impl Workspace {
 fn recording() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     copy_dir(&fixture(), dir.path());
-    return dir;
+    dir
 }
 
 fn no_stop() -> Arc<AtomicBool> {
-    return Arc::new(AtomicBool::new(false));
+    Arc::new(AtomicBool::new(false))
 }
 
 fn relative(root: &Path, path: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap();
-    return rel
-        .components()
+    rel.components()
         .map(|c| c.as_os_str().to_string_lossy().to_string())
         .collect::<Vec<_>>()
-        .join("/");
+        .join("/")
 }
 
 /// Every file of the workspace, with the report's date left out
@@ -208,7 +207,7 @@ pub(crate) fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
             out.insert(name, bytes);
         }
     }
-    return out;
+    out
 }
 
 const REPORT_FILE: &str = "imported-from-notion.md";
@@ -292,15 +291,15 @@ impl Transport for Fake {
             return Err(ApiError::Stopped);
         }
         self.answered.fetch_add(1, Ordering::SeqCst);
-        return self.store.answer(request).unwrap_or(Err(ApiError::Status {
+        self.store.answer(request).unwrap_or(Err(ApiError::Status {
             status: 404,
             code: "object_not_found".to_string(),
             message: "not in the fixture".to_string(),
-        }));
+        }))
     }
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
-        return Ok(format!("file {}", blocks::file_name_of(url)).into_bytes());
+        Ok(format!("file {}", blocks::file_name_of(url)).into_bytes())
     }
 }
 
@@ -308,11 +307,11 @@ struct Counted(Arc<Fake>);
 
 impl Transport for Counted {
     fn send(&self, request: &Request) -> Result<Value, ApiError> {
-        return self.0.send(request);
+        self.0.send(request)
     }
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
-        return self.0.download(url);
+        self.0.download(url)
     }
 }
 
@@ -321,13 +320,13 @@ fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
     let store = Store::open(recorded.path()).unwrap();
     // The store has read exchanges.json; the folder can go
     drop(recorded);
-    return Arc::new(Fake {
+    Arc::new(Fake {
         store,
         sent: AtomicUsize::new(0),
         answered: AtomicUsize::new(0),
         stop_after,
         stop,
-    });
+    })
 }
 
 #[test]
@@ -369,9 +368,7 @@ fn resumes_a_stopped_import_asking_only_for_what_it_lacks() {
 }
 
 /// A server answering with `script` in turn, then 404, recording each request's path and Authorization header
-fn scripted(
-    script: Vec<(u16, Option<&'static str>, &'static str)>,
-) -> (String, Arc<Mutex<Vec<(String, Option<String>)>>>) {
+fn scripted(script: Vec<(u16, Option<&'static str>, &'static str)>) -> (String, Seen) {
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let port = server.server_addr().to_ip().unwrap().port();
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -394,15 +391,15 @@ fn scripted(
             let _ = request.respond(response);
         }
     });
-    return (format!("http://127.0.0.1:{port}"), seen);
+    (format!("http://127.0.0.1:{port}"), seen)
 }
 
 fn header(request: &tiny_http::Request, name: &'static str) -> Option<String> {
-    return request
+    request
         .headers()
         .iter()
         .find(|h| h.field.equiv(name))
-        .map(|h| h.value.to_string());
+        .map(|h| h.value.to_string())
 }
 
 #[test]
@@ -464,7 +461,10 @@ fn spaces_requests_out_across_threads() {
 }
 
 /// The fixture over HTTP, the way Notion serves it, with file URLs pointing back at the server
-fn notion_server() -> (String, Arc<Mutex<Vec<(String, Option<String>)>>>) {
+/// Each request's path and Authorization header, as a server saw them
+type Seen = Arc<Mutex<Vec<(String, Option<String>)>>>;
+
+fn notion_server() -> (String, Seen) {
     let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
     let port = server.server_addr().to_ip().unwrap().port();
     let base = format!("http://127.0.0.1:{port}");
@@ -524,7 +524,7 @@ fn notion_server() -> (String, Arc<Mutex<Vec<(String, Option<String>)>>>) {
                 request.respond(tiny_http::Response::from_string(body).with_status_code(status));
         }
     });
-    return (base, seen);
+    (base, seen)
 }
 
 fn files_under(dir: &Path) -> Vec<PathBuf> {
@@ -539,7 +539,7 @@ fn files_under(dir: &Path) -> Vec<PathBuf> {
             }
         }
     }
-    return out;
+    out
 }
 
 #[test]
@@ -635,7 +635,7 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
     let (base, seen) = notion_server();
     let run = |fresh: bool| {
         let http = Http::new(Secret::new("secret_test"), &base, 100.0, no_stop());
-        return record(
+        record(
             out.path(),
             Box::new(http),
             &Start::Shared,
@@ -643,7 +643,7 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
             fresh,
             &quiet,
         )
-        .unwrap();
+        .unwrap()
     };
     let summary = run(false);
     assert_eq!(summary["pages"], json!(20), "{summary}");
@@ -677,31 +677,31 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     struct Plain;
     impl blocks::Cx for Plain {
         fn children(&mut self, _: &str) -> Vec<Value> {
-            return Vec::new();
+            Vec::new()
         }
         fn page_link(&mut self, _: &str) -> Option<String> {
-            return None;
+            None
         }
         fn database_title(&self, _: &str) -> Option<String> {
-            return None;
+            None
         }
         fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
-            return None;
+            None
         }
         fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            return None;
+            None
         }
         fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            return None;
+            None
         }
         fn date(&self, text: &str) -> Option<String> {
-            return build::local_date(
+            build::local_date(
                 text,
                 Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
-            );
+            )
         }
         fn is_template(&self) -> bool {
-            return false;
+            false
         }
         fn left_out(&mut self, _: &str) {}
     }

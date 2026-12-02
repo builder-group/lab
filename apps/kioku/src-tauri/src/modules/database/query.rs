@@ -7,7 +7,6 @@ use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
 use crate::modules::index::{self, refresh, sql};
-use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use kioku_format::names;
 use kioku_format::views::THIS_PAGE;
@@ -863,7 +862,7 @@ impl Plan<'_> {
             ));
         };
         let page = names::strip_md(target).to_string();
-        let name = self.bind(links::name_key(&page));
+        let name = self.bind(names::fold(names::stem_of(&page)));
         let path = self.bind(target.to_string());
         let page = self.bind(page);
         // By the row's file name, where a link with a folder must name the row's folder too, or by its title

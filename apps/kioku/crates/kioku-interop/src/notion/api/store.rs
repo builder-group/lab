@@ -12,6 +12,7 @@
 //! Notion reuses is its `Reuse`.
 
 use super::client::{ApiError, Transport};
+use crate::ImportError;
 use serde_json::{json, Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -29,28 +30,32 @@ pub struct Request {
 
 impl Request {
     pub fn get(path: impl Into<String>) -> Request {
-        return Request {
+        Request {
             path: path.into(),
             query: Vec::new(),
             body: None,
-        };
+        }
     }
 
     pub fn post(path: impl Into<String>, body: Value) -> Request {
-        return Request {
+        Request {
             path: path.into(),
             query: Vec::new(),
             body: Some(body),
-        };
+        }
     }
 
     pub fn with_query(mut self, key: &str, value: &str) -> Request {
         self.query.push((key.to_string(), value.to_string()));
-        return self;
+        self
     }
 
     pub fn method(&self) -> &'static str {
-        return if self.body.is_some() { "POST" } else { "GET" };
+        if self.body.is_some() {
+            "POST"
+        } else {
+            "GET"
+        }
     }
 
     /// What two requests share when they ask the same: method, path, query and body without `page_size`
@@ -76,7 +81,7 @@ impl Request {
             key.push(' ');
             key.push_str(&body.to_string());
         }
-        return key;
+        key
     }
 
     fn from_record(record: &Value) -> Option<Request> {
@@ -97,7 +102,7 @@ impl Request {
             Value::Null => json!({}),
             body => body.clone(),
         });
-        return Some(Request { path, query, body });
+        Some(Request { path, query, body })
     }
 
     fn record(&self, answer: &Result<Value, ApiError>) -> Value {
@@ -121,7 +126,7 @@ impl Request {
             }
             Err(_) => {}
         }
-        return record;
+        record
     }
 }
 
@@ -133,7 +138,7 @@ fn answer_of(record: &Value) -> Option<Result<Value, ApiError>> {
             message: error["message"].as_str().unwrap_or_default().to_string(),
         }));
     }
-    return record.get("response").map(|r| Ok(r.clone()));
+    record.get("response").map(|r| Ok(r.clone()))
 }
 
 pub struct Store {
@@ -143,24 +148,27 @@ pub struct Store {
 }
 
 impl Store {
-    pub fn open(dir: &Path) -> Result<Store, String> {
+    pub fn open(dir: &Path) -> Result<Store, ImportError> {
         fs::create_dir_all(dir.join("requests"))
             .and_then(|_| fs::create_dir_all(dir.join("files")))
-            .map_err(|e| format!("Can't use {}: {e}", dir.display()))?;
+            .map_err(ImportError::io(dir))?;
         let mut written = HashMap::new();
         if let Ok(text) = fs::read_to_string(dir.join("exchanges.json")) {
-            let records: Vec<Value> = serde_json::from_str(&text)
-                .map_err(|e| format!("exchanges.json doesn't read: {e}"))?;
+            let records: Vec<Value> =
+                serde_json::from_str(&text).map_err(|e| ImportError::Recording {
+                    path: dir.join("exchanges.json"),
+                    reason: e.to_string(),
+                })?;
             for record in records {
                 if let Some(request) = Request::from_record(&record) {
                     written.insert(request.key(), record);
                 }
             }
         }
-        return Ok(Store {
+        Ok(Store {
             dir: dir.to_path_buf(),
             written,
-        });
+        })
     }
 
     fn request_file(&self, request: &Request) -> PathBuf {
@@ -172,10 +180,9 @@ impl Store {
             .take(90)
             .collect();
         let hash = sha1_smol::Sha1::from(request.key()).digest().to_string();
-        return self
-            .dir
+        self.dir
             .join("requests")
-            .join(format!("{slug}-{}.json", &hash[..12]));
+            .join(format!("{slug}-{}.json", &hash[..12]))
     }
 
     pub fn answer(&self, request: &Request) -> Option<Result<Value, ApiError>> {
@@ -185,7 +192,7 @@ impl Store {
         }
         let text = fs::read_to_string(self.request_file(request)).ok()?;
         let record: Value = serde_json::from_str(&text).ok()?;
-        return answer_of(&record);
+        answer_of(&record)
     }
 
     fn put(&self, request: &Request, answer: &Result<Value, ApiError>) -> Result<(), String> {
@@ -196,15 +203,15 @@ impl Store {
         fs::write(&partial, text)
             .and_then(|_| fs::rename(&partial, &path))
             .map_err(|e| format!("Can't record {}: {e}", request.path))?;
-        return Ok(());
+        Ok(())
     }
 
     pub fn file_path(&self, key: &str) -> PathBuf {
-        return self.dir.join("files").join(file_key(key));
+        self.dir.join("files").join(file_key(key))
     }
 
     pub fn has_file(&self, key: &str) -> bool {
-        return self.file_path(key).is_file();
+        self.file_path(key).is_file()
     }
 
     fn put_file(&self, key: &str, bytes: &[u8]) -> Result<(), String> {
@@ -213,7 +220,7 @@ impl Store {
         fs::write(&partial, bytes)
             .and_then(|_| fs::rename(&partial, &path))
             .map_err(|e| format!("Can't save a file: {e}"))?;
-        return Ok(());
+        Ok(())
     }
 
     /// How many requests are recorded, for the progress of a resumed import
@@ -221,13 +228,12 @@ impl Store {
         let on_disk = fs::read_dir(self.dir.join("requests"))
             .map(|d| d.count())
             .unwrap_or(0);
-        return on_disk + self.written.len();
+        on_disk + self.written.len()
     }
 }
 
 fn file_key(key: &str) -> String {
-    return key
-        .chars()
+    key.chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' {
                 c
@@ -235,7 +241,7 @@ fn file_key(key: &str) -> String {
                 '_'
             }
         })
-        .collect();
+        .collect()
 }
 
 /// Which recorded answers a run with a transport answers from the store instead of asking Notion again
@@ -252,8 +258,8 @@ pub enum Reuse {
 
 impl Reuse {
     fn is_list(request: &Request) -> bool {
-        return request.path == "/v1/search"
-            || (request.path.starts_with("/v1/data_sources/") && request.path.ends_with("/query"));
+        request.path == "/v1/search"
+            || (request.path.starts_with("/v1/data_sources/") && request.path.ends_with("/query"))
     }
 }
 
@@ -286,7 +292,7 @@ pub struct FileRef {
 
 impl Api {
     pub fn new(store: Store, transport: Option<Box<dyn Transport>>, stop: Arc<AtomicBool>) -> Api {
-        return Api {
+        Api {
             store,
             transport,
             stop,
@@ -297,12 +303,12 @@ impl Api {
             failed_files: Mutex::new(Vec::new()),
             downloaded: AtomicUsize::new(0),
             downloading: AtomicUsize::new(0),
-        };
+        }
     }
 
     pub fn reusing(mut self, reuse: Reuse) -> Api {
         self.reuse = reuse;
-        return self;
+        self
     }
 
     /// Whether a recorded answer or file stands for asking Notion
@@ -313,12 +319,12 @@ impl Api {
                 .unwrap_or_else(|e| e.into_inner())
                 .contains(key)
         };
-        return match self.reuse {
+        match self.reuse {
             _ if self.transport.is_none() => true,
             Reuse::All => true,
             Reuse::AllButLists if !is_list => true,
             _ => is_this_run(),
-        };
+        }
     }
 
     fn mark_recorded(&self, key: String) {
@@ -364,11 +370,11 @@ impl Api {
             .put(request, &answer)
             .map_err(ApiError::Network)?;
         self.mark_recorded(key);
-        return answer;
+        answer
     }
 
     pub fn call(&self, request: &Request) -> Result<Value, ApiError> {
-        return self.call_with(request, &|_| Vec::new());
+        self.call_with(request, &|_| Vec::new())
     }
 
     fn download(&self, transport: &dyn Transport, file: &FileRef) -> Result<(), ApiError> {
@@ -394,7 +400,7 @@ impl Api {
                 .unwrap_or_else(|e| e.into_inner())
                 .push((file.key.clone(), error.to_string())),
         }
-        return Ok(());
+        Ok(())
     }
 
     /// Every result of a paginated list, following `next_cursor`: in the query for a GET, in the body for a POST.

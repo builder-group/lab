@@ -36,10 +36,12 @@ use crate::stage::{
     database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
     Summary, REPORT_TITLE,
 };
+use crate::{ImportError, Phase};
+use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
 use kioku_format::views::THIS_PAGE;
-use kioku_format::yaml;
+use kioku_format::yaml::{self, Hash, Yaml};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use source::Export;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -54,13 +56,15 @@ pub fn stage(
     local_dir: &Path,
     source: &Path,
     progress: &dyn Fn(Progress),
-) -> Result<Staged, String> {
+) -> Result<Staged, ImportError> {
     let started = Instant::now();
-    progress(Progress::phase("Reading the export"));
+    progress(Progress::phase(Phase::ReadingExport));
     let mut export = Export::open(source)?;
     let mut import = Import::new(root, &export)?;
     if import.pages.is_empty() {
-        return Err("This doesn't look like a Notion export: it has no pages".to_string());
+        return Err(ImportError::NotAnExport {
+            reason: "it has no pages".to_string(),
+        });
     }
     let mut files = Files::create(local_dir)?;
     import.read_pages(&mut export, progress)?;
@@ -74,7 +78,7 @@ pub fn stage(
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
     let summary = import.finish(&mut files, &source_name, started)?;
-    return Ok(Staged::new(files, summary, started));
+    Ok(Staged::new(files, summary, started))
 }
 
 // MARK: - The export, classified
@@ -105,7 +109,7 @@ struct Page {
 #[cfg(test)]
 impl Page {
     fn for_test(title: &str, row_of: usize) -> Page {
-        return Page {
+        Page {
             entry: 0,
             dir: String::new(),
             name: title.to_string(),
@@ -118,14 +122,14 @@ impl Page {
             properties: None,
             relations: BTreeMap::new(),
             out: Some(title.to_string()),
-        };
+        }
     }
 }
 
 #[cfg(test)]
 impl Database {
     fn for_test(folder: &str) -> Database {
-        return Database {
+        Database {
             csv: 0,
             dir: String::new(),
             base: folder.to_string(),
@@ -141,7 +145,7 @@ impl Database {
             properties: Vec::new(),
             views: Vec::new(),
             has_note: false,
-        };
+        }
     }
 }
 
@@ -231,21 +235,20 @@ fn normalize(path: &str) -> Option<String> {
             part => parts.push(part),
         }
     }
-    return Some(parts.join("/"));
+    Some(parts.join("/"))
 }
 
 fn strip_ext<'s>(name: &'s str, ext: &str) -> Option<&'s str> {
     let cut = name.len().checked_sub(ext.len())?;
-    return (name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(ext))
-        .then(|| &name[..cut]);
+    (name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(ext)).then(|| &name[..cut])
 }
 
 fn short_id(id: &str) -> String {
-    return format!("{}-{}", &id[..4], &id[28..]);
+    format!("{}-{}", &id[..4], &id[28..])
 }
 
 impl<'a> Import<'a> {
-    fn new(root: &'a Path, export: &Export) -> Result<Import<'a>, String> {
+    fn new(root: &'a Path, export: &Export) -> Result<Import<'a>, ImportError> {
         let mut import = Import {
             names: Names::new(root),
             pages: Vec::new(),
@@ -384,7 +387,7 @@ impl<'a> Import<'a> {
             }
             import.pages_in.entry(page.dir.clone()).or_default().push(i);
         }
-        return Ok(import);
+        Ok(import)
     }
 
     // MARK: - Reading
@@ -393,17 +396,17 @@ impl<'a> Import<'a> {
         &mut self,
         export: &mut Export,
         progress: &dyn Fn(Progress),
-    ) -> Result<(), String> {
+    ) -> Result<(), ImportError> {
         let total = self.pages.len();
         for i in 0..total {
             if i % 250 == 0 {
-                progress(Progress::step("Reading pages", i, total));
+                progress(Progress::step(Phase::ReadingPages, i, total));
             }
             let text = export.read_text(self.pages[i].entry)?;
             let split = markdown::split_page(&text);
             let dir = self.pages[i].dir.clone();
             let has_text = markdown::has_text(split.body, &|href| {
-                return self.database_of_href(&dir, href).is_some();
+                self.database_of_href(&dir, href).is_some()
             });
             let page = &mut self.pages[i];
             page.title = split
@@ -424,7 +427,7 @@ impl<'a> Import<'a> {
                     .collect();
             }
         }
-        return Ok(());
+        Ok(())
     }
 
     /// The database a link from `dir` points at: its CSV, the CSV of a linked view, or its page
@@ -443,7 +446,7 @@ impl<'a> Import<'a> {
         let stem = strip_ext(file, ".md")?;
         let id = names::split_id(stem).1?;
         let page = *self.page_by_id.get(id)?;
-        return self.pages[page].page_of;
+        self.pages[page].page_of
     }
 
     /// The export path a relative link from `dir` names
@@ -461,7 +464,7 @@ impl<'a> Import<'a> {
         let decoded = percent_encoding::percent_decode_str(href).decode_utf8_lossy();
         let decoded: String =
             unicode_normalization::UnicodeNormalization::nfc(decoded.as_ref()).collect();
-        return normalize(&join(dir, &decoded));
+        normalize(&join(dir, &decoded))
     }
 
     // MARK: - Layout
@@ -479,12 +482,12 @@ impl<'a> Import<'a> {
         let name = self.names.claim_folder(&up, name_of(dir));
         let out = join(&up, &name);
         self.dir_map.insert(dir.to_string(), out.clone());
-        return out;
+        out
     }
 
     fn has_children(&self, dir: &str, name: &str) -> bool {
         let child = join(dir, name);
-        return self.dirs.contains(&child) && !self.rows_dirs.contains_key(&child);
+        self.dirs.contains(&child) && !self.rows_dirs.contains_key(&child)
     }
 
     /// The one database a page's folder holds, when it holds nothing else
@@ -502,7 +505,7 @@ impl<'a> Import<'a> {
             .subdirs
             .get(child)
             .is_some_and(|dirs| dirs.iter().any(|d| d != rows_dir));
-        return (!other_pages && !other_dirs).then_some(*database);
+        (!other_pages && !other_dirs).then_some(*database)
     }
 
     fn layout_dir(&mut self, dir: &str, out: &str) {
@@ -590,7 +593,7 @@ impl<'a> Import<'a> {
 
     // MARK: - Databases
 
-    fn read_databases(&mut self, export: &mut Export) -> Result<(), String> {
+    fn read_databases(&mut self, export: &mut Export) -> Result<(), ImportError> {
         for (entry, dir) in self.assets.clone() {
             let out_dir = self.out_dir(&dir);
             let path = &export.entries[entry].path;
@@ -607,7 +610,7 @@ impl<'a> Import<'a> {
             self.databases[d].title_column = header.first().cloned();
             self.read_rows(d, &header);
         }
-        return Ok(());
+        Ok(())
     }
 
     fn read_rows(&mut self, d: usize, header: &[String]) {
@@ -677,7 +680,7 @@ impl<'a> Import<'a> {
                         .find(|(k, _)| *k == source)?
                         .1
                         .clone();
-                    return (!value.trim().is_empty()).then_some((p, value));
+                    (!value.trim().is_empty()).then_some((p, value))
                 })
                 .collect();
             let kind = self.infer_property(&values, &source);
@@ -702,33 +705,35 @@ impl<'a> Import<'a> {
             .iter()
             .filter_map(|(p, v)| {
                 let links = values::parse_links(v)?;
-                return links
+                links
                     .iter()
                     .any(|l| l.href.is_some())
-                    .then_some((*p, links));
+                    .then_some((*p, links))
             })
             .collect();
         if linked.len() * 2 >= values.len() {
             return self.read_relation(values, source);
         }
         let texts: Vec<&str> = values.iter().map(|(_, v)| v.as_str()).collect();
-        return Kind::Value(values::infer(&texts));
+        Kind::Value(values::infer(&texts))
     }
 
     /// Resolves a relation's links by Notion's ids; its target is the database most of them are rows of
     fn read_relation(&mut self, values: &[(usize, String)], source: &str) -> Kind {
-        let mut resolved: Vec<(usize, Vec<(String, Option<usize>)>)> = Vec::new();
+        // Each value's page and its links, each with the page it names
+        type Links = Vec<(String, Option<usize>)>;
+        let mut resolved: Vec<(usize, Links)> = Vec::new();
         let mut targets: HashMap<usize, usize> = HashMap::new();
         for (p, value) in values {
             let dir = self.pages[*p].dir.clone();
             let items = values::parse_links(value).unwrap_or_else(|| {
-                return value
+                value
                     .split(", ")
                     .map(|t| values::ValueLink {
                         title: t.to_string(),
                         href: None,
                     })
-                    .collect();
+                    .collect()
             });
             let mut row = Vec::new();
             for item in items {
@@ -738,7 +743,7 @@ impl<'a> Import<'a> {
                     .and_then(|h| self.export_path(&dir, h))
                     .and_then(|path| {
                         let stem = strip_ext(name_of(&path), ".md")?.to_string();
-                        return names::split_id(&stem).1.map(String::from);
+                        names::split_id(&stem).1.map(String::from)
                     })
                     .and_then(|id| self.page_by_id.get(&id).copied());
                 if let Some(target) = page.and_then(|page| self.pages[page].row_of) {
@@ -783,18 +788,18 @@ impl<'a> Import<'a> {
                     let row = page
                         .filter(|page| self.pages[*page].row_of == Some(target))
                         .or_else(|| by_title.get(&fold(&title)).copied());
-                    return match row {
+                    match row {
                         Some(row) => RelLink::Row(row),
                         None => RelLink::Unresolved(title),
-                    };
+                    }
                 })
                 .collect();
             self.pages[p].relations.insert(source.to_string(), links);
         }
-        return Kind::Relation {
+        Kind::Relation {
             target,
             reverse: None,
-        };
+        }
     }
 
     /// Pairs the two sides Notion exports of a two-way relation: links of one side, reversed, match the
@@ -819,7 +824,7 @@ impl<'a> Import<'a> {
                     }
                 }
             }
-            return set;
+            set
         };
         let sets: Vec<HashSet<(usize, usize)>> = sides.iter().map(|s| links_of(*s)).collect();
         let mut candidates: Vec<(f64, usize, usize)> = Vec::new();
@@ -849,14 +854,14 @@ impl<'a> Import<'a> {
             paired.insert(b);
             let per_row = |s: usize| -> f64 {
                 let rows: HashSet<usize> = sets[s].iter().map(|(r, _)| *r).collect();
-                return sets[s].len() as f64 / rows.len().max(1) as f64;
+                sets[s].len() as f64 / rows.len().max(1) as f64
             };
             let key = |s: usize| {
                 let (d, i, _) = sides[s];
-                return (
+                (
                     self.databases[d].folder.clone(),
                     self.databases[d].properties[i].name.clone(),
-                );
+                )
             };
             let (stored, other) = if (per_row(a), key(a)) <= (per_row(b), key(b)) {
                 (a, b)
@@ -894,7 +899,7 @@ impl<'a> Import<'a> {
         files: &mut Files,
         export: &mut Export,
         progress: &dyn Fn(Progress),
-    ) -> Result<(), String> {
+    ) -> Result<(), ImportError> {
         // Database pages first: their views become the databases' saved views
         for d in 0..self.databases.len() {
             let mut note = String::new();
@@ -929,7 +934,7 @@ impl<'a> Import<'a> {
         let total = self.pages.len();
         for p in 0..total {
             if p % 250 == 0 {
-                progress(Progress::step("Writing pages", p, total));
+                progress(Progress::step(Phase::WritingPages, p, total));
             }
             let Some(out) = self.pages[p].out.clone() else {
                 continue;
@@ -951,7 +956,7 @@ impl<'a> Import<'a> {
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {
             if n % 100 == 0 {
-                progress(Progress::step("Copying attachments", n, assets.len()));
+                progress(Progress::step(Phase::CopyingAttachments, n, assets.len()));
             }
             let path = &export.entries[*entry].path;
             let Some(out) = self.asset_out.get(path).cloned() else {
@@ -961,7 +966,7 @@ impl<'a> Import<'a> {
             export.copy_to(*entry, &dest)?;
             files.add(&out);
         }
-        return Ok(());
+        Ok(())
     }
 
     fn add_stats(&mut self, stats: &BodyStats) {
@@ -996,7 +1001,7 @@ impl<'a> Import<'a> {
         let mut resolve = |href: &str| self.resolve(&dir, &out_dir, href);
         let mut view = |folder: &str, note: &ViewNote| {
             notes.push(note.clone());
-            return self.view_yaml(folder, note, current);
+            self.view_yaml(folder, note, current)
         };
         let mut rewriter = Rewriter {
             resolve: &mut resolve,
@@ -1011,7 +1016,7 @@ impl<'a> Import<'a> {
         stats.toggles = restored.toggles;
         stats.kept_toggles = restored.kept;
         let text = restored.text;
-        return (text, stats, notes);
+        (text, stats, notes)
     }
 
     fn resolve(&self, dir: &str, out_dir: &str, href: &str) -> Target {
@@ -1054,12 +1059,12 @@ impl<'a> Import<'a> {
             .asset_out
             .get(&path)
             .or_else(|| self.asset_out_folded.get(&fold(&path)));
-        return match asset {
+        match asset {
             Some(out) => Target::Asset {
                 url: relative_url(out_dir, out),
             },
             None => Target::Keep,
-        };
+        }
     }
 
     fn resolve_id(&self, id: &str) -> Target {
@@ -1090,21 +1095,22 @@ impl<'a> Import<'a> {
                 folder: database.folder.clone(),
             };
         }
-        return Target::Missing;
+        Target::Missing
     }
 
     /// A property of database `d` by the name a Notion view gives it
     fn view_property(&self, d: usize, name: &str) -> Option<&Prop> {
-        return self.databases[d]
+        self.databases[d]
             .properties
             .iter()
-            .find(|p| p.source == name && !matches!(p.kind, Kind::Dropped(_)));
+            .find(|p| p.source == name && !matches!(p.kind, Kind::Dropped(_)))
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
-        let mut lines = vec![format!("database: {}", yaml::string_scalar(folder, false))];
+        let mut block = Hash::new();
+        block.insert(text("database"), text(folder));
         let Some(&d) = self.database_by_folder.get(folder) else {
-            return lines;
+            return lines(&database::write(&block));
         };
         let title_column = self.databases[d].title_column.as_deref();
         let mut unmatched = Vec::new();
@@ -1125,32 +1131,34 @@ impl<'a> Import<'a> {
             }
         }
         if !filters.is_empty() {
-            lines.push("filter:".to_string());
-            for name in &filters {
-                lines.push(format!(
-                    "  - property: {}",
-                    yaml::string_scalar(name, false)
-                ));
-                lines.push(format!("    contains: {THIS_PAGE}"));
-            }
+            let conditions = filters
+                .iter()
+                .map(|name| {
+                    let mut condition = Hash::new();
+                    condition.insert(text("property"), text(name));
+                    condition.insert(text("contains"), text(THIS_PAGE));
+                    Yaml::Hash(condition)
+                })
+                .collect();
+            block.insert(text("filter"), Yaml::Array(conditions));
         }
         let sorts = self.view_sorts(d, &note.sorts, title_column);
         if !sorts.is_empty() {
-            lines.push("sort:".to_string());
-            lines.extend(sorts);
+            block.insert(text("sort"), Yaml::Array(sorts));
         }
+        let mut out = lines(&database::write(&block));
         if !filters.is_empty() {
-            lines.push(
+            out.push(
                 "# The filter is a guess from the property Notion's view filtered by".to_string(),
             );
         }
         if !unmatched.is_empty() {
-            lines.push(format!(
+            out.push(format!(
                 "# Notion's view also filtered by {}; the export doesn't say how",
                 unmatched.join(", ")
             ));
         }
-        return lines;
+        out
     }
 
     fn view_sorts(
@@ -1158,8 +1166,8 @@ impl<'a> Import<'a> {
         d: usize,
         sorts: &[(String, bool)],
         title_column: Option<&str>,
-    ) -> Vec<String> {
-        let mut lines = Vec::new();
+    ) -> Vec<Yaml> {
+        let mut out = Vec::new();
         for (name, descending) in sorts {
             let property = if Some(name.as_str()) == title_column || name == "Name" {
                 Some("Name".to_string())
@@ -1167,95 +1175,87 @@ impl<'a> Import<'a> {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
             if let Some(property) = property {
-                lines.push(format!(
-                    "  - property: {}",
-                    yaml::string_scalar(&property, false)
-                ));
-                lines.push(format!(
-                    "    order: {}",
-                    if *descending {
-                        "descending"
-                    } else {
-                        "ascending"
-                    }
-                ));
+                let order = if *descending {
+                    "descending"
+                } else {
+                    "ascending"
+                };
+                let mut sort = Hash::new();
+                sort.insert(text("property"), text(&property));
+                sort.insert(text("order"), text(order));
+                out.push(Yaml::Hash(sort));
             }
         }
-        return lines;
+        out
     }
 
     fn database_yaml(&self, d: usize) -> String {
         let database = &self.databases[d];
-        let mut out = database_head(&database.title);
-        out.push_str("properties:\n");
-        let mut declared = 0;
+        let mut properties = Vec::new();
         for prop in &database.properties {
-            let name = yaml::string_scalar(&prop.name, false);
+            let mut item = Hash::new();
+            item.insert(text("name"), text(&prop.name));
             match &prop.kind {
                 Kind::Value(inferred) => {
-                    out.push_str(&format!(
-                        "  - name: {name}\n    type: {}\n",
-                        inferred.type_name()
-                    ));
+                    item.insert(text("type"), text(inferred.kind().name()));
                     match inferred {
                         Inferred::Select(options) | Inferred::MultiSelect(options) => {
-                            out.push_str("    options:\n");
-                            for option in options {
-                                out.push_str(&format!(
-                                    "      - {}\n",
-                                    yaml::string_scalar(option, false)
-                                ));
-                            }
+                            let options = options.iter().map(|o| text(o)).collect();
+                            item.insert(text("options"), Yaml::Array(options));
                         }
                         Inferred::Number { format } => match format {
-                            values::NumberFormat::Percent => out.push_str("    format: percent\n"),
-                            values::NumberFormat::Currency(code) => out
-                                .push_str(&format!("    format: currency\n    currency: {code}\n")),
+                            values::NumberFormat::Percent => {
+                                item.insert(text("format"), text(NumberFormat::Percent.name()));
+                            }
+                            values::NumberFormat::Currency(code) => {
+                                item.insert(text("format"), text(NumberFormat::Currency.name()));
+                                item.insert(text("currency"), text(code));
+                            }
                             values::NumberFormat::Plain => {}
                         },
                         _ => {}
                     }
                 }
                 Kind::Relation { target, reverse } => {
-                    out.push_str(&format!(
-                        "  - name: {name}\n    type: relation\n    database: {}\n",
-                        yaml::string_scalar(&self.databases[*target].folder, false)
-                    ));
+                    item.insert(text("type"), text(PropertyType::Relation.name()));
+                    item.insert(text("database"), text(&self.databases[*target].folder));
                     if let Some(reverse) = reverse {
-                        out.push_str(&format!(
-                            "    reverse: {}\n",
-                            yaml::string_scalar(reverse, false)
-                        ));
+                        item.insert(text("reverse"), text(reverse));
                     }
                 }
                 Kind::ReverseOf { .. } | Kind::Dropped(_) => continue,
             }
-            declared += 1;
+            properties.push(Yaml::Hash(item));
         }
-        if declared == 0 {
-            out = format!("{}properties: []\n", database_head(&database.title));
-        }
-        let views: Vec<Vec<String>> = database
+        let mut out = database_head(&database.title);
+        out.push_str(&database::write_entry(
+            "properties",
+            &Yaml::Array(properties),
+            0,
+        ));
+        let views: Vec<Yaml> = database
             .views
             .iter()
             .map(|note| self.view_sorts(d, &note.sorts, database.title_column.as_deref()))
             .filter(|sorts| !sorts.is_empty())
-            .collect();
-        if !views.is_empty() {
-            out.push_str("\nviews:\n");
-            for (n, sorts) in views.iter().enumerate() {
+            .enumerate()
+            .map(|(n, sorts)| {
                 let name = if n == 0 {
                     "From Notion".to_string()
                 } else {
                     format!("From Notion {}", n + 1)
                 };
-                out.push_str(&format!("  - name: {name}\n    sort:\n"));
-                for line in sorts {
-                    out.push_str(&format!("    {line}\n"));
-                }
-            }
+                let mut view = Hash::new();
+                view.insert(text("name"), text(&name));
+                view.insert(text("sort"), Yaml::Array(sorts));
+                Yaml::Hash(view)
+            })
+            .collect();
+        if !views.is_empty() {
+            out.push('\n');
+            out.push_str(&database::write_entry("views", &Yaml::Array(views), 0));
         }
-        return out;
+        out
     }
 
     fn frontmatter(&self, d: usize, p: usize) -> String {
@@ -1269,7 +1269,7 @@ impl<'a> Import<'a> {
                 .find(|(k, _)| k == source)?
                 .1
                 .trim();
-            return (!value.is_empty() && !values::is_notion_url(value)).then_some(value);
+            (!value.is_empty() && !values::is_notion_url(value)).then_some(value)
         };
         for prop in &self.databases[d].properties {
             let key = yaml::string_scalar(&prop.name, false);
@@ -1317,9 +1317,7 @@ impl<'a> Import<'a> {
                             targets.push(target);
                         }
                     }
-                    let quote = |t: &str| {
-                        format!("\"[[{}]]\"", t.replace('\\', "\\\\").replace('"', "\\\""))
-                    };
+                    let quote = |t: &str| yaml::string_scalar(&format!("[[{t}]]"), false);
                     match targets.as_slice() {
                         [] => {}
                         [one] => out.push_str(&format!("{key}: {}\n", quote(one))),
@@ -1334,7 +1332,7 @@ impl<'a> Import<'a> {
                 Kind::ReverseOf { .. } | Kind::Dropped(_) => {}
             }
         }
-        return out;
+        out
     }
 
     // MARK: - Finishing
@@ -1344,7 +1342,7 @@ impl<'a> Import<'a> {
         files: &mut Files,
         source_name: &str,
         started: Instant,
-    ) -> Result<Summary, String> {
+    ) -> Result<Summary, ImportError> {
         let mut summary = Summary {
             pages: self
                 .pages
@@ -1391,7 +1389,7 @@ impl<'a> Import<'a> {
             &report::render(self, &summary, source_name),
         );
         files.write(&summary.report, text.as_bytes())?;
-        return Ok(summary);
+        Ok(summary)
     }
 }
 
@@ -1424,5 +1422,15 @@ fn parse_csv(text: &str) -> Vec<Vec<String>> {
         row.push(cell);
         rows.push(row);
     }
-    return rows;
+    rows
+}
+
+/// A string as YAML
+fn text(value: &str) -> Yaml {
+    Yaml::String(value.to_string())
+}
+
+/// YAML text's lines
+fn lines(text: &str) -> Vec<String> {
+    text.lines().map(str::to_string).collect()
 }

@@ -12,8 +12,9 @@
 
 pub(crate) mod names;
 
-pub use names::Names;
+pub(crate) use names::Names;
 
+use crate::error::{ImportError, Phase};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::join;
 use kioku_format::title::TITLE_KEY;
@@ -25,35 +26,38 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// The title of the page an import writes at the workspace's top, saying what it made and left out
-pub const REPORT_TITLE: &str = "Imported from Notion";
+pub(crate) const REPORT_TITLE: &str = "Imported from Notion";
 
 /// How far a running import is
 #[derive(Debug, Clone, PartialEq)]
 pub struct Progress {
-    pub phase: &'static str,
+    /// What the import is doing
+    pub phase: Phase,
+    /// Items done of the phase's `total`
     pub done: usize,
+    /// The phase's items, 0 while not known
     pub total: usize,
     /// Requests sent and files downloaded so far, resumed runs' included; 0 where nothing is asked
     pub requests: usize,
 }
 
 impl Progress {
-    pub fn phase(phase: &'static str) -> Progress {
-        return Progress {
+    pub(crate) fn phase(phase: Phase) -> Progress {
+        Progress {
             phase,
             done: 0,
             total: 0,
             requests: 0,
-        };
+        }
     }
 
-    pub fn step(phase: &'static str, done: usize, total: usize) -> Progress {
-        return Progress {
+    pub(crate) fn step(phase: Phase, done: usize, total: usize) -> Progress {
+        Progress {
             phase,
             done,
             total,
             requests: 0,
-        };
+        }
     }
 }
 
@@ -62,18 +66,29 @@ impl Progress {
 pub struct Summary {
     /// The report page's path
     pub report: String,
+    /// Pages written, rows and templates included
     pub pages: usize,
+    /// Databases written
     pub databases: usize,
+    /// Rows of the databases
     pub rows: usize,
+    /// Links written into relations
     pub relation_links: usize,
+    /// Relation links whose page the source doesn't have
     pub unresolved_relation_links: usize,
+    /// Links written into pages' text
     pub page_links: usize,
+    /// Links in text whose page the source doesn't have
     pub unresolved_page_links: usize,
+    /// Linked views written as ` ```kioku-view ` blocks
     pub views: usize,
     /// Linked views of databases the source doesn't have, left out
     pub missing_views: usize,
+    /// Files copied beside their pages
     pub attachments: usize,
+    /// Entries of the source left out, such as Notion's own files
     pub skipped: usize,
+    /// How long the import took, moving in included
     pub seconds: f64,
 }
 
@@ -83,6 +98,7 @@ pub struct Staged {
     staging: Staging,
     /// The files written, by their paths in the workspace
     pub written: Vec<String>,
+    /// What the import made
     pub summary: Summary,
     started: Instant,
     /// A folder of the import's own to remove once it is in, such as a stopped import's answers
@@ -91,19 +107,19 @@ pub struct Staged {
 
 impl Staged {
     pub(crate) fn new(files: Files, summary: Summary, started: Instant) -> Staged {
-        return Staged {
+        Staged {
             staging: files.staging,
             written: files.written,
             summary,
             started,
             done_with: None,
-        };
+        }
     }
 
     #[cfg(feature = "notion-api")]
     pub(crate) fn removing(mut self, folder: PathBuf) -> Staged {
         self.done_with = Some(folder);
-        return self;
+        self
     }
 
     /// Moves the files and folders into the workspace at `root`, then calls `commit` with every path moved, to save
@@ -114,7 +130,7 @@ impl Staged {
         self,
         root: &Path,
         commit: impl FnOnce(&[String]) -> Result<(), String>,
-    ) -> Result<Summary, String> {
+    ) -> Result<Summary, ImportError> {
         let mut tops: Vec<String> = self
             .written
             .iter()
@@ -133,7 +149,7 @@ impl Staged {
             }
         }
         if result.is_ok() {
-            result = commit(&moved);
+            result = commit(&moved).map_err(ImportError::Commit);
         }
         if let Err(error) = result {
             for path in moved.iter().rev() {
@@ -146,7 +162,7 @@ impl Staged {
         }
         let mut summary = self.summary.clone();
         summary.seconds = self.started.elapsed().as_secs_f64();
-        return Ok(summary);
+        Ok(summary)
     }
 }
 
@@ -156,19 +172,18 @@ fn move_entry(
     staging: &Path,
     path: &str,
     moved: &mut Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), ImportError> {
     let target = root.join(path);
     let source = staging.join(path);
     match fs::symlink_metadata(&target) {
         // Names are claimed against what was on disk when the import started
         Err(_) => {
-            fs::rename(&source, &target)
-                .map_err(|e| format!("Can't move {path} into the workspace: {e}"))?;
+            fs::rename(&source, &target).map_err(ImportError::io(&target))?;
             moved.push(path.to_string());
         }
         Ok(meta) if meta.is_dir() && source.is_dir() => {
             let mut entries: Vec<String> = fs::read_dir(&source)
-                .map_err(|e| format!("Can't read {path}: {e}"))?
+                .map_err(ImportError::io(&source))?
                 .flatten()
                 .map(|e| e.file_name().to_string_lossy().to_string())
                 .collect();
@@ -178,12 +193,12 @@ fn move_entry(
             }
         }
         Ok(_) => {
-            return Err(format!(
-                "{path} appeared in the workspace during the import"
-            ))
+            return Err(ImportError::Taken {
+                path: path.to_string(),
+            })
         }
     }
-    return Ok(());
+    Ok(())
 }
 
 /// The folder an import writes to before anything reaches the workspace: inside the workspace's local folder, in its
@@ -192,7 +207,7 @@ fn move_entry(
 struct Staging(PathBuf);
 
 impl Staging {
-    fn create(local_dir: &Path) -> Result<Staging, String> {
+    fn create(local_dir: &Path) -> Result<Staging, ImportError> {
         let name = format!(
             "import-{}-{}",
             std::process::id(),
@@ -202,8 +217,8 @@ impl Staging {
                 .unwrap_or_default()
         );
         let path = local_dir.join(name);
-        fs::create_dir_all(&path).map_err(|e| format!("Can't prepare the import: {e}"))?;
-        return Ok(Staging(path));
+        fs::create_dir_all(&path).map_err(ImportError::io(&path))?;
+        Ok(Staging(path))
     }
 }
 
@@ -220,36 +235,37 @@ pub(crate) struct Files {
 }
 
 impl Files {
-    pub fn create(local_dir: &Path) -> Result<Files, String> {
-        return Ok(Files {
+    pub fn create(local_dir: &Path) -> Result<Files, ImportError> {
+        Ok(Files {
             staging: Staging::create(local_dir)?,
             written: Vec::new(),
-        });
+        })
     }
 
-    pub fn write(&mut self, path: &str, content: &[u8]) -> Result<(), String> {
+    pub fn write(&mut self, path: &str, content: &[u8]) -> Result<(), ImportError> {
         let dest = self.place(path)?;
-        fs::write(&dest, content).map_err(|e| format!("Can't write {path}: {e}"))?;
+        fs::write(&dest, content).map_err(ImportError::io(&dest))?;
         self.written.push(path.to_string());
-        return Ok(());
+        Ok(())
     }
 
     /// Where the file at `path` in the workspace is staged, with its folders made. Callers that write it themselves
     /// add it with `add`.
-    pub fn place(&self, path: &str) -> Result<PathBuf, String> {
+    pub fn place(&self, path: &str) -> Result<PathBuf, ImportError> {
         let is_relative = !path.is_empty()
             && Path::new(path)
                 .components()
                 .all(|c| matches!(c, std::path::Component::Normal(_)));
         if !is_relative {
-            return Err(format!("Path {path:?} is outside the workspace"));
+            return Err(ImportError::OutsideWorkspace {
+                path: path.to_string(),
+            });
         }
         let dest = self.staging.0.join(path);
         if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Can't create folder for {path}: {e}"))?;
+            fs::create_dir_all(parent).map_err(ImportError::io(parent))?;
         }
-        return Ok(dest);
+        Ok(dest)
     }
 
     pub fn add(&mut self, path: &str) {
@@ -259,43 +275,43 @@ impl Files {
     /// Where a staged file is, without making its folders
     #[cfg(feature = "notion-api")]
     pub fn staged(&self, path: &str) -> PathBuf {
-        return self.staging.0.join(path);
+        self.staging.0.join(path)
     }
 }
 
 // MARK: - The format's forms
 
 /// The `title:` line every page and `database.yaml` an import writes holds, first among the page's own keys
-pub fn title_line(title: &str) -> String {
-    return format!("{TITLE_KEY}: {}\n", yaml::string_scalar(title, false));
+pub(crate) fn title_line(title: &str) -> String {
+    format!("{TITLE_KEY}: {}\n", yaml::string_scalar(title, false))
 }
 
 /// A page titled `title` with the rest of its frontmatter, `keys`, each line ending in a line break, and its body
-pub fn page_text(title: &str, keys: &str, body: &str) -> String {
+pub(crate) fn page_text(title: &str, keys: &str, body: &str) -> String {
     let body = body.trim_end();
     let front = format!("---\n{}{keys}---\n", title_line(title));
-    return match body.is_empty() {
+    match body.is_empty() {
         true => front,
         false => format!("{front}{body}\n"),
-    };
+    }
 }
 
 /// The start of a `database.yaml`: its format's tag and its title
-pub fn database_head(title: &str) -> String {
-    return format!("{}{}", Family::Database.tag_line(), title_line(title));
+pub(crate) fn database_head(title: &str) -> String {
+    format!("{}{}", Family::Database.tag_line(), title_line(title))
 }
 
 /// `kioku.yaml` with the format's tag, written when the workspace at `root` has none
-pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), String> {
+pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), ImportError> {
     let file = SETTINGS_FILE;
     if root.join(file).exists() {
         return Ok(());
     }
-    return files.write(file, Family::Workspace.tag_line().as_bytes());
+    files.write(file, Family::Workspace.tag_line().as_bytes())
 }
 
 /// A path from the folder `from` to `to`, both in the workspace, as YAML holds it: as it is, never URL-escaped
-pub fn relative_path(from: &str, to: &str) -> String {
+pub(crate) fn relative_path(from: &str, to: &str) -> String {
     let from: Vec<&str> = from.split('/').filter(|p| !p.is_empty()).collect();
     let to_parts: Vec<&str> = to.split('/').collect();
     let common = from
@@ -305,17 +321,17 @@ pub fn relative_path(from: &str, to: &str) -> String {
         .count();
     let mut parts: Vec<String> = vec!["..".to_string(); from.len() - common];
     parts.extend(to_parts[common..].iter().map(|p| p.to_string()));
-    return parts.join("/");
+    parts.join("/")
 }
 
 /// A link's destination from the folder `from` to `to` in Markdown: `relative_path` with what a destination can't
 /// hold escaped
-pub fn relative_url(from: &str, to: &str) -> String {
-    return encode_url(&relative_path(from, to));
+pub(crate) fn relative_url(from: &str, to: &str) -> String {
+    encode_url(&relative_path(from, to))
 }
 
 /// Encodes what a Markdown link destination can't hold as is
-pub fn encode_url(path: &str) -> String {
+pub(crate) fn encode_url(path: &str) -> String {
     let mut out = String::with_capacity(path.len());
     for c in path.chars() {
         match c {
@@ -332,7 +348,7 @@ pub fn encode_url(path: &str) -> String {
             c => out.push(c),
         }
     }
-    return out;
+    out
 }
 
 #[cfg(test)]

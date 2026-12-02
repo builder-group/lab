@@ -7,6 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
+use kioku_format::versions::Family;
 use kioku_format::yaml;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
@@ -36,11 +37,11 @@ pub trait Cx {
     fn left_out(&mut self, what: &str);
     /// A page's emoji icon, so a link whose text starts with it doesn't show it twice beside the page's icon
     fn page_icon(&self, _page: &str) -> Option<String> {
-        return None;
+        None
     }
     /// The page being written, by its Notion id, for a link back to one of its blocks in Notion
     fn page(&self) -> Option<String> {
-        return None;
+        None
     }
 }
 
@@ -54,19 +55,19 @@ pub fn blocks(cx: &mut dyn Cx, list: &[Value]) -> Vec<EditBlock> {
         previous_kind = kind;
         out.extend(block_of(cx, block, is_first_of_list));
     }
-    return out;
+    out
 }
 
 fn node(kind: EditKind) -> EditBlock {
-    return EditBlock::Node(Box::new(EditNode { span: None, kind }));
+    EditBlock::Node(Box::new(EditNode { span: None, kind }))
 }
 
 fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
-    return node(EditKind::Paragraph {
+    node(EditKind::Paragraph {
         content,
         attrs,
         anchor: None,
-    });
+    })
 }
 
 fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
@@ -77,7 +78,7 @@ fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         return Vec::new();
     };
     let children = cx.children(&id(block_id));
-    return blocks(cx, &children);
+    blocks(cx, &children)
 }
 
 fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditBlock> {
@@ -271,7 +272,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
                 name: "contents".to_string(),
-                version: None,
+                version: Some(Family::Contents.current()),
                 attrs: None,
                 anchor: None,
                 text: String::new(),
@@ -292,7 +293,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         },
         other => cx.left_out(&format!("Blocks of type {other}")),
     }
-    return Vec::new();
+    Vec::new()
 }
 
 /// A synced block's content in place. Notion refuses a copy's content when part of its original isn't shared, and
@@ -311,17 +312,17 @@ fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         cx.left_out("Synced blocks whose original isn't shared with the integration");
         return Vec::new();
     }
-    return blocks(cx, &from_original);
+    blocks(cx, &from_original)
 }
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
     if block["has_children"].as_bool() != Some(true) {
         return Vec::new();
     }
-    return block["id"]
+    block["id"]
         .as_str()
         .map(|b| cx.children(&id(b)))
-        .unwrap_or_default();
+        .unwrap_or_default()
 }
 
 fn directive(
@@ -330,14 +331,14 @@ fn directive(
     attrs: Option<EditAttrs>,
     children: Vec<EditBlock>,
 ) -> EditBlock {
-    return node(EditKind::Container {
+    node(EditKind::Container {
         name: name.to_string(),
         title: (!title.is_empty()).then_some(title),
         attrs,
         closed: true,
         children,
         anchor: None,
-    });
+    })
 }
 
 /// A column's `{ratio=…}`, its share of the row against the others', from Notion's `width_ratio`, the part of the row
@@ -345,17 +346,18 @@ fn directive(
 fn column_ratio(column: &Value, count: usize) -> Option<EditAttrs> {
     let ratio = column["column"]["width_ratio"].as_f64()?;
     let share = (ratio * count as f64 * 100.0).round() / 100.0;
-    if !(share > 0.0) || (share - 1.0).abs() < 0.01 {
+    // Also `NaN`, which is no share
+    if share.is_nan() || share <= 0.0 || (share - 1.0).abs() < 0.01 {
         return None;
     }
-    return Some(EditAttrs {
+    Some(EditAttrs {
         span: None,
         entries: vec![pair("ratio", &share.to_string())],
-    });
+    })
 }
 
 fn toggle(title: Vec<EditInline>, attrs: Option<EditAttrs>, children: Vec<EditBlock>) -> EditBlock {
-    return directive("toggle", title, attrs, children);
+    directive("toggle", title, attrs, children)
 }
 
 fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
@@ -403,7 +405,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         }
         None => None,
     };
-    return node(EditKind::Callout {
+    node(EditKind::Callout {
         kind: kind.to_string(),
         metadata: None,
         fold: None,
@@ -411,14 +413,14 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         attrs,
         children,
         anchor: None,
-    });
+    })
 }
 
 fn pair(key: &str, value: &str) -> Attr {
-    return Attr::Pair {
+    Attr::Pair {
         key: key.to_string(),
         value: value.to_string(),
-    };
+    }
 }
 
 fn image(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
@@ -443,7 +445,7 @@ fn image(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
             },
         },
     }));
-    return vec![paragraph(vec![image], None)];
+    vec![paragraph(vec![image], None)]
 }
 
 /// A muted line in place of an image Notion holds that couldn't be downloaded, linking to its block in Notion, where
@@ -455,7 +457,7 @@ fn not_imported(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let url = format!("https://www.notion.so/{page}#{}", id(block_id));
     let attrs = color_attrs(Some("gray"), &[]);
     let text = text_node("Image not imported");
-    return vec![paragraph(vec![link(&url, vec![text])], attrs)];
+    vec![paragraph(vec![link(&url, vec![text])], attrs)]
 }
 
 /// A file as a row, `[name](path "caption")`, Kioku's file block: the page's copy of one Notion holds, or a link to
@@ -465,7 +467,7 @@ fn attachment(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let Some(url) = source_url(cx, block, kind) else {
         return Vec::new();
     };
-    return file_row(&url, &block[kind]);
+    file_row(&url, &block[kind])
 }
 
 fn file_row(url: &str, content: &Value) -> Vec<EditBlock> {
@@ -475,7 +477,7 @@ fn file_row(url: &str, content: &Value) -> Vec<EditBlock> {
         autolink: false,
         children: vec![text_node(&attachment_name(content))],
     });
-    return vec![paragraph(vec![row], None)];
+    vec![paragraph(vec![row], None)]
 }
 
 /// A PDF, a video or a recording, shown in the page as the image form names it, `![name](path "caption")`, which
@@ -507,7 +509,7 @@ fn shown_file(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         title: caption,
         children: vec![text_node(&name)],
     });
-    return vec![paragraph(vec![shown], None)];
+    vec![paragraph(vec![shown], None)]
 }
 
 // The extensions Kioku's video and audio blocks claim in the image form, as `VIDEO_EXTENSIONS` and
@@ -519,18 +521,17 @@ const AUDIO_EXTENSIONS: &[&str] = &["mp3", "m4a", "aac", "wav", "ogg", "oga", "o
 fn has_extension(url: &str, extensions: &[&str]) -> bool {
     let path = url.split(['?', '#']).next().unwrap_or_default();
     let last = path.rsplit('/').next().unwrap_or_default();
-    return last
-        .rsplit_once('.')
-        .is_some_and(|(_, ext)| extensions.contains(&ext.to_ascii_lowercase().as_str()));
+    last.rsplit_once('.')
+        .is_some_and(|(_, ext)| extensions.contains(&ext.to_ascii_lowercase().as_str()))
 }
 
 /// The name Notion gives an attachment, else its URL's last part
 fn attachment_name(content: &Value) -> String {
-    return content["name"]
+    content["name"]
         .as_str()
         .filter(|n| !n.is_empty())
         .map(str::to_string)
-        .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()));
+        .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()))
 }
 
 /// A bookmark's or an embed's fence, ` ```kioku-bookmark ` or ` ```kioku-embed `, holding its link and caption. The
@@ -546,20 +547,20 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
             yaml::string_scalar(caption.trim(), false)
         ));
     }
-    return vec![node(EditKind::FencedBlock {
+    vec![node(EditKind::FencedBlock {
         name: name.to_string(),
-        version: None,
+        version: Family::of_fence(name).map(Family::current),
         attrs: None,
         anchor: None,
         text: yaml,
         closed: true,
-    })];
+    })]
 }
 
 fn content_url(content: &Value) -> Option<&str> {
-    return content["file"]["url"]
+    content["file"]["url"]
         .as_str()
-        .or(content["external"]["url"].as_str());
+        .or(content["external"]["url"].as_str())
 }
 
 /// A media block's file: the page's copy of one Notion holds, or the link of one elsewhere
@@ -579,7 +580,7 @@ fn source_url(cx: &mut dyn Cx, block: &Value, kind: &str) -> Option<String> {
     if copied.is_none() {
         cx.left_out("Files that couldn't be downloaded");
     }
-    return copied;
+    copied
 }
 
 /// The last part of a URL's path, decoded, as a file name
@@ -587,11 +588,11 @@ pub fn file_name_of(url: &str) -> String {
     let path = url.split(['?', '#']).next().unwrap_or_default();
     let last = path.rsplit('/').next().unwrap_or_default();
     let decoded = percent_encoding::percent_decode_str(last).decode_utf8_lossy();
-    return if decoded.is_empty() {
+    if decoded.is_empty() {
         "file".to_string()
     } else {
         decoded.to_string()
-    };
+    }
 }
 
 fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
@@ -619,15 +620,15 @@ fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
             EditRow::Row { span: None, cells }
         })
         .collect();
-    return vec![node(EditKind::Table {
+    vec![node(EditKind::Table {
         align: vec![Align::None; width],
         rows,
-    })];
+    })]
 }
 
 /// Inline content without line breaks, for a table cell
 fn one_line(content: Vec<EditInline>) -> Vec<EditInline> {
-    return content
+    content
         .into_iter()
         .map(|inline| match inline {
             EditInline::Node(node) if matches!(node.kind, EditInlineKind::LineBreak) => {
@@ -635,12 +636,12 @@ fn one_line(content: Vec<EditInline>) -> Vec<EditInline> {
             }
             other => other,
         })
-        .collect();
+        .collect()
 }
 
 /// Notion's code languages as fence names
 fn language(language: &str) -> String {
-    return match language {
+    match language {
         "plain text" | "" => String::new(),
         "c++" => "cpp".to_string(),
         "c#" => "csharp".to_string(),
@@ -650,7 +651,7 @@ fn language(language: &str) -> String {
         "vb.net" => "vbnet".to_string(),
         "visual basic" => "vb".to_string(),
         other => other.replace(' ', "-"),
-    };
+    }
 }
 
 // MARK: - Colors
@@ -659,10 +660,10 @@ fn language(language: &str) -> String {
 fn color_attrs(color: Option<&str>, extra: &[Attr]) -> Option<EditAttrs> {
     let mut entries: Vec<Attr> = color.and_then(color_attr).into_iter().collect();
     entries.extend(extra.iter().cloned());
-    return (!entries.is_empty()).then_some(EditAttrs {
+    (!entries.is_empty()).then_some(EditAttrs {
         span: None,
         entries,
-    });
+    })
 }
 
 /// Notion's `red` as `color=red` and `red_background` as `background=red`; `default` as none
@@ -670,14 +671,13 @@ fn color_attr(color: &str) -> Option<Attr> {
     if let Some(background) = color.strip_suffix("_background") {
         return Some(pair("background", background));
     }
-    return (color != "default").then(|| pair("color", color));
+    (color != "default").then(|| pair("color", color))
 }
 
 // MARK: - Rich text
 
 pub fn plain(rich: &Value) -> String {
-    return rich
-        .as_array()
+    rich.as_array()
         .into_iter()
         .flatten()
         .map(|r| {
@@ -686,7 +686,7 @@ pub fn plain(rich: &Value) -> String {
                 .or(r["text"]["content"].as_str())
                 .unwrap_or_default()
         })
-        .collect();
+        .collect()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -782,7 +782,7 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
         runs.push(Run { leaf, marks });
     }
     let runs = merge(runs);
-    return nest(&runs, 0);
+    nest(&runs, 0)
 }
 
 fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -> Leaf {
@@ -832,7 +832,7 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
         }
         _ => {}
     }
-    return Leaf::Text(plain_text.to_string());
+    Leaf::Text(plain_text.to_string())
 }
 
 /// The id of a Notion page a link points to, such as `/1a2b…` or `https://www.notion.so/Plans-1a2b…`
@@ -847,7 +847,7 @@ fn notion_page(url: &str) -> Option<String> {
     // A link to a block in a page names the page before `#`
     let page = url.split('#').next().unwrap_or(url);
     let page = page.split('?').next().unwrap_or(page);
-    return crate::notion::ids::find_id(page);
+    crate::notion::ids::find_id(page)
 }
 
 /// Neighboring text with the same formatting as one run
@@ -864,14 +864,14 @@ fn merge(runs: Vec<Run>) -> Vec<Run> {
         }
         out.push(run);
     }
-    return out;
+    out
 }
 
 /// Marks from the outside in: links, colors, underlines, strikes, bold, italic
 const MARKS: usize = 6;
 
 fn mark_of(marks: &Marks, level: usize) -> Option<String> {
-    return match level {
+    match level {
         0 => marks.link.clone(),
         1 => marks.color.as_ref().map(|a| format!("{a:?}")),
         2 => marks.underline.then(String::new),
@@ -879,7 +879,7 @@ fn mark_of(marks: &Marks, level: usize) -> Option<String> {
         4 => marks.bold.then(String::new),
         5 => marks.italic.then(String::new),
         _ => None,
-    };
+    }
 }
 
 /// Runs as inline nodes, each mark wrapping the longest stretch of neighbors that have it
@@ -916,7 +916,7 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
         }
         start = end;
     }
-    return out;
+    out
 }
 
 /// The spaces at the start or end of `nodes`, taken off their first or last text
@@ -949,7 +949,7 @@ fn take_edge(nodes: &mut Vec<EditInline>, at_start: bool) -> Option<EditInline> 
     if text.is_empty() {
         nodes.remove(index);
     }
-    return Some(text_node(&edge));
+    Some(text_node(&edge))
 }
 
 fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
@@ -972,26 +972,26 @@ fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
         4 => EditInlineKind::Strong { children },
         _ => EditInlineKind::Emph { children },
     };
-    return inline(kind);
+    inline(kind)
 }
 
 fn inline(kind: EditInlineKind) -> EditInline {
-    return EditInline::Node(Box::new(EditInlineNode { span: None, kind }));
+    EditInline::Node(Box::new(EditInlineNode { span: None, kind }))
 }
 
 pub fn text_node(text: &str) -> EditInline {
-    return inline(EditInlineKind::Text {
+    inline(EditInlineKind::Text {
         text: text.to_string(),
-    });
+    })
 }
 
 pub fn wiki(target: &str) -> EditInline {
-    return inline(EditInlineKind::WikiLink {
+    inline(EditInlineKind::WikiLink {
         target: target.to_string(),
         heading: None,
         embed: false,
         children: Vec::new(),
-    });
+    })
 }
 
 fn link(url: &str, children: Vec<EditInline>) -> EditInline {
@@ -1001,12 +1001,12 @@ fn link(url: &str, children: Vec<EditInline>) -> EditInline {
     } else {
         children
     };
-    return inline(EditInlineKind::Link {
+    inline(EditInlineKind::Link {
         url: url.to_string(),
         title: String::new(),
         autolink,
         children,
-    });
+    })
 }
 
 /// A leaf's nodes: text split at its line breaks, and a date mention only where it reads as one
@@ -1074,7 +1074,7 @@ mod tests {
         let EditKind::FencedBlock { name, text, .. } = &node.kind else {
             panic!("a fence");
         };
-        return format!("{name}\n{text}");
+        format!("{name}\n{text}")
     }
 
     #[test]

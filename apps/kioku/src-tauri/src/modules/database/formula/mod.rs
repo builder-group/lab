@@ -58,7 +58,7 @@ impl Val {
     /// A value SQL can filter and sort by: dates as sortable text, related rows as paths
     pub fn to_sql_json(&self) -> Value {
         return match self {
-            Val::Date(d) => Value::String(d.sort_key()),
+            Val::Date(d) => Value::String(dates::sort_key(*d)),
             Val::Page { path, .. } => Value::String(path.clone()),
             Val::List(items) => Value::Array(items.iter().map(Val::to_sql_json).collect()),
             Val::Bool(b) => Value::from(*b as i64),

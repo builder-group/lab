@@ -7,13 +7,12 @@
 //! - A list written in block style keeps the items that stay at its start and end, and an item that only moved keeps
 //!   its text. The items between are changed as a mapping is, or written again.
 //! - Anything else that changes, such as a value or a flow list like `[A, B]`, is written again with its key, in the
-//!   style people write by hand: lists of names as `[A, B]`, options as `- { name: A, color: red }`, and the rest
-//!   one item per line.
+//!   style people write by hand, by `kioku_format::database`'s writer.
 //!
 //! The result must read as `next`, or the edit is refused rather than written wrong.
 
 use super::super::scalars::{self, Scalar, Seg};
-use kioku_format::yaml;
+use kioku_format::{database, yaml};
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// `text` with the content `next`, changing only the lines of what differs. Fails when `text` doesn't read as
@@ -36,7 +35,11 @@ pub fn rewrite(text: &str, next: &Yaml) -> Result<String, String> {
         (Yaml::Null, Yaml::Hash(entries)) => {
             let mut out = base.clone();
             for (key, value) in entries {
-                out.push_str(&entry_text(&key_name(key).ok_or_else(refused)?, value, 0));
+                out.push_str(&database::write_entry(
+                    &key_name(key).ok_or_else(refused)?,
+                    value,
+                    0,
+                ));
             }
             out
         }
@@ -181,7 +184,12 @@ impl File<'_> {
                     } else {
                         edits.push(Edit {
                             range: span.key..span.end,
-                            text: entry_text_in(&name, next, span.col, span.is_flow_list),
+                            text: database::write_entry_as(
+                                &name,
+                                next,
+                                span.col,
+                                span.is_flow_list,
+                            ),
                         });
                     }
                 }
@@ -205,7 +213,7 @@ impl File<'_> {
                     .find(|(k, span)| k == later && !span.is_compact)
                     .map(|(_, span)| span.line);
             });
-            let mut text = " ".repeat(col) + &entry_text(&name, value, col);
+            let mut text = " ".repeat(col) + &database::write_entry(&name, value, col);
             // A new section of the file gets a blank line before it, like the sections people write by hand
             let is_section = matches!(value, Yaml::Hash(h) if !h.is_empty())
                 || matches!(value, Yaml::Array(a) if !a.is_empty());
@@ -249,7 +257,8 @@ impl File<'_> {
         let is_flow_items = spans
             .iter()
             .any(|span| self.text[span.line + span.dash..].starts_with("- {"));
-        let fresh = |value: &Yaml| " ".repeat(dash) + &item_text_of(value, dash, is_flow_items);
+        let fresh =
+            |value: &Yaml| " ".repeat(dash) + &database::write_item(value, dash, is_flow_items);
         let list_end = spans[spans.len() - 1].end;
 
         // Items that only moved keep their text
@@ -476,107 +485,6 @@ fn block_end(text: &str, from: usize, col: usize, is_list_at_col: bool) -> usize
         at = next;
     }
     return end;
-}
-
-// MARK: - Writing values
-
-/// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
-/// written one item per line, so a later change of one item is one line
-const FLOW_KEYS: &[&str] = &["options", "on"];
-
-/// An entry as people write it by hand, its first line without indent and the lines under it indented from `col`
-pub fn entry_text(key: &str, value: &Yaml, col: usize) -> String {
-    return entry_text_in(key, value, col, FLOW_KEYS.contains(&key));
-}
-
-/// `entry_text`, a list of names written `[A, B]` with `is_flow`, as it was written before
-fn entry_text_in(key: &str, value: &Yaml, col: usize, is_flow: bool) -> String {
-    let key_text = key_text(key, false);
-    let inner = " ".repeat(col + 2);
-    return match value {
-        Yaml::Hash(entries) if !entries.is_empty() => {
-            let mut out = format!("{key_text}:\n");
-            for (k, v) in entries {
-                out.push_str(&inner);
-                out.push_str(&entry_text(&key_name(k).unwrap_or_default(), v, col + 2));
-            }
-            out
-        }
-        Yaml::Array(items) if !items.is_empty() && !(is_flow && is_inline_list(items)) => {
-            let mut out = format!("{key_text}:\n");
-            for item in items {
-                out.push_str(&inner);
-                out.push_str(&item_text_of(item, col + 2, key == "options"));
-            }
-            out
-        }
-        _ => format!("{key_text}: {}\n", inline(value, false)),
-    };
-}
-
-/// A list item as people write it, from its dash: a mapping with its first key on the dash's line, or in flow style
-/// with `is_flow`, as options are written
-fn item_text_of(value: &Yaml, dash: usize, is_flow: bool) -> String {
-    let Yaml::Hash(entries) = value else {
-        return format!("- {}\n", inline(value, false));
-    };
-    let is_flat = entries
-        .values()
-        .all(|v| !matches!(v, Yaml::Hash(_) | Yaml::Array(_)));
-    if entries.is_empty() || (is_flow && is_flat) {
-        return format!("- {}\n", inline(value, false));
-    }
-    let mut out = "- ".to_string();
-    for (i, (k, v)) in entries.iter().enumerate() {
-        if i > 0 {
-            out.push_str(&" ".repeat(dash + 2));
-        }
-        out.push_str(&entry_text(&key_name(k).unwrap_or_default(), v, dash + 2));
-    }
-    return out;
-}
-
-/// A key: Kioku's own, such as `on:` of a repeat, plain as they are written, others as a string is
-fn key_text(key: &str, in_flow: bool) -> String {
-    let is_word = !key.is_empty() && key.chars().all(|c| c.is_ascii_lowercase() || c == '_');
-    if is_word && !matches!(key, "null" | "true" | "false") {
-        return key.to_string();
-    }
-    return yaml::string_scalar(key, in_flow);
-}
-
-/// Whether a list is of plain values short enough for one line, `[A, B]`
-fn is_inline_list(items: &[Yaml]) -> bool {
-    let is_flat = items
-        .iter()
-        .all(|v| !matches!(v, Yaml::Hash(_) | Yaml::Array(_)));
-    return is_flat && inline(&Yaml::Array(items.to_vec()), false).len() <= 80;
-}
-
-/// A value on one line: a scalar, `[A, B]` or `{ name: A, color: red }`
-fn inline(value: &Yaml, in_flow: bool) -> String {
-    return match value {
-        Yaml::String(s) => yaml::string_scalar(s, in_flow),
-        Yaml::Real(s) => s.clone(),
-        Yaml::Integer(i) => i.to_string(),
-        Yaml::Boolean(b) => b.to_string(),
-        Yaml::Array(items) => {
-            let items: Vec<String> = items.iter().map(|item| inline(item, true)).collect();
-            format!("[{}]", items.join(", "))
-        }
-        Yaml::Hash(entries) if entries.is_empty() => "{}".to_string(),
-        Yaml::Hash(entries) => {
-            let entries: Vec<String> = entries
-                .iter()
-                .map(|(k, v)| {
-                    let key = key_text(&key_name(k).unwrap_or_default(), true);
-                    return format!("{key}: {}", inline(v, true));
-                })
-                .collect();
-            format!("{{ {} }}", entries.join(", "))
-        }
-        Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => "null".to_string(),
-    };
 }
 
 #[cfg(test)]

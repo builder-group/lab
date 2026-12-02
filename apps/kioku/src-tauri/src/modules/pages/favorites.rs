@@ -14,19 +14,6 @@ const KEY: &str = "favorites";
 /// docs/decisions/plain-page-properties.md
 const PROPERTIES: &str = "properties";
 
-/// The types a property of a page outside a database can have, those that need no database, in Notion's order
-pub const PLAIN_TYPES: [&str; 9] = [
-    "text",
-    "number",
-    "select",
-    "multi_select",
-    "date",
-    "checkbox",
-    "url",
-    "email",
-    "phone",
-];
-
 /// A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType`
 #[derive(Debug, Clone, PartialEq, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]

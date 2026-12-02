@@ -9,6 +9,10 @@
 //! version to the current one a step at a time, checking each step's output. Every family is at version 1, so every
 //! chain is empty.
 //!
+//! Kioku's fenced blocks, ` ```kioku-view@1 `, carry their family's version too ([`Family::FENCES`]). This crate owns
+//! those versions with the rest, since a version moves only with a migration here; `kioku-markdown` reads and writes
+//! a fence's `@N` as grammar and knows no numbers, so a writer of a new block names [`Family::current`].
+//!
 //! ```
 //! use kioku_format::versions::{check_write, Family, Tag, WriteError};
 //!
@@ -39,17 +43,43 @@ pub enum Family {
     Database,
     /// A ` ```kioku-view ` block's YAML
     View,
+    /// A ` ```kioku-embed ` block's YAML
+    Embed,
+    /// A ` ```kioku-bookmark ` block's YAML
+    Bookmark,
+    /// A ` ```kioku-contents ` block's YAML
+    Contents,
 }
 
 impl Family {
-    /// The family's name in a tag, `database`
+    /// The families of Kioku's fenced blocks, each named after `kioku-` in its fence
+    pub const FENCES: &'static [Family] = &[
+        Family::View,
+        Family::Embed,
+        Family::Bookmark,
+        Family::Contents,
+    ];
+
+    /// The family's name in a tag, `database`, and a fenced block's after `kioku-`, `view`
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Family::Workspace => "workspace",
             Family::Database => "database",
             Family::View => "view",
+            Family::Embed => "embed",
+            Family::Bookmark => "bookmark",
+            Family::Contents => "contents",
         }
+    }
+
+    /// The family of the fenced block `kioku-<name>`, `None` for a name Kioku has no block of
+    #[must_use]
+    pub fn of_fence(name: &str) -> Option<Family> {
+        Family::FENCES
+            .iter()
+            .copied()
+            .find(|family| family.name() == name)
     }
 
     /// The version this build reads and writes: 1, and one more for each of the family's migrations
@@ -439,7 +469,11 @@ mod tests {
 
     #[test]
     fn this_build_is_at_version_one_of_every_family() {
-        for family in [Family::Workspace, Family::Database, Family::View] {
+        for family in [Family::Workspace, Family::Database]
+            .iter()
+            .chain(Family::FENCES)
+        {
+            let family = *family;
             assert_eq!(family.current(), 1);
             assert_eq!(migrate(family, 1, "a: 1\n").unwrap(), "a: 1\n");
         }

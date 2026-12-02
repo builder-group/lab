@@ -2030,6 +2030,8 @@ dependencies = [
  "libc",
  "notify",
  "percent-encoding",
+ "proc-macro2",
+ "quote",
  "regex",
  "rmcp",
  "rusqlite",
@@ -2040,6 +2042,7 @@ dependencies = [
  "similar",
  "specta",
  "specta-typescript",
+ "syn 2.0.119",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
@@ -2056,6 +2059,7 @@ dependencies = [
 name = "kioku-format"
 version = "0.0.1"
 dependencies = [
+ "chrono",
  "kioku-markdown",
  "serde",
  "serde_json",

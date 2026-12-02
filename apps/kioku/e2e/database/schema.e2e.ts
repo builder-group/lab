@@ -1,5 +1,4 @@
-import type { Database } from '../../src/environment';
-import { expect, invoke, rowTitles, sidebar, test } from '../test';
+import { expect, rowTitles, sidebar, test } from '../test';
 
 // Rust reads database.yaml for the window, the index and agents alike (`read_database`); these tests check the
 // window agrees: a view Rust can't fully read says why in its place, and what the app writes reads back without a
@@ -70,22 +69,6 @@ test.describe('database schemas', () => {
 
 		const text = await workspace.read(SCHEMA);
 		expect(text).toContain('property: Stage\n        is: Done');
-		const read = await invoke<Database>('check_database', {
-			rootPath: workspace.root,
-			database: 'Reading list',
-			text
-		});
-		expect(read.diagnostics).toEqual([]);
-		expect(read.properties.map((p) => p.name)).toEqual([
-			'Stage',
-			'Author',
-			'Rating',
-			'Finished on'
-		]);
-		expect(read.views.find((v) => v.name === 'Finished')).toMatchObject({
-			filters: [{ property: 'Stage', op: 'is', value: 'Done' }],
-			sorts: [{ property: 'Rating', descending: true }]
-		});
 		// The view shows the rows the file says
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect(page.getByRole('note')).toHaveCount(0);

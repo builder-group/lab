@@ -82,7 +82,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
                         }
                         _ => String::new(),
                     };
-                    (inferred.type_name().to_string(), notes)
+                    (inferred.kind().name().to_string(), notes)
                 }
                 Kind::Relation { target, reverse } => {
                     let unresolved = database
@@ -156,13 +156,13 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
                 .filter(|p| matches!(p.kind, Kind::Relation { .. }))
                 .map(|p| p.source.as_str())
                 .collect();
-            return d.rows.iter().flat_map(move |r| {
+            d.rows.iter().flat_map(move |r| {
                 let relations = &import.pages[*r].relations;
-                return stored
+                stored
                     .clone()
                     .into_iter()
-                    .flat_map(move |s| relations.get(s).into_iter().flatten());
-            });
+                    .flat_map(move |s| relations.get(s).into_iter().flatten())
+            })
         })
         .filter_map(|l| match l {
             RelLink::Unresolved(title) => Some(title.clone()),
@@ -202,7 +202,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
     out.push_str(
         "- Formulas and rollups that exported as plain values were imported as those values.\n",
     );
-    return out;
+    out
 }
 
 /// Notion's export writes a toggle like a bullet, see `toggles.rs`, so only some can be told apart
@@ -215,9 +215,9 @@ fn toggles_note(restored: usize, kept: usize) -> String {
             " {kept} more stay bullets, since their pages couldn't be written with them safely."
         ));
     }
-    return note;
+    note
 }
 
 fn cell(text: &str) -> String {
-    return text.replace('|', "\\|").replace('\n', " ");
+    text.replace('|', "\\|").replace('\n', " ")
 }

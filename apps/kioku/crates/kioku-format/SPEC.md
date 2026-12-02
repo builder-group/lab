@@ -388,7 +388,7 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 ## 9. Versions
 
 - **Pages carry no version.** The workspace's `kioku.yaml` holds `$kioku: workspace@N` as its first key, and that version covers every page: its frontmatter, its Markdown and its containers. This spec is `workspace@1`. A `database.yaml` carries its own, `$kioku: database@N`, and a fenced block its own `@N`, since their contents change on their own.
-- **The family registry.** The families are `workspace`, `database` and `view`, each at version 1, with its chain of migrations in `kioku_format::versions`.
+- **The family registry.** The families are `workspace`, `database` and the fenced blocks' `view`, `embed`, `bookmark` and `contents`, each at version 1, with its chain of migrations in `kioku_format::versions`, which owns every family's current version.
 - **Untagged is current.** A workspace without `kioku.yaml` or without the key, and a file or fence without its version, read as the current version.
 - **Adding never changes a version.** A new key, attribute, block or form is read by newer readers and kept by older ones.
 - **Removing or renaming does,** and the update step rewrites the old form. If a view's `limit` were renamed `page_size`, views would become `view@2`, and the update step would rewrite `limit` in every `view@1` block.

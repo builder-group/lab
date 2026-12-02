@@ -12,7 +12,7 @@ std::fs::create_dir(&root)?;
 let local_dir = dir.path().join("local");
 let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export");
 
-let staged = export::stage(&root, &local_dir, &source, &|p| eprintln!("{} {}/{}", p.phase, p.done, p.total))?;
+let staged = export::stage(&root, &local_dir, &source, &|p| eprintln!("{:?} {}/{}", p.phase, p.done, p.total))?;
 // The caller saves the moved paths as one version; an error moves them back out
 let summary = staged.move_in(&root, |_paths| Ok(()))?;
 
@@ -20,6 +20,8 @@ assert_eq!(summary.report, "imported-from-notion.md");
 let health = std::fs::read_to_string(root.join("life-hub/pillars/health.md"))?;
 assert!(health.starts_with("---\ntitle: Health\n"));
 ```
+
+The crate lives in Kioku's repository and isn't published. Depend on it by path, as the `notion-api` feature below shows.
 
 ## Sources
 
@@ -50,10 +52,11 @@ Both Notion imports write the format, and choose among its forms by these rules:
 
 - `stage(root, local_dir, …)` reads the source and writes the workspace at `root`'s new files into a staging folder in `local_dir`, the workspace's local folder, on the same disk. Names are claimed against what `root` holds when it starts, so nothing is overwritten. Dropping the `Staged` it returns removes the staging folder.
 - `Staged::move_in(root, commit)` moves the files in and calls `commit` with every path moved. When a move or `commit` fails, the files go back, so trying again names them alike. The caller holds the workspace's lock around it and keeps its own records current.
-- `Progress` says how far a running import is and `Summary` what it made, with `report` the path of the report page it writes at the top, titled "Imported from Notion".
+- `Progress` says how far a running import is, its `Phase` and counts, and `Summary` what it made, with `report` the path of the report page it writes at the top, titled "Imported from Notion".
+- An import that stops answers an `ImportError`: a file it couldn't read or write with its path, a source that isn't a Notion export, Notion's API refusing, or the caller's commit failing. `Phase` and `ImportError` have a neutral `Display`; the words a person reads are the app's.
 - `notion::api::Rules` is what the import through the API asks of Kioku's database engine: whether its formulas read an expression, and the title a repeat gives a period's page. Kioku implements it with its own engine.
 
-`stage` holds what every source shares: the staging folder and the move, `Names`, which claims slugs through `kioku-format`, and the format's forms, `page_text`, `title_line`, `database_head` and paths for YAML and for Markdown. A new source is a folder of its own beside `notion/`, such as `obsidian/`, that reads the tool's files and writes through `stage`. Writing a workspace out for another tool belongs in that tool's folder too.
+`stage` holds what every source shares, inside the crate: the staging folder and the move, the names it claims through `kioku-format`, and a page's title line. Everything a source writes in the format, names, titles, `database.yaml`, YAML values and dates, it asks `kioku-format` for, and Markdown `kioku-markdown`. A new source is a folder of its own beside `notion/`, such as `obsidian/`, that reads the tool's files and writes through `stage`. Writing a workspace out for another tool belongs in that tool's folder too.
 
 ## The `notion-api` feature
 
@@ -66,7 +69,7 @@ kioku-interop = { path = "../crates/kioku-interop", features = ["notion-api"] }
 ## What it isn't
 
 - **The app's import.** Kioku's commands, the integration's secret in the Keychain, the progress events for the window and the `kioku import-notion`, `import-notion-api` and `notion-record` commands live in the app, which also runs the move under the workspace's lock, saves the version and keeps its index and trust record current.
-- **A format owner.** Names, titles, links, frontmatter and versions are `kioku-format`'s, and Markdown is `kioku-markdown`'s; this crate asks them and writes what they say.
+- **A format owner.** Names, titles, links, frontmatter, `database.yaml`, dates and versions are `kioku-format`'s, and Markdown is `kioku-markdown`'s; this crate asks them and writes what they say.
 - **A sync.** It brings notes in once. A second import of the same source makes new pages beside the first's.
 
 ## Tests
@@ -74,9 +77,10 @@ kioku-interop = { path = "../crates/kioku-interop", features = ["notion-api"] }
 ```sh
 cargo test -p kioku-interop                          # Notion's export
 cargo test -p kioku-interop --features notion-api    # and the API
+cargo clippy -p kioku-interop --features notion-api --all-targets -- -D warnings
 ```
 
-The tests need nothing beyond the crate and run on temporary folders, with fixtures that are made up: Notion's export in `e2e/fixtures/notion-export` and the API's answers in `e2e/fixtures/notion-api`, which a stand-in transport and local HTTP servers answer from. No test reads a Notion token or reaches Notion. The API's import of its fixture is compared file by file with `src/notion/api/golden/`, using a stand-in for Kioku's database engine. After a deliberate change, write the files again and review the diff:
+The tests run on temporary folders with made-up fixtures that the app's e2e tests share, so they read them from Kioku's `e2e/fixtures/` beside the crates: Notion's export in `notion-export` and the API's answers in `notion-api`, which a stand-in transport and local HTTP servers answer from. No test reads a Notion token or reaches Notion. The API's import of its fixture is compared file by file with `src/notion/api/golden/`, using a stand-in for Kioku's database engine. After a deliberate change, write the files again and review the diff:
 
 ```sh
 KIOKU_UPDATE_GOLDEN=1 cargo test -p kioku-interop --features notion-api

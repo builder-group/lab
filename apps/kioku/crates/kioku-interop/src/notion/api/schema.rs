@@ -6,7 +6,8 @@
 
 use super::Rules;
 use crate::notion::values::yaml_number;
-use kioku_format::yaml;
+use kioku_format::database::{NumberFormat, PropertyType, StatusGroup};
+use kioku_format::yaml::{self, Hash, Yaml};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -26,7 +27,7 @@ pub struct Prop {
 pub enum Kind {
     Title,
     /// Stored in the frontmatter as this Kioku type
-    Value(&'static str),
+    Value(PropertyType),
     Relation {
         target: String,
         reverse: Option<String>,
@@ -59,21 +60,20 @@ impl Schema {
                 .into_owned()
         };
         let decoded = decode(key);
-        return self
-            .props
+        self.props
             .iter()
             .find(|p| p.id == key || decode(&p.id) == decoded)
-            .or_else(|| self.props.iter().find(|p| p.source == key));
+            .or_else(|| self.props.iter().find(|p| p.source == key))
     }
 
     /// The name a view's condition, sort or column uses: `Name` for the title
     pub fn view_name(&self, key: &str) -> Option<String> {
         let prop = self.find(key)?;
-        return match &prop.kind {
+        match &prop.kind {
             Kind::Title => Some("Name".to_string()),
             Kind::Dropped(_) => None,
             _ => Some(prop.name.clone()),
-        };
+        }
     }
 }
 
@@ -93,18 +93,18 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
         let kind = match kind_name {
             "title" => Kind::Title,
             "rich_text" | "unique_id" | "place" | "created_by" | "last_edited_by" => {
-                Kind::Value("text")
+                Kind::Value(PropertyType::Text)
             }
-            "files" => Kind::Value("files"),
-            "number" => Kind::Value("number"),
-            "select" => Kind::Value("select"),
-            "multi_select" | "people" => Kind::Value("multi_select"),
-            "status" => Kind::Value("status"),
-            "date" => Kind::Value("date"),
-            "checkbox" => Kind::Value("checkbox"),
-            "url" => Kind::Value("url"),
-            "email" => Kind::Value("email"),
-            "phone_number" => Kind::Value("phone"),
+            "files" => Kind::Value(PropertyType::Files),
+            "number" => Kind::Value(PropertyType::Number),
+            "select" => Kind::Value(PropertyType::Select),
+            "multi_select" | "people" => Kind::Value(PropertyType::MultiSelect),
+            "status" => Kind::Value(PropertyType::Status),
+            "date" => Kind::Value(PropertyType::Date),
+            "checkbox" => Kind::Value(PropertyType::Checkbox),
+            "url" => Kind::Value(PropertyType::Url),
+            "email" => Kind::Value(PropertyType::Email),
+            "phone_number" => Kind::Value(PropertyType::Phone),
             "created_time" | "last_edited_time" => Kind::Stored(
                 "date",
                 "Kioku's created and edited times come from versions, so Notion's are kept as dates".to_string(),
@@ -184,7 +184,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
             };
         }
     }
-    return schema;
+    schema
 }
 
 /// Notion's API writes some properties in an expression by id, `{{notion:block_property:<id>:<data source>:<…>}}`;
@@ -209,7 +209,7 @@ fn property_refs(expression: &str, ids: &[(String, String)]) -> String {
         rest = &after[end + 2..];
     }
     out.push_str(rest);
-    return out;
+    out
 }
 
 /// `prop("Old")` as `prop("New")` for every property whose name changed in Kioku, the title as `Name`
@@ -224,7 +224,7 @@ fn rename_props(expression: &str, renames: &[(String, String)]) -> String {
     for (n, (_, to)) in renames.iter().enumerate() {
         out = out.replace(&format!("prop(\"\u{0}{n}\")"), &format!("prop(\"{to}\")"));
     }
-    return out;
+    out
 }
 
 /// Rollups named by their relation's and target's Kioku names, with Kioku's function; kept as values otherwise
@@ -276,7 +276,7 @@ pub fn resolve_rollups(schemas: &mut HashMap<String, Schema>) {
 }
 
 fn rollup_function(notion: &str) -> Option<&'static str> {
-    return Some(match notion {
+    Some(match notion {
         "count" => "count",
         "count_values" | "not_empty" => "count_values",
         "sum" => "sum",
@@ -288,12 +288,12 @@ fn rollup_function(notion: &str) -> Option<&'static str> {
         "percent_checked" => "percent_checked",
         "show_original" | "show_unique" => "show",
         _ => return None,
-    });
+    })
 }
 
 /// Notion's currency formats by ISO code
 fn currency(format: &str) -> Option<&'static str> {
-    return Some(match format {
+    Some(match format {
         "dollar" => "USD",
         "australian_dollar" => "AUD",
         "canadian_dollar" => "CAD",
@@ -333,12 +333,12 @@ fn currency(format: &str) -> Option<&'static str> {
         "uruguayan_peso" => "UYU",
         "peruvian_sol" => "PEN",
         _ => return None,
-    });
+    })
 }
 
 /// The status group of each option, by the group's place: Notion's first group is to do, its second doing, and
 /// the rest done, whatever their names
-pub fn status_groups(def: &Value) -> HashMap<String, &'static str> {
+pub fn status_groups(def: &Value) -> HashMap<String, StatusGroup> {
     let mut out = HashMap::new();
     let options: HashMap<String, String> = def["status"]["options"]
         .as_array()
@@ -364,107 +364,95 @@ pub fn status_groups(def: &Value) -> HashMap<String, &'static str> {
             }
         }
     }
-    return out;
+    out
 }
 
-pub fn group_kind(n: usize) -> &'static str {
-    return match n {
-        0 => "todo",
-        1 => "doing",
-        _ => "done",
-    };
+pub fn group_kind(n: usize) -> StatusGroup {
+    match n {
+        0 => StatusGroup::Todo,
+        1 => StatusGroup::Doing,
+        _ => StatusGroup::Done,
+    }
 }
 
 /// The status group a group's name in Notion means, by its place among the property's groups
-pub fn group_named(def: &Value, name: &str) -> Option<&'static str> {
+pub fn group_named(def: &Value, name: &str) -> Option<StatusGroup> {
     let groups = def["status"]["groups"].as_array()?;
     let n = groups.iter().position(|g| {
         g["name"]
             .as_str()
             .is_some_and(|g| g.eq_ignore_ascii_case(name))
     })?;
-    return Some(group_kind(n));
+    Some(group_kind(n))
 }
 
-/// The property's lines in `database.yaml`, or none for one that isn't declared
+/// The property as `database.yaml` declares it, or `None` for one that isn't declared
 pub fn declaration(
     prop: &Prop,
     folder_of: &dyn Fn(&str) -> Option<String>,
-    stored_type: &str,
-) -> Vec<String> {
-    let name = yaml::string_scalar(&prop.name, false);
-    let mut out = vec![format!("  - name: {name}")];
-    let option_line = |option: &Value, group: Option<&str>| -> Option<String> {
-        let name = yaml::string_scalar(option["name"].as_str()?, true);
-        let mut fields = vec![format!("name: {name}")];
+    stored_type: PropertyType,
+) -> Option<Yaml> {
+    let text = |value: &str| Yaml::String(value.to_string());
+    let mut out = Hash::new();
+    out.insert(text("name"), text(&prop.name));
+    let mut set = |key: &str, value: Yaml| {
+        out.insert(text(key), value);
+    };
+    let option = |option: &Value, group: Option<StatusGroup>| -> Option<Yaml> {
+        let mut fields = Hash::new();
+        fields.insert(text("name"), text(option["name"].as_str()?));
         if let Some(group) = group {
-            fields.push(format!("group: {group}"));
+            fields.insert(text("group"), text(group.name()));
         }
         if let Some(color) = option["color"].as_str() {
-            fields.push(format!("color: {color}"));
+            fields.insert(text("color"), text(color));
         }
-        return Some(format!("      - {{ {} }}", fields.join(", ")));
+        Some(Yaml::Hash(fields))
     };
     match &prop.kind {
-        Kind::Title | Kind::ReverseOf | Kind::Dropped(_) => return Vec::new(),
+        Kind::Title | Kind::ReverseOf | Kind::Dropped(_) => return None,
         Kind::Value(kind) => {
-            out.push(format!("    type: {kind}"));
+            set("type", text(kind.name()));
             let notion = prop.def["type"].as_str().unwrap_or_default();
-            match notion {
-                "select" | "multi_select" => {
-                    let options: Vec<String> = prop.def[notion]["options"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        .filter_map(|o| option_line(o, None))
-                        .collect();
-                    if !options.is_empty() {
-                        out.push("    options:".to_string());
-                        out.extend(options);
-                    }
-                }
+            let options: Vec<Yaml> = match notion {
+                "select" | "multi_select" => prop.def[notion]["options"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|o| option(o, None))
+                    .collect(),
                 "status" => {
                     let groups = status_groups(&prop.def);
-                    let options: Vec<String> = prop.def["status"]["options"]
+                    prop.def["status"]["options"]
                         .as_array()
                         .into_iter()
                         .flatten()
                         .filter_map(|o| {
                             let group = o["name"].as_str().and_then(|n| groups.get(n)).copied();
-                            option_line(o, Some(group.unwrap_or("todo")))
+                            option(o, Some(group.unwrap_or(StatusGroup::Todo)))
                         })
-                        .collect();
-                    if !options.is_empty() {
-                        out.push("    options:".to_string());
-                        out.extend(options);
-                    }
+                        .collect()
                 }
-                "number" => {
-                    let format = prop.def["number"]["format"].as_str().unwrap_or_default();
-                    if format == "percent" {
-                        out.push("    format: percent".to_string());
-                    } else if let Some(code) = currency(format) {
-                        out.push("    format: currency".to_string());
-                        out.push(format!("    currency: {code}"));
-                    }
+                _ => Vec::new(),
+            };
+            if !options.is_empty() {
+                set("options", Yaml::Array(options));
+            }
+            if notion == "number" {
+                let format = prop.def["number"]["format"].as_str().unwrap_or_default();
+                if format == "percent" {
+                    set("format", text(NumberFormat::Percent.name()));
+                } else if let Some(code) = currency(format) {
+                    set("format", text(NumberFormat::Currency.name()));
+                    set("currency", text(code));
                 }
-                _ => {}
             }
         }
         Kind::Relation { target, reverse } => {
-            out.push("    type: relation".to_string());
-            let Some(folder) = folder_of(target) else {
-                return Vec::new();
-            };
-            out.push(format!(
-                "    database: {}",
-                yaml::string_scalar(&folder, false)
-            ));
+            set("type", text(PropertyType::Relation.name()));
+            set("database", text(&folder_of(target)?));
             if let Some(reverse) = reverse {
-                out.push(format!(
-                    "    reverse: {}",
-                    yaml::string_scalar(reverse, false)
-                ));
+                set("reverse", text(reverse));
             }
         }
         Kind::Rollup {
@@ -472,27 +460,18 @@ pub fn declaration(
             property,
             function,
         } => {
-            out.push("    type: rollup".to_string());
-            out.push(format!(
-                "    relation: {}",
-                yaml::string_scalar(relation, false)
-            ));
-            out.push(format!(
-                "    property: {}",
-                yaml::string_scalar(property, false)
-            ));
-            out.push(format!("    function: {function}"));
+            set("type", text(PropertyType::Rollup.name()));
+            set("relation", text(relation));
+            set("property", text(property));
+            set("function", text(function));
         }
         Kind::Formula(expression) => {
-            out.push("    type: formula".to_string());
-            out.push(format!(
-                "    formula: {}",
-                yaml::string_scalar(expression, false)
-            ));
+            set("type", text(PropertyType::Formula.name()));
+            set("formula", text(expression));
         }
-        Kind::Stored(..) => out.push(format!("    type: {stored_type}")),
+        Kind::Stored(..) => set("type", text(stored_type.name())),
     }
-    return out;
+    Some(Yaml::Hash(out))
 }
 
 /// What a row's property holds, as YAML for its frontmatter
@@ -524,9 +503,9 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        return Stored::Yaml(yaml::string_scalar(&text, false));
+        Stored::Yaml(yaml::string_scalar(&text, false))
     };
-    return match kind {
+    match kind {
         "rich_text" => text(super::blocks::plain(inner)),
         "number" => inner
             .as_f64()
@@ -646,7 +625,7 @@ pub fn value(
             _ => Stored::None,
         },
         _ => Stored::None,
-    };
+    }
 }
 
 fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
@@ -654,21 +633,21 @@ fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
     if items.is_empty() {
         return Stored::None;
     }
-    return Stored::Yaml(format!("[{}]", items.join(", ")));
+    Stored::Yaml(format!("[{}]", items.join(", ")))
 }
 
 fn date_value(inner: &Value, date: &dyn Fn(&str) -> Option<String>) -> Stored {
     let Some(start) = inner["start"].as_str().and_then(date) else {
         return Stored::None;
     };
-    return match inner["end"].as_str().and_then(date) {
+    match inner["end"].as_str().and_then(date) {
         Some(end) => Stored::Yaml(format!("{{ start: {start}, end: {end} }}")),
         None => Stored::Yaml(start),
-    };
+    }
 }
 
 /// The Kioku type a stored computed property gets, from the values the rows have
-pub fn stored_type(values: &[Value]) -> &'static str {
+pub fn stored_type(values: &[Value]) -> PropertyType {
     let mut kinds = values.iter().filter_map(|v| {
         let kind = v["type"].as_str()?;
         let inner = &v[kind];
@@ -685,18 +664,18 @@ pub fn stored_type(values: &[Value]) -> &'static str {
             "string" => inner["string"].as_str().is_none_or(str::is_empty),
             _ => false,
         };
-        return (!is_empty).then_some(result);
+        (!is_empty).then_some(result)
     });
     let Some(first) = kinds.next() else {
-        return "text";
+        return PropertyType::Text;
     };
     let same = kinds.all(|k| k == first);
-    return match (first, same) {
-        ("number", true) => "number",
-        ("boolean", true) => "checkbox",
-        ("date", true) => "date",
-        _ => "text",
-    };
+    match (first, same) {
+        ("number", true) => PropertyType::Number,
+        ("boolean", true) => PropertyType::Checkbox,
+        ("date", true) => PropertyType::Date,
+        _ => PropertyType::Text,
+    }
 }
 
 /// Pairs the two sides of each two-way relation: the side whose rows link fewer pages on average is stored, with

@@ -27,7 +27,7 @@ The crate lives in Kioku's repository and isn't published. Depend on it by path:
 kioku-format = { path = "../kioku-format" }
 ```
 
-The `specta` feature derives `serde::Serialize` and `specta::Type` on the types an app sends to a TypeScript window, such as `views::ViewType`, written as their names. It is off by default.
+The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `specta::Type` on the types an app sends to a TypeScript window and back, such as `views::ViewType` and `database::PropertyType`, written as their names. It is off by default.
 
 ## What it owns
 
@@ -36,8 +36,9 @@ The `specta` feature derives `serde::Serialize` and `specta::Type` on the types 
 - **Links** (`links`): which page a link names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
 - **YAML** (`yaml`, `yaml_merge`): YAML 1.2 core schema read as JSON, strings written plain or quoted by the spec, and the three-way merge of YAML that two devices changed, entry by entry.
-- **Versions** (`versions`): the families `workspace`, `database` and `view`, the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
+- **Versions** (`versions`): the families `workspace`, `database` and the fenced blocks' (`view`, `embed`, `bookmark`, `contents`), the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
 - **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.
+- **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, the color each option shows in, and the writer of new entries in the style people write by hand.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
 Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
@@ -46,7 +47,7 @@ Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlEr
 
 - **A file layer.** It never reads a folder or a file and keeps no state.
 - **A Markdown reader.** A page's body, and where its frontmatter ends, belong to `kioku-markdown`, which this crate builds on.
-- **The database engine.** The spec says what a `database.yaml`'s properties, views and templates mean (section 7); reading them, queries, rollups and formulas belong to the app's `database` and `templates` modules. This crate knows the file's name, its tag and the views' layouts.
+- **The database engine.** The spec says what a `database.yaml`'s properties, views and templates mean (section 7); reading them with what doesn't fit, editing them line by line, queries, rollups and formulas belong to the app's `database` and `templates` modules. This crate has the file's words and keys, and writes new entries.
 
 ## Specs
 

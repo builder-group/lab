@@ -1,4 +1,5 @@
 import type { Node } from 'prosemirror-model';
+import { FENCE_VERSIONS } from '@/environment';
 import {
 	blockToEdit,
 	type TEditAttrs,
@@ -316,12 +317,14 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, text: lines };
 	}
 	if ('fence' in form) {
-		// The version it was read with; a new block gets the current one from the crate
+		// The version it was read with, else its family's current one, which kioku-format owns. The crate keeps a
+		// line read without a version as it is unless the line changes.
 		const version = attrs.form['version'];
+		const current: Partial<Record<string, number>> = FENCE_VERSIONS;
 		return {
 			type: 'fenced_block',
 			name: form.fence,
-			version: typeof version === 'number' ? version : undefined,
+			version: typeof version === 'number' ? version : current[form.fence],
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};

@@ -12,7 +12,8 @@ use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
 use crate::modules::pages::links;
 use chrono::{NaiveDate, NaiveDateTime};
-use kioku_format::names::fold;
+use kioku_format::links as format_links;
+use kioku_format::names::{fold, name_of};
 use rusqlite::{params, Connection};
 use serde_json::{Map, Value};
 use std::cell::OnceCell;
@@ -51,16 +52,25 @@ impl TableRow {
 }
 
 impl Table {
-    /// The row a relation's link names within this database, by its path or file name, else by its title, as
-    /// `kioku_format::links` reads a link
+    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it
     fn resolve(&self, target: &str) -> Option<usize> {
-        let by_name = self.by_name.get(&links::name_key(target)).and_then(|rows| {
-            return rows
-                .iter()
-                .copied()
-                .find(|&i| links::names_by_path(target, &self.rows[i].path));
-        });
-        return by_name.or_else(|| self.by_key.get(&fold(target))?.first().copied());
+        return format_links::resolve_row(self, target);
+    }
+}
+
+impl format_links::Rows for Table {
+    type Row = usize;
+
+    fn named(&self, name: &str) -> Vec<usize> {
+        return self.by_name.get(&fold(name)).cloned().unwrap_or_default();
+    }
+
+    fn path<'a>(&'a self, row: &'a usize) -> &'a str {
+        return &self.rows[*row].path;
+    }
+
+    fn titled(&self, title: &str) -> Option<usize> {
+        return self.by_key.get(&fold(title))?.first().copied();
     }
 }
 
@@ -230,7 +240,7 @@ impl<'a> Engine<'a> {
                             Some(j) => page_val(&target.rows[j]),
                             None => Val::Page {
                                 path: String::new(),
-                                title: links::last_part(t).to_string(),
+                                title: name_of(t).to_string(),
                             },
                         })
                         .collect(),

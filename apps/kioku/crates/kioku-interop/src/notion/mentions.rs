@@ -40,7 +40,7 @@ pub fn rewrite_mentions(text: &str, today: Option<NaiveDate>) -> String {
         }
     }
     out.push_str(&text[i..]);
-    return out;
+    out
 }
 
 /// The day a title names when it is only a mention of one, such as `@December 30, 2023`, as `2023-12-30`
@@ -48,7 +48,7 @@ pub fn title_day(title: &str, today: Option<NaiveDate>) -> Option<String> {
     let rest = title.trim().strip_prefix('@')?;
     let (mention, used) = mention_at(rest, today)?;
     let is_day = mention.len() == "2023-12-30".len();
-    return (used == rest.len() && is_day).then_some(mention);
+    (used == rest.len() && is_day).then_some(mention)
 }
 
 /// The mention at the start of `text`, the text after an `@`, as Kioku writes it, and how many bytes it took
@@ -71,7 +71,7 @@ fn mention_at(text: &str, today: Option<NaiveDate>) -> Option<(String, usize)> {
             Some(day) => format!("{day}{}", &rest[..end]),
             None => rest[..end].to_string(),
         };
-        return parse_date(&candidate).map(|date| (date, skip + end));
+        parse_date(&candidate).map(|date| (date, skip + end))
     })?;
     let (date, used) = found;
     let written = match date.to_json() {
@@ -82,15 +82,14 @@ fn mention_at(text: &str, today: Option<NaiveDate>) -> Option<(String, usize)> {
         ),
         value => value.as_str().unwrap_or("").to_string(),
     };
-    return Some((written, used));
+    Some((written, used))
 }
 
 /// The day Notion's relative words at the start of `text` mean, and their length: Today, Yesterday and
 /// Tomorrow, and Last or Next and a weekday for two to seven days before or after
 fn relative_day(text: &str, today: NaiveDate) -> Option<(NaiveDate, usize)> {
     let word_end = |word: &str| -> bool {
-        return text.starts_with(word)
-            && !text[word.len()..].starts_with(|c: char| c.is_alphanumeric());
+        text.starts_with(word) && !text[word.len()..].starts_with(|c: char| c.is_alphanumeric())
     };
     for (word, offset) in [("Today", 0i64), ("Yesterday", -1), ("Tomorrow", 1)] {
         if word_end(word) {
@@ -120,11 +119,11 @@ fn relative_day(text: &str, today: NaiveDate) -> Option<(NaiveDate, usize)> {
             } else {
                 today.checked_sub_days(Days::new(n))
             }?;
-            return (day.weekday() == weekday).then_some(day);
+            (day.weekday() == weekday).then_some(day)
         })?;
         return Some((day, prefix.len() + name.len()));
     }
-    return None;
+    None
 }
 
 #[cfg(test)]
@@ -133,7 +132,7 @@ mod tests {
 
     /// The real export's day: a Monday, its `@Today` page dated 31 August 2026
     fn export_day() -> Option<NaiveDate> {
-        return NaiveDate::from_ymd_opt(2026, 8, 31);
+        NaiveDate::from_ymd_opt(2026, 8, 31)
     }
 
     #[test]

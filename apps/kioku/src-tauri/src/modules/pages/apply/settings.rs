@@ -4,6 +4,7 @@ use super::write::write;
 use super::{resolve, Author, Base, Merge, Step};
 use crate::common::KiokuError;
 use crate::modules::pages::favorites::{self, TypeChange};
+use kioku_format::database::PropertyType;
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::versions::Family;
@@ -73,7 +74,8 @@ pub(super) fn set_property_type(
     change: &TypeChange,
 ) -> Result<Step, KiokuError> {
     if let TypeChange::Type { to } = change {
-        if !favorites::PLAIN_TYPES.contains(&to.as_str()) {
+        let kind = PropertyType::parse(to);
+        if !kind.is_some_and(|kind| PropertyType::PLAIN.contains(&kind)) {
             return Err(KiokuError::invalid(format!(
                 "A page outside a database can't have a {to} property"
             )));

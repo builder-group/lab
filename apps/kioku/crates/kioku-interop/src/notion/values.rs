@@ -3,6 +3,7 @@
 //! its values.
 
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
+use kioku_format::database::PropertyType;
 use std::collections::BTreeMap;
 
 /// Notion's date formats, as set in its settings, without a time
@@ -38,56 +39,26 @@ pub enum NumberFormat {
 }
 
 impl Inferred {
-    pub fn type_name(&self) -> &'static str {
-        return match self {
-            Inferred::Checkbox => "checkbox",
-            Inferred::Number { .. } => "number",
-            Inferred::Date => "date",
-            Inferred::Url => "url",
-            Inferred::Email => "email",
-            Inferred::Phone => "phone",
-            Inferred::Select(_) => "select",
-            Inferred::MultiSelect(_) => "multi_select",
-            Inferred::Text => "text",
-        };
+    /// The property type the values were inferred as
+    pub fn kind(&self) -> PropertyType {
+        match self {
+            Inferred::Checkbox => PropertyType::Checkbox,
+            Inferred::Number { .. } => PropertyType::Number,
+            Inferred::Date => PropertyType::Date,
+            Inferred::Url => PropertyType::Url,
+            Inferred::Email => PropertyType::Email,
+            Inferred::Phone => PropertyType::Phone,
+            Inferred::Select(_) => PropertyType::Select,
+            Inferred::MultiSelect(_) => PropertyType::MultiSelect,
+            Inferred::Text => PropertyType::Text,
+        }
     }
 }
 
 // MARK: - Dates
 
-/// A date read from Notion: a day, a time, or a range of either
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct DateValue {
-    pub start: NaiveDateTime,
-    pub end: Option<NaiveDateTime>,
-    /// False for a whole day, so the value is written without a time
-    pub has_time: bool,
-}
-
-impl DateValue {
-    fn day(date: NaiveDate) -> DateValue {
-        return DateValue {
-            start: date.and_time(NaiveTime::MIN),
-            end: None,
-            has_time: false,
-        };
-    }
-
-    /// As a property stores it: `2023-06-17`, `2023-06-17T09:30` or a `{ start, end }` range
-    pub fn to_json(self) -> serde_json::Value {
-        let text = |d: NaiveDateTime| {
-            return if self.has_time {
-                d.format("%Y-%m-%dT%H:%M").to_string()
-            } else {
-                d.format("%Y-%m-%d").to_string()
-            };
-        };
-        return match self.end {
-            Some(end) => serde_json::json!({ "start": text(self.start), "end": text(end) }),
-            None => serde_json::Value::String(text(self.start)),
-        };
-    }
-}
+/// A date read from Notion, written as the format stores a date
+pub use kioku_format::dates::DateValue;
 
 /// A Notion date such as `June 17, 2023`, `June 17, 2023 9:30 AM (GMT+2)` or a range with `→`
 pub fn parse_date(text: &str) -> Option<DateValue> {
@@ -110,7 +81,7 @@ pub fn parse_date(text: &str) -> Option<DateValue> {
             has_time: start.has_time || end.has_time,
         });
     }
-    return parse_one_date(text);
+    parse_one_date(text)
 }
 
 fn strip_zone(text: &str) -> &str {
@@ -124,23 +95,23 @@ fn strip_zone(text: &str) -> &str {
             }
         }
     }
-    return text;
+    text
 }
 
 fn parse_time(text: &str) -> Option<NaiveTime> {
     let text = text.trim();
-    return TIME_FORMATS
+    TIME_FORMATS
         .iter()
-        .find_map(|f| NaiveTime::parse_from_str(&text.to_uppercase(), f).ok());
+        .find_map(|f| NaiveTime::parse_from_str(&text.to_uppercase(), f).ok())
 }
 
 /// A date in one of Notion's formats, with a four-digit year: chrono reads `June 2023` as day 20 of
 /// the year 23 otherwise
 fn parse_day(text: &str) -> Option<NaiveDate> {
-    return DATE_FORMATS
+    DATE_FORMATS
         .iter()
         .filter_map(|f| NaiveDate::parse_from_str(text, f).ok())
-        .find(|d| d.year() >= 1000);
+        .find(|d| d.year() >= 1000)
 }
 
 fn parse_one_date(text: &str) -> Option<DateValue> {
@@ -161,7 +132,7 @@ fn parse_one_date(text: &str) -> Option<DateValue> {
         }
         split = space;
     }
-    return None;
+    None
 }
 
 // MARK: - Numbers and other scalars
@@ -219,11 +190,11 @@ pub fn parse_number(text: &str) -> Option<(f64, NumberFormat)> {
     if yaml_number(value) != stored {
         return None;
     }
-    return Some(match (is_percent, currency) {
+    Some(match (is_percent, currency) {
         (true, _) => (value, NumberFormat::Percent),
         (false, Some(code)) => (value, NumberFormat::Currency(code)),
         _ => (value, NumberFormat::Plain),
-    });
+    })
 }
 
 /// `12.5` as `0.125`: a decimal divided by 100, written without extra zeros
@@ -237,11 +208,11 @@ fn shift_two_places(text: &str) -> String {
     let split = whole.len() - 2;
     let shifted = format!("{}.{}{fraction}", &whole[..split], &whole[split..]);
     let canonical = canonical_decimal(&shifted);
-    return if canonical == "0" {
+    if canonical == "0" {
         canonical
     } else {
         format!("{sign}{canonical}")
-    };
+    }
 }
 
 /// A decimal without leading zeros in the whole part and trailing zeros in the fraction
@@ -259,11 +230,11 @@ fn canonical_decimal(text: &str) -> String {
     } else {
         format!("{whole}.{fraction}")
     };
-    return if body == "0" {
+    if body == "0" {
         body
     } else {
         format!("{sign}{body}")
-    };
+    }
 }
 
 /// `1,234` or `12,345,678.9`
@@ -271,15 +242,15 @@ fn is_grouped(text: &str) -> bool {
     let digits = text.trim_start_matches('-');
     let whole = digits.split('.').next().unwrap_or("");
     let groups: Vec<&str> = whole.split(',').collect();
-    return groups.len() > 1
+    groups.len() > 1
         && (1..=3).contains(&groups[0].len())
         && groups[1..].iter().all(|g| g.len() == 3)
-        && whole.chars().all(|c| c.is_ascii_digit() || c == ',');
+        && whole.chars().all(|c| c.is_ascii_digit() || c == ',')
 }
 
 fn is_url(text: &str) -> bool {
-    return (text.starts_with("http://") || text.starts_with("https://"))
-        && !text.contains(char::is_whitespace);
+    (text.starts_with("http://") || text.starts_with("https://"))
+        && !text.contains(char::is_whitespace)
 }
 
 pub fn is_notion_url(text: &str) -> bool {
@@ -287,31 +258,31 @@ pub fn is_notion_url(text: &str) -> bool {
         .trim()
         .strip_prefix("https://")
         .or_else(|| text.trim().strip_prefix("http://"));
-    return rest.is_some_and(|rest| {
+    rest.is_some_and(|rest| {
         let host = rest.split('/').next().unwrap_or("");
-        return host == "notion.so" || host.ends_with(".notion.so") || host.ends_with("notion.com");
-    });
+        host == "notion.so" || host.ends_with(".notion.so") || host.ends_with("notion.com")
+    })
 }
 
 fn is_email(text: &str) -> bool {
     let Some((user, domain)) = text.split_once('@') else {
         return false;
     };
-    return !user.is_empty()
+    !user.is_empty()
         && domain.contains('.')
         && !domain.starts_with('.')
         && !domain.ends_with('.')
         && !text.contains(char::is_whitespace)
-        && !domain.contains('@');
+        && !domain.contains('@')
 }
 
 fn is_phone(text: &str) -> bool {
     let digits = text.chars().filter(|c| c.is_ascii_digit()).count();
-    return (6..=16).contains(&digits)
+    (6..=16).contains(&digits)
         && text
             .chars()
             .all(|c| c.is_ascii_digit() || " +-()./".contains(c))
-        && (text.starts_with('+') || text.contains(' ') || text.contains('-'));
+        && (text.starts_with('+') || text.contains(' ') || text.contains('-'))
 }
 
 // MARK: - Links in values
@@ -360,7 +331,7 @@ pub fn parse_links(value: &str) -> Option<Vec<ValueLink>> {
             href: None,
         });
     }
-    return Some(items);
+    Some(items)
 }
 
 /// The `(` that opens the parenthesis closing at `close`, at or after `from`
@@ -378,7 +349,7 @@ fn matching_open(text: &str, from: usize, close: usize) -> Option<usize> {
             _ => {}
         }
     }
-    return None;
+    None
 }
 
 // MARK: - Inference
@@ -461,25 +432,24 @@ pub fn infer(values: &[&str]) -> Inferred {
     if is_small_set {
         return Inferred::Select(sorted_options(uses));
     }
-    return Inferred::Text;
+    Inferred::Text
 }
 
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
     options.sort_by_key(|o| loose(o));
-    return options;
+    options
 }
 
 /// Text without case or accents, as Kioku sorts options: `Ödön` next to `Odon`
 fn loose(text: &str) -> String {
     use unicode_normalization::char::is_combining_mark;
     use unicode_normalization::UnicodeNormalization;
-    return text
-        .nfd()
+    text.nfd()
         .filter(|c| !is_combining_mark(*c))
         .flat_map(char::to_lowercase)
-        .collect();
+        .collect()
 }
 
 /// Notion's status property exports like a select. These names suggest one.
@@ -498,7 +468,7 @@ pub fn looks_like_status(name: &str, options: &[String]) -> bool {
         .iter()
         .filter(|o| known.contains(&o.to_lowercase().as_str()))
         .count();
-    return name.to_lowercase().contains("status") || matches >= 2;
+    name.to_lowercase().contains("status") || matches >= 2
 }
 
 // MARK: - YAML
@@ -510,12 +480,12 @@ pub fn yaml_number(value: f64) -> String {
         return format!("{}", value as i64);
     }
     // Shortest text that reads back as the same number
-    return format!("{value}");
+    format!("{value}")
 }
 
 /// A date as Kioku stores it: `2023-06-17`, `2023-06-17T09:30` or `{ start, end }`
 pub fn yaml_date(date: &DateValue) -> String {
-    return match date.to_json() {
+    match date.to_json() {
         serde_json::Value::String(text) => text,
         serde_json::Value::Object(range) => format!(
             "{{ start: {}, end: {} }}",
@@ -523,7 +493,7 @@ pub fn yaml_date(date: &DateValue) -> String {
             range["end"].as_str().unwrap_or("")
         ),
         _ => String::new(),
-    };
+    }
 }
 
 #[cfg(test)]
@@ -531,7 +501,7 @@ mod tests {
     use super::*;
 
     fn date(text: &str) -> Option<String> {
-        return parse_date(text).map(|d| yaml_date(&d));
+        parse_date(text).map(|d| yaml_date(&d))
     }
 
     #[test]

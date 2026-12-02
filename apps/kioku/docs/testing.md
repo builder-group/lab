@@ -8,7 +8,7 @@ Kioku's tests come in a few kinds, each for one purpose, and run in three tiers:
 | Doc links, `check:docs`                      | every relative link and anchor in the docs, specs and READMEs, the tests `behavior.md` cites by suite and title, and `docs/` paths named in code    | every tier                                                                          | a second                       |
 | Unit tests, Vitest                           | core logic with a clear contract: parsing, merging, queries, filters, dates, ranking, tabs, diffs, and typing and block commands on the test editor | every tier                                                                          | well under a minute            |
 | Rust tests, `cargo test --workspace`         | the commands on a temporary workspace, the Markdown engine, the bindings                                                                            | `check` when something under `src-tauri/` or `crates/` changed; `check:full` always | under a minute, plus compiling |
-| The crates' clippy, `-D warnings`            | `kioku-markdown` and `kioku-format` as idiomatic libraries; the app keeps its own style                                                             | with the Rust tests                                                                 | seconds                        |
+| The crates' clippy, `-D warnings`            | `kioku-markdown`, `kioku-format` and `kioku-interop` as idiomatic libraries; the app keeps its own style                                            | with the Rust tests                                                                 | seconds                        |
 | The Markdown crate, `test:markdown`          | the engine alone: its corpus, writing rules and guard                                                                                               | when the crate changes; in a release build in `check:release`                       | seconds                        |
 | e2e smoke, tagged `@smoke`                   | the core journeys: open, type and save, undo, the `/` menu, pages, databases, a board, versions, review, agents, search, Trash, the import          | `check`                                                                             | under a minute                 |
 | e2e, the `app` project                       | every behavior a person sees and does, in WebKit against the real Rust commands                                                                     | `check:full`                                                                        | about seven minutes            |
@@ -39,9 +39,11 @@ Run them in the app's folder, `apps/kioku` inside the lab monorepo. `scripts/che
 
 Cover the behavior that matters, not every line, component or combination. Core logic with a clear contract gets unit tests; behavior a person sees and does gets e2e tests, kept few and data-driven, such as one table of keys. Typing and editing that the test editor can drive, keys, Markdown shortcuts and the `/` menu, is a unit test; what needs the window, such as clicks, drags, block selection, menus and focus, is an e2e test. One behavior has one test: a second test of the same thing merges into the first.
 
-A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. Where something is on screen is checked only as a relation a person needs, such as a menu inside the window or the breadcrumb clear of the buttons, read again until it holds. The `visual` project is the one exception to "no pixel sizes", since the look is what it holds: its screenshots and its alignment checks, such as an icon centered on its text.
+A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behavior.md#where-kioku-differs).
 
-The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core journey, so `check` stays near two minutes. Tag a test only when it covers a journey the others don't; most tests stay untagged and run in `check:full`.
+A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. When better logic changes an expectation, update it and say why in the commit. Where something is on screen is checked only as a relation a person needs, such as a menu inside the window or the breadcrumb clear of the buttons, read again until it holds. The `visual` project is the one exception to "no pixel sizes", since the look is what it holds: its screenshots and its alignment checks, such as an icon centered on its text.
+
+The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core journey, so `check` stays quick. Tag a test only when it covers a journey the others don't; most tests stay untagged and run in `check:full`.
 
 ## The native checklist
 
@@ -53,8 +55,6 @@ WebKit in Playwright runs the window's code, not the packaged app. Before a rele
 - **YouTube.** An embedded video plays with sound and goes fullscreen.
 - **PDFs.** A PDF block shows its pages in the viewer and scrolls through them.
 - **Closing.** Closing the window and quitting with ⌘Q leave the workspace as the app promises, its edits saved or made a version as Preferences say, and the app opens it again as it was.
-
-A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behavior.md#where-kioku-differs).
 
 ## Unit tests
 
@@ -69,7 +69,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 `cargo test --workspace` runs the app's tests and the crate's.
 
 - **Commands.** A command's tests sit beside it and call it as a plain function on a temporary workspace. `modules/testing.rs` holds the shared helpers, such as writing a file the way the app does or as an agent's edit, and making a git call fail.
-- **Bindings.** `export_bindings` writes `src/environment/host/bindings.gen.ts` from the command table and fails when the file it found was stale, so a binding that wasn't committed fails the run. Run it again after it rewrote the file, and commit the file.
+- **Bindings.** `export_bindings` keeps the generated bindings in step with the command table, see [commands](architecture/rust.md#commands).
 - **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
 - **Queries** run over a copy of the [playground](../playground/README.md) for relations, rollups, formulas and grouped queries.
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database/database-signals.e2e.ts` and `e2e/source-control/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
@@ -91,7 +91,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 | `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                                   |
 | `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                                       |
 
-Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
+Fixtures are made up: no real notes, names, emails, secrets or recordings of a real Notion workspace. Checks over real pages, such as the dry run, read a folder outside the repository.
 
 The [playground](../playground/README.md) is a workspace with one of everything Kioku reads, every block, property type and layout, a database of 1,500 rows and the file and frontmatter edge cases, for trying a change by hand. It is also the shared fixture of the suites that need more than `basic`, through the `playground` fixture, and of the Rust query tests. Both copy it without `Inventory/`, its 1,500 rows, so each test stays fast; `createWorkspace('playground', { inventory: true })` includes them for a test of the big database. `workspace::examples` checks that it and the tour a new workspace starts with read as written, and `tour.e2e.ts` walks the tour in the app.
 

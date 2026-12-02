@@ -26,7 +26,9 @@ use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{favorites, images, links, order};
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::links::{resolve, target_for, LinkedPage, Pages, PagesAfterOp, Resolved};
+use kioku_format::links::{
+    resolve, resolve_row, target_for, LinkedPage, Pages, PagesAfterOp, Resolved, Rows,
+};
 use kioku_format::names::{
     database_file, fold, is_page, name_of, parent, stem_of, strip_md, template_database,
 };
@@ -568,26 +570,42 @@ fn relation_database(schemas: &Schemas, source: &str, property: Option<&str>) ->
     };
 }
 
-/// What `target`, written at `source`, names: in a relation to the database at `related`, a row of that database by
-/// its file name or title first, as `database::compute` reads a relation, else by `kioku_format::links`
+/// What `target`, written at `source`, names: in a relation to the database at `related`, a row of that database
+/// first, as `database::compute` reads a relation, else any page; both by `kioku_format::links`
 fn resolve_in(pages: &impl Pages, source: &str, related: Option<&str>, target: &str) -> Resolved {
     if let Some(folder) = related {
-        let is_row = |path: &String| parent(path) == folder;
-        let by_name: Vec<String> = pages
-            .named(links::last_part(target))
-            .into_iter()
-            .filter(|path| is_row(path) && links::names_by_path(target, path))
-            .collect();
-        let rows = if by_name.is_empty() {
-            pages.titled(target).into_iter().filter(is_row).collect()
-        } else {
-            by_name
-        };
-        if let [row] = rows.as_slice() {
-            return Resolved::Page(row.clone());
+        if let Some(row) = resolve_row(&RowsIn { pages, folder }, target) {
+            return Resolved::Page(row);
         }
     }
     return resolve(pages, source, target);
+}
+
+/// The rows of the database at `folder` among `pages`, by their paths
+struct RowsIn<'a, P: Pages> {
+    pages: &'a P,
+    folder: &'a str,
+}
+
+impl<P: Pages> Rows for RowsIn<'_, P> {
+    type Row = String;
+
+    fn named(&self, name: &str) -> Vec<String> {
+        let mut rows = self.pages.named(name);
+        rows.retain(|path| parent(path) == self.folder);
+        return rows;
+    }
+
+    fn path<'a>(&'a self, row: &'a String) -> &'a str {
+        return row;
+    }
+
+    fn titled(&self, title: &str) -> Option<String> {
+        let mut rows = self.pages.titled(title);
+        rows.retain(|path| parent(path) == self.folder);
+        rows.sort();
+        return rows.into_iter().next();
+    }
 }
 
 /// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved, by their
@@ -1274,6 +1292,14 @@ mod tests {
             read(&dir, "Goals/Squat.md"),
             "---\nPillar: \"[[Pillars/body-mind]]\"\nTerm: Short\n---\nFor [[Pillars/body-mind#Strength]].\n"
         );
+        // The rewritten files are the app's own edits, not changes waiting for review
+        let outside: Vec<String> = crate::modules::changes::commands::changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.agents.iter().any(|a| a.outside))
+            .map(|c| c.change.path)
+            .collect();
+        assert!(outside.is_empty(), "{outside:?}");
 
         // A title whose slug is the page's own name changes only `title:`, and links by name stay
         let same =
@@ -1533,5 +1559,48 @@ mod tests {
             read(&dir, "Home.md"),
             "```kioku-view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
+    }
+
+    #[test]
+    fn a_database_renamed_to_a_number_keeps_its_relations_and_view_blocks() {
+        use crate::modules::database::commands::read_database;
+        use crate::modules::database::definition::check_block;
+        use crate::modules::database::schema::Schemas;
+        use crate::modules::pages::commands::create_database;
+        let (dir, root) = workspace();
+        let made = create_database(root.clone(), "".into(), "Year plan".into(), None).unwrap();
+        saved(
+            &root,
+            &[
+                (
+                    "Goals/database.yaml",
+                    "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
+                ),
+                ("Home.md", "```kioku-view\ndatabase: year-plan\n```\n"),
+            ],
+        );
+
+        let relocated = retitle_page(root.clone(), made, "2026".into()).unwrap();
+
+        // Written plain, `2026` would read as a number; quoted values keep their quotes
+        assert_eq!(relocated.path, "2026");
+        assert_eq!(
+            read(&dir, "Goals/database.yaml"),
+            "properties:\n  - name: Year\n    type: relation\n    database: \"2026\"\n  - name: Also\n    type: relation\n    database: '2026'\n"
+        );
+        let goals = read_database(root.clone(), "Goals".into()).unwrap();
+        let folders: Vec<Option<&str>> = goals
+            .properties
+            .iter()
+            .map(|p| p.database_folder.as_deref())
+            .collect();
+        assert_eq!(folders, [Some("2026"), Some("2026")]);
+        let block = "database: \"2026\"\n";
+        assert_eq!(
+            read(&dir, "Home.md"),
+            format!("```kioku-view\n{block}```\n")
+        );
+        let schemas = Schemas::load(dir.path()).unwrap();
+        assert_eq!(check_block(&schemas, block), Ok(()));
     }
 }

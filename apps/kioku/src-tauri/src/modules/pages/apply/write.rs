@@ -299,15 +299,9 @@ pub(super) fn add(
     });
 }
 
-/// A new database's `database.yaml`: its format's tag and one table view, with the title as its only property
-/// A new database's file: its tag, its title and one table view
+/// A new database's `database.yaml`, as the format writes one
 pub(super) fn new_database(title: &str) -> String {
-    return format!(
-        "{}{}: {}\nviews:\n  - name: Table\n    type: table\n",
-        Family::Database.tag_line(),
-        kioku_format::title::TITLE_KEY,
-        yaml::string_scalar(title, false)
-    );
+    return kioku_format::database::new_file(title);
 }
 
 /// `Op::Create`: a page titled `title` in `folder`, named by its title under a free name, and listed last in the

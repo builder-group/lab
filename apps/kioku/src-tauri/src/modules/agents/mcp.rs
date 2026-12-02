@@ -101,7 +101,7 @@ Notion's colors and a callout's emoji are Pandoc attributes, `{key=value}`:
 - A block: `{color=blue}` or `{background=gray}` after a space at the end of its first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> Quoted {color=gray}`, `:::toggle More {color=purple}`.
 - A callout: `> [!note] Title {background=red icon=🌱}`, or `> [!tip] {icon=🌱}` without a title, then its body on `> ` lines. The kind (note, tip, important, warning, caution) stays in `[!…]` and sets its emoji; `icon` gives it another. Its background is Notion's gray unless it has one.
 
-Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a color or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.
+Colors: {colors}. A block or text has a color or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.
 
 # Views
 
@@ -133,7 +133,7 @@ views:
 
 A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
-Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with, above, below, at_least, at_most (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), between (dates: { start, end }), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
+Filter operators: {operators}. at_least and at_most take numbers; after, before, on_or_after and on_or_before take dates: YYYY-MM-DD, {days}; between takes dates as { start, end }; within takes {windows}; in_group takes a status group, {groups}; is_empty takes true or false. is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
 ";
 
 // MARK: - Workspace and identity
@@ -245,13 +245,8 @@ pub struct QueryDatabaseArgs {
     /// The database folder, such as "Reading list", or its folder name when only one database has it
     pub database: String,
     /// Conditions rows must all match, written like database.yaml views: {"property": "Status", "is": "Done"}.
-    /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth.
-    /// Operators: is, is_not, contains and does_not_contain (text, or an item of a multi-select or relation; each
-    /// also takes a list, for any or none of them), starts_with, ends_with, above, below, at_least, at_most
-    /// (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow),
-    /// between (dates: {"start": ..., "end": ...}), within (a
-    /// relative date: today, this_week, next_7_days, past_30_days, this_quarter, past_year and more), in_group
-    /// (a status group: todo, doing or done), is_empty (true or false). Examples:
+    /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
+    /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
     /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "<<"}]}.
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
@@ -375,6 +370,29 @@ fn page_path(root: &Path, path: &str) -> Result<String, String> {
     return Ok(path);
 }
 
+/// `RULES` with Rust's own lists filled in, so what the guide teaches is what the reader takes: the layouts
+/// (`ViewType`), the filter operators, relative days and windows, the status groups and the attributes' colors
+fn guide_rules() -> String {
+    use crate::modules::database::dates::{RELATIVE_DAYS, WINDOWS};
+    use kioku_format::database::StatusGroup;
+    let operators: Vec<&str> = filter_input::OPERATORS
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|(name, _)| *name).collect();
+    let groups: Vec<&str> = StatusGroup::ALL.iter().map(|group| group.name()).collect();
+    return RULES
+        .replace("{layouts}", &format_words::view_types())
+        .replace("{operators}", &format_words::listed(&operators, "and"))
+        .replace("{days}", &format_words::listed(&days, "or"))
+        .replace("{windows}", &format_words::listed(WINDOWS, "or"))
+        .replace("{groups}", &format_words::listed(&groups, "or"))
+        .replace(
+            "{colors}",
+            &format_words::listed(kioku_markdown::COLORS, "or"),
+        );
+}
+
 pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
     let read_only = if is_read_only {
@@ -382,8 +400,7 @@ pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
     } else {
         String::new()
     };
-    // The layouts are `ViewType`'s, named where the guide's example view writes `type:`
-    let rules = RULES.replace("{layouts}", &format_words::view_types());
+    let rules = guide_rules();
     return Ok(format!(
         "{read_only}{rules}\nWorkspace: {}\n\n{agents}",
         root.display()
@@ -1291,6 +1308,16 @@ mod tests {
         }
         let layouts = format!("type: gallery # {}", format_words::view_types());
         assert!(guide.contains(&layouts), "{layouts}");
+        // Rust's own lists, so an operator, window or color added there reaches agents too
+        let operators = filter_input::OPERATORS.iter().map(|(name, _)| *name);
+        let windows = crate::modules::database::dates::WINDOWS.iter().copied();
+        for word in operators
+            .chain(windows)
+            .chain(kioku_markdown::COLORS.iter().copied())
+        {
+            assert!(guide.contains(&format!(" {word}")), "{word}");
+        }
+        assert!(!guide.contains("{colors}") && !guide.contains("{operators}"));
     }
 
     #[test]
