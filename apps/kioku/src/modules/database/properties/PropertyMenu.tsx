@@ -29,7 +29,13 @@ import {
 	tryOrTell,
 	WrapTextIcon
 } from '@/components';
-import type { DatabaseEdit, DatabaseEdited, PropertyOption, Setting } from '@/environment';
+import {
+	OPTION_COLORS,
+	type DatabaseEdit,
+	type DatabaseEdited,
+	type PropertyOption,
+	type Setting
+} from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import {
@@ -52,7 +58,7 @@ import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS } from './format';
-import { OPTION_COLORS, optionColor, optionStyle } from './option-colors';
+import { optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
 export type TViews = ReturnType<typeof useViews>;

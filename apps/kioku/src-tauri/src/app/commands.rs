@@ -171,6 +171,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
         // The property types a page outside a database can have, which the window offers
         .constant("PLAIN_TYPES", database::definition::PropertyType::PLAIN)
+        // The colors an option's `color:` takes, which the window offers
+        .constant("OPTION_COLORS", kioku_format::database::OptionColor::ALL)
         // A page's frontmatter keys that aren't its properties, such as `title` and `icon`, and the two that are its
         // own settings, Full width and Lock page
         .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
