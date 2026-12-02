@@ -566,6 +566,7 @@ Notion has no such mode; Kioku's files are the truth, so a page can show its fil
 - History loads 50 versions, then 50 more as the list nears its end, with no limit on how far back: [history › should load older versions as History scrolls, past the first 200](../e2e/source-control/history.e2e.ts)
 - A version counts all its pages, also a big import's, and opens with the first 100 files and Show N more: [history › should count every file of an import and list them all](../e2e/source-control/history.e2e.ts)
 - A day starts with its header on a light band, which sticks while the day scrolls, and ends with a gap before the next, with no rules between. With no versions History says "No versions yet. Save one with ⌘S.", and a first load that takes longer than 150 ms shows skeleton rows: **untested**
+- A folder someone else made, from a zip, a shared drive or a synced folder, runs none of the programs its git settings name, such as a file-system monitor or a filter, when it opens, lists its changes or saves a version: [opening a folder whose git config names programs runs none of them](../src-tauri/src/modules/workspace/mod.rs)
 - There are no captions: parts say what they hold by their names, and buttons by their tooltips: **untested**
 
 ## Review
