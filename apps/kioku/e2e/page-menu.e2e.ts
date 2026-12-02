@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, editor, expect, openPage, sidebar, test, toggle } from './test';
+import { clickOnHover, editor, expect, expectPage, openPage, sidebar, test, toggle } from './test';
 
 /*
  * The page's ⋯ menu, like Notion's: Copy link, Full width and Lock page kept in the page's frontmatter, Find in page
@@ -16,9 +16,10 @@ test.describe('page menu', () => {
 
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Full width' }).click();
-		await expect
-			.poll(() => workspace.read('Garden notes.md'))
-			.toBe('---\nicon: 🌿\nfull_width: true\n---\nBeds by the fence.\n');
+		await expectPage(workspace, 'Garden notes.md', {
+			properties: { icon: '🌿', full_width: true },
+			body: 'Beds by the fence.\n'
+		});
 		await page.keyboard.press('Escape');
 		await expect.poll(() => widthOf(page)).toBeGreaterThan(narrow + 100);
 
@@ -40,9 +41,10 @@ test.describe('page menu', () => {
 		await openPage(page, workspace, 'Garden notes', text);
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitemcheckbox', { name: 'Lock page' }).click();
-		await expect
-			.poll(() => workspace.read('Garden notes.md'))
-			.toBe('---\nlocked: true\n---\nBeds by the fence.\n');
+		await expectPage(workspace, 'Garden notes.md', {
+			properties: { locked: true },
+			body: 'Beds by the fence.\n'
+		});
 		await page.keyboard.press('Escape');
 
 		// Its text and title can't be changed, nor the page deleted from its menu
@@ -241,9 +243,10 @@ test.describe('page menu', () => {
 		await expect(page.getByRole('menuitemcheckbox')).toHaveCount(1);
 		await expect(page.getByRole('menuitem')).toHaveCount(0);
 		await page.keyboard.press('Enter');
-		await expect
-			.poll(() => workspace.read('Garden notes.md'))
-			.toBe(`---\nfull_width: true\n---\n${text}`);
+		await expectPage(workspace, 'Garden notes.md', {
+			properties: { full_width: true },
+			body: text
+		});
 		await expect(page.getByRole('menuitemcheckbox', { name: 'Full width' })).toHaveAttribute(
 			'aria-checked',
 			'true'

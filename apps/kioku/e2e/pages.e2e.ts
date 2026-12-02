@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	expectPage,
 	invoke,
 	settled,
 	showChanges,
@@ -36,9 +37,10 @@ test.describe('pages', () => {
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence. Beans by the shed.\n'
+		});
 
 		const panel = await showChanges(page);
 		await expect(
@@ -101,15 +103,16 @@ test.describe('pages', () => {
 		// An untitled page is `untitled.md` with an empty `title:`
 		await newPage();
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
-		expect(await workspace.read('untitled.md')).toBe('---\ntitle: ""\n---\n');
+		await expectPage(workspace, 'untitled.md', { title: '', body: '' });
 
 		// Its title takes every character typed, and its file name is the title's slug
 		await title.fill('Trip: Lisbon / Porto?');
 		await title.press('Enter');
 		// The rename moves the file, then writes its title, so the title is polled for
-		await expect
-			.poll(() => workspace.read('trip-lisbon-porto.md').catch(() => ''))
-			.toBe('---\ntitle: "Trip: Lisbon / Porto?"\n---\n');
+		await expectPage(workspace, 'trip-lisbon-porto.md', {
+			title: 'Trip: Lisbon / Porto?',
+			body: ''
+		});
 		expect(await workspace.exists('untitled.md')).toBe(false);
 		await expect(title).toHaveValue('Trip: Lisbon / Porto?');
 		await expect(
@@ -157,12 +160,14 @@ test.describe('pages', () => {
 		// before its new title, so each is waited for rather than read once after the first
 		await expect.poll(() => workspace.exists('allotment.md')).toBe(true);
 		expect(await workspace.exists('garden-plan.md')).toBe(false);
-		await expect
-			.poll(() => workspace.read('allotment.md'))
-			.toBe('---\ntitle: Allotment\n---\nTomatoes along the fence.\n');
-		await expect
-			.poll(() => workspace.read('notes.md'))
-			.toBe('---\ntitle: Notes\n---\nSee [[allotment]] and [[allotment|the plan]].\n');
+		await expectPage(workspace, 'allotment.md', {
+			title: 'Allotment',
+			body: 'Tomatoes along the fence.\n'
+		});
+		await expectPage(workspace, 'notes.md', {
+			title: 'Notes',
+			body: 'See [[allotment]] and [[allotment|the plan]].\n'
+		});
 
 		// The link opens the page under its new name
 		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
@@ -251,9 +256,10 @@ test.describe('pages', () => {
 		await page.keyboard.press('Enter');
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Socks and a towel');
-		await expect
-			.poll(() => workspace.read('packing-list.md').catch(() => ''))
-			.toBe('---\ntitle: Packing list\n---\nSocks and a towel\n');
+		await expectPage(workspace, 'packing-list.md', {
+			title: 'Packing list',
+			body: 'Socks and a towel\n'
+		});
 		expect(await workspace.exists('untitled.md')).toBe(false);
 
 		// Back in the title, Enter starts a text line above the first block; an emptied title is untitled again
@@ -263,9 +269,10 @@ test.describe('pages', () => {
 		await expect(title).toHaveValue('');
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Pack tonight');
-		await expect
-			.poll(() => workspace.read('untitled.md'))
-			.toBe('---\ntitle: ""\n---\nPack tonight\n\nSocks and a towel\n');
+		await expectPage(workspace, 'untitled.md', {
+			title: '',
+			body: 'Pack tonight\n\nSocks and a towel\n'
+		});
 	});
 
 	test('should give keys typed right after ⌘N to the new page, with its shortcuts and / menu, never to the page left @smoke', async ({
@@ -291,9 +298,10 @@ test.describe('pages', () => {
 
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Packing list');
 		await expect(editor(page).locator('[data-kind="heading"]', { hasText: 'Plan' })).toBeVisible();
-		await expect
-			.poll(() => workspace.read('packing-list.md').catch(() => ''))
-			.toBe('---\ntitle: Packing list\n---\n## Plan\n\n- [ ] Socks and a towel\n');
+		await expectPage(workspace, 'packing-list.md', {
+			title: 'Packing list',
+			body: '## Plan\n\n- [ ] Socks and a towel\n'
+		});
 		expect(await workspace.exists('untitled.md')).toBe(false);
 		// Typing that reached the page left would be on disk by now
 		await settled(page);
@@ -343,9 +351,10 @@ test.describe('pages', () => {
 		await page.keyboard.type('Shed repairs');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Fix the door');
-		await expect
-			.poll(() => workspace.read('shed-repairs.md').catch(() => ''))
-			.toBe('---\ntitle: Shed repairs\n---\nFix the door\n');
+		await expectPage(workspace, 'shed-repairs.md', {
+			title: 'Shed repairs',
+			body: 'Fix the door\n'
+		});
 		await page.keyboard.press('Meta+n');
 		await page.keyboard.type('Roof');
 		await page.keyboard.press('Enter');
@@ -432,9 +441,10 @@ test.describe('pages', () => {
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
-		await expect
-			.poll(() => workspace.read('allotment.md'))
-			.toBe('---\ntitle: Allotment\n---\nTomatoes along the fence. Beans.\n');
+		await expectPage(workspace, 'allotment.md', {
+			title: 'Allotment',
+			body: 'Tomatoes along the fence. Beans.\n'
+		});
 	});
 
 	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {
@@ -450,9 +460,11 @@ test.describe('pages', () => {
 		await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeFocused();
 		await page.getByRole('searchbox', { name: 'Filter emoji' }).fill('seedling');
 		await page.getByRole('gridcell', { name: 'Seedling' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\nicon: 🌱\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { icon: '🌱' },
+			body: 'Tomatoes along the fence.\n'
+		});
 		// The sidebar and the breadcrumb show it too
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toContainText('🌱');
 
@@ -475,9 +487,11 @@ test.describe('pages', () => {
 			.locator('.group\\/cover')
 			.getByRole('button', { name: 'Remove' })
 			.click({ force: true });
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\nicon: 🌱\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { icon: '🌱' },
+			body: 'Tomatoes along the fence.\n'
+		});
 	});
 
 	test('should reposition an image cover with the keys, and set a cover from an https link only', async ({

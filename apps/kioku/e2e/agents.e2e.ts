@@ -4,6 +4,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	expectPage,
 	showChanges,
 	sidebar,
 	sidebarTab,
@@ -41,9 +42,10 @@ test.describe('agent edits', () => {
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence.\n'
+		});
 		await expect(row).toBeHidden();
 		// Versions is a tab of its own, so the page shows again from Home
 		await sidebarTab(page, 'Home').click();
@@ -114,9 +116,10 @@ test.describe('agent edits', () => {
 		await expect(page.getByText('Add the peppers you mentioned')).toBeVisible();
 
 		await main.getByRole('button', { name: 'Discard changes' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence.\n'
+		});
 		// Discarding leaves Versions on its empty state for the next change, and ⌘W goes back to the page it came from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
 		await expect(page.getByRole('tab', { name: 'Versions', exact: true }).first()).toBeVisible();

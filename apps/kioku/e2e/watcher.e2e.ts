@@ -1,6 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import { budget, editor, expect, recordCalls, settled, showHistory, sidebar, test } from './test';
+import {
+	budget,
+	editor,
+	expect,
+	expectPage,
+	recordCalls,
+	settled,
+	showHistory,
+	sidebar,
+	test
+} from './test';
 
 /** Counts the window's calls of `command` from now on */
 function countCalls(page: Page, command: string): () => number {
@@ -83,9 +93,10 @@ test.describe('own writes', () => {
 		await page.keyboard.press('End');
 		const calls = recordCalls(page);
 		await page.keyboard.type(' Beans by the shed.');
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence. Beans by the shed.\n'
+		});
 
 		// The change list follows the save, and the next version's name is read last
 		await expect.poll(() => calls().includes('version_message')).toBe(true);

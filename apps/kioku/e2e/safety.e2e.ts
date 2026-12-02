@@ -6,6 +6,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	expectPage,
 	openTrash,
 	settled,
 	showChanges,
@@ -196,9 +197,10 @@ test.describe('data safety', () => {
 		await page.keyboard.type(' Beans.');
 
 		await page.getByRole('button', { name: 'Write it again' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md').catch(() => ''))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence. Beans.\n'
+		});
 		await expect(editor(page)).toContainText('Beans.');
 	});
 

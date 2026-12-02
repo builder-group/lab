@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, expectPage, sidebar, test } from './test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -336,9 +336,11 @@ test.describe('templates', () => {
 		// ⌘J opens the day's page, named and dated by the day
 		await page.keyboard.press('Meta+j');
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
-		await expect
-			.poll(() => workspace.read('Journal/2026-11-28.md').catch(() => ''))
-			.toBe('---\ntitle: "2026-11-28"\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
+		await expectPage(workspace, 'Journal/2026-11-28.md', {
+			title: '2026-11-28',
+			properties: { icon: '☀️', Date: '2026-11-28' },
+			body: '\n- [ ] Plan the day\n'
+		});
 
 		// New from an @Today template that doesn't repeat names and dates its page by the day too
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();

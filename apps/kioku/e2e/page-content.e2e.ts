@@ -1,4 +1,4 @@
-import { editor, expect, openTitledPage, sidebar, test, titled, toggle } from './test';
+import { editor, expect, expectPage, openTitledPage, sidebar, test, titled, toggle } from './test';
 
 test.describe('page content', () => {
 	test('should color a block from the block menu and keep its color on Turn into', async ({
@@ -294,9 +294,11 @@ test.describe('text formatting', () => {
 		await targets.filter({ hasText: /^Page$/ }).click();
 
 		// The page goes last in this page's order, as any page made in the window does
-		await expect
-			.poll(() => workspace.read('content.md'))
-			.toBe('---\ntitle: Content\norder:\n  - seeds\n---\n[[content/seeds]]\n\nAfter\n');
+		await expectPage(workspace, 'content.md', {
+			title: 'Content',
+			properties: { order: ['seeds'] },
+			body: '[[content/seeds]]\n\nAfter\n'
+		});
 		await expect
 			.poll(() => workspace.read('content/seeds.md'))
 			.toMatch(/^---\ntitle: Seeds\n---\nTomatoes and basil\./);

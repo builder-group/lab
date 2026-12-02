@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, sidebar, test } from './test';
+import { expect, expectPage, sidebar, test } from './test';
 
 async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Promise<void> {
 	const row = page.getByRole('row').filter({ hasText: title });
@@ -118,9 +118,10 @@ test.describe('row peek', () => {
 
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Kindred');
-		await expect
-			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
-			.toBe('---\ntitle: Kindred\n---\nLent by a friend.\n');
+		await expectPage(workspace, 'reading-list/kindred.md', {
+			title: 'Kindred',
+			body: 'Lent by a friend.\n'
+		});
 		// The table stays beside it, with the new row marked as the peeked one
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Kindred' })).toHaveAttribute(
@@ -152,9 +153,10 @@ test.describe('row peek', () => {
 
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.locator('[data-kind="heading"]', { hasText: 'Notes' })).toBeVisible();
-		await expect
-			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
-			.toBe('---\ntitle: Kindred\n---\n## Notes\n\n- [ ] Return it\n');
+		await expectPage(workspace, 'reading-list/kindred.md', {
+			title: 'Kindred',
+			body: '## Notes\n\n- [ ] Return it\n'
+		});
 		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 	});
 

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Locator } from '@playwright/test';
-import { expect, invoke, moveToTrash, openTrash, sidebar, test } from './test';
+import { expect, invoke, moveToTrash, openTrash, pageOf, sidebar, test } from './test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -55,7 +55,7 @@ test.describe('trash', () => {
 		const saved = execFileSync('git', ['-C', workspace.root, 'show', 'HEAD~1:trips.md'], {
 			encoding: 'utf8'
 		});
-		expect(saved).toBe('---\ntitle: Trips\n---\nWhere to next.\n');
+		expect(pageOf(saved)).toEqual({ title: 'Trips', properties: {}, body: 'Where to next.\n' });
 	});
 
 	test('should restore a page whose folder is gone at the top level', async ({

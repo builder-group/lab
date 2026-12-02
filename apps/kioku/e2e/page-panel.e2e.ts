@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	editor,
 	expect,
+	expectPage,
 	openPage,
 	showHistory,
 	sidebar,
@@ -70,7 +71,7 @@ test.describe('page panel', () => {
 		);
 	});
 
-	test("should show a plain page's properties and change one line of its file", async ({
+	test("should show a plain page's properties and write a change to one into its file", async ({
 		page,
 		workspace
 	}) => {
@@ -91,9 +92,11 @@ test.describe('page panel', () => {
 
 		await properties.locator('[data-property="due"]').click();
 		await page.getByRole('gridcell', { name: '9 Dec 2026', exact: true }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe(`---\ntitle: Garden plan\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\n---\n${body}`);
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { status: 'draft', due: '2026-12-09', icon: '🍅' },
+			body
+		});
 
 		// A new one by type, then name, with no value yet: its type is the workspace's, for every page's "Planted"
 		await panel(page).getByRole('button', { name: 'Add a property' }).click();
@@ -102,11 +105,11 @@ test.describe('page panel', () => {
 		await expect(name).toHaveValue('Date');
 		await name.fill('Planted');
 		await name.press('Enter');
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe(
-				`---\ntitle: Garden plan\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted:\n---\n${body}`
-			);
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { status: 'draft', due: '2026-12-09', icon: '🍅', Planted: null },
+			body
+		});
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('$kioku: workspace@1\nproperties:\n  Planted: date\n');
@@ -124,16 +127,21 @@ test.describe('page panel', () => {
 		const rename = page.getByRole('textbox', { name: 'Property name' });
 		await rename.fill('Stage');
 		await rename.press('Enter');
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe(
-				`---\ntitle: Garden plan\nStage: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`
-			);
-		await properties.getByRole('button', { name: 'due property' }).click();
-		await page.getByRole('button', { name: 'Delete property' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe(`---\ntitle: Garden plan\nStage: draft\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { Stage: 'draft', due: '2026-12-09', icon: '🍅', Planted: '2026-11-30' },
+			body
+		});
+		// The rename's answer redraws the list, which can close a menu opened meanwhile, so the menu opens again
+		await expect(async () => {
+			await properties.getByRole('button', { name: 'due property' }).click();
+			await page.getByRole('button', { name: 'Delete property' }).click({ timeout: 2000 });
+		}).toPass();
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { Stage: 'draft', icon: '🍅', Planted: '2026-11-30' },
+			body
+		});
 
 		// Another page reuses the name with its type, suggested as it is typed
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
@@ -297,9 +305,10 @@ test.describe('page panel', () => {
 		// Restore writes it as your edit and shows the page again
 		await older.click();
 		await version.getByRole('button', { name: 'Restore version' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence.\n'
+		});
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});

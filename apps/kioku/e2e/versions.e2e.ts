@@ -3,6 +3,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	expectPage,
 	historyList,
 	settled,
 	showChanges,
@@ -406,9 +407,10 @@ test.describe('versions', () => {
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
 		// The rename moves the file before it rewrites the links to it
-		await expect
-			.poll(() => workspace.read('welcome.md'))
-			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n');
+		await expectPage(workspace, 'welcome.md', {
+			title: 'Welcome',
+			body: 'Plans live in [[garden-notes]].\n'
+		});
 
 		await showChanges(page);
 		const rename = changesList(page).getByRole('button', {
@@ -435,9 +437,10 @@ test.describe('versions', () => {
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('garden-notes.md')).toBe(false);
-		await expect
-			.poll(() => workspace.read('welcome.md'))
-			.toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
+		await expectPage(workspace, 'welcome.md', {
+			title: 'Welcome',
+			body: 'Plans live in [[Garden plan]].\n'
+		});
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 
 		// Undo renames it again, pointing the link at it again
@@ -462,9 +465,10 @@ test.describe('versions', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await title.fill('Garden notes');
 		await title.press('Enter');
-		await expect
-			.poll(() => workspace.read('welcome.md'))
-			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n');
+		await expectPage(workspace, 'welcome.md', {
+			title: 'Welcome',
+			body: 'Plans live in [[garden-notes]].\n'
+		});
 		await workspace.agent().call('create_page', {
 			path: 'Errands.md',
 			body: 'Buy milk.\n',

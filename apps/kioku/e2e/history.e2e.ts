@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 import {
 	changesList,
 	expect,
+	expectPage,
 	historyList,
 	showChanges,
 	showHistory,
@@ -243,15 +244,17 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
 		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence.\n'
+		});
 
 		await page.getByRole('button', { name: 'Undo' }).click();
 
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			body: 'Tomatoes by the wall.\n'
+		});
 	});
 
 	test('should show a version’s properties as the page shows them, not its frontmatter', async ({

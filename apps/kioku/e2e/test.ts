@@ -453,7 +453,11 @@ export async function expectPage(
 
 /** The page `file` read as `expectPage` compares it */
 export async function readPage(workspace: TWorkspace, file: string): Promise<TPageRead> {
-	const text = await workspace.read(file);
+	return pageOf(await workspace.read(file));
+}
+
+/** A page's text read as `expectPage` compares it, such as a page as a version saved it */
+export function pageOf(text: string): TPageRead {
 	const front = /^---\n([\s\S]*?)^---(?:\n|$)/m.exec(text);
 	if (front == null) {
 		return { properties: {}, body: text };

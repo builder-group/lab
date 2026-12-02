@@ -3,6 +3,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	expectPage,
 	historyList,
 	showChanges,
 	sidebar,
@@ -60,8 +61,11 @@ test.describe('outside changes', () => {
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
-		const yourText = '---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n';
-		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
+		const yourText = {
+			title: 'Garden plan',
+			body: 'Tomatoes along the fence. Beans by the shed.\n'
+		};
+		await expectPage(workspace, 'garden-plan.md', yourText);
 
 		const otherText = '---\ntitle: Garden plan\n---\nRewritten by another app.\n';
 		await workspace.write('garden-plan.md', otherText);
@@ -75,7 +79,7 @@ test.describe('outside changes', () => {
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
 		// Discard takes out only the outside change: the person's typing stays, not the last version
-		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
+		await expectPage(workspace, 'garden-plan.md', yourText);
 		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).toContainText('Beans by the shed.');
 

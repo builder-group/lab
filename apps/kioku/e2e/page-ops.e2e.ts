@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, settled, sidebar, test } from './test';
+import { editor, expect, expectPage, settled, sidebar, test } from './test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -43,12 +43,14 @@ test.describe('page ops', () => {
 		await expect.poll(() => workspace.exists('porto/day-1.md')).toBe(true);
 		await expect.poll(() => workspace.exists('porto/beach.png')).toBe(true);
 		await expect.poll(() => workspace.exists('lisbon')).toBe(false);
-		await expect
-			.poll(() => workspace.read('porto.md'))
-			.toBe('---\ntitle: Porto\n---\n![Beach](porto/beach.png)\n\nSee [[porto/day-1]].\n');
-		await expect
-			.poll(() => workspace.read('plans.md'))
-			.toBe('---\ntitle: Plans\n---\nOff to [[porto]] in spring.\n');
+		await expectPage(workspace, 'porto.md', {
+			title: 'Porto',
+			body: '![Beach](porto/beach.png)\n\nSee [[porto/day-1]].\n'
+		});
+		await expectPage(workspace, 'plans.md', {
+			title: 'Plans',
+			body: 'Off to [[porto]] in spring.\n'
+		});
 		await expect
 			.poll(() => workspace.read('kioku.yaml'))
 			.toBe('$kioku: workspace@1\nfavorites:\n  - porto.md\n');

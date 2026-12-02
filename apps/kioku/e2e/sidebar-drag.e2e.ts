@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, settled, sidebar, test, type TWorkspace } from './test';
+import { expect, expectPage, settled, sidebar, test, type TWorkspace } from './test';
 
 function pages(page: Page): Locator {
 	return sidebar(page).getByRole('tree', { name: 'Pages' });
@@ -88,9 +88,11 @@ test.describe('sidebar drag', () => {
 				(await titles(tree)).filter((t) => ['Algarve', 'Lisbon', 'Porto'].includes(t))
 			)
 			.toEqual(['Lisbon', 'Porto', 'Algarve']);
-		await expect
-			.poll(() => workspace.read('trips.md'))
-			.toBe('---\ntitle: Trips\norder:\n  - lisbon\n  - porto\n  - algarve\n---\nWhere we went.\n');
+		await expectPage(workspace, 'trips.md', {
+			title: 'Trips',
+			properties: { order: ['lisbon', 'porto', 'algarve'] },
+			body: 'Where we went.\n'
+		});
 	});
 
 	test('should reorder, nest and unnest pages, keeping the order in the parent @smoke', async ({
@@ -110,9 +112,11 @@ test.describe('sidebar drag', () => {
 		await expect
 			.poll(async () => (await titles(tree)).filter((t) => t === 'Porto' || t === 'Lisbon'))
 			.toEqual(['Porto', 'Lisbon']);
-		await expect
-			.poll(() => workspace.read('trips.md'))
-			.toBe('---\ntitle: Trips\norder:\n  - porto\n---\nWhere we went.\n');
+		await expectPage(workspace, 'trips.md', {
+			title: 'Trips',
+			properties: { order: ['porto'] },
+			body: 'Where we went.\n'
+		});
 
 		// On a page: it goes inside it
 		await drag(page, row(tree, 'Notes'), row(tree, 'Garden plan'), 'inside');
@@ -122,9 +126,11 @@ test.describe('sidebar drag', () => {
 		// Out to the top level, before a page there
 		await drag(page, row(tree, 'Lisbon'), row(tree, 'Garden plan'), 'before');
 		await expect.poll(() => workspace.exists('lisbon.md')).toBe(true);
-		await expect
-			.poll(() => workspace.read('trips.md'))
-			.toBe('---\ntitle: Trips\norder:\n  - porto\n---\nWhere we went.\n');
+		await expectPage(workspace, 'trips.md', {
+			title: 'Trips',
+			properties: { order: ['porto'] },
+			body: 'Where we went.\n'
+		});
 		await expect
 			.poll(async () => {
 				const shown = await titles(tree);
@@ -188,9 +194,11 @@ test.describe('sidebar drag', () => {
 		// Trips is open since the first drop.
 		await expect(row(tree, 'Lisbon')).toBeVisible();
 		await drag(page, row(tree, 'Notes'), row(tree, 'Lisbon'), 'before');
-		await expect
-			.poll(() => workspace.read('trips.md'))
-			.toBe('---\ntitle: Trips\norder:\n  - notes\n---\nWhere we went.\n');
+		await expectPage(workspace, 'trips.md', {
+			title: 'Trips',
+			properties: { order: ['notes'] },
+			body: 'Where we went.\n'
+		});
 		await undo();
 		await expect.poll(() => workspace.exists('notes.md')).toBe(true);
 		await expect.poll(() => workspace.read('trips.md')).toBe(TRIPS);

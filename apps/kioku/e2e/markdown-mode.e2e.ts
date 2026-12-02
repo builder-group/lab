@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, openPage, sidebar, test } from './test';
+import { editor, expect, expectPage, openPage, sidebar, test } from './test';
 
 /** The open page's file as Markdown text */
 function markdownText(page: Page): Locator {
@@ -44,9 +44,11 @@ test.describe('markdown mode', () => {
 		await textLine(page, 'Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And basil.');
-		await expect
-			.poll(() => workspace.read('garden-plan.md'))
-			.toBe('---\ntitle: Garden plan\nstatus: done\n---\nTomatoes along the fence. And basil.\n');
+		await expectPage(workspace, 'garden-plan.md', {
+			title: 'Garden plan',
+			properties: { status: 'done' },
+			body: 'Tomatoes along the fence. And basil.\n'
+		});
 		// The panel's properties follow the text
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 

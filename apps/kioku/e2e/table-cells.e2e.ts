@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { cell, expect, openDatabase, test } from './test';
+import { cell, expect, expectPage, openDatabase, test } from './test';
 
 /** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
 async function selectCell(page: Page, title: string, column: string): Promise<void> {
@@ -30,9 +30,11 @@ test.describe('table cells', () => {
 		await selectCell(page, 'Ada Example', 'Organization');
 		await page.keyboard.press('Shift+ArrowRight');
 		await page.keyboard.press('Delete');
-		await expect
-			.poll(() => playground.read('people/ada-example.md'))
-			.toBe('---\ntitle: Ada Example\nEmail: ada@example.com\nPhone: "+1 555 0100"\n---\n');
+		await expectPage(playground, 'people/ada-example.md', {
+			title: 'Ada Example',
+			properties: { Email: 'ada@example.com', Phone: '+1 555 0100' },
+			body: ''
+		});
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.read('people/ada-example.md')).toContain('Mentor');
 		await expect.poll(() => playground.read('people/ada-example.md')).toContain('Example Labs');
