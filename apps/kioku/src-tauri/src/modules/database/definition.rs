@@ -487,15 +487,7 @@ pub fn parse(text: &str) -> Definition {
     }
 
     read_templates(&doc, &mut out);
-    out.title = match &doc[kioku_format::title::TITLE_KEY] {
-        Yaml::String(title) => Some(title.clone()),
-        Yaml::Null => Some(String::new()),
-        Yaml::BadValue => None,
-        Yaml::Real(text) => Some(text.clone()),
-        Yaml::Integer(number) => Some(number.to_string()),
-        Yaml::Boolean(flag) => Some(flag.to_string()),
-        _ => None,
-    };
+    out.title = kioku_format::database::title(&doc);
     for (key, slot) in [("icon", &mut out.icon), ("cover", &mut out.cover)] {
         *slot = doc[key]
             .as_str()

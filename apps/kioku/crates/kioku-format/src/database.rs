@@ -320,6 +320,30 @@ pub const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 /// A repeat's keys, in the order a writer puts them
 pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
 
+// MARK: - Title
+
+/// A database's title, `title:` of its `database.yaml` read as `doc`, by the spec's "Titles": a number or `true` as
+/// written, so `title: 2026` is "2026", and an empty `title:` an empty title. `None` without the key or with a list
+/// or mapping there, which a reader names by the database's folder.
+///
+/// ```
+/// use kioku_format::yaml::{Hash, Yaml};
+///
+/// let mut file = Hash::new();
+/// file.insert(Yaml::String("title".into()), Yaml::Integer(2026));
+/// assert_eq!(kioku_format::database::title(&Yaml::Hash(file)).as_deref(), Some("2026"));
+/// ```
+#[must_use]
+pub fn title(doc: &Yaml) -> Option<String> {
+    match &doc[TITLE_KEY] {
+        Yaml::String(title) | Yaml::Real(title) => Some(title.clone()),
+        Yaml::Integer(number) => Some(number.to_string()),
+        Yaml::Boolean(flag) => Some(flag.to_string()),
+        Yaml::Null => Some(String::new()),
+        _ => None,
+    }
+}
+
 // MARK: - Option colors
 
 /// Each option's color as it shows, by the spec's "Options": its `color:`, else a status option's group's, else one
@@ -527,6 +551,18 @@ mod tests {
 
     fn map(entries: &[(&str, Yaml)]) -> Yaml {
         Yaml::Hash(entries.iter().map(|(k, v)| (s(k), v.clone())).collect())
+    }
+
+    #[test]
+    fn a_title_reads_a_scalar_as_written_and_nothing_else() {
+        let title_of = |value: Yaml| title(&map(&[("title", value)]));
+        assert_eq!(title_of(s("Reading")).as_deref(), Some("Reading"));
+        assert_eq!(title_of(Yaml::Integer(2026)).as_deref(), Some("2026"));
+        assert_eq!(title_of(Yaml::Real("1.50".into())).as_deref(), Some("1.50"));
+        assert_eq!(title_of(Yaml::Boolean(true)).as_deref(), Some("true"));
+        assert_eq!(title_of(Yaml::Null).as_deref(), Some(""));
+        assert_eq!(title_of(Yaml::Array(vec![s("A")])), None);
+        assert_eq!(title(&map(&[])), None);
     }
 
     #[test]
