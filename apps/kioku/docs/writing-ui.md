@@ -46,7 +46,7 @@ Settings' sections are nouns, grouped by where they apply: Preferences on this M
 
 ## Floating bar
 
-A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's, as Linear's and Capy's bulk bars do. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
+A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
 
 Use it for:
 
@@ -86,7 +86,7 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 
 A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
 
-- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface: `hover:bg-base-content/7` for a row or a ghost button, `/6` for a menu row, `/10` for a soft button's hover, `/4` for a quiet section. Borders are `/9` between rows, `/13` around controls and cards, `/17` where an edge must hold. A checkbox is a 1px border at `/72`, the to-do's and Notion's, everywhere: a to-do, a checkbox property and a menu's check, so an unchecked box reads on any surface; Capy's 0.5px at `/17` disappeared on the page's warm background.
+- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface: `hover:bg-base-content/7` for a row or a ghost button, `/6` for a menu row, `/10` for a soft button's hover, `/4` for a quiet section. Borders are `/9` between rows, `/13` around controls and cards, `/17` where an edge must hold. A checkbox is a 1px border at `/72`, the to-do's and Notion's, everywhere: a to-do, a checkbox property and a menu's check, so an unchecked box reads on any surface, where a hairline at `/17` disappears on the page's warm background.
 - Focus shows one way, and only from the keyboard (`:focus-visible`): 2px of `primary` at full strength, Notion's ring, which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, `outline-ring-inset`; buttons, checkboxes and switches 1px outside it, `outline-ring`, so it never sits on their fill. A text field with the caret has its own 1px edge, `outline-field`, by click too.
 - Tints of a color are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
@@ -106,27 +106,27 @@ The hues are Notion's, read from its app's CSS: the hue of each text color, and 
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
 
-| Text   | Light: old    | Notion now    | New           | Dark: old     | Notion now    | New           |
-| ------ | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
-| gray   | `#787774` 4.3 | `#7d7a75` 4.1 | `#716e69` 4.9 | `#9b9b9b` 6.3 | `#7d7a75` 4.1 | `#a19e99` 6.6 |
-| brown  | `#9f6b53` 4.3 | `#9f765a` 3.9 | `#8d6549` 4.9 | `#ba856f` 5.6 | `#9f765a` 4.3 | `#bf9477` 6.4 |
-| orange | `#d9730d` 3.1 | `#d27b2d` 3.0 | `#a55801` 5.0 | `#c77d48` 5.4 | `#d27b2d` 5.5 | `#de863a` 6.3 |
-| yellow | `#cb912f` 2.6 | `#cb9434` 2.6 | `#936500` 4.9 | `#ca9849` 6.8 | `#cb9434` 6.5 | `#ca9333` 6.5 |
-| green  | `#448361` 4.3 | `#50946e` 3.5 | `#3a7f5a` 4.6 | `#529e72` 5.4 | `#50946e` 4.8 | `#6bb088` 6.8 |
-| blue   | `#337ea9` 4.3 | `#387dc9` 4.1 | `#2a70bb` 4.9 | `#379ad3` 5.6 | `#387dc9` 4.1 | `#5da2f1` 6.6 |
-| purple | `#9065b0` 4.3 | `#9a6bb4` 3.9 | `#86589f` 5.1 | `#9d68d3` 4.5 | `#9a6bb4` 4.3 | `#b888d3` 6.3 |
-| pink   | `#c14c8a` 4.3 | `#c14c8a` 4.3 | `#b03c7b` 5.3 | `#d15796` 4.6 | `#c14c8a` 3.9 | `#e76fac` 6.1 |
-| red    | `#d44c47` 4.1 | `#cf5148` 4.1 | `#ba3e37` 5.2 | `#df5452` 4.6 | `#cf5148` 4.1 | `#f27165` 6.1 |
+| Text   | Light: Notion | Light: Kioku  | Dark: Notion  | Dark: Kioku   |
+| ------ | ------------- | ------------- | ------------- | ------------- |
+| gray   | `#7d7a75` 4.1 | `#716e69` 4.9 | `#7d7a75` 4.1 | `#a19e99` 6.6 |
+| brown  | `#9f765a` 3.9 | `#8d6549` 4.9 | `#9f765a` 4.3 | `#bf9477` 6.4 |
+| orange | `#d27b2d` 3.0 | `#a55801` 5.0 | `#d27b2d` 5.5 | `#de863a` 6.3 |
+| yellow | `#cb9434` 2.6 | `#936500` 4.9 | `#cb9434` 6.5 | `#ca9333` 6.5 |
+| green  | `#50946e` 3.5 | `#3a7f5a` 4.6 | `#50946e` 4.8 | `#6bb088` 6.8 |
+| blue   | `#387dc9` 4.1 | `#2a70bb` 4.9 | `#387dc9` 4.1 | `#5da2f1` 6.6 |
+| purple | `#9a6bb4` 3.9 | `#86589f` 5.1 | `#9a6bb4` 4.3 | `#b888d3` 6.3 |
+| pink   | `#c14c8a` 4.3 | `#b03c7b` 5.3 | `#c14c8a` 3.9 | `#e76fac` 6.1 |
+| red    | `#cf5148` 4.1 | `#ba3e37` 5.2 | `#cf5148` 4.1 | `#f27165` 6.1 |
 
-| Background | Light: old     | New            | Dark: old      | New            |
-| ---------- | -------------- | -------------- | -------------- | -------------- |
-| gray       | `#f1f1ef` 14.8 | `#efeeed` 14.4 | `#2f2f2f` 11.2 | `#383836` 9.9  |
-| brown      | `#f4eeee` 14.5 | `#f5ede8` 14.4 | `#4a3228` 9.9  | `#42352d` 9.9  |
-| orange     | `#fbecdd` 14.4 | `#faece0` 14.4 | `#5c3b23` 8.4  | `#4b311c` 10.0 |
-| yellow     | `#fbf3db` 15.0 | `#f9f3dc` 15.0 | `#564328` 7.9  | `#42371b` 9.8  |
-| green      | `#edf3ec` 14.8 | `#e6f2eb` 14.5 | `#243d30` 9.9  | `#293d32` 9.8  |
-| blue       | `#e7f3f8` 14.8 | `#e2f1fc` 14.5 | `#143a4e` 10.1 | `#253951` 9.9  |
-| purple     | `#f6f3f9` 15.2 | `#f3ebf8` 14.3 | `#3c2d49` 10.6 | `#3f3249` 10.0 |
-| pink       | `#faf1f5` 15.1 | `#fde8f2` 14.3 | `#4e2c3c` 10.1 | `#4f2b3c` 10.1 |
-| red        | `#fdebec` 14.5 | `#ffe9e6` 14.3 | `#522e2a` 9.9  | `#522b28` 10.2 |
-| callout    | `#f9f8f7` 15.7 | `#f5f4f3` 15.2 | `#282829` 12.4 | `#292827` 12.4 |
+| Background | Light          | Dark           |
+| ---------- | -------------- | -------------- |
+| gray       | `#efeeed` 14.4 | `#383836` 9.9  |
+| brown      | `#f5ede8` 14.4 | `#42352d` 9.9  |
+| orange     | `#faece0` 14.4 | `#4b311c` 10.0 |
+| yellow     | `#f9f3dc` 15.0 | `#42371b` 9.8  |
+| green      | `#e6f2eb` 14.5 | `#293d32` 9.8  |
+| blue       | `#e2f1fc` 14.5 | `#253951` 9.9  |
+| purple     | `#f3ebf8` 14.3 | `#3f3249` 10.0 |
+| pink       | `#fde8f2` 14.3 | `#4f2b3c` 10.1 |
+| red        | `#ffe9e6` 14.3 | `#522b28` 10.2 |
+| callout    | `#f5f4f3` 15.2 | `#292827` 12.4 |

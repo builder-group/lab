@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-Notion's table of contents block lists the page's headings as links and follows them as they change. LifeOS pages use it often. Kioku's page panel has Contents, but a page had no block for it. Under [a fixed grammar](fixed-grammar.md), a block picks a directive, for a block holding Markdown, or a fence, for a block configured by settings.
+Notion's table of contents block lists the page's headings as links and follows them as they change. Dashboards and long reference pages use it often. Kioku's page panel has Contents, but a page had no block for it. Under [a fixed grammar](fixed-grammar.md), a block picks a directive, for a block holding Markdown, or a fence, for a block configured by settings.
 
 ## Options Considered
 

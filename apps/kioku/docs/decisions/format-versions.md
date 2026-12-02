@@ -1,7 +1,7 @@
 # Format Versions
 
 Date: 2026-12-01
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -39,11 +39,12 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 
 - **Tags.** `kioku.yaml` holds `$kioku: workspace@N` as its first key, and every `database.yaml` `$kioku: database@N`; Kioku writes them when it makes the file. `$` marks a key about the file rather than the page; no other key takes it. A ` ```kioku-view ` block's version belongs to its fence.
 - **Untagged is current.** A file without a tag, and a workspace without `kioku.yaml`, read as the current version.
-- **Newer is read-only.** A file in a newer version than this build knows is read as well as it can be and never written, with a notice that says to update Kioku; a newer `kioku.yaml` refuses every write in the workspace.
+- **Newer is read-only.** A file in a newer version than this build knows is read as well as it can be and never written, with a notice that says to update Kioku; a newer `kioku.yaml` refuses every write in the workspace. An older file is read-only too, until the update step moves it on.
+- **The spec holds the rules.** [Versions](../../crates/kioku-format/SPEC.md#9-versions) in the workspace spec is the normative statement of tags, families and what changes a version; this decision holds the reasons.
 - **When a version changes.** Only when an older reader would misread or lose data: removing or renaming a key or form. Adding never changes a version, since older readers keep what they don't know. An old name never gets a new meaning, so a stray untagged file is at worst shown as unknown, never misread.
 - **Families and migrations.** `kioku_format::versions` lists the families, `workspace` (which covers every page), `database` and `view`, each with its migrations, in the spirit of the versjon library: a family's current version follows from its list, and `migrate` runs the chain on a text one step at a time, checking each step's output before the next. Every list is empty, so every family is at version 1.
-- **The update step comes later.** An update step comes with the first breaking change after release, and isn't built before. It will be one explicit step the person runs, never on open, that moves every older file through its migrations and becomes one version Restore undoes.
-- **No conversion of earlier files.** Workspaces written before this format, with title-shaped file names and `kioku:` tags, aren't converted; Kioku is unshipped, so they stop reading as before.
+- **The update step comes with the first breaking change.** It is one explicit step the person runs, never on open, that moves every older file through its migrations and becomes one version Restore undoes. Until a family has a migration there is nothing for it to do, so it isn't built.
+- **No conversion of earlier files.** Workspaces written before `$kioku:` tags and slug file names aren't converted, since no release wrote them.
 - **Schemas.** `schemas/database@1.json` and `schemas/workspace@1.json` are generated from Rust types that describe what Kioku writes, strictly, and a test fails when they are stale. The readers stay tolerant and the authority.
 
 ## Consequences

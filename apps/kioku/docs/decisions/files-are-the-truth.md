@@ -1,7 +1,7 @@
 # Files Are the Truth
 
 Date: 2026-11-27
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -37,7 +37,7 @@ This is the current fit.
 
 ## Decision
 
-A workspace is a folder of plain files in a git repository, described in full in [workspace format](../workspace-format.md):
+A workspace is a folder of plain files in a git repository. Its rules are the specs of the [workspace format](../../crates/kioku-format/SPEC.md) and the [page body](../../crates/kioku-markdown/SPEC.md), each with a COMPATIBILITY for other tools' files, and nothing else is normative; [workspace format](../workspace-format.md) gives an overview:
 
 - A page is a `.md` file. Its title is `title:` in its frontmatter, and its file name a slug of the title that follows it when the title changes in Kioku. Its properties are YAML frontmatter, read with the YAML 1.2 core schema.
 - A database is a folder named by the slug of its title, with a `database.yaml` that holds the title. Its rows are the `.md` files directly inside it; two rows may share a title, since their file names differ.

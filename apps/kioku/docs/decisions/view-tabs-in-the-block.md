@@ -6,7 +6,7 @@ Status: accepted
 
 ## Context
 
-A Notion linked view has tabs: each tab is a view with its own layout, filter, sort and grouping, and each can show another database. Notion dashboards lean on them; one LifeOS import had over 3,000 tabs beyond the first. Kioku's ` ```kioku-view ` block showed one view, with the database's saved views as its tabs.
+A Notion linked view has tabs: each tab is a view with its own layout, filter, sort and grouping, and each can show another database. Notion dashboards lean on them, and a real import held thousands of tabs beyond the first. Kioku's ` ```kioku-view ` block showed one view, with the database's saved views as its tabs.
 
 The form needs to:
 
