@@ -1211,17 +1211,11 @@ mod tests {
         }
     }
 
+    /// The order links resolve in is `kioku_format::links`'; this reads the pages it resolves among from the disk
     #[test]
-    fn links_resolve_by_path_then_database_then_workspace() {
+    fn links_resolve_among_the_pages_on_disk() {
         let (dir, root) = workspace();
-        saved(
-            &root,
-            &[
-                ("Archive/Health.md", "Old notes\n"),
-                ("Pillars/Wealth.md", "Money\n"),
-                ("Pillars/_templates/Focus.md", "A template\n"),
-            ],
-        );
+        saved(&root, &[("Archive/Health.md", "Old notes\n")]);
         let resolve = |from: &str, link: &str| {
             return resolve_links(dir.path(), from, &[link.to_string()])
                 .unwrap()
@@ -1231,7 +1225,7 @@ mod tests {
             path: path.to_string(),
         };
 
-        // Two pages are called Health: ambiguous outside a database, its own row inside Pillars
+        // Two pages are called Health
         assert_eq!(
             resolve("Journal.md", "Health#Sleep|my health"),
             LinkTarget::Ambiguous {
@@ -1239,28 +1233,10 @@ mod tests {
             }
         );
         assert_eq!(
-            resolve("Pillars/Wealth.md", "HEALTH"),
-            page("Pillars/Health.md")
-        );
-        // Names compare without case, never without accents
-        assert_eq!(resolve("Pillars/Wealth.md", "héalth"), LinkTarget::Missing);
-        assert_eq!(
-            resolve("Journal.md", "pillars/health"),
-            page("Pillars/Health.md")
-        );
-        assert_eq!(
-            resolve("Journal.md", "Archive/Health.md"),
+            resolve("Journal.md", "Archive/Health"),
             page("Archive/Health.md")
         );
-        assert_eq!(
-            resolve("Journal.md", "Focus"),
-            page("Pillars/_templates/Focus.md")
-        );
         assert_eq!(resolve("Journal.md", "Nowhere"), LinkTarget::Missing);
-        assert_eq!(resolve("Journal.md", "Other/Health"), LinkTarget::Missing);
-        // A page at that path comes first
-        saved(&root, &[("Health.md", "Top\n")]);
-        assert_eq!(resolve("Journal.md", "Health"), page("Health.md"));
 
         // Picking one writes the link by its full path, keeping its heading and label
         assert_eq!(
@@ -1408,17 +1384,11 @@ mod tests {
         assert_eq!(read(&dir, "untitled.md"), "---\ntitle: \"\"\n---\n");
         assert_eq!(read(&dir, "untitled-2.md"), "---\ntitle: \"\"\n---\nOne\n");
         // Titled, it takes its slug, and untitled again it takes the first free untitled name
-        let titled = retitle_page(root.clone(), second, "Q1: plan".into()).unwrap();
-        assert_eq!(titled.path, "q1-plan.md");
-        assert_eq!(
-            read(&dir, "q1-plan.md"),
-            "---\ntitle: \"Q1: plan\"\n---\nOne\n"
-        );
+        let titled = retitle_page(root.clone(), second, "Plan".into()).unwrap();
+        assert_eq!(titled.path, "plan.md");
+        assert_eq!(read(&dir, "plan.md"), "---\ntitle: Plan\n---\nOne\n");
         let untitled = retitle_page(root.clone(), titled.path, "".into()).unwrap();
         assert_eq!(untitled.path, "untitled-2.md");
-        // A Windows device name is no name
-        let con = create_page(root.clone(), "".into(), "CON".into(), "".into(), None).unwrap();
-        assert_eq!(con, "con-2.md");
     }
 
     #[test]

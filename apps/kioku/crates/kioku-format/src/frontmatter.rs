@@ -1455,4 +1455,27 @@ mod tests {
         let empty = super::split("---\n---\n# Heading\n").unwrap();
         assert_eq!((empty.yaml, empty.body), ("", "# Heading\n"));
     }
+
+    #[test]
+    fn parse_keeps_dates_as_text_and_types_numbers() {
+        let (props, body) = parse("---\nFinished: 2026-10-12\nRating: 4.5\nOn: yes\n---\nText\n");
+        assert_eq!(
+            Value::Object(props),
+            json!({"Finished": "2026-10-12", "Rating": 4.5, "On": "yes"})
+        );
+        assert_eq!(body, "Text\n");
+        assert!(parse("---\n---\nNot frontmatter\n").0.is_empty());
+    }
+
+    #[test]
+    fn a_byte_order_mark_stays_first_before_one_frontmatter() {
+        // As a Windows editor saves it
+        let page = "\u{feff}---\nTerm: Short\n---\nNotes\n";
+        let long = set_one(page, "Term", json!("Long"));
+        assert_eq!(long, "\u{feff}---\nTerm: Long\n---\nNotes\n");
+        // Without the last property the frontmatter goes, and a new one comes after the mark
+        let bare = removed(&long, "Term");
+        assert_eq!(bare, "\u{feff}Notes\n");
+        assert_eq!(set_one(&bare, "Term", json!("Short")), page);
+    }
 }

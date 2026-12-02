@@ -474,17 +474,20 @@ mod tests {
     }
 
     #[test]
-    fn a_database_name_compares_by_unicode_case_folding_as_queries_read_it() {
+    fn a_database_is_found_by_its_title_or_folder_without_case() {
         let (_dir, root) = workspace();
         write_text(
             root.clone(),
             "timings/database.yaml".into(),
-            "title: µs\n".into(),
+            "title: Lap times\n".into(),
         )
         .unwrap();
-        // The micro sign folds to the Greek mu, which lower case leaves as it is
-        let found =
-            find_databases(root, vec!["ΜS".into(), "/Goals/".into(), "Nothing".into()]).unwrap();
+        // How names compare beyond ASCII is `kioku_format::names`'
+        let found = find_databases(
+            root,
+            vec!["LAP TIMES".into(), "/Goals/".into(), "Nothing".into()],
+        )
+        .unwrap();
         assert_eq!(found, [Some("timings".into()), Some("Goals".into()), None]);
     }
 

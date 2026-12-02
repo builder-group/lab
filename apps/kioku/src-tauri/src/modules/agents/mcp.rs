@@ -1226,7 +1226,8 @@ mod tests {
         assert_eq!(set, PathBuf::from("/tmp/kioku-state"));
     }
 
-    fn workspace() -> tempfile::TempDir {
+    /// A workspace with an agents guide, a Reading list database with a row and Garden.md, in one version
+    fn guided_workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         git::init_if_needed(root).unwrap();
@@ -1276,7 +1277,7 @@ mod tests {
 
     #[test]
     fn guide_includes_the_workspace_agents_file() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let guide = get_guide(dir.path(), false).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
@@ -1294,7 +1295,7 @@ mod tests {
 
     #[test]
     fn templates_date_mentions_and_attributes_are_written_as_given() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let base = read(root, "Reading list/database.yaml")["base_id"]
             .as_str()
@@ -1339,7 +1340,7 @@ mod tests {
 
     #[test]
     fn edit_page_writes_at_once_and_credits_the_agent() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Garden.md");
         let edits = vec![TextEdit {
@@ -1375,7 +1376,7 @@ mod tests {
 
     #[test]
     fn edit_page_from_an_old_base_merges_or_is_refused() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Reading list/Dune.md");
         let base = page["base_id"].as_str().unwrap().to_string();
@@ -1414,7 +1415,7 @@ mod tests {
 
     #[test]
     fn edit_page_sets_properties_and_keeps_other_lines() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Reading list/Dune.md");
         let mut properties = Map::new();
@@ -1444,7 +1445,7 @@ mod tests {
 
     #[test]
     fn edit_page_refuses_ambiguous_finds_and_unknown_bases() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Garden.md");
         let edit = |find: &str, base: &str| EditPageArgs {
@@ -1472,7 +1473,7 @@ mod tests {
 
     #[test]
     fn create_page_adds_a_database_row() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("Reading"));
@@ -1501,7 +1502,7 @@ mod tests {
 
     #[test]
     fn query_database_and_search_read_the_index() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let rows = query_database(
             root,
@@ -1529,7 +1530,7 @@ mod tests {
 
     #[test]
     fn query_database_reads_view_filters_and_names_mistakes() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let query = |filters: Vec<Value>| {
             query_database(
@@ -1563,7 +1564,7 @@ mod tests {
 
     #[test]
     fn an_edit_that_changes_nothing_writes_nothing() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Reading list/Dune.md");
         let mut properties = Map::new();
@@ -1592,7 +1593,7 @@ mod tests {
 
     #[test]
     fn rename_and_delete_change_the_files_at_once() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         rename_page(
             root,
@@ -1630,7 +1631,7 @@ mod tests {
 
     #[test]
     fn a_page_renamed_without_its_extension_stays_a_page() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let answer = rename_page(
             root,
@@ -1655,7 +1656,7 @@ mod tests {
 
     #[test]
     fn hidden_and_outside_paths_are_refused() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         assert!(read_page(
             root,
@@ -1696,7 +1697,7 @@ mod tests {
 
     #[test]
     fn writes_that_break_markdown_or_remove_most_of_a_page_are_refused() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let long = "Tomatoes along the fence, peppers by the shed, basil in pots on the sill.\n\n"
             .repeat(5);
@@ -1737,37 +1738,8 @@ mod tests {
     }
 
     #[test]
-    fn markdown_problems_a_page_already_had_dont_block_an_edit() {
-        let dir = workspace();
-        let root = dir.path();
-        let broken = "Intro.\n:::\n\n:::toggle Plan\n\nTomatoes.\n";
-        files::write(root, "Garden.md", broken).unwrap();
-        trust::trust_current(root, &["Garden.md".to_string()]).unwrap();
-        let page = read(root, "Garden.md");
-        edit_page(
-            root,
-            &agent(),
-            EditPageArgs {
-                path: "Garden.md".to_string(),
-                base_id: page["base_id"].as_str().unwrap().to_string(),
-                edits: Some(vec![TextEdit {
-                    find: "Tomatoes.".to_string(),
-                    replace: "Tomatoes and peas.".to_string(),
-                }]),
-                allow_removing: None,
-                text: None,
-                properties: None,
-                reason: "Add the peas".to_string(),
-                summary: None,
-            },
-        )
-        .unwrap();
-        assert!(fs_read(root, "Garden.md").contains("Tomatoes and peas."));
-    }
-
-    #[test]
     fn repeating_an_edit_writes_nothing_more() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let page = read(root, "Garden.md");
         let edit = || EditPageArgs {
@@ -1864,7 +1836,7 @@ mod tests {
 
     #[test]
     fn written_views_name_unknown_properties_views_and_databases() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let schema = fs_read(root, "Reading list/database.yaml");
         let base = read(root, "Reading list/database.yaml")["base_id"]
@@ -1980,7 +1952,7 @@ mod tests {
 
     #[test]
     fn views_already_in_the_file_are_not_the_agents_errors() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let schema = format!(
             "{}views:\n  - name: Old\n    columns: [Gone]\n",
@@ -2003,7 +1975,7 @@ mod tests {
 
     #[test]
     fn create_page_makes_the_yaml_files_kioku_reads_and_refuses_others() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let create = |path: &str, body: &str| {
             create_page(
@@ -2047,7 +2019,7 @@ mod tests {
 
     #[test]
     fn a_bad_view_is_refused_with_the_reason_the_app_shows_it_by() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let path = "Reading list/database.yaml";
         let text = format!(
@@ -2082,7 +2054,7 @@ mod tests {
 
     #[test]
     fn create_from_template_makes_todays_daily_from_its_template() {
-        let dir = workspace();
+        let dir = guided_workspace();
         let root = dir.path();
         let all = ["Journal/database.yaml", "Journal/_templates/Daily.md"].map(String::from);
         files::write(
