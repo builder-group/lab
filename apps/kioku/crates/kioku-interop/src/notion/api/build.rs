@@ -28,6 +28,7 @@ use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::versions::Family;
 use kioku_format::yaml;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
@@ -1460,7 +1461,7 @@ fn view_fence(yaml: String) -> EditBlock {
         span: None,
         kind: EditKind::FencedBlock {
             name: "view".to_string(),
-            version: None,
+            version: Some(Family::View.current()),
             attrs: None,
             anchor: None,
             text: yaml,

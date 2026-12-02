@@ -561,6 +561,8 @@ export const events = {
 /* Constants */
 export const DATABASE_FILE = "database.yaml" as const;
 
+export const FENCE_VERSIONS = {"bookmark":1,"contents":1,"embed":1,"view":1} as const;
+
 export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
@@ -660,8 +662,14 @@ export type CardPreview = {
 	text?: string | null,
 };
 
-/**  How big a gallery's cards are, Notion's Card size */
-export type CardSize = "small" | "medium" | "large";
+/**  A gallery's `card_size:`, Notion's Card size */
+export type CardSize = 
+/**  Small cards */
+"small" | 
+/**  Medium cards, also without `card_size:` */
+"medium" | 
+/**  Large cards */
+"large";
 
 export type Change = {
 	path: string,
@@ -885,10 +893,18 @@ export type DatabaseView = {
 };
 
 /**
- *  Notion's Date format, by the name `format:` takes on a date: `full` "30 November 2026", `short` "30/11/2026",
- *  `relative` Today or Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+ *  A date's `format:`, Notion's Date format: `full` "30 November 2026", `short` "30/11/2026", `relative` Today or
+ *  Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
  */
-export type DateFormat = "full" | "short" | "relative" | "iso";
+export type DateFormat = 
+/**  "30 November 2026" */
+"full" | 
+/**  "30/11/2026" */
+"short" | 
+/**  Today, Tomorrow or Yesterday on those days, else the day */
+"relative" | 
+/**  "2026-11-30" */
+"iso";
 
 /**  Something reading `database.yaml` found */
 export type Diagnostic = {
@@ -1090,8 +1106,14 @@ export type GroupBy = {
 	descending?: boolean | null,
 };
 
-/**  How a view orders its groups: in option order (`manual`), or by their text */
-export type GroupSort = "manual" | "ascending" | "descending";
+/**  How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text */
+export type GroupSort = 
+/**  In option order, also without `sort:` */
+"manual" | 
+/**  By their text, A to Z */
+"ascending" | 
+/**  By their text, Z to A */
+"descending";
 
 /**  How far a running import is, sent to the window as `import-progress` events */
 export type ImportProgress = {
@@ -1250,12 +1272,25 @@ export type NotionApiStatus = {
 	finished: ImportSummary | null,
 };
 
-export type NumberFormat = "number" | "percent" | "currency";
+/**  A number's `format:` */
+export type NumberFormat = 
+/**  A plain number */
+"number" | 
+/**  A share, 0.5 as 50% */
+"percent" | 
+/**  An amount in the property's `currency:` */
+"currency";
 
-/**  Where a view opens its rows, Notion's "Open pages in" */
-export type OpenPagesIn = "side_peek" | "center_peek" | "full_page";
+/**  Where a view opens its rows, `open:`, Notion's "Open pages in" */
+export type OpenPagesIn = 
+/**  Beside the view, also without `open:` */
+"side_peek" | 
+/**  Over the view */
+"center_peek" | 
+/**  As a page of its own */
+"full_page";
 
-/**  Notion's option colors, by the name `color:` takes */
+/**  An option's `color:`, Notion's option colors; `default` is no color of its own */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
 
 /**
@@ -1289,7 +1324,18 @@ export type PartAuthor = { kind: "you" } |
  */
 export type PartKind = "yours" | "agent" | "outside";
 
-export type Period = "day" | "week" | "month" | "quarter" | "year";
+/**  How often a repeating template makes its page, a repeat's `every:`, section 7.7 */
+export type Period = 
+/**  Every day */
+"day" | 
+/**  Every week */
+"week" | 
+/**  Every month */
+"month" | 
+/**  Every quarter */
+"quarter" | 
+/**  Every year */
+"year";
 
 /**  A stretch of a file's change in order: unchanged text, or a changed part */
 export type Piece = { kind: "same"; text: string; 
@@ -1324,9 +1370,40 @@ export type PropertyRename = {
 	to: string,
 };
 
-export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | 
+/**  A property's `type:`, section 7.2 */
+export type PropertyType = 
+/**  A string */
+"text" | 
+/**  A number, with an optional `format:` */
+"number" | 
+/**  One of the property's options */
+"select" | 
+/**  A list of the property's options */
+"multi_select" | 
+/**  One of the property's options, each in a group */
+"status" | 
+/**  A day, a day and a time, or a range of either */
+"date" | 
+/**  `true` or `false` */
+"checkbox" | 
+/**  A web address */
+"url" | 
+/**  An email address */
+"email" | 
+/**  A phone number */
+"phone" | 
 /**  Notion's Files & media: workspace files by path relative to the row's folder, or web addresses */
-"files" | "created" | "edited" | "relation" | "rollup" | "formula";
+"files" | 
+/**  When the row was made, worked out by the reader */
+"created" | 
+/**  When the row was last changed, worked out by the reader */
+"edited" | 
+/**  Page links to rows of another database, section 7.3 */
+"relation" | 
+/**  Values of related rows combined, section 7.4 */
+"rollup" | 
+/**  A formula over the row's values, section 7.4 */
+"formula";
 
 /**  Where a rename or move put a page or folder, and what moved and changed with it */
 export type Relocated = {
@@ -1508,7 +1585,14 @@ export type StartFromTemplate = {
 	at: string,
 };
 
-export type StatusGroup = "todo" | "doing" | "done";
+/**  A status option's `group:` */
+export type StatusGroup = 
+/**  Not started */
+"todo" | 
+/**  In progress */
+"doing" | 
+/**  Complete */
+"done";
 
 /**
  *  The files a sync couldn't merge, each changed on both devices: this device's versions are `ours`, the other
@@ -1747,6 +1831,7 @@ export type ViewType =
 /**  Rows as cards with a preview, `gallery` */
 "gallery";
 
+/**  A day of the week, as a weekly repeat's `on:` names it */
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
 export type WorkspaceInfo = {

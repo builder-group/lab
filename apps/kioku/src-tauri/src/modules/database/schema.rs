@@ -9,30 +9,12 @@ use crate::modules::index::folders;
 use crate::modules::index::fresh::{self, Pending, Reader};
 use crate::modules::index::{stamp_of, Stamp};
 use kioku_format::names::database_file;
-use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum StatusGroup {
-    Todo,
-    Doing,
-    Done,
-}
-
-impl StatusGroup {
-    pub fn parse(text: &str) -> Option<StatusGroup> {
-        return match text {
-            "todo" => Some(StatusGroup::Todo),
-            "doing" => Some(StatusGroup::Doing),
-            "done" => Some(StatusGroup::Done),
-            _ => None,
-        };
-    }
-}
+pub use kioku_format::database::StatusGroup;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RollupFunction {

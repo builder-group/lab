@@ -1887,7 +1887,7 @@ fn fence_info(
             }
             .into());
         }
-        match version.or_else(|| crate::fence_version(name)) {
+        match version {
             Some(v) => format!("kioku-{name}@{v}"),
             None => format!("kioku-{name}"),
         }

@@ -14,6 +14,7 @@
 //! - [`yaml_merge`]: the three-way merge of YAML entry by entry
 //! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
 //! - [`views`]: the layouts a database's view shows its rows in
+//! - [`database`]: `database.yaml`'s words and keys, option colors, and the writer of new entries
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
 //!
@@ -33,10 +34,12 @@
 //! assert_eq!(frontmatter::read(&page).unwrap()["Status"], json!("Draft"));
 //! ```
 //!
-//! Properties are `serde_json` values, so this crate's `serde_json` is part of its API.
+//! Properties are `serde_json` values, and the database writer takes `yaml-rust2`'s ordered values, re-exported as
+//! [`yaml::Yaml`], so both crates are part of its API.
 
 #![warn(missing_docs)]
 
+pub mod database;
 pub mod frontmatter;
 pub mod layout;
 pub mod links;

@@ -232,16 +232,7 @@ pub fn with_color_kept(
 }
 
 /// The top-level keys in the order a new one is put among them: what the file is first, so it opens with that
-const TOP_ORDER: &[&str] = &[
-    kioku_format::versions::TAG_KEY,
-    kioku_format::title::TITLE_KEY,
-    "icon",
-    "cover",
-    "cover_position",
-    "properties",
-    "views",
-    "templates",
-];
+const TOP_ORDER: &[&str] = kioku_format::database::TOP_KEYS;
 
 // MARK: - Values
 

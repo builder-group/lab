@@ -8,8 +8,15 @@ use crate::common::format_words;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
+pub use kioku_format::database::{
+    option_colors, CardSize, DateFormat, GroupSort, NumberFormat, OpenPagesIn, OptionColor, Period,
+    PropertyType, Weekday, COVER_POSITION_KEY,
+};
+use kioku_format::database::{
+    OPTION_KEYS, PROPERTY_KEYS, REPEAT_KEYS, TEMPLATE_KEYS, TOP_KEYS, VIEW_KEYS,
+};
 use kioku_format::layout::DATABASE_FILE;
-use kioku_format::versions::{Family, Tag, TAG_KEY};
+use kioku_format::versions::{Family, Tag};
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
@@ -133,184 +140,6 @@ impl DatabaseProperty {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum PropertyType {
-    Text,
-    Number,
-    Select,
-    MultiSelect,
-    Status,
-    Date,
-    Checkbox,
-    Url,
-    Email,
-    Phone,
-    /// Notion's Files & media: workspace files by path relative to the row's folder, or web addresses
-    Files,
-    Created,
-    Edited,
-    Relation,
-    Rollup,
-    Formula,
-}
-
-impl PropertyType {
-    pub fn parse(text: &str) -> Option<PropertyType> {
-        return Some(match text {
-            "text" => PropertyType::Text,
-            "number" => PropertyType::Number,
-            "select" => PropertyType::Select,
-            "multi_select" => PropertyType::MultiSelect,
-            "status" => PropertyType::Status,
-            "date" => PropertyType::Date,
-            "checkbox" => PropertyType::Checkbox,
-            "url" => PropertyType::Url,
-            "email" => PropertyType::Email,
-            "phone" => PropertyType::Phone,
-            "files" => PropertyType::Files,
-            "created" => PropertyType::Created,
-            "edited" => PropertyType::Edited,
-            "relation" => PropertyType::Relation,
-            "rollup" => PropertyType::Rollup,
-            "formula" => PropertyType::Formula,
-            _ => return None,
-        });
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum NumberFormat {
-    Number,
-    Percent,
-    Currency,
-}
-
-/// Notion's Date format, by the name `format:` takes on a date: `full` "30 November 2026", `short` "30/11/2026",
-/// `relative` Today or Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum DateFormat {
-    Full,
-    Short,
-    Relative,
-    Iso,
-}
-
-/// Notion's option colors, by the name `color:` takes
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum OptionColor {
-    Default,
-    Gray,
-    Brown,
-    Orange,
-    Yellow,
-    Green,
-    Blue,
-    Purple,
-    Pink,
-    Red,
-}
-
-impl OptionColor {
-    pub(crate) fn parse(text: &str) -> Option<OptionColor> {
-        return Some(match text {
-            "default" => OptionColor::Default,
-            "gray" => OptionColor::Gray,
-            "brown" => OptionColor::Brown,
-            "orange" => OptionColor::Orange,
-            "yellow" => OptionColor::Yellow,
-            "green" => OptionColor::Green,
-            "blue" => OptionColor::Blue,
-            "purple" => OptionColor::Purple,
-            "pink" => OptionColor::Pink,
-            "red" => OptionColor::Red,
-            _ => return None,
-        });
-    }
-}
-
-/// The colors an option without `color:` takes from its name, never `default`
-const PICKED: [OptionColor; 9] = [
-    OptionColor::Gray,
-    OptionColor::Brown,
-    OptionColor::Orange,
-    OptionColor::Yellow,
-    OptionColor::Green,
-    OptionColor::Blue,
-    OptionColor::Purple,
-    OptionColor::Pink,
-    OptionColor::Red,
-];
-
-/// Each option's color as it shows, by the format spec's "Options": its `color:`, else a status option's group's,
-/// as Notion's are (to-do gray, in progress blue, complete green), else one picked from its name, the same for every
-/// reader. The options without `color:` take different colors while the nine last: one whose pick an option before it
-/// has, written or picked, takes the next free one.
-pub fn option_colors(
-    options: &[String],
-    written: &BTreeMap<String, OptionColor>,
-    groups: Option<&BTreeMap<String, StatusGroup>>,
-) -> BTreeMap<String, OptionColor> {
-    let mut taken: Vec<OptionColor> = written.values().copied().collect();
-    let mut colors = BTreeMap::new();
-    for name in options {
-        if let Some(color) = written.get(name) {
-            colors.insert(name.clone(), *color);
-            continue;
-        }
-        let mut color = picked_color(name);
-        for _ in 1..PICKED.len() {
-            if !taken.contains(&color) {
-                break;
-            }
-            let at = PICKED.iter().position(|c| *c == color).unwrap_or(0);
-            color = PICKED[(at + 1) % PICKED.len()];
-        }
-        taken.push(color);
-        let group = groups
-            .and_then(|groups| groups.get(name))
-            .map(|group| match group {
-                StatusGroup::Todo => OptionColor::Gray,
-                StatusGroup::Doing => OptionColor::Blue,
-                StatusGroup::Done => OptionColor::Green,
-            });
-        colors.insert(name.clone(), group.unwrap_or(color));
-    }
-    return colors;
-}
-
-/// The color picked from an option's name, without case or the spaces around it: FNV-1a over its UTF-16 units, then
-/// MurmurHash3's finalizer, since FNV-1a alone spreads short names unevenly over the nine colors
-fn picked_color(name: &str) -> OptionColor {
-    let mut hash: u32 = 0x811c_9dc5;
-    for unit in name.trim().to_lowercase().encode_utf16() {
-        hash ^= u32::from(unit);
-        hash = hash.wrapping_mul(0x0100_0193);
-    }
-    hash ^= hash >> 16;
-    hash = hash.wrapping_mul(0x85eb_ca6b);
-    hash ^= hash >> 13;
-    hash = hash.wrapping_mul(0xc2b2_ae35);
-    hash ^= hash >> 16;
-    return PICKED[(hash % PICKED.len() as u32) as usize];
-}
-
-/// The types a page outside a database can have, those that need no database, in Notion's order
-pub const PLAIN_TYPES: [PropertyType; 9] = [
-    PropertyType::Text,
-    PropertyType::Number,
-    PropertyType::Select,
-    PropertyType::MultiSelect,
-    PropertyType::Date,
-    PropertyType::Checkbox,
-    PropertyType::Url,
-    PropertyType::Email,
-    PropertyType::Phone,
-];
-
 /// The workspace's types of the properties of pages outside a database, `properties:` of `kioku.yaml`, each
 /// `Name: type` or `Name: { type, options }`, read like a database's properties. An entry of a type such a page
 /// can't have, or that doesn't read, is left out.
@@ -338,7 +167,9 @@ pub fn plain_types(settings: &str) -> Vec<DatabaseProperty> {
             };
             item.insert(Yaml::String("name".into()), Yaml::String(name));
             let property = read_property(&Yaml::Hash(item), i, &mut ignored)?;
-            return PLAIN_TYPES.contains(&property.kind).then_some(property);
+            return PropertyType::PLAIN
+                .contains(&property.kind)
+                .then_some(property);
         })
         .collect();
 }
@@ -385,66 +216,6 @@ pub struct DatabaseView {
     /// A gallery's card size, `card_size:`; medium when missing
     #[specta(optional)]
     pub card_size: Option<CardSize>,
-}
-
-/// How big a gallery's cards are, Notion's Card size
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum CardSize {
-    Small,
-    Medium,
-    Large,
-}
-
-impl CardSize {
-    pub fn parse(text: &str) -> Option<CardSize> {
-        return match text {
-            "small" => Some(CardSize::Small),
-            "medium" => Some(CardSize::Medium),
-            "large" => Some(CardSize::Large),
-            _ => None,
-        };
-    }
-}
-
-/// Where a view opens its rows, Notion's "Open pages in"
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum OpenPagesIn {
-    SidePeek,
-    CenterPeek,
-    FullPage,
-}
-
-impl OpenPagesIn {
-    pub fn parse(text: &str) -> Option<OpenPagesIn> {
-        return match text {
-            "side_peek" => Some(OpenPagesIn::SidePeek),
-            "center_peek" => Some(OpenPagesIn::CenterPeek),
-            "full_page" => Some(OpenPagesIn::FullPage),
-            _ => None,
-        };
-    }
-}
-
-/// How a view orders its groups: in option order (`manual`), or by their text
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum GroupSort {
-    Manual,
-    Ascending,
-    Descending,
-}
-
-impl GroupSort {
-    pub fn parse(text: &str) -> Option<GroupSort> {
-        return match text {
-            "manual" => Some(GroupSort::Manual),
-            "ascending" => Some(GroupSort::Ascending),
-            "descending" => Some(GroupSort::Descending),
-            _ => None,
-        };
-    }
 }
 
 impl DatabaseView {
@@ -541,40 +312,6 @@ pub struct Repeat {
     pub title: Option<String>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum Period {
-    Day,
-    Week,
-    Month,
-    Quarter,
-    Year,
-}
-
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, specta::Type,
-)]
-#[serde(rename_all = "snake_case")]
-pub enum Weekday {
-    Monday,
-    Tuesday,
-    Wednesday,
-    Thursday,
-    Friday,
-    Saturday,
-    Sunday,
-}
-
-const WEEKDAYS: [(&str, Weekday); 7] = [
-    ("monday", Weekday::Monday),
-    ("tuesday", Weekday::Tuesday),
-    ("wednesday", Weekday::Wednesday),
-    ("thursday", Weekday::Thursday),
-    ("friday", Weekday::Friday),
-    ("saturday", Weekday::Saturday),
-    ("sunday", Weekday::Sunday),
-];
-
 /// Something reading `database.yaml` found
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -633,49 +370,11 @@ pub struct Definition {
     pub diagnostics: Vec<Diagnostic>,
 }
 
-const TOP_KEYS: &[&str] = &[
-    TAG_KEY,
-    kioku_format::title::TITLE_KEY,
-    "properties",
-    "views",
-    "templates",
-    "default_template",
-    "icon",
-    "cover",
-    COVER_POSITION_KEY,
-];
-
-/// Where a cover image is cut, a number from 0, its top, to 1, its bottom, as Notion's Reposition sets it; also a
-/// page's own frontmatter key
-pub const COVER_POSITION_KEY: &str = "cover_position";
-pub(crate) const PROPERTY_KEYS: &[&str] = &[
-    "name",
-    "type",
-    "options",
-    "format",
-    "currency",
-    "database",
-    "reverse",
-    "match_date",
-    "relation",
-    "property",
-    "function",
-    "formula",
-];
-const OPTION_KEYS: &[&str] = &["name", "group", "color"];
-// The keys every view has; each layout adds its own, `ViewType::keys`
-const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order", "open",
-];
-
 /// The keys a view reads: every layout's, since a view keeps its settings of other layouts for when it switches back
 fn view_keys() -> Vec<&'static str> {
     let own = ViewType::ALL.iter().flat_map(|kind| kind.keys());
     return VIEW_KEYS.iter().copied().chain(own.copied()).collect();
 }
-
-const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
-const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
 
 /// Reads a `database.yaml`'s text
 pub fn parse(text: &str) -> Definition {
@@ -866,8 +565,9 @@ fn read_property(
                 diagnostics.push(problem(
                     DiagnosticKind::Property,
                     format!(
-                        "{name} has the type {}, which Kioku doesn't know, so it reads as text. Types are text, number, select, multi_select, status, date, checkbox, url, email, phone, created, edited, relation, rollup and formula.",
-                        scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string())
+                        "{name} has the type {}, which Kioku doesn't know, so it reads as text. Types are {}.",
+                        scalar_text(value).unwrap_or_else(|| "that isn't a word".to_string()),
+                        format_words::words(PropertyType::ALL, PropertyType::name)
                     ),
                 ));
                 PropertyType::Text
@@ -907,8 +607,9 @@ fn read_property(
                         diagnostics.push(problem(
                             DiagnosticKind::Property,
                             format!(
-                                "{name}'s option {option_name} has the group {}, so it is in todo. Groups are todo, doing and done.",
-                                scalar_text(value).unwrap_or_default()
+                                "{name}'s option {option_name} has the group {}, so it is in todo. Groups are {}.",
+                                scalar_text(value).unwrap_or_default(),
+                                format_words::words(StatusGroup::ALL, StatusGroup::name)
                             ),
                         ));
                         return StatusGroup::Todo;
@@ -935,17 +636,15 @@ fn read_property(
     match &item["format"] {
         Yaml::BadValue | Yaml::Null => {}
         value if is_date => {
-            property.date_format = match value.as_str() {
-                Some("full") => Some(DateFormat::Full),
-                Some("short") => Some(DateFormat::Short),
-                Some("relative") => Some(DateFormat::Relative),
-                Some("iso") => Some(DateFormat::Iso),
-                _ => {
+            property.date_format = match value.as_str().and_then(DateFormat::parse) {
+                Some(format) => Some(format),
+                None => {
                     diagnostics.push(problem(
                         DiagnosticKind::Property,
                         format!(
-                            "{name} has the format {}, so it shows in the default one. Date formats are full, short, relative and iso.",
-                            scalar_text(value).unwrap_or_default()
+                            "{name} has the format {}, so it shows in the default one. Date formats are {}.",
+                            scalar_text(value).unwrap_or_default(),
+                            format_words::words(DateFormat::ALL, DateFormat::name)
                         ),
                     ));
                     None
@@ -953,16 +652,15 @@ fn read_property(
             };
         }
         value => {
-            property.format = match value.as_str() {
-                Some("number") => Some(NumberFormat::Number),
-                Some("percent") => Some(NumberFormat::Percent),
-                Some("currency") => Some(NumberFormat::Currency),
-                _ => {
+            property.format = match value.as_str().and_then(NumberFormat::parse) {
+                Some(format) => Some(format),
+                None => {
                     diagnostics.push(problem(
                         DiagnosticKind::Property,
                         format!(
-                            "{name} has the format {}, so it shows as a plain number. Formats are number, percent and currency.",
-                            scalar_text(value).unwrap_or_default()
+                            "{name} has the format {}, so it shows as a plain number. Formats are {}.",
+                            scalar_text(value).unwrap_or_default(),
+                            format_words::words(NumberFormat::ALL, NumberFormat::name)
                         ),
                     ));
                     None
@@ -1188,16 +886,14 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
     let Some(template) = scalar_text(&item["template"]) else {
         return Err("A repeat names its template with `template:`, so it is left out".to_string());
     };
-    let every = match item["every"].as_str() {
-        Some("day") => Period::Day,
-        Some("week") => Period::Week,
-        Some("month") => Period::Month,
-        Some("quarter") => Period::Quarter,
-        Some("year") => Period::Year,
-        _ => {
+    let every = match item["every"].as_str().and_then(Period::parse) {
+        Some(every) => every,
+        None => {
+            let periods: Vec<&str> = Period::ALL.iter().map(|p| p.name()).collect();
             return Err(format!(
-                "The repeat of {template} needs `every:` day, week, month, quarter or year, so it is left out"
-            ))
+                "The repeat of {template} needs `every:` {}, so it is left out",
+                format_words::listed(&periods, "or")
+            ));
         }
     };
     let mut repeat = Repeat {
@@ -1217,13 +913,7 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
         let mut weekdays: Vec<Weekday> = days
             .iter()
             .filter_map(|d| d.as_str())
-            .filter_map(|d| {
-                let d = d.trim().to_lowercase();
-                return WEEKDAYS
-                    .iter()
-                    .find(|(name, _)| *name == d)
-                    .map(|(_, w)| *w);
-            })
+            .filter_map(|d| Weekday::parse(&d.trim().to_lowercase()))
             .collect();
         weekdays.sort();
         weekdays.dedup();
@@ -1841,27 +1531,6 @@ mod tests {
             films.properties[0].database_folder.as_deref(),
             Some("People")
         );
-    }
-
-    #[test]
-    fn options_without_a_color_take_different_ones_from_their_names_and_status_options_their_groups(
-    ) {
-        let names = |list: &[&str]| list.iter().map(|n| n.to_string()).collect::<Vec<_>>();
-        let options = names(&["Writing", "Money", "Home", "Fitness"]);
-        let written = BTreeMap::from([("Home".to_string(), OptionColor::Red)]);
-
-        let colors = option_colors(&options, &written, None);
-
-        assert_eq!(colors["Home"], OptionColor::Red);
-        let mut shown: Vec<OptionColor> = colors.values().copied().collect();
-        shown.dedup();
-        assert_eq!(shown.len(), 4);
-        assert!(!shown.contains(&OptionColor::Default));
-        // The same name picks the same color wherever it is, whatever its case
-        assert_eq!(picked_color(" writing "), picked_color("Writing"));
-        let groups = BTreeMap::from([("Doing".to_string(), StatusGroup::Doing)]);
-        let status = option_colors(&names(&["Doing"]), &BTreeMap::new(), Some(&groups));
-        assert_eq!(status["Doing"], OptionColor::Blue);
     }
 
     #[test]

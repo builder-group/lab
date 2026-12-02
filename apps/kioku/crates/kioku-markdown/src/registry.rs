@@ -1,5 +1,7 @@
-//! The vocabulary the body spec fixes: the attribute registry of section 8.3 and the versions of Kioku's fenced
-//! blocks of section 9.2. Callers ask here rather than keep their own lists.
+//! The attribute registry the body spec fixes in section 8.3. Callers ask here rather than keep their own list.
+//!
+//! The versions of Kioku's fenced blocks (section 9.2) aren't here: they move only with a migration of the workspace
+//! format, so `kioku-format`'s version registry owns them, and this crate writes a fence's `@N` as an edit names it.
 
 use crate::ast::Attr;
 
@@ -15,23 +17,6 @@ pub const ATTRIBUTE_KEYS: &[&str] = &[
     "width",
     "height",
 ];
-
-/// The colors `color` and `background` take
-pub const COLORS: &[&str] = &[
-    "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red",
-];
-
-/// Kioku's fenced blocks and their current versions
-pub const FENCES: &[(&str, u32)] = &[("view", 1), ("embed", 1), ("bookmark", 1), ("contents", 1)];
-
-/// The current version of a Kioku fenced block's family, `None` for one Kioku doesn't have
-#[must_use]
-pub fn fence_version(name: &str) -> Option<u32> {
-    FENCES
-        .iter()
-        .find(|(family, _)| *family == name)
-        .map(|(_, version)| *version)
-}
 
 /// Attribute entries as a writer writes them: the registry's keys in its order, then other keys as they were,
 /// then ids, then classes, without keys at their default, such as `ratio=1`, and a ratio without a trailing `.0`

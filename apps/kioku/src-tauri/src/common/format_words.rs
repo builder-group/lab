@@ -46,11 +46,22 @@ pub fn write_refusal(path: &str, family: Family, error: &WriteError) -> String {
 /// The layouts' names in words, "table, board, list or gallery", for messages and guides
 pub fn view_types() -> String {
     let names: Vec<&str> = ViewType::ALL.iter().map(|kind| kind.name()).collect();
+    return listed(&names, "or");
+}
+
+/// Names in words, "a, b and c" with `and` "and", for messages and guides that list one of Rust's own lists
+pub fn listed(names: &[&str], and: &str) -> String {
     return match names.split_last() {
         Some((last, [])) => last.to_string(),
-        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        Some((last, rest)) => format!("{} {and} {last}", rest.join(", ")),
         None => String::new(),
     };
+}
+
+/// A word list of `kioku_format::database`'s, such as every property type, in words with `and`
+pub fn words<T: Copy>(all: &[T], name: fn(T) -> &'static str) -> String {
+    let names: Vec<&str> = all.iter().map(|word| name(*word)).collect();
+    return listed(&names, "and");
 }
 
 /// A `$kioku:` tag that doesn't read as one of `family`'s, which then reads as the current version

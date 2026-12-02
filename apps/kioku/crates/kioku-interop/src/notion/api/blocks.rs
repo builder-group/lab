@@ -7,6 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
+use kioku_format::versions::Family;
 use kioku_format::yaml;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
@@ -271,7 +272,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "table_of_contents" => {
             return vec![node(EditKind::FencedBlock {
                 name: "contents".to_string(),
-                version: None,
+                version: Some(Family::Contents.current()),
                 attrs: None,
                 anchor: None,
                 text: String::new(),
@@ -548,7 +549,7 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
     }
     return vec![node(EditKind::FencedBlock {
         name: name.to_string(),
-        version: None,
+        version: Family::of_fence(name).map(Family::current),
         attrs: None,
         anchor: None,
         text: yaml,

@@ -19,7 +19,11 @@
 
 use serde_json::{Number, Value};
 use std::fmt;
-use yaml_rust2::{Yaml, YamlLoader};
+/// A YAML mapping in the order it is written, as [`crate::database::write`] takes it
+pub use yaml_rust2::yaml::Hash;
+/// A YAML value as `yaml-rust2` reads it, keeping a mapping's order, as [`crate::database::write`] takes it
+pub use yaml_rust2::Yaml;
+use yaml_rust2::YamlLoader;
 
 /// Text that doesn't read as YAML
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,0 +1,589 @@
+//! `database.yaml`, by the format spec's section 7: the words its keys take, its keys, how an option's color shows,
+//! and how a writer writes new entries. Every reader, writer and checker of the file asks these, so an app's editor,
+//! an importer and an agent's tool name a type, a color or a period alike and write new lines in one style.
+//!
+//! - The words: [`PropertyType`], [`OptionColor`], [`StatusGroup`], [`NumberFormat`], [`DateFormat`], [`Period`],
+//!   [`Weekday`], [`CardSize`], [`OpenPagesIn`] and [`GroupSort`], each read with `parse` and written with `name`.
+//! - The keys the file's mappings take, such as [`PROPERTY_KEYS`], so a reader can say which keys it doesn't read.
+//! - [`option_colors`]: the color each option shows in.
+//! - Writing: [`write`] for a whole new file, and [`write_entry`] and [`write_item`] for a new entry or list item
+//!   among lines a person wrote, as Kioku writes them by hand: lists of names as `[A, B]`, options as
+//!   `- { name: A, color: red }`, and the rest one item per line.
+//!
+//! With the `specta` feature, the words are also `serde::Serialize`, `serde::Deserialize` and `specta::Type`, written
+//! as their names.
+//!
+//! ```
+//! use kioku_format::database::{self, PropertyType};
+//! use kioku_format::yaml::{Hash, Yaml};
+//!
+//! assert_eq!(PropertyType::parse("multi_select"), Some(PropertyType::MultiSelect));
+//! let mut property = Hash::new();
+//! property.insert(Yaml::String("name".into()), Yaml::String("Year".into()));
+//! property.insert(Yaml::String("type".into()), Yaml::String(PropertyType::Relation.name().into()));
+//! property.insert(Yaml::String("database".into()), Yaml::String("2026".into()));
+//! let mut file = Hash::new();
+//! file.insert(Yaml::String("properties".into()), Yaml::Array(vec![Yaml::Hash(property)]));
+//! assert_eq!(
+//!     database::write(&file),
+//!     "properties:\n  - name: Year\n    type: relation\n    database: \"2026\"\n"
+//! );
+//! ```
+
+use crate::title::TITLE_KEY;
+use crate::versions::TAG_KEY;
+use crate::yaml::{self, Hash, Yaml};
+use std::collections::BTreeMap;
+
+/// Defines a word of the file: an enum whose variants are written as the given names, with `ALL`, `parse` and `name`
+macro_rules! words {
+    ($(#[$meta:meta])* $name:ident { $($(#[$variant_meta:meta])* $variant:ident = $word:literal,)+ }) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        #[cfg_attr(
+            feature = "specta",
+            derive(serde::Serialize, serde::Deserialize, specta::Type)
+        )]
+        #[cfg_attr(feature = "specta", serde(rename_all = "snake_case"))]
+        pub enum $name {
+            $($(#[$variant_meta])* $variant,)+
+        }
+
+        impl $name {
+            /// Every one, in the order the spec lists them
+            pub const ALL: &'static [$name] = &[$($name::$variant,)+];
+
+            /// The one `text` names, `None` for another word
+            #[must_use]
+            pub fn parse(text: &str) -> Option<$name> {
+                match text {
+                    $($word => Some($name::$variant),)+
+                    _ => None,
+                }
+            }
+
+            /// Its name as the file writes it
+            #[must_use]
+            pub fn name(self) -> &'static str {
+                match self {
+                    $($name::$variant => $word,)+
+                }
+            }
+        }
+    };
+}
+
+words! {
+    /// A property's `type:`, section 7.2
+    PropertyType {
+        /// A string
+        Text = "text",
+        /// A number, with an optional `format:`
+        Number = "number",
+        /// One of the property's options
+        Select = "select",
+        /// A list of the property's options
+        MultiSelect = "multi_select",
+        /// One of the property's options, each in a group
+        Status = "status",
+        /// A day, a day and a time, or a range of either
+        Date = "date",
+        /// `true` or `false`
+        Checkbox = "checkbox",
+        /// A web address
+        Url = "url",
+        /// An email address
+        Email = "email",
+        /// A phone number
+        Phone = "phone",
+        /// Notion's Files & media: workspace files by path relative to the row's folder, or web addresses
+        Files = "files",
+        /// When the row was made, worked out by the reader
+        Created = "created",
+        /// When the row was last changed, worked out by the reader
+        Edited = "edited",
+        /// Page links to rows of another database, section 7.3
+        Relation = "relation",
+        /// Values of related rows combined, section 7.4
+        Rollup = "rollup",
+        /// A formula over the row's values, section 7.4
+        Formula = "formula",
+    }
+}
+
+impl PropertyType {
+    /// The types a page outside a database can have, `properties:` of `kioku.yaml` (section 11): those that need no
+    /// database, in Notion's order
+    pub const PLAIN: [PropertyType; 9] = [
+        PropertyType::Text,
+        PropertyType::Number,
+        PropertyType::Select,
+        PropertyType::MultiSelect,
+        PropertyType::Date,
+        PropertyType::Checkbox,
+        PropertyType::Url,
+        PropertyType::Email,
+        PropertyType::Phone,
+    ];
+
+    /// Whether its property has `options:`
+    #[must_use]
+    pub fn has_options(self) -> bool {
+        matches!(
+            self,
+            PropertyType::Select | PropertyType::MultiSelect | PropertyType::Status
+        )
+    }
+}
+
+words! {
+    /// An option's `color:`, Notion's option colors; `default` is no color of its own
+    #[allow(missing_docs)] // A color's name says what it is
+    OptionColor {
+        Default = "default",
+        Gray = "gray",
+        Brown = "brown",
+        Orange = "orange",
+        Yellow = "yellow",
+        Green = "green",
+        Blue = "blue",
+        Purple = "purple",
+        Pink = "pink",
+        Red = "red",
+    }
+}
+
+words! {
+    /// A status option's `group:`
+    StatusGroup {
+        /// Not started
+        Todo = "todo",
+        /// In progress
+        Doing = "doing",
+        /// Complete
+        Done = "done",
+    }
+}
+
+impl StatusGroup {
+    /// The color an option of the group shows in without a `color:` of its own, as Notion's
+    #[must_use]
+    pub fn color(self) -> OptionColor {
+        match self {
+            StatusGroup::Todo => OptionColor::Gray,
+            StatusGroup::Doing => OptionColor::Blue,
+            StatusGroup::Done => OptionColor::Green,
+        }
+    }
+}
+
+words! {
+    /// A number's `format:`
+    NumberFormat {
+        /// A plain number
+        Number = "number",
+        /// A share, 0.5 as 50%
+        Percent = "percent",
+        /// An amount in the property's `currency:`
+        Currency = "currency",
+    }
+}
+
+words! {
+    /// A date's `format:`, Notion's Date format: `full` "30 November 2026", `short` "30/11/2026", `relative` Today or
+    /// Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+    DateFormat {
+        /// "30 November 2026"
+        Full = "full",
+        /// "30/11/2026"
+        Short = "short",
+        /// Today, Tomorrow or Yesterday on those days, else the day
+        Relative = "relative",
+        /// "2026-11-30"
+        Iso = "iso",
+    }
+}
+
+words! {
+    /// How often a repeating template makes its page, a repeat's `every:`, section 7.7
+    Period {
+        /// Every day
+        Day = "day",
+        /// Every week
+        Week = "week",
+        /// Every month
+        Month = "month",
+        /// Every quarter
+        Quarter = "quarter",
+        /// Every year
+        Year = "year",
+    }
+}
+
+words! {
+    /// A day of the week, as a weekly repeat's `on:` names it
+    #[allow(missing_docs)] // A day's name says what it is
+    Weekday {
+        Monday = "monday",
+        Tuesday = "tuesday",
+        Wednesday = "wednesday",
+        Thursday = "thursday",
+        Friday = "friday",
+        Saturday = "saturday",
+        Sunday = "sunday",
+    }
+}
+
+words! {
+    /// A gallery's `card_size:`, Notion's Card size
+    CardSize {
+        /// Small cards
+        Small = "small",
+        /// Medium cards, also without `card_size:`
+        Medium = "medium",
+        /// Large cards
+        Large = "large",
+    }
+}
+
+words! {
+    /// Where a view opens its rows, `open:`, Notion's "Open pages in"
+    OpenPagesIn {
+        /// Beside the view, also without `open:`
+        SidePeek = "side_peek",
+        /// Over the view
+        CenterPeek = "center_peek",
+        /// As a page of its own
+        FullPage = "full_page",
+    }
+}
+
+words! {
+    /// How a view orders its groups, `group_by:`'s `sort:`: in option order, or by their text
+    GroupSort {
+        /// In option order, also without `sort:`
+        Manual = "manual",
+        /// By their text, A to Z
+        Ascending = "ascending",
+        /// By their text, Z to A
+        Descending = "descending",
+    }
+}
+
+// MARK: - Keys
+
+/// The key of where a cover image is cut, a number from 0, its top, to 1, its bottom, as Notion's Reposition sets
+/// it; also a page's own frontmatter key
+pub const COVER_POSITION_KEY: &str = "cover_position";
+
+/// The file's top-level keys, in the order a writer puts them
+pub const TOP_KEYS: &[&str] = &[
+    TAG_KEY,
+    TITLE_KEY,
+    "icon",
+    "cover",
+    COVER_POSITION_KEY,
+    "properties",
+    "views",
+    "templates",
+    "default_template",
+];
+
+/// A property's keys, in the order a writer puts them
+pub const PROPERTY_KEYS: &[&str] = &[
+    "name",
+    "type",
+    "options",
+    "format",
+    "currency",
+    "database",
+    "reverse",
+    "match_date",
+    "relation",
+    "property",
+    "function",
+    "formula",
+];
+
+/// An option's keys, in the order a writer puts them
+pub const OPTION_KEYS: &[&str] = &["name", "group", "color"];
+
+/// The keys every view has; each layout adds its own, `ViewType::keys`
+pub const VIEW_KEYS: &[&str] = &[
+    "name", "type", "filter", "sort", "group_by", "columns", "order", "open",
+];
+
+/// `templates:`'s keys
+pub const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
+
+/// A repeat's keys, in the order a writer puts them
+pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
+
+// MARK: - Option colors
+
+/// Each option's color as it shows, by the spec's "Options": its `color:`, else a status option's group's, else one
+/// picked from its name, the same for every reader. The options without `color:` take different colors while the
+/// nine last: one whose pick an option before it has, written or picked, takes the next free one.
+#[must_use]
+pub fn option_colors(
+    options: &[String],
+    written: &BTreeMap<String, OptionColor>,
+    groups: Option<&BTreeMap<String, StatusGroup>>,
+) -> BTreeMap<String, OptionColor> {
+    // The colors an option without `color:` takes from its name, never `default`
+    let picked = &OptionColor::ALL[1..];
+    let mut taken: Vec<OptionColor> = written.values().copied().collect();
+    let mut colors = BTreeMap::new();
+    for name in options {
+        if let Some(color) = written.get(name) {
+            colors.insert(name.clone(), *color);
+            continue;
+        }
+        let mut color = picked[picked_index(name, picked.len())];
+        for _ in 1..picked.len() {
+            if !taken.contains(&color) {
+                break;
+            }
+            let at = picked.iter().position(|c| *c == color).unwrap_or(0);
+            color = picked[(at + 1) % picked.len()];
+        }
+        taken.push(color);
+        let group = groups.and_then(|groups| groups.get(name)).copied();
+        colors.insert(name.clone(), group.map_or(color, StatusGroup::color));
+    }
+    colors
+}
+
+/// The index picked from an option's name, without case or the spaces around it: FNV-1a over its UTF-16 units, then
+/// MurmurHash3's finalizer, since FNV-1a alone spreads short names unevenly over the nine colors
+fn picked_index(name: &str, len: usize) -> usize {
+    let mut hash: u32 = 0x811c_9dc5;
+    for unit in name.trim().to_lowercase().encode_utf16() {
+        hash ^= u32::from(unit);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    hash ^= hash >> 16;
+    hash = hash.wrapping_mul(0x85eb_ca6b);
+    hash ^= hash >> 13;
+    hash = hash.wrapping_mul(0xc2b2_ae35);
+    hash ^= hash >> 16;
+    // A u32 fits a usize on every target Kioku builds for
+    (hash as usize) % len
+}
+
+// MARK: - Writing
+
+/// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
+/// written one item per line, so a later change of one item is one line
+const FLOW_KEYS: &[&str] = &["options", "on"];
+
+/// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]
+#[must_use]
+pub fn write(doc: &Hash) -> String {
+    doc.iter()
+        .map(|(key, value)| write_entry(&key_name(key), value, 0))
+        .collect()
+}
+
+/// An entry `key: value` as people write it by hand, its first line without indent and the lines under it indented
+/// from `indent`, ending in a line break
+#[must_use]
+pub fn write_entry(key: &str, value: &Yaml, indent: usize) -> String {
+    write_entry_as(key, value, indent, FLOW_KEYS.contains(&key))
+}
+
+/// [`write_entry`], a list of names written `[A, B]` with `is_flow`, as a list was written before
+#[must_use]
+pub fn write_entry_as(key: &str, value: &Yaml, indent: usize, is_flow: bool) -> String {
+    let key_text = key_text(key, false);
+    let inner = " ".repeat(indent + 2);
+    match value {
+        Yaml::Hash(entries) if !entries.is_empty() => {
+            let mut out = format!("{key_text}:\n");
+            for (k, v) in entries {
+                out.push_str(&inner);
+                out.push_str(&write_entry(&key_name(k), v, indent + 2));
+            }
+            out
+        }
+        Yaml::Array(items) if !items.is_empty() && !(is_flow && is_inline_list(items)) => {
+            let mut out = format!("{key_text}:\n");
+            for item in items {
+                out.push_str(&inner);
+                out.push_str(&write_item(item, indent + 2, key == "options"));
+            }
+            out
+        }
+        _ => format!("{key_text}: {}\n", inline(value, false)),
+    }
+}
+
+/// A list item as people write it, from its dash at `dash`: a mapping with its first key on the dash's line, or in
+/// flow style with `is_flow`, as options are written. Its first line has no indent; it ends in a line break.
+#[must_use]
+pub fn write_item(value: &Yaml, dash: usize, is_flow: bool) -> String {
+    let Yaml::Hash(entries) = value else {
+        return format!("- {}\n", inline(value, false));
+    };
+    let is_flat = entries
+        .values()
+        .all(|v| !matches!(v, Yaml::Hash(_) | Yaml::Array(_)));
+    if entries.is_empty() || (is_flow && is_flat) {
+        return format!("- {}\n", inline(value, false));
+    }
+    let mut out = "- ".to_string();
+    for (i, (k, v)) in entries.iter().enumerate() {
+        if i > 0 {
+            out.push_str(&" ".repeat(dash + 2));
+        }
+        out.push_str(&write_entry(&key_name(k), v, dash + 2));
+    }
+    out
+}
+
+/// A mapping's key as text
+fn key_name(key: &Yaml) -> String {
+    match key {
+        Yaml::String(s) | Yaml::Real(s) => s.clone(),
+        Yaml::Integer(i) => i.to_string(),
+        Yaml::Boolean(b) => b.to_string(),
+        _ => String::new(),
+    }
+}
+
+/// A key: Kioku's own, such as `on:` of a repeat, plain as they are written, others as a string is
+fn key_text(key: &str, in_flow: bool) -> String {
+    let is_word = !key.is_empty() && key.chars().all(|c| c.is_ascii_lowercase() || c == '_');
+    if is_word && !matches!(key, "null" | "true" | "false") {
+        return key.to_string();
+    }
+    yaml::string_scalar(key, in_flow)
+}
+
+/// Whether a list is of plain values short enough for one line, `[A, B]`
+fn is_inline_list(items: &[Yaml]) -> bool {
+    let is_flat = items
+        .iter()
+        .all(|v| !matches!(v, Yaml::Hash(_) | Yaml::Array(_)));
+    is_flat && inline(&Yaml::Array(items.to_vec()), false).len() <= 80
+}
+
+/// A value on one line: a scalar, `[A, B]` or `{ name: A, color: red }`
+fn inline(value: &Yaml, in_flow: bool) -> String {
+    match value {
+        Yaml::String(s) => yaml::string_scalar(s, in_flow),
+        Yaml::Real(s) => s.clone(),
+        Yaml::Integer(i) => i.to_string(),
+        Yaml::Boolean(b) => b.to_string(),
+        Yaml::Array(items) => {
+            let items: Vec<String> = items.iter().map(|item| inline(item, true)).collect();
+            format!("[{}]", items.join(", "))
+        }
+        Yaml::Hash(entries) if entries.is_empty() => "{}".to_string(),
+        Yaml::Hash(entries) => {
+            let entries: Vec<String> = entries
+                .iter()
+                .map(|(k, v)| format!("{}: {}", key_text(&key_name(k), true), inline(v, true)))
+                .collect();
+            format!("{{ {} }}", entries.join(", "))
+        }
+        Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => "null".to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn s(text: &str) -> Yaml {
+        Yaml::String(text.to_string())
+    }
+
+    fn map(entries: &[(&str, Yaml)]) -> Yaml {
+        Yaml::Hash(entries.iter().map(|(k, v)| (s(k), v.clone())).collect())
+    }
+
+    #[test]
+    fn every_word_reads_back_from_its_name() {
+        for kind in PropertyType::ALL {
+            assert_eq!(PropertyType::parse(kind.name()), Some(*kind));
+        }
+        assert_eq!(OptionColor::ALL.len(), 10);
+        assert_eq!(StatusGroup::parse("doing"), Some(StatusGroup::Doing));
+        assert_eq!(Period::parse("fortnight"), None);
+        assert!(PropertyType::PLAIN.iter().all(|kind| !matches!(
+            kind,
+            PropertyType::Relation | PropertyType::Rollup | PropertyType::Formula
+        )));
+    }
+
+    #[test]
+    fn options_without_a_color_take_different_ones_and_status_options_their_groups() {
+        let names: Vec<String> = ["Alpha", "Beta", "Gamma", "Done"]
+            .iter()
+            .map(|n| n.to_string())
+            .collect();
+        let written = BTreeMap::from([("Alpha".to_string(), OptionColor::Red)]);
+        let colors = option_colors(&names, &written, None);
+        assert_eq!(colors["Alpha"], OptionColor::Red);
+        let mut picked: Vec<OptionColor> = colors.values().copied().collect();
+        picked.sort();
+        picked.dedup();
+        assert_eq!(picked.len(), 4, "{colors:?}");
+        assert!(!colors.values().any(|c| *c == OptionColor::Default));
+        // The same name picks the same color wherever it is, whatever its case
+        assert_eq!(
+            picked_index(" alpha ", 9),
+            picked_index("Alpha", 9),
+            "case and spaces"
+        );
+        let groups = BTreeMap::from([("Done".to_string(), StatusGroup::Done)]);
+        assert_eq!(
+            option_colors(&names, &BTreeMap::new(), Some(&groups))["Done"],
+            OptionColor::Green
+        );
+    }
+
+    #[test]
+    fn a_new_file_is_written_as_people_write_it_by_hand() {
+        let status = map(&[
+            ("name", s("Status")),
+            ("type", s("status")),
+            (
+                "options",
+                Yaml::Array(vec![
+                    map(&[("name", s("Not started")), ("group", s("todo"))]),
+                    s("Done"),
+                ]),
+            ),
+        ]);
+        let view = map(&[
+            ("name", s("Due soon")),
+            ("columns", Yaml::Array(vec![s("Status"), s("Due")])),
+            (
+                "filter",
+                Yaml::Array(vec![map(&[
+                    ("property", s("Due")),
+                    ("on_or_after", s("2026-12-04")),
+                ])]),
+            ),
+        ]);
+        let Yaml::Hash(file) = map(&[
+            ("$kioku", s("database@1")),
+            ("title", s("true")),
+            ("properties", Yaml::Array(vec![status])),
+            ("views", Yaml::Array(vec![view])),
+        ]) else {
+            unreachable!()
+        };
+        let text = write(&file);
+        assert_eq!(
+            text,
+            "$kioku: database@1\ntitle: \"true\"\nproperties:\n  - name: Status\n    type: status\n    options:\n      - { name: Not started, group: todo }\n      - Done\nviews:\n  - name: Due soon\n    columns:\n      - Status\n      - Due\n    filter:\n      - property: Due\n        on_or_after: \"2026-12-04\"\n"
+        );
+        assert_eq!(
+            yaml::to_json(&text).unwrap()["title"],
+            serde_json::json!("true")
+        );
+    }
+}

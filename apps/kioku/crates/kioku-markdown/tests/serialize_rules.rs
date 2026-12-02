@@ -53,6 +53,28 @@ fn first_text(document: &kioku_markdown::Document) -> String {
 }
 
 #[test]
+fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
+    let fence = |version: Option<u32>| {
+        node(EditKind::FencedBlock {
+            name: "view".into(),
+            version,
+            attrs: None,
+            anchor: None,
+            text: "database: books\n".into(),
+            closed: true,
+        })
+    };
+    assert_eq!(
+        write(vec![fence(Some(2))]).0,
+        "```kioku-view@2\ndatabase: books\n```\n"
+    );
+    assert_eq!(
+        write(vec![fence(None)]).0,
+        "```kioku-view\ndatabase: books\n```\n"
+    );
+}
+
+#[test]
 fn text_that_would_read_as_syntax_is_escaped() {
     let cases = [
         "# not a heading",
