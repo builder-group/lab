@@ -73,7 +73,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		menu: 'toggle_page_panel',
 		keywords: ['page panel', 'properties', 'backlinks', 'linked from', 'history', 'words'],
 		isSearchOnly: true,
-		isAvailable: ({ openPage }) => openPage != null,
+		isAvailable: ({ inFront }) => inFront != null,
 		run: ({ shell }) => shell.showPagePanel('info')
 	},
 	{
@@ -82,7 +82,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Show contents',
 		keywords: ['page panel', 'outline', 'headings', 'table of contents'],
 		isSearchOnly: true,
-		isAvailable: ({ openPage }) => openPage != null,
+		isAvailable: ({ inFront }) => inFront === 'page',
 		run: ({ shell }) => shell.showPagePanel('contents')
 	},
 	{
@@ -91,7 +91,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Hide page panel',
 		menu: 'toggle_page_panel',
 		isSearchOnly: true,
-		isAvailable: ({ openPage, isPanelOpen }) => openPage != null && isPanelOpen,
+		isAvailable: ({ inFront, isPanelOpen }) => inFront != null && isPanelOpen,
 		run: ({ shell }) => shell.hidePagePanel()
 	},
 	{
@@ -193,6 +193,8 @@ export interface TCommandContext {
 	setTheme: (theme: TTheme) => void;
 	/** The page the current tab shows, `null` for a database, a review or an empty tab */
 	openPage: string | null;
+	/** What the page panel is for: the peek's page, or the tab's page or database; `null` for anything else */
+	inFront: 'page' | 'database' | null;
 	isPanelOpen: boolean;
 	/** Whether a template repeats daily, so today's page can open */
 	hasDaily: boolean;
