@@ -4,7 +4,8 @@
 //! - Reading: YAML 1.2 with the core schema, as JSON values, so `2026-12-04` stays text and `yes` stays a word
 //!   ([`to_json`]).
 //! - Writing: a string on one line, plain where every YAML 1.1 and 1.2 reader reads it back as the same string, else
-//!   in double quotes ([`string_scalar`]).
+//!   in double quotes ([`string_scalar`]), or in the quotes of the value it replaces ([`string_scalar_in`]). Every
+//!   writer of a YAML scalar asks these, so a string is never written plain where it reads as a number, a bool or null.
 //!
 //! ```
 //! use kioku_format::yaml;
@@ -102,19 +103,37 @@ pub(crate) fn value_json(value: Yaml) -> Value {
 /// the writer of a date-typed value writes it plain on its own.
 #[must_use]
 pub fn string_scalar(text: &str, in_flow: bool) -> String {
+    string_scalar_in(text, Quote::Plain, in_flow)
+}
+
+/// A string as YAML on one line in `quote`, the style of the value it replaces, so an edit keeps how a person wrote
+/// it. Single quotes can't hold a control character, and plain only what [`string_scalar`] writes plain, so either
+/// falls back to double quotes.
+///
+/// ```
+/// use kioku_format::yaml::{string_scalar_in, Quote};
+///
+/// assert_eq!(string_scalar_in("Books", Quote::Single, false), "'Books'");
+/// assert_eq!(string_scalar_in("2026", Quote::Plain, false), "\"2026\"");
+/// ```
+#[must_use]
+pub fn string_scalar_in(text: &str, quote: Quote, in_flow: bool) -> String {
     scalar(
         &Value::String(text.to_string()),
-        Quote::Plain,
+        quote,
         in_flow,
         Dates::Quoted,
     )
 }
 
-/// How a string value was written, so a new value is written the same way
+/// How a scalar is written: plain, in single quotes or in double quotes
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Quote {
+pub enum Quote {
+    /// Without quotes, `Books`
     Plain,
+    /// In single quotes, `'Books'`
     Single,
+    /// In double quotes, `"Books"`
     Double,
 }
 
@@ -388,5 +407,27 @@ mod tests {
             scalar(&json!(["a", "b, c"]), Quote::Plain, false, Dates::Quoted),
             "[a, \"b, c\"]"
         );
+    }
+
+    #[test]
+    fn a_string_that_reads_as_another_type_reads_back_as_text_in_every_style() {
+        for text in [
+            "2026", "true", "False", "null", "NULL", "~", "1e3", "0x1F", ".inf", "yes", "no", "1.5",
+        ] {
+            for quote in [Quote::Plain, Quote::Single, Quote::Double] {
+                let written = string_scalar_in(text, quote, false);
+                assert_eq!(
+                    to_json(&format!("database: {written}\n")).unwrap(),
+                    json!({ "database": text }),
+                    "{text} as {written}"
+                );
+            }
+            assert_eq!(string_scalar_in(text, Quote::Plain, false), double(text));
+        }
+        // A string that reads as itself keeps the style it replaces, but single quotes hold no control character
+        assert_eq!(string_scalar_in("Books", Quote::Plain, false), "Books");
+        assert_eq!(string_scalar_in("Books", Quote::Double, false), "\"Books\"");
+        assert_eq!(string_scalar_in("it's", Quote::Single, false), "'it''s'");
+        assert_eq!(string_scalar_in("a\tb", Quote::Single, false), "\"a\\tb\"");
     }
 }

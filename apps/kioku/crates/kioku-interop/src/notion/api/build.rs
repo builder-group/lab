@@ -1130,9 +1130,7 @@ impl<'a> Build<'a> {
                         }
                     }
                     self.summary.relation_links += targets.len();
-                    let quote = |t: &str| {
-                        format!("\"[[{}]]\"", t.replace('\\', "\\\\").replace('"', "\\\""))
-                    };
+                    let quote = |t: &str| yaml::string_scalar(&format!("[[{t}]]"), false);
                     match targets.as_slice() {
                         [] => {}
                         [one] => out.push_str(&format!("{key}: {}\n", quote(one))),

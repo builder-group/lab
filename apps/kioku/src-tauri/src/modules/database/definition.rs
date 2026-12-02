@@ -970,7 +970,8 @@ fn read_property(
             };
         }
     }
-    let text = |key: &str| item[key].as_str().map(str::to_string);
+    // String-typed keys read a scalar's text, so a database another tool wrote plain as `database: 2026` resolves
+    let text = |key: &str| scalar_text(&item[key]);
     property.currency = text("currency");
     property.database = text("database");
     property.reverse = text("reverse");
@@ -1145,8 +1146,7 @@ fn read_filter(value: &Value) -> Option<ViewFilterNode> {
 fn read_templates(doc: &Yaml, out: &mut Definition) {
     let section = &doc["templates"];
     let name = |value: &Yaml| {
-        return value
-            .as_str()
+        return scalar_text(value)
             .map(|name| name.trim().to_string())
             .filter(|name| !name.is_empty());
     };
@@ -1185,7 +1185,7 @@ fn read_templates(doc: &Yaml, out: &mut Definition) {
 }
 
 fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
-    let Some(template) = item["template"].as_str().map(str::to_string) else {
+    let Some(template) = scalar_text(&item["template"]) else {
         return Err("A repeat names its template with `template:`, so it is left out".to_string());
     };
     let every = match item["every"].as_str() {
@@ -1881,5 +1881,15 @@ mod tests {
             OptionColor::Red
         );
         assert!(plain_types("properties: [unclosed").is_empty());
+    }
+
+    #[test]
+    fn names_another_tool_wrote_plain_as_numbers_read_as_their_text() {
+        let read = parse(
+            "properties:\n  - name: Year\n    type: relation\n    database: 2026\ntemplates:\n  default: 2026\n  repeat:\n    - template: 2026\n      every: year\n",
+        );
+        assert_eq!(read.properties[0].database.as_deref(), Some("2026"));
+        assert_eq!(read.default_template.as_deref(), Some("2026"));
+        assert_eq!(read.repeats[0].template, "2026");
     }
 }

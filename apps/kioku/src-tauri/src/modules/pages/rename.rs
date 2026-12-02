@@ -1534,4 +1534,47 @@ mod tests {
             "```kioku-view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
+
+    #[test]
+    fn a_database_renamed_to_a_number_keeps_its_relations_and_view_blocks() {
+        use crate::modules::database::commands::read_database;
+        use crate::modules::database::definition::check_block;
+        use crate::modules::database::schema::Schemas;
+        use crate::modules::pages::commands::create_database;
+        let (dir, root) = workspace();
+        let made = create_database(root.clone(), "".into(), "Year plan".into(), None).unwrap();
+        saved(
+            &root,
+            &[
+                (
+                    "Goals/database.yaml",
+                    "properties:\n  - name: Year\n    type: relation\n    database: year-plan\n  - name: Also\n    type: relation\n    database: 'year-plan'\n",
+                ),
+                ("Home.md", "```kioku-view\ndatabase: year-plan\n```\n"),
+            ],
+        );
+
+        let relocated = retitle_page(root.clone(), made, "2026".into()).unwrap();
+
+        // Written plain, `2026` would read as a number; quoted values keep their quotes
+        assert_eq!(relocated.path, "2026");
+        assert_eq!(
+            read(&dir, "Goals/database.yaml"),
+            "properties:\n  - name: Year\n    type: relation\n    database: \"2026\"\n  - name: Also\n    type: relation\n    database: '2026'\n"
+        );
+        let goals = read_database(root.clone(), "Goals".into()).unwrap();
+        let folders: Vec<Option<&str>> = goals
+            .properties
+            .iter()
+            .map(|p| p.database_folder.as_deref())
+            .collect();
+        assert_eq!(folders, [Some("2026"), Some("2026")]);
+        let block = "database: \"2026\"\n";
+        assert_eq!(
+            read(&dir, "Home.md"),
+            format!("```kioku-view\n{block}```\n")
+        );
+        let schemas = Schemas::load(dir.path()).unwrap();
+        assert_eq!(check_block(&schemas, block), Ok(()));
+    }
 }

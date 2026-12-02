@@ -5,6 +5,7 @@
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 
 use kioku_format::names::{fold, strip_md};
+use kioku_format::yaml::{self, Quote};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 
@@ -460,27 +461,25 @@ fn key_line(
     let (value, quote, rest) = match value_part.chars().next() {
         Some(q @ ('"' | '\'')) => {
             let close = value_part[1..].find(q)? + 1;
-            (&value_part[1..close], Some(q), &value_part[close + 1..])
+            let quote = if q == '"' {
+                Quote::Double
+            } else {
+                Quote::Single
+            };
+            (&value_part[1..close], quote, &value_part[close + 1..])
         }
         _ => {
             let end = value_part.find(" #").unwrap_or(value_part.len());
             let value = value_part[..end].trim_end();
-            (value, None, &value_part[value.len()..])
+            (value, Quote::Plain, &value_part[value.len()..])
         }
     };
     if value.is_empty() {
         return None;
     }
     let next = rename(value)?;
-    let is_plain = !next.contains(": ")
-        && !next.contains(" #")
-        && !next.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c));
-    let written = match quote {
-        Some('\'') => format!("'{}'", next.replace('\'', "''")),
-        Some(_) => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
-        None if is_plain => next,
-        None => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
-    };
+    // In the value's own quotes, and plain only where YAML reads it back as the same text, not as `2026` or `true`
+    let written = yaml::string_scalar_in(&next, quote, false);
     return Some(format!(
         "{lead}{key}{}{written}{rest}",
         &after[..value_start]

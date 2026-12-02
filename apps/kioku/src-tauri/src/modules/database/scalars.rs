@@ -1,7 +1,7 @@
 //! The string scalars of a YAML file with where each is, and a rewrite that gives some of them new values while
 //! every other byte stays: what renames in `database.yaml` change line by line.
 
-use kioku_format::yaml;
+use kioku_format::yaml::{self, Quote};
 use serde_json::Value;
 use yaml_rust2::parser::{Event, MarkedEventReceiver, Parser};
 use yaml_rust2::scanner::{Marker, TScalarStyle};
@@ -229,18 +229,16 @@ pub fn replacement(
         }
         TScalarStyle::SingleQuoted => {
             let end = scalar.start + quoted_len(rest, '\'').ok_or_else(unchangeable)?;
-            let written = if value.contains(|c: char| c.is_control()) {
-                serde_json::to_string(value).map_err(|e| e.to_string())?
-            } else {
-                format!("'{}'", value.replace('\'', "''"))
-            };
-            Ok((scalar.start..end, written))
+            Ok((
+                scalar.start..end,
+                yaml::string_scalar_in(value, Quote::Single, scalar.is_in_flow),
+            ))
         }
         TScalarStyle::DoubleQuoted => {
             let end = scalar.start + quoted_len(rest, '"').ok_or_else(unchangeable)?;
             Ok((
                 scalar.start..end,
-                serde_json::to_string(value).map_err(|e| e.to_string())?,
+                yaml::string_scalar_in(value, Quote::Double, scalar.is_in_flow),
             ))
         }
         TScalarStyle::Literal | TScalarStyle::Folded => {
