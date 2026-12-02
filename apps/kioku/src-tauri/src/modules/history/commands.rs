@@ -4,14 +4,13 @@
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::renames;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
-use crate::modules::history::agent_edits;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
-use crate::modules::index;
 use kioku_format::frontmatter::{self, CREATED_KEY};
 use serde::Serialize;
 use std::path::Path;
@@ -224,9 +223,7 @@ fn title_at(root: &Path, path: &str) -> Option<String> {
             .ok()?
             .into_iter()
             .next()?;
-        return doc[kioku_format::title::TITLE_KEY]
-            .as_str()
-            .map(String::from);
+        return kioku_format::database::title(&doc);
     }
     return None;
 }
@@ -286,7 +283,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
         }
         let switched = history::git::switch_branch(&root, &branch).map_err(KiokuError::git);
         // Git changed the files, and the index reads them by their stamps before the watcher tells of them
-        index::fresh::rescan(&root);
+        files::fresh::rescan(&root);
         switched?;
         trust::prune_clean_locked(&root)?;
         agent_edits::prune_attribution_locked(&root)?;
@@ -515,6 +512,22 @@ mod tests {
     use crate::modules::pages::commands::save_page;
     use crate::modules::sync::commands::sync_status;
     use crate::modules::testing::*;
+
+    #[test]
+    fn a_number_title_names_a_database_alike_in_its_definition_and_a_version_message() {
+        let (dir, root) = workspace();
+        let text = "title: 2026\nproperties: []\n";
+        write_text(root, "Years/database.yaml".into(), text.into()).unwrap();
+
+        let definition = crate::modules::database::definition::parse(text);
+
+        assert_eq!(definition.title.as_deref(), Some("2026"));
+        assert_eq!(title_at(dir.path(), "Years"), definition.title);
+        assert_eq!(
+            title_at(dir.path(), "Years/database.yaml"),
+            definition.title
+        );
+    }
 
     #[test]
     fn a_version_refused_for_a_damaged_record_says_so_rather_than_blame_git() {

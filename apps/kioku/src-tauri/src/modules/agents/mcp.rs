@@ -9,13 +9,13 @@ use crate::common::format_words;
 use crate::environment::configs::app;
 use crate::environment::git;
 use crate::modules::agents::{checks, seen};
+use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
-use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
@@ -365,7 +365,7 @@ fn to_json(value: &Value) -> String {
 fn page_path(root: &Path, path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./").to_string();
     files::resolve(root, &path)?;
-    if path.split('/').any(|part| part.starts_with('.')) {
+    if files::is_hidden_path(&path) {
         return Err(format!("{path} is hidden from agents"));
     }
     return Ok(path);
@@ -546,9 +546,7 @@ fn reply(path: &str, wrote: Wrote) -> String {
         Wrote::Merged | Wrote::Replaced => format!(
             "Written. {path} had changed since you read it, so your edit was merged with those changes; read it again before the next edit. It shows in Kioku's Changes as yours until it is in a version."
         ),
-        Wrote::Written => format!(
-            "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
-        ),
+        Wrote::Written => "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.".to_string(),
     };
 }
 
@@ -1269,7 +1267,7 @@ mod tests {
     fn guided_workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        git::init_if_needed(root).unwrap();
+        crate::modules::testing::opened(root);
         files::write(root, "AGENTS.md", "# Guide\n\nBe kind.\n").unwrap();
         files::write(
             root,

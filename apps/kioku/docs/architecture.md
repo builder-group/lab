@@ -18,7 +18,7 @@ src                      the window, calling src-tauri's commands and hearing it
 | [Writing files](architecture/writing-files.md)           | `pages::apply` and its ops, its guarantees, names, the frontmatter writer, renames and moves, resolving links, and saving from the window   |
 | [Databases](architecture/databases.md)                   | reading and checking `database.yaml`, queries and computed values, templates and repeats, and the view layouts in the window                |
 | [The index and events](architecture/index-and-events.md) | the index and search, events, the watcher, and how the window hears of changes                                                              |
-| [Source control](architecture/source-control.md)         | changes and their parts, who made each, versions, and the Versions sidebar and review                                                       |
+| [Source control](architecture/source-control.md)         | running git safely in any folder, changes and their parts, who made each, versions, and the Versions sidebar and review                     |
 | [The window](architecture/window.md)                     | modules and their boundaries, `WorkspaceCx` and its parts, calling Rust, undo for data, device storage, components, tabs and the page panel |
 | [The editor](architecture/editor.md)                     | the editor kernel, reading and saving through the engine, outside changes, Markdown mode, the clipboard and the block chrome                |
 

@@ -90,7 +90,8 @@ pub enum Piece {
         is_frontmatter: bool,
     },
     Change {
-        part: ChangePart,
+        // Boxed, as a list holds many pieces and most are the small `Same`
+        part: Box<ChangePart>,
     },
 }
 
@@ -173,7 +174,7 @@ impl Out {
         self.before_line = before_lines.end;
         self.after_line = after_lines.end;
         self.pieces.push(Piece::Change {
-            part: ChangePart {
+            part: Box::new(ChangePart {
                 id: String::new(),
                 before_lines,
                 after_lines,
@@ -186,7 +187,7 @@ impl Out {
                 }),
                 kind: PartKind::Yours,
                 authors: vec![PartAuthor::You],
-            },
+            }),
         });
     }
 }

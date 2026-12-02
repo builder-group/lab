@@ -4,6 +4,7 @@
 use super::*;
 use crate::environment::git;
 use crate::modules::database::query::{self, RowQuery};
+use crate::modules::index;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
@@ -40,7 +41,7 @@ fn titles(row: &Value, property: &str) -> Vec<String> {
 fn imports_an_export_as_one_version_whose_relations_resolve_both_ways() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    crate::environment::workspace::init(root).unwrap();
+    crate::modules::testing::opened(root);
     fs::write(root.join("Home.md"), "Mine\n").unwrap();
     let summary = import_notion(root, &fixture(), &|_| {}).unwrap();
     assert_eq!((summary.databases, summary.rows), (3, 7));
@@ -80,7 +81,7 @@ fn leaves_the_workspace_as_it_was_when_an_import_fails() {
     fs::write(&photo, "not really a png").unwrap();
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    crate::environment::workspace::init(root).unwrap();
+    crate::modules::testing::opened(root);
     fs::write(root.join("Home.md"), "Mine\n").unwrap();
 
     // Prepare: the attachment can't be read, so the import fails after writing the pages

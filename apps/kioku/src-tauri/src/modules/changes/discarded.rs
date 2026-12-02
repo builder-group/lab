@@ -4,8 +4,8 @@
 //! `environment::keep`.
 
 use crate::environment::keep;
+use crate::modules::changes::agent_edits::{self, Attribution};
 use crate::modules::files::trust;
-use crate::modules::history::agent_edits::{self, Attribution};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -27,7 +27,7 @@ pub struct Copy {
     /// Its entry in the trust record (`files::trust`)
     #[serde(default)]
     pub trusted: Option<trust::Entry>,
-    /// Its credits, agents' and Outside Kioku's (`history::agent_edits`)
+    /// Its credits, agents' and Outside Kioku's (`changes::agent_edits`)
     #[serde(default)]
     pub credits: Vec<Attribution>,
 }

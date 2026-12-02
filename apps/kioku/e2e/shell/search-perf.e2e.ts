@@ -110,7 +110,8 @@ test.describe('performance', { tag: '@perf' }, () => {
 		test.slow();
 		await writePages(workspace.root);
 		workspace.commit();
-		// The first query builds the index, which the app does once per workspace
+		// The first query builds the index, which the app does once per workspace, after opening it
+		await invoke('open_workspace', { path: workspace.root });
 		await invoke('search', { rootPath: workspace.root, text: 'warm', limit: 1 });
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });

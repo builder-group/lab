@@ -8,7 +8,7 @@
 //!
 //! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
 //! - [`title`]: a page's title, its aliases, and setting the title
-//! - [`links`]: which page a link names, and the form a writer writes it in
+//! - [`links`]: a link's target, which page it names, and the form a writer writes it in
 //! - [`media`]: the files a page links by path, where its new files go and how it links them
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
@@ -20,6 +20,7 @@
 //! - [`dates`]: a date property's value as a row stores it
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
+//! - [`template`]: a template's variables, and its frontmatter read with them in it
 //! - [`text`]: text compared without case or accents, as filters and option lists compare it
 //!
 //! ```
@@ -52,6 +53,7 @@ pub mod links;
 pub mod media;
 pub mod names;
 pub mod order;
+pub mod template;
 pub mod text;
 pub mod title;
 pub mod versions;

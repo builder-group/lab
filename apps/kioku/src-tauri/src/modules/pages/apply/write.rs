@@ -5,10 +5,10 @@ use super::relocate::put_last;
 use super::{refused, resolve, style, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
-use crate::modules::history::agent_edits;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_file, database_of, is_database_file, stem_of};
@@ -186,7 +186,7 @@ pub(super) fn merged(
     if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
         return Ok((bytes, Wrote::Merged));
     }
-    if let Some(text) = merged_yaml(path, &current_bytes, &base_bytes, text) {
+    if let Some(text) = merged_yaml(path, current_bytes, base_bytes, text) {
         return Ok((text.into_bytes(), Wrote::Merged));
     }
     if merge == Merge::KeepNew {

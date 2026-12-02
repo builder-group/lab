@@ -1,4 +1,5 @@
 pub mod commands;
+pub mod fresh;
 pub mod media;
 pub mod names;
 pub mod trust;
@@ -101,7 +102,7 @@ pub struct FilesChanged {
 pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
     walk(root, root, &mut entries)?;
-    entries.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    entries.sort_by_key(|entry| entry.path.to_lowercase());
     return Ok(entries);
 }
 
@@ -139,6 +140,23 @@ pub fn relative(root: &Path, path: &Path) -> String {
         .map(|c| c.as_os_str().to_string_lossy().to_string())
         .collect::<Vec<_>>()
         .join("/");
+}
+
+/// Whether `rel` is a hidden file or folder or inside one, such as `.git/config`: git's and other apps' files, whose
+/// settings can run commands and which may hold secrets, so Kioku never lists them, opens them for the window or
+/// changes them
+pub fn is_hidden_path(rel: &str) -> bool {
+    return rel.split('/').any(|part| part.starts_with('.'));
+}
+
+/// `resolve` for a path the window names to read, which also refuses a hidden one, see `is_hidden_path`
+pub fn resolve_shown(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    if is_hidden_path(rel) {
+        return Err(format!(
+            "{rel} is hidden, and Kioku doesn't open hidden files or folders"
+        ));
+    }
+    return resolve(root, rel);
 }
 
 /// Resolves a workspace-relative path and refuses paths that leave the workspace
@@ -430,7 +448,7 @@ mod tests {
     fn names_blobs_like_git() {
         let dir = tempfile::tempdir().unwrap();
         crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
-        let id = crate::modules::history::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
+        let id = crate::modules::changes::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
         assert_eq!(blob_id(b"Hello\n"), id);
     }
 }

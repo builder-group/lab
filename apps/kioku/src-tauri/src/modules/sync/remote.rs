@@ -6,7 +6,7 @@ use crate::environment::git::{
     self, is_ancestor, run, run_ok, run_streamed, run_with_input, status, try_has_commits,
 };
 use crate::environment::{events, workspace};
-use crate::modules::history::agent_edits;
+use crate::modules::changes::agent_edits;
 use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;

@@ -10,12 +10,12 @@ use super::{
 };
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::discarded;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
-use crate::modules::history::agent_edits;
 use crate::modules::index;
 use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
@@ -237,7 +237,7 @@ fn put_back(
         return Ok(());
     }
     // The index reads what this op wrote so far, which the watcher learns of only after it
-    index::fresh::changed(root, touched.iter().map(|t| &t.path));
+    files::fresh::changed(root, touched.iter().map(|t| &t.path));
     for file in same_links(root, &others)? {
         put_last_version(root, &file, touched)?;
     }

@@ -6,20 +6,22 @@ use super::write::{check_config, check_format};
 use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
 use crate::modules::database::schema::Schemas;
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
 use crate::modules::files::names::is_database;
-use crate::modules::history::agent_edits;
 use crate::modules::pages::links as pages_links;
 use crate::modules::pages::rename;
-use crate::modules::templates::{self, render};
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::names::{database_file, fold, is_page, stem_of};
+use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
+use kioku_format::template;
 use serde_json::{Map, Value};
 use std::path::Path;
 
+// The fields of `Op::SetProperties`, as it holds them
+#[allow(clippy::too_many_arguments)]
 pub(super) fn set_properties(
     root: &Path,
     author: &Author,
@@ -298,14 +300,14 @@ pub(super) fn in_rows(
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let mut changed = Vec::new();
-    let templates = rows(root, &templates::template_folder(database)).unwrap_or_default();
+    let templates = rows(root, &template_folder(database)).unwrap_or_default();
     let pages = rows(root, database)?.into_iter().map(|p| (p, false));
     for (path, is_template) in pages.chain(templates.into_iter().map(|p| (p, true))) {
         let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
             continue;
         };
         let result = if is_template {
-            render::with_variables_masked(&text, &change)
+            template::with_variables_masked(&text, &change)
         } else {
             change(&text)
         };
@@ -338,7 +340,7 @@ pub(super) fn rows(root: &Path, database: &str) -> Result<Vec<String>, KiokuErro
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
         .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .filter(|name| !name.starts_with('.') && is_page(&name))
+        .filter(|name| !name.starts_with('.') && is_page(name))
         .map(|name| format!("{database}/{name}"))
         .collect();
     rows.sort();

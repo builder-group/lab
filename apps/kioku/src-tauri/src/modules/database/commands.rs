@@ -12,11 +12,10 @@ use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
-use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
 use chrono::{Local, NaiveDate};
 use kioku_format::frontmatter;
-use kioku_format::links::Resolved;
+use kioku_format::links::{self, Resolved};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -224,7 +223,10 @@ pub fn edit_database(
     database: String,
     edit: DatabaseEdit,
 ) -> Result<DatabaseEdited, KiokuError> {
-    let op = Op::EditDatabase { database, edit };
+    let op = Op::EditDatabase {
+        database,
+        edit: Box::new(edit),
+    };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
         Done::Database(edited) => Ok(edited),
         _ => Err(KiokuError::from("The database wasn't edited")),
@@ -393,7 +395,7 @@ fn plain_line(line: &str) -> String {
     if line.starts_with(":::") || line.starts_with("![") || line.starts_with('|') || line == "---" {
         return String::new();
     }
-    let line = line.trim_start_matches(|c| c == '#' || c == '>' || c == ' ');
+    let line = line.trim_start_matches(['#', '>', ' ']);
     let line = ["- [ ] ", "- [x] ", "- ", "* ", "+ "]
         .iter()
         .find_map(|mark| line.strip_prefix(mark))

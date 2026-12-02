@@ -539,7 +539,7 @@ mod tests {
     /// A workspace whose one page, Note.md, is in its first version
     fn note_in_a_version() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
-        git::init_if_needed(dir.path()).unwrap();
+        crate::modules::testing::opened(dir.path());
         files::write(dir.path(), "Note.md", "one\ntwo\nthree\n").unwrap();
         trust::trust_current(dir.path(), &["Note.md".to_string()]).unwrap();
         history::git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();

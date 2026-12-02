@@ -37,7 +37,7 @@ pub const MAX_PART: u64 = 4 * 1024 * 1024;
 /// type, whole or the part `range` asks for, an HTTP `Range` header's value. Other files and hidden ones such as
 /// `.git` are refused, so this can't read a workspace's notes.
 pub fn read_media(root: &Path, rel: &str, range: Option<&str>) -> Result<Media, String> {
-    let is_hidden = rel.split('/').any(|part| part.starts_with('.'));
+    let is_hidden = super::is_hidden_path(rel);
     let kind = media_type(rel).filter(|_| !is_hidden);
     let Some(kind) = kind else {
         return Err(format!("{rel} is not a media file"));

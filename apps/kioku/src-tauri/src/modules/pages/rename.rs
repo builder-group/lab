@@ -747,8 +747,8 @@ fn rewrite_orders(
 mod tests {
     use crate::common::ErrorKind;
     use crate::modules::agents::mcp::{self, MovePageArgs};
+    use crate::modules::changes::agent_edits;
     use crate::modules::files::trust;
-    use crate::modules::history::agent_edits;
     use crate::modules::history::commands::make_version;
     use crate::modules::pages::commands::{
         create_page, move_path, place_path, rename_path, retitle_page,
@@ -1333,7 +1333,7 @@ mod tests {
     fn an_agents_new_title_in_the_text_or_the_properties_renames_the_page_as_the_title_field_does()
     {
         use crate::modules::agents::mcp::EditPageArgs;
-        use crate::modules::history::agent_edits::disk_blob;
+        use crate::modules::changes::agent_edits::disk_blob;
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
 

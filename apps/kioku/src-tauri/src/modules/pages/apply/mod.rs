@@ -14,7 +14,7 @@
 //!   in every row of a database at once, or a `database.yaml` line by line through `database::edit`. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
-//!   an agent credited to its session with its reason (`history::agent_edits`). A file is recorded by the bytes the
+//!   an agent credited to its session with its reason (`changes::agent_edits`). A file is recorded by the bytes the
 //!   op wrote, not read back, so another app's write right after it stays an outside change.
 //! - **Event.** `FilesChanged` names the files, for the window. Each file is also known to the workspace's watcher
 //!   as written, so the watcher doesn't report it as changed outside (`files::watcher::wrote`), but does report
@@ -35,9 +35,9 @@ mod write;
 
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
+use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
-use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
@@ -177,7 +177,8 @@ pub enum Op {
     /// stays, credited. It is refused where its text can't be changed line by line.
     EditDatabase {
         database: String,
-        edit: DatabaseEdit,
+        // Boxed, as most ops are much smaller
+        edit: Box<DatabaseEdit>,
     },
     /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
     /// takes it out, changing only the list's lines (`pages::settings`). A favorite added again moves to its new
@@ -641,7 +642,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
             .collect(),
     };
     for path in paths {
-        if path.split('/').any(|part| part.starts_with('.')) {
+        if files::is_hidden_path(path) {
             return Err(KiokuError::invalid(match author {
                 Author::You => {
                     format!("{path} is hidden, and Kioku doesn't change hidden files or folders")

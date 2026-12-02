@@ -2,11 +2,12 @@
 
 use crate::common::KiokuError;
 use crate::environment::git;
+use crate::modules::changes::agent_edits;
 use crate::modules::changes::commands::changes;
 use crate::modules::files::commands::read_text;
 use crate::modules::files::trust;
+use crate::modules::history;
 use crate::modules::history::commands::make_version;
-use crate::modules::history::{self, agent_edits};
 use crate::modules::pages;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use std::alloc::{GlobalAlloc, Layout, System};
@@ -19,10 +20,16 @@ pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, 
     return pages::commands::write_text(root, path, content, base);
 }
 
+/// Makes `folder` a workspace and opens it as the app does, without the example's pages, so commands take it
+pub fn opened(folder: &Path) {
+    crate::environment::workspace::init(folder).unwrap();
+    crate::environment::workspace::opened(folder, &folder.to_string_lossy());
+}
+
 pub fn workspace() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_string_lossy().to_string();
-    crate::environment::workspace::init(dir.path()).unwrap();
+    opened(dir.path());
     let write =
         |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
     write("Pillars/database.yaml", "properties: []\n");

@@ -28,7 +28,7 @@ export const commands = {
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
 	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
-	/**  A file's text. `NotFound` when there is no file at `path`. */
+	/**  A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
 	/**
 	 *  The workspace path of the file the page or database whose file is `page` links as `src`, such as an image, `None`
@@ -500,9 +500,9 @@ export const commands = {
 	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
 	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
-	/**  Icons of pages and databases by path, see `index::icons` */
+	/**  Icons of pages and databases by path, see `pages::shown` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
-	/**  Titles of pages and databases by path, see `index::titles` */
+	/**  Titles of pages and databases by path, see `pages::shown` */
 	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),

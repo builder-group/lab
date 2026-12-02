@@ -33,14 +33,15 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 
 - **Names** (`names`): what a path is, the slug a title gets, how names compare (NFC and simple case folding, accents kept), what they clash by, and the first free name. Callers say which names a folder holds through an `is_taken` callback.
 - **Titles** (`title`): `title:`, else the body's leading level-1 heading, else the file name; a page's `aliases`; and setting the title, which moves a leading heading into `title:`.
-- **Links** (`links`): which page a link names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
+- **Links** (`links`): a link's target, which page it names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
 - **Block settings** (`block_settings`): the settings a fenced block such as a bookmark or an embed holds, read as text and changed line by line as frontmatter is, new keys in the order the block's spec lists them.
 - **Media** (`media`): the files a page links by path, read relative to the page with each segment percent-decoded, the folder a page's new files go in, and the link a page writes to one, in Markdown or in YAML.
 - **YAML** (`yaml`, `yaml_merge`): YAML 1.2 core schema read as JSON, strings written plain or quoted by the spec, and the three-way merge of YAML that two devices changed, entry by entry.
 - **Versions** (`versions`): the families `workspace`, `database` and the fenced blocks' (`view`, `embed`, `bookmark`, `contents`), the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
 - **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.
-- **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, the color each option shows in, and the writer of new entries in the style people write by hand.
+- **Databases** (`database`): the words `database.yaml` takes, such as a property's type, an option's color or a repeat's period, its keys, its title, the color each option shows in, and the writer of new entries in the style people write by hand.
+- **Templates** (`template`): a template's variables, `{{date:iso}}`, and its frontmatter read and changed with them in it.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
 Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.

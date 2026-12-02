@@ -7,7 +7,9 @@ test.describe('import from Notion', () => {
 		workspace
 	}) => {
 		// The app picks the zip with a file dialog, which the browser build doesn't have. What the import writes is
-		// kioku-interop's tests' and the app's import tests'; this holds what the window shows of it.
+		// kioku-interop's tests' and the app's import tests'; this holds what the window shows of it. Rust takes only
+		// a workspace the app opened, as the app opens it before its import dialog.
+		await invoke('open_workspace', { path: workspace.root });
 		await invoke('import_notion', {
 			rootPath: workspace.root,
 			sourcePath: path.join(import.meta.dirname, '..', 'fixtures', 'notion-export')

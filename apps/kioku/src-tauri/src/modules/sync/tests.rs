@@ -32,7 +32,7 @@ fn two_devices() -> Devices {
     for name in ["here", "there"] {
         let root = dir.path().join(name);
         fs::create_dir(&root).unwrap();
-        crate::environment::workspace::init(&root).unwrap();
+        crate::modules::testing::opened(&root);
         roots.push(root.to_string_lossy().to_string());
     }
     let (here, there) = (roots[0].clone(), roots[1].clone());
@@ -400,7 +400,7 @@ fn connecting_refuses_a_repository_that_holds_something_else() {
     let d = two_devices();
     let dir = tempfile::tempdir().unwrap();
     let other = dir.path().to_string_lossy().to_string();
-    crate::environment::workspace::init(dir.path()).unwrap();
+    crate::modules::testing::opened(dir.path());
     save(&other, "Else.md", "else\n");
 
     let refused = connect_backup(other, d.remote.to_string_lossy().to_string());
@@ -471,7 +471,7 @@ fn big_workspace(count: usize) -> (tempfile::TempDir, String, String) {
     .unwrap();
     let root = dir.path().join("Notes");
     fs::create_dir_all(root.join("Daily")).unwrap();
-    crate::environment::workspace::init(&root).unwrap();
+    crate::modules::testing::opened(&root);
     let paths: Vec<String> = (0..count)
         .map(|n| {
             let path = format!("Daily/Page {n}.md");
@@ -649,7 +649,7 @@ fn a_merged_tree_keeps_an_executable_file_executable() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    crate::environment::workspace::init(root).unwrap();
+    crate::modules::testing::opened(root);
     fs::write(root.join("run.sh"), "echo one\n").unwrap();
     fs::set_permissions(root.join("run.sh"), fs::Permissions::from_mode(0o755)).unwrap();
     crate::modules::history::git::commit(root, &["run.sh".into()], "Start").unwrap();

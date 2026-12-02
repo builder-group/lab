@@ -1,8 +1,19 @@
 # Source control
 
-How Kioku lists what changed since the last version, splits a change into parts credited to their authors, reads versions, and shows all of it in the window. What a version is and how sync works, for the person, is [versions and sync](../versions-and-sync.md). Part of [architecture](../architecture.md).
+How Kioku runs git, lists what changed since the last version, splits a change into parts credited to their authors, reads versions, and shows all of it in the window. What a version is and how sync works, for the person, is [versions and sync](../versions-and-sync.md). Part of [architecture](../architecture.md).
 
-The window's `src/modules/source-control` sits over two Rust modules: `changes`, for changes not in a version yet and their parts, and `history`, for git, versions and agents' attribution.
+The window's `src/modules/source-control` sits over two Rust modules: `changes`, for changes not in a version yet, their parts and who made them, agents or Outside Kioku (`changes::agent_edits`), and `history` on it, for git and versions.
+
+## Running git
+
+Every git call goes through `environment::git`, which runs the system's git in the workspace's folder. A workspace may be a folder someone else made, from a zip, a shared drive or a synced folder, and its `.git/config` comes with it. Git runs programs that config names, so every call overrides them, and opening such a folder, the changes poll, saving a version and sync run none of them (`environment::git_config`):
+
+- **Settings by one name** every call sets: no hooks, no file-system monitor, no signing or signature checks, no `ext::` remotes and no recursing into submodules, whose configs are their own; status leaves submodules out.
+- **The environment** wins over the config's own: `GIT_SSH_COMMAND` over `core.sshCommand`, `GIT_EDITOR=:` over `core.editor`, an empty `GIT_PROXY_COMMAND` over `core.gitProxy`, and no pager.
+- **Programs named per driver or address,** a filter's `clean`, `smudge` and `process`, a diff driver's `textconv` and `command`, `diff.external`, a merge driver, credential helpers, `core.askPass`, `core.alternateRefsCommand` and the signing programs: where the repository's config sets one, the call sets it as the person's own global or system config has it, else to nothing, so a repository can't run its own and the person's Git LFS or Keychain helper still work. The config is read with `git config --list` and kept per folder until a file it was read from, or one it includes, changes.
+- **Fetch and push** name git's own upload and receive programs, since a repository's `remote.<name>.uploadpack` would come before a setting. Blame reads the lines as written, without a `textconv`.
+
+Kioku needs the rest of the repository's config: the backup's remote, branches' upstreams and the name versions are saved under. A key that names a program and holds `=`, which a setting can't name, refuses git in that folder.
 
 ## Changes
 

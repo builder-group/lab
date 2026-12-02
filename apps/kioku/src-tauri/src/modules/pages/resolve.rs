@@ -7,7 +7,7 @@
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::index;
 use crate::modules::pages::links;
-use kioku_format::links::{resolve, target_for, Pages, Resolved};
+use kioku_format::links::{resolve, target, target_for, Pages, Resolved};
 use kioku_format::names::{fold, parent, stem_of};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -106,7 +106,7 @@ pub fn resolve_links(root: &Path, from: &str, links: &[String]) -> Result<Vec<Li
         let pages = IndexPages::new(conn, &schemas);
         let found = links
             .iter()
-            .map(|link| LinkTarget::from(resolve(&pages, from, links::target(link))))
+            .map(|link| LinkTarget::from(resolve(&pages, from, target(link))))
             .collect();
         return pages.checked(found);
     });
@@ -217,7 +217,7 @@ fn linking(
 /// link's `#heading` and `|label`, for an ambiguous link the person picked a page for. Links in code stay as written.
 pub fn with_link_pointed(text: &str, link: &str, path: &str) -> String {
     let form = target_for(path);
-    let wanted = fold(links::target(link));
+    let wanted = fold(target(link));
     let next = links::rewrite(text, |target| {
         return (fold(target) == wanted && target != form).then(|| form.clone());
     });

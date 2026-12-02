@@ -93,9 +93,7 @@ pub fn commit_with(
         return Err("Nothing to save".to_string());
     }
     let message = cleaned(message);
-    // Note: signing is off because a passphrase prompt can't show from the app
-    let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];
-    args.extend(identity_args(root));
+    let mut args: Vec<&str> = identity_args(root);
     args.extend(["commit-tree", tree.as_str(), "-m", message.as_str()]);
     if let Some(parent) = &parent {
         args.extend(["-p", parent.as_str()]);
@@ -328,7 +326,7 @@ pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
     return Ok(own_records(&out)
         .into_iter()
         .filter_map(|record| parse_version(record, LISTED_FILES))
-        .last());
+        .next_back());
 }
 
 /// The records of one file's log that are its own, newest first. `--follow` follows copies as well as renames, so
@@ -431,6 +429,8 @@ pub fn blame(
         root,
         &[
             "blame",
+            // The lines as written, never a conversion the repository's attributes name
+            "--no-textconv",
             "--porcelain",
             "-L",
             &range,

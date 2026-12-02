@@ -487,15 +487,7 @@ pub fn parse(text: &str) -> Definition {
     }
 
     read_templates(&doc, &mut out);
-    out.title = match &doc[kioku_format::title::TITLE_KEY] {
-        Yaml::String(title) => Some(title.clone()),
-        Yaml::Null => Some(String::new()),
-        Yaml::BadValue => None,
-        Yaml::Real(text) => Some(text.clone()),
-        Yaml::Integer(number) => Some(number.to_string()),
-        Yaml::Boolean(flag) => Some(flag.to_string()),
-        _ => None,
-    };
+    out.title = kioku_format::database::title(&doc);
     for (key, slot) in [("icon", &mut out.icon), ("cover", &mut out.cover)] {
         *slot = doc[key]
             .as_str()
@@ -1172,7 +1164,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
                     .collect()
             })
             .unwrap_or_default();
-        if !names.iter().any(|n| *n == view) {
+        if !names.contains(&view) {
             let known = if names.is_empty() {
                 "It has no saved views; leave out `view:` to show all rows.".to_string()
             } else {
@@ -1231,6 +1223,7 @@ mod tests {
             std::fs::write(file, text).unwrap();
         }
         let root = dir.path().to_string_lossy().to_string();
+        crate::environment::workspace::opened(dir.path(), &root);
         return read_database(root, "Films".into()).unwrap();
     }
 
@@ -1414,7 +1407,7 @@ mod tests {
         let path = "Goals/database.yaml";
         let bad_view = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Goals\nviews:\n  - name: Soon\n    filter:\n      - property: Due\n        before: today\n";
         let as_agent = |text: &str| {
-            let base = crate::modules::history::agent_edits::disk_blob(dir.path(), path).unwrap();
+            let base = crate::modules::changes::agent_edits::disk_blob(dir.path(), path).unwrap();
             let edit = Edit::Text {
                 base,
                 text: text.to_string(),

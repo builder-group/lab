@@ -6,9 +6,9 @@ use super::renames;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::agent_edits::{self, Attribution};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
-use crate::modules::history::agent_edits::{self, Attribution};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };
@@ -641,7 +641,7 @@ mod tests {
 
         // The person's own delete, undone file by file
         for file in &both {
-            revert_change(root.clone(), file.clone(), seen(&root, &file)).unwrap();
+            revert_change(root.clone(), file.clone(), seen(&root, file)).unwrap();
         }
 
         assert_eq!(

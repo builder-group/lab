@@ -1,3 +1,4 @@
+pub mod agent_edits;
 pub mod commands;
 mod diff;
 pub mod discarded;

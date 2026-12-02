@@ -13,7 +13,7 @@ src-tauri (the app) → kioku-interop → kioku-format → kioku-markdown
 ```
 
 - **`kioku-markdown`** is the page body's grammar: it parses a body into blocks and inline nodes with byte spans, and writes an edited tree back so only what changed changes, behind a write guard. Everything that reads a page's Markdown reads it through this crate, so the index, link rewriting, `kioku mcp`'s checks, the importers and the editor agree on what a page holds. See [its README](../../crates/kioku-markdown/README.md) and [one Markdown engine](../decisions/one-markdown-engine.md).
-- **`kioku-format`** is the workspace format's rules that need no disk: names, titles, which page a link names, frontmatter edited line by line, YAML read and merged, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
+- **`kioku-format`** is the workspace format's rules that need no disk: names, titles, a link's target and which page it names, frontmatter edited line by line, YAML read and merged, a template's variables, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
 - **`kioku-interop`** brings other tools' notes in, Notion's export and, behind a feature, its API. It writes a workspace's files into a staging folder and hands the moved paths to the app to save as a version. See [its README](../../crates/kioku-interop/README.md).
 
 The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes: `common::format_words` for `kioku-format`'s and `modules::import` for `kioku-interop`'s. `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type; `kioku-markdown`'s gives its trees theirs, which only the app's tests turn on, see [commands](#commands). A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
@@ -31,25 +31,41 @@ environment   → common
 common        → nothing in the app
 ```
 
-A test, `layers.rs`, holds the code outside tests to these layers. The modules themselves aren't layered, see below.
+A test, `layers.rs`, holds the code outside tests to these layers, and the modules to their order, see below.
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
-- **`modules`** holds one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (the MCP server), `import` (Notion, around `kioku-interop`), `markdown` and `link_previews` (bookmarks and embeds).
+- **`modules`** holds one folder per feature, in the order below: `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, text compared without case or accents, and the words for `kioku-format`'s refusals (`format_words`).
 
-Every other helper belongs to the module that uses it. Among the modules, `workspace` uses `agents` to remember an opened workspace for `kioku mcp`, and outside tests no other module uses `workspace`, `agents`, `import` or `markdown`: the command table and `cli` call them, and `cli`'s imports open a folder through `workspace`. The rest use each other, in both directions in places, mostly because `pages::apply`'s ops call into the features they change: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas, database queries run over the index, and the review and versions read the trust record and agents' attribution. Tests may use any module.
+Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
+
+```txt
+files → index → database → changes → trash → pages → templates → history
+      → link_previews → markdown → sync → agents → workspace → import
+```
+
+- **`files`** reads and lists files, keeps the trust record and what changed on disk since a reader looked (`files::fresh`), and runs the watcher.
+- **`index`** keeps the SQLite index of pages and the folder walk, on `files`.
+- **`database`** reads `database.yaml` and edits it line by line, and queries rows over the index.
+- **`changes`** lists changes not in a version yet, splits them into parts, and credits agents and Outside Kioku (`changes::agent_edits`); **`trash`** lists what was deleted, and its commands bring it back.
+- **`pages`** holds `pages::apply`, the one write pipeline, whose ops call into the features before it: it checks schemas, records what Discard took and credits agents' writes. Its commands write, rename and move pages, and list them as the sidebar shows them.
+- **`templates`** makes pages from templates and repeats through `pages::apply`; **`history`** saves and reads versions over the changes; the modules after them are the app's outer features.
+
+The pure rules those modules share, such as a link's target or a template's variables, live in `kioku-format`, so a module never reaches up for them. A command that changes files builds ops for `pages::apply`, so a module's `commands.rs` may also use `pages`; nothing else reaches up. Tests may use any module.
 
 ## Workspaces
 
 `environment::workspace` keeps a registry of the workspaces a process used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its state for a workspace there with `Workspace::state::<T>()`, under a type private to the module, such as the index's connection, the parsed schemas or a running sync's stop flag. So no module keeps a static of its own, and there are no session ids: commands take the root path, and the same path always finds the same entry.
 
-`modules::workspace::open` opens a folder for the window, the dev bridge and the imports in a terminal: it makes the folder a git repository if it is in none, sets it up as its first version if it has none, and starts the watcher. Kioku's own records of a workspace live in the checkout's git folder, `Workspace::local_dir`, see [local records](../versions-and-sync.md#local-records).
+`modules::workspace::open` opens a folder for the window, the dev bridge and the imports in a terminal: it makes the folder a git repository if it is in none, sets it up as its first version if it has none, marks it as opened, so commands take it as their root and its media is served, and starts the watcher. Kioku's own records of a workspace live in the checkout's git folder, `Workspace::local_dir`, see [local records](../versions-and-sync.md#local-records).
 
 ## Commands
 
 A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function.
+
+The window names its workspace in every call, so a command takes as its root only a folder opened as a workspace in this run, through `modules::workspace::open` (`environment::workspace::root`), and refuses any other with `invalid`: a script in the window can't name a folder such as the home folder. The window's reads, such as `read_text`, refuse hidden paths (`files::resolve_shown`) as `pages::apply` refuses to change them, so `.git/config` or a `.env` never reaches it.
 
 `app/commands.rs` lists every command and event once, and four things come from that table:
 

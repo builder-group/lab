@@ -113,9 +113,12 @@ pub(super) const SEED: &[(&str, &str)] = &[
     ),
 ];
 
+/// A file that isn't text by its path, as a start writes it
+type SeedFile = (&'static str, &'static [u8]);
+
 /// The example workspace's files that aren't text: the tour's PDF, recording and file, and the image and icon its
 /// bookmark and the poster its embed keep beside the page, so the tour shows them offline
-pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
+pub(super) const SEED_FILES: &[SeedFile] = &[
     (
         "welcome-to-kioku/images-and-files/lake-at-dawn.svg",
         include_bytes!("seed/welcome-to-kioku/images-and-files/lake-at-dawn.svg"),
@@ -195,7 +198,7 @@ pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
 
 /// Writes the files `start` begins with that aren't there, and answers their paths
 fn seed(root: &Path, start: WorkspaceStart) -> Result<Vec<String>, String> {
-    let (texts, files): (Vec<(&str, String)>, &[(&str, &[u8])]) = match start {
+    let (texts, files): (Vec<(&str, String)>, &[SeedFile]) = match start {
         WorkspaceStart::Sample => (
             SEED.iter()
                 .map(|(path, text)| (*path, text.to_string()))
@@ -275,8 +278,8 @@ fn is_there(root: &Path, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::changes::agent_edits;
     use crate::modules::changes::commands::changes;
-    use crate::modules::history::agent_edits;
     use crate::modules::testing::{agent, agent_write, Edit};
     use crate::modules::workspace::{open, WorkspaceStart};
     use std::fs;

@@ -6,12 +6,10 @@
 //! Like a property's rename (`property_rename`), a file changes only the lines of what it changes and must read as
 //! the file with only that change, or the rename is refused rather than written wrong.
 
+use super::filter_input::compares_values;
 use super::scalars::{self, Scalar, Seg};
 use kioku_format::yaml;
 use serde_json::Value;
-
-/// The operators of a filter whose value isn't an option, besides the `property` it names
-const NOT_AN_OPTION: [&str; 4] = ["property", "in_group", "is_empty", "is_not_empty"];
 
 /// The new text of a `database.yaml`, `text`, with the option `from` of `property` named `to`, or removed where
 /// `to` is `None`; `None` where the file names it nowhere. Fails when the file doesn't read as YAML, or the option
@@ -81,10 +79,8 @@ pub fn names_view_option(view: &Value, path: &[Seg], property: &str) -> bool {
 /// item of its list of values
 fn is_filter_value(doc: &Value, path: &[Seg], property: &str) -> bool {
     let condition = match path {
-        [parent @ .., Seg::Key(op)] if !NOT_AN_OPTION.contains(&op.as_str()) => parent,
-        [parent @ .., Seg::Key(op), Seg::Index(_)] if !NOT_AN_OPTION.contains(&op.as_str()) => {
-            parent
-        }
+        [parent @ .., Seg::Key(op)] if compares_values(op) => parent,
+        [parent @ .., Seg::Key(op), Seg::Index(_)] if compares_values(op) => parent,
         _ => return false,
     };
     return at(doc, condition).is_some_and(|node| node["property"] == property);
@@ -332,6 +328,19 @@ views:
         assert!(expected.contains("contains: Doing\n"));
         assert!(expected.contains("      hidden: [Doing]\n"));
         assert_eq!(next.as_deref(), Some(expected.as_str()));
+    }
+
+    #[test]
+    fn a_rename_changes_only_the_values_of_operators_that_compare_options() {
+        let text = "properties:\n  - name: Status\n    type: status\n    options:\n      - name: done\n        group: done\nviews:\n  - name: Open\n    type: table\n    filter:\n      - property: Status\n        in_group: done\n      - property: Status\n        is_not: done\n      - property: Status\n        note: done\n";
+        let next = in_file(text, "Status", "done", Some("Shipped"))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            next,
+            text.replace("      - name: done\n", "      - name: Shipped\n")
+                .replace("is_not: done", "is_not: Shipped")
+        );
     }
 
     #[test]

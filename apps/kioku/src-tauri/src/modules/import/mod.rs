@@ -10,7 +10,7 @@ pub mod notion_api;
 mod tests;
 
 use crate::environment::workspace;
-use crate::modules::{files, history, index};
+use crate::modules::{files, history};
 use kioku_format::names::{file_name, NameStyle};
 use kioku_interop::stage::{Progress, Staged, Summary, REPORT_TITLE};
 use kioku_interop::{ImportError, Phase};
@@ -156,7 +156,7 @@ fn move_in(
             return history::git::commit(root, paths, "Import from Notion");
         });
         // The moved folders' pages are read by their stamps before the watcher tells of them
-        index::fresh::rescan(root);
+        files::fresh::rescan(root);
         let summary = moved.map_err(|e| error_words(&e))?;
         files::trust::prune_clean_locked(root)?;
         return Ok(summary.into());
