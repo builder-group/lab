@@ -473,6 +473,28 @@ pub fn yaml_number(value: f64) -> String {
     format!("{value}")
 }
 
+/// The range from `start` to `end`, or `start` alone, with times on both ends when either has one
+pub fn date_range(start: DateValue, end: Option<DateValue>) -> DateValue {
+    DateValue {
+        start: start.start,
+        end: end.map(|end| end.start),
+        has_time: start.has_time || end.is_some_and(|end| end.has_time),
+    }
+}
+
+/// A date mention as the body writes it, `2023-06-17` or a range `2023-06-17/2023-06-19`, from
+/// [`DateValue::to_json`]
+pub fn mention_date(date: &DateValue) -> String {
+    match date.to_json() {
+        serde_json::Value::Object(range) => format!(
+            "{}/{}",
+            range["start"].as_str().unwrap_or(""),
+            range["end"].as_str().unwrap_or("")
+        ),
+        value => value.as_str().unwrap_or("").to_string(),
+    }
+}
+
 /// A date as Kioku stores it: `2023-06-17`, `2023-06-17T09:30` or `{ start, end }`
 pub fn yaml_date(date: &DateValue) -> String {
     match date.to_json() {

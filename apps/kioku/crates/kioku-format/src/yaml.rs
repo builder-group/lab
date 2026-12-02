@@ -2,10 +2,11 @@
 //! and the YAML of fenced blocks alike.
 //!
 //! - Reading: YAML 1.2 with the core schema, as JSON values, so `2026-12-04` stays text and `yes` stays a word
-//!   ([`to_json`]).
+//!   ([`to_json`]), and a quoted value where a line is edited in place ([`quoted_scalar`]).
 //! - Writing: a string on one line, plain where every YAML 1.1 and 1.2 reader reads it back as the same string, else
 //!   in double quotes ([`string_scalar`]), or in the quotes of the value it replaces ([`string_scalar_in`]). Every
-//!   writer of a YAML scalar asks these, so a string is never written plain where it reads as a number, a bool or null.
+//!   Rust writer of a YAML scalar in Kioku asks these, so a string is never written plain where it reads as a number,
+//!   a bool or null.
 //!
 //! ```
 //! use kioku_format::yaml;
@@ -66,6 +67,37 @@ pub(crate) fn first(text: &str) -> Result<Option<Yaml>, YamlError> {
         reason: error.info().to_string(),
     })?;
     Ok(docs.into_iter().next())
+}
+
+/// The quoted scalar `text` starts with, as a line edited in place holds it: its string as YAML reads it, with `''`
+/// and `\"` unescaped, and the length of its source with both quotes. `None` when `text` doesn't start with a quote
+/// or doesn't close it.
+///
+/// ```
+/// use kioku_format::yaml::quoted_scalar;
+///
+/// assert_eq!(quoted_scalar("'Bob''s' # a note"), Some(("Bob's".to_string(), 8)));
+/// assert_eq!(quoted_scalar(r#""say \"hi\"""#), Some((r#"say "hi""#.to_string(), 12)));
+/// assert_eq!(quoted_scalar("'open"), None);
+/// ```
+#[must_use]
+pub fn quoted_scalar(text: &str) -> Option<(String, usize)> {
+    let quote = text.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
+    let mut chars = text.char_indices().skip(1);
+    let end = loop {
+        let (at, c) = chars.next()?;
+        if quote == '"' && c == '\\' {
+            chars.next()?;
+        } else if c == quote && quote == '\'' && text[at + 1..].starts_with('\'') {
+            chars.next();
+        } else if c == quote {
+            break at + 1;
+        }
+    };
+    match first(&text[..end]).ok()?? {
+        Yaml::String(s) => Some((s, end)),
+        _ => None,
+    }
 }
 
 /// A YAML mapping's key as a property name

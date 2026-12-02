@@ -66,7 +66,7 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `icon`: an emoji, or an image's path relative to the page; a value with a `/` or a file extension is a path
   - `cover`: a built-in cover's name, `sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky` or `stone`, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom, the middle without it
-  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them. Listed names come first, the rest after them by title, and a name that names nothing there is skipped. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
+  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order: titles that start with a year, `2026-12-01`, first and newest first, then the others without case or accents, so `Évora` sorts among the E's, and equal titles by name. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
   - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record
   - `full_width`: `true` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
@@ -130,7 +130,8 @@ Answer: "yes"
 Start: "10:30"
 Note: "Plan: Q4"
 Tags: [garden, "b, c"]
-Owner: "[[people/ana]]"
+Owner:
+  - "[[people/ana]]"
 Empty: ""
 ---
 ```
@@ -188,7 +189,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 | `date` | a day `2026-11-30`, a day and time `2026-11-30T09:30`, or a range `{ start, end }` of either |
 | `checkbox` | `true` or `false`; none is unchecked |
 | `url`, `email`, `phone` | a string |
-| `relation` | a page link, or a list of them (section 7.3) |
+| `relation` | a list of page links (section 7.3); one link counts as a list of one |
 | `files` | a list of paths relative to the row's folder, or web addresses; one counts as a list of one |
 | `created`, `edited` | none: the first and last version that changed the file, or the file's modification time while it has changes not in a version |
 | `rollup`, `formula` | none: worked out by the reader (section 7.4), never written |
@@ -214,7 +215,13 @@ properties:
 
 ### 7.3 Relations
 
-- **Storage.** A relation is stored in the rows of the database that declares it, as page links in their frontmatter: `Pillar: "[[pillars/health]]"`, or a list.
+- **Storage.** A relation is stored in the rows of the database that declares it, as a list of page links in their frontmatter, also with one link (section 6):
+
+  ```yaml
+  Pillar:
+    - "[[pillars/health]]"
+  ```
+
 - **Target.** `database:` names the target database (section 7).
 - **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
 - **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice.
@@ -340,7 +347,7 @@ A page shows a view of any database through a view block, the [body spec's](../k
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
 - **Days.** A date operator takes a day, `2026-12-01`, or `today`, `yesterday` or `tomorrow`, which follow the reader's day. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, and `past_year` starts the day after the same day a year ago.
-- **Relations.** A relation's value is a row by its file name or title, its path from the root with or without `.md`, or `$this`, the page showing the view. A view showing on no page, such as the database's own, reads `$this` as no filter.
+- **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page showing the view. A row matches when one of its links names that same row. A view showing on no page, such as the database's own, reads `$this` as no filter.
 - Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
 
 ### 7.7 Templates and repeats

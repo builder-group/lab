@@ -419,7 +419,7 @@ pub(super) fn ordered(
             listed.iter().cloned().chain([name]).chain(rest).collect()
         }
     };
-    let list = order::shortest(&shown, &listed);
+    let list = order::shortest(&shown, &listed, &children);
     if list.is_empty() && before.is_empty() {
         return Ok(None);
     }

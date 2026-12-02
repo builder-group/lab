@@ -19,6 +19,7 @@ use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
 use super::{Period, Rules};
+use crate::notion::values::{yaml_date, DateValue};
 use crate::stage::{
     database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
     Names, Progress, Summary, REPORT_TITLE,
@@ -451,7 +452,12 @@ impl<'a> Build<'a> {
             return;
         };
         let object = &self.model.pages[page];
-        if !order::is_by_title(&titles)
+        let children: Vec<order::Child> = order
+            .iter()
+            .zip(&titles)
+            .map(|(name, title)| order::Child::new(name.as_str(), title.as_str()))
+            .collect();
+        if !order::is_by_title(&children)
             && !self.is_row(object)
             && !self.model.templates.contains_key(page)
         {
@@ -927,7 +933,7 @@ impl<'a> Build<'a> {
             let Some(every) = every.filter(|_| !is_preset) else {
                 continue;
             };
-            out.push_str(&format!("{key}: \"[[{{{{{every}:title}}}}]]\"\n"));
+            out.push_str(&format!("{key}:\n  - \"[[{{{{{every}:title}}}}]]\"\n"));
             let folder = self.source_folder[source].clone();
             self.repeats.push(format!(
                 "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
@@ -978,7 +984,8 @@ impl<'a> Build<'a> {
         // of that name.
         let created = object["created_time"]
             .as_str()
-            .and_then(|t| local_date(t, self.zone));
+            .and_then(|t| local_date(t, self.zone))
+            .map(|created| yaml_date(&created));
         let is_taken = row_source.as_ref().is_some_and(|source| {
             self.schemas[source]
                 .props
@@ -1134,14 +1141,11 @@ impl<'a> Build<'a> {
                     }
                     self.summary.relation_links += targets.len();
                     let quote = |t: &str| yaml::string_scalar(&format!("[[{t}]]"), false);
-                    match targets.as_slice() {
-                        [] => {}
-                        [one] => out.push_str(&format!("{key}: {}\n", quote(one))),
-                        many => {
-                            out.push_str(&format!("{key}:\n"));
-                            for target in many {
-                                out.push_str(&format!("  - {}\n", quote(target)));
-                            }
+                    // A list also with one link, one item per line, as the format's section 6 writes it
+                    if !targets.is_empty() {
+                        out.push_str(&format!("{key}:\n"));
+                        for target in &targets {
+                            out.push_str(&format!("  - {}\n", quote(target)));
                         }
                     }
                 }
@@ -1157,20 +1161,11 @@ impl<'a> Build<'a> {
                             }
                         })
                         .collect();
-                    // A list of paths and addresses, one per line as the app writes a list it makes
-                    match copied.as_slice() {
-                        [] => {}
-                        [one] => {
-                            out.push_str(&format!("{key}: {}\n", yaml::string_scalar(one, false)))
-                        }
-                        many => {
-                            out.push_str(&format!("{key}:\n"));
-                            for file in many {
-                                out.push_str(&format!(
-                                    "  - {}\n",
-                                    yaml::string_scalar(file, false)
-                                ));
-                            }
+                    // A list of paths and addresses, also with one, one per line as the app writes a list it makes
+                    if !copied.is_empty() {
+                        out.push_str(&format!("{key}:\n"));
+                        for file in &copied {
+                            out.push_str(&format!("  - {}\n", yaml::string_scalar(file, false)));
                         }
                     }
                 }
@@ -1619,24 +1614,28 @@ fn relation_ids(model: &Model, page: &str, property: &str) -> Vec<String> {
     Vec::new()
 }
 
-/// Notion's date or date and time as Kioku writes it: a day as is, a time in the person's time zone to the minute
-pub fn local_date(text: &str, zone: Zone) -> Option<String> {
+/// Notion's date or date and time as a date value: a day as is, a time in the person's time zone, which
+/// `DateValue::to_json` writes to the minute
+pub fn local_date(text: &str, zone: Zone) -> Option<DateValue> {
     if text.len() == 10 {
         return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d")
             .ok()
-            .map(|d| d.format("%Y-%m-%d").to_string());
+            .map(DateValue::day);
     }
-    if let Ok(time) = chrono::DateTime::parse_from_rfc3339(text) {
-        let local = match zone {
+    let start = match chrono::DateTime::parse_from_rfc3339(text) {
+        Ok(time) => match zone {
             Zone::Local => time.with_timezone(&chrono::Local).naive_local(),
             Zone::Fixed(offset) => time.with_timezone(&offset).naive_local(),
-        };
-        return Some(local.format("%Y-%m-%dT%H:%M").to_string());
-    }
-    let naive = chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
-        .or_else(|_| chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M"))
-        .ok()?;
-    Some(naive.format("%Y-%m-%dT%H:%M").to_string())
+        },
+        Err(_) => chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M:%S%.f")
+            .or_else(|_| chrono::NaiveDateTime::parse_from_str(text, "%Y-%m-%dT%H:%M"))
+            .ok()?,
+    };
+    Some(DateValue {
+        start,
+        end: None,
+        has_time: true,
+    })
 }
 
 /// `name` with the extension its bytes call for when it has none an image or document would
@@ -1717,7 +1716,7 @@ impl Cx for PageCx<'_, '_> {
         self.build.database_view(&database, &self.page.clone())
     }
 
-    fn date(&self, text: &str) -> Option<String> {
+    fn date(&self, text: &str) -> Option<DateValue> {
         local_date(text, self.build.zone)
     }
 

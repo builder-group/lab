@@ -11,7 +11,7 @@ use chrono::{Local, NaiveDate};
 use kioku_format::names;
 use kioku_format::views::THIS_PAGE;
 use rusqlite::types::{ToSql, ValueRef};
-use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
+use rusqlite::{params, params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
@@ -204,8 +204,10 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         .as_deref()
         .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
         .unwrap_or(now.date());
+    let mut engine = Engine::new(conn, root, &schemas, now);
     let mut plan = Plan {
         conn,
+        engine: &mut engine,
         schema: &schema,
         query,
         today,
@@ -256,14 +258,15 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     order.push("pages.title COLLATE fold".to_string());
     order.push("pages.path".to_string());
 
-    let mut engine = Engine::new(conn, root, &schemas, now);
-    let from = if plan.computed.is_empty() {
+    let Plan {
+        mut args, computed, ..
+    } = plan;
+    let from = if computed.is_empty() {
         "pages".to_string()
     } else {
-        engine.materialize(&query.folder, &plan.computed)?;
+        engine.materialize(&query.folder, &computed)?;
         "pages LEFT JOIN temp.computed c ON c.id = pages.id".to_string()
     };
-    let mut args = std::mem::take(&mut plan.args);
     let matching: u32 = conn
         .query_row(
             &format!("SELECT count(*) FROM {from} WHERE {where_clause}"),
@@ -455,6 +458,23 @@ fn is_materialized(kind: &Kind) -> bool {
     };
 }
 
+/// What a relation's link, or a filter's value for it, names in the relation's database: the row
+/// `compute::Table::resolve` finds, else the link's last part as names compare, the text its cell shows
+#[derive(Debug, PartialEq, Eq)]
+enum Linked {
+    Row(String),
+    Text(String),
+}
+
+impl Linked {
+    fn of(table: &compute::Table, target: &str) -> Linked {
+        return match table.resolve(target) {
+            Some(row) => Linked::Row(table.rows[row].path.clone()),
+            None => Linked::Text(names::fold(names::name_of(names::strip_md(target.trim())))),
+        };
+    }
+}
+
 /// A value SQL reads: the title, or a property from the frontmatter JSON or from `temp.computed`
 enum Field {
     Title,
@@ -522,8 +542,10 @@ impl Field {
     }
 }
 
-struct Plan<'q> {
+struct Plan<'q, 'e> {
     conn: &'q Connection,
+    /// Loads the rows of a relation's database, which its links are resolved against
+    engine: &'q mut Engine<'e>,
     schema: &'q Schema,
     query: &'q RowQuery,
     today: NaiveDate,
@@ -532,7 +554,7 @@ struct Plan<'q> {
     computed: Vec<String>,
 }
 
-impl Plan<'_> {
+impl Plan<'_, '_> {
     fn bind(&mut self, value: impl ToSql + 'static) -> String {
         self.args.push(Box::new(value));
         return format!("?{}", self.args.len());
@@ -796,7 +818,7 @@ impl Plan<'_> {
                 }),
             ) => {
                 let target = self.relation_target(database, value)?;
-                self.link_exists(field, Some(&target))
+                self.link_exists(field, Some((database, &target)))
             }
             (
                 Field::Json {
@@ -804,9 +826,12 @@ impl Plan<'_> {
                 },
                 _,
             ) => {
+                // Computed relations list the paths of the rows they found, which a name without a row never is
                 let needle = match kind {
                     Some(Kind::Reverse { database, .. } | Kind::Relation { database, .. }) => {
-                        self.relation_target(database, value)?
+                        match self.relation_target(database, value)? {
+                            Linked::Row(path) | Linked::Text(path) => path,
+                        }
                     }
                     _ => value_text(value)?,
                 };
@@ -820,57 +845,53 @@ impl Plan<'_> {
         };
     }
 
-    /// The page path a relation filter means: the page showing the view for `$this`, a path, a row of the target
-    /// database by its file name or its title, as names compare, else a full path without `.md`, as a link writes it
-    fn relation_target(&self, database: &str, value: &Value) -> Option<String> {
+    /// What a relation filter's value names in the relation's database: for `$this`, the page showing the view,
+    /// else the value, read as a relation's link is
+    fn relation_target(&mut self, database: &str, value: &Value) -> Option<Linked> {
         let text = value_text(value)?;
-        if text == THIS_PAGE {
-            return self.query.this.clone();
-        }
-        if names::is_page(&text) {
-            return Some(text);
-        }
-        let row: Option<String> = self
-            .conn
-            .prepare_cached(
-                "SELECT path FROM pages WHERE folder = ?1 AND (name = ?2 OR key = ?2)
-                 ORDER BY name != ?2, path LIMIT 1",
-            )
-            .and_then(|mut s| {
-                s.query_row(rusqlite::params![database, names::fold(&text)], |r| {
-                    r.get(0)
-                })
-                .optional()
-            })
-            .ok()
-            .flatten();
-        return Some(row.unwrap_or_else(|| match text.contains('/') {
-            true => format!("{text}.md"),
-            false => format!("{database}/{text}.md"),
-        }));
+        let text = match text == THIS_PAGE {
+            true => self.query.this.clone()?,
+            false => text,
+        };
+        let table = self.engine.table(database).ok()?;
+        return Some(Linked::of(&table, &text));
     }
 
-    /// A stored relation has a link, to `target` or to anything, looked up in the links table
-    fn link_exists(&mut self, field: &Field, target: Option<&str>) -> Option<String> {
+    /// A stored relation has a link, to `target` in the relation's database or to anything, looked up in the links
+    /// table. Which written links name `target` is worked out here, as the cell resolves them, and SQL compares
+    /// the links' text with that list.
+    fn link_exists(&mut self, field: &Field, target: Option<(&str, &Linked)>) -> Option<String> {
         let Field::Json { name, .. } = field else {
             return None;
         };
-        let property = self.bind(name.clone());
-        let Some(target) = target else {
+        let Some((database, target)) = target else {
+            let property = self.bind(name.clone());
             return Some(format!(
                 "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property})"
             ));
         };
-        let page = names::strip_md(target).to_string();
-        let name = self.bind(names::fold(names::stem_of(&page)));
-        let path = self.bind(target.to_string());
-        let page = self.bind(page);
-        // By the row's file name, where a link with a folder must name the row's folder too, or by its title
+        let table = self.engine.table(database).ok()?;
+        let written: Vec<String> = self
+            .conn
+            .prepare_cached(
+                "SELECT DISTINCT links.target FROM links JOIN pages ON pages.id = links.source
+                 WHERE pages.folder = ?1 AND links.property = ?2",
+            )
+            .and_then(|mut s| {
+                return s
+                    .query_map(params![self.query.folder, name], |r| r.get(0))?
+                    .collect();
+            })
+            .ok()?;
+        let matching: Vec<String> = written
+            .into_iter()
+            .filter(|link| Linked::of(&table, link) == *target)
+            .collect();
+        let property = self.bind(name.clone());
+        let targets = self.bind(serde_json::to_string(&matching).ok()?);
         return Some(format!(
             "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property}
-             AND ((links.name = {name} AND (instr(links.target, '/') = 0 OR fold({page}) = fold(links.target)
-             OR fold({page}) LIKE '%/' || fold(links.target)))
-             OR links.key = (SELECT row.key FROM pages AS row WHERE row.path = {path})))"
+             AND links.target IN (SELECT value FROM json_each({targets})))"
         ));
     }
 
@@ -1541,6 +1562,48 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("people", json!([])));
         assert!(page.rows[0].properties["A"]["error"].is_string());
         assert!(page.rows[0].properties["Broken"]["error"].is_string());
+    }
+
+    #[test]
+    fn a_relation_filter_matches_the_row_the_cell_shows() {
+        let (dir, mut conn) = playground();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        fs::create_dir_all(dir.path().join("team")).unwrap();
+        fs::create_dir_all(dir.path().join("tasks")).unwrap();
+        write("team/database.yaml", "properties: []\n");
+        write("team/ada.md", "---\ntitle: Ada Lovelace\n---\n");
+        // Titled as the other row's file name, so `[[ada]]` names one row by its path and this one by its title
+        write("team/ada-king.md", "---\ntitle: Ada\n---\n");
+        write(
+            "tasks/database.yaml",
+            "properties:\n  - name: Owner\n    type: relation\n    database: team\n",
+        );
+        write(
+            "tasks/notes.md",
+            "---\ntitle: Notes\nOwner: [\"[[ada]]\"]\n---\n",
+        );
+        write(
+            "tasks/letters.md",
+            "---\ntitle: Letters\nOwner: [\"[[team/ada-king]]\"]\n---\n",
+        );
+        write(
+            "tasks/draft.md",
+            "---\ntitle: Draft\nOwner: [\"[[Nobody]]\"]\n---\n",
+        );
+
+        let owned_by = |conn: &mut Connection, value: &str| -> Vec<String> {
+            let filter = json!([{ "property": "Owner", "op": "contains", "value": value }]);
+            let page = run(conn, dir.path(), &query("tasks", filter));
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        let page = run(&mut conn, dir.path(), &query("tasks", json!([])));
+        assert_eq!(row(&page, "Notes")["Owner"][0]["title"], "Ada Lovelace");
+        // The path step decides before the title step, in the cell and in the filter alike
+        assert_eq!(owned_by(&mut conn, "team/ada"), ["Notes"]);
+        assert_eq!(owned_by(&mut conn, "team/ada-king"), ["Letters"]);
+        assert_eq!(owned_by(&mut conn, "Ada Lovelace"), ["Notes"]);
+        // A link that names no row matches by the text its cell shows
+        assert_eq!(owned_by(&mut conn, "nobody"), ["Draft"]);
     }
 
     #[test]

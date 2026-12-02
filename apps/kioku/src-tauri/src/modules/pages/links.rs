@@ -440,27 +440,27 @@ fn key_line(
     }
     let value_start = after.len() - after.trim_start().len();
     let value_part = &after[value_start..];
-    // The value up to its closing quote, or up to a comment
+    // A quoted value as YAML reads it, up to its closing quote, or a plain one up to a comment
     let (value, quote, rest) = match value_part.chars().next() {
         Some(q @ ('"' | '\'')) => {
-            let close = value_part[1..].find(q)? + 1;
+            let (value, len) = yaml::quoted_scalar(value_part)?;
             let quote = if q == '"' {
                 Quote::Double
             } else {
                 Quote::Single
             };
-            (&value_part[1..close], quote, &value_part[close + 1..])
+            (value, quote, &value_part[len..])
         }
         _ => {
             let end = value_part.find(" #").unwrap_or(value_part.len());
             let value = value_part[..end].trim_end();
-            (value, Quote::Plain, &value_part[value.len()..])
+            (value.to_string(), Quote::Plain, &value_part[value.len()..])
         }
     };
     if value.is_empty() {
         return None;
     }
-    let next = rename(value)?;
+    let next = rename(&value)?;
     // In the value's own quotes, and plain only where YAML reads it back as the same text, not as `2026` or `true`
     let written = yaml::string_scalar_in(&next, quote, false);
     return Some(format!(
@@ -550,6 +550,23 @@ mod tests {
             "default_template: Morning\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
         );
         assert_eq!(rewrite_template_names(yaml, "Other", "Morning"), None);
+    }
+
+    #[test]
+    fn reads_a_quoted_value_with_its_escapes() {
+        let yaml = "templates:\n  default: 'Bob''s' # his\n  repeat:\n    - template: \"Bob\"\n    - template: \"Bob \\\"B\\\"\"\n";
+        assert_eq!(
+            rewrite_template_names(yaml, "Bob", "Carl").unwrap(),
+            yaml.replace("\"Bob\"", "\"Carl\"")
+        );
+        assert_eq!(
+            rewrite_template_names(yaml, "Bob's", "Carl's").unwrap(),
+            yaml.replace("'Bob''s'", "'Carl''s'")
+        );
+        assert_eq!(
+            rewrite_template_names(yaml, "Bob \"B\"", "Carl").unwrap(),
+            yaml.replace("\"Bob \\\"B\\\"\"", "\"Carl\"")
+        );
     }
 
     #[test]
