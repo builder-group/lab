@@ -4,6 +4,7 @@
 
 use super::schema::{group_named, Kind, Schema};
 use kioku_format::database;
+use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
@@ -158,7 +159,9 @@ fn describe(value: &Value) -> String {
     value.to_string()
 }
 
-/// A Notion filter as items of Kioku's `filter:` list, which rows must all match
+/// A Notion filter as items of Kioku's `filter:` list, which rows must all match. A condition Kioku can't say is left
+/// out and noted, also an alternative of an `or`, whose others stay: the view then shows fewer rows than Notion's
+/// rather than every row, and the note says which alternative is missing.
 fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Yaml> {
     if let Some(all) = filter["and"].as_array() {
         return all
@@ -168,23 +171,40 @@ fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y
     }
     if let Some(any) = filter["or"].as_array() {
         let mut items = Vec::new();
+        let mut is_narrowed = false;
         for f in any {
             let inner = filter_items(f, scope, notes);
             match inner.len() {
-                0 => {
-                    // One alternative Kioku can't say would make the others too strict
-                    return Vec::new();
-                }
+                0 => is_narrowed = true,
                 1 => items.extend(inner),
                 _ => items.push(map(&[("all", Yaml::Array(inner))])),
             }
+        }
+        if items.is_empty() {
+            return Vec::new();
+        }
+        if is_narrowed {
+            notes.push(
+                "one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match"
+                    .to_string(),
+            );
         }
         return vec![map(&[("any", Yaml::Array(items))])];
     }
     condition(filter, scope, notes).into_iter().collect()
 }
 
+/// A Notion condition as Kioku's, `None` for one Kioku can't say, which is always noted with what Notion had
 fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
+    let noted = notes.len();
+    let read = read_condition(filter, scope, notes);
+    if read.is_none() && notes.len() == noted {
+        notes.push(format!("filtered by {}", describe(filter)));
+    }
+    read
+}
+
+fn read_condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
     if filter.get("timestamp").is_some() {
         notes.push(format!("filtered by {}", describe(filter)));
         return None;
@@ -203,6 +223,11 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
     };
     let object = filter.as_object()?;
     let (kind, inner) = object.iter().find(|(k, _)| k.as_str() != "property")?;
+    if kind == "rollup" {
+        if let Some(linked) = rollup_of_pages(&name, &prop.kind, inner, scope) {
+            return linked;
+        }
+    }
     // Formulas and rollups hold the condition one level down
     let inner = match kind.as_str() {
         "formula" | "rollup" => inner
@@ -255,17 +280,10 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         (_, "is_not_empty") => ("is_empty", Yaml::Boolean(false)),
         ("checkbox", "equals") => ("is", scalar(value)?),
         ("checkbox", "does_not_equal") => ("is", Yaml::Boolean(value.as_bool() != Some(true))),
-        ("relation", "contains") => {
-            let page = value.as_str().map(super::fetch::id)?;
-            if scope.this == Some(page.as_str()) {
-                ("contains", text(THIS_PAGE))
-            } else {
-                match (scope.row_ref)(&page) {
-                    Some(row) => ("contains", text(&row)),
-                    None => return fail(),
-                }
-            }
-        }
+        ("relation", "contains") => match page_value(value, scope) {
+            Some(page) => ("contains", page),
+            None => return fail(),
+        },
         // `group_equals` is the status-group beta's; views without it name a group as `equals`, below
         ("status", "group_equals") => {
             let group = value.as_str().and_then(|g| group_named(&prop.def, g));
@@ -275,7 +293,8 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
             }
         }
         ("status", "equals") => {
-            // Without the beta, a group's name that is no option's names the group
+            // Without the beta, `equals` names an option or a group alike. Notion's filter offers a status's groups,
+            // and its default options are named as its groups, so a name of both reads as the group, noted.
             let name = value.as_str().unwrap_or_default();
             let is_option = prop.def["status"]["options"]
                 .as_array()
@@ -283,8 +302,16 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
                 .flatten()
                 .any(|o| o["name"].as_str() == Some(name));
             match group_named(&prop.def, name) {
-                Some(group) if !is_option => ("in_group", text(group.name())),
-                _ => ("is", scalar(value)?),
+                Some(group) => {
+                    if is_option {
+                        notes.push(format!(
+                            "{name} is a status and a status group in Notion; the filter on {} reads it as the group",
+                            prop.name
+                        ));
+                    }
+                    ("in_group", text(group.name()))
+                }
+                None => ("is", scalar(value)?),
             }
         }
         (_, "equals") if is_date => ("is", Yaml::String(date(value)?)),
@@ -305,15 +332,51 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
             Some(day) => (op, Yaml::String(day)),
             None => return fail(),
         },
-        (_, "this_week") => ("within", text("this_week")),
-        (_, "past_week") => ("within", text("past_7_days")),
-        (_, "past_month") => ("within", text("past_30_days")),
-        (_, "past_year") => ("within", text("past_year")),
-        (_, "next_week") => ("within", text("next_7_days")),
-        (_, "next_month") => ("within", text("next_30_days")),
+        (_, "this_week") => ("within", within("this_week")),
+        (_, "past_week") => ("within", within("past_7_days")),
+        (_, "past_month") => ("within", within("past_30_days")),
+        (_, "past_year") => ("within", within("past_year")),
+        (_, "next_week") => ("within", within("next_7_days")),
+        (_, "next_month") => ("within", within("next_30_days")),
+        (_, "next_year") => ("within", within("next_year")),
         _ => return fail(),
     };
     return Some(map(&[("property", text(&name)), (operator, value)]));
+}
+
+/// A period `within` takes, as the format names it
+fn within(name: &str) -> Yaml {
+    debug_assert!(WINDOWS.contains(&name), "{name}");
+    text(name)
+}
+
+/// A relation filter's page as Kioku names it: `$this` for the page holding the view, else the row by its full path
+fn page_value(value: &Value, scope: &Scope) -> Option<Yaml> {
+    let page = value.as_str().map(super::fetch::id)?;
+    if scope.this == Some(page.as_str()) {
+        return Some(text(THIS_PAGE));
+    }
+    (scope.row_ref)(&page).map(|row| text(&row))
+}
+
+/// A filter on a rollup that shows related pages, `{"any": {"relation": {"contains": <page>}}}`, as a `show`
+/// rollup's `contains` or `does_not_contain` of that page, which the format matches as a relation's (spec, section
+/// 7.6). `None` for another rollup filter, which reads as one level down; `Some(None)` for one Kioku can't say.
+fn rollup_of_pages(name: &str, kind: &Kind, inner: &Value, scope: &Scope) -> Option<Option<Yaml>> {
+    let (each, condition) = inner.as_object()?.iter().next()?;
+    let relation = condition.get("relation")?;
+    let operator = match each.as_str() {
+        "any" => "contains",
+        "none" => "does_not_contain",
+        _ => return Some(None),
+    };
+    let is_shown = matches!(kind, Kind::Rollup { function, .. } if *function == "show");
+    let value = relation.get("contains").filter(|_| is_shown);
+    Some(
+        value
+            .and_then(|value| page_value(value, scope))
+            .map(|page| map(&[("property", text(name)), (operator, page)])),
+    )
 }
 
 /// A view's lines in `database.yaml`'s `views:` list, its notes as comments above it
@@ -382,20 +445,157 @@ pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> Str
     out
 }
 
-/// A filter's date as a view writes it: a relative day, or the day a date or time starts with
+/// A filter's date as a view writes it: a relative day, `today` or `one_month_ago`, which Notion and the format name
+/// alike, or the day a date or time starts with
 fn date(value: &Value) -> Option<String> {
     let text = value.as_str()?;
-    match text {
-        "today" | "tomorrow" | "yesterday" => Some(text.to_string()),
-        _ if text.as_bytes().get(4) == Some(&b'-') => text.get(..10).map(str::to_string),
-        _ => None,
+    if RELATIVE_DAYS.iter().any(|day| day.name == text) {
+        return Some(text.to_string());
     }
+    if text.as_bytes().get(4) == Some(&b'-') {
+        return text.get(..10).map(str::to_string);
+    }
+    None
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::notion::api::schema::Prop;
+    use kioku_format::database::PropertyType;
     use serde_json::json;
+
+    /// A made-up Days database: a title, a date, a status with Notion's default options and groups, a relation to
+    /// weeks and a rollup showing each week's term
+    fn days() -> Schema {
+        let prop = |id: &str, name: &str, kind: Kind, def: Value| Prop {
+            id: id.into(),
+            source: name.into(),
+            name: name.into(),
+            kind,
+            def,
+        };
+        let status = json!({ "status": {
+            "options": [{ "name": "Not started" }, { "name": "In progress" }, { "name": "Paused" }, { "name": "Done" }],
+            "groups": [{ "name": "To-do" }, { "name": "In progress" }, { "name": "Complete" }],
+        } });
+        Schema {
+            props: vec![
+                prop("title", "Name", Kind::Title, json!({})),
+                prop("d", "Date", Kind::Value(PropertyType::Date), json!({})),
+                prop("s", "Stage", Kind::Value(PropertyType::Status), status),
+                prop(
+                    "w",
+                    "Week",
+                    Kind::Relation {
+                        target: "weeks".into(),
+                        reverse: Some("Days".into()),
+                    },
+                    json!({}),
+                ),
+                prop(
+                    "t",
+                    "Term",
+                    Kind::Rollup {
+                        relation: "Week".into(),
+                        property: "Term".into(),
+                        function: "show",
+                    },
+                    json!({}),
+                ),
+            ],
+        }
+    }
+
+    /// A linked view with `filter`, on the page `term-page`, as the block Kioku writes
+    fn block(filter: Value) -> String {
+        let schema = days();
+        let row_ref = |page: &str| (page == "spring").then(|| "terms/spring".to_string());
+        let person_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: Some("termpage"),
+            row_ref: &row_ref,
+            person_of: &person_of,
+        };
+        let view = convert(
+            &json!({ "name": "Recent", "type": "table", "filter": filter }),
+            &scope,
+        )
+        .unwrap();
+        block_yaml("days", None, Some(&view))
+    }
+
+    #[test]
+    fn a_date_filter_takes_notions_relative_days_and_periods() {
+        let yaml = block(json!({ "and": [
+            { "property": "d", "date": { "on_or_after": "one_month_ago" } },
+            { "property": "d", "date": { "before": "one_week_from_now" } },
+            { "property": "d", "date": { "next_year": {} } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "database: days\ntype: table\nfilter:\n  - property: Date\n    on_or_after: one_month_ago\n  - property: Date\n    before: one_week_from_now\n  - property: Date\n    within: next_year\n"
+        );
+    }
+
+    #[test]
+    fn an_or_keeps_the_conditions_kioku_can_say_and_notes_the_rest() {
+        let yaml = block(json!({ "or": [
+            { "property": "d", "date": { "on_or_after": "one_week_ago" } },
+            { "property": "title", "title": { "contains": "<<" } },
+            { "property": "d", "date": { "after": "someday" } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "# From Notion: filtered by Date after \"someday\"\n# From Notion: one of an \"or\" filter's conditions is left out, so the view shows only the rows the others match\ndatabase: days\ntype: table\nfilter:\n  - any:\n      - property: Date\n        on_or_after: one_week_ago\n      - property: Name\n        contains: \"<<\"\n"
+        );
+        // Without a condition Kioku can say, the whole `or` goes, noted
+        let none = block(json!({ "or": [{ "property": "d", "date": { "after": "someday" } }] }));
+        assert_eq!(
+            none,
+            "# From Notion: filtered by Date after \"someday\"\ndatabase: days\ntype: table\n"
+        );
+    }
+
+    #[test]
+    fn a_condition_that_cant_be_read_is_noted_with_what_notion_had() {
+        let yaml = block(json!({ "and": [
+            { "date": { "after": "2026-12-01" } },
+            { "property": "d" },
+            { "property": "d", "date": "today" },
+        ] }));
+        assert_eq!(
+            yaml,
+            "# From Notion: filtered by {\"date\":{\"after\":\"2026-12-01\"}}\n# From Notion: filtered by {\"property\":\"d\"}\n# From Notion: filtered by {\"date\":\"today\",\"property\":\"d\"}\ndatabase: days\ntype: table\n"
+        );
+    }
+
+    #[test]
+    fn a_status_named_as_its_group_reads_as_the_group_noted() {
+        let yaml = block(json!({ "and": [
+            { "property": "s", "status": { "equals": "In progress" } },
+            { "property": "s", "status": { "equals": "Complete" } },
+            { "property": "s", "status": { "equals": "Paused" } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "# From Notion: In progress is a status and a status group in Notion; the filter on Stage reads it as the group\ndatabase: days\ntype: table\nfilter:\n  - property: Stage\n    in_group: doing\n  - property: Stage\n    in_group: done\n  - property: Stage\n    is: Paused\n"
+        );
+    }
+
+    #[test]
+    fn a_rollup_of_related_pages_filters_by_the_page_it_lists() {
+        let yaml = block(json!({ "and": [
+            { "property": "t", "rollup": { "any": { "relation": { "contains": "termpage" } } } },
+            { "property": "t", "rollup": { "none": { "relation": { "contains": "spring" } } } },
+            { "property": "t", "rollup": { "every": { "relation": { "contains": "spring" } } } },
+        ] }));
+        assert_eq!(
+            yaml,
+            "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ndatabase: days\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
+        );
+    }
 
     #[test]
     fn a_filter_date_is_its_day_and_one_that_isnt_a_date_is_left_out() {
