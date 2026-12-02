@@ -101,7 +101,8 @@ export function changeVerb(status: 'added' | 'modified' | 'deleted' | 'renamed')
 
 /**
  * The color of a change's marks, its margin bar and accents, by who made it: an agent's own hue, the one its avatar
- * has, neutral for a person and the attention color for a change made outside Kioku. See `agent-tint` in styles.css.
+ * has, and neutral for a person and for a change made outside Kioku, which waits for nothing. See `agent-tint` in
+ * styles.css.
  */
 export function authorTint(author: TAuthor | undefined): {
 	className: string;
@@ -113,8 +114,6 @@ export function authorTint(author: TAuthor | undefined): {
 				className: 'agent-tint',
 				style: { '--agent-hue': agentHue(author.name) } as React.CSSProperties
 			};
-		case 'outside':
-			return { className: 'outside-tint' };
 		case undefined:
 			return { className: '' };
 		default:

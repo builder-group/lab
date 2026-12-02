@@ -91,7 +91,7 @@
 	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
 	--secondary: var(--purple-500);
 	--secondary-content: var(--gray-0);
-	/* What stands out for the person, such as a change made outside Kioku */
+	/* What waits for the person */
 	--accent: var(--orange-450);
 	--accent-content: var(--gray-850);
 	--info: var(--sky-500);
@@ -654,8 +654,8 @@
 
 /*
  * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
- * hue, set as `--agent-hue` on the element like its avatar's, faint for you or another person, and accent for a
- * change made outside Kioku
+ * hue, set as `--agent-hue` on the element like its avatar's, and faint for you, another person or a change made
+ * outside Kioku
  */
 :root {
 	--author-color: var(--secondary);
@@ -667,10 +667,6 @@
 
 @utility person-tint {
 	--author-color: var(--faint);
-}
-
-@utility outside-tint {
-	--author-color: var(--accent);
 }
 
 @utility scroll-fade-y {

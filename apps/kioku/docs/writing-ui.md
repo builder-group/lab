@@ -78,7 +78,7 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 | `primary`, `primary-content`     | actions, selection and focus                                                                                                         |
 | `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                  |
 | `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
-| `accent`, `accent-content`       | what stands out for the person, such as a change made outside Kioku                                                                  |
+| `accent`, `accent-content`       | what waits for the person                                                                                                            |
 | `info`, `info-content`           | neutral news                                                                                                                         |
 | `success`, `success-content`     | what worked, and added text in a diff                                                                                                |
 | `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |
