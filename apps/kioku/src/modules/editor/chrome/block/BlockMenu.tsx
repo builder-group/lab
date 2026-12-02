@@ -23,8 +23,9 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
-import { cn, focusOnMount, relativeTime } from '@/lib';
+import { cn, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
+import { LAST_COLOR_KEYS } from '../../ops/marks';
 import type { TMenuEntry } from '../catalog';
 import type { TBlockEdit } from '../chrome-host';
 import {
@@ -36,6 +37,7 @@ import {
 } from '../ColorSwatch';
 import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from '../placement';
 import type { BlockChromeCx } from './BlockChromeCx';
+import { BLOCK_KEYS } from './BlockKeys';
 import type { TBlockMenu } from './BlockMenuCx';
 
 /**
@@ -155,7 +157,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									name: `Last used: ${lastColor.label}`,
 									icon: <ColorSwatch row={lastColor} />,
 									section: 'Last used',
-									shortcut: '⇧⌘H',
+									shortcut: keysLabel(LAST_COLOR_KEYS),
 									isCurrent: false,
 									run: () =>
 										run(() => chrome.actions.setColor(range, lastColor.key, lastColor.color))
@@ -225,7 +227,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'duplicate',
 			label: 'Duplicate',
 			icon: CopyIcon,
-			shortcut: '⌘D',
+			shortcut: keysLabel(BLOCK_KEYS.duplicate.keys),
 			run: () => run(() => chrome.actions.duplicate(range))
 		},
 		{
@@ -239,14 +241,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'up',
 			label: 'Move up',
 			icon: ArrowUpIcon,
-			shortcut: '⇧⌘↑',
+			shortcut: keysLabel(BLOCK_KEYS.up.keys),
 			run: () => run(() => chrome.actions.shift(range, -1))
 		},
 		{
 			id: 'down',
 			label: 'Move down',
 			icon: ArrowDownIcon,
-			shortcut: '⇧⌘↓',
+			shortcut: keysLabel(BLOCK_KEYS.down.keys),
 			run: () => run(() => chrome.actions.shift(range, 1))
 		},
 		{

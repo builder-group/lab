@@ -16,6 +16,7 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { lineAbove, lineBelow } from '../../ops/keys';
+import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { cellAt } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
@@ -28,6 +29,17 @@ import type { BlockGutterCx } from './BlockGutterCx';
 import type { BlockMenuCx } from './BlockMenuCx';
 import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from './BlockSelection';
 import type { TBlockContext } from './context';
+
+/**
+ * The keys of the block menu's rows, as Notion's, which the keys, the menu's hints and Settings › Shortcuts read; they
+ * act on the selected blocks or the caret's
+ */
+export const BLOCK_KEYS = {
+	menu: { label: 'Block actions', keys: 'Mod-/' },
+	duplicate: { label: 'Duplicate', keys: 'Mod-d' },
+	up: { label: 'Move up', keys: 'Shift-Mod-ArrowUp' },
+	down: { label: 'Move down', keys: 'Shift-Mod-ArrowDown' }
+} as const;
 
 /**
  * The block chrome's keys, as Notion's, first in the editor's keymap after the page search and the `/` menu: the
@@ -62,7 +74,7 @@ export class BlockKeys {
 		const mod = isMac() ? event.metaKey : event.ctrlKey;
 		const selected = this.selection.selected();
 		const range = selected ?? caretRange(view.state);
-		if (mod && event.key === '/' && range != null) {
+		if (range != null && isKeys(event, BLOCK_KEYS.menu.keys, isMac())) {
 			this.menu.open(range, this.gutter.anchorOf(range));
 			return true;
 		}
@@ -71,24 +83,24 @@ export class BlockKeys {
 			this.menu.open(selected, this.gutter.anchorOf(selected), true);
 			return true;
 		}
-		if (
-			mod &&
-			event.shiftKey &&
-			(event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
-			range != null
-		) {
-			this.moveKeepingCaret(view, range, event.key === 'ArrowUp' ? -1 : 1, selected == null);
+		const shift = isKeys(event, BLOCK_KEYS.up.keys, isMac())
+			? -1
+			: isKeys(event, BLOCK_KEYS.down.keys, isMac())
+				? 1
+				: 0;
+		if (shift !== 0 && range != null) {
+			this.moveKeepingCaret(view, range, shift, selected == null);
 			return true;
 		}
 		// The color picked last, as Notion's ⌘⇧H; on selected text the marks' keymap gives it
 		const last = $lastColor.get();
-		if (mod && event.shiftKey && event.code === 'KeyH' && selected != null && last != null) {
+		if (selected != null && last != null && isKeys(event, LAST_COLOR_KEYS, isMac())) {
 			for (const run of this.selection.runs()) {
 				this.actions.setColor(run, last.key, last.color);
 			}
 			return true;
 		}
-		if (mod && !event.shiftKey && event.key.toLowerCase() === 'd' && range != null) {
+		if (range != null && isKeys(event, BLOCK_KEYS.duplicate.keys, isMac())) {
 			this.actions.duplicate(range);
 			return true;
 		}

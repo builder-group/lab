@@ -2,9 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { GripVerticalIcon, PlusIcon, Tooltip } from '@/components';
-import { cn } from '@/lib';
+import { cn, keysLabel } from '@/lib';
 import { GUTTER_HEIGHT } from './block-layout';
 import type { BlockChromeCx } from './BlockChromeCx';
+import { BLOCK_KEYS } from './BlockKeys';
 
 /**
  * The hovered block's `+` and drag handle, the drop line while dragging blocks or files, the dragged text following the
@@ -51,7 +52,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							<Hint
 								lines={[
 									['Drag', 'to move'],
-									['Click', 'or ⌘/ to open menu']
+									['Click', `or ${keysLabel(BLOCK_KEYS.menu.keys)} to open menu`]
 								]}
 							/>
 						}

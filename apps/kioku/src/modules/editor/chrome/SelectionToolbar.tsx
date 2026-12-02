@@ -19,7 +19,8 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, keysLabel } from '@/lib';
+import { LAST_COLOR_KEYS, MARK_KEYS } from '../ops/marks';
 import type { TLinkPickerProps } from './chrome-host';
 import {
 	COLOR_ROWS,
@@ -29,7 +30,12 @@ import {
 	useLastColorRow,
 	type TColorRow
 } from './ColorSwatch';
-import type { SelectionToolbarCx, TSelectionToolbar, TToolbarMark } from './SelectionToolbarCx';
+import {
+	LINK_KEYS,
+	type SelectionToolbarCx,
+	type TSelectionToolbar,
+	type TToolbarMark
+} from './SelectionToolbarCx';
 
 /**
  * Notion's toolbar over selected text, on the overlay surface: Turn into, then bold, italic, underline,
@@ -166,7 +172,7 @@ const ToolbarPopup: React.FC<{
 					))}
 					<IconButton
 						label={state.link !== '' ? 'Edit link' : 'Link'}
-						shortcut="⌘K"
+						shortcut={keysLabel(LINK_KEYS)}
 						data-selected={state.link !== '' ? '' : undefined}
 						onClick={() => toolbar.openLink()}
 						className="text-base-content"
@@ -221,7 +227,7 @@ const ToolbarPopup: React.FC<{
 							<ColorOption
 								row={lastColor}
 								name={`Last used: ${lastColor.label}`}
-								shortcut="⇧⌘H"
+								shortcut={keysLabel(LAST_COLOR_KEYS)}
 								isCurrent={false}
 								onPick={pickColor}
 							/>
@@ -301,15 +307,18 @@ const TEXT_BUTTON =
 	'text-base-content hover:bg-base-content/7 data-popup-open:bg-base-content/7 flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
 const ROW_HOVER = 'hover:bg-base-content/6';
 
-const MARK_BUTTONS: {
-	mark: TToolbarMark;
-	label: string;
-	shortcut: string;
-	icon: typeof BoldIcon;
-}[] = [
-	{ mark: 'strong', label: 'Bold', shortcut: '⌘B', icon: BoldIcon },
-	{ mark: 'em', label: 'Italic', shortcut: '⌘I', icon: ItalicIcon },
-	{ mark: 'underline', label: 'Underline', shortcut: '⌘U', icon: UnderlineIcon },
-	{ mark: 'strike', label: 'Strikethrough', shortcut: '⌘⌥X', icon: StrikethroughIcon },
-	{ mark: 'code', label: 'Code', shortcut: '⌘E', icon: CodeIcon }
-];
+const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {
+	strong: BoldIcon,
+	em: ItalicIcon,
+	underline: UnderlineIcon,
+	strike: StrikethroughIcon,
+	code: CodeIcon
+};
+
+// The marks' buttons in the order and with the keys their keymap has
+const MARK_BUTTONS = MARK_KEYS.map(({ mark, label, keys }) => ({
+	mark,
+	label,
+	shortcut: keysLabel(keys),
+	icon: MARK_ICONS[mark]
+}));

@@ -4,7 +4,7 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
 import type { EditorView } from 'prosemirror-view';
 import { blockAttrs, isTextLine, linkTo, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
-import { clearFormatting, colorText } from '../ops/marks';
+import { clearFormatting, colorText, MARK_KEYS } from '../ops/marks';
 import type { BlockChromeCx } from './block/BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TColor, TColorAttrs } from './colors';
@@ -292,10 +292,13 @@ export interface TSelectionToolbar {
  */
 export const LINK_KEY_EVENT = 'kioku-link-key';
 
-/** The marks the toolbar's buttons set, by the schema's names */
-export type TToolbarMark = (typeof TOOLBAR_MARKS)[number];
+/** ⌘K, the app menu's Search, which links selected text, see `LINK_KEY_EVENT` */
+export const LINK_KEYS = 'Mod-k';
 
-const TOOLBAR_MARKS = ['strong', 'em', 'underline', 'strike', 'code'] as const;
+/** The marks the toolbar's buttons set, by the schema's names */
+export type TToolbarMark = (typeof MARK_KEYS)[number]['mark'];
+
+const TOOLBAR_MARKS = MARK_KEYS.map((key) => key.mark);
 const TOOLBAR_KEY = new PluginKey('kioku-selection-toolbar');
 
 /** Whether all selected text has a mark */
