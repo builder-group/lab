@@ -24,12 +24,14 @@ The crates do no I/O beyond what they are for, keep no state, have no Tauri type
 
 ```txt
 main.rs       → cli, app
-cli           → modules, environment, common
+cli           → app (`kioku serve` runs the dev bridge), modules, environment, common
 app           → modules, environment, common
 modules       → environment, common
 environment   → common
 common        → nothing in the app
 ```
+
+A test, `layers.rs`, holds the code outside tests to these layers. The modules themselves aren't layered, see below.
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.

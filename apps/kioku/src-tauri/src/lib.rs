@@ -2,6 +2,8 @@ mod app;
 mod cli;
 mod common;
 mod environment;
+#[cfg(test)]
+mod layers;
 mod modules;
 
 pub use app::run;
