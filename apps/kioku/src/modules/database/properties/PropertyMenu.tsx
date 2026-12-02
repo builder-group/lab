@@ -54,7 +54,6 @@ import {
 	withPropertyConfig,
 	withPropertyDuplicated,
 	withPropertyRemoved,
-	withPropertyRenamed,
 	withPropertyType,
 	type TOption,
 	type TPropertyConfig
@@ -289,14 +288,9 @@ const PropertyMenu: React.FC<
 		if (property == null || next === '' || next === name || taken.includes(next)) {
 			return;
 		}
-		// The rows and database.yaml, with every view, rollup and formula naming the property, in one op: a row or
-		// the schema that can't take it refuses before anything is written, so the rename never ends half done
-		const schemaPath = joinPath(folder, DATABASE_FILE);
-		await tryOrTell(`Couldn't rename ${name}`, async () => {
-			const base = await workspace.read(schemaPath);
-			const text = withPropertyRenamed(base, name, next);
-			await workspace.renameProperty(folder, name, next, { text, base });
-		});
+		// Rust renames it in the rows and every database.yaml naming it in one op, which a file that can't take it
+		// refuses before anything is written, so the rename never ends half done
+		await tryOrTell(`Couldn't rename ${name}`, () => workspace.renameProperty(folder, name, next));
 		await reload();
 	};
 	const changeType = (type: TPropertyType): void => {

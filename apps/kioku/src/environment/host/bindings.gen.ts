@@ -382,16 +382,13 @@ export const commands = {
 	 */
 	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
-	 *  Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
-	 *  and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
-	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A row with an
-	 *  outside change, one naming `from` in a frontmatter that can't be read, or a `schema` that can't be written
-	 *  refuses the whole rename before any file is written.
+	 *  Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
+	 *  in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
+	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
+	 *  already, a row with an outside change, one naming `from` in a frontmatter that can't be read, or a
+	 *  `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
 	 */
-	renameProperty: (rootPath: string, database: string, from: string, to: string, schema: {
-	text: string,
-	base: string,
-} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to, schema })),
+	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
 	 *  multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like

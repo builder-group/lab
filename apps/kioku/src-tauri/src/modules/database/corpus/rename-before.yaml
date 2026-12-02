@@ -1,5 +1,5 @@
 $kioku: database@1
-# Films and series. The window renames Director to Directed by in this file: rename-after.yaml is its output.
+# Films and series. Renaming Director to Directed by gives rename-after.yaml.
 properties:
   - name: Director
     type: relation

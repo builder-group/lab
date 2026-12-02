@@ -574,31 +574,25 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a property in every row of a database at once, changing only that key in each, and writes `schema`,
-	 * database.yaml with the property renamed, in the same op, so the rename is whole or not done. Open rows write
-	 * their typing first and reload after.
+	 * Renames a property in every row of a database at once, changing only that key in each, and in every
+	 * database.yaml naming it, in one op, so the rename is whole or not done. Open rows write their typing first and
+	 * reload after.
 	 */
-	async renameProperty(
-		database: string,
-		from: string,
-		to: string,
-		schema: SchemaEdit
-	): Promise<void> {
+	async renameProperty(database: string, from: string, to: string): Promise<void> {
 		const run = (async () => {
 			// Its templates are renamed too
 			await Promise.all([
 				this.openPages.flushBelow(database),
 				this.openPages.flushBelow(templateFolder(database))
 			]);
-			await commands.renameProperty(this.root, database, from, to, schema);
+			await commands.renameProperty(this.root, database, from, to);
 			await this.afterWrite([database]);
 		})();
 		this.recordWrite(
 			run,
 			{
-				undo: () =>
-					this.renameProperty(database, to, from, { text: schema.base, base: schema.text }),
-				redo: () => this.renameProperty(database, from, to, schema)
+				undo: () => this.renameProperty(database, to, from),
+				redo: () => this.renameProperty(database, from, to)
 			},
 			[database]
 		);

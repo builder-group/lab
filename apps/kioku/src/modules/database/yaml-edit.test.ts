@@ -2,12 +2,7 @@ import { diffLines } from 'diff';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { withViews, type TProperty, type TView } from './database';
-import {
-	withOptions,
-	withPropertyAdded,
-	withPropertyRemoved,
-	withPropertyRenamed
-} from './schema-edit';
+import { withOptions, withPropertyAdded, withPropertyRemoved } from './schema-edit';
 import { withRepeat } from './templates/template-settings';
 
 // A database.yaml as the Notion importer writes it, with a one-line `columns:` list
@@ -167,15 +162,11 @@ views:
 		expect(withViews(withBoard, [MANAGEMENT], PROPERTIES)).toBe(FILE);
 	});
 
-	it('should add, rename and remove a property as its own lines', () => {
+	it('should add and remove a property as its own lines', () => {
 		expect(changed(FILE, withPropertyAdded(FILE, 'Energy', 'number'))).toEqual({
 			removed: [],
 			added: ['  - name: Energy', '    type: number']
 		});
-		// A rename changes the property and the view's column naming it
-		expect(changed(FILE, withPropertyRenamed(FILE, 'Startup Note', 'Note')).removed).toHaveLength(
-			2
-		);
 		expect(changed(FILE, withPropertyRemoved(FILE, 'Startup Note')).removed).toEqual([
 			'  - name: Startup Note',
 			'    type: text',

@@ -168,11 +168,11 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
     return Ok(file);
 }
 
-/// Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
-/// and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
-/// It returns the rows it changed; a computed property other than a relation has no values in rows. A row with an
-/// outside change, one naming `from` in a frontmatter that can't be read, or a `schema` that can't be written
-/// refuses the whole rename before any file is written.
+/// Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
+/// in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
+/// It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
+/// already, a row with an outside change, one naming `from` in a frontmatter that can't be read, or a
+/// `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn rename_property(
@@ -180,14 +180,8 @@ pub fn rename_property(
     database: String,
     from: String,
     to: String,
-    schema: Option<SchemaEdit>,
 ) -> Result<Vec<String>, KiokuError> {
-    let op = Op::RenameProperty {
-        database,
-        from,
-        to,
-        schema: schema.map(|s| (s.text, s.base)),
-    };
+    let op = Op::RenameProperty { database, from, to };
     return rows_changed(&root_path, op);
 }
 
@@ -405,6 +399,7 @@ mod tests {
     #[test]
     fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
         let (dir, root) = workspace();
+        with_term(&root);
         let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
         write_text(
             root.clone(),
@@ -425,7 +420,6 @@ mod tests {
             "Goals".into(),
             "Term".into(),
             "Horizon".into(),
-            None,
         )
         .unwrap();
         assert!(renamed.contains(&"Goals/_templates/Quarter.md".to_string()));
@@ -483,7 +477,6 @@ mod tests {
             "Books".into(),
             "Status".into(),
             "State".into(),
-            None,
         )
         .unwrap();
         let took = started.elapsed();
@@ -538,9 +531,16 @@ mod tests {
         assert!(outside_paths(&root).is_empty());
     }
 
+    /// Goals of `testing::workspace` with its rows' `Term` as a property
+    fn with_term(root: &str) {
+        let schema = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Goals\n  - name: Term\n    type: select\n";
+        write_text(root.into(), "Goals/database.yaml".into(), schema.into()).unwrap();
+    }
+
     #[test]
     fn a_row_that_cant_take_a_rename_leaves_every_row_as_it_was() {
         let (dir, root) = workspace();
+        with_term(&root);
         let squat = read(&dir, "Goals/Squat.md");
         let rename = || {
             return rename_property(
@@ -548,7 +548,6 @@ mod tests {
                 "Goals".into(),
                 "Term".into(),
                 "Horizon".into(),
-                None,
             );
         };
 
@@ -596,14 +595,9 @@ mod tests {
             squat.replace("Term:", "Horizon:")
         );
         assert_eq!(read(&dir, "Goals/Other.md"), "---\nNote: [x\n---\n");
-        assert!(rename_property(
-            root.clone(),
-            "Journal.md".into(),
-            "A".into(),
-            "B".into(),
-            None
-        )
-        .is_err());
+        assert!(
+            rename_property(root.clone(), "Journal.md".into(), "A".into(), "B".into(),).is_err()
+        );
     }
 }
 

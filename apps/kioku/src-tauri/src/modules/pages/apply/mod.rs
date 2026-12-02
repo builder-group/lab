@@ -139,14 +139,13 @@ pub enum Op {
         rename: Vec<(String, String)>,
         base: Base,
     },
-    /// Renames a property in every row of a database, changing only its key in each, and writes `schema`, the
-    /// database.yaml's new text made from its base, with the rows
+    /// Renames a property of a database: its key in every row and template, changing only that key in each, and
+    /// every `database.yaml` that names it, its own and those whose rollups and formulas read it through a
+    /// relation (`database::property_rename`)
     RenameProperty {
         database: String,
         from: String,
         to: String,
-        /// The new text and the text it was made from
-        schema: Option<(String, String)>,
     },
     /// Renames an option of a property in every row of a database that has it, also as an item of a list; `None`
     /// removes it. Writes `schema` with the rows, like `RenameProperty`.
@@ -515,14 +514,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             step.done = Done::Moved(relocated);
             Ok(step)
         }
-        Op::RenameProperty {
-            database,
-            from,
-            to,
-            schema,
-        } => Ok(rename_property(
-            root, author, &database, &from, &to, schema,
-        )?),
+        Op::RenameProperty { database, from, to } => {
+            Ok(rename_property(root, author, &database, &from, &to)?)
+        }
         Op::RenameOption {
             database,
             property,

@@ -1653,37 +1653,39 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_writes_the_schema_with_the_rows_or_nothing() {
-        let (dir, root) = testing::workspace();
-        let path = "Goals/database.yaml";
-        let base = testing::read(&dir, path);
-        let text = base.replace("name: Pillar", "name: Area");
-        let rename = |schema: Option<(String, String)>| {
+    fn a_rename_leaves_every_row_as_it_was_when_a_database_file_cant_take_it() {
+        let (dir, _root) = testing::workspace();
+        let squat = testing::read(&dir, "Goals/Squat.md");
+        let rename = || {
             let op = Op::RenameProperty {
                 database: "Goals".into(),
                 from: "Pillar".into(),
                 to: "Area".into(),
-                schema,
             };
             return apply::apply_one(dir.path(), &Author::You, op);
         };
-        // A schema that can't be written leaves the rows as they were
-        assert!(rename(Some(("views: [\n".into(), base.clone()))).is_err());
-        assert!(testing::read(&dir, "Goals/Squat.md").contains("Pillar:"));
+        // Changed outside Kioku, so the change waits for review
+        let changed =
+            "properties:\n  - name: Pillar # the area\n    type: relation\n    database: Pillars\n";
+        std::fs::write(dir.path().join("Goals/database.yaml"), changed).unwrap();
+        assert_eq!(rename().unwrap_err().kind, ErrorKind::OutsideChanged);
+        assert_eq!(testing::read(&dir, "Goals/Squat.md"), squat);
 
-        rename(Some((text.clone(), base))).unwrap();
-        assert_eq!(testing::read(&dir, path), text);
+        crate::modules::files::trust::trust_current(dir.path(), &["Goals/database.yaml".into()])
+            .unwrap();
+        rename().unwrap();
+        assert_eq!(
+            testing::read(&dir, "Goals/database.yaml"),
+            changed.replace("Pillar #", "Area #")
+        );
         assert!(testing::read(&dir, "Goals/Squat.md").contains("Area: \"[[Health]]\""));
-        let read = read_database(root, "Goals".into()).unwrap();
-        assert_eq!(read.properties[0].name, "Area");
     }
 
-    /// The seam of `rename_property`: the window renames the property in `database.yaml`, its views, rollups and
-    /// formulas included (`withPropertyRenamed`, whose output for `corpus/rename-before.yaml` is
-    /// `corpus/rename-after.yaml`, see `schema-edit.test.ts`), and Rust renames it in the rows. Rust must read the
-    /// window's file with no new problem, or an agent's rename would be refused and the person's views break.
+    /// `corpus/rename-after.yaml` is `corpus/rename-before.yaml` with Director renamed to Directed by: the property,
+    /// the rollup reading through it, the formula and the views. An agent's rename must add no problem to the file,
+    /// or it would be refused.
     #[test]
-    fn the_windows_property_rename_adds_no_problem() {
+    fn a_property_rename_changes_the_lines_naming_it_and_adds_no_problem() {
         let before = include_str!("corpus/rename-before.yaml");
         let after = include_str!("corpus/rename-after.yaml");
         let (dir, root) = testing::workspace();
@@ -1706,7 +1708,6 @@ mod tests {
             database: "Films".into(),
             from: "Director".into(),
             to: "Directed by".into(),
-            schema: Some((after.to_string(), before.to_string())),
         };
         let author = Author::Agent {
             agent: testing::agent("rename"),

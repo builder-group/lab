@@ -8,7 +8,7 @@ mod parse;
 #[cfg(test)]
 mod tests;
 
-pub use parse::{parse, Expr, Op};
+pub use parse::{parse, prop_names, Expr, Op};
 
 use crate::modules::database::dates::{self, DateValue};
 use chrono::NaiveDateTime;

@@ -4,5 +4,6 @@ pub mod dates;
 pub mod definition;
 pub mod filter_input;
 pub mod formula;
+pub mod property_rename;
 pub mod query;
 pub mod schema;
