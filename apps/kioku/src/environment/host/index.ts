@@ -7,7 +7,6 @@ import { typedError } from './errors';
 // without a window and call no commands.
 if (typeof window !== 'undefined' && !isTauri()) {
 	// Only set by the e2e config, so parallel checkouts can use their own ports
-	// eslint-disable-next-line turbo/no-undeclared-env-vars
 	connectBridge(import.meta.env.VITE_KIOKU_BRIDGE ?? 'http://127.0.0.1:1461');
 }
 
