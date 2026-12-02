@@ -51,7 +51,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		// Found by its layouts' names, as a person looking for a board would type
 		keywords: LAYOUTS.map((layout) => layout.type),
 		run: ({ workspace }) =>
-			void tryOrTell("Couldn't make the database", () => workspace.createDatabase(''))
+			void tryOrTell("Couldn't make the database", () => workspace.maker.createDatabase(''))
 	},
 	{ id: 'new-tab', icon: SquarePlusIcon, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
 

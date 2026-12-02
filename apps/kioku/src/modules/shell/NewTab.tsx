@@ -34,7 +34,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 			icon: FilePlusIcon,
 			label: 'New page',
 			shortcut: '⌘N',
-			run: () => void workspace.createPage('')
+			run: () => void workspace.maker.createPage('')
 		},
 		...(hasDaily
 			? [

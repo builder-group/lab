@@ -6,7 +6,7 @@ import { readDate } from './format';
  * Properties of pages outside a database. Their values are the page's frontmatter. Their types are the workspace's,
  * one per name in `properties:` of kioku.yaml, as Obsidian keeps one type per name for a vault, so every page's "Due"
  * is a date and a select's options are the same on every page. A name without a type there is typed by its value.
- * Rust writes the types, see `WorkspaceCx.setPropertyType`. See docs/decisions/plain-page-properties.md.
+ * Rust writes the types, see `WorkspaceSettings.setPropertyType`. See docs/decisions/plain-page-properties.md.
  */
 
 /** How a property of a page outside a database shows and edits */

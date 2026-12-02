@@ -52,7 +52,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 					<MenuItem
 						onClick={() =>
 							void tryOrTell("Couldn't change Favorites", () =>
-								workspace.setFavorite(first, !isFavorite)
+								workspace.settings.setFavorite(first, !isFavorite)
 							)
 						}
 					>
@@ -69,7 +69,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 				onClick={() =>
 					void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
 						for (const path of paths) {
-							await workspace.duplicate(path, false);
+							await workspace.pages.duplicate(path, false);
 						}
 					})
 				}

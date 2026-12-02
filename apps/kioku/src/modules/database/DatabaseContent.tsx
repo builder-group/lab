@@ -114,7 +114,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 	});
 	const onRename = useEventCallback((row: Row, title: string) => {
-		void tryOrTell("Couldn't rename the page", () => workspace.rename(row.path, title)).then(
+		void tryOrTell("Couldn't rename the page", () => workspace.pages.rename(row.path, title)).then(
 			reload
 		);
 	});

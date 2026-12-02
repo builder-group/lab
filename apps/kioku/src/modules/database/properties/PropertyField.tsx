@@ -316,7 +316,7 @@ const OptionEditor: React.FC<{
 			return;
 		}
 		const added = [...optionsOf(property), { name }];
-		await workspace.editDatabase(folder, {
+		await workspace.databases.edit(folder, {
 			kind: 'setProperty',
 			name: property.name,
 			options: added
@@ -334,7 +334,7 @@ const OptionEditor: React.FC<{
 				editSchema={async (edit) => {
 					let edited: DatabaseEdited | null = null;
 					await tryOrTell(`Couldn't change ${property.name}`, async () => {
-						edited = await workspace.editDatabase(folder, edit);
+						edited = await workspace.databases.edit(folder, edit);
 					});
 					return edited;
 				}}
@@ -411,7 +411,7 @@ const DateEditor: React.FC<{
 		}
 		const settings = { format: format === 'default' ? null : format };
 		void tryOrTell(`Couldn't change ${property.name}`, () =>
-			workspace.editDatabase(folder, { kind: 'setProperty', name: property.name, settings })
+			workspace.databases.edit(folder, { kind: 'setProperty', name: property.name, settings })
 		);
 	};
 	return (
@@ -519,7 +519,13 @@ const RelationEditor: React.FC<{
 				onQueryChange={setQuery}
 				onSelect={(path) =>
 					void tryOrTell(`Couldn't change ${property.name}`, () =>
-						workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
+						workspace.content.linkRow(
+							row.folder,
+							row.path,
+							property.name,
+							path,
+							!linkedPaths.has(path)
+						)
 					)
 				}
 				placeholder={`Link a page from ${workspace.tree.titleOf(target)}`}

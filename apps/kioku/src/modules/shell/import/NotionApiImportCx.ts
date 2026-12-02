@@ -107,7 +107,7 @@ export class NotionApiImportCx {
 			isStopping: false
 		});
 		try {
-			const outcome = await this.workspace.importNotionApi();
+			const outcome = await this.workspace.maker.importNotionApi();
 			if (outcome.summary != null) {
 				this.$state.set({ kind: 'done', summary: outcome.summary });
 				this.onFinished(outcome.summary);

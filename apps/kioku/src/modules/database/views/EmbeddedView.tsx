@@ -140,7 +140,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const create = (title: string): void => {
 		const inside = workspace.tree.entry(thisPath)?.companion ?? thisPath;
 		void tryOrTell("Couldn't make the database", async () => {
-			change({ database: await workspace.createDatabase(inside, title, false) });
+			change({ database: await workspace.maker.createDatabase(inside, title, false) });
 			setIsNaming(true);
 		});
 	};
@@ -334,7 +334,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 			setDraft(title);
 			return;
 		}
-		void tryOrTell("Couldn't rename the database", () => workspace.rename(folder, next)).then(
+		void tryOrTell("Couldn't rename the database", () => workspace.pages.rename(folder, next)).then(
 			(isRenamed) => {
 				if (!isRenamed) {
 					setDraft(title);

@@ -21,7 +21,7 @@ import type { TLayout } from './layouts/types';
 /*
  * A database as Rust reads its database.yaml (`read_database`, `src-tauri/src/modules/database/definition.rs`):
  * its properties, the reverse sides other databases add, views, templates and diagnostics. The window never
- * parses or writes the file itself: it sends edits Rust makes (`WorkspaceCx.editDatabase`).
+ * parses or writes the file itself: it sends edits Rust makes (`DatabaseWrites.edit`).
  */
 export type TDatabaseSchema = Omit<Database, 'views'> & { views: TView[] };
 export type TProperty = DatabaseProperty;

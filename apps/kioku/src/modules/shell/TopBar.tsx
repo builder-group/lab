@@ -294,7 +294,9 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
 			aria-pressed={isFavorite}
 			onClick={() =>
-				void tryOrTell("Couldn't change Favorites", () => workspace.setFavorite(path, !isFavorite))
+				void tryOrTell("Couldn't change Favorites", () =>
+					workspace.settings.setFavorite(path, !isFavorite)
+				)
 			}
 		>
 			<StarIcon className={cn(isFavorite && 'fill-(--warning) text-(--warning)')} />

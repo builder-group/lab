@@ -241,7 +241,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						value={name}
 						placeholder={workspace.info.name}
 						onCommit={(next) =>
-							tryOrTell("Couldn't rename the workspace", () => workspace.setName(next))
+							tryOrTell("Couldn't rename the workspace", () => workspace.settings.setName(next))
 						}
 					/>
 				</SettingRow>
@@ -270,7 +270,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						value={user}
 						onCommit={(next) =>
 							tryOrTell("Couldn't change your name", async () =>
-								setUser(await workspace.setAuthorName(next))
+								setUser(await workspace.settings.setAuthorName(next))
 							)
 						}
 					/>

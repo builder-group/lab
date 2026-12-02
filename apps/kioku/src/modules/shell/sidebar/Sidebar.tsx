@@ -112,7 +112,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			const { path } = item.node;
 			if (drop.kind === 'favorite') {
 				void tryOrTell("Couldn't change Favorites", () =>
-					workspace.setFavorite(path, true, drop.before ?? undefined)
+					workspace.settings.setFavorite(path, true, drop.before ?? undefined)
 				);
 				return;
 			}
@@ -137,7 +137,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				others: drop.others,
 				index: drop.inside != null ? null : drop.index
 			};
-			void tryOrTell("Couldn't move the page", () => workspace.place(path, to, from));
+			void tryOrTell("Couldn't move the page", () => workspace.pages.place(path, to, from));
 		}
 	});
 	const { dragging } = drag;
@@ -194,7 +194,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 										label="New page"
 										shortcut="⌘N"
 										size="2xs"
-										onClick={() => void workspace.createPage('')}
+										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
 									</IconButton>
@@ -778,12 +778,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const newPageInside = (): void => {
 		setIsExpanded(true);
-		void workspace.createPage(folderInside);
+		void workspace.maker.createPage(folderInside);
 	};
 
 	const newDatabaseInside = (): void => {
 		setIsExpanded(true);
-		void tryOrTell("Couldn't make the database", () => workspace.createDatabase(folderInside));
+		void tryOrTell("Couldn't make the database", () =>
+			workspace.maker.createDatabase(folderInside)
+		);
 	};
 
 	const actions = pageActions({
@@ -957,7 +959,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							setIsRenaming(false);
 							if (title != null) {
 								void tryOrTell("Couldn't rename the page", () =>
-									workspace.rename(node.path, title)
+									workspace.pages.rename(node.path, title)
 								);
 							}
 						}}

@@ -186,7 +186,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	};
 	const pointLink = (pick: TLinkPick, target: string): void => {
 		setLinkPick(null);
-		void tryOrTell("Couldn't change the link", () => workspace.pointLink(path, pick.value, target));
+		void tryOrTell("Couldn't change the link", () =>
+			workspace.content.pointLink(path, pick.value, target)
+		);
 	};
 	const cover = frontmatterText(file.properties, 'cover');
 	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
@@ -353,7 +355,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							lastEdit={lastEdit}
 							moveTo={async (target, markdown) => ({
 								title: workspace.tree.pageTitle(target),
-								...(await workspace.appendBlocks(target, markdown))
+								...(await workspace.content.appendBlocks(target, markdown))
 							})}
 							imageUrl={(src) => {
 								const media = imagePath(path, src);
@@ -403,10 +405,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							LinkPicker={LinkPicker}
 							createSubPage={(place, kind) =>
 								void tryOrTell(`Couldn't make the ${kind}`, () =>
-									workspace.createSubPage(path, place, kind)
+									workspace.maker.createSubPage(path, place, kind)
 								)
 							}
-							createPageFrom={(title, markdown) => workspace.createPageFrom(path, title, markdown)}
+							createPageFrom={(title, markdown) =>
+								workspace.maker.createPageFrom(path, title, markdown)
+							}
 							// The peek closes on the Escape that lets go of selected blocks
 							onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
 						/>
@@ -720,7 +724,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 			edit(title);
 			return;
 		}
-		void workspace.rename(path, next).catch((error: unknown) => {
+		void workspace.pages.rename(path, next).catch((error: unknown) => {
 			edit(title);
 			setRefusal(errorMessage(error));
 		});

@@ -332,7 +332,7 @@ export class ShellCx {
 				void this.workspace.openToday();
 				break;
 			case 'new_page':
-				void this.workspace.createPage('');
+				void this.workspace.maker.createPage('');
 				break;
 			case 'save_version':
 				void this.workspace.versions.save();

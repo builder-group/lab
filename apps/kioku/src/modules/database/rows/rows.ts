@@ -40,12 +40,12 @@ export async function createRow(
 			properties,
 			at: isoDay(date)
 		};
-		return workspace.createFromTemplate(args, open ?? false);
+		return workspace.maker.createFromTemplate(args, open ?? false);
 	}
 	const content = await workspace.newPageHold.dropOnError(
 		commands.withProperties('', { set: properties, remove: [] })
 	);
-	return workspace.createPage(folder, title ?? '', content, open ?? false);
+	return workspace.maker.createPage(folder, title ?? '', content, open ?? false);
 }
 
 /**
@@ -119,7 +119,7 @@ export async function setRowValue(
 	name: string,
 	value: unknown
 ): Promise<void> {
-	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
+	await workspace.content.setProperties(row.path, propertyChange(name, value), row.properties);
 }
 
 /** A group's name, as its header and its "New page" say it: `No Status` for the one without a value */

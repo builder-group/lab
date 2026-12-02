@@ -16,7 +16,7 @@ import {
 	tryOrTell,
 	Undo2Icon
 } from '@/components';
-import { DATABASE_FILE, type TrashItem } from '@/environment';
+import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
 import { parentPath, shownTitle, useWorkspace } from '../../workspace';
@@ -60,7 +60,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 	const load = React.useCallback(
 		() =>
-			workspace.trash().then(setItems, (error: unknown) => {
+			commands.listTrash(workspace.root).then(setItems, (error: unknown) => {
 				setItems([]);
 				tellError("Couldn't read Trash", error);
 			}),
@@ -82,7 +82,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 	const restore = async (item: TrashItem): Promise<void> => {
 		const ok = await tryOrTell(`Couldn't restore “${titleOf(item)}”`, async () => {
-			const restored = await workspace.restoreFromTrash(item);
+			const restored = await workspace.pages.restoreFromTrash(item);
 			const where = whereOf(item);
 			toasts.add({
 				title: `Restored “${titleOf(item)}”`,
@@ -102,7 +102,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 	const deleteForever = async (item: TrashItem): Promise<void> => {
 		setConfirming(null);
 		await tryOrTell(`Couldn't delete “${titleOf(item)}” forever`, () =>
-			workspace.deleteForever(item)
+			commands.deleteForever(workspace.root, item.path, item.version)
 		);
 		void load();
 	};

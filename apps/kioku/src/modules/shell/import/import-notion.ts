@@ -22,7 +22,7 @@ export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
 		toasts.update(id, { description: `${progress.phase}${counted}` });
 	});
 	try {
-		const summary = await workspace.importNotion(source);
+		const summary = await workspace.maker.importNotion(source);
 		toasts.update(id, {
 			title: 'Imported from Notion',
 			type: 'success',

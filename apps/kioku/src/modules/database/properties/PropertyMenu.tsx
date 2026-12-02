@@ -280,7 +280,9 @@ const PropertyMenu: React.FC<
 		}
 		// Rust renames it in the rows and every database.yaml naming it in one op, which a file that can't take it
 		// refuses before anything is written, so the rename never ends half done
-		await tryOrTell(`Couldn't rename ${name}`, () => workspace.renameProperty(folder, name, next));
+		await tryOrTell(`Couldn't rename ${name}`, () =>
+			workspace.databases.renameProperty(folder, name, next)
+		);
 		await reload();
 	};
 	const changeType = (type: TPropertyType): void => {
@@ -945,7 +947,7 @@ export const OptionMenu: React.FC<{
 	// is left with a stale value
 	const renameOption = async (to: string | null): Promise<boolean> => {
 		const isDone = await tryOrTell(`Couldn't change ${property.name}`, () =>
-			workspace.renameOption(folder, property.name, option, to)
+			workspace.databases.renameOption(folder, property.name, option, to)
 		);
 		await reload();
 		return isDone;

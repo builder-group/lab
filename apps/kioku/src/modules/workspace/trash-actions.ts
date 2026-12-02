@@ -17,7 +17,7 @@ export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[])
 			const restores: (() => Promise<void>)[] = [];
 			try {
 				for (const path of paths) {
-					restores.push(await workspace.remove(path));
+					restores.push(await workspace.pages.remove(path));
 				}
 			} catch (error) {
 				// All or nothing: what went already comes back

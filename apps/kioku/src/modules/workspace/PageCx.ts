@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { tellError, toasts, tryOrTell } from '@/components';
-import { isErrorKind, type PropertyChanges } from '@/environment';
-import { blurActive, errorMessage, TYPING_SAVE_MS } from '@/lib';
+import { commands, isErrorKind, type PropertyChanges } from '@/environment';
+import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
 import {
 	changedProperties,
@@ -43,7 +43,7 @@ export interface TPageOptions {
  * One page open in a tab or the peek, made by `WorkspaceCx.openPage` and rendered by `PageView`: its file, its typing
  * on the way to disk, its reads of the file, Markdown mode and the keys held for it. While mounted, the workspace
  * writes its typing before a command changes its file, moves it along with a rename, and has it read its file again
- * when a write other than its own changed it, see `WorkspaceCx.afterWrite`.
+ * when a write other than its own changed it, see `WriteGateway.refresh`.
  *
  * Saving and reading are one sequence:
  * - A save waits for the one before it and starts from the text that one wrote (`diskText`), so Rust merges a write
@@ -138,7 +138,7 @@ export class PageCx {
 		this.focusText();
 	}
 
-	/** Follows a rename or move of the page's file, see `WorkspaceCx.relocate` */
+	/** Follows a rename or move of the page's file, see `PageFiles.relocate` */
 	follow(path: string): void {
 		this.$path.set(path);
 	}
@@ -248,7 +248,7 @@ export class PageCx {
 	): Promise<void> {
 		const base = this.diskText;
 		try {
-			const wrote = await this.workspace.savePage(this, text, base, isFrontmatterTyped);
+			const wrote = await this.workspace.content.savePage(this, text, base, isFrontmatterTyped);
 			this.diskText = text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -338,7 +338,7 @@ export class PageCx {
 		}
 		const path = this.path;
 		try {
-			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base, true);
+			const wrote = await this.workspace.content.savePage(this, unsaved.text, unsaved.base, true);
 			this.diskText = unsaved.text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -513,7 +513,12 @@ export class PageCx {
 	private async setPropertiesInPlace(changes: PropertyChanges, before: TPageFile): Promise<void> {
 		const change = ++this.propertyChanges;
 		try {
-			const text = await this.workspace.setProperties(this.path, changes, before.properties, this);
+			const text = await this.workspace.content.setProperties(
+				this.path,
+				changes,
+				before.properties,
+				this
+			);
 			const written = await readPageFile(text);
 			// A later change shows its values already and its answer the file: showing this one would take the page
 			// back to older values, which the next change would then be checked against and refused
@@ -543,7 +548,7 @@ export class PageCx {
 			if (before.isUnreadable) {
 				return;
 			}
-			await this.workspace.setProperties(this.path, changes, before.properties, this);
+			await this.workspace.content.setProperties(this.path, changes, before.properties, this);
 		} catch (error) {
 			tellError("Couldn't change the property", error);
 		}
@@ -561,7 +566,13 @@ export class PageCx {
 				return;
 			}
 			const next = await readPageFile(
-				await this.workspace.startFromTemplate(database, template, this.path, pageText(current))
+				await commands.startFromTemplate(this.workspace.root, {
+					database,
+					template,
+					path: this.path,
+					text: pageText(current),
+					at: isoDay(new Date())
+				})
 			);
 			this.show(next);
 			this.saveFile(next);
