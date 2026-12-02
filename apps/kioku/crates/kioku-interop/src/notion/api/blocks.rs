@@ -785,7 +785,16 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
         runs.push(Run { leaf, marks });
     }
     let runs = merge(runs);
-    nest(&runs, 0)
+    let mut out = nest(&runs, 0);
+    // A break at the very end has nothing to break before
+    while out.last().is_some_and(is_break) {
+        out.pop();
+    }
+    out
+}
+
+fn is_break(node: &EditInline) -> bool {
+    matches!(node, EditInline::Node(n) if matches!(n.kind, EditInlineKind::LineBreak))
 }
 
 fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -> Leaf {
@@ -903,54 +912,65 @@ fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
         let mut inner = nest(&runs[start..end], level + 1);
         match mark {
             None => out.extend(inner),
-            // Markdown's emphasis can't start or end with a space, so spaces at its edges go outside it
-            Some(_) if level >= 2 => {
-                let before = take_edge(&mut inner, true);
-                let after = take_edge(&mut inner, false);
+            // A mark's line breaks at its edges go outside it, and so do spaces, since Markdown's emphasis can't
+            // start or end with one
+            Some(_) => {
+                let spaces = level >= 2;
+                let before = take_edges(&mut inner, true, spaces);
+                let after = take_edges(&mut inner, false, spaces);
                 out.extend(before);
                 if !inner.is_empty() {
                     out.push(wrap(&runs[start].marks, level, inner));
                 }
                 out.extend(after);
             }
-            Some(_) => out.push(wrap(&runs[start].marks, level, inner)),
         }
         start = end;
     }
     out
 }
 
-/// The spaces at the start or end of `nodes`, taken off their first or last text
-fn take_edge(nodes: &mut Vec<EditInline>, at_start: bool) -> Option<EditInline> {
-    let index = if at_start {
-        0
+/// The line breaks, and with `spaces` the spaces, at the start or end of `nodes`, taken off them in their order
+fn take_edges(nodes: &mut Vec<EditInline>, at_start: bool, spaces: bool) -> Vec<EditInline> {
+    let mut taken = Vec::new();
+    while let Some(index) = if at_start {
+        (!nodes.is_empty()).then_some(0)
     } else {
-        nodes.len().checked_sub(1)?
-    };
-    let EditInline::Node(node) = nodes.get_mut(index)? else {
-        return None;
-    };
-    let EditInlineKind::Text { text } = &mut node.kind else {
-        return None;
-    };
-    let kept = if at_start {
-        text.trim_start()
-    } else {
-        text.trim_end()
-    };
-    if kept.len() == text.len() {
-        return None;
+        nodes.len().checked_sub(1)
+    } {
+        if is_break(&nodes[index]) {
+            taken.push(nodes.remove(index));
+            continue;
+        }
+        let EditInline::Node(node) = &mut nodes[index] else {
+            break;
+        };
+        let EditInlineKind::Text { text } = &mut node.kind else {
+            break;
+        };
+        let kept = if at_start {
+            text.trim_start()
+        } else {
+            text.trim_end()
+        };
+        if !spaces || kept.len() == text.len() {
+            break;
+        }
+        let edge = if at_start {
+            text[..text.len() - kept.len()].to_string()
+        } else {
+            text[kept.len()..].to_string()
+        };
+        *text = kept.to_string();
+        if text.is_empty() {
+            nodes.remove(index);
+        }
+        taken.push(text_node(&edge));
     }
-    let edge = if at_start {
-        text[..text.len() - kept.len()].to_string()
-    } else {
-        text[kept.len()..].to_string()
-    };
-    *text = kept.to_string();
-    if text.is_empty() {
-        nodes.remove(index);
+    if !at_start {
+        taken.reverse();
     }
-    Some(text_node(&edge))
+    taken
 }
 
 fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
@@ -1021,11 +1041,6 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
                 if !line.is_empty() {
                     out.push(text_node(line));
                 }
-            }
-            // A break at the very end has nothing to break before
-            if matches!(out.last(), Some(EditInline::Node(n)) if matches!(n.kind, EditInlineKind::LineBreak))
-            {
-                out.pop();
             }
         }
         Leaf::Code(code) => out.push(inline(EditInlineKind::Code {
