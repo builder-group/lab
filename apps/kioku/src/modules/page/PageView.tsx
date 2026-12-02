@@ -100,7 +100,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
 	// The same once ready, for the panel's words and headings
 	const [editor, setEditor] = React.useState<TKernelEditorHandle | null>(null);
-	// Puts the caret at the title's end, `null` for a journal page's fixed title
+	// Puts the caret at the title's end, `null` for a read-only title
 	const titleFocusRef = React.useRef<(() => void) | null>(null);
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
