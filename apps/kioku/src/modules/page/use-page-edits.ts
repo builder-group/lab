@@ -6,9 +6,9 @@ import { useWorkspace } from '../workspace';
 /**
  * When a page or database last changed and who changed it, read again when its files' changes come, go or change hands
  * and when a version is made. A save of a page with changes not in a version yet moves its last edit to now without
- * asking Rust again. `isOutside` while a change made outside Kioku waits for review.
+ * asking Rust again.
  */
-export function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean } {
+export function useLastEdit(path: string): LastEdit | null {
 	const workspace = useWorkspace();
 	const { changeKey, reload } = useEditKeys(path);
 	const loaded = useLoaded(path, reload, () => workspace.lastEdit(path));
@@ -26,11 +26,9 @@ export function useLastEdit(path: string): { edit: LastEdit | null; isOutside: b
 		}
 		setMoved({ reload: reloadRef.current, at: Math.floor(Date.now() / 1000) });
 	}, [changeKey]);
-	const edit =
-		loaded?.isUnsaved === true && moved?.reload === reload && moved.at > loaded.time
-			? { ...loaded, time: moved.at }
-			: loaded;
-	return { edit, isOutside: changeKey.includes(':outside') };
+	return loaded?.isUnsaved === true && moved?.reload === reload && moved.at > loaded.time
+		? { ...loaded, time: moved.at }
+		: loaded;
 }
 
 /** When a page was made and who made it, see `commands.pageCreated`, read again as `useLastEdit` is */
@@ -40,17 +38,21 @@ export function usePageCreated(path: string): LastEdit | null {
 	return useLoaded(path, reload, () => commands.pageCreated(workspace.root, path));
 }
 
-/** Who saved or wrote an edit: its agents, else you or whoever saved the version, such as through a sync */
+/**
+ * Who saved or wrote an edit: its agents and Outside Kioku, else you or whoever saved the version, such as through a
+ * sync
+ */
 export function editAuthor(edit: LastEdit, user: string): string {
-	if (edit.agents.length > 0) {
-		return [...new Set(edit.agents)].join(', ');
+	const credited = [...new Set(edit.agents), ...(edit.outside ? ['Outside Kioku'] : [])];
+	if (credited.length > 0) {
+		return credited.join(', ');
 	}
 	return edit.author == null || edit.author === user ? 'you' : edit.author;
 }
 
 /*
  * A page's entries in the change list: `changeKey` moves with every write, and `reload`, what its edits are read again
- * on, when an entry comes or goes, is the person's or an outside change or gets an agent, and with versions
+ * on, when an entry comes or goes or gets a credit, and with versions
  */
 function useEditKeys(path: string): { changeKey: string; reload: string } {
 	const workspace = useWorkspace();
@@ -59,9 +61,9 @@ function useEditKeys(path: string): { changeKey: string; reload: string } {
 		(changes) => changes.filter((c) => c.path === path || c.path.startsWith(`${path}/`)),
 		[path]
 	);
-	const changeKey = entries.map((c) => `${c.path}:${c.id ?? ''}:${c.origin}`).join('\n');
+	const changeKey = entries.map((c) => `${c.path}:${c.id ?? ''}`).join('\n');
 	const whose = entries
-		.map((c) => `${c.path}:${c.origin}:${c.agents.map((a) => a.session).join(',')}`)
+		.map((c) => `${c.path}:${c.agents.map((a) => a.session).join(',')}`)
 		.join('\n');
 	const history = useFeatureState(workspace.versions.$history);
 	return { changeKey, reload: `${whose}\u0000${String(history)}` };

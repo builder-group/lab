@@ -1,7 +1,7 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { BotIcon, Button, Checkbox } from '@/components';
+import { Button, Checkbox } from '@/components';
 import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
@@ -128,13 +128,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			}),
 		[grid]
 	);
-	// Rows changed outside Kioku lock until the change is reviewed, like pages do
-	const lockedKey = useCompute(
-		workspace.versions.$outside,
-		(list) => list.map((change) => change.path).join('\n'),
-		[]
-	);
-	const locked = React.useMemo(() => new Set(lockedKey.split('\n')), [lockedKey]);
 	// Writes several cells as one step for ⌘Z
 	const setValues = (writes: TCellWrite[]): void => {
 		void workspace.history.joined(async () => {
@@ -152,7 +145,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		items,
 		columns,
 		selected,
-		locked,
 		onSetValue,
 		onSetValues: setValues,
 		onRename,
@@ -582,7 +574,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										columns={columns}
 										firstColumn={shownColumns.first}
 										lastColumn={shownColumns.last}
-										isLocked={locked.has(row.path)}
 										wrapped={wrapped}
 										cursorColumn={cursor?.path === row.path ? cursor.column : null}
 										rangeColumns={
@@ -989,7 +980,6 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		columns,
 		firstColumn,
 		lastColumn,
-		isLocked,
 		isPeeked,
 		openAs,
 		wrapped,
@@ -1083,14 +1073,6 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								)}
 							>
 								<ShownTitle path={row.path} />
-								{isLocked ? (
-									<BotIcon
-										aria-label="Changed outside Kioku"
-										className="text-accent size-3.5 shrink-0"
-									>
-										<title>Changed outside Kioku. Review the change to edit this row again.</title>
-									</BotIcon>
-								) : null}
 							</button>
 						</div>
 						{/* Notion's Open on the hovered row's title */}
@@ -1129,7 +1111,6 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							row={{ folder, path: row.path }}
 							variant="cell"
 							isWrapped={isWrapped}
-							readOnly={isLocked}
 							isEditing={isEditing}
 							initialText={isEditing ? editing.initialText : null}
 							onEditingChange={(next) =>
@@ -1174,8 +1155,6 @@ interface TTableRowProps {
 	/** The first and last of `columns` near the visible part, the only ones whose cells render */
 	firstColumn: number;
 	lastColumn: number;
-	/** The row changed outside Kioku and waits for review, so its cells don't edit */
-	isLocked: boolean;
 	/** The row shows in the peek, so it is marked like Notion's */
 	isPeeked: boolean;
 	/** Where Open opens the row, whose icon it shows */

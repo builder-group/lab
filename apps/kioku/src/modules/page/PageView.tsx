@@ -18,14 +18,10 @@ import {
 	type TLinkIcon
 } from '../editor';
 import {
-	canShowInPlace,
-	PageChanges,
 	PageConflictBar,
 	pageMarkDecorations,
 	PageRenderContext,
-	PageReviewBar,
 	PageVersionInPlace,
-	usePageReview,
 	type TPageRender
 } from '../source-control';
 import {
@@ -86,11 +82,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// Markdown mode's text when it was shown, `null` while the page's editor shows
 	const markdown = useFeatureState(page.$markdown);
 	const { isFullWidth, isLocked } = useFeatureState(page.$settings);
-	const isOutside = useCompute(
-		workspace.versions.$changes,
-		(list) => list.some((c) => c.path === path && c.origin === 'outside'),
-		[path]
-	);
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
 		workspace.tree.$files,
@@ -117,7 +108,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [editor, setEditor] = React.useState<TKernelEditorHandle | null>(null);
 	// Puts the caret at the title's end, `null` for a journal page's fixed title
 	const titleFocusRef = React.useRef<(() => void) | null>(null);
-	const review = usePageReview(path);
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
 	/*
@@ -161,16 +151,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 	// MARK: - UI
 
-	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
-	const isInPlace = canShowInPlace(review);
-
-	// The page's floating bars, of which the host shows the most pressing
-	const bar = (
-		<>
-			{review != null ? <PageReviewBar review={review} /> : null}
-			<PageConflictBar path={path} />
-		</>
-	);
+	// The page's floating bar, while its sync waits for the person
+	const bar = <PageConflictBar path={path} />;
 	// Over the page's top right, where it stays while the page scrolls
 	const findBar =
 		isFindOpen && canFind && content != null ? (
@@ -210,15 +192,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
 	const isMarkdownShown = markdown != null;
 	// A locked page, like Notion's, keeps its title, icon, properties and text as they are until it is unlocked
-	const isHeaderReadOnly =
-		isOutside || isInPlace || file.isUnreadable || isMarkdownShown || isLocked;
+	const isHeaderReadOnly = file.isUnreadable || isMarkdownShown || isLocked;
 	const isPickerShown =
 		!isMarkdownShown &&
 		schema != null &&
 		templateOf == null &&
 		!isPickerDismissed &&
-		!isOutside &&
-		!isInPlace &&
 		!file.isUnreadable &&
 		file.body.trim() === '';
 	const lastEdit = async (body: string, from: number, to: number) => {
@@ -232,8 +211,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
 		const author = edit.author ?? workspace.info.user;
 		const person = author === workspace.info.user ? 'You' : author;
+		const credited = [...edit.agents, ...(edit.outside ? ['Outside Kioku'] : [])];
 		return {
-			who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
+			who: credited.length > 0 ? credited.join(', ') : person,
 			time: edit.time,
 			isUnsaved: edit.isUnsaved
 		};
@@ -287,7 +267,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							path={path}
 							schema={schema}
 							values={file.properties}
-							readOnly={isOutside || isInPlace || isLocked}
+							readOnly={isLocked}
 							isUnreadable={file.isUnreadable}
 							controls={{ editSchema, reload: reloadSchema }}
 							templateOf={templateOf}
@@ -309,8 +289,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					{markdown != null ? (
 						<MarkdownMode
 							initial={markdown}
-							// An outside change waiting for review keeps it read-only, as it does the page
-							readOnly={isOutside || isInPlace || !isMarkdownMode}
+							readOnly={!isMarkdownMode}
 							autoFocus={modeSwitch != null}
 							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
 							handleRef={page.textRef}
@@ -318,25 +297,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							onDone={() => setMarkdownMode(false)}
 						/>
 					) : null}
-					{isInPlace && review != null && !isMarkdownShown ? (
-						<div className={cn(schema == null && 'mt-4')}>
-							<PageChanges
-								review={review}
-								renderPart={(markdown, before) => (
-									<PagePart
-										key={`${before}\u0000${markdown}`}
-										path={path}
-										markdown={markdown}
-										before={before}
-									/>
-								)}
-							/>
-						</div>
-					) : null}
 					<div
 						ref={setContent}
-						// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
-						hidden={isInPlace || isMarkdownShown}
+						// The editor stays while Markdown mode shows, so it keeps its state once it goes
+						hidden={isMarkdownShown}
 						className={cn(schema == null && 'mt-3')}
 						// Going into the text continues with an empty page, so the template choice above it goes
 						onFocus={() => setIsPickerDismissed(true)}
@@ -366,7 +330,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							initial={file.body}
 							path={path}
 							hasTitleKey={Object.hasOwn(file.properties, 'title')}
-							readOnly={isOutside || isLocked}
+							readOnly={isLocked}
 							handleRef={editorRef}
 							onReady={(handle) => {
 								setEditor(handle);
@@ -447,7 +411,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
 						/>
 					</div>
-					{linkPick != null && !isOutside ? (
+					{linkPick != null ? (
 						<AmbiguousLinkPicker
 							anchor={linkPick.anchor}
 							paths={linkPick.paths}
@@ -469,7 +433,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								isPlain
 									? {
 											values: file.properties,
-											readOnly: isOutside || isInPlace || isLocked,
+											readOnly: isLocked,
 											isUnreadable: file.isUnreadable,
 											onChange: (changes) => page.setProperties(changes)
 										}

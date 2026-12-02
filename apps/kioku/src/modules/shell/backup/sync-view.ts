@@ -64,12 +64,6 @@ export function syncView(
 				`${titles(state.paths, pageTitle)} changed on another device too. Save a version here so both come together.`,
 				'Save version'
 			);
-		case 'review':
-			return needs(
-				'review',
-				`${titles(state.paths, pageTitle)} changed outside Kioku and on another device. Review the outside change first.`,
-				'Review'
-			);
 		case 'signIn':
 			return needs('signIn', state.message, 'Details');
 		case 'failed':
@@ -110,7 +104,7 @@ export interface TSyncView {
 	action: string | null;
 }
 
-export type TSyncNeed = 'conflict' | 'unsaved' | 'review' | 'signIn' | 'failed';
+export type TSyncNeed = 'conflict' | 'unsaved' | 'signIn' | 'failed';
 
 /** Pages by title: "Garden plan", "Garden plan and Budget", "Garden plan and 3 more" */
 function titles(paths: string[], pageTitle: (path: string) => string): string {

@@ -55,7 +55,7 @@ export function useViews(
 					await edit(next);
 				}
 			} catch (error) {
-				// The file couldn't take the change, for example while it changed outside Kioku, so show what it holds
+				// The file couldn't take the change, for example while its YAML doesn't read, so show what it holds
 				tellError("Couldn't save the view", error);
 				queueRef.current = [];
 				setPending(null);

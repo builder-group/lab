@@ -2,7 +2,7 @@ import { errorMessage } from '@/lib';
 import { toasts } from './Toast';
 
 /**
- * Shows why a write didn't happen, such as a page that changed outside Kioku and waits for review, so nothing
+ * Shows why a write didn't happen, such as a page deleted meanwhile or a full disk, so nothing
  * fails silently
  */
 export function tellError(title: string, error: unknown): void {

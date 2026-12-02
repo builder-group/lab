@@ -34,23 +34,16 @@ describe('syncView', () => {
 		expect(offline?.need).toBeNull();
 	});
 
-	it('should need the person for conflicts, unsaved edits, outside changes, sign-in and failures', () => {
+	it('should need the person for conflicts, unsaved edits, sign-in and failures', () => {
 		const states: TSyncState[] = [
 			{ kind: 'conflict', files: 2, at: NOW },
 			{ kind: 'unsaved', paths: ['Plan.md'], at: NOW },
-			{ kind: 'review', paths: ['Plan.md'], at: NOW },
 			{ kind: 'signIn', message: 'Sign in', at: NOW },
 			{ kind: 'failed', message: 'Too large', at: NOW }
 		];
 		const needs = states.map((state) => view(state));
-		expect(needs.map((v) => v?.tone)).toEqual(['needs', 'needs', 'needs', 'needs', 'needs']);
-		expect(needs.map((v) => v?.need)).toEqual([
-			'conflict',
-			'unsaved',
-			'review',
-			'signIn',
-			'failed'
-		]);
+		expect(needs.map((v) => v?.tone)).toEqual(['needs', 'needs', 'needs', 'needs']);
+		expect(needs.map((v) => v?.need)).toEqual(['conflict', 'unsaved', 'signIn', 'failed']);
 		expect(needs.every((v) => v?.action != null)).toBe(true);
 	});
 });

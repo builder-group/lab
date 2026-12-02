@@ -52,13 +52,13 @@ Use it for:
 
 - a mode the person entered that changes what the page shows: an old version shown in place, with who and when, Compared with, Restore version and ×
 - a selection with actions on all of it: selected rows in a database, "2 selected", Set property, Move to Trash and ×
-- something on the open page that waits for the person's choice: "Changed outside Kioku" with Open diff, Discard and Keep, or "Changed on both devices" with Choose
+- something on the open page that waits for the person's choice: "Changed on both devices" with Choose
 
 Don't use it for a single object's actions, which belong in its ⋯ and right-click menu, nor for news, which is a toast. Selected blocks keep Notion's way, the ⋮⋮ handle's menu and right-click, since a bar would only repeat that menu.
 
 What it holds, left to right: what is going on, a mark and a short line or "N selected", which gives way first in a narrow window; the actions, ghost buttons with a word, at most three; the one action that finishes, filled, such as Restore version or Choose; then × when the bar can be left.
 
-- **One at a time.** When several want to show, the most pressing does, by `BAR_PRIORITY`: an old version, over selected rows, over a conflict, over an outside change. The others show as soon as it goes.
+- **One at a time.** When several want to show, the most pressing does, by `BAR_PRIORITY`: an old version, over selected rows, over a conflict. The others show as soon as it goes.
 - **Escape closes it**, as × does: it leaves the version or clears the selection. A bar that waits for a choice has no × and stays until the choice is made.
 - **It never covers the caret's line.** While it shows, the page gets room under its end, and a caret that would go under the bar scrolls the page up.
 - Its words follow the rest of this page: "Restore version", "Move to Trash", "Clear selection" for ×'s name.
@@ -78,7 +78,7 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 | `primary`, `primary-content`     | actions, selection and focus                                                                                                         |
 | `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                  |
 | `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
-| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                                                                       |
+| `accent`, `accent-content`       | what waits for the person                                                                                                            |
 | `info`, `info-content`           | neutral news                                                                                                                         |
 | `success`, `success-content`     | what worked, and added text in a diff                                                                                                |
 | `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |

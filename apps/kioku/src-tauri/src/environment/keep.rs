@@ -173,7 +173,7 @@ fn existing(root: &Path, blobs: &BTreeSet<String>) -> Result<BTreeSet<String>, S
 mod tests {
     use crate::environment::git;
     use crate::environment::workspace;
-    use crate::modules::changes::commands::undo_change;
+    use crate::modules::changes::commands::discard_change;
     use crate::modules::files::trust::Origin;
     use crate::modules::testing::*;
 
@@ -186,7 +186,7 @@ mod tests {
 
         git::run_ok(dir.path(), &["gc", "-q", "--prune=now"]).unwrap();
 
-        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
     }
 

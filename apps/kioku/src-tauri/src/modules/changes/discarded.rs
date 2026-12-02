@@ -1,5 +1,5 @@
 //! `discarded.json` among Kioku's local records: what the newest Discards and Reverts overwrote, so the window's Undo
-//! of one can put it back, also an outside change no other record keeps. The window holds the steps, see
+//! of one can put it back. The window holds the steps, see
 //! docs/decisions/data-undo.md; this record only keeps their blobs, pinned like the trust record's by
 //! `environment::keep`, and says how each comes back.
 
@@ -19,7 +19,7 @@ pub struct Copy {
     pub path: String,
     /// Its blob, stored
     pub blob: String,
-    /// It was a change made outside Kioku, which comes back waiting for review again
+    /// It was only changes made outside Kioku, which come back credited to Outside Kioku again
     pub is_outside: bool,
 }
 

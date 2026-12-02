@@ -22,15 +22,8 @@ pub(super) fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, F
         return Err(holds_unlisted(author, path, &unlisted).into());
     }
     let below = files::files_below(root, path)?;
-    // The person deletes what they see, outside changes too, and can bring it back from Changes. An agent can't
-    // decide about a change the person hasn't reviewed.
-    if let Author::Agent { .. } = author {
-        for rel in &below {
-            if trust::has_outside_change(root, rel)? {
-                return Err(refused(author, ErrorKind::OutsideChanged, rel).into());
-            }
-        }
-    }
+    // Credited first, so Revert brings an outside change back still credited to Outside Kioku
+    agent_edits::credit_outside_at(root, &below)?;
     let blobs = git::store_files(root, &below)?;
     if blobs.len() != below.len() {
         return Err(KiokuError::from("Git didn't store every file").into());
@@ -140,7 +133,6 @@ pub(super) fn restore(
 
 pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> {
     resolve(root, &path)?;
-    let author = Author::You;
     let seen = match &scope {
         Revert::Deleted => {
             let content = trust::bring_back_locked(root, &path)?;
@@ -156,7 +148,7 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
             };
             return Ok(reverted(path, Some(content), None));
         }
-        Revert::All { seen } | Revert::Agents { seen } | Revert::Outside { seen } => seen.clone(),
+        Revert::All { seen } | Revert::Agents { seen } => seen.clone(),
         Revert::Rename { .. } => {
             return Err(KiokuError::from("A rename is discarded as a whole"));
         }
@@ -166,7 +158,13 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
     if found != seen {
         return Err(changed_since_review());
     }
-    let is_outside = trust::has_outside_change(root, &path)?;
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
+    let by = agent_edits::attribution(root)?
+        .remove(&path)
+        .unwrap_or_default();
+    let is_whole = matches!(scope, Revert::All { .. }) || by.is_empty();
+    // A discard of only outside changes comes back credited to Outside Kioku again on Undo
+    let is_outside = !is_whole && by.iter().all(|b| b.is_outside());
     let keep = |content: Option<Vec<u8>>| -> Result<Step, KiokuError> {
         if let Some(blob) = &found {
             let copy = discarded::Copy {
@@ -178,22 +176,15 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
         }
         return Ok(reverted(path.clone(), content, found.clone()));
     };
-    if let Revert::Outside { .. } = scope {
-        trust::undo_locked(root, &path)?;
-        return keep(std::fs::read(root.join(&path)).ok());
-    }
-    if is_outside {
-        return Err(refused(&author, ErrorKind::OutsideChanged, &path));
-    }
-    let by = agent_edits::attribution(root)?
-        .remove(&path)
-        .unwrap_or_default();
-    let is_whole = matches!(scope, Revert::All { .. }) || by.is_empty();
     // A deletion comes back as it was deleted, with the person's edits since the last version, also a file that
     // was never in one
     if is_whole {
         if let Some(content) = trust::bring_back_locked(root, &path)? {
-            agent_edits::forget_locked(root, &path)?;
+            // Credits whose last write is what came back still hold, such as an outside change deleted after it
+            let back = files::blob_id(&content);
+            if by.last().and_then(|b| b.written.as_deref()) != Some(back.as_str()) {
+                agent_edits::forget_locked(root, &path)?;
+            }
             return keep(Some(content));
         }
     }
@@ -236,8 +227,8 @@ pub(super) fn changed_since_review() -> KiokuError {
     );
 }
 
-/// `Op::Undiscard`: the kept copy back in place of what the revert left, an outside change left out of the trust
-/// record so it waits for review again
+/// `Op::Undiscard`: the kept copy back in place of what the revert left. A discarded outside change is left out of the
+/// trust record, so it is credited to Outside Kioku again when it is next seen.
 pub(super) fn undiscard(
     root: &Path,
     path: String,

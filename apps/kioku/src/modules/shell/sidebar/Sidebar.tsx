@@ -40,7 +40,7 @@ import { appConfig, commands, isNative } from '@/environment';
 import { useNow, useScrollEdges } from '@/hooks';
 import { BUILD, cn } from '@/lib';
 import { newRowInTab } from '../../database';
-import { outsideCount, useReviewItems, VersionsTab } from '../../source-control';
+import { useReviewItems, VersionsTab } from '../../source-control';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -429,22 +429,17 @@ interface TSidebarTabsProps {
 }
 
 /**
- * What waits in Versions, in the page rows' dot colors: outside changes to review, a sync that needs the person, or
- * edits not in a version yet, a quiet unsaved dot. `null` while nothing waits.
+ * What waits in Versions, in the page rows' dot colors: a sync that needs the person, or edits not in a version yet,
+ * a quiet unsaved dot. `null` while nothing waits.
  */
 function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
 	const items = useReviewItems();
 	const syncView = useSyncView();
-	const toReview = outsideCount(items);
-	if (toReview > 0) {
-		return { state: 'review', label: `${toReview} to review` };
-	}
 	if (syncView?.tone === 'needs') {
 		return { state: 'trouble', label: `Backup: ${syncView.label}` };
 	}
-	const yours = items.length - toReview;
-	if (yours > 0) {
-		return { state: 'yours', label: `${yours} not in a version yet` };
+	if (items.length > 0) {
+		return { state: 'yours', label: `${items.length} not in a version yet` };
 	}
 	return null;
 }
@@ -551,7 +546,7 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 		if (branch === current) {
 			return;
 		}
-		if (!versions.$yours.get().length) {
+		if (!versions.$changes.get().length) {
 			void tryOrTell(`Couldn't switch to ${branch}`, () => versions.switchBranch(branch));
 			return;
 		}
@@ -725,24 +720,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
 	const isStop = stop === key || (stop == null && isFirst);
 	const isActive = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
-	const marker = useCompute(
+	const hasChanges = useCompute(
 		workspace.versions.$changes,
-		(changes) => {
-			const inside = changes.filter(
-				(c) => c.path === node.path || c.path.startsWith(`${node.path}/`)
-			);
-			return inside.some((c) => c.origin === 'outside')
-				? 'outside'
-				: inside.length > 0
-					? 'yours'
-					: null;
-		},
+		(changes) => changes.some((c) => c.path === node.path || c.path.startsWith(`${node.path}/`)),
 		[node.path]
 	);
-	// The footer's words for each dot: "to review", and "Not in a version yet" once your edits have waited
+	// "Not in a version yet" once the edits have waited
 	const isVersionOverdue = React.use(OverdueContext);
-	const dot =
-		marker === 'outside' ? 'review' : marker === 'yours' && isVersionOverdue ? 'yours' : null;
+	const dot = hasChanges && isVersionOverdue ? 'yours' : null;
 	// The folder holding this row's children: its own path, or a page's folder of subpages
 	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
 	const holdsOpenPage = useCompute(

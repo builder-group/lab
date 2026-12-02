@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AgentEdit, FileChange, Version } from '@/environment';
 import { agentHue, versionAuthors } from './authors';
 import { changeTree } from './changes/change-tree';
-import { findItem, outsideCount, reviewItems } from './review-items';
+import { findItem, reviewItems } from './review-items';
 
 const AGENT: AgentEdit = {
 	agent: 'Claude Code',
+	outside: false,
 	session: 's1',
 	reasons: ['Clearer'],
 	summary: null,
@@ -13,11 +14,20 @@ const AGENT: AgentEdit = {
 	time: 0
 };
 
+const OUTSIDE: AgentEdit = {
+	agent: 'Outside Kioku',
+	outside: true,
+	session: 'outside',
+	reasons: [],
+	summary: null,
+	written: null,
+	time: 0
+};
+
 const CHANGES: FileChange[] = [
 	{
 		path: 'Mine.md',
 		state: 'modified',
-		origin: 'you',
 		base: 'HEAD:Mine.md',
 		id: 'm1',
 		agents: [],
@@ -28,10 +38,9 @@ const CHANGES: FileChange[] = [
 	{
 		path: 'Gone.md',
 		state: 'deleted',
-		origin: 'outside',
 		base: 'HEAD:Gone.md',
 		id: null,
-		agents: [],
+		agents: [OUTSIDE],
 		renamedFrom: null,
 		baseTitle: null,
 		renamedTo: null
@@ -39,7 +48,6 @@ const CHANGES: FileChange[] = [
 	{
 		path: 'Areas/Health/Run.md',
 		state: 'added',
-		origin: 'you',
 		base: null,
 		id: 'a1',
 		agents: [AGENT],
@@ -50,7 +58,6 @@ const CHANGES: FileChange[] = [
 	{
 		path: 'Areas/Health/Sleep.md',
 		state: 'modified',
-		origin: 'you',
 		base: 'HEAD:Areas/Health/Sleep.md',
 		id: 'edited-after',
 		agents: [{ ...AGENT, written: 'a2' }],
@@ -74,9 +81,9 @@ describe('reviewItems function', () => {
 		expect(run?.authors).toEqual([{ kind: 'agent', name: 'Claude Code', session: 's1' }]);
 		// You edited after the agent's last write, so you are an author too
 		expect(sleep?.authors.map((a) => a.kind)).toEqual(['agent', 'you']);
-		expect(gone).toMatchObject({ isOutside: true, after: null, authors: [{ kind: 'outside' }] });
+		// Deleted outside Kioku, credited as an agent's delete is
+		expect(gone).toMatchObject({ after: null, authors: [{ kind: 'outside' }] });
 		expect(mine).toMatchObject({ after: 'disk:Mine.md', before: 'HEAD:Mine.md' });
-		expect(outsideCount(items)).toBe(1);
 	});
 
 	it('should list a rename once, under its new path and against the old text', () => {
@@ -85,7 +92,6 @@ describe('reviewItems function', () => {
 				{
 					path: 'Run.md',
 					state: 'deleted',
-					origin: 'you',
 					base: 'HEAD:Run.md',
 					id: null,
 					agents: [],
@@ -96,7 +102,6 @@ describe('reviewItems function', () => {
 				{
 					path: 'Marathon.md',
 					state: 'added',
-					origin: 'you',
 					base: 'HEAD:Run.md',
 					id: 'r1',
 					agents: [],
@@ -123,8 +128,7 @@ describe('reviewItems function', () => {
 		const items = reviewItems(CHANGES, 'Ada');
 
 		expect(findItem(items, { kind: 'change', path: 'Mine.md' })?.path).toBe('Mine.md');
-		expect(findItem(items, { kind: 'change', path: 'Gone.md' })).toBeNull();
-		expect(findItem(items, { kind: 'outside', path: 'Gone.md' })?.path).toBe('Gone.md');
+		expect(findItem(items, { kind: 'change', path: 'Gone.md' })?.path).toBe('Gone.md');
 	});
 });
 
@@ -144,13 +148,14 @@ describe('changeTree function', () => {
 });
 
 describe('authors', () => {
-	it('should credit a version to its agents first and to you when you saved it', () => {
+	it('should credit a version to its agents and outside Kioku first and to you when you saved it', () => {
 		const version: Version = {
 			id: 'v1',
 			message: 'Edit A',
 			author: 'Ada',
 			time: 0,
 			agents: ['Claude Code'],
+			outside: [],
 			files: [],
 			fileCount: 0,
 			pageCount: 0,
@@ -165,6 +170,11 @@ describe('authors', () => {
 		]);
 		expect(versionAuthors({ ...version, agents: [] }, 'Kioku')).toEqual([
 			{ kind: 'person', name: 'Ada' }
+		]);
+		expect(versionAuthors({ ...version, outside: ['A.md'] }, 'Ada')).toEqual([
+			{ kind: 'agent', name: 'Claude Code' },
+			{ kind: 'outside' },
+			{ kind: 'you', name: 'Ada' }
 		]);
 		expect(agentHue('Claude Code')).toBe(agentHue('Claude Code'));
 	});

@@ -177,7 +177,7 @@ test.describe('markdown mode', () => {
 			.toContain('- [ ] Call Sam about the van today\n');
 	});
 
-	test('should show the text read-only while an outside change waits for review', async ({
+	test('should take an outside change into the text, which stays editable', async ({
 		page,
 		workspace
 	}) => {
@@ -189,14 +189,12 @@ test.describe('markdown mode', () => {
 			'garden-plan.md',
 			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nAnother app added peppers.\n'
 		);
-		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toBeVisible();
 		await expect(markdownText(page)).toContainText('Another app added peppers.');
-		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'false');
+		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'true');
+		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toHaveCount(0);
 
-		// Done still leaves, to the change shown in place
+		// Done leaves to the page, with the change in it
 		await page.getByRole('button', { name: 'Done', exact: true }).click();
-		await expect(
-			page.getByRole('main').getByRole('group', { name: 'Outside change' })
-		).toContainText('Another app added peppers.');
+		await expect(editor(page)).toContainText('Another app added peppers.');
 	});
 });

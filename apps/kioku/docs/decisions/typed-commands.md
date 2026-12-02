@@ -38,7 +38,7 @@ This is the current fit.
 - `tauri-specta` and `specta` are pinned to `=2.0.0-rc.25`, with `specta-typescript` `=0.0.12`, a pair known to work together; a release candidate can break between versions, so an update is its own change.
 - `src-tauri/src/app/commands.rs` lists every command and event once. The Tauri handler, the bindings in `src/environment/host/bindings.gen.ts`, constants both runtimes read and the dev bridge's routes all come from that table.
 - The bindings are written by a test, `cargo test export_bindings`, which fails when the committed file was stale, so `test:rust` catches a binding that wasn't committed.
-- Every command returns `Result<_, KiokuError>`. `KiokuError` has a `kind`, such as `outsideChanged` or `changedSinceRead`, and a `message` written for whoever made the call. The window throws it as a `CommandError` and branches with `isErrorKind`; `kioku mcp` gives the agent the message.
+- Every command returns `Result<_, KiokuError>`. `KiokuError` has a `kind`, such as `changedSinceRead` or `deletedSinceRead`, and a `message` written for whoever made the call. The window throws it as a `CommandError` and branches with `isErrorKind`; `kioku mcp` gives the agent the message.
 - In a plain browser, Tauri's IPC mock sends each generated command to the dev bridge, which calls the command by name, so the browser build and the e2e tests use the same client as the app.
 - Commands take the workspace's root path. There are no session ids, so a reload or a restarted bridge never holds a stale one.
 

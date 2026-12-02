@@ -34,8 +34,8 @@ export const commands = {
 	/**
 	 *  Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 	 *  for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
-	 *  the write is refused with `ChangedSinceRead` where both change the same lines. A file with an outside change
-	 *  waiting for review is refused too, since recording the write as the person's would also make that change theirs.
+	 *  the write is refused with `ChangedSinceRead` where both change the same lines. An outside change of the file is
+	 *  credited to Outside Kioku first, so the write never makes it the person's.
 	 */
 	writeText: (rootPath: string, path: string, content: string, base: string | null) => typedError<Wrote, KiokuError>(__TAURI_INVOKE("write_text", { rootPath, path, content, base })),
 	/**
@@ -147,22 +147,12 @@ export const commands = {
 	 */
 	setPropertyType: (rootPath: string, name: string, change: TypeChange) => typedError<TypeEntry, KiokuError>(__TAURI_INVOKE("set_property_type", { rootPath, name, change })),
 	/**
-	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one, and the
-	 *  agents' credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
+	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Outside changes are
+	 *  checked again under it, since an app or agent write landing meanwhile could look like one, and credited to Outside
+	 *  Kioku. The credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
 	 *  recorded and would otherwise show as the person's.
 	 */
 	changes: (rootPath: string) => typedError<FileChange[], KiokuError>(__TAURI_INVOKE("changes", { rootPath })),
-	/**
-	 *  Keeps outside changes as the person's when each file is still what they reviewed, and returns the
-	 *  paths that changed again since, which stay for review
-	 */
-	keepChanges: (rootPath: string, changes: ReviewedChange[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("keep_changes", { rootPath, changes })),
-	/**
-	 *  Puts a file with an outside change back to the person's own last text, or its last version when the app never
-	 *  wrote it, while the file is still `seen`, like `revert_change`. The outside change is kept for `undo_discard`.
-	 */
-	undoChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("undo_change", { rootPath, path, seen })),
 	/**
 	 *  Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 	 *  agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
@@ -172,22 +162,22 @@ export const commands = {
 	revertChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path, seen })),
 	/**
 	 *  Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
-	 *  a delete: the person's edits, an agent's credited to it and an outside change waiting for review again, also a
-	 *  file never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+	 *  a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
+	 *  never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
 	 */
 	bringBack: (rootPath: string, paths: string[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("bring_back", { rootPath, paths })),
 	/**
-	 *  Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
-	 *  out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
-	 *  see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
+	 *  Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
+	 *  their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
+	 *  and after them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
 	 *  the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 	 *  `seen`.
 	 */
 	discardChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path, seen })),
 	/**
-	 *  Puts back what `revert_change`, `discard_change`, `undo_change` or `discard_rename` overwrote, `kept` as it answered, while the
-	 *  file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
-	 *  other change is the person's. For the window's Undo of a Discard.
+	 *  Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
+	 *  file is still `seen`, the blob id it left, `None` for no file: a discarded outside change is credited to Outside
+	 *  Kioku again, any other change is the person's. For the window's Undo of a Discard.
 	 */
 	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen })),
 	/**
@@ -198,8 +188,8 @@ export const commands = {
 	 */
 	discardRename: (rootPath: string, path: string, from: string, seen: string | null) => typedError<DiscardedRename, KiokuError>(__TAURI_INVOKE("discard_rename", { rootPath, path, from, seen })),
 	/**
-	 *  Splits a file's change since its last version, or an outside change since the person's own last text, into
-	 *  parts, each with its id and who made it
+	 *  Splits a file's change since its last version into parts, each with its id and who made it. An outside change
+	 *  not credited yet is credited first.
 	 */
 	changeParts: (rootPath: string, path: string) => typedError<ChangeParts, KiokuError>(__TAURI_INVOKE("change_parts", { rootPath, path })),
 	/**
@@ -243,14 +233,14 @@ export const commands = {
 	 */
 	setAuthorName: (rootPath: string, name: string) => typedError<string, KiokuError>(__TAURI_INVOKE("set_author_name", { rootPath, name })),
 	/**
-	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
-	 *  another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
-	 *  names the person's version, or the agents' when there are no edits of the person's. Returns how many versions
-	 *  it saved.
+	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote or changed
+	 *  outside Kioku as another, with their credits as trailers, so the two never mix. Outside changes Kioku hasn't
+	 *  credited yet are credited first. `name` names the person's version, or the credited one when there are no edits
+	 *  of the person's. Returns how many versions it saved.
 	 * 
-	 *  A file both changed splits by author: the person's version has it as it would be without the agents' change,
-	 *  see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
-	 *  neighboring lines, the whole file goes into the agents' version.
+	 *  A file both changed splits by author: the person's version has it as it would be without the credited change,
+	 *  see `agent_edits::without_agents`, and the credited version has it as it is. Where their edits change the same
+	 *  or neighboring lines, the whole file goes into the credited version.
 	 */
 	makeVersion: (rootPath: string, name: string | null) => typedError<number, KiokuError>(__TAURI_INVOKE("make_version", { rootPath, name })),
 	/**  The message the person's own edits not in a version yet would get, `None` when there are none */
@@ -284,6 +274,11 @@ export const commands = {
 	time: number,
 	/**  Agents whose writes are in this version, from `Kioku-Agent:` trailers */
 	agents: string[],
+	/**
+	 *  The files it holds changes made outside Kioku in, by their paths in this version, from `Kioku-Outside:`
+	 *  trailers
+	 */
+	outside: string[],
 	/**
 	 *  The files it changed, each by the path it had in this version. A list of versions holds the first
 	 *  `LISTED_FILES` of each; a version read on its own holds them all.
@@ -339,14 +334,16 @@ export const commands = {
 	resolveConflicts: (rootPath: string, ours: string, theirs: string, choices: ConflictChoice[]) => typedError<Resolved, KiokuError>(__TAURI_INVOKE("resolve_conflicts", { rootPath, ours, theirs, choices })),
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
-	 *  at their files' modification time and named by the agents that wrote them; otherwise
-	 *  the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
+	 *  at their files' modification time and named by their credits; otherwise the last version that touched it, named
+	 *  by its `Kioku-Agent:` and `Kioku-Outside:` trailers. `None` for a path with neither.
 	 */
 	lastEdit: (rootPath: string, path: string) => typedError<{
 	/**  Unix seconds */
 	time: number,
 	/**  The agents whose writes made the edit, empty when it was the person's */
 	agents: string[],
+	/**  Something outside Kioku made the edit, or a part of it */
+	outside: boolean,
 	/**  The name the version was saved under, `None` for unsaved changes, which are this person's */
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
@@ -364,6 +361,8 @@ export const commands = {
 	time: number,
 	/**  The agents whose writes made the edit, empty when it was the person's */
 	agents: string[],
+	/**  Something outside Kioku made the edit, or a part of it */
+	outside: boolean,
 	/**  The name the version was saved under, `None` for unsaved changes, which are this person's */
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
@@ -372,14 +371,16 @@ export const commands = {
 	/**
 	 *  When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 	 *  page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
-	 *  first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
-	 *  the newest version among the lines', named by its `Kioku-Agent:` trailers.
+	 *  first: credited to the agents, or the outside change, whose last write has all of them, else they are the
+	 *  person's. Otherwise the newest version among the lines', named by its trailers.
 	 */
 	blockEdit: (rootPath: string, path: string, text: string, from: number, to: number) => typedError<{
 	/**  Unix seconds */
 	time: number,
 	/**  The agents whose writes made the edit, empty when it was the person's */
 	agents: string[],
+	/**  Something outside Kioku made the edit, or a part of it */
+	outside: boolean,
 	/**  The name the version was saved under, `None` for unsaved changes, which are this person's */
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
@@ -419,7 +420,7 @@ export const commands = {
 	 *  Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
 	 *  in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
 	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
-	 *  already, a row with an outside change, one naming `from` in a frontmatter that can't be read, or a
+	 *  already, one naming `from` in a frontmatter that can't be read, or a
 	 *  `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
 	 */
 	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
@@ -566,12 +567,14 @@ export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","
 
 /* Types */
 /**
- *  One agent session's writes to a file not in a version yet, as the window shows them. Its stored form is
- *  `agent_edits::Attribution`.
+ *  One agent session's writes to a file not in a version yet, or the changes made outside Kioku, as the window shows
+ *  them. Its stored form is `agent_edits::Attribution`.
  */
 export type AgentEdit = {
-	/**  The agent's name, such as "Claude Code" */
+	/**  The agent's name, such as "Claude Code", or "Outside Kioku" */
 	agent: string,
+	/**  Made outside Kioku, by an app Kioku can't name, rather than by an agent */
+	outside: boolean,
 	session: string,
 	/**  What its writes to the file do, in the agent's words, oldest first */
 	reasons: string[],
@@ -645,7 +648,6 @@ export type CardSize = "small" | "medium" | "large";
 export type Change = {
 	path: string,
 	state: FileState,
-	origin: Origin,
 	/**  Blob spec of the content to compare against, `None` when there was no file before */
 	base: string | null,
 	/**  Blob id of the content on disk now, `None` when the file was deleted */
@@ -911,11 +913,6 @@ export type DiscardedRename = {
 };
 
 export type ErrorKind = 
-/**
- *  The file has a change made outside Kioku that waits for review, so nothing writes it until it is kept or
- *  discarded
- */
-"outsideChanged" | 
 /**  The file changed since the caller read it, and the edit overlaps that change */
 "changedSinceRead" | 
 /**  A file is where the call means to make one, made since the caller looked */
@@ -931,9 +928,9 @@ export type ErrorKind =
 /**  A git command failed */
 "git";
 
-/**  A file not in a version yet, with the agent sessions whose writes are in it */
+/**  A file not in a version yet, with the agent sessions and outside changes whose writes are in it */
 export type FileChange = {
-	/**  Empty when only the person changed it, and for an outside change */
+	/**  Empty when only the person changed it */
 	agents: AgentEdit[],
 	/**  For a file added by renaming or moving one, the path it had in the last version, which `base` is then of */
 	renamedFrom: string | null,
@@ -1108,6 +1105,8 @@ export type LastEdit = {
 	time: number,
 	/**  The agents whose writes made the edit, empty when it was the person's */
 	agents: string[],
+	/**  Something outside Kioku made the edit, or a part of it */
+	outside: boolean,
 	/**  The name the version was saved under, `None` for unsaved changes, which are this person's */
 	author: string | null,
 	/**  The page has changes that aren't in a version yet */
@@ -1224,12 +1223,6 @@ export type OpenPagesIn = "side_peek" | "center_peek" | "full_page";
 /**  Notion's option colors, by the name `color:` takes */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
 
-export type Origin = 
-/**  Made in the app */
-"you" | 
-/**  Made by anything else while the app was open or closed */
-"outside";
-
 /**
  *  A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
  *  frontmatter itself
@@ -1251,9 +1244,14 @@ export type PageFile = {
 /**  Who made a part */
 export type PartAuthor = { kind: "you" } | 
 /**  An agent's session, by the name its MCP client gives */
-{ kind: "agent"; agent: string; session: string } | { kind: "outside" };
+{ kind: "agent"; agent: string; session: string } | 
+/**  Something outside Kioku, which can't be named */
+{ kind: "outside" };
 
-/**  Whose a part is: yours, an agent's where any agent wrote in it, or made outside Kioku */
+/**
+ *  Whose a part is: yours, an agent's where any agent wrote in it, or made outside Kioku where something outside
+ *  Kioku did
+ */
 export type PartKind = "yours" | "agent" | "outside";
 
 export type Period = "day" | "week" | "month" | "quarter" | "year";
@@ -1345,13 +1343,6 @@ export type Restored = {
 	path: string,
 	/**  Put at the top level, since the folder it was in is gone */
 	isMoved: boolean,
-};
-
-/**  An outside change as the person reviewed it */
-export type ReviewedChange = {
-	path: string,
-	/**  The blob id the person saw, `None` for a deletion */
-	id: string | null,
 };
 
 export type Row = {
@@ -1483,10 +1474,8 @@ export type SyncResult =
 { kind: "offline"; message: string } | 
 /**  Files both devices changed in ways that don't merge, waiting for the person to choose */
 { kind: "conflict"; files: number } | 
-/**  Edits here not in a version yet, in files the other device changed too */
+/**  Edits here not in a version yet, the person's or credited ones, in files the other device changed too */
 { kind: "unsaved"; paths: string[] } | 
-/**  Changes made outside Kioku waiting for review, in files the other device changed too */
-{ kind: "review"; paths: string[] } | 
 /**  The remote turned down this Mac's credentials, with what to do */
 { kind: "signIn"; message: string } | 
 /**  Anything else the person has to act on, in plain words */
@@ -1547,11 +1536,11 @@ export type TrashItem = {
 	/**  That version's message */
 	message: string | null,
 	/**
-	 *  When it was deleted, Unix seconds: its version's time, or when the person or an agent deleted it in Kioku.
-	 *  `None` for a deletion outside Kioku that isn't in a version yet.
+	 *  When it was deleted, Unix seconds: its version's time, or when the person or an agent deleted it in Kioku, or
+	 *  Kioku saw it deleted outside
 	 */
 	deletedAt: number | null,
-	/**  The agent that deleted it, `None` for the person */
+	/**  The agent that deleted it, `None` for the person and outside Kioku */
 	agent: string | null,
 	/**  Deleted outside Kioku, and not in a version yet */
 	isOutside: boolean,
@@ -1579,6 +1568,11 @@ export type Version = {
 	time: number,
 	/**  Agents whose writes are in this version, from `Kioku-Agent:` trailers */
 	agents: string[],
+	/**
+	 *  The files it holds changes made outside Kioku in, by their paths in this version, from `Kioku-Outside:`
+	 *  trailers
+	 */
+	outside: string[],
 	/**
 	 *  The files it changed, each by the path it had in this version. A list of versions holds the first
 	 *  `LISTED_FILES` of each; a version read on its own holds them all.

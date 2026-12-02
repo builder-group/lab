@@ -41,14 +41,14 @@ pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuE
     return Ok(history::git::user_name(&root));
 }
 
-/// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
-/// another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
-/// names the person's version, or the agents' when there are no edits of the person's. Returns how many versions
-/// it saved.
+/// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote or changed
+/// outside Kioku as another, with their credits as trailers, so the two never mix. Outside changes Kioku hasn't
+/// credited yet are credited first. `name` names the person's version, or the credited one when there are no edits
+/// of the person's. Returns how many versions it saved.
 ///
-/// A file both changed splits by author: the person's version has it as it would be without the agents' change,
-/// see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
-/// neighboring lines, the whole file goes into the agents' version.
+/// A file both changed splits by author: the person's version has it as it would be without the credited change,
+/// see `agent_edits::without_agents`, and the credited version has it as it is. Where their edits change the same
+/// or neighboring lines, the whole file goes into the credited version.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, KiokuError> {
@@ -58,7 +58,7 @@ pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, Ki
 
 /// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
 fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
-    let (own, kept) = pending_versions(root)?;
+    let (own, kept) = pending_versions(root, agent_edits::credited_changes(root)?)?;
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
     }
@@ -153,14 +153,15 @@ fn persons_part(
 #[specta::specta]
 pub fn version_message(root_path: String) -> Result<Option<String>, KiokuError> {
     let root = root(&root_path)?;
-    let (own, _) = pending_versions(&root)?;
+    let (own, _) = pending_versions(&root, trust::changes(&root)?)?;
     return Ok((!own.is_empty()).then(|| message_of(&root, &own)));
 }
 
-/// The changes not in a version yet that a version can hold: the person's own edits, and files agents wrote
-fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
+/// The changes of `list` that a version can hold: the person's own edits, and files with credits. An outside change
+/// not credited yet is neither.
+fn pending_versions(root: &Path, list: Vec<Change>) -> Result<(Vec<Change>, Vec<Change>), String> {
     let attributed = agent_edits::attributed_paths(root)?;
-    let (kept, own) = trust::changes(root)?
+    let (kept, own) = list
         .into_iter()
         .filter(|c| c.origin == trust::Origin::You && c.is_in_git())
         .partition(|c| attributed.contains(&c.path));
@@ -279,7 +280,7 @@ pub fn branches(root_path: String) -> Result<Vec<String>, KiokuError> {
 pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;
     return workspace::locked(&root, || {
-        let (own, kept) = pending_versions(&root)?;
+        let (own, kept) = pending_versions(&root, agent_edits::credited_changes(&root)?)?;
         if !own.is_empty() || !kept.is_empty() {
             return Err(KiokuError::invalid("Save a version first, then switch."));
         }
@@ -334,6 +335,8 @@ pub struct LastEdit {
     pub time: i64,
     /// The agents whose writes made the edit, empty when it was the person's
     pub agents: Vec<String>,
+    /// Something outside Kioku made the edit, or a part of it
+    pub outside: bool,
     /// The name the version was saved under, `None` for unsaved changes, which are this person's
     pub author: Option<String>,
     /// The page has changes that aren't in a version yet
@@ -341,8 +344,8 @@ pub struct LastEdit {
 }
 
 /// When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
-/// at their files' modification time and named by the agents that wrote them; otherwise
-/// the last version that touched it, named by its `Kioku-Agent:` trailers. `None` for a path with neither.
+/// at their files' modification time and named by their credits; otherwise the last version that touched it, named
+/// by its `Kioku-Agent:` and `Kioku-Outside:` trailers. `None` for a path with neither.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
@@ -366,10 +369,11 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0);
-        let agents = agent_edits::attributed_agents(&root, &unsaved)?;
+        let credited = agent_edits::credited(&root, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
-            agents,
+            agents: credited.agents,
+            outside: credited.outside,
             author: None,
             is_unsaved: true,
         }));
@@ -377,12 +381,23 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
     let version = history::git::log(&root, Some(&path), None, 1)?
         .into_iter()
         .next();
-    return Ok(version.map(|v| LastEdit {
-        time: v.time,
-        agents: v.agents,
-        author: Some(v.author),
+    return Ok(version.map(|v| saved_edit(v, &path)));
+}
+
+/// A version as the last edit of the page or database folder at `path`, as that version named it
+fn saved_edit(version: Version, path: &str) -> LastEdit {
+    let below = format!("{path}/");
+    let outside = version
+        .outside
+        .iter()
+        .any(|p| p == path || p.starts_with(&below));
+    return LastEdit {
+        time: version.time,
+        agents: version.agents,
+        outside,
+        author: Some(version.author),
         is_unsaved: false,
-    }));
+    };
 }
 
 /// When a page was made and who made it, for its panel's Info: the version that added it, followed through its
@@ -400,17 +415,13 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
         return Ok(Some(LastEdit {
             time,
             agents: Vec::new(),
+            outside: false,
             is_unsaved: added.is_none(),
             author: added.map(|v| v.author),
         }));
     }
     if let Some(version) = added {
-        return Ok(Some(LastEdit {
-            time: version.time,
-            agents: version.agents,
-            author: Some(version.author),
-            is_unsaved: false,
-        }));
+        return Ok(Some(saved_edit(version, &path)));
     }
     let Ok(meta) = std::fs::metadata(&file) else {
         return Ok(None);
@@ -422,9 +433,11 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
         .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
+    let credited = agent_edits::credited(&root, std::slice::from_ref(&path))?;
     return Ok(Some(LastEdit {
         time,
-        agents: agent_edits::attributed_agents(&root, std::slice::from_ref(&path))?,
+        agents: credited.agents,
+        outside: credited.outside,
         author: None,
         is_unsaved: true,
     }));
@@ -449,8 +462,8 @@ fn recorded_creation(file: &Path) -> Option<i64> {
 
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
 /// page's text in the editor now, so typing not written yet counts. Like `last_edit`, lines not in a version count
-/// first: credited to the agents whose last write has all of them, else they are the person's. Otherwise
-/// the newest version among the lines', named by its `Kioku-Agent:` trailers.
+/// first: credited to the agents, or the outside change, whose last write has all of them, else they are the
+/// person's. Otherwise the newest version among the lines', named by its trailers.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn block_edit(
@@ -476,9 +489,11 @@ pub fn block_edit(
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs() as i64)
             .unwrap_or(0);
+        let credited = agent_edits::credited_with_lines(&root, &path, &unsaved)?;
         return Ok(Some(LastEdit {
             time,
-            agents: agent_edits::agents_with_lines(&root, &path, &unsaved)?,
+            agents: credited.agents,
+            outside: credited.outside,
             author: None,
             is_unsaved: true,
         }));
@@ -490,12 +505,7 @@ pub fn block_edit(
     let Some((_, id)) = newest else {
         return Ok(None);
     };
-    return Ok(history::git::version(&root, id, None)?.map(|v| LastEdit {
-        time: v.time,
-        agents: v.agents,
-        author: Some(v.author),
-        is_unsaved: false,
-    }));
+    return Ok(history::git::version(&root, id, None)?.map(|v| saved_edit(v, &path)));
 }
 
 #[cfg(test)]
@@ -672,7 +682,7 @@ mod tests {
     }
 
     #[test]
-    fn a_version_keeps_your_edits_and_agents_edits_apart_and_outside_changes_out() {
+    fn a_version_keeps_your_edits_apart_from_agents_and_outside_changes() {
         let (dir, root) = workspace();
         let all: Vec<String> = [
             "Pillars/database.yaml",
@@ -707,20 +717,19 @@ mod tests {
         );
         assert_eq!(make_version(root.clone(), None).unwrap(), 2);
 
+        // The credited files are a version of their own, with a trailer for each author
         assert_eq!(
             log_messages(dir.path()),
             vec![
-                "Edited Run | Claude Code".to_string(),
+                "Edited Run and Squat | Claude Code".to_string(),
                 "Edited Journal and Health |".to_string(),
                 "Start |".to_string()
             ]
         );
-        let left = changes(root.clone()).unwrap();
-        assert_eq!(left.len(), 1);
-        assert_eq!(
-            (left[0].change.path.as_str(), left[0].change.origin),
-            ("Goals/Squat.md", trust::Origin::Outside)
-        );
+        let body = git::run_ok(dir.path(), &["log", "-1", "--format=%B"]).unwrap();
+        assert!(body.contains("Kioku-Outside: Goals/Squat.md"), "{body}");
+        assert!(!body.contains("Kioku-Outside: Goals/Run.md"), "{body}");
+        assert!(changes(root.clone()).unwrap().is_empty());
         assert!(agent_edits::attributed_paths(dir.path())
             .unwrap()
             .is_empty());
@@ -817,7 +826,7 @@ mod tests {
     }
 
     #[test]
-    fn a_version_saves_the_edits_it_listed_and_leaves_a_write_meanwhile_for_review() {
+    fn a_version_saves_the_edits_it_listed_and_leaves_a_write_meanwhile_for_the_next() {
         let (dir, root) = saved_plan();
         write_text(root.clone(), "Plan.md".into(), "One typed\n".into()).unwrap();
         agent_writes(dir.path(), "s1", "Journal.md", "By agent\n");
@@ -837,12 +846,12 @@ mod tests {
             |rev: &str, path: &str| git::read_blob(dir.path(), &format!("{rev}:{path}")).unwrap();
         assert_eq!(at("HEAD~1", "Plan.md").as_deref(), Some("One typed\n"));
         assert_eq!(at("HEAD", "Journal.md").as_deref(), Some("By agent\n"));
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
-        assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
         // The agent's write is in a version, so the other app's change isn't credited to it
         assert!(agent_edits::attributed_paths(dir.path())
             .unwrap()
             .is_empty());
+        assert_eq!(credits_of(&root, "Plan.md"), outside_only());
+        assert_eq!(credits_of(&root, "Journal.md"), outside_only());
     }
 
     #[test]
@@ -861,7 +870,7 @@ mod tests {
     }
 
     #[test]
-    fn a_version_without_agents_leaves_outside_changes_out() {
+    fn a_version_saves_outside_changes_apart_from_yours() {
         let (dir, root) = saved_plan();
         let before = read(&dir, "Plan.md");
         save_page(
@@ -873,10 +882,25 @@ mod tests {
         .unwrap();
         std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
 
-        assert_eq!(make_version(root.clone(), None).unwrap(), 1);
-        let left = changes(root).unwrap();
-        assert_eq!(left.len(), 1);
-        assert_eq!(left[0].change.origin, trust::Origin::Outside);
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+        assert_eq!(
+            log_messages(dir.path()),
+            vec![
+                "Edited Journal |".to_string(),
+                "Edited Plan |".to_string(),
+                "Start |".to_string()
+            ]
+        );
+        let at =
+            |rev: &str, path: &str| git::read_blob(dir.path(), &format!("{rev}:{path}")).unwrap();
+        assert_eq!(
+            at("HEAD", "Journal.md").as_deref(),
+            Some("From another app\n")
+        );
+        let versions = history::git::log(dir.path(), None, None, 2).unwrap();
+        assert_eq!(versions[0].outside, vec!["Journal.md".to_string()]);
+        assert!(versions[1].outside.is_empty());
+        assert!(changes(root).unwrap().is_empty());
     }
 
     #[test]

@@ -17,8 +17,8 @@ use std::path::Path;
 
 /// Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 /// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
-/// the write is refused with `ChangedSinceRead` where both change the same lines. A file with an outside change
-/// waiting for review is refused too, since recording the write as the person's would also make that change theirs.
+/// the write is refused with `ChangedSinceRead` where both change the same lines. An outside change of the file is
+/// credited to Outside Kioku first, so the write never makes it the person's.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn write_text(
@@ -675,21 +675,6 @@ mod tests {
         );
         assert_eq!(read(&dir, "Goals/Broken.md"), broken);
 
-        let outside = "---\nTerm: Agent\n---\n";
-        std::fs::write(dir.path().join("Goals/Run.md"), outside).unwrap();
-        let refused = set_properties(
-            root.clone(),
-            "Goals/Run.md".into(),
-            term.clone(),
-            SeenValues::default(),
-        )
-        .unwrap_err();
-        assert_eq!(refused.kind, ErrorKind::OutsideChanged);
-        assert_eq!(
-            refused.message,
-            "Run changed outside Kioku. Review the change first."
-        );
-
         let refused = set_properties(
             root,
             "Goals/database.yaml".into(),
@@ -785,7 +770,7 @@ mod tests {
         let outside: Vec<String> = changes(root.clone())
             .unwrap()
             .into_iter()
-            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .filter(|c| c.agents.iter().any(|a| a.outside))
             .map(|c| c.change.path)
             .collect();
         assert!(outside.is_empty(), "{outside:?}");
@@ -817,7 +802,7 @@ mod tests {
     }
 
     #[test]
-    fn renaming_leaves_rewritten_outside_changes_for_review() {
+    fn renaming_keeps_outside_changes_credited() {
         let (dir, root) = workspace();
         let agent = "Felt good, see [[Pillars/Health|my health]] and [[Health]]. Agent was here.\n";
         std::fs::write(dir.path().join("Journal.md"), agent).unwrap();
@@ -831,13 +816,20 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(moved.unwrap_err().kind, ErrorKind::OutsideChanged);
+        // The page changed outside Kioku moves with its change, and a page whose links the rename rewrote keeps its
+        // own, still credited to Outside Kioku
+        moved.unwrap();
+        assert_eq!(
+            read_text(root.clone(), "Goals/Jog.md".into()).unwrap(),
+            "---\nTerm: Agent\n---\n"
+        );
         assert_eq!(
             read_text(root.clone(), "Journal.md".into()).unwrap(),
             "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]]. Agent was here.\n"
         );
-        assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
-        assert_eq!(origin_of(&root, "Goals/Squat.md"), Some(trust::Origin::You));
+        assert_eq!(credits_of(&root, "Journal.md"), outside_only());
+        assert_eq!(credits_of(&root, "Goals/Jog.md"), outside_only());
+        assert_eq!(credits_of(&root, "Goals/Squat.md"), Some(Vec::new()));
     }
 
     #[test]
@@ -865,18 +857,17 @@ mod tests {
         let outside: Vec<String> = changes(root.clone())
             .unwrap()
             .into_iter()
-            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .filter(|c| c.agents.iter().any(|a| a.outside))
             .map(|c| c.change.path)
             .collect();
         assert!(outside.is_empty(), "{outside:?}");
     }
 
     #[test]
-    fn writes_to_a_page_with_an_outside_change_are_refused() {
+    fn writes_to_a_page_changed_outside_merge_with_that_change_and_keep_its_credit() {
         let (dir, root) = workspace();
         std::fs::write(dir.path().join("Goals/Run.md"), "---\nTerm: Agent\n---\n").unwrap();
 
-        let write = write_text(root.clone(), "Goals/Run.md".into(), "mine\n".into());
         let link = link_row(
             root.clone(),
             LinkRow {
@@ -888,16 +879,15 @@ mod tests {
             },
         );
 
-        assert_eq!(write.unwrap_err().kind, ErrorKind::OutsideChanged);
-        assert_eq!(link.unwrap_err().kind, ErrorKind::OutsideChanged);
+        link.unwrap();
+        let typed = "---\nTerm: Agent\nPillar: \"[[Pillars/Health]]\"\n---\nmine\n";
+        write_text(root.clone(), "Goals/Run.md".into(), typed.into()).unwrap();
+
         assert_eq!(
             read_text(root.clone(), "Goals/Run.md".into()).unwrap(),
-            "---\nTerm: Agent\n---\n"
+            typed
         );
-        assert_eq!(
-            origin_of(&root, "Goals/Run.md"),
-            Some(trust::Origin::Outside)
-        );
+        assert_eq!(credits_of(&root, "Goals/Run.md"), outside_only());
     }
 
     #[test]

@@ -2,34 +2,30 @@
 //!
 //! Every write the app makes records the file's blob id as trusted, and stores the blob in git's
 //! object database so it can be restored. A file whose content on disk differs from its last
-//! version and from its trusted blob was changed by something else: an agent, another editor, a
-//! script. Those changes wait for review. The record is `trusted.json` in the workspace's local folder
-//! (`Workspace::local_dir`), so it is never committed or synced, and `environment::keep` keeps the blobs it names.
+//! version and from its trusted blob was changed by something else: another editor, a script, a cloud folder, an
+//! agent writing files directly. Kioku can't tell which, so `agent_edits::credit_outside` credits such a change to
+//! "Outside Kioku" as soon as it sees it, from what Kioku last knew of the file (`Outside`), and records the file as
+//! trusted, so the change waits in Changes as an agent's does. The record is `trusted.json` in the workspace's local
+//! folder (`Workspace::local_dir`), so it is never committed or synced, and `environment::keep` keeps the blobs it names.
 //!
 //! A file the person or an agent deleted keeps what was deleted, `deleted:<blob>`, so Changes lists the deletion
-//! and Revert brings the file back as it was, also one never in a version. When what the person deleted was an
-//! outside change, the entry also keeps the entry before it, `deleted:<blob>:<entry before>`, empty for none, so the
-//! file comes back still waiting for review. Plain `deleted` keeps nothing. A deletion of a file the last version
-//! doesn't have is `deleted-new:<blob>`, in the same form: no version can hold it, so versions and syncs keep it, and
-//! it stays in Changes, Trash and Undo until the person brings the file back or lets it go with Delete forever
-//! (`forget_new_deletions`).
-//!
-//! No write records a file with an outside change as the person's or an agent's, since that would make
-//! the change theirs without review. `pages::apply` refuses such writes, or, for link rewrites after a
-//! rename, writes them but leaves them for review.
+//! and Revert brings the file back as it was, also one never in a version. When what was deleted was a change not
+//! recorded yet, the entry also keeps the entry before it, `deleted:<blob>:<entry before>`, empty for none. Plain
+//! `deleted` keeps nothing. A deletion of a file the last version doesn't have is `deleted-new:<blob>`, in the same
+//! form: no version can hold it, so versions and syncs keep it, and it stays in Changes, Trash and Undo until the
+//! person brings the file back or lets it go with Delete forever (`forget_new_deletions`).
 //!
 //! The record changes only under the workspace's lock, `environment::workspace::locked`, which the app
 //! and `kioku mcp` share. Functions here that take it say so; the rest are for a caller holding it.
 
 use crate::environment::git::{self, FileState};
 use crate::environment::keep;
-use crate::environment::workspace::locked;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 const RECORD: &str = "trusted";
-/// Larger files are hashed by git rather than read into memory, see `has_outside_change`
+/// Larger files are hashed by git rather than read into memory, see `outside_changes`
 const IN_PROCESS_BYTES: u64 = 8 * 1024 * 1024;
 const DELETED: &str = "deleted";
 /// How a deletion's entry starts: of a file in the last version, or of one no version has, which only the entry keeps
@@ -41,7 +37,7 @@ const DELETED_NEW: &str = "deleted-new:";
 pub enum Origin {
     /// Made in the app
     You,
-    /// Made by anything else while the app was open or closed
+    /// Made by anything else while the app was open or closed, and not credited yet, see `outside_in`
     Outside,
 }
 
@@ -50,6 +46,8 @@ pub enum Origin {
 pub struct Change {
     pub path: String,
     pub state: FileState,
+    /// Whose it is. The window gets changes once outside ones are credited, and reads authors from the credits.
+    #[serde(skip)]
     pub origin: Origin,
     /// Blob spec of the content to compare against, `None` when there was no file before
     pub base: Option<String>,
@@ -132,7 +130,7 @@ fn save(root: &Path, map: &BTreeMap<String, String>) -> Result<(), String> {
 /// Records the current content of `rels` as made by the person, taking the lock, for tests
 #[cfg(test)]
 pub fn trust_current(root: &Path, rels: &[String]) -> Result<(), String> {
-    return locked(root, || record(root, rels));
+    return crate::environment::workspace::locked(root, || record(root, rels));
 }
 
 /// `trust_current` for a caller that holds the lock already. A file that is gone is recorded as deleted, keeping
@@ -211,51 +209,14 @@ pub fn record_deleted(root: &Path, deleted: &[(String, String)]) -> Result<(), S
     return save(root, &map);
 }
 
-/// Records outside changes the person reviewed as theirs: each path whose content is still the blob id
-/// they reviewed, `None` for a deletion. Returns the paths that changed since, which stay for review.
-pub fn trust_reviewed(
-    root: &Path,
-    reviewed: &[(String, Option<String>)],
-) -> Result<Vec<String>, String> {
-    return locked(root, || trust_reviewed_locked(root, reviewed));
-}
-
-fn trust_reviewed_locked(
-    root: &Path,
-    reviewed: &[(String, Option<String>)],
-) -> Result<Vec<String>, String> {
+/// Records files by blob ids already stored, such as outside changes once credited. The caller holds the lock.
+pub fn record_ids(root: &Path, ids: &[(String, String)]) -> Result<(), String> {
+    if ids.is_empty() {
+        return Ok(());
+    }
     let mut map = load(root)?;
-    let mut present = Vec::new();
-    for (rel, _) in reviewed {
-        if crate::modules::files::resolve(root, rel)?.is_file() {
-            present.push(rel.clone());
-        }
-    }
-    // Stored, so Undo of a later outside change can bring this content back. In one git call per 500, since "Start
-    // versions" keeps every file of a folder.
-    let ids = git::store_files(root, &present)?;
-    if ids.len() != present.len() {
-        return Err("git didn't store every file".to_string());
-    }
-    let stored: HashMap<String, String> = present.into_iter().zip(ids).collect();
-    let mut skipped = Vec::new();
-    for (rel, id) in reviewed {
-        let current = stored.get(rel).cloned();
-        if current != *id {
-            skipped.push(rel.clone());
-            continue;
-        }
-        let entry = match (id, map.get(rel)) {
-            (Some(id), _) => id.clone(),
-            // A deletion kept keeps the person's own last text, as their own deletion does. Git lists an outside
-            // deletion only of a file in the last version.
-            (None, Some(before)) if !is_deleted(before) => format!("{DELETED_IN_VERSION}{before}"),
-            (None, _) => DELETED.to_string(),
-        };
-        map.insert(rel.clone(), entry);
-    }
-    save(root, &map)?;
-    return Ok(skipped);
+    map.extend(ids.iter().cloned());
+    return save(root, &map);
 }
 
 /// The blob spec a change is against: for an outside change the person's own last text, `None` when they had
@@ -304,29 +265,87 @@ fn as_written(root: &Path, rel: &str, entry: Option<&String>) -> Option<String> 
     return (id == *entry).then_some(id);
 }
 
-/// Whether `rel` has a change made outside the app waiting for review
-pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
-    let map = load(root)?;
-    let entry = map.get(rel);
-    let path = root.join(rel);
-    let current = if path.is_file() {
-        // The file as the app wrote it last, told without git, as each save asks
-        if as_written(root, rel, entry).is_some() {
-            return Ok(false);
-        }
-        Some(
-            git::hash_files(root, &[rel.to_string()])?
-                .pop()
-                .unwrap_or_default(),
-        )
-    } else {
-        None
+/// A change made outside Kioku that isn't credited yet, with what Kioku last knew of its file, which the credit's
+/// `before` starts from
+#[derive(Debug, Clone, PartialEq)]
+pub struct Outside {
+    pub path: String,
+    /// The blob Kioku last wrote, or the last version's for a file it never wrote, `None` when there was no file
+    pub known: Option<String>,
+}
+
+/// What Kioku last knew of a file: its entry's blob, no file after a deletion, else the last version's, `head`
+fn known(entry: Option<&String>, head: Option<String>) -> Option<String> {
+    return match entry {
+        Some(entry) if is_deleted(entry) => None,
+        Some(entry) => Some(entry.clone()),
+        None => head,
     };
-    if is_yours(entry, current.as_deref()) {
-        return Ok(false);
+}
+
+/// The outside changes among `rels` not credited yet. A file still as the app wrote it is told without git, as each
+/// save asks; the rest take one `git status` and one hash for all of them, since a rename across a database's rows
+/// asks about thousands.
+pub fn outside_changes(root: &Path, rels: &[String]) -> Result<Vec<Outside>, String> {
+    let map = load(root)?;
+    let unsure: Vec<String> = rels
+        .iter()
+        .filter(|rel| as_written(root, rel, map.get(*rel)).is_none())
+        .cloned()
+        .collect();
+    if unsure.is_empty() {
+        return Ok(Vec::new());
     }
-    // Not the person's, so it is an outside change when git sees a change at all: not ignored, not as last saved
-    return Ok(!git::status_of(root, &[rel.to_string()])?.is_empty());
+    // What git lists is changed at all: not ignored, not as last saved
+    let listed = git::status_of(root, &unsure)?;
+    let present: Vec<String> = listed
+        .iter()
+        .filter(|e| root.join(&e.path).is_file())
+        .map(|e| e.path.clone())
+        .collect();
+    let hashes = git::hash_files(root, &present)?;
+    let hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
+    let mut found = Vec::new();
+    for entry in listed {
+        let trusted = map.get(&entry.path);
+        let current = hash_of.get(&entry.path).map(String::as_str);
+        let is_last_version = current.is_some() && current == entry.head.as_deref();
+        if is_yours(trusted, current) || is_last_version {
+            continue;
+        }
+        found.push(Outside {
+            known: known(trusted, entry.head),
+            path: entry.path,
+        });
+    }
+    return Ok(found);
+}
+
+/// The outside changes of `list`, each with what Kioku last knew of its file, for `agent_edits::credit_outside`. Their
+/// entries in `list` become what they are once credited: the person's, against the last version, or against what
+/// the deletion keeps.
+pub fn outside_in(root: &Path, list: &mut [Change]) -> Result<Vec<Outside>, String> {
+    if list.iter().all(|c| c.origin != Origin::Outside) {
+        return Ok(Vec::new());
+    }
+    let map = load(root)?;
+    let mut found = Vec::new();
+    for change in list.iter_mut().filter(|c| c.origin == Origin::Outside) {
+        let known = known(map.get(&change.path), change.head.clone());
+        change.origin = Origin::You;
+        change.base = match (&change.id, &known) {
+            (None, Some(known)) => Some(known.clone()),
+            _ => change
+                .head
+                .is_some()
+                .then(|| format!("HEAD:{}", change.path)),
+        };
+        found.push(Outside {
+            path: change.path.clone(),
+            known,
+        });
+    }
+    return Ok(found);
 }
 
 /// Files that differ from the last version, and whether each is the person's, with the deletions the record keeps
@@ -469,13 +488,9 @@ fn classify(
 }
 
 /// Checks the outside changes in `list` again against the files and trust record as they are now. `changes`
-/// runs without the app's lock, so an app write landing during it can look like an outside change; this
-/// runs under the lock and only rehashes those files.
+/// runs without the app's lock, so an app write landing during it can look like an outside change; this runs
+/// under the lock, which the caller holds, and only rehashes those files.
 pub fn recheck_outside(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, String> {
-    return locked(root, || recheck_outside_locked(root, list));
-}
-
-fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>, String> {
     let map = load(root)?;
     let present: Vec<String> = list
         .iter()
@@ -512,7 +527,7 @@ fn recheck_outside_locked(root: &Path, list: Vec<Change>) -> Result<Vec<Change>,
 #[cfg(test)]
 pub fn prune_clean(root: &Path) -> Result<(), String> {
     let dirty: HashSet<String> = git::status(root)?.into_iter().map(|e| e.path).collect();
-    return locked(root, || retain(root, &dirty));
+    return crate::environment::workspace::locked(root, || retain(root, &dirty));
 }
 
 /// `prune_clean` for a caller that holds the lock
@@ -558,39 +573,6 @@ pub fn forget_new_deletions(root: &Path, paths: &[String]) -> Result<Vec<String>
     return Ok(gone);
 }
 
-/// Puts a file back to its trusted content, or its last version when the app never wrote it, byte for byte. Taking
-/// the lock, for tests; the app reverts through `pages::apply`.
-#[cfg(test)]
-pub fn undo(root: &Path, rel: &str) -> Result<(), String> {
-    return locked(root, || undo_locked(root, rel));
-}
-
-/// `undo` for a caller that holds the lock
-pub fn undo_locked(root: &Path, rel: &str) -> Result<(), String> {
-    let map = load(root)?;
-    let entry = map.get(rel);
-    let restore = match entry {
-        Some(entry) if is_deleted(entry) => None,
-        Some(oid) => Some(git::read_blob_bytes(root, oid)?.ok_or_else(|| {
-            format!("Can't find your last version of {rel}, so it was left as it is")
-        })?),
-        None => git::read_blob_bytes(root, &format!("HEAD:{rel}"))?,
-    };
-    match restore {
-        Some(content) => crate::modules::files::write_bytes(root, rel, &content)?,
-        None => {
-            if root.join(rel).exists() {
-                crate::modules::files::remove(root, rel)?;
-            }
-            // The person had deleted it, and their entry keeps what it kept
-            if entry.is_some_and(|e| is_deleted(e)) {
-                return Ok(());
-            }
-        }
-    }
-    return record(root, &[rel.to_string()]);
-}
-
 /// Brings back a deleted file whose entry keeps it, as it was deleted, with the entry it had before: the person's
 /// content, or an outside change that waits for review again. `None` when the file is there or its entry keeps
 /// nothing. The caller holds the lock.
@@ -621,6 +603,7 @@ pub fn bring_back_locked(root: &Path, rel: &str) -> Result<Option<Vec<u8>>, Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environment::workspace::locked;
     use crate::modules::history;
     use std::fs;
 
@@ -679,71 +662,36 @@ mod tests {
     }
 
     #[test]
-    fn undo_restores_your_last_edit_not_the_last_version() {
+    fn an_outside_change_knows_what_kioku_last_had_of_its_file() {
         let dir = workspace();
         let root = dir.path();
+        crate::modules::files::write(root, "Mine.md", "mine\n").unwrap();
+        trust_current(root, &["Mine.md".to_string()]).unwrap();
+        let blob = |rel: &str| git::hash_files(root, &[rel.to_string()]).unwrap().pop();
+        let mine = blob("Mine.md");
+        let head = git::head_blob_id(root, "Note.md").unwrap();
 
-        crate::modules::files::write(root, "Note.md", "mine\n").unwrap();
-        trust_current(root, &["Note.md".to_string()]).unwrap();
-        fs::write(root.join("Note.md"), "agent\n").unwrap();
-        fs::write(root.join("New.md"), "agent\n").unwrap();
-
-        undo(root, "Note.md").unwrap();
-        undo(root, "New.md").unwrap();
-
-        assert_eq!(fs::read_to_string(root.join("Note.md")).unwrap(), "mine\n");
-        assert!(!root.join("New.md").exists());
-        assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
-    }
-
-    #[test]
-    fn undo_restores_files_that_are_not_text_byte_for_byte() {
-        let dir = workspace();
-        let root = dir.path();
-        let image: &[u8] = &[
-            0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0xfe, 0x80,
-        ];
-        let saved: &[u8] = &[0x89, b'P', b'N', b'G', 0x00, 0xc3, 0x28, 0xa0, 0xa1];
-        crate::modules::files::write_bytes(root, "logo.png", saved).unwrap();
-        history::git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
-        crate::modules::files::write_bytes(root, "mine.png", image).unwrap();
-        trust_current(root, &["mine.png".to_string()]).unwrap();
-        fs::write(root.join("logo.png"), "agent\n").unwrap();
-        fs::write(root.join("mine.png"), "agent\n").unwrap();
-
-        // From the last version, and from the person's own last write
-        undo(root, "logo.png").unwrap();
-        undo(root, "mine.png").unwrap();
-
-        assert_eq!(fs::read(root.join("logo.png")).unwrap(), saved);
-        assert_eq!(fs::read(root.join("mine.png")).unwrap(), image);
-    }
-
-    #[test]
-    fn keeping_reviewed_changes_skips_files_that_changed_since() {
-        let dir = workspace();
-        let root = dir.path();
-        fs::write(root.join("Note.md"), "agent\n").unwrap();
-        fs::write(root.join("Other.md"), "agent\n").unwrap();
-        let id_of = |rel: &str| {
-            return changes(root)
-                .unwrap()
-                .into_iter()
-                .find(|c| c.path == rel)
-                .and_then(|c| c.id);
+        // The person's own last text, the last version's for a file Kioku never wrote, and no file for a new one
+        fs::write(root.join("Mine.md"), "other app\n").unwrap();
+        fs::write(root.join("Note.md"), "other app\n").unwrap();
+        fs::write(root.join("New.md"), "other app\n").unwrap();
+        let known = |rel: &str| {
+            let mut found = outside_changes(root, &[rel.to_string()]).unwrap();
+            return found.pop().map(|o| o.known);
         };
-        let reviewed = vec![
-            ("Note.md".to_string(), id_of("Note.md")),
-            ("Other.md".to_string(), id_of("Other.md")),
-        ];
-        // The agent writes again after the person read the diff
-        fs::write(root.join("Other.md"), "agent again\n").unwrap();
+        assert_eq!(known("Mine.md"), Some(mine.clone()));
+        assert_eq!(known("Note.md"), Some(head.clone()));
+        assert_eq!(known("New.md"), Some(None));
 
-        let skipped = trust_reviewed(root, &reviewed).unwrap();
-
-        assert_eq!(skipped, vec!["Other.md".to_string()]);
-        assert_eq!(origin_of(root, "Note.md"), Some(Origin::You));
-        assert_eq!(origin_of(root, "Other.md"), Some(Origin::Outside));
+        // A listed change says the same, and is the person's once it is credited, against the last version
+        let mut list = changes(root).unwrap();
+        let found = outside_in(root, &mut list).unwrap();
+        assert_eq!(found.len(), 3);
+        assert!(list.iter().all(|c| c.origin == Origin::You));
+        let note = list.iter().find(|c| c.path == "Note.md").unwrap();
+        assert_eq!(note.base.as_deref(), Some("HEAD:Note.md"));
+        let mine_found = found.iter().find(|o| o.path == "Mine.md").unwrap();
+        assert_eq!(mine_found.known, mine);
     }
 
     #[test]
@@ -757,7 +705,7 @@ mod tests {
         crate::modules::files::write(root, "Note.md", "three\n").unwrap();
         trust_current(root, &["Note.md".to_string()]).unwrap();
 
-        let checked = recheck_outside(root, list).unwrap();
+        let checked = locked(root, || recheck_outside(root, list)).unwrap();
 
         assert_eq!(checked[0].origin, Origin::You);
         assert_eq!(checked[0].base.as_deref(), Some("HEAD:Note.md"));
@@ -771,14 +719,19 @@ mod tests {
         trust_current(root, &[".gitignore".to_string()]).unwrap();
         fs::create_dir(root.join("Private")).unwrap();
         fs::write(root.join("Private/Diary.md"), "secret\n").unwrap();
-        assert!(!has_outside_change(root, "Note.md").unwrap());
-        assert!(!has_outside_change(root, "Private/Diary.md").unwrap());
-        assert!(!has_outside_change(root, "New.md").unwrap());
+        let is_outside = |rel: &str| {
+            !outside_changes(root, &[rel.to_string()])
+                .unwrap()
+                .is_empty()
+        };
+        assert!(!is_outside("Note.md"));
+        assert!(!is_outside("Private/Diary.md"));
+        assert!(!is_outside("New.md"));
 
         fs::write(root.join("Note.md"), "agent\n").unwrap();
-        assert!(has_outside_change(root, "Note.md").unwrap());
+        assert!(is_outside("Note.md"));
         trust_current(root, &["Note.md".to_string()]).unwrap();
-        assert!(!has_outside_change(root, "Note.md").unwrap());
+        assert!(!is_outside("Note.md"));
     }
 
     #[test]
@@ -803,11 +756,15 @@ mod tests {
         .unwrap();
         prune_clean(root).unwrap();
 
+        // An outside change after it starts from the pulled text, so its Discard never brings back older content
         fs::write(root.join("Note.md"), "agent\n").unwrap();
-        undo(root, "Note.md").unwrap();
+        let known = outside_changes(root, &["Note.md".to_string()]).unwrap()[0]
+            .known
+            .clone();
+        assert_eq!(known, git::head_blob_id(root, "Note.md").unwrap());
         assert_eq!(
-            fs::read_to_string(root.join("Note.md")).unwrap(),
-            "remote\n"
+            git::read_blob(root, &known.unwrap()).unwrap().as_deref(),
+            Some("remote\n")
         );
     }
 
@@ -847,11 +804,11 @@ mod tests {
 
         // The part the app's poll runs under its lock
         let start = std::time::Instant::now();
-        let checked = recheck_outside(root, list).unwrap();
-        let locked = start.elapsed();
+        let checked = locked(root, || recheck_outside(root, list)).unwrap();
+        let held = start.elapsed();
 
         println!(
-            "changes of {} files: {elapsed:?}, recheck under the lock: {locked:?}",
+            "changes of {} files: {elapsed:?}, recheck under the lock: {held:?}",
             checked.len()
         );
         assert_eq!(checked.len(), 2000);

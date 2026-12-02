@@ -63,8 +63,7 @@ const RULES: &str = "# Working in Kioku
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
 - Give every write a short reason, written for the person: what changes and why. Name your whole work once with `summary`, such as \"Bring over the Notion views\"; Kioku saves your changes as a version of their own under that name, else under your first reason.
-- A page with a change made outside Kioku waiting for the person's review can't be written until they keep or discard it.
-- Editing files directly also shows in Kioku, but as a change made outside Kioku, without your name or reasons, waiting for review. Use the tools.
+- Editing files directly also shows in Kioku, but credited to Outside Kioku, without your name or reasons. Use the tools.
 - Don't commit: Kioku makes the versions.
 
 # Dates

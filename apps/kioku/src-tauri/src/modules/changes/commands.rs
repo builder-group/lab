@@ -1,5 +1,5 @@
-//! The app's commands for changes not in a version yet: listing them and their parts, keeping outside changes, and
-//! undo, revert and discard, of a whole file or of parts.
+//! The app's commands for changes not in a version yet: listing them and their parts, and revert and discard, of a
+//! whole file or of parts.
 
 use super::parts::{self, Credit, Piece, Session};
 use super::renames;
@@ -74,9 +74,9 @@ pub fn discard_rename(
     };
 }
 
-/// Puts back what `revert_change`, `discard_change`, `undo_change` or `discard_rename` overwrote, `kept` as it answered, while the
-/// file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
-/// other change is the person's. For the window's Undo of a Discard.
+/// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
+/// file is still `seen`, the blob id it left, `None` for no file: a discarded outside change is credited to Outside
+/// Kioku again, any other change is the person's. For the window's Undo of a Discard.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn undo_discard(
@@ -95,8 +95,8 @@ pub fn undo_discard(
 }
 
 /// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
-/// a delete: the person's edits, an agent's credited to it and an outside change waiting for review again, also a
-/// file never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
+/// a delete: the person's edits and the changes credited to agents or Outside Kioku, still credited, also a file
+/// never in a version. A file made again meanwhile stays as it is. Answers the files brought back.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, KiokuError> {
@@ -110,9 +110,9 @@ pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, 
     return Ok(apply::apply(&root(&root_path)?, &Author::You, ops)?.paths);
 }
 
-/// Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
-/// out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
-/// see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
+/// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
+/// their change goes: it is taken out of the file by a three-way merge, keeping the person's edits before, between
+/// and after them, see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
 /// the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
 /// `seen`.
 #[tauri::command(async)]
@@ -135,8 +135,8 @@ pub struct ChangeParts {
     pub pieces: Vec<Piece>,
 }
 
-/// Splits a file's change since its last version, or an outside change since the person's own last text, into
-/// parts, each with its id and who made it
+/// Splits a file's change since its last version into parts, each with its id and who made it. An outside change
+/// not credited yet is credited first.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn change_parts(root_path: String, path: String) -> Result<ChangeParts, KiokuError> {
@@ -180,7 +180,7 @@ pub fn discard_parts(
         merge: Merge::Never,
     };
     apply::apply_one(&root, &Author::You, op)?;
-    // A part an agent wrote can be gone now, and with it the file's credit
+    // A part an agent or outside change wrote can be gone now, and with it the file's credit
     workspace::locked(&root, || agent_edits::prune_attribution_locked(&root))?;
     return Ok(());
 }
@@ -223,20 +223,17 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
     } else {
         None
     };
-    let is_outside = trust::has_outside_change(root, path)?;
-    let origin = if is_outside {
-        trust::Origin::Outside
-    } else {
-        trust::Origin::You
-    };
+    workspace::locked(root, || {
+        agent_edits::credit_outside_at(root, &[path.to_string()])
+    })?;
     // A renamed file's change is against its text under the old name
-    let renamed_from = match (origin, &now) {
-        (trust::Origin::You, Some(_)) => renames::renamed_from(root, path)?,
-        _ => None,
+    let renamed_from = match &now {
+        Some(_) => renames::renamed_from(root, path)?,
+        None => None,
     };
     let base = match renamed_from {
         Some(from) => Some(format!("HEAD:{from}")),
-        None => trust::base_of(root, path, origin)?,
+        None => trust::base_of(root, path, trust::Origin::You)?,
     };
     let before = match base {
         Some(spec) => git::read_blob(root, &spec).map_err(KiokuError::git)?,
@@ -245,12 +242,7 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
     .unwrap_or_default();
     let text = now.as_deref().unwrap_or("");
     let mut pieces = parts::split(&before, text);
-    let credit = if is_outside {
-        Credit::Outside
-    } else {
-        credit_of(root, path)?
-    };
-    parts::credit(&mut pieces, &before, text, &credit);
+    parts::credit(&mut pieces, &before, text, &credit_of(root, path)?);
     return Ok(Read {
         parts: ChangeParts {
             seen: now.as_deref().map(|t| files::blob_id(t.as_bytes())),
@@ -260,7 +252,7 @@ fn read_parts(root: &Path, path: &str) -> Result<Read, KiokuError> {
     });
 }
 
-/// Who wrote a file not in a version yet, from agents' attribution
+/// Who wrote a file not in a version yet, from its credits
 fn credit_of(root: &Path, path: &str) -> Result<Credit, KiokuError> {
     let by = agent_edits::attribution(root)?
         .remove(path)
@@ -277,6 +269,7 @@ fn credit_of(root: &Path, path: &str) -> Result<Credit, KiokuError> {
     let mut sessions = Vec::with_capacity(by.len());
     for credit in &by {
         sessions.push(Session {
+            is_outside: credit.is_outside(),
             agent: credit.agent.clone(),
             session: credit.session.clone(),
             written: match credit.written.as_deref() {
@@ -288,13 +281,13 @@ fn credit_of(root: &Path, path: &str) -> Result<Credit, KiokuError> {
     return Ok(Credit::Agents { sessions, before });
 }
 
-/// A file not in a version yet, with the agent sessions whose writes are in it
+/// A file not in a version yet, with the agent sessions and outside changes whose writes are in it
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileChange {
     #[serde(flatten)]
     pub change: Change,
-    /// Empty when only the person changed it, and for an outside change
+    /// Empty when only the person changed it
     pub agents: Vec<AgentEdit>,
     /// For a file added by renaming or moving one, the path it had in the last version, which `base` is then of
     pub renamed_from: Option<String>,
@@ -305,13 +298,15 @@ pub struct FileChange {
     pub renamed_to: Option<String>,
 }
 
-/// One agent session's writes to a file not in a version yet, as the window shows them. Its stored form is
-/// `agent_edits::Attribution`.
+/// One agent session's writes to a file not in a version yet, or the changes made outside Kioku, as the window shows
+/// them. Its stored form is `agent_edits::Attribution`.
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct AgentEdit {
-    /// The agent's name, such as "Claude Code"
+    /// The agent's name, such as "Claude Code", or "Outside Kioku"
     pub agent: String,
+    /// Made outside Kioku, by an app Kioku can't name, rather than by an agent
+    pub outside: bool,
     pub session: String,
     /// What its writes to the file do, in the agent's words, oldest first
     pub reasons: Vec<String>,
@@ -326,6 +321,7 @@ pub struct AgentEdit {
 impl From<Attribution> for AgentEdit {
     fn from(by: Attribution) -> AgentEdit {
         return AgentEdit {
+            outside: by.is_outside(),
             agent: by.agent,
             session: by.session,
             reasons: by.reasons,
@@ -336,32 +332,33 @@ impl From<Attribution> for AgentEdit {
     }
 }
 
-/// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-/// changes are checked again under it, since an app or agent write landing meanwhile could look like one, and the
-/// agents' credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
+/// Runs without the lock, so a poll over thousands of changed files never holds up saving. Outside changes are
+/// checked again under it, since an app or agent write landing meanwhile could look like one, and credited to Outside
+/// Kioku. The credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
 /// recorded and would otherwise show as the person's.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     let root = root(&root_path)?;
     let mut list = trust::changes(&root)?;
-    if list.iter().any(|c| c.origin == trust::Origin::Outside) {
-        list = trust::recheck_outside(&root, list)?;
-    }
-    let mut attribution = workspace::locked(&root, || agent_edits::attribution(&root))?;
+    let mut attribution = workspace::locked(&root, || {
+        if list.iter().any(|c| c.origin == trust::Origin::Outside) {
+            list = trust::recheck_outside(&root, std::mem::take(&mut list))?;
+            let found = trust::outside_in(&root, &mut list)?;
+            agent_edits::credit_outside(&root, found)?;
+        }
+        return agent_edits::attribution(&root);
+    })?;
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
         .map(|mut change| {
-            let agents = match change.origin {
-                trust::Origin::You => attribution
-                    .remove(&change.path)
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(AgentEdit::from)
-                    .collect(),
-                trust::Origin::Outside => Vec::new(),
-            };
+            let agents = attribution
+                .remove(&change.path)
+                .unwrap_or_default()
+                .into_iter()
+                .map(AgentEdit::from)
+                .collect();
             let renamed_from = renames
                 .iter()
                 .find(|r| r.to == change.path)
@@ -388,7 +385,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
             };
         })
         // A page the person made and deleted since the last version is no change to it, so only Trash lists it.
-        // An agent's such delete stays, for the person to review.
+        // A credited such delete stays, for the person to review.
         .filter(|c| c.change.is_in_git() || !c.agents.is_empty())
         .collect());
 }
@@ -400,39 +397,6 @@ fn title_in_last_version(root: &Path, path: &str) -> Option<String> {
     }
     let text = git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?;
     return Some(kioku_format::title::read(path, &text).text);
-}
-
-/// An outside change as the person reviewed it
-#[derive(Debug, Clone, serde::Deserialize, specta::Type)]
-pub struct ReviewedChange {
-    pub path: String,
-    /// The blob id the person saw, `None` for a deletion
-    pub id: Option<String>,
-}
-
-/// Keeps outside changes as the person's when each file is still what they reviewed, and returns the
-/// paths that changed again since, which stay for review
-#[tauri::command(async)]
-#[specta::specta]
-pub fn keep_changes(
-    root_path: String,
-    changes: Vec<ReviewedChange>,
-) -> Result<Vec<String>, KiokuError> {
-    let reviewed: Vec<(String, Option<String>)> =
-        changes.into_iter().map(|c| (c.path, c.id)).collect();
-    return Ok(trust::trust_reviewed(&root(&root_path)?, &reviewed)?);
-}
-
-/// Puts a file with an outside change back to the person's own last text, or its last version when the app never
-/// wrote it, while the file is still `seen`, like `revert_change`. The outside change is kept for `undo_discard`.
-#[tauri::command(async)]
-#[specta::specta]
-pub fn undo_change(
-    root_path: String,
-    path: String,
-    seen: Option<String>,
-) -> Result<Discarded, KiokuError> {
-    return reverted(&root_path, path, Revert::Outside { seen });
 }
 
 #[cfg(test)]
@@ -579,7 +543,7 @@ mod tests {
     }
 
     #[test]
-    fn a_deleted_outside_change_comes_back_waiting_for_review() {
+    fn a_deleted_outside_change_comes_back_still_credited() {
         let (dir, root) = saved_plan();
         let mine = PLAN.replace("Two", "Two, mine");
         write_text(root.clone(), "Plan.md".into(), mine.clone()).unwrap();
@@ -588,9 +552,10 @@ mod tests {
 
         revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), "Outside\n");
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
-        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        assert_eq!(credits_of(&root, "Plan.md"), outside_only());
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
+        assert_eq!(credits_of(&root, "Plan.md"), Some(Vec::new()));
     }
 
     #[test]
@@ -618,20 +583,20 @@ mod tests {
         std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
         let reviewed = seen(&root, "Plan.md");
         std::fs::write(dir.path().join("Plan.md"), "Outside again\n").unwrap();
-        let refused = undo_change(root.clone(), "Plan.md".into(), reviewed);
+        let refused = discard_change(root.clone(), "Plan.md".into(), reviewed);
         assert_eq!(refused.unwrap_err().kind, ErrorKind::ChangedSinceRead);
         assert_eq!(read(&dir, "Plan.md"), "Outside again\n");
     }
 
     #[test]
-    fn a_discarded_outside_change_comes_back_from_undo_waiting_for_review() {
+    fn a_discarded_outside_change_comes_back_from_undo_credited_again() {
         let (dir, root) = saved_plan();
         let mine = PLAN.replace("Two", "Two, mine");
         write_text(root.clone(), "Plan.md".into(), mine.clone()).unwrap();
         std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
 
         let Discarded::Done { id, kept, .. } =
-            undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap()
+            discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap()
         else {
             panic!("tangled");
         };
@@ -645,10 +610,11 @@ mod tests {
         assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
         undo_discard(root.clone(), "Plan.md".into(), kept, id).unwrap();
         assert_eq!(read(&dir, "Plan.md"), "Outside\n");
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
+        assert_eq!(credits_of(&root, "Plan.md"), outside_only());
 
         // Done again, and a revert of the person's edit comes back as theirs
-        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), mine);
         let Discarded::Done { id, kept, .. } =
             revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap()
         else {
@@ -657,7 +623,7 @@ mod tests {
         assert_eq!(read(&dir, "Plan.md"), PLAN);
         undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
-        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
+        assert_eq!(credits_of(&root, "Plan.md"), Some(Vec::new()));
     }
 
     #[test]
@@ -954,7 +920,7 @@ mod tests {
     }
 
     #[test]
-    fn the_parts_of_an_outside_change_are_not_discarded() {
+    fn the_parts_of_an_outside_change_are_discarded_one_at_a_time() {
         let (dir, root) = saved_plan();
         std::fs::write(
             dir.path().join("Plan.md"),
@@ -964,15 +930,26 @@ mod tests {
         let (seen, parts) = change_parts_of(&root);
         assert_eq!(parts.len(), 2);
         assert!(parts.iter().all(|p| p.kind == parts::PartKind::Outside));
+        assert!(parts
+            .iter()
+            .all(|p| p.authors == vec![parts::PartAuthor::Outside]));
 
-        // Discarding works on the person's or agents' changes, not on one waiting for review
-        let refused = discard_parts(
+        discard_parts(
             root.clone(),
             "Plan.md".into(),
             seen.clone(),
             vec![parts[0].id.clone()],
+        )
+        .unwrap();
+
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One\n\nTwo\n\nThree\n\nFour elsewhere\n"
         );
-        assert_eq!(refused.unwrap_err().kind, ErrorKind::OutsideChanged);
+        let (_, left) = change_parts_of(&root);
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].after, "Four elsewhere\n");
+        assert_eq!(left[0].kind, parts::PartKind::Outside);
     }
 
     fn change_of<'a>(list: &'a [FileChange], path: &str) -> &'a FileChange {

@@ -510,7 +510,7 @@ const Feedback: React.FC = () => (
 				onClick={() =>
 					toasts.add({
 						title: "Couldn't keep a change",
-						description: 'The page changed outside Kioku.',
+						description: 'The page was deleted meanwhile.',
 						type: 'error'
 					})
 				}

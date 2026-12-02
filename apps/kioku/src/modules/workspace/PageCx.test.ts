@@ -87,7 +87,7 @@ describe('PageCx class', () => {
 	afterEach(() => vi.clearAllMocks());
 
 	describe('a failed save', () => {
-		it.each<ErrorKind>(['io', 'invalid', 'outsideChanged', 'deletedSinceRead'])(
+		it.each<ErrorKind>(['io', 'invalid', 'deletedSinceRead'])(
 			'should keep the typing on the page and write it again from its base, refused with %s',
 			async (kind) => {
 				// Prepare

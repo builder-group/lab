@@ -30,6 +30,15 @@ export class OpenPages {
 		};
 	}
 
+	/** Waits for the reads on their way of the open pages at or below `path`, see `PageCx.whenRead` */
+	async readsBelow(path: string): Promise<void> {
+		const reads = this.$pages
+			.get()
+			.filter((page) => page.path === path || page.path.startsWith(`${path}/`))
+			.map((page) => page.whenRead());
+		await Promise.all(reads);
+	}
+
 	/** Writes the typing of the open pages at or below `path`, `''` the whole workspace, and of those just closed there */
 	async flushBelow(path: string): Promise<void> {
 		const isMatching = (page: PageCx): boolean =>

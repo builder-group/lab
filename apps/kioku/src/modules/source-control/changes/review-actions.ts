@@ -5,53 +5,12 @@ import { type WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
 /**
- * Keeps a file changed outside Kioku as your own, only while it is still what was reviewed. When it changed again
- * meanwhile, it stays for review with its new diff. Resolves to whether it was kept.
- */
-export async function keepOutside(workspace: WorkspaceCx, path: string): Promise<boolean> {
-	const change = workspace.versions.$outside.get().find((c) => c.path === path);
-	if (change == null) {
-		return false;
-	}
-	const changedAgain = await workspace.keep([change]);
-	if (changedAgain.length > 0) {
-		toasts.add({
-			title: 'It changed again',
-			type: 'warning',
-			description: 'The file changed while you looked at it. Its new change shows now.'
-		});
-		return false;
-	}
-	return true;
-}
-
-/**
- * Discards a file's outside change, back to your own last text, while it is still what the review showed, with Undo
- * in the toast, which brings it back waiting for review. Resolves to whether it discarded.
- */
-export async function discardOutside(workspace: WorkspaceCx, path: string): Promise<boolean> {
-	const change = workspace.versions.$outside.get().find((c) => c.path === path);
-	if (change == null) {
-		return false;
-	}
-	return discarded(workspace, path, (seen) => workspace.undoOutsideChange(path, seen), change.id);
-}
-
-/**
- * Discards a file's change: one made outside Kioku goes back to your own last text. In a file agents wrote, only
- * their change goes and your edits stay; where the two overlap, the toast offers to discard the whole file. Any
- * other change goes back to its last version. Each acts only on the file as the review showed it, and the toast's
- * Undo puts back what it overwrote. Resolves to whether it discarded.
+ * Discards a file's change. In a file agents wrote or something outside Kioku changed, only their change goes and
+ * your edits stay; where the two overlap, the toast offers to discard the whole file. Any other change goes back to
+ * its last version. Each acts only on the file as the review showed it, and the toast's Undo puts back what it
+ * overwrote. Resolves to whether it discarded.
  */
 export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
-	if (item.isOutside) {
-		return discarded(
-			workspace,
-			item.path,
-			(seen) => workspace.undoOutsideChange(item.path, seen),
-			item.id
-		);
-	}
 	if (item.from != null) {
 		return discardRename(workspace, item, item.from);
 	}
@@ -65,7 +24,7 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 }
 
 /**
- * Runs `discard` from `seen`, the blob id the review showed, and tells it done with Undo. When the agents' change and
+ * Runs `discard` from `seen`, the blob id the review showed, and tells it done with Undo. When the credited change and
  * the person's edits overlap (`tangled`), the toast offers to discard the whole file of `item`.
  */
 async function discarded(
@@ -86,7 +45,9 @@ async function discarded(
 		tellDiscarded(workspace, path, done, discard);
 		return true;
 	}
-	const agents = [...new Set((item?.agents ?? []).map((edit) => edit.agent))].join(' and ');
+	const agents = [
+		...new Set((item?.agents ?? []).map((edit) => (edit.outside ? 'Outside Kioku' : edit.agent)))
+	].join(' and ');
 	const id = toasts.add({
 		title: `Your edits and ${agents}'s change overlap`,
 		description: `They change the same lines of ${workspace.tree.pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
@@ -180,14 +141,12 @@ function tellDiscarded(
 	});
 }
 
-/** Discards every change not in a version yet, outside ones too, each only as the review showed it */
+/** Discards every change not in a version yet, each only as the review showed it */
 export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
 	for (const item of items) {
 		try {
 			if (item.from != null) {
 				await workspace.discardRename(item.path, item.from, item.id);
-			} else if (item.isOutside) {
-				await workspace.undoOutsideChange(item.path, item.id);
 			} else {
 				await workspace.revert(item.path, item.id);
 			}
@@ -203,42 +162,30 @@ export function isText(path: string): boolean {
 }
 
 /**
- * ⌘↵ keeps and ⌘⌫ discards a review's change, or with a change focused, that change. Ignored while typing, where
- * ⌘⌫ deletes to the line's start.
+ * ⌘⌫ discards a review's change, or with a change focused, that change. Ignored while typing, where ⌘⌫ deletes to
+ * the line's start.
  */
-export function useReviewKeys(
-	onKeep: ((changes: number[] | null) => void) | null,
-	onDiscard: ((changes: number[] | null) => void) | null
-): void {
-	const handlersRef = React.useRef({ onKeep, onDiscard });
+export function useReviewKeys(onDiscard: (changes: number[] | null) => void): void {
+	const handlerRef = React.useRef(onDiscard);
 	React.useEffect(() => {
-		handlersRef.current = { onKeep, onDiscard };
+		handlerRef.current = onDiscard;
 	});
 	React.useEffect(() => {
 		const onKeyDown = (e: KeyboardEvent): void => {
-			const action = reviewKeyOf(e);
-			if (action == null || e.defaultPrevented || isTyping(e.target)) {
-				return;
-			}
-			const handler =
-				action === 'keep' ? handlersRef.current.onKeep : handlersRef.current.onDiscard;
-			if (handler == null) {
+			if (!isDiscardKey(e) || e.defaultPrevented || isTyping(e.target)) {
 				return;
 			}
 			e.preventDefault();
-			handler(focusedChanges());
+			handlerRef.current(focusedChanges());
 		};
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, []);
 }
 
-/** ⌘↵ for Keep and ⌘⌫ for Discard, see `useReviewKeys` */
-function reviewKeyOf(e: KeyboardEvent | React.KeyboardEvent): 'keep' | 'discard' | null {
-	if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
-		return null;
-	}
-	return e.key === 'Enter' ? 'keep' : e.key === 'Backspace' ? 'discard' : null;
+/** ⌘⌫, see `useReviewKeys` */
+function isDiscardKey(e: KeyboardEvent): boolean {
+	return e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey && e.key === 'Backspace';
 }
 
 function isTyping(target: EventTarget | null): boolean {

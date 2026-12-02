@@ -253,14 +253,15 @@ export const PageActions: React.FC<{
 const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;
 	const workspace = useWorkspace();
-	const { edit, isOutside } = useLastEdit(path);
+	const edit = useLastEdit(path);
 	const now = useNow(30_000);
 	useFeatureState(workspace.versions.$unversionedSince);
 	if (edit == null) {
 		return null;
 	}
-	// Agents first, then whoever saved the version: you, or someone whose versions came with a sync
-	const by = isOutside ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
+	// Agents and outside Kioku first, then whoever saved the version: you, or someone whose versions came with a sync
+	const isOutsideOnly = edit.outside && edit.agents.length === 0;
+	const by = isOutsideOnly ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
 	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
 	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
 	return (

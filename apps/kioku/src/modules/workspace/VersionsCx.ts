@@ -1,4 +1,4 @@
-import { createComputed, createState } from 'feature-state';
+import { createState } from 'feature-state';
 import { tellError } from '@/components';
 import {
 	commands,
@@ -67,13 +67,6 @@ export class VersionsCx {
 	readonly $unversionedSince = createState<number | null>(null);
 	/** The message your edits not in a version yet would get, `null` without any */
 	readonly $message = createState<string | null>(null);
-	/** Changes made in Kioku or by agents through `kioku mcp`, all not in a version yet */
-	readonly $yours = createComputed(this.$changes, (changes) =>
-		changes.filter((c) => c.origin === 'you')
-	);
-	readonly $outside = createComputed(this.$changes, (changes) =>
-		changes.filter((c) => c.origin === 'outside')
-	);
 
 	private readonly root: string;
 	private readonly flush: (paths: string[]) => Promise<void>;
@@ -181,20 +174,20 @@ export class VersionsCx {
 	async refresh(): Promise<void> {
 		const changes = await commands.changes(this.root);
 		if (JSON.stringify(changes) !== JSON.stringify(this.$changes.get())) {
-			const yoursBefore = JSON.stringify(this.$yours.get());
+			const yoursBefore = JSON.stringify(this.$changes.get());
 			this.$changes.set(changes);
-			if (JSON.stringify(this.$yours.get()) !== yoursBefore) {
+			if (JSON.stringify(this.$changes.get()) !== yoursBefore) {
 				await this.followYours();
 			}
 		}
 	}
 
 	/*
-	 * Any change to your edits counts as an edit, also an agent's write and a kept outside change. The next version's
+	 * Any change counts as an edit, also an agent's write and an outside change. The next version's
 	 * name is read again only when the files it names could change it, not on each save of a file already in it.
 	 */
 	private async followYours(): Promise<void> {
-		const yours = this.$yours.get();
+		const yours = this.$changes.get();
 		if (!yours.length) {
 			this.$unversionedSince.set(null);
 			window.clearTimeout(this.breakTimer);
@@ -311,7 +304,7 @@ export class VersionsCx {
 	private async checkBreak(): Promise<void> {
 		try {
 			await this.refresh();
-			const hasYours = this.$yours.get().length > 0;
+			const hasYours = this.$changes.get().length > 0;
 			if (this.$settings.get().isAutomatic && hasYours && this.isBreak(Date.now())) {
 				await this.makeVersion(null);
 			}
@@ -332,7 +325,7 @@ export class VersionsCx {
 
 	/** Makes a version of your edits for a sync while versions are automatic, so a pull merges onto what is saved */
 	async saveForSync(): Promise<void> {
-		if (this.$settings.get().isAutomatic && this.$yours.get().length > 0) {
+		if (this.$settings.get().isAutomatic && this.$changes.get().length > 0) {
 			await this.flush(['']);
 			await this.makeVersion(null, { isBackup: false });
 		}

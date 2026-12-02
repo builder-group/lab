@@ -122,9 +122,6 @@ export class TableGridCx {
 		const property = this.propertyAt(cell.column);
 		const row = this.input.page.rows.find((r) => r.path === cell.path);
 		this.$cursor.set(cell);
-		if (this.input.locked.has(cell.path)) {
-			return;
-		}
 		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
@@ -274,7 +271,6 @@ export class TableGridCx {
 		if (area == null) {
 			return;
 		}
-		const { locked } = this.input;
 		const grid = fromTsv(text);
 		const isFill = grid.length === 1 && grid[0]?.length === 1 && this.isRange();
 		const rows = this.lines.slice(area.top).flatMap((line) => this.rowOfLine(line) ?? []);
@@ -288,7 +284,7 @@ export class TableGridCx {
 				const column = area.left + c;
 				const property = this.propertyAt(column);
 				const pasted = isFill ? (grid[0]?.[0] ?? '') : (line?.[c] ?? '');
-				if (row == null || column >= this.columnCount() || locked.has(row.path)) {
+				if (row == null || column >= this.columnCount()) {
 					continue;
 				}
 				if (property == null) {
@@ -313,12 +309,7 @@ export class TableGridCx {
 				const property = this.propertyAt(column);
 				const value = property == null ? undefined : row.properties[property.name];
 				const isEmpty = value == null || value === '' || value === false;
-				if (
-					property != null &&
-					isEditable(property) &&
-					!this.input.locked.has(row.path) &&
-					!isEmpty
-				) {
+				if (property != null && isEditable(property) && !isEmpty) {
 					writes.push([row, property.name, property.type === 'checkbox' ? false : null]);
 				}
 			}
@@ -475,8 +466,7 @@ export class TableGridCx {
 					from == null ||
 					property == null ||
 					fromProperty == null ||
-					!isEditable(property) ||
-					this.input.locked.has(row.path)
+					!isEditable(property)
 				) {
 					continue;
 				}
@@ -565,8 +555,6 @@ export interface TTableGridInput {
 	columns: TProperty[];
 	/** Rows ticked or selected from a range */
 	selected: ReadonlySet<string>;
-	/** Rows changed outside Kioku, whose cells don't edit until the change is reviewed */
-	locked: ReadonlySet<string>;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Writes several cells as one step for ⌘Z */
 	onSetValues: (writes: TCellWrite[]) => void;
@@ -590,7 +578,6 @@ const EMPTY_INPUT: TTableGridInput = {
 	items: [],
 	columns: [],
 	selected: new Set(),
-	locked: new Set(),
 	onSetValue: () => undefined,
 	onSetValues: () => undefined,
 	onRename: () => undefined,

@@ -179,7 +179,7 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
 /// Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
 /// in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
 /// It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
-/// already, a row with an outside change, one naming `from` in a frontmatter that can't be read, or a
+/// already, one naming `from` in a frontmatter that can't be read, or a
 /// `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
 #[tauri::command(async)]
 #[specta::specta]
@@ -468,7 +468,7 @@ mod tests {
         return crate::modules::changes::commands::changes(root.to_string())
             .unwrap()
             .into_iter()
-            .filter(|c| c.change.origin == crate::modules::files::trust::Origin::Outside)
+            .filter(|c| c.agents.iter().any(|a| a.outside))
             .map(|c| c.change.path)
             .collect();
     }
@@ -640,20 +640,12 @@ mod tests {
             );
         };
 
-        // A row that changed outside Kioku
+        // A row that changed outside Kioku, which the rename changes too, keeping that change credited
         std::fs::write(
             dir.path().join("Goals/Run.md"),
             "---\nTerm: Long\nBy: an app\n---\n",
         )
         .unwrap();
-        let refused = rename().unwrap_err();
-        assert_eq!(refused.kind, crate::common::ErrorKind::OutsideChanged);
-        assert_eq!(
-            refused.message,
-            "Run changed outside Kioku. Review the change first."
-        );
-        assert_eq!(read(&dir, "Goals/Squat.md"), squat);
-        crate::modules::files::trust::trust_current(dir.path(), &["Goals/Run.md".into()]).unwrap();
 
         // A row naming the property in a frontmatter that can't be read, and one that names other properties
         write_text(
@@ -684,6 +676,14 @@ mod tests {
             squat.replace("Term:", "Horizon:")
         );
         assert_eq!(read(&dir, "Goals/Other.md"), "---\nNote: [x\n---\n");
+        assert_eq!(
+            read(&dir, "Goals/Run.md"),
+            "---\nHorizon: Long\nBy: an app\n---\n"
+        );
+        assert_eq!(
+            crate::modules::testing::credits_of(&root, "Goals/Run.md"),
+            crate::modules::testing::outside_only()
+        );
         assert!(
             rename_property(root.clone(), "Journal.md".into(), "A".into(), "B".into(),).is_err()
         );
