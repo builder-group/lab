@@ -77,8 +77,14 @@ pub fn run_repeats(root_path: String, now: String) -> Result<RepeatsRun, KiokuEr
 /// A database's templates, for its New menu, see `Template`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn database_templates(root_path: String, database: String) -> Result<Vec<Template>, KiokuError> {
-    return Ok(templates::list(&root(&root_path)?, database.trim_matches('/')));
+pub fn database_templates(
+    root_path: String,
+    database: String,
+) -> Result<Vec<Template>, KiokuError> {
+    return Ok(templates::list(
+        &root(&root_path)?,
+        database.trim_matches('/'),
+    ));
 }
 
 /// Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it

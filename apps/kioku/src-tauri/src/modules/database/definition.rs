@@ -270,11 +270,13 @@ pub fn option_colors(
             color = PICKED[(at + 1) % PICKED.len()];
         }
         taken.push(color);
-        let group = groups.and_then(|groups| groups.get(name)).map(|group| match group {
-            StatusGroup::Todo => OptionColor::Gray,
-            StatusGroup::Doing => OptionColor::Blue,
-            StatusGroup::Done => OptionColor::Green,
-        });
+        let group = groups
+            .and_then(|groups| groups.get(name))
+            .map(|group| match group {
+                StatusGroup::Todo => OptionColor::Gray,
+                StatusGroup::Doing => OptionColor::Blue,
+                StatusGroup::Done => OptionColor::Green,
+            });
         colors.insert(name.clone(), group.unwrap_or(color));
     }
     return colors;
@@ -1842,7 +1844,8 @@ mod tests {
     }
 
     #[test]
-    fn options_without_a_color_take_different_ones_from_their_names_and_status_options_their_groups() {
+    fn options_without_a_color_take_different_ones_from_their_names_and_status_options_their_groups(
+    ) {
         let names = |list: &[&str]| list.iter().map(|n| n.to_string()).collect::<Vec<_>>();
         let options = names(&["Writing", "Money", "Home", "Fitness"]);
         let written = BTreeMap::from([("Home".to_string(), OptionColor::Red)]);
@@ -1867,9 +1870,16 @@ mod tests {
             "properties:\n  Due: date\n  Mood: { type: select, options: [Good, { name: Bad, color: red }] }\n  Owner: relation\n  Odd: 3\n",
         );
 
-        let read: Vec<(&str, PropertyType)> = types.iter().map(|p| (p.name.as_str(), p.kind)).collect();
-        assert_eq!(read, [("Due", PropertyType::Date), ("Mood", PropertyType::Select)]);
-        assert_eq!(types[1].option_colors.as_ref().unwrap()["Bad"], OptionColor::Red);
+        let read: Vec<(&str, PropertyType)> =
+            types.iter().map(|p| (p.name.as_str(), p.kind)).collect();
+        assert_eq!(
+            read,
+            [("Due", PropertyType::Date), ("Mood", PropertyType::Select)]
+        );
+        assert_eq!(
+            types[1].option_colors.as_ref().unwrap()["Bad"],
+            OptionColor::Red
+        );
         assert!(plain_types("properties: [unclosed").is_empty());
     }
 }

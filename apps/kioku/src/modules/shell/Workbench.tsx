@@ -48,7 +48,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	// opens as a database all the same, such as one made by `/database` in a row
 	const isNestedDatabase = useCompute(
 		workspace.tree.$files,
-		() => openPath != null && treeKind == null && workspace.tree.entry(openPath)?.kind === 'database',
+		() =>
+			openPath != null && treeKind == null && workspace.tree.entry(openPath)?.kind === 'database',
 		[openPath, treeKind]
 	);
 	const openKind = isNestedDatabase ? 'database' : treeKind;

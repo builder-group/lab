@@ -291,7 +291,10 @@ fn kept_order(old: Option<&Yaml>, value: Yaml) -> Yaml {
             // Each new key by the key it goes before
             let anchor = |key: &Yaml| {
                 let at = keys.iter().position(|k| k == key).unwrap_or(keys.len());
-                return keys[at + 1..].iter().find(|k| old.contains_key(*k)).cloned();
+                return keys[at + 1..]
+                    .iter()
+                    .find(|k| old.contains_key(*k))
+                    .cloned();
             };
             let added: Vec<&Yaml> = keys.iter().filter(|k| !old.contains_key(*k)).collect();
             let mut new = new;

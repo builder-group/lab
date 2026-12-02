@@ -107,7 +107,18 @@ views:
     columns: [Category, Quantity]
 `;
 
-const MATERIALS = ['Brass', 'Cedar', 'Linen', 'Steel', 'Copper', 'Oak', 'Wool', 'Ceramic', 'Bamboo', 'Glass'];
+const MATERIALS = [
+	'Brass',
+	'Cedar',
+	'Linen',
+	'Steel',
+	'Copper',
+	'Oak',
+	'Wool',
+	'Ceramic',
+	'Bamboo',
+	'Glass'
+];
 const OBJECTS = [
 	'hinge',
 	'planter',
@@ -125,7 +136,16 @@ const OBJECTS = [
 	'basket',
 	'tray'
 ];
-const CATEGORIES = ['Hardware', 'Garden', 'Kitchen', 'Office', 'Outdoor', 'Tools', 'Textiles', 'Lighting'];
+const CATEGORIES = [
+	'Hardware',
+	'Garden',
+	'Kitchen',
+	'Office',
+	'Outdoor',
+	'Tools',
+	'Textiles',
+	'Lighting'
+];
 const STATUSES = ['To order', 'Ordered', 'In stock', 'In stock', 'In stock', 'Discontinued'];
 const TAGS = ['Heavy', 'Fragile', 'Seasonal', 'Bestseller', 'New'];
 const SUPPLIERS = ['North Supply', 'Harbor Goods', 'Meadow Works', 'Atlas Trading', 'Pine & Co'];

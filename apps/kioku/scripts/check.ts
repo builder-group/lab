@@ -4,9 +4,9 @@ import path from 'node:path';
 /**
  * Kioku's checks in three tiers, see docs/testing.md:
  *
- * - `check`, after every change: typecheck, lint, unit tests and the docs' links side by side, the Rust tests and
- *   the crates' clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged
- *   `@smoke`
+ * - `check`, after every change: typecheck, lint, formatting, unit tests and the docs' links side by side, the Rust
+ *   tests and the crates' clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e
+ *   tests tagged `@smoke`
  * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
  *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets, the app's scale tests and the
@@ -30,6 +30,12 @@ const tier = parseTier(process.argv[2]);
 const STATIC: TStep[] = [
 	{ name: 'typecheck', command: 'pnpm', args: ['exec', 'tsc', '--noEmit'] },
 	{ name: 'lint', command: 'pnpm', args: ['exec', 'eslint', '.', '--max-warnings', '0'] },
+	// Prettier for the window and docs, rustfmt for the Cargo workspace; `pnpm format` fixes both
+	{
+		name: 'format',
+		command: 'sh',
+		args: ['-c', 'pnpm exec prettier --check . --log-level warn && cargo fmt --all --check']
+	},
 	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] },
 	{ name: 'doc links', command: 'node', args: ['scripts/check-doc-links.ts'] }
 ];
@@ -60,7 +66,7 @@ const CLIPPY: TStep = {
 const started = performance.now();
 const times: [string, number][] = [];
 
-// Typecheck, lint and unit tests use little of each other's time, so they run side by side
+// Typecheck, lint, formatting and unit tests use little of each other's time, so they run side by side
 await Promise.all(STATIC.map(run));
 if (tier !== 'check') {
 	await run(NOTICES);

@@ -234,7 +234,9 @@ pub fn edit_database(
 /// `definition::plain_types`; none without the file
 #[tauri::command(async)]
 #[specta::specta]
-pub fn plain_property_types(root_path: String) -> Result<Vec<definition::DatabaseProperty>, KiokuError> {
+pub fn plain_property_types(
+    root_path: String,
+) -> Result<Vec<definition::DatabaseProperty>, KiokuError> {
     let root = root(&root_path)?;
     let settings = files::read(&root, kioku_format::layout::SETTINGS_FILE).unwrap_or_default();
     return Ok(definition::plain_types(&settings));

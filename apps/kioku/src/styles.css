@@ -531,7 +531,7 @@
 	}
 
 	&::-webkit-scrollbar-thumb {
-		border-radius: calc(infinity * 1px);
+		border-radius: calc(infinity* 1px);
 		background: transparent;
 	}
 

@@ -88,7 +88,11 @@ const noRawZIndex = {
 					typeof node.value.value === 'number' &&
 					node.value.value > LOCAL_Z_MAX
 				) {
-					context.report({ node, messageId: 'rawZ', data: { match: `zIndex: ${node.value.value}` } });
+					context.report({
+						node,
+						messageId: 'rawZ',
+						data: { match: `zIndex: ${node.value.value}` }
+					});
 				}
 			}
 		};

@@ -1146,6 +1146,9 @@ mod tests {
         assert_eq!(broken.body, "Body\n");
 
         let plain = page_file("No frontmatter\n");
-        assert_eq!((plain.frontmatter, plain.body.as_str()), (None, "No frontmatter\n"));
+        assert_eq!(
+            (plain.frontmatter, plain.body.as_str()),
+            (None, "No frontmatter\n")
+        );
     }
 }

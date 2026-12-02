@@ -26,7 +26,7 @@
 		"e2e:perf": "playwright test --project=perf",
 		"e2e:smoke": "playwright test --project=app --grep @smoke",
 		"e2e:visual": "playwright test --project=visual",
-		"format": "prettier --write .",
+		"format": "prettier --write . && cargo fmt --all",
 		"lint": "eslint . --max-warnings 0",
 		"notices": "node scripts/third-party-notices.ts",
 		"start:dev": "tauri dev",

@@ -32,7 +32,12 @@ export class PageSource {
 
 	read(document: TMdDocument, text: string): Node {
 		const blocks = shownBlocks(document);
-		this.next(text, document.frontmatter?.span ?? null, blocks, document.leading_heading?.span ?? null);
+		this.next(
+			text,
+			document.frontmatter?.span ?? null,
+			blocks,
+			document.leading_heading?.span ?? null
+		);
 		const doc = readDocument({ ...document, blocks }, text, this.registry, this.rev);
 		this.rememberAll(doc);
 		return doc;

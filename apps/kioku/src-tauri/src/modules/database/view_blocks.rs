@@ -28,10 +28,9 @@ pub fn rename_property(
             .into_iter()
             .filter(|scalar| scalar.value == from)
             .filter(|scalar| {
-                return shown_view(doc, schemas, &scalar.path)
-                    .is_some_and(|(folder, view)| {
-                        folder == database && property_rename::is_view_name(view, scalar.is_key)
-                    });
+                return shown_view(doc, schemas, &scalar.path).is_some_and(|(folder, view)| {
+                    folder == database && property_rename::is_view_name(view, scalar.is_key)
+                });
             })
             .map(|scalar| (scalar, to.to_string()))
             .collect::<Vec<(Scalar, String)>>();
@@ -79,11 +78,7 @@ pub fn has_view_blocks(text: &str) -> bool {
 /// The database a scalar at `path` of a block's YAML, `doc`, is in the view of, by its folder, with its path from
 /// that view: the block's own view, or a tab's of `tabs:`. `None` for the block's `tabs:` key and a database no
 /// folder or more than one fits.
-fn shown_view<'p>(
-    doc: &Value,
-    schemas: &Schemas,
-    path: &'p [Seg],
-) -> Option<(String, &'p [Seg])> {
+fn shown_view<'p>(doc: &Value, schemas: &Schemas, path: &'p [Seg]) -> Option<(String, &'p [Seg])> {
     let named = |view: &Value| view["database"].as_str().map(str::to_string);
     let (name, view) = match path {
         [Seg::Key(tabs), Seg::Index(i), rest @ ..] if tabs == "tabs" => {
@@ -196,13 +191,32 @@ mod tests {
         let page = "```kioku-view\ndatabase: Reading list\ntabs:\n  - name: Open\n    filter:\n      - { property: Status, is: Reading }\n    group_by: { property: Status, hidden: [Reading] }\n```\n";
 
         let (_dir, schemas) = schemas();
-        let renamed = rename_option(page, &schemas, "Reading list", "Status", "Reading", "Started")
-            .unwrap()
-            .unwrap();
+        let renamed = rename_option(
+            page,
+            &schemas,
+            "Reading list",
+            "Status",
+            "Reading",
+            "Started",
+        )
+        .unwrap()
+        .unwrap();
 
-        assert_eq!(renamed, page.replace("is: Reading", "is: Started").replace("[Reading]", "[Started]"));
         assert_eq!(
-            rename_option(page, &schemas, "Reading list", "Rating", "Reading", "Started").unwrap(),
+            renamed,
+            page.replace("is: Reading", "is: Started")
+                .replace("[Reading]", "[Started]")
+        );
+        assert_eq!(
+            rename_option(
+                page,
+                &schemas,
+                "Reading list",
+                "Rating",
+                "Reading",
+                "Started"
+            )
+            .unwrap(),
             None
         );
     }

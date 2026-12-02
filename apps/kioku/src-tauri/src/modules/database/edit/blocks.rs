@@ -46,7 +46,8 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 /// The keys of a block in the order a new one is put among them
 const BLOCK_ORDER: &[&str] = &[
-    "database", "view", "name", "type", "filter", "sort", "group_by", "columns", "order", "widths", "limit",
+    "database", "view", "name", "type", "filter", "sort", "group_by", "columns", "order", "widths",
+    "limit",
 ];
 
 /// The new YAML of a view block, `source`, with `change` made, of the tab at `tab` under `tabs:` for a block with
@@ -63,7 +64,11 @@ pub fn in_block(
         Some((Yaml::Hash(doc), json)) => (doc, json, source),
         Some((Yaml::Null, json)) => (Hash::new(), json, source),
         _ if tab.is_none() => (Hash::new(), serde_json::Value::Null, ""),
-        _ => return Err("This view block's settings can't be read. Fix them in Markdown.".to_string()),
+        _ => {
+            return Err(
+                "This view block's settings can't be read. Fix them in Markdown.".to_string(),
+            )
+        }
     };
     let shown = |item: &serde_json::Value| item["database"].as_str().map(str::to_string);
     let (item, item_json) = match tab {
@@ -105,7 +110,12 @@ pub fn in_block(
         set_key(item, "group_by", Some(string("none")), BLOCK_ORDER);
     }
     if let Some(limit) = change.limit {
-        set_key(item, "limit", limit.map(|n| Yaml::Integer(i64::from(n))), BLOCK_ORDER);
+        set_key(
+            item,
+            "limit",
+            limit.map(|n| Yaml::Integer(i64::from(n))),
+            BLOCK_ORDER,
+        );
     }
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
@@ -178,6 +188,9 @@ mod tests {
             written,
             "database: Books\ntabs:\n  - name: Open\n  - name: Done\n    sort:\n      - property: Status\n        order: ascending"
         );
-        assert_eq!(in_block("database: [Bo", None, &schemas, &fresh).unwrap(), "database: Books");
+        assert_eq!(
+            in_block("database: [Bo", None, &schemas, &fresh).unwrap(),
+            "database: Books"
+        );
     }
 }

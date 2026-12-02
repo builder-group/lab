@@ -597,9 +597,20 @@ mod tests {
 
     #[test]
     fn a_page_shows_itself_where_a_view_block_or_a_tab_filters_on_this() {
-        let view = |yaml: &str| format!("Notes\n\n> ```kioku-view\n> {}\n> ```\n", yaml.replace('\n', "\n> "));
-        assert!(shows_this_page(&view("database: Habits\nfilter:\n  - { property: Day, contains: $this }")));
-        assert!(shows_this_page(&view("database: Habits\ntabs:\n  - filter: [{ any: [{ property: Day, is: \"$this\" }] }]")));
-        assert!(!shows_this_page(&view("database: Habits # $this\nfilter:\n  - { property: Day, contains: $this page }")));
+        let view = |yaml: &str| {
+            format!(
+                "Notes\n\n> ```kioku-view\n> {}\n> ```\n",
+                yaml.replace('\n', "\n> ")
+            )
+        };
+        assert!(shows_this_page(&view(
+            "database: Habits\nfilter:\n  - { property: Day, contains: $this }"
+        )));
+        assert!(shows_this_page(&view(
+            "database: Habits\ntabs:\n  - filter: [{ any: [{ property: Day, is: \"$this\" }] }]"
+        )));
+        assert!(!shows_this_page(&view(
+            "database: Habits # $this\nfilter:\n  - { property: Day, contains: $this page }"
+        )));
     }
 }
