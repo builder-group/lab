@@ -1,4 +1,7 @@
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -22,15 +25,30 @@ function buildCommit(): string {
 /**
  * Sends the window's development policy, `devCsp` in tauri.conf.json, with every page Vite serves. Tauri sets its
  * policy only on the pages it serves itself, so without this `tauri dev`, `dev:web` and the e2e tests would run
- * without one. See docs/decisions/content-security-policy.md.
+ * without one. Its `script-src` gets the hashes of the page's two inline scripts, the theme script in index.html and
+ * React's refresh preamble, as Tauri hashes the theme script in a build, so no other inline script runs. See
+ * docs/decisions/content-security-policy.md.
  */
 function devContentSecurityPolicy(): Plugin {
-	const policy = Object.entries(tauriConfig.app.security.devCsp)
-		.map(([directive, sources]) => `${directive} ${sources}`)
-		.join('; ');
+	let policy = '';
 	return {
 		name: 'kioku-dev-csp',
 		apply: 'serve',
+		configResolved(config) {
+			const html = readFileSync(path.join(config.root, 'index.html'), 'utf8');
+			const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1] ?? '');
+			const preamble = react.preambleCode.replace('__BASE__', config.base);
+			const hashes = [...inline, preamble].map(
+				(script) => `'sha256-${createHash('sha256').update(script).digest('base64')}'`
+			);
+			policy = Object.entries(tauriConfig.app.security.devCsp)
+				.map(([directive, sources]) =>
+					directive === 'script-src'
+						? `${directive} ${sources} ${hashes.join(' ')}`
+						: `${directive} ${sources}`
+				)
+				.join('; ');
+		},
 		configureServer(server) {
 			server.middlewares.use((_request, response, next) => {
 				response.setHeader('Content-Security-Policy', policy);
