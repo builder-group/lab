@@ -18,8 +18,8 @@ import {
 } from '../../../workspace';
 import {
 	calculatedText,
-	CALCULATIONS,
-	COMPUTED_TYPES,
+	calculationNamed,
+	isComputedType,
 	TITLE,
 	type TDatabaseSchema,
 	type TProperty
@@ -642,7 +642,7 @@ const TableFoot: React.FC<{
 	const { totals, columns, firstColumn, lastColumn } = props;
 	const shown = (property: string | null): React.ReactNode => {
 		const total = totals.find((t) => t.property === property);
-		const calculation = CALCULATIONS.find((c) => c.id === total?.function);
+		const calculation = calculationNamed(total?.function);
 		if (total == null || calculation == null) {
 			return null;
 		}
@@ -1141,7 +1141,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								'pl-2',
 								isWrapped && !isEditing ? 'min-h-8 py-1.5' : 'h-8',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
-								!COMPUTED_TYPES.has(property.type) && 'cursor-text',
+								!isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
 							)}
 						/>

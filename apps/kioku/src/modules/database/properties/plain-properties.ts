@@ -1,4 +1,5 @@
 import { parse } from 'yaml';
+import { PAGE_OWN_KEYS } from '@/environment';
 import type { TProperty, TPropertyType } from '../database';
 import type { TOption } from '../schema-edit';
 import { readDate } from './format';
@@ -27,19 +28,13 @@ export interface TPlainType {
 /** The workspace's property types by name */
 export type TPlainTypes = ReadonlyMap<string, TPlainType>;
 
-/**
- * Frontmatter keys a page uses for itself, which aren't its properties: its icon, cover, `created:` from an import,
- * the `order:` of its subpages, and its Full width and Lock page settings, `full_width:` and `locked:`
- */
-export const PAGE_KEYS = new Set([
-	'icon',
-	'cover',
-	'cover_position',
-	'created',
-	'order',
-	'full_width',
-	'locked'
-]);
+// The frontmatter keys a page uses for itself, such as `title:` and `icon:`, which aren't its properties
+const OWN_KEYS: ReadonlySet<string> = new Set(PAGE_OWN_KEYS);
+
+/** Whether `name` is one of the page's own frontmatter keys, which Rust lists, rather than a property */
+export function isOwnKey(name: string): boolean {
+	return OWN_KEYS.has(name);
+}
 
 /** The types a page outside a database offers, those that need no database: Notion's order */
 export const PLAIN_TYPES: TPropertyType[] = [
@@ -56,7 +51,7 @@ export const PLAIN_TYPES: TPropertyType[] = [
 
 /** The names of a page's properties, in its frontmatter's order */
 export function plainNames(values: Record<string, unknown>): string[] {
-	return Object.keys(values).filter((name) => !PAGE_KEYS.has(name));
+	return Object.keys(values).filter((name) => !isOwnKey(name));
 }
 
 /**

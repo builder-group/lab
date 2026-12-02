@@ -1,7 +1,14 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { tryOrTell } from '@/components';
-import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
+import {
+	commands,
+	DATABASE_FILE,
+	type Row,
+	type RowGroup,
+	type RowPage,
+	type RowQuery
+} from '@/environment';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
 import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
 import { withViews, type TDatabaseSchema, type TProperty, type TView } from './database';
@@ -145,6 +152,48 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	}, [workspace, paths, changed]);
 
 	return schemas.map;
+}
+
+/**
+ * The folders of the databases `names` name, as view blocks' `database:` name them, through Rust's one reading
+ * (`commands.findDatabases`): a folder's path, or a folder's name or title only one database has, compared as names.
+ * Each name maps to its folder or `null` for none; the map is `null` until the first answer. Read again when
+ * `schemas`, `useDatabaseSchemas`' map, changes, since a title or a new database changes what a name names.
+ */
+export function useDatabaseFolders(
+	names: readonly (string | null | undefined)[],
+	schemas: ReadonlyMap<string, TDatabaseSchema>
+): ReadonlyMap<string, string | null> | null {
+	const workspace = useWorkspace();
+	const key = JSON.stringify([...new Set(names.filter((name) => name != null))].sort());
+	const [found, setFound] = React.useState<{
+		key: string;
+		schemas: ReadonlyMap<string, TDatabaseSchema>;
+		folders: ReadonlyMap<string, string | null>;
+	} | null>(null);
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		const asked = JSON.parse(key) as string[];
+		void commands
+			.findDatabases(workspace.root, asked)
+			.then((folders) => new Map(asked.map((name, i) => [name, folders[i] ?? null])))
+			.catch((error: unknown) => {
+				console.error(error);
+				return new Map<string, string | null>();
+			})
+			.then((folders) => {
+				if (isCurrent) {
+					setFound({ key, schemas, folders });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, key, schemas]);
+
+	// An answer for other names is no answer; one from before the databases changed still is, until the next
+	return found?.key === key ? found.folders : null;
 }
 
 /**

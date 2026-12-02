@@ -12,14 +12,19 @@ import {
 import { deviceRecord } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
-import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from '../database';
+import { DEFAULT_VIEW, type TDatabaseSchema, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import { NewRowButton } from '../rows/NewRowButton';
 import { useViewRows } from '../rows/use-view-rows';
-import { EMBED_ROWS, useDatabaseSchema, useDatabaseSchemas } from '../use-database';
+import {
+	EMBED_ROWS,
+	useDatabaseFolders,
+	useDatabaseSchema,
+	useDatabaseSchemas
+} from '../use-database';
 import {
 	embedChange,
 	embedView,
@@ -72,7 +77,11 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const tab = tabs?.[tabIndex] ?? null;
 	const spec = tab?.spec ?? single;
 	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
-	const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+	const named = useDatabaseFolders(
+		[spec.database, ...(tabs ?? []).map((t) => t.spec.database)],
+		schemas
+	);
+	const folder = folderOf(spec.database, named);
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
 	const { editSchema, reload: reloadSchema } = useDatabaseSchema(folder ?? '');
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
@@ -121,7 +130,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			<DatabasePicker
 				folders={folders}
 				missing={spec.database}
-				isLoading={!schemas.size}
+				isLoading={!schemas.size || named == null}
 				readOnly={readOnly}
 				isSelected={isSelected}
 				onPick={(picked) => change({ database: picked })}
@@ -154,7 +163,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			? tabs.map((t, i) =>
 					i === tabIndex
 						? local
-						: { ...embedView(t.spec, viewsOf(t.spec.database, folders, schemas)), name: t.name }
+						: { ...embedView(t.spec, viewsOf(t.spec.database, named, schemas)), name: t.name }
 				)
 			: oneViewTabs.map((v) => (v.name === local.name ? local : v));
 	const activeIndex = tabs != null ? tabIndex : tabViews.findIndex((v) => v === local);
@@ -355,12 +364,20 @@ interface TEmbedTitleProps {
 const EMBED_TITLE =
 	'text-base-content placeholder:text-faint bg-transparent text-(length:--content-h3) leading-tight font-bold outline-none';
 
+/** The folder a block's `database:` names, from `useDatabaseFolders`' answer */
+function folderOf(
+	database: string | null | undefined,
+	named: ReadonlyMap<string, string | null> | null
+): string | null {
+	return database == null ? null : (named?.get(database) ?? null);
+}
+
 function viewsOf(
-	database: string | null,
-	folders: readonly string[],
+	database: string | null | undefined,
+	named: ReadonlyMap<string, string | null> | null,
 	schemas: ReadonlyMap<string, TDatabaseSchema>
 ): TView[] {
-	const folder = database == null ? null : resolveDatabase(database, folders);
+	const folder = folderOf(database, named);
 	return (folder == null ? null : schemas.get(folder)?.views) ?? [DEFAULT_VIEW];
 }
 

@@ -102,6 +102,7 @@ commands![
     history::commands::block_edit,
     database::commands::read_database,
     database::commands::read_databases,
+    database::commands::find_databases,
     database::commands::check_database,
     database::commands::query_rows,
     database::commands::card_previews,
@@ -151,6 +152,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         // The words a view's condition takes in database.yaml and ```kioku-view blocks, and the index's operator for
         // each, for the window's reading of a block it edits
         .constant("FILTER_OPERATORS", database::filter_input::operators())
+        // What each property type takes in a view: its filter conditions, calculations and grouping
+        .constant("PROPERTY_TYPE_RULES", database::property_types::rules())
         // Lists both runtimes read, so the window offers what Rust takes: the relative dates of a date filter, the
         // app menu's shortcuts for the browser build, and the names of the workspace format's own files
         .constant("WINDOWS", database::dates::WINDOWS)
@@ -159,6 +162,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("DATABASE_FILE", kioku_format::layout::DATABASE_FILE)
         .constant("SETTINGS_FILE", kioku_format::layout::SETTINGS_FILE)
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
+        // A page's frontmatter keys that aren't its properties, such as `title` and `icon`
+        .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into

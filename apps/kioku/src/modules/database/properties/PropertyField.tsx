@@ -17,7 +17,7 @@ import { DATABASE_FILE } from '@/environment';
 import { cn, rankMatch } from '@/lib';
 import { baseName, joinPath, PageIcon, pageTitle, titleOf, useWorkspace } from '../../workspace';
 import {
-	COMPUTED_TYPES,
+	isComputedType,
 	isEditableRelation,
 	parseInput,
 	STATUS_GROUPS,
@@ -38,7 +38,7 @@ const TEXT_TYPES = new Set<TPropertyType>(['text', 'number', 'url', 'email', 'ph
 export function isEditable(property: TProperty): boolean {
 	return property.type === 'relation'
 		? isEditableRelation(property)
-		: !COMPUTED_TYPES.has(property.type);
+		: !isComputedType(property.type);
 }
 
 export function isTextType(type: TPropertyType): boolean {

@@ -8,6 +8,7 @@
 use crate::environment::git;
 use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
+use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
 use crate::modules::pages::links;
 use chrono::{NaiveDate, NaiveDateTime};
@@ -561,18 +562,17 @@ fn generic(value: &Value) -> Val {
     };
 }
 
-/// A view's calculation over the values of its matching rows, one per row, Notion's Calculate: `count`,
-/// `count_values`, `empty`, `not_empty`, `sum`, `average`, `min`, `max`, `checked`, `unchecked` and
-/// `percent_checked`, worked out as a rollup's. `None` for a function it doesn't know.
+/// A view's calculation over the values of its matching rows, one per row, Notion's Calculate
+/// (`CalculationFunction`), worked out as a rollup's. `None` for a function it doesn't know.
 pub fn calculate(function: &str, values: &[Value]) -> Option<Value> {
+    let function = CalculationFunction::parse(function)?;
     let values: Vec<Val> = values.iter().map(generic).collect();
     let empty = values.iter().filter(|v| v.is_empty()).count();
     let result = match function {
-        "empty" => Val::Number(empty as f64),
-        "not_empty" => Val::Number((values.len() - empty) as f64),
-        "count" | "count_values" | "sum" | "average" | "min" | "max" | "checked" | "unchecked"
-        | "percent_checked" => rollup(RollupFunction::parse(function), values),
-        _ => return None,
+        CalculationFunction::Empty => Val::Number(empty as f64),
+        CalculationFunction::NotEmpty => Val::Number((values.len() - empty) as f64),
+        // The others are a rollup's functions of the same name
+        other => rollup(RollupFunction::parse(other.name()), values),
     };
     return Some(result.to_json());
 }

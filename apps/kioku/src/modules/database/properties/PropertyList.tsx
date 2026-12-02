@@ -2,7 +2,7 @@ import React from 'react';
 import { PlusIcon, TriangleAlertIcon } from '@/components';
 import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../../workspace';
-import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from '../database';
+import { allProperties, isComputedType, type TDatabaseSchema } from '../database';
 import { lastRowValues, useDatabaseRows, useDatabaseSchemas } from '../use-database';
 import { linksInFolder } from './format';
 import { PropertyField } from './PropertyField';
@@ -35,7 +35,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	const properties = React.useMemo(
 		() =>
 			templateOf != null
-				? schema.properties.filter((p) => !COMPUTED_TYPES.has(p.type))
+				? schema.properties.filter((p) => !isComputedType(p.type))
 				: allProperties(schema),
 		[schema, templateOf]
 	);
@@ -72,7 +72,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				</p>
 			) : null}
 			{properties.map((property) => {
-				const isComputed = COMPUTED_TYPES.has(property.type);
+				const isComputed = isComputedType(property.type);
 				// The index may still read what the editor can't, so those values show while editing is off
 				const stored = values[property.name];
 				const value =

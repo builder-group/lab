@@ -12,14 +12,14 @@ import {
 	PopoverTrigger,
 	Trash2Icon
 } from '@/components';
-import type { PropertyChanges } from '@/environment';
+import { PAGE_OWN_KEYS, type PropertyChanges } from '@/environment';
 import { cn } from '@/lib';
 import { parentPath } from '../../workspace';
 import type { TPropertyType } from '../database';
 import { AddPropertyPopover } from './AddProperty';
 import { linkTitle } from './format';
 import {
-	PAGE_KEYS,
+	isOwnKey,
 	PLAIN_TYPES,
 	plainListText,
 	plainListValue,
@@ -102,7 +102,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 			{readOnly ? null : (
 				<AddPropertyPopover
 					types={PLAIN_TYPES}
-					taken={[...names, ...PAGE_KEYS]}
+					taken={[...names, ...PAGE_OWN_KEYS]}
 					existing={[...types]
 						.filter(([name]) => !names.includes(name))
 						.map(([name, typed]) => ({ name, type: typed.type }))}
@@ -136,7 +136,7 @@ interface TPlainPropertyListProps {
 
 function nextName(taken: readonly string[], name: string): string {
 	let n = 2;
-	while (taken.includes(`${name} ${n}`) || PAGE_KEYS.has(`${name} ${n}`)) {
+	while (taken.includes(`${name} ${n}`) || isOwnKey(`${name} ${n}`)) {
 		n++;
 	}
 	return `${name} ${n}`;
@@ -177,7 +177,7 @@ const PlainPropertyMenu: React.FC<{
 	const current = plain.kind === 'field' ? plain.property.type : null;
 	const rename = (to: string): void => {
 		const next = to.trim();
-		if (next === '' || next === name || taken.includes(next) || PAGE_KEYS.has(next)) {
+		if (next === '' || next === name || taken.includes(next) || isOwnKey(next)) {
 			return;
 		}
 		onChange({ rename: [{ from: name, to: next }] });

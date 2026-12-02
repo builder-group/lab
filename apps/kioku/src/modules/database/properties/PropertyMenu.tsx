@@ -33,12 +33,12 @@ import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { joinPath, titleOf, useWorkspace } from '../../workspace';
 import {
-	CALCULATIONS,
+	calculationNamed,
 	calculationsFor,
 	freeName,
-	GROUP_TYPES,
 	groupedBy,
 	isDateType,
+	isGroupableType,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -469,7 +469,7 @@ const PropertyMenu: React.FC<
 						<ArrowDownIcon />
 						Sort descending
 					</PopoverItem>
-					{property != null && GROUP_TYPES.has(property.type) ? (
+					{property != null && isGroupableType(property.type) ? (
 						<PopoverItem
 							onClick={() => {
 								viewControls.views.updateView((v) =>
@@ -503,7 +503,7 @@ const PropertyMenu: React.FC<
 							<SigmaIcon />
 							Calculate
 							<span className="text-muted ml-auto flex items-center gap-1.5">
-								{CALCULATIONS.find((c) => c.id === views?.view.calculate?.[name])?.label}
+								{calculationNamed(views?.view.calculate?.[name])?.label}
 								<ChevronRightIcon className="text-faint" />
 							</span>
 						</PopoverItem>

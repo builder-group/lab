@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainListValue, plainProperty, readPlainTypes } from './plain-properties';
+import { plainListValue, plainNames, plainProperty, readPlainTypes } from './plain-properties';
 
 describe('plainProperty function', () => {
 	it('should type a value by its YAML form when the workspace has no type for its name', () => {
@@ -51,5 +51,19 @@ describe('plainListValue function', () => {
 		expect(plainListValue('[[One, two]], [[Three]]', true)).toEqual(['[[One, two]]', '[[Three]]']);
 		expect(plainListValue('[[Only]]', false)).toBe('[[Only]]');
 		expect(plainListValue(' , ', true)).toBeNull();
+	});
+});
+
+describe('plainNames function', () => {
+	it("should leave the page's own keys out of its properties, its title and aliases included", () => {
+		const names = plainNames({
+			title: 'Garden plan',
+			icon: '🌱',
+			aliases: ['Beds'],
+			full_width: true,
+			Due: '2026-12-04',
+			Tags: ['garden']
+		});
+		expect(names).toEqual(['Due', 'Tags']);
 	});
 });

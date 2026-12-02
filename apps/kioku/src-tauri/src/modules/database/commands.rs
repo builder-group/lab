@@ -37,6 +37,19 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
+/// The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
+/// folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
+/// where no database or more than one fits.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn find_databases(
+    root_path: String,
+    names: Vec<String>,
+) -> Result<Vec<Option<String>>, KiokuError> {
+    let schemas = Schemas::load(&root(&root_path)?)?;
+    return Ok(names.iter().map(|name| schemas.find_folder(name)).collect());
+}
+
 /// Every database in the workspace, sorted by folder, like `read_database`
 #[tauri::command(async)]
 #[specta::specta]
@@ -394,6 +407,21 @@ mod tests {
             .filter(|c| c.change.origin == crate::modules::files::trust::Origin::Outside)
             .map(|c| c.change.path)
             .collect();
+    }
+
+    #[test]
+    fn a_database_name_compares_by_unicode_case_folding_as_queries_read_it() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "timings/database.yaml".into(),
+            "title: µs\n".into(),
+        )
+        .unwrap();
+        // The micro sign folds to the Greek mu, which lower case leaves as it is
+        let found =
+            find_databases(root, vec!["ΜS".into(), "/Goals/".into(), "Nothing".into()]).unwrap();
+        assert_eq!(found, [Some("timings".into()), Some("Goals".into()), None]);
     }
 
     #[test]
