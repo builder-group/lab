@@ -33,9 +33,10 @@ export function pageAncestors(path: string, files: TAncestorFiles): TAncestor[] 
 		if (findNode(tree, folder)?.kind === 'database') {
 			return { folder, title, target: folder, kind: 'database' };
 		}
+		// The folder of a page's subpages is that page, by its title
 		const page = files.entry(folder)?.companion;
 		if (page != null && files.has(page)) {
-			return { folder, title, target: page, kind: 'page' };
+			return { folder, title: files.pageTitle(page), target: page, kind: 'page' };
 		}
 		return { folder, title, target: null, kind: 'folder' };
 	});
