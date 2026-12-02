@@ -3,7 +3,6 @@ import React from 'react';
 import { FileTextIcon, FolderIcon, SettingsIcon, Table2Icon } from '@/components';
 import { SETTINGS_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { imagePath } from './media-path';
 import type { TTreeKind } from './tree';
 import { useWorkspace } from './WorkspaceProvider';
 
@@ -63,7 +62,8 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	const { icon, owner, size = 'row', className } = props;
 	const workspace = useWorkspace();
 	const isImage = isImageIcon(icon);
-	const file = isImage ? imagePath(iconBase(owner), icon) : null;
+	// A workspace file only, never a web address
+	const file = isImage ? workspace.media.url(iconBase(owner), icon) : null;
 	const [brokenFile, setBrokenFile] = React.useState<string | null>(null);
 	if (isImage && (file == null || file === brokenFile)) {
 		return (
@@ -75,12 +75,7 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	return (
 		<span aria-hidden className={cn('icon-glyph', ICON_SIZES[size], className)}>
 			{file != null ? (
-				<img
-					src={workspace.media.url(file)}
-					alt=""
-					draggable={false}
-					onError={() => setBrokenFile(file)}
-				/>
+				<img src={file} alt="" draggable={false} onError={() => setBrokenFile(file)} />
 			) : (
 				<span>{icon}</span>
 			)}

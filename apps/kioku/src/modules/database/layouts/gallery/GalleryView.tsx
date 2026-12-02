@@ -3,7 +3,7 @@ import React from 'react';
 import { PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { coverStyle, imagePath, ShownTitle, useWorkspace } from '../../../workspace';
+import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
@@ -187,10 +187,7 @@ const CardPicture: React.FC<{
 	if (mode === 'none' || (!PAGE_PREVIEWS.has(mode) && filesProperty == null)) {
 		return null;
 	}
-	const url = (src: string): string => {
-		const path = imagePath(row.path, src);
-		return path == null ? src : workspace.media.url(path);
-	};
+	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
 	const box = cn(
 		'bg-base-content/2.8 border-base-content/9 w-full shrink-0 border-b-[0.5px]',
 		height

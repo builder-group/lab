@@ -9,6 +9,7 @@
 //! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
 //! - [`title`]: a page's title, its aliases, and setting the title
 //! - [`links`]: which page a link names, and the form a writer writes it in
+//! - [`media`]: the files a page links by path, where its new files go and how it links them
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
 //! - [`block_settings`]: the settings a fenced block such as a bookmark holds, read and changed line by line
@@ -48,6 +49,7 @@ pub mod dates;
 pub mod frontmatter;
 pub mod layout;
 pub mod links;
+pub mod media;
 pub mod names;
 pub mod order;
 pub mod text;

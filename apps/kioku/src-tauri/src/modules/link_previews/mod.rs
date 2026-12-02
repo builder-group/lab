@@ -9,15 +9,14 @@ pub mod youtube;
 
 use crate::common::KiokuError;
 use crate::modules::pages::apply::{self, Author, Done, Op};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use std::io::Read;
 use std::path::Path;
 use std::time::Duration;
 use ureq::ResponseExt;
 
 /// What a link's page says about itself, with the files kept for it
-#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct LinkPreview {
     pub title: Option<String>,
     pub description: Option<String>,
@@ -329,7 +328,7 @@ fn named_elsewhere(root: &Path, folder: &str, path: &str) -> bool {
         return true;
     };
     let name = path.rsplit('/').next().unwrap_or(path);
-    let written = name.replace('%', "%25");
+    let written = kioku_format::media::encode(name, kioku_format::media::LinkForm::Yaml);
     let mut count = text.matches(&written).count();
     if written != name {
         count += text.matches(name).count();

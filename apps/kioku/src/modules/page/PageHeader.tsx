@@ -13,7 +13,7 @@ import {
 	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
-import { COVERS, coverStyle, iconBase, IconGlyph, imagePath, useWorkspace } from '../workspace';
+import { COVERS, coverStyle, iconBase, IconGlyph, useWorkspace } from '../workspace';
 import { useImageUpload } from './image-upload';
 
 /**
@@ -186,9 +186,8 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 	const [draft, setDraft] = React.useState<number | null>(null);
 	const imageRef = React.useRef<HTMLImageElement>(null);
 	const dragRef = React.useRef<{ y: number; from: number } | null>(null);
-	const file = imagePath(path, cover);
 	const preset = coverStyle(cover);
-	const src = preset != null ? null : file != null ? workspace.media.url(file) : webImage(cover);
+	const src = preset != null ? null : (workspace.media.url(path, cover) ?? webImage(cover));
 	const isRepositioning = draft != null;
 	const shown = draft ?? position ?? 0.5;
 	const upload = useImageUpload(path, 'Upload cover', (value) => {

@@ -27,7 +27,6 @@ import {
 import {
 	frontmatterText,
 	iconBase,
-	imagePath,
 	isImageIcon,
 	isPeekClick,
 	openTargetOf,
@@ -351,15 +350,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								title: workspace.tree.pageTitle(target),
 								...(await workspace.content.appendBlocks(target, markdown))
 							})}
-							imageUrl={(src) => {
-								const media = imagePath(path, src);
-								return media == null ? src : workspace.media.url(media);
-							}}
+							imageUrl={(src) => workspace.media.url(path, src) ?? src}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
-							addFile={async (file) => {
-								const added = await workspace.media.addFile(path, file);
-								return added != null ? markdownPath(added) : null;
-							}}
+							addFile={(file) => workspace.media.addFile(path, file)}
 							openFile={
 								isNative
 									? (src) =>
@@ -383,12 +376,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							videoPlayer={videoPlayerOrigin}
 							revealFile={
 								isNative
-									? (src) => {
-											const media = imagePath(path, src);
-											if (media != null) {
-												void commands.revealInFinder(workspace.root, media);
-											}
-										}
+									? (src) =>
+											void tryOrTell("Couldn't show the file", () =>
+												workspace.media.revealFile(path, src)
+											)
 									: undefined
 							}
 							isTemplate={templateOf != null}
@@ -484,10 +475,7 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 					onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
 				)
 			}
-			imageUrl={(src) => {
-				const media = imagePath(path, src);
-				return media == null ? src : workspace.media.url(media);
-			}}
+			imageUrl={(src) => workspace.media.url(path, src) ?? src}
 			DatabaseView={PageDatabaseView}
 			lastEdit={async () => null}
 			moveTo={async () => {
@@ -592,8 +580,8 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 	if (!isImageIcon(icon)) {
 		return { emoji: icon };
 	}
-	const file = iconOwner != null ? imagePath(iconBase(iconOwner), icon) : null;
-	return file != null ? { image: workspace.media.url(file) } : null;
+	const file = iconOwner != null ? workspace.media.url(iconBase(iconOwner), icon) : null;
+	return file != null ? { image: file } : null;
 }
 
 /**
@@ -817,21 +805,4 @@ interface TPageTitleProps {
 	focusRef: React.RefObject<(() => void) | null>;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */
 	onDown: () => void;
-}
-
-/**
- * A workspace file as a page's Markdown links it: `addImage`'s answer with each segment URL-escaped, so a name with
- * spaces stays one link
- */
-function markdownPath(path: string): string {
-	return path
-		.split('/')
-		.map((segment) => {
-			try {
-				return encodeURIComponent(decodeURIComponent(segment));
-			} catch {
-				return encodeURIComponent(segment);
-			}
-		})
-		.join('/');
 }

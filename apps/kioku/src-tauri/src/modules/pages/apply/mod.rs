@@ -1018,9 +1018,10 @@ mod tests {
         let photo = vec![0x89, 0x50, 0x4e, 0x47, 0xff, 0x00];
         add_file(
             root.clone(),
-            "Trip".into(),
+            "Trip.md".into(),
             "photo.png".into(),
             photo.clone(),
+            kioku_format::media::LinkForm::Markdown,
         )
         .unwrap();
         write_text(

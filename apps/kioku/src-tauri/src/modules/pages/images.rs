@@ -1,56 +1,15 @@
 //! Files a page links by relative path: images and attachments in its text, and an image `icon` or `cover` in its
-//! frontmatter. They are read as the window reads them (`imagePath` in `src/modules/workspace/media-path.ts`): each
-//! segment percent-decoded, relative to the page's folder. When pages move, `follow` points them at their files'
-//! new places, keeping how each segment was written.
+//! frontmatter, read by `kioku_format::media`. When pages move, `follow` points them at their files' new places,
+//! keeping how each segment was written.
 
 use crate::modules::files;
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::names::parent;
+use kioku_format::media::{self, LinkForm};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
-use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use serde_json::{Map, Value};
 
-/// What `encodeURIComponent` leaves as it is, as the window writes a link to an image it added
-const COMPONENT: &AsciiSet = &NON_ALPHANUMERIC
-    .remove(b'-')
-    .remove(b'_')
-    .remove(b'.')
-    .remove(b'!')
-    .remove(b'~')
-    .remove(b'*')
-    .remove(b'\'')
-    .remove(b'(')
-    .remove(b')');
-
-/// The workspace path a page at `page` links by `src`, `None` for web and data URLs, absolute paths, anchors and
-/// paths outside the workspace
-pub fn resolve(page: &str, src: &str) -> Option<String> {
-    let src = src.trim();
-    let has_scheme = src
-        .split_once(':')
-        .is_some_and(|(scheme, _)| is_scheme(scheme));
-    if src.is_empty() || has_scheme || src.starts_with('/') || src.starts_with('#') {
-        return None;
-    }
-    let raw = src.split(['?', '#']).next().unwrap_or("");
-    let mut parts: Vec<String> = parent(page)
-        .split('/')
-        .filter(|p| !p.is_empty())
-        .map(String::from)
-        .collect();
-    for segment in raw.split('/') {
-        let part = decode(segment);
-        match part.as_str() {
-            "" | "." => {}
-            ".." => {
-                parts.pop()?;
-            }
-            _ if part.contains('/') => return None,
-            _ => parts.push(part),
-        }
-    }
-    return (!parts.is_empty()).then(|| parts.join("/"));
-}
+/// The workspace path a page links by a relative path, see `kioku_format::media::resolve`
+pub use kioku_format::media::resolve;
 
 /// Points what a page links by relative path at where its files went, after the page moved from `before` to
 /// `after`. `moved` names a file's new path when it moved too, and only links to files that `exists` are followed,
@@ -62,7 +21,7 @@ pub fn follow(
     moved: &dyn Fn(&str) -> Option<String>,
     exists: &dyn Fn(&str) -> bool,
 ) -> Result<Option<String>, Refusal> {
-    let place = |src: &str, encode: fn(&str) -> String| -> Option<String> {
+    let place = |src: &str, form: LinkForm| -> Option<String> {
         let target = resolve(before, src)?;
         if !exists(&target) {
             return None;
@@ -71,7 +30,7 @@ pub fn follow(
         if resolve(after, src).as_deref() == Some(target.as_str()) {
             return None;
         }
-        return Some(relative(after, &target, src, encode));
+        return Some(media::relink(after, &target, src, form));
     };
     let mut set = Map::new();
     let (properties, _) = frontmatter::parse(text);
@@ -82,7 +41,7 @@ pub fn follow(
         if !files::is_image(value) {
             continue;
         }
-        if let Some(next) = place(value, escape_percent) {
+        if let Some(next) = place(value, LinkForm::Yaml) {
             set.insert(key.to_string(), Value::String(next));
         }
     }
@@ -97,7 +56,7 @@ pub fn follow(
     let mut out = String::with_capacity(current.len());
     let mut copied = 0;
     for (start, end) in destinations {
-        let Some(next) = place(&current[start..end], encode_component) else {
+        let Some(next) = place(&current[start..end], LinkForm::Markdown) else {
             continue;
         };
         out.push_str(&current[copied..start]);
@@ -110,48 +69,15 @@ pub fn follow(
         out.push_str(&current[copied..]);
         Some(out)
     };
-    // A bookmark's image and icon and an embed's poster, in their fence's YAML as the window writes an icon
+    // A bookmark's image and icon and an embed's poster, in their fence's YAML, written as YAML links are
     let current = linked.as_deref().unwrap_or(text);
     let in_fences = super::links::rewrite_fence_keys(
         current,
         &["bookmark", "embed"],
         &["image", "icon"],
-        &|value| place(value, escape_percent),
+        &|value| place(value, LinkForm::Yaml),
     );
     return Ok(in_fences.or(linked));
-}
-
-/// How a page at `page` links the workspace file `target`, relative to its folder. Segments `src` already wrote
-/// keep its spelling; new ones are written by `encode`.
-fn relative(page: &str, target: &str, src: &str, encode: fn(&str) -> String) -> String {
-    let folder: Vec<&str> = parent(page).split('/').filter(|p| !p.is_empty()).collect();
-    let target: Vec<&str> = target.split('/').collect();
-    let shared = folder
-        .iter()
-        .zip(&target)
-        .take_while(|(a, b)| a == b)
-        .count();
-    let spelled: Vec<(String, &str)> = src
-        .split(['?', '#'])
-        .next()
-        .unwrap_or("")
-        .split('/')
-        .map(|segment| (decode(segment), segment))
-        .collect();
-    let mut out: Vec<String> = vec!["..".to_string(); folder.len() - shared];
-    for segment in &target[shared..] {
-        let written = spelled
-            .iter()
-            .find(|(decoded, _)| decoded == segment)
-            .map(|(_, raw)| raw.to_string());
-        out.push(written.unwrap_or_else(|| encode(segment)));
-    }
-    let mut next = out.join("/");
-    // A query or anchor after the path stays
-    if let Some(at) = src.find(['?', '#']) {
-        next.push_str(&src[at..]);
-    }
-    return next;
 }
 
 /// The byte ranges of the destinations of links and images in `blocks`, in page order
@@ -191,7 +117,7 @@ fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, 
                 let source = &text[node.span.start..node.span.end];
                 if let Some((start, end)) = destination(source) {
                     // Only where the source reads as the crate read it, such as not a reference link
-                    if decode(&source[start..end]) == decode(url) {
+                    if media::decode(&source[start..end]) == media::decode(url) {
                         out.push((node.span.start + start, node.span.start + end));
                     }
                 }
@@ -249,29 +175,6 @@ fn destination(source: &str) -> Option<(usize, usize)> {
     return (at > start).then_some((start, at.min(bytes.len())));
 }
 
-fn decode(segment: &str) -> String {
-    return percent_decode_str(segment)
-        .decode_utf8()
-        .map(|s| s.to_string())
-        // A lone `%` in a file name
-        .unwrap_or_else(|_| segment.to_string());
-}
-
-fn is_scheme(scheme: &str) -> bool {
-    let mut chars = scheme.chars();
-    return chars.next().is_some_and(|c| c.is_ascii_alphabetic())
-        && chars.all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c));
-}
-
-fn encode_component(segment: &str) -> String {
-    return utf8_percent_encode(segment, COMPONENT).to_string();
-}
-
-/// As the window writes an `icon` or `cover` path, with only `%` escaped
-fn escape_percent(segment: &str) -> String {
-    return segment.replace('%', "%25");
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -283,21 +186,6 @@ mod tests {
                 .strip_prefix(&format!("{from}/"))
                 .map(|rest| format!("{to}/{rest}"));
         };
-    }
-
-    #[test]
-    fn reads_paths_like_the_window() {
-        assert_eq!(
-            resolve("Trips/Lisbon.md", "Lisbon/beach%20day.png").as_deref(),
-            Some("Trips/Lisbon/beach day.png")
-        );
-        assert_eq!(
-            resolve("Trips/Lisbon.md", "../shared.png?x=1").as_deref(),
-            Some("shared.png")
-        );
-        assert_eq!(resolve("Lisbon.md", "../out.png"), None);
-        assert_eq!(resolve("Lisbon.md", "https://example.com/a.png"), None);
-        assert_eq!(resolve("Lisbon.md", "data:image/png;base64,xx"), None);
     }
 
     #[test]

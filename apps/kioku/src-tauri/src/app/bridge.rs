@@ -5,7 +5,8 @@
 //!   with a non-2xx status: 400 for arguments that don't fit, 404 for an unknown command, 500 for the command's own
 //!   error.
 //! - `GET /events` streams the events modules raise, such as an import's progress, as server-sent events.
-//! - `GET /file/<path>` serves an image of an opened workspace, like the app's `kioku-file:` protocol.
+//! - `GET /file/<path>` serves an image of an opened workspace, and `GET /file/<page>?src=<link>` the one a page
+//!   links, like the app's `kioku-file:` protocol.
 //!
 //! The web build reaches it through Tauri's IPC mock, see `src/environment/host/bridge.ts`, so it runs the same
 //! generated client as the app. It listens on 127.0.0.1 only. Browsers may call it only from the Vite dev origin:

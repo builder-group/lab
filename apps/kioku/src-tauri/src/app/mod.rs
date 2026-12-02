@@ -27,7 +27,12 @@ pub fn run() {
         })
         // Media in pages, read off the main thread
         .register_asynchronous_uri_scheme_protocol("kioku-file", |ctx, request, responder| {
-            let path = request.uri().path().trim_start_matches('/').to_string();
+            // The page's file, and with `?src=` the file it links
+            let uri = request.uri();
+            let path = uri.path().trim_start_matches('/');
+            let path = uri
+                .query()
+                .map_or(path.to_string(), |query| format!("{path}?{query}"));
             let header = |name: &str| {
                 request
                     .headers()

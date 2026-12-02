@@ -3,7 +3,7 @@ import React from 'react';
 import { Button, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
 import { isNative, openLink } from '@/environment';
 import { cn, focusOnMount } from '@/lib';
-import { imagePath, useWorkspace } from '../../workspace';
+import { useWorkspace } from '../../workspace';
 import { readList } from './format';
 
 /*
@@ -33,10 +33,7 @@ export function isImageFile(file: string): boolean {
 export function useFileUrl(): (rowPath: string, file: string) => string {
 	const workspace = useWorkspace();
 	return React.useCallback(
-		(rowPath: string, file: string): string => {
-			const path = imagePath(rowPath, file);
-			return path == null ? file : workspace.media.url(path);
-		},
+		(rowPath: string, file: string): string => workspace.media.url(rowPath, file) ?? file,
 		[workspace]
 	);
 }

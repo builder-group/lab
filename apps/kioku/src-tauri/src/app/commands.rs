@@ -42,6 +42,7 @@ commands![
     workspace::commands::own_page_count,
     files::commands::list_files,
     files::commands::read_text,
+    files::commands::media_path,
     files::commands::file_size,
     pages::commands::write_text,
     pages::commands::save_page,

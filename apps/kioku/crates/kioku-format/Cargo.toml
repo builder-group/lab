@@ -22,6 +22,8 @@ serde_json = "1.0.154"
 yaml-rust2 = "0.13"
 unicode-normalization = "0.1"
 unicode-general-category = "1.1"
+# A link to a file, each segment percent-encoded as the page writes it
+percent-encoding = "2"
 # Dates as rows store them, without the clock or time zones
 chrono = { version = "0.4", default-features = false, features = ["alloc"] }
 serde = { version = "1.0.229", features = ["derive"], optional = true }
