@@ -8,7 +8,8 @@ describe('the playground', () => {
 
 	it('should hold exactly what generate.ts writes', () => {
 		const changed = [...files].filter(
-			([file, text]) => readOrNull(path.join(WORKSPACE, file)) !== text
+			([file, content]) =>
+				readOrNull(path.join(WORKSPACE, file))?.equals(Buffer.from(content)) !== true
 		);
 		expect(changed.map(([file]) => file)).toEqual([]);
 		const rows = fs.readdirSync(path.join(WORKSPACE, INVENTORY));
@@ -22,9 +23,9 @@ describe('the playground', () => {
 	});
 });
 
-function readOrNull(file: string): string | null {
+function readOrNull(file: string): Buffer | null {
 	try {
-		return fs.readFileSync(file, 'utf8');
+		return fs.readFileSync(file);
 	} catch {
 		return null;
 	}

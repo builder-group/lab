@@ -35,6 +35,6 @@ Kioku has no calendar layout yet, so there is no calendar view. Video files aren
 ## Changing it
 
 - Pages and databases are edited by hand, in Kioku or as text. Keep the content made up.
-- `inventory/` and `blocks/long-page.md` are generated: change `generate.ts`, then run `node tests/playground/generate.ts`. `generate.test.ts` fails when the files differ from what it writes.
+- `inventory/` and `blocks/long-page.md` are generated: change `generate.ts`, then run `node tests/playground/generate.ts`. It also copies the tour's drawn pictures and its chime into `blocks/images-and-files/`, so after `node scripts/tour-media.ts` changes them, run it again. `generate.test.ts` fails when the files differ from what it writes.
 - The Rust test `workspace::examples` reads every page and `database.yaml` as Kioku does, and fails on anything that doesn't read, save byte for byte or resolve. The few edge cases that fail on purpose, such as unreadable frontmatter or an ambiguous link, are listed in it; a new one goes there too.
 - The tests use its pages by name and by path, the Life Hub part most. Keep the files they use as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today". The tests copy it without `inventory/`, so a change there touches only a test that asks for it.
