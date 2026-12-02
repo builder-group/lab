@@ -115,8 +115,8 @@ export interface TCreateRowOptions {
 
 /**
  * Sets one property in a row's frontmatter, changing only its lines; `null` or an empty text removes it. Rust refuses
- * a row whose frontmatter can't be read or that changed outside Kioku, and a value an agent changed since the row as
- * shown was read.
+ * a row whose frontmatter can't be read, and a value an agent or another app changed since the row as shown was
+ * read.
  */
 export async function setRowValue(
 	workspace: WorkspaceCx,

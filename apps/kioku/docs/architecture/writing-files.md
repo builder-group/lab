@@ -11,7 +11,7 @@ The ops are the kinds of change, each defined in `pages/apply/mod.rs` with its o
 - **Writing and creating** (`write.rs`): new text for a file, made from the text the caller read; a new page or database named for its title, last in its parent's order when the window asks; a file such as an image under a free name; and files written back byte for byte, as Trash restores them.
 - **Properties** (`properties.rs`): properties of one page set, removed, kept with no value or renamed in place, a property's new name in every row of a database and every `database.yaml` naming it at once, and an option's in every row and its `database.yaml`.
 - **Moving and copying** (`relocate.rs`): renames, moves, a title's new file name, the sidebar's drag, and a copy of a page or database with what belongs to it, see "Renames and moves".
-- **Removing and bringing back** (`remove.rs`): deleting a page or folder, reverting a file's change, whole, the agents' part, an outside change, or a deletion, and putting back what a revert overwrote. Discarding a rename, which renames back first, is with the moves in `relocate.rs`.
+- **Removing and bringing back** (`remove.rs`): deleting a page or folder, reverting a file's change, whole, the credited part, agents' and outside ones, or a deletion, and putting back what a revert overwrote. Discarding a rename, which renames back first, is with the moves in `relocate.rs`.
 - **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded, and an op that fails partway records what it changed.
@@ -57,7 +57,7 @@ The writer changes the frontmatter line by line, as the spec's [frontmatter](../
 A rename or move is one op, the same for the window and agents, in `pages/apply/relocate.rs`, which carries it out through `pages/rename.rs`: `plan` works out every path and link that follows, and `carry_out` moves and rewrites them. What moves with a page and which paths follow it is the spec's [files and folders](../../crates/kioku-format/SPEC.md#2-files-and-folders) and [keeping links true](../../crates/kioku-format/SPEC.md#8-links-and-paths).
 
 - **Plan, then carry out.** `rename::plan` works out under the lock, from the files as they are, every move and the new text of every file that changes: links to the moved pages, found through the index and rewritten where `kioku-markdown` reads a link; relative paths in the moved pages; `database:` names; a renamed template in `templates:`; `favorites:`; and the parent's `order:`. Any refusal comes here, so nothing has moved. `rename::carry_out` then moves the folders and files and writes the new texts, undoing the steps before a failing one in reverse.
-- **What refuses it.** A name a file or folder has there, a folder of the new name already there, a page or folder moving into itself, and an outside change waiting for review in any file that moves.
+- **What refuses it.** A name a file or folder has there, a folder of the new name already there, and a page or folder moving into itself. The moved files' credits go with them.
 - **What the window gets** is the new path, the moves, for tabs to follow, and the files rewritten in place, so an open page among them reloads. The window writes the typing of every open page first, since any may link to or show what moves.
 
 ## Resolving links

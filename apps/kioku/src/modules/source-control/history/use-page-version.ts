@@ -51,7 +51,7 @@ export function usePageVersion(
 					: null;
 			});
 		} catch (error) {
-			// Such as a page changed outside Kioku meanwhile, which Rust refuses to write over
+			// Such as a page deleted meanwhile, or a full disk
 			tellError("Couldn't restore this version", error);
 			return false;
 		}

@@ -100,7 +100,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	};
 	const menu = <RowMenu target={rowMenu.target} onClose={rowMenu.close} onOpen={openRow} />;
 
-	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
+	// A refused write, such as a value another app changed meanwhile, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
 	const onSetValue = useEventCallback((row: Row, name: string, value: unknown) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
