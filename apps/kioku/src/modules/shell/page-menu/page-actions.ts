@@ -92,7 +92,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						icon: isFavorite ? StarOffIcon : StarIcon,
 						run: () =>
 							void tryOrTell("Couldn't change Favorites", () =>
-								workspace.setFavorite(path, !isFavorite)
+								workspace.settings.setFavorite(path, !isFavorite)
 							)
 					}
 				]

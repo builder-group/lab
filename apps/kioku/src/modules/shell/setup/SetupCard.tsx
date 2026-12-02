@@ -151,7 +151,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 							onClick={() => {
 								onOpenChange(false);
 								void tryOrTell("Couldn't change Favorites", () =>
-									workspace.setFavorite(openPath, true)
+									workspace.settings.setFavorite(openPath, true)
 								);
 							}}
 						>

@@ -112,7 +112,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			const { path } = item.node;
 			if (drop.kind === 'favorite') {
 				void tryOrTell("Couldn't change Favorites", () =>
-					workspace.setFavorite(path, true, drop.before ?? undefined)
+					workspace.settings.setFavorite(path, true, drop.before ?? undefined)
 				);
 				return;
 			}

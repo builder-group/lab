@@ -11,13 +11,13 @@ export function usePlainTypes(): TPlainTypes {
 	return useCompute(workspace.tree.$plainTypes, (types) => new Map(types.map((t) => [t.name, t])));
 }
 
-/** Changes the workspace's type of a property, telling a failure, see `WorkspaceCx.setPropertyType` */
+/** Changes the workspace's type of a property, telling a failure, see `WorkspaceSettings.setPropertyType` */
 export function useSetPlainType(): (name: string, change: TypeChange) => Promise<void> {
 	const workspace = useWorkspace();
 	return React.useCallback(
 		async (name, change) => {
 			await tryOrTell("Couldn't change the property type", () =>
-				workspace.setPropertyType(name, change)
+				workspace.settings.setPropertyType(name, change)
 			);
 		},
 		[workspace]

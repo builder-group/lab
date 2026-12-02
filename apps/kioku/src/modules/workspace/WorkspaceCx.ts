@@ -7,7 +7,6 @@ import {
 	isListOf,
 	isString,
 	onFilesChanged,
-	SETTINGS_FILE,
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type Discarded,
@@ -22,7 +21,6 @@ import {
 	type Relocations,
 	type ReviewedChange,
 	type TrashItem,
-	type TypeChange,
 	type WorkspaceInfo,
 	type WorkspaceStart,
 	type Wrote
@@ -46,6 +44,7 @@ import { isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
+import { WorkspaceSettings } from './WorkspaceSettings';
 import { WriteGateway, type TUndo } from './WriteGateway';
 
 /**
@@ -125,6 +124,9 @@ export class WorkspaceCx {
 
 	/** The one way writes reach Rust, which also keeps the pages that wait in memory, see `WriteGateway` */
 	private readonly writes = new WriteGateway(this);
+
+	/** The workspace's name, Favorites and property types in kioku.yaml, and the author name, see `WorkspaceSettings` */
+	readonly settings = new WorkspaceSettings(this, this.writes);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
@@ -263,23 +265,6 @@ export class WorkspaceCx {
 		this.links.filesListed();
 	}
 
-	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
-	async setName(name: string): Promise<void> {
-		await commands.setWorkspaceName(this.root, name);
-		await this.writes.refresh([SETTINGS_FILE]);
-		this.tree.$name.set(name.trim() || this.info.name);
-	}
-
-	/**
-	 * Sets the name versions are saved under, kept in git's settings on this device, never in the workspace. Answers
-	 * the name versions now use, which `info.user` takes, so later versions count as the person's.
-	 */
-	async setAuthorName(name: string): Promise<string> {
-		const user = await commands.setAuthorName(this.root, name);
-		this.info.user = user;
-		return user;
-	}
-
 	/** The pages and databases that are gone, newest first, see `commands.listTrash` */
 	trash(): Promise<TrashItem[]> {
 		return commands.listTrash(this.root);
@@ -299,35 +284,6 @@ export class WorkspaceCx {
 	/** Takes a page or database off Trash on this device; history keeps its versions */
 	deleteForever(item: TrashItem): Promise<null> {
 		return commands.deleteForever(this.root, item.path, item.version);
-	}
-
-	/**
-	 * Adds a page or database to Favorites, before the favorite `before` or at their end, or removes it, in
-	 * kioku.yaml. A favorite added again moves there.
-	 */
-	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
-		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
-		await this.writes.refresh([SETTINGS_FILE]);
-		this.tree.$favorites.set(favorites);
-	}
-
-	/**
-	 * Changes the workspace's type of a property of pages outside a database, its entry in kioku.yaml's `properties:`,
-	 * from the file as it is, so a change made since by another device or an agent stays (`commands.setPropertyType`).
-	 * ⌘Z puts the entry back as it was.
-	 */
-	async setPropertyType(name: string, change: TypeChange): Promise<void> {
-		const run = (async () => {
-			const before = await commands.setPropertyType(this.root, name, change);
-			await this.writes.refresh([SETTINGS_FILE]);
-			return before;
-		})();
-		this.writes.record(run, {
-			undo: async () => this.setPropertyType(name, { kind: 'entry', entry: await run }),
-			redo: () => this.setPropertyType(name, change),
-			places: []
-		});
-		await run;
 	}
 
 	/**

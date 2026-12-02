@@ -52,7 +52,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 					<MenuItem
 						onClick={() =>
 							void tryOrTell("Couldn't change Favorites", () =>
-								workspace.setFavorite(first, !isFavorite)
+								workspace.settings.setFavorite(first, !isFavorite)
 							)
 						}
 					>
