@@ -633,6 +633,9 @@ async function makeTemplate(fixture: string, inventory: boolean): Promise<string
 
 // Built by playwright.config.ts before the tests run
 const KIOKU = path.join(import.meta.dirname, '..', 'target', 'debug', 'kioku');
+// This run's folder for Kioku's records on this Mac, shared with the bridge, see playwright.config.ts
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const STATE_DIR = process.env['KIOKU_E2E_STATE_DIR'];
 
 /**
  * Calls one MCP tool through `kioku mcp` on `root`, as the agent Claude Code's client names, in `session`. Resolves to
@@ -644,8 +647,16 @@ async function callTool(
 	tool: string,
 	args: Record<string, unknown>
 ): Promise<string> {
+	if (STATE_DIR == null) {
+		throw new Error('KIOKU_E2E_STATE_DIR is unset: run the tests through playwright.config.ts');
+	}
 	const child = spawn(KIOKU, ['mcp'], {
-		env: { ...process.env, KIOKU_WORKSPACE: root, CLAUDE_CODE_SESSION_ID: agent.session },
+		env: {
+			...process.env,
+			KIOKU_WORKSPACE: root,
+			KIOKU_STATE_DIR: STATE_DIR,
+			CLAUDE_CODE_SESSION_ID: agent.session
+		},
 		stdio: ['pipe', 'pipe', 'inherit']
 	});
 	const lines = readline.createInterface({ input: child.stdout });
