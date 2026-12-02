@@ -12,7 +12,7 @@ import { deflateSync } from 'node:zlib';
 
 const APP = path.join(import.meta.dirname, '..');
 const SEED = 'src-tauri/src/modules/workspace/seed/welcome-to-kioku/images-and-files';
-const PLAYGROUND = 'playground/workspace/blocks/images-and-files';
+const PLAYGROUND = 'tests/playground/workspace/blocks/images-and-files';
 
 type TColor = [number, number, number, number];
 type TPaint = (x: number, y: number) => TColor;

@@ -14,4 +14,4 @@ crates/kioku-markdown/tests/corpus/
 crates/kioku-interop/src/notion/api/golden/
 src-tauri/src/modules/workspace/seed/
 tests/e2e/fixtures/
-playground/workspace/
+tests/playground/workspace/

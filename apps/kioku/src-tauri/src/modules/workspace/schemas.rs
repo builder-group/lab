@@ -268,7 +268,7 @@ mod tests {
         let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let roots = [
             app.join("src-tauri/src/modules/workspace/seed"),
-            app.join("playground/workspace"),
+            app.join("tests/playground/workspace"),
         ];
         for root in roots {
             let mut found = Vec::new();

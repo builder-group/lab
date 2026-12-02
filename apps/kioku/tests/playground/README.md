@@ -1,6 +1,6 @@
 # Playground
 
-A Kioku workspace with one of everything Kioku reads: every block and its variants, every property type, every layout with filters, sorts and groups, a database of 1,500 rows, relations, rollups, formulas, templates, daily and weekly pages, odd file names and frontmatter edge cases. It is for trying a change by hand, and it is the shared fixture of the e2e suites and the Rust query tests, see [testing](../docs/testing.md). Its content is made up.
+A Kioku workspace with one of everything Kioku reads: every block and its variants, every property type, every layout with filters, sorts and groups, a database of 1,500 rows, relations, rollups, formulas, templates, daily and weekly pages, odd file names and frontmatter edge cases. It is for trying a change by hand, and it is the shared fixture of the e2e suites and the Rust query tests, see [testing](../../docs/testing.md). Its content is made up.
 
 The tour a new workspace starts with is something else: it lives in `src-tauri/src/modules/workspace/seed/` and ships in the app.
 
@@ -10,7 +10,7 @@ Open a copy, never `workspace/` itself: the folder is inside the repository, so 
 
 ```sh
 cd apps/kioku
-rm -rf .local/playground && cp -R playground/workspace .local/playground
+rm -rf .local/playground && cp -R tests/playground/workspace .local/playground
 KIOKU_WORKSPACE="$PWD/.local/playground" pnpm dev:web
 ```
 
@@ -35,6 +35,6 @@ Kioku has no calendar layout yet, so there is no calendar view. Video files aren
 ## Changing it
 
 - Pages and databases are edited by hand, in Kioku or as text. Keep the content made up.
-- `inventory/` and `blocks/long-page.md` are generated: change `generate.ts`, then run `node playground/generate.ts`. `generate.test.ts` fails when the files differ from what it writes.
+- `inventory/` and `blocks/long-page.md` are generated: change `generate.ts`, then run `node tests/playground/generate.ts`. `generate.test.ts` fails when the files differ from what it writes.
 - The Rust test `workspace::examples` reads every page and `database.yaml` as Kioku does, and fails on anything that doesn't read, save byte for byte or resolve. The few edge cases that fail on purpose, such as unreadable frontmatter or an ambiguous link, are listed in it; a new one goes there too.
 - The tests use its pages by name and by path, the Life Hub part most. Keep the files they use as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today". The tests copy it without `inventory/`, so a change there touches only a test that asks for it.

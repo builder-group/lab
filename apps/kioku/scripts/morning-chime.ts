@@ -15,7 +15,7 @@ import path from 'node:path';
 const APP = path.join(import.meta.dirname, '..');
 const OUT = [
 	'src-tauri/src/modules/workspace/seed/welcome-to-kioku/images-and-files/morning-chime.m4a',
-	'playground/workspace/blocks/images-and-files/Morning chime.m4a'
+	'tests/playground/workspace/blocks/images-and-files/Morning chime.m4a'
 ];
 
 const RATE = 22050;
