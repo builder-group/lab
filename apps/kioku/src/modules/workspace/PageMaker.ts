@@ -1,10 +1,10 @@
 import {
 	commands,
+	type Created,
 	type FromTemplate,
 	type ImportSummary,
 	type NotionApiOutcome
 } from '@/environment';
-import { linkValue } from './page-file';
 import { findHolder, findNode, orderName } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
@@ -41,10 +41,14 @@ export class PageMaker {
 	 * goes last among what the sidebar shows there, as in Notion, kept in the parent's `order:`
 	 * (`commands.createPage`), so its title doesn't move it. `open` opens it, see `TOpenMade`.
 	 */
-	createPage(folder: string, title = '', content = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn('page', folder, title, open, (shown) =>
-			commands.createPage(this.workspace.root, folder, title, content, shown)
-		);
+	async createPage(
+		folder: string,
+		title = '',
+		content = '',
+		open: TOpenMade = true
+	): Promise<string> {
+		const { path } = await this.makePage(folder, title, content, open);
+		return path;
 	}
 
 	/**
@@ -52,10 +56,9 @@ export class PageMaker {
 	 * `database.yaml` with the title alone and one table view, as Notion starts one (`commands.createDatabase`). It
 	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
 	 */
-	createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn('database', folder, title, open, (shown) =>
-			commands.createDatabase(this.workspace.root, folder, title, shown)
-		);
+	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
+		const { path } = await this.makeDatabase(folder, title, open);
+		return path;
 	}
 
 	/**
@@ -74,29 +77,31 @@ export class PageMaker {
 
 	/**
 	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
-	 * and `/database` full page do in Notion, so the sidebar nests it. `place` puts the link to it, as `linkValue`
-	 * writes one, in the parent's text, which is written before the new page opens with the caret in its title; the
-	 * link follows the page when the title renames it.
+	 * and `/database` full page do in Notion, so the sidebar nests it. `place` puts the link to it, as Rust writes one,
+	 * in the parent's text, which is written before the new page opens with the caret in its title; the link follows
+	 * the page when the title renames it.
 	 */
-	createSubPage(
+	async createSubPage(
 		parent: string,
 		place: (link: string) => void,
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
 		const folder = this.subPagesOf(parent);
 		const open = (path: string): void => {
-			place(linkValue(path));
 			void this.writes.flush([parent]).finally(() => this.workspace.tabs.open(path));
 		};
-		return kind === 'database'
-			? this.createDatabase(folder, '', open)
-			: this.createPage(folder, '', '', open);
+		const onMade = (created: Created): void => place(created.link);
+		const { path } =
+			kind === 'database'
+				? await this.makeDatabase(folder, '', open, onMade)
+				: await this.makePage(folder, '', '', open, onMade);
+		return path;
 	}
 
 	/**
 	 * Makes a page with `title` and `content` inside the page at `parent`, in the folder of its subpages, without
-	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, as `linkValue` writes one, and how to
-	 * delete it again, wherever it went since, and bring it back, for the editor's undo and redo of the turn.
+	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, as Rust writes one, and how to delete it
+	 * again, wherever it went since, and bring it back, for the editor's undo and redo of the turn.
 	 */
 	async createPageFrom(
 		parent: string,
@@ -104,11 +109,11 @@ export class PageMaker {
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const { paths, pages } = this.workspace;
-		const path = await this.createPage(this.subPagesOf(parent), title, content, false);
+		const { path, link } = await this.makePage(this.subPagesOf(parent), title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
 		return {
-			link: linkValue(path),
+			link,
 			undo: async () => {
 				removing = paths.pathAfterMoves(path).then((now) => pages.removeWhole(now));
 				await removing;
@@ -153,16 +158,17 @@ export class PageMaker {
 
 	/*
 	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
-	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
-	 * reloads after.
+	 * among, then has `onMade` take what it made and opens it as `open` says. The parent page keeps the order, so its
+	 * typing is written first and it reloads after.
 	 */
 	private async makeIn(
 		kind: 'page' | 'database',
 		folder: string,
 		title: string,
 		open: TOpenMade,
-		make: (shown: string[]) => Promise<string>
-	): Promise<string> {
+		make: (shown: string[]) => Promise<Created>,
+		onMade?: (created: Created) => void
+	): Promise<Created> {
 		const { tree, newPageHold } = this.workspace;
 		if (open !== false) {
 			newPageHold.hold();
@@ -174,10 +180,34 @@ export class PageMaker {
 		if (holder != null) {
 			await this.writes.flush([holder]);
 		}
-		const path = await newPageHold.dropOnError(make(shown));
-		tree.knowTitle(path, title);
-		await this.afterMade(path, kind, open, holder);
-		return path;
+		const created = await newPageHold.dropOnError(make(shown));
+		tree.knowTitle(created.path, title);
+		onMade?.(created);
+		await this.afterMade(created.path, kind, open, holder);
+		return created;
+	}
+
+	private makePage(
+		folder: string,
+		title: string,
+		content: string,
+		open: TOpenMade,
+		onMade?: (created: Created) => void
+	): Promise<Created> {
+		const make = (shown: string[]): Promise<Created> =>
+			commands.createPage(this.workspace.root, folder, title, content, shown);
+		return this.makeIn('page', folder, title, open, make, onMade);
+	}
+
+	private makeDatabase(
+		folder: string,
+		title: string,
+		open: TOpenMade,
+		onMade?: (created: Created) => void
+	): Promise<Created> {
+		const make = (shown: string[]): Promise<Created> =>
+			commands.createDatabase(this.workspace.root, folder, title, shown);
+		return this.makeIn('database', folder, title, open, make, onMade);
 	}
 
 	/*

@@ -1,6 +1,11 @@
-import type { PartAuthor, Piece, ViewPart } from '@/environment';
+import {
+	FULL_WIDTH_KEY,
+	LOCKED_KEY,
+	type PartAuthor,
+	type Piece,
+	type ViewPart
+} from '@/environment';
 import { dateText } from '@/lib';
-import { FULL_WIDTH_KEY, LOCKED_KEY } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**

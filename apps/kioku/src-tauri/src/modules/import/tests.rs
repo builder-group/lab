@@ -44,6 +44,8 @@ fn imports_an_export_as_one_version_whose_relations_resolve_both_ways() {
     fs::write(root.join("Home.md"), "Mine\n").unwrap();
     let summary = import_notion(root, &fixture(), &|_| {}).unwrap();
     assert_eq!((summary.databases, summary.rows), (3, 7));
+    // Search leaves the report out by the name the window gets from `report_page`
+    assert_eq!(summary.report, super::report_page());
 
     let pillars = rows(root, "life-hub/pillars");
     let health = pillars.iter().find(|r| r["title"] == "Health").unwrap();

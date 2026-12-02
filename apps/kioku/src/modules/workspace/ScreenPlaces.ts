@@ -14,12 +14,14 @@ export class ScreenPlaces {
 
 	/**
 	 * `current` is what the current tab shows, `peeked` the page in the peek, `databases` the workspace's database
-	 * folders, and `latestPath` where a page renamed or moved in this window is now
+	 * folders, `pageOf` a folder's page as Rust names it (`FileEntry.companion`), and `latestPath` where a page renamed
+	 * or moved in this window is now
 	 */
 	constructor(
 		private readonly current: () => string | null,
 		private readonly peeked: () => string | null,
 		private readonly databases: () => ReadonlySet<string>,
+		private readonly pageOf: (folder: string) => string | null,
 		private readonly latestPath: (path: string) => string
 	) {}
 
@@ -73,7 +75,7 @@ export class ScreenPlaces {
 		if (folder === '') {
 			return null;
 		}
-		return this.databases().has(folder) ? folder : `${folder}.md`;
+		return this.databases().has(folder) ? folder : this.pageOf(folder);
 	}
 
 	/** The database the page at `path` is a row of, else `null` */

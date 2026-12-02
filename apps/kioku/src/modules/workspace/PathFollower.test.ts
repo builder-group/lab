@@ -7,6 +7,8 @@ function follower(listed: Set<string> = new Set()): { paths: PathFollower; clear
 	const cleared: string[] = [];
 	const paths = new PathFollower(
 		(path) => listed.has(path),
+		// A folder's page as Rust names it, for paths without an extension
+		(folder) => (folder.includes('.') ? null : `${folder}.md`),
 		(path) => cleared.push(path)
 	);
 	return { paths, cleared };

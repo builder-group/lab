@@ -19,7 +19,15 @@ const listFiles = vi.mocked(commands.listFiles);
 const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
 
 function page(path: string): FileEntry {
-	return { path, isDir: false, kind: 'page', companion: null, isHidden: false };
+	return {
+		path,
+		isDir: false,
+		kind: 'page',
+		companion: null,
+		isHidden: false,
+		link: null,
+		templateOf: null
+	};
 }
 
 describe('FileTree class', () => {

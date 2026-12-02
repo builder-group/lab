@@ -6,9 +6,9 @@ use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
+use crate::modules::pages::favorites;
 use crate::modules::pages::favorites::{SettingsChange, TypeChange, WorkspaceSettings};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
-use crate::modules::pages::{favorites, order};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use serde::{Deserialize, Serialize};
@@ -141,7 +141,21 @@ pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, Kioku
     };
 }
 
-/// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+/// A page or database just made: its path, and how a link names it, `kioku_format::links::target_for`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Created {
+    pub path: String,
+    pub link: String,
+}
+
+impl Created {
+    fn at(path: String) -> Created {
+        let link = kioku_format::links::target_for(&path);
+        return Created { path, link };
+    }
+}
+
+/// Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 /// (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 /// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 /// `Op::Create`.
@@ -153,7 +167,7 @@ pub fn create_page(
     title: String,
     text: String,
     last_among: Option<Vec<String>>,
-) -> Result<String, KiokuError> {
+) -> Result<Created, KiokuError> {
     let op = Op::Create {
         folder,
         title,
@@ -161,12 +175,12 @@ pub fn create_page(
         last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(path),
+        Done::Added(path) => Ok(Created::at(path)),
         _ => Err(KiokuError::from("The page wasn't made")),
     };
 }
 
-/// Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
+/// Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 /// that is taken there: a `database.yaml` with no property but the title, and one table view, see
 /// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
@@ -176,14 +190,14 @@ pub fn create_database(
     folder: String,
     title: String,
     last_among: Option<Vec<String>>,
-) -> Result<String, KiokuError> {
+) -> Result<Created, KiokuError> {
     let op = Op::CreateDatabase {
         folder,
         title,
         last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(path),
+        Done::Added(path) => Ok(Created::at(path)),
         _ => Err(KiokuError::from("The database wasn't made")),
     };
 }

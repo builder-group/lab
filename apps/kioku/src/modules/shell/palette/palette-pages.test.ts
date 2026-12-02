@@ -7,21 +7,27 @@ const file = (path: string): FileEntry => ({
 	isDir: false,
 	kind: 'attachment',
 	companion: null,
-	isHidden: false
+	isHidden: false,
+	link: null,
+	templateOf: null
 });
 const page = (path: string): FileEntry => ({
 	path,
 	isDir: false,
 	kind: 'page',
 	companion: path.slice(0, -3),
-	isHidden: false
+	isHidden: false,
+	link: null,
+	templateOf: null
 });
 const database = (path: string): FileEntry => ({
 	path,
 	isDir: true,
 	kind: 'database',
 	companion: `${path}.md`,
-	isHidden: false
+	isHidden: false,
+	link: null,
+	templateOf: null
 });
 
 describe('palettePages', () => {
@@ -33,7 +39,7 @@ describe('palettePages', () => {
 				page('Projects.md'),
 				file('Projects/database.yaml'),
 				page('Projects/Garden.md'),
-				page('Projects/_templates/Project.md'),
+				{ ...page('Projects/_templates/Project.md'), templateOf: 'Projects' },
 				page('Notes.md')
 			],
 			(path) => (path.split('/').pop() ?? path).replace(/\.md$/, '')

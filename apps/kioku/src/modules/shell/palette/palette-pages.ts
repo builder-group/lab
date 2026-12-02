@@ -1,9 +1,6 @@
-import type { FileEntry } from '@/environment';
+import { IMPORT_REPORT, type FileEntry } from '@/environment';
 import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
-import { isTemplatePath, parentPath } from '../../workspace';
-
-/** The report a Notion import writes, which is about the import rather than the person's notes */
-export const IMPORT_REPORT = 'imported-from-notion.md';
+import { parentPath } from '../../workspace';
 
 /** A page or database ⌘K can open, with its title as the query is matched against it */
 export interface TPalettePage {
@@ -22,14 +19,16 @@ export function palettePages(
 ): TPalettePage[] {
 	const seen = new Set<string>();
 	const pages: TPalettePage[] = [];
+	// Templates open from their database's New menu
+	const shown = files.filter((f) => f.templateOf == null);
 	const paths = [
-		...files.filter((f) => f.kind === 'database').map((f) => f.path),
-		...files.filter((f) => f.kind === 'page').map((f) => f.path)
+		...shown.filter((f) => f.kind === 'database').map((f) => f.path),
+		...shown.filter((f) => f.kind === 'page').map((f) => f.path)
 	];
 	for (const path of paths) {
 		const title = pageTitle(path);
 		const key = `${parentPath(path)}/${title}`;
-		if (path === IMPORT_REPORT || isTemplatePath(path) || seen.has(key)) {
+		if (path === IMPORT_REPORT || seen.has(key)) {
 			continue;
 		}
 		seen.add(key);

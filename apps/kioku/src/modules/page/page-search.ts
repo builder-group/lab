@@ -2,7 +2,19 @@ import type { FileEntry } from '@/environment';
 import { rankMatch } from '@/lib';
 import { baseName } from '../workspace';
 
-export { linkValue } from '../workspace';
+/** What the link search reads of the file tree: titles, and each page's link */
+export interface TLinkTree {
+	pageTitle: (path: string) => string;
+	entry: (path: string) => FileEntry | null;
+}
+
+/**
+ * How a link names the page or database at `path` between `[[` and `]]`, as Rust writes one (`FileEntry.link`). The
+ * `[[` search, the link field and the pages made in a page, by `/page` or Turn into, write links this way.
+ */
+export function linkOf(tree: TLinkTree, path: string): string {
+	return tree.entry(path)?.link ?? path;
+}
 
 /**
  * Pages whose name or title, as `title` gives it, matches `query`, best first as `rankMatch` ranks them, at most

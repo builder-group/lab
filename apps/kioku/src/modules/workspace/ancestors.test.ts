@@ -10,7 +10,9 @@ describe('pageAncestors function', () => {
 			isDir: kind === 'folder' || kind === 'database',
 			kind,
 			companion,
-			isHidden: false
+			isHidden: false,
+			link: null,
+			templateOf: null
 		});
 		const entries = [
 			entry('Journal', 'folder', 'Journal.md'),

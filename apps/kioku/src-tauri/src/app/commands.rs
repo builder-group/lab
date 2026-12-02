@@ -170,8 +170,13 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
         // The property types a page outside a database can have, which the window offers
         .constant("PLAIN_TYPES", database::definition::PLAIN_TYPES)
-        // A page's frontmatter keys that aren't its properties, such as `title` and `icon`
+        // A page's frontmatter keys that aren't its properties, such as `title` and `icon`, and the two that are its
+        // own settings, Full width and Lock page
         .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
+        .constant("FULL_WIDTH_KEY", kioku_format::frontmatter::FULL_WIDTH_KEY)
+        .constant("LOCKED_KEY", kioku_format::frontmatter::LOCKED_KEY)
+        // The report a Notion import writes, which search leaves out
+        .constant("IMPORT_REPORT", import::report_page())
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // The layouts a view can have, which the window has one layout for each of

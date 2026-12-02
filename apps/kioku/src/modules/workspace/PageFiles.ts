@@ -1,7 +1,6 @@
 import { tellError } from '@/components';
 import { commands, type Relocated, type TrashItem } from '@/environment';
 import { baseName, parentPath } from './page-file';
-import { isTemplatePath } from './templates';
 import { findHolder } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
@@ -304,12 +303,14 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
+		// A renamed template keeps repeating under its new name; its old path is listed until the refresh
+		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
+		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
 		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }
 		);
-		// A renamed template keeps repeating under its new name
-		if (relocated.moves.some(({ from, to }) => isTemplatePath(from) || isTemplatePath(to))) {
+		if (wasTemplate || relocated.moves.some(({ to }) => isTemplate(to))) {
 			await repeats.run();
 		}
 		return relocated.path;

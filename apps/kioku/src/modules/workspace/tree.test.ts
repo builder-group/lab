@@ -13,7 +13,9 @@ const entries = (paths: string[]): FileEntry[] =>
 			isDir,
 			kind: isDir ? (isDatabase ? 'database' : 'folder') : isPage ? 'page' : 'attachment',
 			companion: isDir ? `${path}.md` : isPage ? path.slice(0, -3) : null,
-			isHidden: false
+			isHidden: false,
+			link: null,
+			templateOf: null
 		};
 	});
 

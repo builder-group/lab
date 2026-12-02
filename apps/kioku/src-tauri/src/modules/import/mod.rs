@@ -11,9 +11,16 @@ mod tests;
 
 use crate::environment::workspace;
 use crate::modules::{files, history, index};
-use kioku_interop::stage::{Progress, Staged, Summary};
+use kioku_format::names::{file_name, NameStyle};
+use kioku_interop::stage::{Progress, Staged, Summary, REPORT_TITLE};
 use serde::Serialize;
 use std::path::Path;
+
+/// The report a Notion import writes at the workspace's top level, which is about the import rather than the
+/// person's notes, so search leaves it out
+pub fn report_page() -> String {
+    return format!("{}.md", file_name(REPORT_TITLE, NameStyle::Slug));
+}
 
 /// How far a running import is, sent to the window as `import-progress` events
 #[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]

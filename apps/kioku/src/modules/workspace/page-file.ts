@@ -106,15 +106,6 @@ export function shownTitle(name: string): string {
 	return name;
 }
 
-/**
- * How a link to `path`, a page or a database's folder, is written between `[[` and `]]`: its path from the
- * workspace's root without `.md`, as writers write a link (the workspace format's "Links and paths"). The `[[`
- * search, the link field and the pages made in a page, by `/page` or Turn into, write links this way.
- */
-export function linkValue(path: string): string {
-	return path.replace(/\.md$/i, '');
-}
-
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */
 export const UNTITLED = 'Untitled';
 

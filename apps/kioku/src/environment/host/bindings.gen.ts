@@ -54,12 +54,12 @@ export const commands = {
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	/**
-	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
 	 *  embed's poster are kept in `folder`, the folder beside the page; Refresh preview names the image it had as
@@ -72,11 +72,11 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
-	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
+	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
-	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
 	 *  Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 	 *  and returns the copy's path, see `Op::Duplicate`
@@ -567,6 +567,12 @@ export const events = {
 /* Constants */
 export const DATABASE_FILE = "database.yaml" as const;
 
+export const FULL_WIDTH_KEY = "full_width" as const;
+
+export const IMPORT_REPORT = "imported-from-notion.md" as const;
+
+export const LOCKED_KEY = "locked" as const;
+
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
@@ -772,6 +778,12 @@ export type ConnectResult =
 { kind: "connected" } | 
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
+
+/**  A page or database just made: its path, and how a link names it, `kioku_format::links::target_for` */
+export type Created = {
+	path: string,
+	link: string,
+};
 
 /**
  *  A database as the window shows it: its own properties, the reverse sides other databases add, its views
@@ -1029,6 +1041,10 @@ export type FileEntry = {
 	companion: string | null,
 	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT` */
 	isHidden: boolean,
+	/**  How a link to a page or database names it between `[[` and `]]`, see `kioku_format::links::target_for` */
+	link: string | null,
+	/**  For one of a database's templates, the database's folder, see `kioku_format::names::template_database` */
+	templateOf: string | null,
 };
 
 /**  What a file or folder is to the workspace, by `kioku_format::names` */

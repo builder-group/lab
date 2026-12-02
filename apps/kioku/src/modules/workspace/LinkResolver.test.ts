@@ -16,7 +16,9 @@ function entry(path: string, kind: FileEntry['kind'], companion: string | null =
 		isDir: kind === 'folder' || kind === 'database',
 		kind,
 		companion,
-		isHidden: false
+		isHidden: false,
+		link: null,
+		templateOf: null
 	};
 }
 

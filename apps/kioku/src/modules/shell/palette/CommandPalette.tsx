@@ -15,14 +15,13 @@ import {
 	useTheme,
 	type TIcon
 } from '@/components';
-import { commands as host, type SearchHit, type Version } from '@/environment';
+import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
 	isPeekClick,
-	isTemplatePath,
 	ownerPath,
 	pageAncestors,
 	useWorkspace,
@@ -33,7 +32,7 @@ import { SETTINGS_ENTRIES } from '../settings/settings-entries';
 import { SETTINGS_SECTIONS } from '../settings/SettingsView';
 import type { ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
-import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
+import { palettePages, rankPages } from './palette-pages';
 import { snippetText } from './snippet-text';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
@@ -114,6 +113,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const pages = React.useMemo(
 		() => palettePages(files, (path) => workspace.tree.pageTitle(path)),
 		[files, workspace]
+	);
+	// Templates open from their database's New menu, so search leaves them out as Notion's does
+	const templates = React.useMemo(
+		() => new Set(files.filter((f) => f.templateOf != null).map((f) => f.path)),
+		[files]
 	);
 
 	// Rows are made only for what shows, never for every page on a key
@@ -253,7 +257,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
 		const textHits = hits
 			.filter(
-				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !isTemplatePath(hit.path)
+				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !templates.has(hit.path)
 			)
 			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
 			.map((hit): { isPartial: boolean; item: TItem } => ({
@@ -291,6 +295,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		return all.filter((group) => group.items.length > 0);
 	}, [
 		pages,
+		templates,
 		pageItem,
 		commands,
 		settings,

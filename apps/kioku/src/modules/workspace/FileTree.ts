@@ -187,7 +187,15 @@ export class FileTree {
 const FORMER_TITLES = 2000;
 
 // Every field of a `FileEntry`; the type below fails to compile when Rust adds one that isn't listed here
-const ENTRY_FIELDS = ['path', 'isDir', 'kind', 'companion', 'isHidden'] as const;
+const ENTRY_FIELDS = [
+	'path',
+	'isDir',
+	'kind',
+	'companion',
+	'isHidden',
+	'link',
+	'templateOf'
+] as const;
 const _everyField: [Exclude<keyof FileEntry, (typeof ENTRY_FIELDS)[number]>] extends [never]
 	? true
 	: never = true;

@@ -11,6 +11,8 @@ function placesOn(
 		() => current,
 		() => peeked,
 		() => new Set(['Tasks']),
+		// A folder's page as Rust names it
+		(folder) => `${folder}.md`,
 		(path) => movedTo[path] ?? path
 	);
 }

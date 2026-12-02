@@ -25,11 +25,13 @@ export class PathFollower {
 	private unlisted: { from: string; to: string }[] = [];
 
 	/**
-	 * `isListed` says whether the file tree lists a file at a path, and `clearTitle` drops the title typed for a path
-	 * that is no longer old, see `WorkspaceCx.showTitle`
+	 * `isListed` says whether the file tree lists a file at a path, `pageOf` names a folder's page, which moves with it,
+	 * as Rust names it (`FileEntry.companion`), and `clearTitle` drops the title typed for a path that is no longer old,
+	 * see `WorkspaceCx.showTitle`
 	 */
 	constructor(
 		private readonly isListed: (path: string) => boolean,
+		private readonly pageOf: (folder: string) => string | null,
 		private readonly clearTitle: (path: string) => void
 	) {}
 
@@ -53,7 +55,7 @@ export class PathFollower {
 	async pathAfterMoves(path: string): Promise<string> {
 		let current = path;
 		for (const [moving, pending] of this.relocating) {
-			if (isBelow(current, moving)) {
+			if (this.isBelow(current, moving)) {
 				const relocated = await pending;
 				current = relocated == null ? current : movedPath(current, relocated.moves);
 			}
@@ -118,7 +120,7 @@ export class PathFollower {
 		this.movedTo.set(from, to);
 		const old = [from];
 		for (const [path, key] of [...this.pageKeys]) {
-			if (isBelow(path, from)) {
+			if (this.isBelow(path, from)) {
 				this.pageKeys.set(movedPath(path, [{ from, to }]), key);
 				old.push(path);
 			}
@@ -180,6 +182,11 @@ export class PathFollower {
 		this.movedTo.delete(path);
 		this.pageKeys.delete(path);
 	}
+
+	// Whether `path` is `folder`, below it, or its page beside it, which moves with it
+	private isBelow(path: string, folder: string): boolean {
+		return path === folder || path.startsWith(`${folder}/`) || path === this.pageOf(folder);
+	}
 }
 
 /** Where `path` is after `moves`, each moving a page or folder with what is below it */
@@ -193,9 +200,4 @@ export function movedPath(path: string, moves: readonly { from: string; to: stri
 		}
 	}
 	return path;
-}
-
-/** Whether `path` is `folder`, below it, or its page beside it, which moves with it */
-function isBelow(path: string, folder: string): boolean {
-	return path === folder || path.startsWith(`${folder}/`) || path === `${folder}.md`;
 }
