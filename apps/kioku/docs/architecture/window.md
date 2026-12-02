@@ -11,7 +11,7 @@ The window follows the [React app structure](https://github.com/builder-group/co
 - `src/components/`: the UI library
 - `src/lib/` and `src/hooks/`: helpers without UI and React hooks modules share
 
-A module is used from outside only through its `index.ts`; inside it, files import each other directly. What another module needs goes into the index, and what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests. `kioku/module-boundaries` in `eslint.module-boundaries.js` enforces both in `pnpm lint`, naming the cycle it finds. Inside the editor, `kioku/block-imports` keeps the block folders on the block core, see [blocks](../blocks.md#what-a-block-may-import).
+A module is used from outside only through its `index.ts`; inside it, files import each other directly. What another module needs goes into the index, and what only one module uses moves into it. Modules don't import each other in a cycle, counting type-only imports and tests, and what they build on, `components`, `lib`, `hooks` and `environment`, imports no module; only the entry, `main.tsx`, does. `kioku/module-boundaries` in `eslint.module-boundaries.js` enforces all three in `pnpm lint`, naming the cycle it finds. Inside the editor, `kioku/block-imports` keeps the block folders on the block core, see [blocks](../blocks.md#what-a-block-may-import).
 
 The modules depend on each other in one direction:
 
