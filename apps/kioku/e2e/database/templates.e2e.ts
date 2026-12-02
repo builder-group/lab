@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, sidebar, test } from '../test';
+import { clickOnHover, editor, expect, expectPage, settled, sidebar, test } from '../test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -204,6 +204,8 @@ test.describe('templates', () => {
 		expect(await playground.read('weekly-reviews/2026-w48.md')).toMatch(
 			/^---\ntitle: 2026-W48\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
 		);
+		// Once the repeats' run is answered, which made the week's page
+		await settled(page);
 		expect(await playground.exists('weekly-reviews/2026-w47.md')).toBe(false);
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted

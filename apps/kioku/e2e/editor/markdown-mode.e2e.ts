@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, expectPage, openPage, sidebar, test } from '../test';
+import { editor, expect, expectPage, openPage, settled, sidebar, test } from '../test';
 
 /** The open page's file as Markdown text */
 function markdownText(page: Page): Locator {
@@ -75,6 +75,8 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toContainText('Status:   Draft');
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(editor(page)).toBeVisible();
+		// Leaving the mode writes what was typed, so its write would have been answered by now
+		await settled(page);
 		expect(await workspace.read('garden-plan.md')).toBe(text);
 
 		// A line the page's editor has no form for, typed as text, stays as typed after an edit in the page

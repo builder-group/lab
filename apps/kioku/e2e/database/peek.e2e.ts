@@ -261,9 +261,9 @@ test.describe('row peek', () => {
 		// The gap's handle resizes it, kept across a reload, never past the page's smallest width
 		const handle = page.getByRole('separator', { name: 'Resize side peek' });
 		const before = Number(await handle.getAttribute('aria-valuenow'));
-		const handleBox = await handle.boundingBox();
-		const y = (handleBox?.y ?? 0) + 200;
-		const x = (handleBox?.x ?? 0) + (handleBox?.width ?? 0) / 2;
+		const handleBox = await box(handle);
+		const y = handleBox.y + Math.min(200, handleBox.height / 2);
+		const x = handleBox.x + handleBox.width / 2;
 		await page.mouse.move(x, y);
 		await page.mouse.down();
 		await page.mouse.move(x - 120, y, { steps: 6 });

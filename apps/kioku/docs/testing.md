@@ -110,11 +110,12 @@ Each suite holds one surface, such as `tabs`, `versions` or `templates`, in the 
 The suites share one debug build of the Rust side and Vite's unbundled dev build, several windows at a time, often beside other work. So:
 
 - **Wait on what the person would see**, with Playwright's auto-waiting `expect`, and `expect.poll` for files and for where things are on screen, read again with `box()` on each try, since layout settles after a resize, an open or a scroll. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
-- **No fixed sleeps.** To check that something was _not_ written, call `settled(page)` from `e2e/test.ts` first: a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep passes early on a slow run.
+- **No fixed sleeps.** To check that something was _not_ written, wait first for a sign that it would have been by now: a later write that lands, the text the page shows once it has read the file, or `settled(page)` from `e2e/test.ts`, a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep, or a check that is true from the start, passes early on a slow run.
 - **No timing budgets in `app`.** A check of how fast belongs in `perf`, through `budget()` or a `@perf` suite.
 - **Act after the redraw.** A control shown on hover is clicked through `clickOnHover`, which hovers again until the click lands (lint refuses a `hover()` followed by a `click()`), and a step that a write redraws waits for that write first, since a save's answer or a re-sorted list can hide a menu or a card under the pointer.
 - **Something brief**, such as the tint an agent's edit leaves for a moment, is recorded by the window as it happens (a `MutationObserver`) and read afterwards, rather than caught in passing.
-- **Share setup only where cases can't touch each other.** The keyboard cases share one workspace and window per worker, each on a page of its own; the cases that rename the page get their own.
+- **Share setup only where cases can't touch each other.** The keyboard cases share one workspace and window per worker, each on a page of its own; the cases that rename the page get their own. A window a suite opens itself is watched by `guard(page)`, as the `page` fixture's is, and checked after each test.
+- **Ask Rust for its rules.** A page's file comes from `workspace.pathOf(title)`, never a copy of how files are named, and a drag ends on its target's box from `box()`, which throws when the element isn't on screen, rather than a fixed distance from where it started.
 
 ### The editor
 

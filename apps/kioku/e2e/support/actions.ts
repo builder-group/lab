@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { invoke } from './calls';
 import { editor, historyList, sidebar, sidebarTab, windowTabs } from './locators';
 import { titled } from './page-files';
 import type { TWorkspace } from './workspace';
@@ -82,15 +83,25 @@ export async function openPage(
 	await expect(editor(page)).toBeVisible();
 }
 
-/** `openPage` on a page written as Kioku writes a new one: `title:` first, in a file named by the title's slug */
+/**
+ * `openPage` on a page Kioku made, `title:` first, in the file Rust names for its title, saved in a version so it opens
+ * as the person's own
+ */
 export async function openTitledPage(
 	page: Page,
 	workspace: TWorkspace,
 	title: string,
 	text: string
 ): Promise<void> {
-	const file = `${title.toLowerCase().replace(/\s+/g, '-')}.md`;
-	await openPage(page, workspace, title, titled(title, text), file);
+	await invoke('create_page', {
+		rootPath: workspace.root,
+		folder: '',
+		title,
+		text: titled(title, text),
+		lastAmong: null
+	});
+	workspace.commit();
+	await openPage(page, workspace, title);
 }
 
 /** Puts the caret on a new empty line after the line reading `text` */

@@ -14,16 +14,9 @@ export const test = base.extend<{
 	visual: TWorkspace;
 }>({
 	page: async ({ page }, provide) => {
-		trackCalls(page);
-		// Toasts stay until a test acts on them or dismisses them, see `TIMEOUT` in src/components/display/Toast.tsx
-		await page.addInitScript(() => {
-			(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 10 * 60_000;
-		});
-		const violations = await watchPolicy(page);
-		const errors = await watchErrors(page);
+		const guarded = await guard(page);
 		await provide(page);
-		expect(violations, 'What the content security policy refused').toEqual([]);
-		expect(errors, 'What the window threw and no one caught').toEqual([]);
+		guarded.check();
 	},
 	workspace: async ({ page }, provide) => {
 		await withWorkspace('basic', page, provide);
@@ -45,6 +38,30 @@ async function withWorkspace(
 	await provide(workspace);
 	await page.close();
 	await workspace.remove();
+}
+
+/**
+ * Watches a window as every test's is watched: its calls to Rust, which `settled` waits for, toasts that stay until a
+ * test acts on them, and what the content security policy refuses and the window throws, which `check` fails on. The
+ * `page` fixture guards its window; a window a suite opens itself, such as one shared by a worker's tests, is guarded
+ * here too and checked after each test.
+ */
+export async function guard(page: Page): Promise<{ check: () => void }> {
+	trackCalls(page);
+	// Toasts stay until a test acts on them or dismisses them, see `TIMEOUT` in src/components/display/Toast.tsx
+	await page.addInitScript(() => {
+		(window as { kiokuToastTimeout?: number }).kiokuToastTimeout = 10 * 60_000;
+	});
+	const violations = await watchPolicy(page);
+	const errors = await watchErrors(page);
+	return {
+		check: () => {
+			const refused = violations.splice(0);
+			const thrown = errors.splice(0);
+			expect(refused, 'What the content security policy refused').toEqual([]);
+			expect(thrown, 'What the window threw and no one caught').toEqual([]);
+		}
+	};
 }
 
 /**

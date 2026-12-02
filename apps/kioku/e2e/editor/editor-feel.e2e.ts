@@ -109,10 +109,13 @@ test.describe('editor feel', () => {
 			await editor(page).getByText('Two').click();
 			await page.keyboard.press('Meta+Shift+ArrowUp');
 			await expect(editor(page).getByText('Inside')).toBeVisible();
+			// The move is written, without the toggle's state
+			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'Inside')}\n\nTwo\n\nOne\n`);
 			// Another page and back, in the same session
 			await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await expect(editor(page).getByText('Inside')).toBeVisible();
+			await settled(page);
 			expect(await read(workspace)).not.toContain('open');
 		});
 

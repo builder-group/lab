@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { cell, clickOnHover, expect, expectPage, openDatabase, test } from '../test';
+import { box, cell, clickOnHover, expect, expectPage, openDatabase, test } from '../test';
 
 /** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
 async function selectCell(page: Page, title: string, column: string): Promise<void> {
@@ -99,11 +99,11 @@ test.describe('table cells', () => {
 		await expect(handle).toHaveCount(1);
 
 		// Dragged down over two rows, as Notion's handle is, the cells it passed take the value
-		const from = await handle.boundingBox();
-		const to = await (await cell(page, 'Cleo Writer', 'Organization')).boundingBox();
-		await page.mouse.move((from?.x ?? 0) + 4, (from?.y ?? 0) + 4);
+		const from = await box(handle);
+		const to = await box(await cell(page, 'Cleo Writer', 'Organization'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
 		await page.mouse.down();
-		await page.mouse.move((to?.x ?? 0) + 20, (to?.y ?? 0) + 16, { steps: 6 });
+		await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
 		await page.mouse.up();
 		await expect
 			.poll(() => playground.read('people/bo-sample.md'))

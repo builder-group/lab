@@ -1,5 +1,15 @@
 import { devices, type Page } from '@playwright/test';
-import { createWorkspace, editor, expect, sidebar, test, toggle, type TWorkspace } from '../test';
+import {
+	createWorkspace,
+	editor,
+	expect,
+	guard,
+	settled,
+	sidebar,
+	test,
+	toggle,
+	type TWorkspace
+} from '../test';
 
 /*
  * Writing a page without the mouse, as in Notion: one case per row of the keyboard spec, by its id (TX3, Q1 and
@@ -119,8 +129,21 @@ const CASES: TCase[] = [
 // gives these cases workers of their own, and a trace without screenshots keeps WebKit from encoding its frames.
 test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
 
-/** One workspace and window per worker, for the cases that leave the title alone */
-const shared = test.extend<object, { blocks: { page: Page; workspace: TWorkspace } }>({
+/**
+ * One workspace and window per worker, for the cases that leave the title alone, guarded as every test's window is
+ * and checked after each case
+ */
+const shared = test.extend<
+	{ guarded: undefined },
+	{ blocks: { page: Page; workspace: TWorkspace; check: () => void } }
+>({
+	guarded: [
+		async ({ blocks }, provide) => {
+			await provide(undefined);
+			blocks.check();
+		},
+		{ auto: true }
+	],
 	blocks: [
 		async ({ browser }, provide, workerInfo) => {
 			const workspace = await createWorkspace('basic');
@@ -131,10 +154,11 @@ const shared = test.extend<object, { blocks: { page: Page; workspace: TWorkspace
 				baseURL: workerInfo.project.use.baseURL
 			});
 			const page = await context.newPage();
+			const { check } = await guard(page);
 			// The cases save their pages in versions, which one the app makes meanwhile would race
 			await workspace.saveVersionsByHand(page);
 			await workspace.open(page);
-			await provide({ page, workspace });
+			await provide({ page, workspace, check });
 			await context.close();
 			await workspace.remove();
 		},
@@ -213,17 +237,26 @@ async function runCase(
 	} else {
 		const renamed = item.renamed;
 		if (renamed != null) {
-			// The rename opens the page again under its new name, the title's slug, with the caret where it was
-			await expect.poll(() => workspace.exists(`${renamed.toLowerCase()}.md`)).toBe(true);
+			// The rename opens the page again under its new name, with the caret where it was
+			await expect.poll(() => workspace.pathOf(renamed)).not.toBeNull();
 			await expect(editor(page)).toBeFocused();
 		}
 		await page.keyboard.type('X');
 	}
-	// A new title is written as `title:`, and the file takes its slug
-	const file = item.renamed == null ? `${name}.md` : `${item.renamed.toLowerCase()}.md`;
-	const titled = item.renamed == null ? '' : `---\ntitle: ${item.renamed}\n---\n`;
+	// A new title is written as `title:`, and the file follows it, named by Rust
+	const renamed = item.renamed;
+	const file = async (): Promise<string | null> =>
+		renamed == null ? `${name}.md` : workspace.pathOf(renamed);
+	const titled = renamed == null ? '' : `---\ntitle: ${renamed}\n---\n`;
+	if (item.expect == null && renamed == null) {
+		// The file as it started, once a write the keys made would have been answered
+		await settled(page);
+	}
 	await expect
-		.poll(() => workspace.read(file).catch(() => null))
+		.poll(async () => {
+			const path = await file();
+			return path == null ? null : workspace.read(path).catch(() => null);
+		})
 		.toBe(`${titled}${item.expect ?? item.md}`);
 }
 
