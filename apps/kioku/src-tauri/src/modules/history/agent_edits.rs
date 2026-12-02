@@ -17,7 +17,7 @@ use crate::environment::git;
 use crate::environment::keep;
 use crate::modules::files::{self, trust};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -308,12 +308,11 @@ pub fn credit_outside(root: &Path, found: Vec<trust::Outside>) -> Result<(), Str
         return Err("git didn't store every file".to_string());
     }
     let stored: Vec<(String, String)> = present.into_iter().zip(ids).collect();
-    let written = |path: &str| {
-        return stored
-            .iter()
-            .find(|(p, _)| p == path)
-            .map(|(_, id)| id.clone());
-    };
+    let by_path: HashMap<&str, &str> = stored
+        .iter()
+        .map(|(p, id)| (p.as_str(), id.as_str()))
+        .collect();
+    let written = |path: &str| by_path.get(path).map(|id| id.to_string());
     let mut gone = Vec::new();
     let mut unknown = Vec::new();
     let mut writes = Vec::with_capacity(found.len());

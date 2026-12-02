@@ -179,17 +179,34 @@ pub(super) fn merged(
     if let Some(text) = merged_by_parts(root, current, base, text)? {
         return Ok((text.into_bytes(), Wrote::Merged));
     }
+    let (current_bytes, base_bytes) = (current, base);
     let current = agent_edits::store_bytes(root, current)?;
     let base = agent_edits::store_bytes(root, base)?;
     let proposed = agent_edits::store_text(root, text)?;
     if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
         return Ok((bytes, Wrote::Merged));
     }
+    if let Some(text) = merged_yaml(path, &current_bytes, &base_bytes, text) {
+        return Ok((text.into_bytes(), Wrote::Merged));
+    }
     if merge == Merge::KeepNew {
         let bytes = agent_edits::merge_keeping_proposed(root, &current, &base, &proposed)?;
         return Ok((bytes, Wrote::Replaced));
     }
     return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+}
+
+/// A YAML file's `text`, made from `base`, merged with `current` by entries where their lines touch, as a sync merges
+/// two devices' YAML (`kioku_format::yaml_merge`), such as a view added here while another app added one. `None` for
+/// another file, or where both changed the same entry or the result doesn't read as YAML.
+fn merged_yaml(path: &str, current: &[u8], base: &[u8], text: &str) -> Option<String> {
+    if !names::is_yaml(path) {
+        return None;
+    }
+    let current = std::str::from_utf8(current).ok()?;
+    let base = std::str::from_utf8(base).ok()?;
+    let merged = kioku_format::yaml_merge::merge_mapping(base, current, text).ok()?;
+    return yaml::to_json(&merged).is_ok().then_some(merged);
 }
 
 /// `merged` for a page whose frontmatter changed on one side only, such as by a retitle while its text was typed:
@@ -356,7 +373,41 @@ pub(super) fn create_database(
 #[cfg(test)]
 mod tests {
     use crate::modules::pages::commands::write_text;
-    use crate::modules::testing::{origin_of, read, workspace};
+    use crate::modules::testing::{credits_of, origin_of, outside_only, read, workspace};
+
+    #[test]
+    fn a_yaml_write_merges_by_entries_with_an_outside_change_of_the_same_lines() {
+        let (dir, root) = workspace();
+        let path = "Goals/database.yaml";
+        let base = format!(
+            "{}views:\n  - name: Table\n    type: table\n",
+            read(&dir, path)
+        );
+        write_text(
+            root.clone(),
+            path.into(),
+            base.clone(),
+            Some(read(&dir, path)),
+        )
+        .unwrap();
+        // Another app adds a view at the end, and the window adds another from the text it read before
+        let board = "  - name: Board\n    type: board\n";
+        std::fs::write(dir.path().join(path), format!("{base}{board}")).unwrap();
+        let list = "  - name: List\n    type: list\n";
+
+        let wrote = write_text(
+            root.clone(),
+            path.into(),
+            format!("{base}{list}"),
+            Some(base.clone()),
+        );
+
+        assert_eq!(wrote, Ok(crate::modules::pages::apply::Wrote::Merged));
+        let merged = read(&dir, path);
+        assert!(merged.starts_with(&base), "{merged}");
+        assert!(merged.contains(board) && merged.contains(list), "{merged}");
+        assert_eq!(credits_of(&root, path), outside_only());
+    }
 
     #[test]
     fn a_new_database_reads_as_one_with_a_table_view_and_takes_a_title() {
