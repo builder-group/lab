@@ -17,21 +17,22 @@ Kioku's tests come in a few kinds, each for one purpose, and run in three tiers:
 | The dry run and real pages                   | the editor and the crate over a folder of real pages that stays outside the repository                                                              | by hand, after a change to saving                                                   | minutes                        |
 
 ```sh
-pnpm --filter @repo/kioku check                              # after every change
-pnpm --filter @repo/kioku check:full                         # before a merge
-pnpm --filter @repo/kioku check:release                      # before a release, then the native checklist
+pnpm check                    # after every change
+pnpm check:full               # before a merge
+pnpm check:release            # before a release, then the native checklist
 
-pnpm --filter @repo/kioku test                               # unit tests, Vitest
-pnpm --filter @repo/kioku test:rust                          # cargo test --workspace
-pnpm --filter @repo/kioku test:markdown                      # the Markdown crate's tests alone
-pnpm --filter @repo/kioku e2e                                # every e2e suite
-pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by file name
-pnpm --filter @repo/kioku e2e:smoke                          # the core journeys
-pnpm --filter @repo/kioku e2e:visual                         # the screenshots
-pnpm --filter @repo/kioku e2e:perf                           # the performance budgets
+pnpm test                     # unit tests, Vitest
+pnpm test:rust                # cargo test --workspace
+pnpm test:markdown            # the Markdown crate's tests alone
+pnpm e2e                      # every e2e suite
+pnpm e2e tabs versions        # some suites, by file name
+pnpm e2e:smoke                # the core journeys
+pnpm e2e:visual               # the screenshots
+pnpm e2e:perf                 # the performance budgets
+pnpm notices                  # THIRD_PARTY_NOTICES.md written again, after a dependency changes
 ```
 
-`scripts/check.ts` runs the tiers; CI calls the same scripts. `KIOKU_E2E_WORKERS` sets how many WebKit windows the e2e tests run side by side, and `KIOKU_E2E_PORT` their ports.
+Run them in the app's folder, `apps/kioku` inside the lab monorepo. `scripts/check.ts` runs the tiers. There is no CI yet: it comes with Kioku's move to a repository of its own, where it runs `pnpm check:full` on macOS, since the e2e tests need WebKit. `KIOKU_E2E_WORKERS` sets how many WebKit windows the e2e tests run side by side, and `KIOKU_E2E_PORT` their ports.
 
 ## What goes where
 
@@ -43,7 +44,7 @@ The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core
 
 ## The native checklist
 
-WebKit in Playwright runs the window's code, not the packaged app. Before a release, build it (`pnpm --filter @repo/kioku build`), open a copy of a real workspace and check by hand what only the native app does:
+WebKit in Playwright runs the window's code, not the packaged app. Before a release, build it (`pnpm build`), open a copy of a real workspace and check by hand what only the native app does:
 
 - **Files from Finder.** Dragging images, a PDF and another file onto a page makes a block for each, saved beside the page, where the drop line showed.
 - **A screenshot pasted.** ⌘V of a screenshot taken to the clipboard (⇧⌘⌃4) puts an image block at the caret, saved beside the page.
@@ -130,8 +131,8 @@ pnpm vitest run src/modules/editor
 The images belong to macOS and WebKit, `-webkit-darwin.png`; emoji and fonts can change between macOS releases. After a change to the look that is meant, run the suite, look at the diffs in `.local/e2e/results`, then write the new images and commit them with the change, saying in the commit what changed:
 
 ```sh
-pnpm --filter @repo/kioku e2e:visual                       # compare
-pnpm --filter @repo/kioku e2e:visual --update-snapshots    # write the images again
+pnpm e2e:visual                       # compare
+pnpm e2e:visual --update-snapshots    # write the images again
 ```
 
 A failure that isn't a change you made is drift: find the surface that no longer takes its size from the scales.

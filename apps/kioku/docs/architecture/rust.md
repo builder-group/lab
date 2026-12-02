@@ -16,7 +16,7 @@ src-tauri (the app) → kioku-interop → kioku-format → kioku-markdown
 - **`kioku-format`** is the workspace format's rules that need no disk: names, titles, which page a link names, frontmatter edited line by line, YAML read and merged, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
 - **`kioku-interop`** brings other tools' notes in, Notion's export and, behind a feature, its API. It writes a workspace's files into a staging folder and hands the moved paths to the app to save as a version. See [its README](../../crates/kioku-interop/README.md).
 
-The crates do no I/O beyond what they are for, keep no state, have no Tauri or specta types and return their own typed errors, whose words for a person the app writes (`common::format_words`). A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
+The crates do no I/O beyond what they are for, keep no state, have no Tauri types and return their own typed errors, whose words for a person the app writes (`common::format_words`). `kioku-format`'s `specta` feature, which the app turns on, gives the types it sends the window their TypeScript type. A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
 
 ## Layers
 
@@ -24,20 +24,22 @@ The crates do no I/O beyond what they are for, keep no state, have no Tauri or s
 
 ```txt
 main.rs       → cli, app
-cli           → modules, environment, common
+cli           → app (`kioku serve` runs the dev bridge), modules, environment, common
 app           → modules, environment, common
 modules       → environment, common
 environment   → common
 common        → nothing in the app
 ```
 
+A test, `layers.rs`, holds the code outside tests to these layers. The modules themselves aren't layered, see below.
+
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
 - **`modules`** holds one folder per feature, such as `pages`, `database`, `history` or `agents`. [AGENTS.md](../../AGENTS.md#module-map) maps them.
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
-- **`common`** holds only what every layer shares without belonging to one: `KiokuError` and waiting for a program with a deadline.
+- **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, text compared without case or accents, and the words for `kioku-format`'s refusals (`format_words`).
 
-Every other helper belongs to the module that uses it. Among the modules, `import` and `markdown` use `workspace` to open a folder, and `workspace` uses `agents` to remember an opened workspace for `kioku mcp`; no other module uses these four. The rest use each other: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas, database queries run over the index, and the review and versions read the trust record and agents' attribution. Tests may use any module.
+Every other helper belongs to the module that uses it. Among the modules, `workspace` uses `agents` to remember an opened workspace for `kioku mcp`, and outside tests no other module uses `workspace`, `agents`, `import` or `markdown`: the command table and `cli` call them, and `cli`'s imports open a folder through `workspace`. The rest use each other, in both directions in places, mostly because `pages::apply`'s ops call into the features they change: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas, database queries run over the index, and the review and versions read the trust record and agents' attribution. Tests may use any module.
 
 ## Workspaces
 

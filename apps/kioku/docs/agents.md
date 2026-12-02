@@ -10,7 +10,7 @@ Agents work on a workspace through `kioku mcp`, an MCP server in the app's binar
 
 To try it by hand:
 
-1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the debug app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so the debug `kioku mcp` remembers it.
+1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the debug app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm start:dev`) so the debug `kioku mcp` remembers it.
 2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/target/debug/kioku" mcp`. `claude mcp list` shows it.
 3. In a new Claude Code session, ask: "Read the Welcome page in Kioku and write a clearer first paragraph, then mark Piranesi as Reading."
 4. The open page shows the edit at once. ⇧⌘G shows Changes in the sidebar with both files under Claude Code's mark. A file opens its change as the page with the new text marked, and Discard takes it back. ⌘S saves the person's edits and the agent's as two versions; `git log -1` shows the agent's with the `Kioku-Agent:` trailer.
@@ -81,6 +81,6 @@ Changes shows the agents' marks on a file, and yours too once the file differs f
 
 ## Direct edits
 
-An agent that edits files directly, without the tools, is still noticed, because the file differs from what Kioku last wrote. Its change waits for review as a change made outside Kioku, without attribution, see [your edits and outside changes](versions-and-sync.md#your-edits-and-outside-changes). Such an edit that lands within 300 ms of the person typing on the same page makes the page wait for review, and the typing not saved yet is refused with a message.
+An agent that edits files directly, without the tools, is still noticed, because the file differs from what Kioku last wrote. Its change waits for review as a change made outside Kioku, without attribution, see [your edits and outside changes](versions-and-sync.md#your-edits-and-outside-changes). One that lands while the person types on the same page has a limit, see [known limits](known-limits.md).
 
 `get_guide` tells agents these rules. The workspace's own `AGENTS.md`, which `get_guide` adds at its end, says only how the workspace is laid out, and is the person's to change.

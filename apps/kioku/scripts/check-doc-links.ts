@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 /**
@@ -27,12 +27,7 @@ const CODE = /\.(ts|tsx|js|rs)$/;
 
 const problems: string[] = [];
 const anchorCache = new Map<string, Set<string>>();
-const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
-	cwd: APP,
-	encoding: 'utf8'
-})
-	.split('\n')
-	.filter((file) => file !== '' && !SKIP.some((pattern) => pattern.test(file)));
+const files = appFiles().filter((file) => !SKIP.some((pattern) => pattern.test(file)));
 
 for (const file of files.filter((name) => name.endsWith('.md'))) {
 	checkMarkdown(file);
@@ -49,6 +44,27 @@ if (problems.length > 0) {
 console.log('Every doc link resolves');
 
 // MARK: - Checks
+
+/**
+ * The app's files that git doesn't ignore. Outside a git checkout, such as an unpacked source download, every file
+ * except the dependencies and build output.
+ */
+function appFiles(): string[] {
+	try {
+		return execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
+			cwd: APP,
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		})
+			.split('\n')
+			.filter((file) => file !== '');
+	} catch {
+		const ignored = /(^|\/)(node_modules|target|dist|\.local|\.git)(\/|$)/;
+		return readdirSync(APP, { recursive: true, encoding: 'utf8' })
+			.map((file) => file.split(path.sep).join('/'))
+			.filter((file) => !ignored.test(file) && statSync(path.join(APP, file)).isFile());
+	}
+}
 
 function checkMarkdown(file: string): void {
 	const source = readFileSync(path.join(APP, file), 'utf8');

@@ -1,6 +1,6 @@
 # Kioku Agent Guide
 
-Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and YAML files in a git repository. These rules extend the lab [AGENTS.md](../../AGENTS.md) for this app; where they differ, these apply inside `apps/kioku`. They hold for people too, and [CONTRIBUTING](CONTRIBUTING.md) covers the same ground for them.
+Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and YAML files in a git repository. While Kioku lives in the [lab](https://github.com/builder-group/lab) monorepo, these rules extend the lab's root `AGENTS.md`; where they differ, these apply inside `apps/kioku`. They hold for people too, and [CONTRIBUTING](CONTRIBUTING.md) covers the same ground for them.
 
 ## Principles
 
@@ -28,7 +28,7 @@ The window, React under `src/`:
 - `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
-`e2e/` drives the real app in WebKit against the real Rust commands. Layers and module boundaries are enforced by `pnpm lint`; [architecture](docs/architecture.md) explains each part and how they talk.
+`e2e/` drives the real app in WebKit against the real Rust commands. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
 
 ## Where things are written down
 
@@ -36,7 +36,7 @@ The window, React under `src/`:
 - [docs/architecture.md](docs/architecture.md): how the code is split and how its parts talk, one page per part under `docs/architecture/`.
 - The file format: the specs of the [workspace format](crates/kioku-format/SPEC.md) and the [page body](crates/kioku-markdown/SPEC.md), each with its COMPATIBILITY, are its only normative source; [docs/workspace-format.md](docs/workspace-format.md) is an overview that links them.
 - [docs/behavior.md](docs/behavior.md): the behaviors the app keeps, each with the test that holds it.
-- [docs/extending.md](docs/extending.md): adding a block, a property type, a command or a setting.
+- [docs/extending.md](docs/extending.md): adding a block, a view layout, a property type, a command or a setting.
 - [docs/testing.md](docs/testing.md): the kinds of tests and how to write a sturdy one.
 - [docs/writing-ui.md](docs/writing-ui.md): the words the app shows.
 
@@ -44,17 +44,17 @@ Docs and comments say how Kioku works now, in plain present-tense sentences, and
 
 ## Checking a change
 
-From the repository root:
+In the app's folder, `apps/kioku` inside the lab monorepo:
 
 ```sh
-pnpm --filter @repo/kioku typecheck
-pnpm --filter @repo/kioku lint                   # --max-warnings 0, module boundaries included
-pnpm --filter @repo/kioku test                   # unit tests; npx vitest run --maxWorkers=2 is lighter
-pnpm --filter @repo/kioku test:rust              # when Rust changed; also checks the bindings
-pnpm --filter @repo/kioku e2e <suites>           # the suites of the surfaces you touched
+pnpm check                  # after every change: typecheck, lint, unit, Rust when it changed, e2e smoke
+pnpm e2e <suites>           # the suites of the surfaces you touched
+pnpm check:full             # before a merge
 ```
 
+[Testing](docs/testing.md) lists the single checks.
+
 - A change to a command, an event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs; commit it. Never run Prettier on it.
-- `KIOKU_E2E_PORT` moves the e2e ports when another checkout runs them. Don't edit files under `apps/kioku` while an e2e run is going: Vite reloads the window.
-- The screenshots (`e2e:visual`) and budgets (`e2e:perf`) run on their own, see [testing](docs/testing.md).
+- `KIOKU_E2E_PORT` moves the e2e ports when another checkout runs them. Don't edit the app's files while an e2e run is going: Vite reloads the window.
+- The screenshots (`e2e:visual`) and budgets (`e2e:perf`) run on their own, see [testing](docs/testing.md). A dependency change runs `pnpm notices`.
 - Tests are named by what they check, fixtures are made up, and no test or doc holds personal data.

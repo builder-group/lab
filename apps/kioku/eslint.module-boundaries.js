@@ -3,6 +3,8 @@ import path from 'node:path';
 
 const SRC = path.join(import.meta.dirname, 'src');
 const MODULES = path.join(SRC, 'modules');
+/** The one file outside the modules that imports one: the entry, which renders the shell */
+const ENTRY = path.join(SRC, 'main.tsx');
 
 /**
  * Imports that reach into another module past its `index.ts`, by importing file (relative to `src/`) and the import
@@ -17,7 +19,8 @@ export const ALLOWED_DEEP_IMPORTS = {};
  * `kioku/module-boundaries`: code outside a module under `src/modules/` imports it only through its `index.ts`,
  * as `../<module>` or `@/modules/<module>`, never a file inside it. Within a module, imports are direct. Modules
  * don't import each other in a cycle: an import of another module is reported when that module already reaches
- * the importing one, counting type-only imports and tests, see `moduleGraph`.
+ * the importing one, counting type-only imports and tests, see `moduleGraph`. What the modules build on,
+ * `components`, `lib`, `hooks` and `environment`, imports no module, and only the entry, `main.tsx`, does.
  *
  * @type {import('eslint').Rule.RuleModule}
  */
@@ -27,7 +30,9 @@ const moduleBoundaries = {
 		messages: {
 			deep: "'{{source}}' reaches into the {{module}} module. Import it from the module's index instead.",
 			cycle:
-				"'{{source}}' makes a cycle: {{cycle}}. Move what both need into the module the others build on."
+				"'{{source}}' makes a cycle: {{cycle}}. Move what both need into the module the others build on.",
+			layer:
+				"'{{source}}' imports the {{module}} module from code the modules build on. Move what it needs out of the module, or the code into it."
 		},
 		schema: []
 	},
@@ -48,6 +53,10 @@ const moduleBoundaries = {
 			}
 			const toModule = moduleOf(target);
 			if (toModule == null || toModule === fromModule) {
+				return;
+			}
+			if (fromModule == null && file !== ENTRY) {
+				context.report({ node, messageId: 'layer', data: { source, module: toModule } });
 				return;
 			}
 			const back = fromModule == null ? null : pathBetween(moduleGraph(), toModule, fromModule);

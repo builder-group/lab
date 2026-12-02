@@ -37,7 +37,7 @@ properties:
 ```
 
 ```sh
-pnpm --filter @repo/kioku dev:web
+pnpm dev:web
 ```
 
 ```sql
