@@ -13,9 +13,9 @@ const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
 afterAll(() => host.close());
 
-// The pages copied in `e2e/fixtures/paste`, which the paste e2e test pastes too; tests run from the app's folder
+// The pages copied in `tests/e2e/fixtures/paste`, which the paste e2e test pastes too; tests run from the app's folder
 function fixture(name: string): string {
-	return fs.readFileSync(path.resolve('e2e/fixtures/paste', name), 'utf8');
+	return fs.readFileSync(path.resolve('tests/e2e/fixtures/paste', name), 'utf8');
 }
 
 // The blocks of `html` as the page's Markdown, written by the engine as a paste's blocks are saved

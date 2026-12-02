@@ -306,7 +306,7 @@ export class KernelEditorCx {
 		const unchanged = this.source.place(tr, save, output, mapping);
 		this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
 		// From the edit tree to its answer in the document, and the editor's part of it without the engine's, which
-		// `e2e/editor/perf.e2e.ts` observes; only the last are kept
+		// `tests/e2e/editor/perf.e2e.ts` observes; only the last are kept
 		const editorPart = sent - started + (performance.now() - answered);
 		performance.clearMeasures(SAVE_MEASURE);
 		performance.clearMeasures(SAVE_EDITOR_MEASURE);

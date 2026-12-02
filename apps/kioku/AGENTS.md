@@ -26,7 +26,7 @@ The window, React under `src/`:
 - `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
-`e2e/` drives the real app in WebKit against the real Rust commands. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
+`tests/e2e/` drives the real app in WebKit against the real Rust commands. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
 
 ## Where things are written down
 

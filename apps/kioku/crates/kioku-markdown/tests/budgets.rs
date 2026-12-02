@@ -31,7 +31,7 @@ fn median(runs: usize, mut work: impl FnMut()) -> Duration {
     times[runs / 2]
 }
 
-/// A long page like `e2e/editor/perf.e2e.ts` writes: text, headings, lists, to-dos, quotes, code, links and dates
+/// A long page like `tests/e2e/editor/perf.e2e.ts` writes: text, headings, lists, to-dos, quotes, code, links and dates
 fn long_page() -> String {
     let blocks: Vec<String> = (0..BLOCKS)
         .map(|i| match i % 20 {

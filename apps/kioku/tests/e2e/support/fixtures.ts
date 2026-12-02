@@ -3,10 +3,11 @@ import { trackCalls } from './calls';
 import { createWorkspace, type TWorkspace } from './workspace';
 
 /**
- * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
- * a git repository with one version. The test plays another app by writing files in it directly, and an agent
- * through the real `kioku mcp`. `playground` is the same for the [playground](../../playground/README.md) without its
- * big database, and `visual` for `e2e/fixtures/visual`, a page with one of each block and a database with every layout.
+ * Playwright's `test` with a fresh workspace per test: a temporary copy of `tests/e2e/fixtures/basic`, made a git
+ * repository with one version. The test plays another app by writing files in it directly, and an agent through the
+ * real `kioku mcp`. `playground` is the same for the [playground](../../../playground/README.md) without its big
+ * database, and `visual` for `tests/e2e/fixtures/visual`, a page with one of each block and a database with every
+ * layout.
  */
 export const test = base.extend<{
 	workspace: TWorkspace;

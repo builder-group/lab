@@ -15,5 +15,5 @@ apps/kioku/crates/*/COMPATIBILITY.md
 apps/kioku/crates/kioku-markdown/tests/corpus/
 apps/kioku/crates/kioku-interop/src/notion/api/golden/
 apps/kioku/src-tauri/src/modules/workspace/seed/
-apps/kioku/e2e/fixtures/
+apps/kioku/tests/e2e/fixtures/
 apps/kioku/playground/workspace/

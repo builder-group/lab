@@ -13,5 +13,5 @@ crates/*/COMPATIBILITY.md
 crates/kioku-markdown/tests/corpus/
 crates/kioku-interop/src/notion/api/golden/
 src-tauri/src/modules/workspace/seed/
-e2e/fixtures/
+tests/e2e/fixtures/
 playground/workspace/

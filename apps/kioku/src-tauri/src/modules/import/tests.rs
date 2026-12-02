@@ -1,5 +1,5 @@
-//! The export's import in the app: `e2e/fixtures/notion-export` moved in as one version, read back through the index.
-//! What the import writes is `kioku-interop`'s tests.
+//! The export's import in the app: `tests/e2e/fixtures/notion-export` moved in as one version, read back through the
+//! index. What the import writes is `kioku-interop`'s tests.
 
 use super::*;
 use crate::environment::git;
@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-export");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/e2e/fixtures/notion-export");
 }
 
 fn rows(root: &Path, folder: &str) -> Vec<Value> {

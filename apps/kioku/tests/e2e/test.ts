@@ -4,7 +4,7 @@
  * lives in its own file under `support/`.
  */
 export { expect } from '@playwright/test';
-export { toggle } from '../src/modules/editor/testing/markdown';
+export { toggle } from '../../src/modules/editor/testing/markdown';
 export * from './support/actions';
 export * from './support/calls';
 export * from './support/fixtures';

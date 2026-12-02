@@ -1,4 +1,4 @@
-import type { RowPage, RowQuery } from '../../src/environment';
+import type { RowPage, RowQuery } from '../../../src/environment';
 import { expect, invoke, sidebar, test, type TWorkspace } from '../test';
 
 /** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */

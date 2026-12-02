@@ -10,8 +10,8 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
 /*
  * Notion's typing behavior on a page, by the editor behavior checklist's ids in brackets, see docs/behavior.md.
  * Each test opens a page as the app does, types and presses keys, and reads what the editor saves. What needs the
- * window, such as arrows, clicks, drags and block selection, is in e2e/editor/editor-feel.e2e.ts and
- * e2e/editor/keyboard.e2e.ts.
+ * window, such as arrows, clicks, drags and block selection, is in tests/e2e/editor/editor-feel.e2e.ts and
+ * tests/e2e/editor/keyboard.e2e.ts.
  */
 
 /*
@@ -20,7 +20,7 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
  * line's text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a page,
  * puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
  * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or
- * dialogs are in e2e/editor/keyboard.e2e.ts.
+ * dialogs are in tests/e2e/editor/keyboard.e2e.ts.
  */
 
 interface TKeyCase {

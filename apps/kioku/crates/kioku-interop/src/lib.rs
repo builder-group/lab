@@ -13,7 +13,7 @@
 //! let root = dir.path().join("workspace");
 //! std::fs::create_dir(&root).unwrap();
 //! let local_dir = dir.path().join("local");
-//! let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-export");
+//! let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/fixtures/notion-export");
 //!
 //! let staged = export::stage(&root, &local_dir, &source, &|_| {}).unwrap();
 //! let summary = staged.move_in(&root, |_paths| Ok(())).unwrap();

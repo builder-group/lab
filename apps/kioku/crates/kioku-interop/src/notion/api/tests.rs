@@ -1,4 +1,4 @@
-//! The API import against `e2e/fixtures/notion-api`, a made-up workspace written as Notion's API answers it, with
+//! The API import against `tests/e2e/fixtures/notion-api`, a made-up workspace written as Notion's API answers it, with
 //! every block, mention and property type the import reads, linked views and two related databases. Its output is
 //! `golden/`; after a deliberate change, `KIOKU_UPDATE_GOLDEN=1 cargo test -p kioku-interop --features notion-api`
 //! writes it again. The app's own test imports the same fixture with Kioku's database engine against these files.
@@ -15,7 +15,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-api")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/fixtures/notion-api")
 }
 
 fn golden() -> PathBuf {

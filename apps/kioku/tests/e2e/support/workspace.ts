@@ -50,7 +50,7 @@ export interface TAgent {
 	replace: (file: string, find: string, replace: string, reason: string) => Promise<string>;
 }
 
-const PLAYGROUND = path.join(import.meta.dirname, '..', '..', 'playground', 'workspace');
+const PLAYGROUND = path.join(import.meta.dirname, '..', '..', '..', 'playground', 'workspace');
 // The playground's database of 1,500 rows, which every test would otherwise copy, version and index
 const INVENTORY = path.join(PLAYGROUND, 'inventory');
 

@@ -88,14 +88,14 @@ export default [
 	},
 	{
 		// A control shown on hover hides again when a redraw moves it under the pointer, see docs/testing.md
-		files: ['e2e/**/*.ts'],
+		files: ['tests/e2e/**/*.ts'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
 					selector:
 						"ExpressionStatement[expression.argument.callee.property.name='hover'] + ExpressionStatement[expression.argument.callee.property.name='click']",
-					message: 'Click a control shown on hover with clickOnHover from e2e/test.ts.'
+					message: 'Click a control shown on hover with clickOnHover from tests/e2e/test.ts.'
 				}
 			]
 		}
