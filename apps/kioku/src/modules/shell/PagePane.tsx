@@ -12,14 +12,14 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
-import { panelPlacement, type TPanelPlacement } from './panel-placement';
+import { panelFit, type TPanelFit, type TPanelPlacement } from './panel-placement';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
 
 /**
  * A pane that shows a page, a database or anything else a tab or the peek holds: its header across the top, then
  * the page, scrolling, with the page panel on its right while `panel` shows. The tab's card and the peek are each one,
  * so the panel looks and behaves the same in both. Below the header, never over it, the pane measures its width: the
- * panel docks beside the page while the page keeps its smallest width, `panelPlacement`, and floats over the page's
+ * panel docks beside the page while the page keeps its smallest width, `panelFit`, and floats over the page's
  * right edge otherwise. The page renders the panel's body into the slot `children` gets.
  */
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
@@ -27,31 +27,33 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const state = useFeatureState(shell.$pagePanel);
 	const historyFocus = useFeatureState(shell.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
-	const [roomWidth, setRoomWidth] = React.useState<number | null>(null);
+	// Where the panel fits, set only when that changes, so resizing never renders the page anew
+	const [fit, setFit] = React.useState<TPanelFit>({ placement: 'docked', width: state.width });
 	const paneRef = React.useRef<HTMLDivElement>(null);
 	const roomRef = React.useRef<HTMLDivElement>(null);
 	const pageRef = React.useRef<HTMLDivElement>(null);
 	const isShown = panel != null && panel.isShown && state.isOpen;
-	const placement = roomWidth == null ? 'docked' : panelPlacement(roomWidth, state.width);
-	// A floating panel keeps inside a pane narrower than it, such as a narrow peek
-	const width =
-		placement === 'floating' && roomWidth != null
-			? Math.min(state.width, roomWidth - 2 * FLOATING_INSET)
-			: state.width;
+	const { placement, width } = fit;
 	// A database has Info alone
 	const view = panel?.views.includes(state.view) === true ? state.view : 'info';
 
-	// The width the page and the panel share, followed as the window, the sidebar or the peek changes it
+	// From the width the page and the panel share, followed as the window, the sidebar or the peek changes it
 	React.useLayoutEffect(() => {
 		const room = roomRef.current;
 		if (room == null) {
 			return;
 		}
-		const observer = new ResizeObserver(() => setRoomWidth(room.clientWidth));
+		const measure = (): void => {
+			const next = panelFit(room.clientWidth, state.width);
+			setFit((current) =>
+				current.placement === next.placement && current.width === next.width ? current : next
+			);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
 		observer.observe(room);
-		setRoomWidth(room.clientWidth);
 		return () => observer.disconnect();
-	}, []);
+	}, [state.width]);
 
 	// A floating panel covers the page's edge, so a click in the page puts it away, as a popover's outside click does
 	React.useEffect(() => {
@@ -147,9 +149,6 @@ export function isPanelEscape(pane: Element, target: EventTarget | null): boolea
 
 const SHOWN_PANEL = '[data-page-panel]:not([inert])';
 
-/** A floating panel's margin from the pane's edges, `top-2 right-2 bottom-2` */
-const FLOATING_INSET = 8;
-
 /**
  * The panel itself on the page's right, behind a hairline where it docks and as a floating card where it doesn't,
  * its width easing open and shut, with a rail on its left edge that resizes it while it docks. The header switches
@@ -216,7 +215,7 @@ const PanelFrame: React.FC<TPanelFrameProps> = (props) => {
 			style={{ width: isShown ? width : 0 }}
 			className={cn(
 				'bg-base-200 flex shrink-0 flex-col overflow-hidden',
-				// Below the pane's header, so it never covers the header's controls
+				// Below the pane's header, so it never covers the header's controls, `FLOATING_INSET` from its edges
 				isFloating
 					? 'border-base-content/13 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
 					: 'border-base-content/9 relative border-l-[0.5px]',
