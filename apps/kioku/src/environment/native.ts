@@ -39,7 +39,7 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 
 /**
  * Where the app serves the page that plays YouTube videos, `http://127.0.0.1:<port>`, asked once; `null` when it
- * isn't running. See src-tauri/src/modules/links/player.rs.
+ * isn't running. See src-tauri/src/modules/link_previews/player.rs.
  */
 export function videoPlayerOrigin(): Promise<string | null> {
 	videoPlayer ??= commands.videoPlayerOrigin().catch(() => null);

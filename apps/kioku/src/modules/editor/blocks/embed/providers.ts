@@ -168,7 +168,7 @@ function parse(
 	}
 }
 
-/** The id of the YouTube video a link names, as `links::youtube::video_id` reads it in Rust */
+/** The id of the YouTube video a link names, as `link_previews::youtube::video_id` reads it in Rust */
 function youtubeVideo(host: string, parts: string[], params: URLSearchParams): string | null {
 	let id: string | null | undefined = null;
 	if (host === 'youtu.be') {
