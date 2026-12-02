@@ -8,7 +8,7 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
-use crate::modules::history::git::identity_args;
+use crate::modules::history::git::{executables, identity_args};
 use kioku_format::frontmatter;
 use kioku_format::names;
 use kioku_format::title;
@@ -425,10 +425,17 @@ pub fn tree_with_entries(
         return Ok(output.stdout);
     };
     run_in(&["read-tree", tree], None)?;
+    // An executable file stays one, as a merge in a terminal keeps it
+    let executable = executables(&run_in(&["ls-files", "-s", "-z"], None)?);
     let mut info = Vec::new();
     for (path, blob) in replaced {
+        let mode = if executable.contains(path) {
+            "100755"
+        } else {
+            "100644"
+        };
         let line = match blob {
-            Some(blob) => format!("100644 {blob}\t{path}\0"),
+            Some(blob) => format!("{mode} {blob}\t{path}\0"),
             None => format!("0 {}\t{path}\0", "0".repeat(40)),
         };
         info.extend_from_slice(line.as_bytes());

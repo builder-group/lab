@@ -125,7 +125,7 @@ pub fn commit_with(
 }
 
 /// The executable files in `ls-files -s -z` output, whose records are `<mode> <id> <stage>\t<path>`
-fn executables(out: &str) -> HashSet<String> {
+pub fn executables(out: &str) -> HashSet<String> {
     return out
         .split('\0')
         .filter_map(|record| record.split_once('\t'))
