@@ -20,7 +20,7 @@ use serde_json::Value;
 pub trait Cx {
     /// A block's children, as recorded
     fn children(&mut self, block: &str) -> Vec<Value>;
-    /// The `[[link]]` target of a page, `None` for one the import doesn't have
+    /// The `[[link]]` target of a page or database by its Notion id, `None` for one the import doesn't have
     fn page_link(&mut self, page: &str) -> Option<String>;
     /// A database's title, for a mention of it
     fn database_title(&self, database: &str) -> Option<String>;
@@ -36,10 +36,12 @@ pub trait Cx {
     fn is_template(&self) -> bool;
     /// Counts something the format has no place for, by a short description
     fn left_out(&mut self, what: &str);
-    /// A page's emoji icon, so a link whose text starts with it doesn't show it twice beside the page's icon
+    /// A page's or database's emoji icon, so a link whose text starts with it doesn't show it twice beside its icon
     fn page_icon(&self, _page: &str) -> Option<String> {
         None
     }
+    /// Counts a link in text to a page or database the import doesn't have, which stays a link to Notion
+    fn link_kept(&mut self) {}
     /// The page being written, by its Notion id, for a link back to one of its blocks in Notion
     fn page(&self) -> Option<String> {
         None
@@ -246,9 +248,9 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         }
         "link_to_page" => {
             let target = match content["type"].as_str() {
-                Some("page_id") => content["page_id"]
-                    .as_str()
-                    .and_then(|p| cx.page_link(&id(p))),
+                Some(kind @ ("page_id" | "database_id")) => {
+                    content[kind].as_str().and_then(|p| cx.page_link(&id(p)))
+                }
                 _ => None,
             };
             return match target {
@@ -763,6 +765,9 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                     });
                     continue;
                 }
+                if notion.is_some() {
+                    cx.link_kept();
+                }
                 marks.link = url.map(str::to_string);
                 if annotations["code"].as_bool() == Some(true) {
                     Leaf::Code(content)
@@ -812,6 +817,9 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
                 .as_str()
                 .map(id)
                 .unwrap_or_default();
+            if let Some(target) = cx.page_link(&database) {
+                return Leaf::Wiki(target, None);
+            }
             if let Some(title) = cx.database_title(&database) {
                 return Leaf::Text(title);
             }

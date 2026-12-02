@@ -1457,6 +1457,150 @@
         },
         "plain_text": "📅 Week plan",
         "href": "/40000000000000000000000000000003"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "✅ Tasks",
+         "link": {
+          "url": "/20000000000000000000000000000001"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "✅ Tasks",
+        "href": "/20000000000000000000000000000001"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "the archive",
+         "link": {
+          "url": "https://www.notion.so/Archive-10000000000000000000000000000004"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "the archive",
+        "href": "https://www.notion.so/Archive-10000000000000000000000000000004"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "mention",
+        "mention": {
+         "type": "database",
+         "database": {
+          "id": "20000000-0000-0000-0000-000000000007"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Daily tracking",
+        "href": "https://www.notion.so/20000000000000000000000000000007"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": " and ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": " and ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "an old plan",
+         "link": {
+          "url": "https://www.notion.so/Old-plan-99999999999999999999999999999999"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "an old plan",
+        "href": "https://www.notion.so/Old-plan-99999999999999999999999999999999"
        }
       ],
       "color": "default"

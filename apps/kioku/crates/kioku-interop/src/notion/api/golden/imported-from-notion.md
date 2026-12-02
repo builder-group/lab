@@ -9,7 +9,7 @@ Imported from Notion's API on DATE.
 | Databases | 6 |
 | Rows | 10 |
 | Relation links | 3 resolved, 0 to pages not imported |
-| Links between pages | 7 resolved, 2 to pages not imported |
+| Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
 | Embedded views | 4 |
 | Files | 7 |
 | Files that couldn't be downloaded | 0 |

@@ -1314,12 +1314,20 @@ impl<'a> Build<'a> {
         (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))
     }
 
-    /// A page's link target: its full path, as writers write links
+    /// The link target of a page or database by its Notion id, as writers write links: a page's full path, or a
+    /// database's folder, also for a page that became its database's folder without a page of its own
     fn link_to(&self, page: &str) -> Option<String> {
-        if self.bare_wrappers.contains(page) {
-            return None;
+        if let Some(path) = self.path.get(page) {
+            if !self.bare_wrappers.contains(page) {
+                return Some(target_for(path));
+            }
         }
-        Some(target_for(self.path.get(page)?))
+        let database = self.wrapper.get(page).map_or(page, String::as_str);
+        let source = self
+            .database_source
+            .get(database)
+            .map_or(database, String::as_str);
+        Some(target_for(self.source_folder.get(source)?))
     }
 
     // MARK: - Files
@@ -1367,9 +1375,9 @@ impl<'a> Build<'a> {
                 ),
             ),
             (
-                "Links between pages",
+                "Links to pages and databases",
                 format!(
-                    "{} resolved, {} to pages not imported",
+                    "{} resolved, {} to what wasn't imported, kept as links to Notion",
                     s.page_links, s.unresolved_page_links
                 ),
             ),
@@ -1681,9 +1689,8 @@ impl Cx for PageCx<'_, '_> {
 
     fn page_link(&mut self, page: &str) -> Option<String> {
         let link = self.build.link_to(page);
-        match link {
-            Some(_) => self.build.summary.page_links += 1,
-            None => self.build.summary.unresolved_page_links += 1,
+        if link.is_some() {
+            self.build.summary.page_links += 1;
         }
         link
     }
@@ -1729,8 +1736,16 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn page_icon(&self, page: &str) -> Option<String> {
-        let icon = &self.build.model.pages.get(page)?["icon"];
-        icon["emoji"].as_str().map(str::to_string)
+        let model = self.build.model;
+        let object = model
+            .pages
+            .get(page)
+            .or_else(|| model.databases.get(page))?;
+        object["icon"]["emoji"].as_str().map(str::to_string)
+    }
+
+    fn link_kept(&mut self) {
+        self.build.summary.unresolved_page_links += 1;
     }
 
     fn page(&self) -> Option<String> {
