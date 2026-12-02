@@ -560,7 +560,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (
-					<IconButton label="Remove view" size="xs" onClick={onRemove}>
+					<IconButton label="Delete" size="xs" onClick={onRemove}>
 						<Trash2Icon />
 					</IconButton>
 				)}
