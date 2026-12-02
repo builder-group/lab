@@ -3,7 +3,7 @@
 
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
-use crate::modules::files::trust::{self, Origin};
+use crate::modules::files::trust::Change;
 use kioku_format::names::{database_file, database_of, is_page, strip_md};
 use std::collections::HashSet;
 use std::path::Path;
@@ -13,10 +13,8 @@ use std::sync::{Arc, Mutex};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Gone {
     pub path: String,
-    /// A blob id, or a spec such as `HEAD:<path>` for a file deleted outside Kioku
+    /// A blob id
     pub blob: String,
-    /// Who deleted it, for a deletion not in a version yet; `You` in a version
-    pub origin: Origin,
     /// Its blob in the last version, for a deletion not in a version yet
     pub head: Option<String>,
 }
@@ -121,11 +119,10 @@ fn is_hidden(path: &str) -> bool {
     return path.split('/').any(|part| part.starts_with('.'));
 }
 
-/// The deletions not in a version yet: the person's and agents' deletes, which the trust record keeps, and files
-/// deleted outside Kioku. A rename or move isn't one, so the person's deletions that keep nothing are left out, and
-/// so is an outside deletion whose content is now at another path.
-pub fn pending(root: &Path) -> Result<Vec<Group>, String> {
-    let changes = trust::changes(root)?;
+/// The deletions not in a version yet among `changes`, once outside ones are credited: the deletes of the person,
+/// agents and Outside Kioku, which the trust record keeps. A rename or move isn't one, so deletions that keep nothing
+/// are left out, and so are those whose content is now at another path.
+pub fn pending(changes: &[Change]) -> Vec<Group> {
     let arrived: HashSet<&str> = changes.iter().filter_map(|c| c.id.as_deref()).collect();
     let gone = changes
         .iter()
@@ -134,19 +131,14 @@ pub fn pending(root: &Path) -> Result<Vec<Group>, String> {
             let base = c.base.clone()?;
             let keeps_blob = !base.contains(':');
             let is_moved = c.head().is_some_and(|head| arrived.contains(head));
-            let counts = match c.origin {
-                Origin::You => keeps_blob,
-                Origin::Outside => !is_moved,
-            };
-            return counts.then(|| Gone {
+            return (keeps_blob && !is_moved).then(|| Gone {
                 path: c.path.clone(),
                 blob: base,
-                origin: c.origin,
                 head: c.head().map(String::from),
             });
         })
         .collect();
-    return Ok(groups(gone));
+    return groups(gone);
 }
 
 /// A deletion saved in a version
@@ -234,7 +226,6 @@ pub fn in_history(
             .map(|e| Gone {
                 path: e.path.clone(),
                 blob: e.old.clone(),
-                origin: Origin::You,
                 head: None,
             })
             .collect();
@@ -289,7 +280,6 @@ pub fn deleted_in(root: &Path, version: &str) -> Result<Vec<Gone>, String> {
         .map(|e| Gone {
             path: e.path,
             blob: e.old,
-            origin: Origin::You,
             head: None,
         })
         .collect());
@@ -344,7 +334,6 @@ mod tests {
         return Gone {
             path: path.to_string(),
             blob: format!("blob of {path}"),
-            origin: Origin::You,
             head: None,
         };
     }

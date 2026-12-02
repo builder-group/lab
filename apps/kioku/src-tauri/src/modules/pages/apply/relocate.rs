@@ -13,8 +13,8 @@ use crate::environment::git;
 use crate::modules::changes::discarded;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
+use crate::modules::files;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
-use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
 use crate::modules::index;
 use crate::modules::pages::favorites;
@@ -41,7 +41,7 @@ pub(super) fn rename(
     to: String,
     title: Option<(String, bool)>,
 ) -> Result<Step, KiokuError> {
-    let Some((plan, outside)) = prepare(root, author, &from, &to, title.as_ref())? else {
+    let Some(plan) = prepare(root, author, &from, &to, title.as_ref())? else {
         return Ok(Step {
             done: Done::Moved(unmoved(to)),
             touched: Vec::new(),
@@ -66,11 +66,10 @@ pub(super) fn rename(
             Author::You => None,
         };
         rewritten.push(rewrite.path.clone());
-        // A rewritten file with an outside change keeps it, now with the new links, for review
         touched.push(Touched {
             path: rewrite.path.clone(),
             found,
-            record: !outside.contains(&rewrite.path),
+            record: true,
             kept: None,
             written: Some(rewrite.text.clone().into_bytes()),
         });
@@ -100,15 +99,15 @@ pub(super) fn rename(
     });
 }
 
-/// A rename's checks and plan, before anything changes: the plan, and the files with an outside change waiting for
-/// review. `None` for a rename that changes nothing.
+/// A rename's checks and plan, before anything changes, `None` for a rename that changes nothing. Outside changes of
+/// the files it moves or rewrites are credited first, so the rename never makes them the author's.
 fn prepare(
     root: &Path,
     author: &Author,
     from: &str,
     to: &str,
     title: Option<&(String, bool)>,
-) -> Result<Option<(rename::Plan, HashSet<String>)>, KiokuError> {
+) -> Result<Option<rename::Plan>, KiokuError> {
     let (from, to) = (from.to_string(), to.to_string());
     let source = resolve(root, &from)?;
     let target = resolve(root, &to)?;
@@ -144,42 +143,24 @@ fn prepare(
         is_written: *is_written,
     });
     let plan = rename::plan(root, &from, &to, title)?;
-    // Moving a file with an outside change would record the moved content as the author's
-    let outside: HashSet<String> = trust::changes(root)?
-        .into_iter()
-        .filter(|c| c.origin == trust::Origin::Outside)
-        .map(|c| c.path)
-        .collect();
-    let changed = plan
-        .files
-        .iter()
-        .flat_map(|(a, b)| [a, b])
-        .find(|p| outside.contains(*p));
-    if let Some(changed) = changed {
-        return Err(match author {
-            Author::You if changed != &from => KiokuError::new(
-                ErrorKind::OutsideChanged,
-                format!(
-                    "{} changed outside Kioku, and it moves with {}. Review the change first.",
-                    stem_of(changed),
-                    stem_of(&from)
-                ),
-            ),
-            _ => refused(author, ErrorKind::OutsideChanged, changed),
-        });
-    }
     for rewrite in &plan.rewrites {
         check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
     }
-    return Ok(Some((plan, outside)));
+    let touched: Vec<String> = plan
+        .files
+        .iter()
+        .map(|(from, _)| from.clone())
+        .chain(plan.rewrites.iter().map(|r| r.from.clone()))
+        .collect();
+    agent_edits::credit_outside_at(root, &touched)?;
+    return Ok(Some(plan));
 }
 
 /// `Revert::Rename`: the page at `path`, which was at `from` in the last version, renamed back while it is still
 /// `seen`, the blob id the person reviewed. The rename points the links the first one changed back at it, by their
 /// full path where they would name another page, so its text then goes back to its last version, and so does each
 /// file the rename rewrote whose links, read as what they name (`links::as_named`), are all that differs from its
-/// last version, so they read as they did. A file with an outside change keeps it. What the page was is kept for
-/// `Op::Undiscard` at `from`.
+/// last version, so they read as they did. What the page was is kept for `Op::Undiscard` at `from`.
 pub(super) fn unrename(
     root: &Path,
     path: String,
@@ -230,26 +211,20 @@ pub(super) fn unrename(
 }
 
 /// After a rename back to `from`: the page's text back to its last version, and each page the rename rewrote whose
-/// links are then all that differs from its last version, unless it has an outside change, which the rename left
-/// unrecorded. Each file written is added to `touched`.
+/// links are then all that differs from its last version. Each file written is added to `touched`.
 fn put_back(
     root: &Path,
     from: &str,
     relocated: &Relocated,
     touched: &mut Vec<Touched>,
 ) -> Result<(), String> {
-    let outside: HashSet<String> = touched
-        .iter()
-        .filter(|t| !t.record)
-        .map(|t| t.path.clone())
-        .collect();
     // The page first, so its links are read with its title as it was
     put_last_version(root, from, touched)?;
     let others: Vec<&str> = relocated
         .rewritten
         .iter()
         .map(String::as_str)
-        .filter(|p| *p != from && is_page(p) && !outside.contains(*p))
+        .filter(|p| *p != from && is_page(p))
         .collect();
     if others.is_empty() {
         return Ok(());
@@ -352,13 +327,7 @@ pub(super) fn place(
     let folder = folder.trim_matches('/').to_string();
     let holder = order::holder(root, &folder);
     if let Some(holder) = &holder {
-        if trust::has_outside_change(root, holder)? {
-            return Err(Failed::from(refused(
-                author,
-                ErrorKind::OutsideChanged,
-                holder,
-            )));
-        }
+        agent_edits::credit_outside_at(root, std::slice::from_ref(holder))?;
         let text = files::read(root, holder).unwrap_or_default();
         order::with_list(holder, &text, &others).map_err(|r| unwritable(author, r, holder))?;
     }
@@ -469,9 +438,6 @@ pub(super) fn put_last(
     let Some(holder) = order::holder(root, folder) else {
         return Vec::new();
     };
-    if trust::has_outside_change(root, &holder).unwrap_or(true) {
-        return Vec::new();
-    }
     let current = root
         .join(&holder)
         .is_file()
@@ -579,7 +545,7 @@ pub(super) fn put_after(root: &Path, author: &Author, original: &str, copy: &str
     let Some(holder) = order::holder(root, parent(original)) else {
         return Vec::new();
     };
-    if !root.join(&holder).is_file() || trust::has_outside_change(root, &holder).unwrap_or(true) {
+    if !root.join(&holder).is_file() {
         return Vec::new();
     }
     let Ok(text) = files::read(root, &holder) else {

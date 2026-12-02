@@ -7,7 +7,7 @@ use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::database::definition;
 use crate::modules::files::names::free_path;
-use crate::modules::files::trust::{self, Origin};
+use crate::modules::files::trust;
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
 use kioku_format::names::{name_of, parent, stem_of, strip_md};
@@ -32,10 +32,10 @@ pub struct TrashItem {
     pub version: Option<String>,
     /// That version's message
     pub message: Option<String>,
-    /// When it was deleted, Unix seconds: its version's time, or when the person or an agent deleted it in Kioku.
-    /// `None` for a deletion outside Kioku that isn't in a version yet.
+    /// When it was deleted, Unix seconds: its version's time, or when the person or an agent deleted it in Kioku, or
+    /// Kioku saw it deleted outside
     pub deleted_at: Option<i64>,
-    /// The agent that deleted it, `None` for the person
+    /// The agent that deleted it, `None` for the person and outside Kioku
     pub agent: Option<String>,
     /// Deleted outside Kioku, and not in a version yet
     pub is_outside: bool,
@@ -76,10 +76,13 @@ pub struct Restored {
 pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
     let root = root(&root_path)?;
     let record = record::read(&root)?;
-    let attribution = agent_edits::attribution(&root)?;
+    let (changes, attribution) = workspace::locked(&root, || {
+        let changes = agent_edits::credited_changes(&root)?;
+        return Ok::<_, String>((changes, agent_edits::attribution(&root)?));
+    })?;
     let mut seen = HashSet::new();
     let mut pending = Vec::new();
-    for group in list::pending(&root)? {
+    for group in list::pending(&changes) {
         let main = list::main_path(&group.path, group.is_database);
         seen.insert(main.clone());
         let file = group.main();
@@ -90,19 +93,20 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
         if is_forgotten(&record, &main, &blobs) {
             continue;
         }
-        let is_outside = file.origin == Origin::Outside;
-        // An agent's delete is credited to its session with the time
-        let by_agent = attribution
+        // An agent's delete is credited to its session with the time, and one outside Kioku to Outside Kioku with
+        // when Kioku saw it
+        let credit = attribution
             .get(&main)
-            .and_then(|credits| credits.iter().rev().find(|a| a.written.is_none()))
-            .filter(|_| !is_outside);
-        let deleted_at = match by_agent {
-            _ if is_outside => None,
+            .and_then(|credits| credits.iter().rev().find(|a| a.written.is_none()));
+        let is_outside = credit.is_some_and(|c| c.is_outside());
+        let deleted_at = match credit {
             Some(credit) => Some(credit.time / 1000),
             None => noted_time(&record, &group.path),
         };
         pending.push(TrashItem {
-            agent: by_agent.map(|credit| credit.agent.clone()),
+            agent: credit
+                .filter(|c| !c.is_outside())
+                .map(|credit| credit.agent.clone()),
             path: group.path.clone(),
             title: title_when_gone(&root, &group),
             is_database: group.is_database,
@@ -169,11 +173,7 @@ pub fn restore_from_trash(
             .iter()
             .map(|file| Op::Revert {
                 path: file.path.clone(),
-                scope: match file.origin {
-                    // A deletion, so there is no file to have changed
-                    Origin::Outside => Revert::Outside { seen: None },
-                    Origin::You => Revert::Deleted,
-                },
+                scope: Revert::Deleted,
             })
             .collect()
     } else {
@@ -248,7 +248,9 @@ fn forget(root: &Path, group: &Group) -> Result<(), KiokuError> {
 fn find(root: &Path, path: &str, version: Option<&str>) -> Result<Group, KiokuError> {
     let groups = match version {
         Some(version) => list::groups(list::deleted_in(root, version)?),
-        None => list::pending(root)?,
+        None => list::pending(&workspace::locked(root, || {
+            agent_edits::credited_changes(root)
+        })?),
     };
     return groups
         .into_iter()
@@ -477,7 +479,7 @@ mod tests {
         // Restored as the person's, so nothing waits for review
         assert_eq!(
             crate::modules::testing::origin_of(&root, "Trips/Plan #1.PNG"),
-            Some(Origin::You)
+            Some(trust::Origin::You)
         );
     }
 
@@ -565,9 +567,11 @@ mod tests {
         let garden = item(&root, "Garden.md");
         assert_eq!(garden.agent.as_deref(), Some("Claude Code"));
         assert!(garden.deleted_at.is_some());
+        // Credited to Outside Kioku when Kioku saw it
         let plan = item(&root, "Plan.md");
         assert!(plan.is_outside);
-        assert_eq!(plan.deleted_at, None);
+        assert_eq!(plan.agent, None);
+        assert!(plan.deleted_at.is_some());
 
         restore_from_trash(root.clone(), "Plan.md".into(), None).unwrap();
         restore_from_trash(root.clone(), "Garden.md".into(), None).unwrap();

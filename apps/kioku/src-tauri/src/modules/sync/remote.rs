@@ -6,7 +6,7 @@ use crate::environment::git::{
     self, is_ancestor, run, run_ok, run_streamed, run_with_input, status, try_has_commits,
 };
 use crate::environment::{events, workspace};
-use crate::modules::files::trust;
+use crate::modules::history::agent_edits;
 use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;
@@ -45,10 +45,8 @@ pub enum SyncResult {
     Offline { message: String },
     /// Files both devices changed in ways that don't merge, waiting for the person to choose
     Conflict { files: u32 },
-    /// Edits here not in a version yet, in files the other device changed too
+    /// Edits here not in a version yet, the person's or credited ones, in files the other device changed too
     Unsaved { paths: Vec<String> },
-    /// Changes made outside Kioku waiting for review, in files the other device changed too
-    Review { paths: Vec<String> },
     /// The remote turned down this Mac's credentials, with what to do
     SignIn { message: String },
     /// Anything else the person has to act on, in plain words
@@ -335,7 +333,9 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
 }
 
 /// Moves the branch and the files to `target`, a version after the current one, keeping every edit not in a
-/// version. Returns what waits for the person instead when such an edit is in a file `target` changes.
+/// version. Returns what waits for the person instead when such an edit is in a file `target` changes, with the
+/// outside changes among them credited, so the version saved before the next sync holds them. The caller holds the
+/// workspace's lock.
 pub fn move_to(root: &Path, target: &str) -> Result<Option<SyncResult>, String> {
     let incoming = run_ok(
         root,
@@ -349,17 +349,8 @@ pub fn move_to(root: &Path, target: &str) -> Result<Option<SyncResult>, String> 
         .map(|p| p.to_string())
         .collect();
     if !overlap.is_empty() {
-        let changes = trust::changes(root)?;
-        let is_outside = overlap.iter().any(|path| {
-            changes
-                .iter()
-                .any(|c| c.path == *path && c.origin == trust::Origin::Outside)
-        });
-        return Ok(Some(if is_outside {
-            SyncResult::Review { paths: overlap }
-        } else {
-            SyncResult::Unsaved { paths: overlap }
-        }));
+        agent_edits::credit_outside_at(root, &overlap)?;
+        return Ok(Some(SyncResult::Unsaved { paths: overlap }));
     }
     let moved = run(root, &["merge", "--ff-only", "-q", target])?;
     if !moved.ok {

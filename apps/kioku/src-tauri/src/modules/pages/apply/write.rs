@@ -6,8 +6,8 @@ use super::{refused, resolve, style, Author, Base, Done, Merge, Step, Touched, W
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::database::definition;
+use crate::modules::files;
 use crate::modules::files::names::free_path;
-use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -72,9 +72,7 @@ pub(super) fn plan_write(
 ) -> Result<Planned, KiokuError> {
     let path = path.to_string();
     let file = resolve(root, &path)?;
-    if trust::has_outside_change(root, &path)? {
-        return Err(refused(author, ErrorKind::OutsideChanged, &path));
-    }
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     let current = if file.is_file() {
         Some(std::fs::read(&file).map_err(|e| format!("Can't read {path}: {e}"))?)
     } else {
@@ -357,7 +355,6 @@ pub(super) fn create_database(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::modules::pages::commands::write_text;
     use crate::modules::testing::{origin_of, read, workspace};
 
@@ -378,7 +375,7 @@ mod tests {
         assert!(database.diagnostics.is_empty());
         assert_eq!(
             origin_of(&root, "Journal/untitled/database.yaml"),
-            Some(trust::Origin::You)
+            Some(crate::modules::files::trust::Origin::You)
         );
         assert_eq!(
             read(&dir, "Journal/untitled/database.yaml"),

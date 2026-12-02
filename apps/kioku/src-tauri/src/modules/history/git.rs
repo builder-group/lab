@@ -161,6 +161,9 @@ pub struct Version {
     pub time: i64,
     /// Agents whose writes are in this version, from `Kioku-Agent:` trailers
     pub agents: Vec<String>,
+    /// The files it holds changes made outside Kioku in, by their paths in this version, from `Kioku-Outside:`
+    /// trailers
+    pub outside: Vec<String>,
     /// The files it changed, each by the path it had in this version. A list of versions holds the first
     /// `LISTED_FILES` of each; a version read on its own holds them all.
     pub files: Vec<VersionFile>,
@@ -200,7 +203,7 @@ const LISTED_FILES: usize = 100;
 
 // Each record starts with \x1e and ends its fields with \x1f, then lists its files, all ended by NULs
 const LOG_FORMAT: &str =
-    "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f";
+    "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f%(trailers:key=Kioku-Outside,valueonly,separator=%x1d)%x1f";
 
 /// Options that name versions after the app, `GIT_NAME`, where git has no `user.name`, and give an email where it has none, for
 /// git commands that make a commit
@@ -484,7 +487,7 @@ fn parse_blame(out: &str) -> Vec<BlameLine> {
 fn parse_version(record: &str, max_files: usize) -> Option<Version> {
     let (header, files) = record.split_once('\0').unwrap_or((record, ""));
     let fields: Vec<&str> = header.split('\x1f').collect();
-    if fields.len() < 5 {
+    if fields.len() < 6 {
         return None;
     }
     let files = parse_name_status(files.trim_start_matches('\n'));
@@ -495,7 +498,8 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
         author: fields[1].to_string(),
         time: fields[2].parse().unwrap_or(0),
         message: fields[3].to_string(),
-        agents: unique_agents(fields[4]),
+        agents: unique_values(fields[4]),
+        outside: unique_values(fields[5]),
         file_count: files.len(),
         page_count: files.iter().filter(|f| counts_as_page(&f.path)).count(),
         added,
@@ -510,20 +514,20 @@ fn counts_as_page(path: &str) -> bool {
     return names::is_page(path) || names::is_database_file(path);
 }
 
-/// Agent names from `Kioku-Agent:` trailers, once each in order: a version keeps one trailer per session, so the
-/// same agent often appears several times
-fn unique_agents(trailers: &str) -> Vec<String> {
-    let mut agents: Vec<String> = Vec::new();
-    for agent in trailers
+/// Values of one trailer, once each in order: agent names from `Kioku-Agent:`, which a version keeps once per session,
+/// so the same agent often appears several times, or paths from `Kioku-Outside:`
+fn unique_values(trailers: &str) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    for value in trailers
         .split('\x1d')
         .map(str::trim)
-        .filter(|a| !a.is_empty())
+        .filter(|v| !v.is_empty())
     {
-        if !agents.iter().any(|known| known == agent) {
-            agents.push(agent.to_string());
+        if !values.iter().any(|known| known == value) {
+            values.push(value.to_string());
         }
     }
-    return agents;
+    return values;
 }
 
 /// `--name-status -z` output: each file's status and path, or for a rename or copy its old and new paths
@@ -631,10 +635,10 @@ mod tests {
     #[test]
     fn agents_appear_once_per_version() {
         assert_eq!(
-            unique_agents("Claude Code\x1dClaude Code\x1d Codex \x1dClaude Code"),
+            unique_values("Claude Code\x1dClaude Code\x1d Codex \x1dClaude Code"),
             vec!["Claude Code".to_string(), "Codex".to_string()]
         );
-        assert!(unique_agents("").is_empty());
+        assert!(unique_values("").is_empty());
     }
 
     #[test]

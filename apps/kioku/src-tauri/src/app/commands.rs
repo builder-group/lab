@@ -68,8 +68,6 @@ commands![
     pages::commands::set_workspace_name,
     pages::commands::set_property_type,
     changes::commands::changes,
-    changes::commands::keep_changes,
-    changes::commands::undo_change,
     changes::commands::revert_change,
     changes::commands::bring_back,
     changes::commands::discard_change,
