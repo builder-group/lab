@@ -57,39 +57,8 @@ impl Inferred {
 
 // MARK: - Dates
 
-/// A date read from Notion: a day, a time, or a range of either
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct DateValue {
-    pub start: NaiveDateTime,
-    pub end: Option<NaiveDateTime>,
-    /// False for a whole day, so the value is written without a time
-    pub has_time: bool,
-}
-
-impl DateValue {
-    fn day(date: NaiveDate) -> DateValue {
-        return DateValue {
-            start: date.and_time(NaiveTime::MIN),
-            end: None,
-            has_time: false,
-        };
-    }
-
-    /// As a property stores it: `2023-06-17`, `2023-06-17T09:30` or a `{ start, end }` range
-    pub fn to_json(self) -> serde_json::Value {
-        let text = |d: NaiveDateTime| {
-            return if self.has_time {
-                d.format("%Y-%m-%dT%H:%M").to_string()
-            } else {
-                d.format("%Y-%m-%d").to_string()
-            };
-        };
-        return match self.end {
-            Some(end) => serde_json::json!({ "start": text(self.start), "end": text(end) }),
-            None => serde_json::Value::String(text(self.start)),
-        };
-    }
-}
+/// A date read from Notion, written as the format stores a date
+pub use kioku_format::dates::DateValue;
 
 /// A Notion date such as `June 17, 2023`, `June 17, 2023 9:30 AM (GMT+2)` or a range with `→`
 pub fn parse_date(text: &str) -> Option<DateValue> {

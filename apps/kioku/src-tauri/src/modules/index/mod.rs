@@ -708,7 +708,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
                 property,
                 target,
                 fold(target),
-                links::name_key(target)
+                fold(kioku_format::names::name_of(target))
             ])
             .map_err(sql)?;
     }

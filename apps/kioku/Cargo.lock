@@ -2059,6 +2059,7 @@ dependencies = [
 name = "kioku-format"
 version = "0.0.1"
 dependencies = [
+ "chrono",
  "kioku-markdown",
  "serde",
  "serde_json",

@@ -15,6 +15,7 @@
 //! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
 //! - [`views`]: the layouts a database's view shows its rows in
 //! - [`database`]: `database.yaml`'s words and keys, option colors, and the writer of new entries
+//! - [`dates`]: a date property's value as a row stores it
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
 //!
@@ -40,6 +41,7 @@
 #![warn(missing_docs)]
 
 pub mod database;
+pub mod dates;
 pub mod frontmatter;
 pub mod layout;
 pub mod links;

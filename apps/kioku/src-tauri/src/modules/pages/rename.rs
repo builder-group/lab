@@ -26,7 +26,9 @@ use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{favorites, images, links, order};
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::links::{resolve, target_for, LinkedPage, Pages, PagesAfterOp, Resolved};
+use kioku_format::links::{
+    resolve, resolve_row, target_for, LinkedPage, Pages, PagesAfterOp, Resolved, Rows,
+};
 use kioku_format::names::{
     database_file, fold, is_page, name_of, parent, stem_of, strip_md, template_database,
 };
@@ -568,26 +570,42 @@ fn relation_database(schemas: &Schemas, source: &str, property: Option<&str>) ->
     };
 }
 
-/// What `target`, written at `source`, names: in a relation to the database at `related`, a row of that database by
-/// its file name or title first, as `database::compute` reads a relation, else by `kioku_format::links`
+/// What `target`, written at `source`, names: in a relation to the database at `related`, a row of that database
+/// first, as `database::compute` reads a relation, else any page; both by `kioku_format::links`
 fn resolve_in(pages: &impl Pages, source: &str, related: Option<&str>, target: &str) -> Resolved {
     if let Some(folder) = related {
-        let is_row = |path: &String| parent(path) == folder;
-        let by_name: Vec<String> = pages
-            .named(links::last_part(target))
-            .into_iter()
-            .filter(|path| is_row(path) && links::names_by_path(target, path))
-            .collect();
-        let rows = if by_name.is_empty() {
-            pages.titled(target).into_iter().filter(is_row).collect()
-        } else {
-            by_name
-        };
-        if let [row] = rows.as_slice() {
-            return Resolved::Page(row.clone());
+        if let Some(row) = resolve_row(&RowsIn { pages, folder }, target) {
+            return Resolved::Page(row);
         }
     }
     return resolve(pages, source, target);
+}
+
+/// The rows of the database at `folder` among `pages`, by their paths
+struct RowsIn<'a, P: Pages> {
+    pages: &'a P,
+    folder: &'a str,
+}
+
+impl<P: Pages> Rows for RowsIn<'_, P> {
+    type Row = String;
+
+    fn named(&self, name: &str) -> Vec<String> {
+        let mut rows = self.pages.named(name);
+        rows.retain(|path| parent(path) == self.folder);
+        return rows;
+    }
+
+    fn path<'a>(&'a self, row: &'a String) -> &'a str {
+        return row;
+    }
+
+    fn titled(&self, title: &str) -> Option<String> {
+        let mut rows = self.pages.titled(title);
+        rows.retain(|path| parent(path) == self.folder);
+        rows.sort();
+        return rows.into_iter().next();
+    }
 }
 
 /// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved, by their

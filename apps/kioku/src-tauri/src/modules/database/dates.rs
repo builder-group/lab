@@ -1,90 +1,12 @@
-//! Dates as properties store them: `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or a `{ start, end }` range, and
-//! period titles such as `2026-W48`. Weeks start on Monday.
+//! Dates as the database engine works with them: period titles such as `2026-W48`, a filter's relative windows,
+//! and formulas' date formats. Weeks start on Monday. How a row stores a date is the format's, `kioku_format::dates`.
 
-use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
-use serde_json::Value;
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Timelike};
+pub use kioku_format::dates::{from_json, parse_text, DateValue};
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct DateValue {
-    pub start: NaiveDateTime,
-    pub end: Option<NaiveDateTime>,
-    /// False for a whole day, so the value is written without a time
-    pub has_time: bool,
-}
-
-impl DateValue {
-    pub fn day(date: NaiveDate) -> DateValue {
-        return DateValue {
-            start: date.and_time(NaiveTime::MIN),
-            end: None,
-            has_time: false,
-        };
-    }
-
-    /// The days the value covers, both ends included
-    pub fn days(self) -> (NaiveDate, NaiveDate) {
-        let start = self.start.date();
-        return (
-            start,
-            self.end.map(|e| e.date()).unwrap_or(start).max(start),
-        );
-    }
-
-    pub fn to_json(self) -> Value {
-        let text = |d: NaiveDateTime| {
-            return if self.has_time {
-                d.format("%Y-%m-%dT%H:%M").to_string()
-            } else {
-                d.format("%Y-%m-%d").to_string()
-            };
-        };
-        return match self.end {
-            Some(end) => serde_json::json!({ "start": text(self.start), "end": text(end) }),
-            None => Value::String(text(self.start)),
-        };
-    }
-
-    /// Text that sorts and compares like the date, for SQL
-    pub fn sort_key(self) -> String {
-        return self.start.format("%Y-%m-%dT%H:%M").to_string();
-    }
-}
-
-pub fn parse_text(text: &str) -> Option<DateValue> {
-    let text = text.trim();
-    if let Ok(date) = NaiveDate::parse_from_str(text, "%Y-%m-%d") {
-        return Some(DateValue::day(date));
-    }
-    for format in ["%Y-%m-%dT%H:%M", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M"] {
-        if let Ok(start) = NaiveDateTime::parse_from_str(text, format) {
-            return Some(DateValue {
-                start,
-                end: None,
-                has_time: true,
-            });
-        }
-    }
-    return None;
-}
-
-/// A date property's value from frontmatter: a date, or a `{ start, end }` range
-pub fn from_json(value: &Value) -> Option<DateValue> {
-    return match value {
-        Value::String(text) => parse_text(text),
-        Value::Object(range) => {
-            let start = parse_text(range.get("start")?.as_str()?)?;
-            let end = range
-                .get("end")
-                .and_then(|e| e.as_str())
-                .and_then(parse_text);
-            Some(DateValue {
-                end: end.map(|e| e.start),
-                has_time: start.has_time || end.is_some_and(|e| e.has_time),
-                ..start
-            })
-        }
-        _ => None,
-    };
+/// Text that sorts and compares like the date, for SQL
+pub fn sort_key(date: DateValue) -> String {
+    return date.start.format("%Y-%m-%dT%H:%M").to_string();
 }
 
 /// The days a period title covers: `2026`, `2026-Q4`, `2026-11`, `2026-W48` or `2026-11-27`
