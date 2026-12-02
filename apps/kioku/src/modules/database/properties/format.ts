@@ -92,26 +92,15 @@ export interface TLinkedRow {
 	title: string;
 }
 
+/** The related rows of a relation's value as the index sends it, see `useFrontmatterLinks` before the index reads it */
 export function readLinks(value: unknown): TLinkedRow[] {
 	const items: unknown[] = Array.isArray(value) ? value : value == null ? [] : [value];
 	return items.flatMap((item): TLinkedRow[] => {
 		const object = asObject<{ path?: unknown; title?: unknown }>(item);
-		if (typeof object?.title === 'string') {
-			return [{ path: typeof object.path === 'string' ? object.path : null, title: object.title }];
-		}
-		// A page's own frontmatter holds wikilinks, before the index reads them
-		if (typeof item === 'string' && item.trim() !== '') {
-			return [{ path: null, title: linkTitle(item) }];
-		}
-		return [];
+		return typeof object?.title === 'string'
+			? [{ path: typeof object.path === 'string' ? object.path : null, title: object.title }]
+			: [];
 	});
-}
-
-/** `[[Pillars/Health#Goals|label]]` names the page `Health` */
-export function linkTitle(link: string): string {
-	const inner = /^\[\[([^\]]*)\]\]$/.exec(link.trim())?.[1] ?? link.trim();
-	const target = inner.split('|')[0]?.split('#')[0] ?? inner;
-	return target.split('/').pop()?.trim() ?? target;
 }
 
 /** A list of strings; a single string counts as a list of one */

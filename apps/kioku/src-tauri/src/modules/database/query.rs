@@ -8,8 +8,8 @@ use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
 use crate::modules::index::{self, refresh, sql};
 use chrono::{Local, NaiveDate};
-use kioku_format::names;
 use kioku_format::views::THIS_PAGE;
+use kioku_format::{links, names};
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection};
 use serde::{Deserialize, Serialize};
@@ -178,6 +178,9 @@ pub struct RowGroup {
     /// The group's value, `null` for rows without one
     #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
+    /// How a relation's group shows: by the name of the page its link names, as a link that names no row does.
+    /// `None` for other groups, which show their value.
+    pub title: Option<String>,
     pub count: u32,
 }
 
@@ -1010,14 +1013,16 @@ fn order_groups(
         if count > 0 || !hide_empty {
             groups.push(RowGroup {
                 value: option,
+                title: None,
                 count,
             });
         }
     }
-    groups.extend(
-        rest.into_iter()
-            .map(|(value, count)| RowGroup { value, count }),
-    );
+    groups.extend(rest.into_iter().map(|(value, count)| RowGroup {
+        title: relation_title(&value, kind),
+        value,
+        count,
+    }));
     // A sorted grouping orders the groups by their text, rows without a value still last
     if let Some(descending) = descending {
         let text = |g: &RowGroup| -> String {
@@ -1034,10 +1039,20 @@ fn order_groups(
     if empty > 0 {
         groups.push(RowGroup {
             value: Value::Null,
+            title: None,
             count: empty,
         });
     }
     return groups;
+}
+
+/// The name of the page a relation's value links, read as `resolve_links` reads a link, see `RowGroup::title`
+fn relation_title(value: &Value, kind: Option<&Kind>) -> Option<String> {
+    let (Some(Kind::Relation { .. }), Value::String(text)) = (kind, value) else {
+        return None;
+    };
+    let target = links::parse_value(text).unwrap_or_else(|| links::target(text));
+    return Some(names::name_of(target).to_string());
 }
 
 /// SQLite's JSON path to a top-level key. A quoted key ends at the next `"`, with no escape, so a name with a
@@ -1495,6 +1510,37 @@ mod tests {
         );
         let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
         assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn a_relations_groups_show_the_names_of_the_pages_their_links_name() {
+        let (dir, mut conn) = read_only_playground();
+        let mut projects = query("projects", json!([]));
+        projects.group_by = Some(GroupBy {
+            property: Some("Goal Outcome".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &projects);
+        let groups = page.groups.unwrap();
+        let squat = groups
+            .iter()
+            .find(|g| g.value == json!("[[Squat 100 kg]]"))
+            .unwrap();
+        assert_eq!(squat.title.as_deref(), Some("Squat 100 kg"));
+        // Rows without a link show as their property's empty group, which has no title
+        assert!(groups
+            .iter()
+            .all(|g| g.value.is_null() == g.title.is_none()));
+
+        let mut stages = query("projects", json!([]));
+        stages.group_by = Some(GroupBy {
+            property: Some("Stage".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &stages);
+        assert!(page.groups.unwrap().iter().all(|g| g.title.is_none()));
     }
 
     #[test]

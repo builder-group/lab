@@ -1,5 +1,6 @@
 import React from 'react';
 import { PlusIcon, TriangleAlertIcon } from '@/components';
+import type { PropertyLink } from '@/environment';
 import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../../workspace';
 import { allProperties, isComputedType, type TDatabaseSchema } from '../database';
@@ -20,6 +21,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		path,
 		schema,
 		values,
+		links,
 		readOnly,
 		isUnreadable = false,
 		onChange,
@@ -59,12 +61,11 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	// shows its formulas with it rather than "Empty" or the row before's
 	const indexed =
 		(isStale ? null : page?.rows[0]?.properties) ?? lastRowValues(workspace, path) ?? {};
-	// Relations the index hasn't read yet, from the page's own links
-	// Read again only when they change, see `useFrontmatterLinks`
+	// Relations the index hasn't read yet, from the page's own links, read again only when they change
 	const unread = Object.fromEntries(
 		properties
-			.filter((p) => p.type === 'relation' && indexed[p.name] == null && values[p.name] != null)
-			.map((p) => [p.name, values[p.name]])
+			.filter((p) => p.type === 'relation' && indexed[p.name] == null && links[p.name] != null)
+			.map((p) => [p.name, links[p.name] ?? []])
 	);
 	const linked = useFrontmatterLinks(path, unread);
 
@@ -143,6 +144,8 @@ interface TPropertyListProps {
 	schema: TDatabaseSchema;
 	/** The page's frontmatter */
 	values: Record<string, unknown>;
+	/** The page links in its frontmatter's values, `PageFile.links` */
+	links: Record<string, PropertyLink[]>;
 	readOnly: boolean;
 	/** The frontmatter doesn't parse: properties show read-only, so a write never drops its keys */
 	isUnreadable?: boolean;

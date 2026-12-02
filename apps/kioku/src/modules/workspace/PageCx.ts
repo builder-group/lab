@@ -517,12 +517,16 @@ export class PageCx {
 	private async previewProperties(
 		file: TPageFile,
 		changes: PropertyChanges
-	): Promise<Pick<TPageFile, 'properties' | 'frontmatter'> | null> {
+	): Promise<Pick<TPageFile, 'properties' | 'links' | 'frontmatter'> | null> {
 		try {
 			const written = await readPageFile(
 				await commands.withProperties(file.frontmatter ?? '', changes)
 			);
-			return { properties: written.properties, frontmatter: written.frontmatter };
+			return {
+				properties: written.properties,
+				links: written.links,
+				frontmatter: written.frontmatter
+			};
 		} catch {
 			return null;
 		}

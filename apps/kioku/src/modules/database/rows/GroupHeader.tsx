@@ -3,7 +3,7 @@ import { ChevronRightIcon } from '@/components';
 import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from '../database';
-import { formatValue, linkTitle } from '../properties/format';
+import { formatValue } from '../properties/format';
 import { OptionBadge } from '../properties/PropertyValue';
 
 /** A group's value and count; clicking folds the group's rows away, like Notion */
@@ -25,7 +25,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 					!isCollapsed && 'rotate-90'
 				)}
 			/>
-			<GroupLabel value={group.value} property={property} name={name} />
+			<GroupLabel group={group} property={property} name={name} />
 			<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 		</button>
 	);
@@ -43,11 +43,12 @@ interface TGroupHeaderProps {
 
 /** A group's value as its header shows it: an option's badge, Checked, a title, or "No Status" */
 export const GroupLabel: React.FC<{
-	value: unknown;
+	group: RowGroup;
 	property: TProperty | undefined;
 	name: string;
 }> = (props) => {
-	const { value, property, name } = props;
+	const { group, property, name } = props;
+	const { value, title } = group;
 	if (value == null || value === '') {
 		return <span className="text-subtle truncate">No {name}</span>;
 	}
@@ -62,7 +63,7 @@ export const GroupLabel: React.FC<{
 	if (property != null && (type === 'select' || type === 'status' || type === 'multi_select')) {
 		return <OptionBadge property={property} option={String(value)} />;
 	}
-	const text = typeof value === 'string' ? linkTitle(value) : formatValue(value, property);
+	const text = title ?? (typeof value === 'string' ? value : formatValue(value, property));
 	return <span className="text-base-content truncate font-medium">{text}</span>;
 };
 

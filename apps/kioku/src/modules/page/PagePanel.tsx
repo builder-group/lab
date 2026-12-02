@@ -5,7 +5,8 @@ import {
 	isNative,
 	type Backlink,
 	type LastEdit,
-	type PropertyChanges
+	type PropertyChanges,
+	type PropertyLink
 } from '@/environment';
 import { cn, count, fullDay, fullTime } from '@/lib';
 import { plainNames, PlainPropertyList } from '../database';
@@ -68,6 +69,7 @@ interface TPagePanelProps {
 
 interface TPanelProperties {
 	values: Record<string, unknown>;
+	links: Record<string, PropertyLink[]>;
 	readOnly: boolean;
 	isUnreadable: boolean;
 	onChange: (changes: PropertyChanges) => void;
@@ -102,7 +104,7 @@ const Section: React.FC<{
 };
 
 const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props) => {
-	const { path, values, readOnly, isUnreadable, onChange } = props;
+	const { path, values, links, readOnly, isUnreadable, onChange } = props;
 	const workspace = useWorkspace();
 	const hasAny = plainNames(values).length > 0;
 	return (
@@ -111,6 +113,7 @@ const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props)
 			<PlainPropertyList
 				path={path}
 				values={values}
+				links={links}
 				readOnly={readOnly}
 				isUnreadable={isUnreadable}
 				onChange={onChange}

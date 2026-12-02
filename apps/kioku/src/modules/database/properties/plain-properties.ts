@@ -1,4 +1,4 @@
-import { PAGE_OWN_KEYS, PLAIN_TYPES } from '@/environment';
+import { PAGE_OWN_KEYS, PLAIN_TYPES, type PropertyLink } from '@/environment';
 import type { TProperty, TPropertyType } from '../database';
 import { readDate } from './format';
 
@@ -12,7 +12,7 @@ import { readDate } from './format';
 /** How a property of a page outside a database shows and edits */
 export type TPlainProperty =
 	| { kind: 'field'; property: TProperty }
-	| { kind: 'links'; items: string[] }
+	| { kind: 'links'; links: PropertyLink[] }
 	| { kind: 'list'; items: string[] }
 	| { kind: 'other'; text: string };
 
@@ -36,14 +36,23 @@ export function plainNames(values: Record<string, unknown>): string[] {
 }
 
 /**
- * How a property shows and edits: as its workspace type says, else by its YAML value: `true` or `false` is a
- * checkbox, a number a number, `YYYY-MM-DD` a date, a web address a link, `[[Page]]` or a list of them page links,
- * another list its items, and anything else text. Values that are none of these, such as a map, only show.
+ * How a property shows and edits: as its workspace type says, else by its YAML value: page links when Rust reads
+ * only page links in it (`PageFile.links`), `true` or `false` a checkbox, a number a number, `YYYY-MM-DD` a date, a
+ * web address a link, another list its items, and anything else text. Values that are none of these, such as a map,
+ * only show.
  */
-export function plainProperty(name: string, value: unknown, types: TPlainTypes): TPlainProperty {
+export function plainProperty(
+	name: string,
+	value: unknown,
+	types: TPlainTypes,
+	links: PropertyLink[] | undefined
+): TPlainProperty {
 	const typed = types.get(name);
 	if (typed != null) {
 		return { kind: 'field', property: typed };
+	}
+	if (links != null) {
+		return { kind: 'links', links };
 	}
 	const field = (type: TPropertyType): TPlainProperty => ({
 		kind: 'field',
@@ -59,16 +68,11 @@ export function plainProperty(name: string, value: unknown, types: TPlainTypes):
 		return field('date');
 	}
 	if (typeof value === 'string') {
-		if (isLink(value)) {
-			return { kind: 'links', items: [value] };
-		}
 		return field(/^https?:\/\/\S+$/i.test(value.trim()) ? 'url' : 'text');
 	}
 	if (Array.isArray(value) && value.every((item) => typeof item !== 'object' || item == null)) {
 		const items = value.filter((item) => item != null && item !== '').map(String);
-		return items.length > 0 && items.every(isLink)
-			? { kind: 'links', items }
-			: { kind: 'list', items };
+		return { kind: 'list', items };
 	}
 	return value == null ? field('text') : { kind: 'other', text: JSON.stringify(value) };
 }
@@ -90,10 +94,6 @@ export function plainListValue(text: string, wasList: boolean): unknown {
 /** The text a list's or links' items are edited as */
 export function plainListText(items: string[]): string {
 	return items.join(', ');
-}
-
-function isLink(text: string): boolean {
-	return /^\[\[[^\]]+\]\]$/.test(text.trim());
 }
 
 function splitItems(text: string): string[] {

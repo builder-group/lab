@@ -5,7 +5,7 @@ import { plainListValue, plainNames, plainProperty } from './plain-properties';
 describe('plainProperty function', () => {
 	it('should type a value by its YAML form when the workspace has no type for its name', () => {
 		const typeOf = (value: unknown): string => {
-			const plain = plainProperty('x', value, new Map());
+			const plain = plainProperty('x', value, new Map(), undefined);
 			return plain.kind === 'field' ? plain.property.type : plain.kind;
 		};
 
@@ -15,17 +15,27 @@ describe('plainProperty function', () => {
 		expect(typeOf('draft')).toBe('text');
 		expect(typeOf(null)).toBe('text');
 		expect(typeOf('https://example.com/a')).toBe('url');
-		expect(typeOf('[[Garden plan]]')).toBe('links');
-		expect(typeOf(['[[A]]', '[[B]]'])).toBe('links');
 		expect(typeOf(['a', '[[B]]'])).toBe('list');
 		expect(typeOf({ a: 1 })).toBe('other');
+	});
+
+	it('should show page links where Rust reads only page links in the value', () => {
+		const links = [{ text: '[[Garden plan]]', name: 'Garden plan' }];
+
+		expect(plainProperty('x', '[[Garden plan]]', new Map(), links)).toEqual({
+			kind: 'links',
+			links
+		});
 	});
 
 	it("should take the workspace's type for its name, also without a value", () => {
 		const mood: TProperty = { name: 'Mood', type: 'select', options: ['Good', 'Bad'] };
 		const types = new Map([['Mood', mood]]);
 
-		expect(plainProperty('Mood', null, types)).toEqual({ kind: 'field', property: mood });
+		expect(plainProperty('Mood', null, types, undefined)).toEqual({
+			kind: 'field',
+			property: mood
+		});
 	});
 });
 

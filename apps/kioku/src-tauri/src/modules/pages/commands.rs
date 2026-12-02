@@ -13,7 +13,9 @@ use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSetti
 use crate::modules::pages::{order, shown};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::links;
 use kioku_format::media::{self, Icon};
+use kioku_format::names::name_of;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -205,7 +207,7 @@ pub struct Created {
 
 impl Created {
     fn at(path: String) -> Created {
-        let link = kioku_format::links::target_for(&path);
+        let link = links::target_for(&path);
         return Created { path, link };
     }
 }
@@ -569,6 +571,19 @@ pub struct PageFile {
     pub body: String,
     /// The page's `icon:`, an emoji or a file, `None` without one
     pub icon: Option<media::Icon>,
+    /// The properties whose value is one page link or a list of only page links, by name, see
+    /// `kioku_format::links::only_in_value`
+    pub links: HashMap<String, Vec<PropertyLink>>,
+}
+
+/// A page link in a property's value
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PropertyLink {
+    /// The link as written, `[[Pillars/Health|Health]]`, which `resolve_links` takes
+    pub text: String,
+    /// The name of the page it names, `Health`, which shows while it names no page
+    pub name: String,
 }
 
 /// `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile`
@@ -586,6 +601,7 @@ pub fn page_file(text: &str) -> PageFile {
             is_unreadable: false,
             body: text.to_string(),
             icon: None,
+            links: HashMap::new(),
         };
     };
     let read = frontmatter::read(text);
@@ -595,8 +611,22 @@ pub fn page_file(text: &str) -> PageFile {
         .get("icon")
         .and_then(Value::as_str)
         .and_then(media::Icon::read);
+    let links = properties
+        .iter()
+        .filter_map(|(name, value)| {
+            let links = links::only_in_value(value)?
+                .into_iter()
+                .map(|(text, target)| PropertyLink {
+                    text: text.to_string(),
+                    name: name_of(target).to_string(),
+                })
+                .collect();
+            return Some((name.clone(), links));
+        })
+        .collect();
     return PageFile {
         is_unreadable,
+        links,
         properties,
         frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
         body: split.body.to_string(),
@@ -1302,5 +1332,33 @@ mod tests {
             ("Garden/logo.png", true)
         );
         assert_eq!(page_file("---\nicon: 3\n---\n").icon, None);
+    }
+
+    #[test]
+    fn a_page_file_reads_the_properties_that_hold_only_page_links() {
+        let page = page_file(
+            "---\nPillar: '[[Pillars/Health#Goals|the body]]'\nGoals: ['[[Run]]', '[[Sleep]]']\nTags: ['[[Run]]', garden]\nNote: see [[Run]]\n---\n",
+        );
+        let names = |property: &str| -> Vec<(String, String)> {
+            return page.links[property]
+                .iter()
+                .map(|link| (link.text.clone(), link.name.clone()))
+                .collect();
+        };
+        assert_eq!(
+            names("Pillar"),
+            [(
+                "[[Pillars/Health#Goals|the body]]".to_string(),
+                "Health".to_string()
+            )]
+        );
+        assert_eq!(
+            names("Goals"),
+            [
+                ("[[Run]]".to_string(), "Run".to_string()),
+                ("[[Sleep]]".to_string(), "Sleep".to_string())
+            ]
+        );
+        assert!(!page.links.contains_key("Tags") && !page.links.contains_key("Note"));
     }
 }

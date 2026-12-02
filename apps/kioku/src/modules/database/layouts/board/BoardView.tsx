@@ -328,7 +328,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							{page.groups == null ? (
 								<span className="text-muted text-sm">All</span>
 							) : (
-								<GroupLabel value={group.value} property={groupProperty} name={groupName} />
+								<GroupLabel group={group} property={groupProperty} name={groupName} />
 							)}
 							<span className="text-subtle text-xs tabular-nums">{count}</span>
 							<span className="flex-1" />
@@ -421,7 +421,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							key={group.key}
 							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
 						>
-							<GroupLabel value={group.value} property={groupProperty} name={groupName} />
+							<GroupLabel group={group} property={groupProperty} name={groupName} />
 							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 							<span className="flex-1" />
 							<IconButton
@@ -499,7 +499,7 @@ interface TBoardGroup extends RowGroup {
  */
 function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGroup[] {
 	if (page.groups == null) {
-		return [{ value: null, count: page.matching, key: 'all', offset: 0 }];
+		return [{ value: null, title: null, count: page.matching, key: 'all', offset: 0 }];
 	}
 	let offset = 0;
 	const groups = page.groups.map((g) => {
@@ -513,7 +513,7 @@ function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGrou
 		return [...rest, empty];
 	}
 	const hasEmpty = property != null && property.type !== 'checkbox';
-	return hasEmpty ? [...rest, { value: null, count: 0, key: NO_VALUE, offset }] : rest;
+	return hasEmpty ? [...rest, { value: null, title: null, count: 0, key: NO_VALUE, offset }] : rest;
 }
 
 function hasOptions(property: TProperty): boolean {

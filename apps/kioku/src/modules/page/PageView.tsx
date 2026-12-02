@@ -264,6 +264,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							path={path}
 							schema={schema}
 							values={file.properties}
+							links={file.links}
 							readOnly={isLocked}
 							isUnreadable={file.isUnreadable}
 							controls={{ editSchema, reload: reloadSchema }}
@@ -424,6 +425,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								isPlain
 									? {
 											values: file.properties,
+											links: file.links,
 											readOnly: isLocked,
 											isUnreadable: file.isUnreadable,
 											onChange: (changes) => page.setProperties(changes)
