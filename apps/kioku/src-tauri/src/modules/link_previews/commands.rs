@@ -2,6 +2,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::files;
 use crate::modules::link_previews::{self, PreviewFor};
 use kioku_format::media::{self, LinkForm};
 use serde::Serialize;
@@ -31,14 +32,12 @@ pub fn link_preview(
     purpose: PreviewFor,
     replacing: Option<String>,
 ) -> Result<PagePreview, KiokuError> {
+    let root = root(&root_path)?;
+    // The page the preview's files go beside, which it reads, so a path that leaves the workspace or is hidden is
+    // refused as for any other read
+    files::resolve_shown(&root, &page).map_err(KiokuError::invalid)?;
     let replacing = replacing.and_then(|src| media::resolve(&page, &src));
-    let preview = link_previews::preview(
-        &root(&root_path)?,
-        &page,
-        &url,
-        purpose,
-        replacing.as_deref(),
-    )?;
+    let preview = link_previews::preview(&root, &page, &url, purpose, replacing.as_deref())?;
     let files = [&preview.image, &preview.icon, &replacing]
         .into_iter()
         .flatten()

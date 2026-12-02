@@ -522,8 +522,9 @@ function hasOptions(property: TProperty): boolean {
 	);
 }
 
+/** A column's name for its buttons and their labels: a relation's page by its title, as its header shows it */
 function columnLabel(group: TBoardGroup, name: string): string {
-	return group.key === 'all' ? 'All' : groupLabel(group.value, name);
+	return group.key === 'all' ? 'All' : (group.title ?? groupLabel(group.value, name));
 }
 
 function fromValue(groups: TBoardGroup[], key: string): unknown {

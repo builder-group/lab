@@ -209,3 +209,18 @@ fn names_hosts_and_slugs_for_files_and_cards() {
     assert_eq!(cut("abcdef", 4), "abc…");
     assert!(is_web("https://example.com") && !is_web("ftp://example.com"));
 }
+
+#[test]
+fn a_preview_for_a_page_outside_the_workspace_or_hidden_is_refused() {
+    let (_dir, root) = workspace();
+    for page in ["../elsewhere.md", ".git/config", "/etc/hosts"] {
+        let refused = super::commands::link_preview(
+            root.clone(),
+            page.into(),
+            "https://example.com".into(),
+            PreviewFor::Bookmark,
+            None,
+        );
+        assert!(refused.is_err(), "{page}");
+    }
+}
