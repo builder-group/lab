@@ -104,7 +104,7 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
     };
     let source = Source::Replay(recorded.path().to_path_buf());
     let summary = done(import(root, source, options, &|_| {}, no_stop()).unwrap());
-    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
 
     // Kioku's engine names repeats' pages and reads formulas as the crate's stand-in does
     let written = tree(root);

@@ -2,7 +2,7 @@
 title: Life Hub
 icon: 🧭
 cover: life-hub/cover-gradients-8.png
-order: [weekly-review, projects, archive, tasks, daily-tracking, journal, weekly-reviews]
+order: [weekly-review, projects, archive, tasks, daily-tracking, journal, monthly-reviews, quarter-goals, weekly-reviews]
 created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}

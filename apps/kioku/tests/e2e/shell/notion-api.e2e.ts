@@ -146,7 +146,7 @@ test.describe.serial('import from Notion through the API', () => {
 		notion.delay = 0;
 		await expect(dialog.getByRole('textbox', { name: 'Integration secret' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Resume' }).click();
-		await expect(dialog.getByText('Imported 4 pages, 6 databases and 10 rows.')).toBeVisible({
+		await expect(dialog.getByText('Imported 4 pages, 8 databases and 12 rows.')).toBeVisible({
 			timeout: 30_000
 		});
 		const again = notion.requests.slice(before).filter((r) => asked.has(r.key));
@@ -208,7 +208,7 @@ test.describe.serial('import from Notion through the API', () => {
 
 		// Its end is told with its dialog closed, also after the reload, with the report a click away
 		const toast = page.getByRole('dialog').filter({ hasText: 'Imported from Notion' });
-		await expect(toast).toContainText('4 pages, 6 databases and 10 rows');
+		await expect(toast).toContainText('4 pages, 8 databases and 12 rows');
 		await toast.getByRole('button', { name: 'Open report' }).click();
 		await settled(page);
 		await expect(windowTabs(page).filter({ hasText: 'Imported from Notion' })).toHaveAttribute(

@@ -587,10 +587,24 @@ impl<'a> Build<'a> {
                 self.repeat_of.insert(source.clone(), repeat);
             }
         }
-        // Only from @Today repeats, so what repeats doesn't depend on the order databases are read in
-        let todays: Vec<String> = self.repeat_of.keys().cloned().collect();
-        for source in sources.iter().filter(|s| todays.contains(s)) {
-            self.linked_repeats(source);
+        // From the @Today repeats, then from the repeats those set, and so on, each round in the databases' order,
+        // so what repeats doesn't depend on the order databases are read in. A linked repeat's period is longer
+        // than its source's, so this ends.
+        let mut round: Vec<String> = sources
+            .iter()
+            .filter(|s| self.repeat_of.contains_key(*s))
+            .cloned()
+            .collect();
+        while !round.is_empty() {
+            let before: HashSet<String> = self.repeat_of.keys().cloned().collect();
+            for source in &round {
+                self.linked_repeats(source);
+            }
+            round = sources
+                .iter()
+                .filter(|s| self.repeat_of.contains_key(*s) && !before.contains(*s))
+                .cloned()
+                .collect();
         }
         for source in &sources {
             self.name_like_rows(source);
@@ -749,8 +763,9 @@ impl<'a> Build<'a> {
     }
 
     /// Repeats for the databases a repeating one relates to whose name says a longer period, such as the weekly
-    /// reviews a daily links to, so each day's page can link to its week's. Their template is the default one, or
-    /// the only one, whatever its title. In Notion an automation or the person makes these pages.
+    /// reviews a daily links to and the monthly reviews a week links to, so each page can link to its longer
+    /// period's. Their template is the default one, or the only one, whatever its title. In Notion an automation or
+    /// the person makes these pages.
     fn linked_repeats(&mut self, source: &str) {
         let Some(repeat) = self.repeat_of.get(source).cloned() else {
             return;
@@ -905,36 +920,37 @@ impl<'a> Build<'a> {
         })
     }
 
-    /// Presets of a repeating @Today template that link its page to the page of the same or a longer period in
-    /// each database a relation names that repeats, such as a daily's tracking row or its week, found by its date,
-    /// `"[[{{week:title}}]]"`. Notion links them by an automation or by hand, which its API doesn't give. A
-    /// relation the template presets itself is left as it is.
-    fn period_links(&mut self, template: &str, source: &str, presets: &str) -> String {
+    /// The relations of a repeating @Today template preset to the page of the same or a longer period, by their
+    /// names: each relation to another database that repeats by such a period, such as a daily's tracking row or its
+    /// week, which Notion links by an automation or by hand, and each relation the template presets with a fixed
+    /// link to a database whose name says such a period, such as a weekly template's month, which would link every
+    /// new page to the month the template was made in. The preset is the period's page, `"[[{{week:title}}]]"`.
+    fn period_presets(&mut self, template: &str, source: &str) -> HashMap<String, &'static str> {
+        let mut out = HashMap::new();
         let Some(repeat) = self.repeat_of.get(source).cloned() else {
-            return String::new();
+            return out;
         };
         if repeat.template != template {
-            return String::new();
+            return out;
         }
-        let mut out = String::new();
         for prop in self.schemas[source].props.clone() {
             let Kind::Relation { target, .. } = &prop.kind else {
                 continue;
             };
-            let every = self
-                .repeat_of
-                .get(target)
-                .filter(|other| length(other.every) >= length(repeat.every) && target != source)
-                .map(|other| other.every);
-            let key = yaml::string_scalar(&prop.name, false);
-            let is_preset = presets
-                .lines()
-                .any(|line| line.starts_with(&format!("{key}:")));
-            let Some(every) = every.filter(|_| !is_preset) else {
+            if target == source {
+                continue;
+            }
+            let is_preset = !relation_ids(self.model, template, &prop.id).is_empty();
+            let every = match self.repeat_of.get(target) {
+                Some(other) => Some(other.every),
+                None if is_preset => self.source_title.get(target).and_then(|t| period_named(t)),
+                None => None,
+            };
+            let Some(every) = every.filter(|every| length(every) >= length(repeat.every)) else {
                 continue;
             };
-            out.push_str(&format!("{key}:\n  - \"[[{{{{{every}:title}}}}]]\"\n"));
-            let folder = self.source_folder[source].clone();
+            out.insert(prop.name.clone(), every);
+            let folder = &self.source_folder[source];
             self.repeats.push(format!(
                 "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
                 repeat.label, self.source_folder[target], prop.name
@@ -1007,10 +1023,9 @@ impl<'a> Build<'a> {
             frontmatter.push_str(&format!("{LOCKED_KEY}: true\n"));
         }
         if let Some(source) = row_source.clone().or(template_source) {
-            let presets = self.properties(page, &source, &path)?;
-            let links = self.period_links(page, &source, &presets);
+            let periods = self.period_presets(page, &source);
+            let presets = self.properties(page, &source, &path, &periods)?;
             frontmatter.push_str(&presets);
-            frontmatter.push_str(&links);
         }
 
         let list = self.children_of(page);
@@ -1108,7 +1123,15 @@ impl<'a> Build<'a> {
         })
     }
 
-    fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, ImportError> {
+    /// The page's properties as frontmatter lines, a template's as presets. `periods` names the relations preset to
+    /// a period's page, see `period_presets`.
+    fn properties(
+        &mut self,
+        page: &str,
+        source: &str,
+        path: &str,
+        periods: &HashMap<String, &'static str>,
+    ) -> Result<String, ImportError> {
         let model = self.model;
         let object = &model.pages[page];
         let schema = self.schemas[source].clone();
@@ -1117,6 +1140,11 @@ impl<'a> Build<'a> {
         let date = move |text: &str| local_date(text, zone);
         let is_template = model.templates.contains_key(page);
         for prop in &schema.props {
+            let key = yaml::string_scalar(&prop.name, false);
+            if let Some(every) = periods.get(&prop.name) {
+                out.push_str(&format!("{key}:\n  - \"[[{{{{{every}:title}}}}]]\"\n"));
+                continue;
+            }
             let value = &object["properties"][&prop.source];
             // A template presets what a new row starts with, never what Notion computed for the template itself
             let is_preset =
@@ -1124,7 +1152,6 @@ impl<'a> Build<'a> {
             if value.is_null() || (is_template && !is_preset) {
                 continue;
             }
-            let key = yaml::string_scalar(&prop.name, false);
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
                 Stored::Links(mut links) => {
@@ -1394,7 +1421,7 @@ impl<'a> Build<'a> {
             }
         }
         if !self.repeats.is_empty() {
-            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
+            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database a repeating one relates to whose name says a longer period, such as the weekly reviews a daily links to and the monthly reviews a week links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, also where the template linked a fixed one, such as the month it was made in, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
             for repeat in &self.repeats {
                 out.push_str(&format!("- {repeat}\n"));
             }

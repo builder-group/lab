@@ -224,7 +224,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
             no_stop(),
         )
         .unwrap();
-    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
     assert_eq!(summary.unresolved_relation_links, 0);
     // A page's file keeps when it was last edited in Notion, which ⌘K ranks by
     let modified = fs::metadata(root.join("life-hub/weekly-reviews/16-11-22-11.md"))
@@ -564,7 +564,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         &progress,
     )
     .unwrap();
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["filesNotDownloaded"], json!([]), "{summary}");
 
     let seen = seen.lock().unwrap().clone();
@@ -646,12 +646,12 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
         .unwrap()
     };
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let whole = seen.lock().unwrap().len();
 
     // Another run asks for the lists of what exists and reuses pages, blocks and files
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let asked: Vec<String> = seen.lock().unwrap()[whole..]
         .iter()
         .map(|(url, _)| url.clone())
@@ -667,7 +667,7 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
     // --fresh asks for everything again, files included
     let before = seen.lock().unwrap().len();
     let summary = run(true);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["replayed"], json!(0), "{summary}");
     assert_eq!(seen.lock().unwrap().len() - before, whole);
 }
