@@ -155,15 +155,15 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
     if linked {
         targets.push(form);
     }
-    // One link as a value, several as a list, none removes the property
-    let mut links: Vec<Value> = targets
+    // A list, also of one link, as the format writes a relation; none removes the property
+    let links: Vec<Value> = targets
         .iter()
         .map(|t| Value::String(format!("[[{t}]]")))
         .collect();
-    let value = match links.len() {
-        0 => Value::Null,
-        1 => links.remove(0),
-        _ => Value::Array(links),
+    let value = if links.is_empty() {
+        Value::Null
+    } else {
+        Value::Array(links)
     };
     let op = Op::SetProperties {
         path: file.clone(),
@@ -478,7 +478,7 @@ mod tests {
         let read = || read_text(root.clone(), "Goals/Run.md".into()).unwrap();
         assert_eq!(
             read(),
-            "---\nTerm: Long\nPillar: \"[[Pillars/Health]]\"\n---\n"
+            "---\nTerm: Long\nPillar:\n  - \"[[Pillars/Health]]\"\n---\n"
         );
         link(false);
         assert_eq!(read(), "---\nTerm: Long\n---\n");
