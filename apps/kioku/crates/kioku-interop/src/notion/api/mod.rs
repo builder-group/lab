@@ -75,15 +75,8 @@ pub enum Outcome {
     Stopped,
 }
 
-/// How often a repeating template makes its page
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Period {
-    Day,
-    Week,
-    Month,
-    Quarter,
-    Year,
-}
+/// How often a repeating template makes its page, the workspace format's
+pub use kioku_format::database::Period;
 
 /// What the import asks of Kioku's database engine, which the app owns
 pub trait Rules: Sync {

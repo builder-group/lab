@@ -129,7 +129,7 @@ fn imports_a_zipped_export_with_its_parts() {
     let goals = read(root, "life-hub/goals/database.yaml");
     assert_eq!(
         goals,
-        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
     );
     assert_eq!(
         read(root, "life-hub/goals/run-a-marathon.md"),

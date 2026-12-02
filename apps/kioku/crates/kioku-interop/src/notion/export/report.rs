@@ -82,7 +82,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
                         }
                         _ => String::new(),
                     };
-                    (inferred.type_name().to_string(), notes)
+                    (inferred.kind().name().to_string(), notes)
                 }
                 Kind::Relation { target, reverse } => {
                     let unresolved = database

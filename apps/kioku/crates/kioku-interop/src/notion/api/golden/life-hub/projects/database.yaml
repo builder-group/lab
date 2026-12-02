@@ -12,4 +12,5 @@ properties:
 views:
   - name: All
     type: gallery
-    columns: [Task count]
+    columns:
+      - Task count

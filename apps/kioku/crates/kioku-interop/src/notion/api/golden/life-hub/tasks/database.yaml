@@ -51,7 +51,10 @@ properties:
 views:
   - name: All tasks
     type: table
-    columns: [Status, Due, Priority]
+    columns:
+      - Status
+      - Due
+      - Priority
   - name: Board
     type: board
     filter:

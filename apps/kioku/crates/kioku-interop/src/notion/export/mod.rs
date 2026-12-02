@@ -36,10 +36,11 @@ use crate::stage::{
     database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
     Summary, REPORT_TITLE,
 };
+use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
 use kioku_format::views::THIS_PAGE;
-use kioku_format::yaml;
+use kioku_format::yaml::{self, Hash, Yaml};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use source::Export;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1102,9 +1103,10 @@ impl<'a> Import<'a> {
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
-        let mut lines = vec![format!("database: {}", yaml::string_scalar(folder, false))];
+        let mut block = Hash::new();
+        block.insert(text("database"), text(folder));
         let Some(&d) = self.database_by_folder.get(folder) else {
-            return lines;
+            return lines(&database::write(&block));
         };
         let title_column = self.databases[d].title_column.as_deref();
         let mut unmatched = Vec::new();
@@ -1125,32 +1127,34 @@ impl<'a> Import<'a> {
             }
         }
         if !filters.is_empty() {
-            lines.push("filter:".to_string());
-            for name in &filters {
-                lines.push(format!(
-                    "  - property: {}",
-                    yaml::string_scalar(name, false)
-                ));
-                lines.push(format!("    contains: {THIS_PAGE}"));
-            }
+            let conditions = filters
+                .iter()
+                .map(|name| {
+                    let mut condition = Hash::new();
+                    condition.insert(text("property"), text(name));
+                    condition.insert(text("contains"), text(THIS_PAGE));
+                    return Yaml::Hash(condition);
+                })
+                .collect();
+            block.insert(text("filter"), Yaml::Array(conditions));
         }
         let sorts = self.view_sorts(d, &note.sorts, title_column);
         if !sorts.is_empty() {
-            lines.push("sort:".to_string());
-            lines.extend(sorts);
+            block.insert(text("sort"), Yaml::Array(sorts));
         }
+        let mut out = lines(&database::write(&block));
         if !filters.is_empty() {
-            lines.push(
+            out.push(
                 "# The filter is a guess from the property Notion's view filtered by".to_string(),
             );
         }
         if !unmatched.is_empty() {
-            lines.push(format!(
+            out.push(format!(
                 "# Notion's view also filtered by {}; the export doesn't say how",
                 unmatched.join(", ")
             ));
         }
-        return lines;
+        return out;
     }
 
     fn view_sorts(
@@ -1158,8 +1162,8 @@ impl<'a> Import<'a> {
         d: usize,
         sorts: &[(String, bool)],
         title_column: Option<&str>,
-    ) -> Vec<String> {
-        let mut lines = Vec::new();
+    ) -> Vec<Yaml> {
+        let mut out = Vec::new();
         for (name, descending) in sorts {
             let property = if Some(name.as_str()) == title_column || name == "Name" {
                 Some("Name".to_string())
@@ -1167,93 +1171,85 @@ impl<'a> Import<'a> {
                 self.view_property(d, name).map(|p| p.name.clone())
             };
             if let Some(property) = property {
-                lines.push(format!(
-                    "  - property: {}",
-                    yaml::string_scalar(&property, false)
-                ));
-                lines.push(format!(
-                    "    order: {}",
-                    if *descending {
-                        "descending"
-                    } else {
-                        "ascending"
-                    }
-                ));
+                let order = if *descending {
+                    "descending"
+                } else {
+                    "ascending"
+                };
+                let mut sort = Hash::new();
+                sort.insert(text("property"), text(&property));
+                sort.insert(text("order"), text(order));
+                out.push(Yaml::Hash(sort));
             }
         }
-        return lines;
+        return out;
     }
 
     fn database_yaml(&self, d: usize) -> String {
         let database = &self.databases[d];
-        let mut out = database_head(&database.title);
-        out.push_str("properties:\n");
-        let mut declared = 0;
+        let mut properties = Vec::new();
         for prop in &database.properties {
-            let name = yaml::string_scalar(&prop.name, false);
+            let mut item = Hash::new();
+            item.insert(text("name"), text(&prop.name));
             match &prop.kind {
                 Kind::Value(inferred) => {
-                    out.push_str(&format!(
-                        "  - name: {name}\n    type: {}\n",
-                        inferred.type_name()
-                    ));
+                    item.insert(text("type"), text(inferred.kind().name()));
                     match inferred {
                         Inferred::Select(options) | Inferred::MultiSelect(options) => {
-                            out.push_str("    options:\n");
-                            for option in options {
-                                out.push_str(&format!(
-                                    "      - {}\n",
-                                    yaml::string_scalar(option, false)
-                                ));
-                            }
+                            let options = options.iter().map(|o| text(o)).collect();
+                            item.insert(text("options"), Yaml::Array(options));
                         }
                         Inferred::Number { format } => match format {
-                            values::NumberFormat::Percent => out.push_str("    format: percent\n"),
-                            values::NumberFormat::Currency(code) => out
-                                .push_str(&format!("    format: currency\n    currency: {code}\n")),
+                            values::NumberFormat::Percent => {
+                                item.insert(text("format"), text(NumberFormat::Percent.name()));
+                            }
+                            values::NumberFormat::Currency(code) => {
+                                item.insert(text("format"), text(NumberFormat::Currency.name()));
+                                item.insert(text("currency"), text(code));
+                            }
                             values::NumberFormat::Plain => {}
                         },
                         _ => {}
                     }
                 }
                 Kind::Relation { target, reverse } => {
-                    out.push_str(&format!(
-                        "  - name: {name}\n    type: relation\n    database: {}\n",
-                        yaml::string_scalar(&self.databases[*target].folder, false)
-                    ));
+                    item.insert(text("type"), text(PropertyType::Relation.name()));
+                    item.insert(text("database"), text(&self.databases[*target].folder));
                     if let Some(reverse) = reverse {
-                        out.push_str(&format!(
-                            "    reverse: {}\n",
-                            yaml::string_scalar(reverse, false)
-                        ));
+                        item.insert(text("reverse"), text(reverse));
                     }
                 }
                 Kind::ReverseOf { .. } | Kind::Dropped(_) => continue,
             }
-            declared += 1;
+            properties.push(Yaml::Hash(item));
         }
-        if declared == 0 {
-            out = format!("{}properties: []\n", database_head(&database.title));
-        }
-        let views: Vec<Vec<String>> = database
+        let mut out = database_head(&database.title);
+        out.push_str(&database::write_entry(
+            "properties",
+            &Yaml::Array(properties),
+            0,
+        ));
+        let views: Vec<Yaml> = database
             .views
             .iter()
             .map(|note| self.view_sorts(d, &note.sorts, database.title_column.as_deref()))
             .filter(|sorts| !sorts.is_empty())
-            .collect();
-        if !views.is_empty() {
-            out.push_str("\nviews:\n");
-            for (n, sorts) in views.iter().enumerate() {
+            .enumerate()
+            .map(|(n, sorts)| {
                 let name = if n == 0 {
                     "From Notion".to_string()
                 } else {
                     format!("From Notion {}", n + 1)
                 };
-                out.push_str(&format!("  - name: {name}\n    sort:\n"));
-                for line in sorts {
-                    out.push_str(&format!("    {line}\n"));
-                }
-            }
+                let mut view = Hash::new();
+                view.insert(text("name"), text(&name));
+                view.insert(text("sort"), Yaml::Array(sorts));
+                return Yaml::Hash(view);
+            })
+            .collect();
+        if !views.is_empty() {
+            out.push('\n');
+            out.push_str(&database::write_entry("views", &Yaml::Array(views), 0));
         }
         return out;
     }
@@ -1423,4 +1419,14 @@ fn parse_csv(text: &str) -> Vec<Vec<String>> {
         rows.push(row);
     }
     return rows;
+}
+
+/// A string as YAML
+fn text(value: &str) -> Yaml {
+    return Yaml::String(value.to_string());
+}
+
+/// YAML text's lines
+fn lines(text: &str) -> Vec<String> {
+    return text.lines().map(str::to_string).collect();
 }

@@ -3,101 +3,34 @@
 //! so nothing is lost silently.
 
 use super::schema::{group_named, Kind, Schema};
+use kioku_format::database;
 use kioku_format::views::{ViewType, THIS_PAGE};
-use kioku_format::yaml;
+use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
 
-/// A YAML value with its keys in the order they're written
-#[derive(Debug, Clone, PartialEq)]
-pub enum Y {
-    /// Already YAML, such as a number or a word of the format like `descending`
-    Scalar(String),
-    /// A string, quoted where it is written as YAML needs it there
-    Text(String),
-    Map(Vec<(String, Y)>),
-    List(Vec<Y>),
+/// A string as YAML
+fn text(value: &str) -> Yaml {
+    return Yaml::String(value.to_string());
 }
 
-impl Y {
-    pub fn text(text: &str) -> Y {
-        return Y::Text(text.to_string());
-    }
-
-    /// A scalar as YAML, `None` for a map or list. `in_flow` is for an item of a flow list.
-    fn scalar(&self, in_flow: bool) -> Option<String> {
-        return match self {
-            Y::Scalar(scalar) => Some(scalar.clone()),
-            Y::Text(text) => Some(yaml::string_scalar(text, in_flow)),
-            Y::Map(_) | Y::List(_) => None,
-        };
-    }
-
-    fn map(entries: &[(&str, Y)]) -> Y {
-        return Y::Map(
-            entries
-                .iter()
-                .map(|(k, v)| (k.to_string(), v.clone()))
-                .collect(),
-        );
-    }
+/// A mapping of `entries` in their order
+fn map(entries: &[(&str, Yaml)]) -> Yaml {
+    return Yaml::Hash(entries.iter().map(|(k, v)| (text(k), v.clone())).collect());
 }
 
-/// `key: value` lines at `indent` spaces
-pub fn emit_entries(entries: &[(String, Y)], indent: usize, out: &mut Vec<String>) {
-    let pad = " ".repeat(indent);
-    for (key, value) in entries {
-        if let Some(scalar) = value.scalar(false) {
-            out.push(format!("{pad}{key}: {scalar}"));
-            continue;
-        }
-        match value {
-            Y::Scalar(_) | Y::Text(_) => {}
-            Y::List(items) if items.iter().all(|i| i.scalar(true).is_some()) => {
-                let items: Vec<String> = items.iter().filter_map(|i| i.scalar(true)).collect();
-                out.push(format!("{pad}{key}: [{}]", items.join(", ")));
-            }
-            Y::List(items) => {
-                out.push(format!("{pad}{key}:"));
-                emit_list(items, indent + 2, out);
-            }
-            Y::Map(entries) => {
-                out.push(format!("{pad}{key}:"));
-                emit_entries(entries, indent + 2, out);
-            }
-        }
-    }
-}
-
-fn emit_list(items: &[Y], indent: usize, out: &mut Vec<String>) {
-    let pad = " ".repeat(indent);
-    for item in items {
-        if let Some(scalar) = item.scalar(false) {
-            out.push(format!("{pad}- {scalar}"));
-            continue;
-        }
-        match item {
-            Y::Scalar(_) | Y::Text(_) => {}
-            Y::Map(entries) => {
-                let mut lines = Vec::new();
-                emit_entries(entries, indent + 2, &mut lines);
-                if let Some(first) = lines.first_mut() {
-                    *first = format!("{pad}- {}", &first[indent + 2..]);
-                }
-                out.extend(lines);
-            }
-            Y::List(items) => {
-                out.push(format!("{pad}-"));
-                emit_list(items, indent + 2, out);
-            }
-        }
-    }
+/// A JSON number as YAML
+fn number(n: &serde_json::Number) -> Yaml {
+    return match n.as_i64() {
+        Some(i) => Yaml::Integer(i),
+        None => Yaml::Real(n.to_string()),
+    };
 }
 
 /// A view in Kioku's form, with notes on what didn't fit
 #[derive(Debug, Clone, Default)]
 pub struct View {
     pub name: String,
-    pub entries: Vec<(String, Y)>,
+    pub entries: Vec<(String, Yaml)>,
     pub notes: Vec<String>,
 }
 
@@ -134,8 +67,7 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         }
         (None, other) => return Err(format!("{other} views")),
     };
-    out.entries
-        .push(("type".to_string(), Y::Scalar(kind.name().to_string())));
+    out.entries.push(("type".to_string(), text(kind.name())));
     let config = &view["configuration"];
 
     let mut filters = Vec::new();
@@ -151,7 +83,8 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         }
     }
     if !filters.is_empty() {
-        out.entries.push(("filter".to_string(), Y::List(filters)));
+        out.entries
+            .push(("filter".to_string(), Yaml::Array(filters)));
     }
 
     let mut sorts = Vec::new();
@@ -165,26 +98,26 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
             .as_str()
             .and_then(|p| scope.schema.view_name(p));
         match property {
-            Some(property) => sorts.push(Y::map(&[
-                ("property", Y::text(&property)),
-                ("order", Y::Scalar(order.to_string())),
+            Some(property) => sorts.push(map(&[
+                ("property", text(&property)),
+                ("order", text(order)),
             ])),
             None => out.notes.push(format!("sorted by {}", describe(sort))),
         }
     }
     if !sorts.is_empty() {
-        out.entries.push(("sort".to_string(), Y::List(sorts)));
+        out.entries.push(("sort".to_string(), Yaml::Array(sorts)));
     }
 
     let group = &config["group_by"];
     if let Some(property) = group["property_id"].as_str() {
         match scope.schema.view_name(property) {
             Some(property) => {
-                let mut entries = vec![("property", Y::text(&property))];
+                let mut entries = vec![("property", text(&property))];
                 if group["hide_empty_groups"].as_bool() == Some(true) {
-                    entries.push(("hide_empty", Y::Scalar("true".to_string())));
+                    entries.push(("hide_empty", Yaml::Boolean(true)));
                 }
-                out.entries.push(("group_by".to_string(), Y::map(&entries)));
+                out.entries.push(("group_by".to_string(), map(&entries)));
                 match group["group_by"].as_str() {
                     Some("group") => out
                         .notes
@@ -207,15 +140,16 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     }
 
     if let Some(properties) = config["properties"].as_array() {
-        let shown: Vec<Y> = properties
+        let shown: Vec<Yaml> = properties
             .iter()
             .filter(|p| p["visible"].as_bool() != Some(false))
             .filter_map(|p| p["property_id"].as_str())
             .filter(|p| scope.schema.find(p).is_some_and(|p| p.kind != Kind::Title))
             .filter_map(|p| scope.schema.view_name(p))
-            .map(|p| Y::text(&p))
+            .map(|p| text(&p))
             .collect();
-        out.entries.push(("columns".to_string(), Y::List(shown)));
+        out.entries
+            .push(("columns".to_string(), Yaml::Array(shown)));
     }
     return Ok(out);
 }
@@ -225,7 +159,7 @@ fn describe(value: &Value) -> String {
 }
 
 /// A Notion filter as items of Kioku's `filter:` list, which rows must all match
-fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y> {
+fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Yaml> {
     if let Some(all) = filter["and"].as_array() {
         return all
             .iter()
@@ -242,15 +176,15 @@ fn filter_items(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Vec<Y
                     return Vec::new();
                 }
                 1 => items.extend(inner),
-                _ => items.push(Y::map(&[("all", Y::List(inner))])),
+                _ => items.push(map(&[("all", Yaml::Array(inner))])),
             }
         }
-        return vec![Y::map(&[("any", Y::List(items))])];
+        return vec![map(&[("any", Yaml::Array(items))])];
     }
     return condition(filter, scope, notes).into_iter().collect();
 }
 
-fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y> {
+fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Yaml> {
     if filter.get("timestamp").is_some() {
         notes.push(format!("filtered by {}", describe(filter)));
         return None;
@@ -303,45 +237,35 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         return match items.len() {
             0 => None,
             1 => items.pop(),
-            _ => Some(Y::map(&[(group, Y::List(items))])),
+            _ => Some(map(&[(group, Yaml::Array(items))])),
         };
     }
     let mut fail = || {
         notes.push(format!("filtered by {name} {op} {value}"));
         None
     };
-    let date = |value: &Value| -> Option<String> {
-        let text = value.as_str()?;
-        return match text {
-            "today" | "tomorrow" | "yesterday" => Some(text.to_string()),
-            _ if text.len() >= 10 && text.as_bytes()[4] == b'-' => Some(text[..10].to_string()),
-            _ => None,
-        };
-    };
-    let scalar = |value: &Value| -> Option<Y> {
+    let scalar = |value: &Value| -> Option<Yaml> {
         return match value {
-            Value::String(s) => Some(Y::text(s)),
-            Value::Number(n) => Some(Y::Scalar(n.to_string())),
-            Value::Bool(b) => Some(Y::Scalar(b.to_string())),
+            Value::String(s) => Some(text(s)),
+            Value::Number(n) => Some(number(n)),
+            Value::Bool(b) => Some(Yaml::Boolean(*b)),
             _ => None,
         };
     };
     let is_date = matches!(kind.as_str(), "date" | "created_time" | "last_edited_time")
         || inner.get("past_week").is_some();
-    let (operator, value): (&str, Y) = match (kind.as_str(), op.as_str()) {
-        (_, "is_empty") => ("is_empty", Y::Scalar("true".to_string())),
-        (_, "is_not_empty") => ("is_empty", Y::Scalar("false".to_string())),
+    let (operator, value): (&str, Yaml) = match (kind.as_str(), op.as_str()) {
+        (_, "is_empty") => ("is_empty", Yaml::Boolean(true)),
+        (_, "is_not_empty") => ("is_empty", Yaml::Boolean(false)),
         ("checkbox", "equals") => ("is", scalar(value)?),
-        ("checkbox", "does_not_equal") => {
-            ("is", Y::Scalar((value.as_bool() != Some(true)).to_string()))
-        }
+        ("checkbox", "does_not_equal") => ("is", Yaml::Boolean(value.as_bool() != Some(true))),
         ("relation", "contains") => {
             let page = value.as_str().map(super::fetch::id)?;
             if scope.this == Some(page.as_str()) {
-                ("contains", Y::Scalar(THIS_PAGE.to_string()))
+                ("contains", text(THIS_PAGE))
             } else {
                 match (scope.row_ref)(&page) {
-                    Some(row) => ("contains", Y::text(&row)),
+                    Some(row) => ("contains", text(&row)),
                     None => return fail(),
                 }
             }
@@ -350,30 +274,30 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         ("status", "group_equals") => {
             let group = value.as_str().and_then(|g| group_named(&prop.def, g));
             match group {
-                Some(group) => ("in_group", Y::Scalar(group.to_string())),
+                Some(group) => ("in_group", text(group.name())),
                 None => return fail(),
             }
         }
         ("status", "equals") => {
             // Without the beta, a group's name that is no option's names the group
-            let text = value.as_str().unwrap_or_default();
+            let name = value.as_str().unwrap_or_default();
             let is_option = prop.def["status"]["options"]
                 .as_array()
                 .into_iter()
                 .flatten()
-                .any(|o| o["name"].as_str() == Some(text));
-            match group_named(&prop.def, text) {
-                Some(group) if !is_option => ("in_group", Y::Scalar(group.to_string())),
+                .any(|o| o["name"].as_str() == Some(name));
+            match group_named(&prop.def, name) {
+                Some(group) if !is_option => ("in_group", text(group.name())),
                 _ => ("is", scalar(value)?),
             }
         }
-        (_, "equals") if is_date => ("is", Y::Scalar(date(value)?)),
+        (_, "equals") if is_date => ("is", Yaml::String(date(value)?)),
         (_, "equals") => ("is", scalar(value)?),
         (_, "does_not_equal") => ("is_not", scalar(value)?),
         ("people", "contains") => {
             let person = value.as_str().map(super::fetch::id);
             match person.and_then(|p| (scope.person_of)(&p)) {
-                Some(name) => ("contains", Y::text(&name)),
+                Some(name) => ("contains", text(&name)),
                 None => return fail(),
             }
         }
@@ -382,18 +306,18 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         (_, "greater_than") => ("above", scalar(value)?),
         (_, "less_than") => ("below", scalar(value)?),
         (_, op @ ("before" | "after" | "on_or_before" | "on_or_after")) => match date(value) {
-            Some(day) => (op, Y::Scalar(day)),
+            Some(day) => (op, Yaml::String(day)),
             None => return fail(),
         },
-        (_, "this_week") => ("within", Y::Scalar("this_week".to_string())),
-        (_, "past_week") => ("within", Y::Scalar("past_7_days".to_string())),
-        (_, "past_month") => ("within", Y::Scalar("past_30_days".to_string())),
-        (_, "past_year") => ("within", Y::Scalar("past_year".to_string())),
-        (_, "next_week") => ("within", Y::Scalar("next_7_days".to_string())),
-        (_, "next_month") => ("within", Y::Scalar("next_30_days".to_string())),
+        (_, "this_week") => ("within", text("this_week")),
+        (_, "past_week") => ("within", text("past_7_days")),
+        (_, "past_month") => ("within", text("past_30_days")),
+        (_, "past_year") => ("within", text("past_year")),
+        (_, "next_week") => ("within", text("next_7_days")),
+        (_, "next_month") => ("within", text("next_30_days")),
         _ => return fail(),
     };
-    return Some(Y::map(&[("property", Y::text(&name)), (operator, value)]));
+    return Some(map(&[("property", text(&name)), (operator, value)]));
 }
 
 /// A view's lines in `database.yaml`'s `views:` list, its notes as comments above it
@@ -402,26 +326,23 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
     for note in &view.notes {
         out.push(format!("  # From Notion: {}", note.replace('\n', " ")));
     }
-    let mut entries = vec![("name".to_string(), Y::text(&view.name))];
-    entries.extend(view.entries.iter().cloned());
-    let mut lines = Vec::new();
-    emit_entries(&entries, 4, &mut lines);
-    if let Some(first) = lines.first_mut() {
-        *first = format!("  - {}", &first[4..]);
-    }
-    out.extend(lines);
+    let mut entries = Hash::new();
+    entries.insert(text("name"), text(&view.name));
+    entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
+    // The item's first line starts at its dash, and the lines under it are indented already
+    let item = format!("  {}", database::write_item(&Yaml::Hash(entries), 2, false));
+    out.extend(item.lines().map(str::to_string));
     return out;
 }
 
-/// A ` ```kioku-view ` block's YAML
 /// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
 /// is the first tab's, and a tab of another database names its own.
 pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
-    let mut lines = Vec::new();
+    let mut out = String::new();
     for (_, view) in tabs {
         for note in &view.notes {
-            lines.push(format!(
-                "# From Notion, {}: {}",
+            out.push_str(&format!(
+                "# From Notion, {}: {}\n",
                 view.name.replace('\n', " "),
                 note.replace('\n', " ")
             ));
@@ -430,35 +351,65 @@ pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
     let shared = tabs.first().map(|(d, _)| d.as_str()).unwrap_or_default();
     let items = tabs
         .iter()
-        .map(|(database, view)| {
-            let mut entries = vec![("name".to_string(), Y::text(&view.name))];
-            if database != shared {
-                entries.push(("database".to_string(), Y::text(database)));
+        .map(|(folder, view)| {
+            let mut entries = Hash::new();
+            entries.insert(text("name"), text(&view.name));
+            if folder != shared {
+                entries.insert(text("database"), text(folder));
             }
-            entries.extend(view.entries.iter().cloned());
-            return Y::Map(entries);
+            entries.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
+            return Yaml::Hash(entries);
         })
         .collect();
-    let entries = vec![
-        ("database".to_string(), Y::text(shared)),
-        ("tabs".to_string(), Y::List(items)),
-    ];
-    emit_entries(&entries, 0, &mut lines);
-    return lines.iter().map(|l| format!("{l}\n")).collect();
+    let mut block = Hash::new();
+    block.insert(text("database"), text(shared));
+    block.insert(text("tabs"), Yaml::Array(items));
+    out.push_str(&database::write(&block));
+    return out;
 }
 
-pub fn block_yaml(database: &str, saved: Option<&str>, view: Option<&View>) -> String {
-    let mut lines = Vec::new();
+/// A ` ```kioku-view ` block's YAML: the database, its saved view or the view itself, with its notes as comments
+pub fn block_yaml(folder: &str, saved: Option<&str>, view: Option<&View>) -> String {
+    let mut out = String::new();
     for note in view.map(|v| v.notes.as_slice()).unwrap_or_default() {
-        lines.push(format!("# From Notion: {}", note.replace('\n', " ")));
+        out.push_str(&format!("# From Notion: {}\n", note.replace('\n', " ")));
     }
-    let mut entries = vec![("database".to_string(), Y::text(database))];
+    let mut block = Hash::new();
+    block.insert(text("database"), text(folder));
     if let Some(saved) = saved {
-        entries.push(("view".to_string(), Y::text(saved)));
+        block.insert(text("view"), text(saved));
     }
     if let Some(view) = view {
-        entries.extend(view.entries.iter().cloned());
+        block.extend(view.entries.iter().map(|(k, v)| (text(k), v.clone())));
     }
-    emit_entries(&entries, 0, &mut lines);
-    return lines.iter().map(|l| format!("{l}\n")).collect();
+    out.push_str(&database::write(&block));
+    return out;
+}
+
+/// A filter's date as a view writes it: a relative day, or the day a date or time starts with
+fn date(value: &Value) -> Option<String> {
+    let text = value.as_str()?;
+    return match text {
+        "today" | "tomorrow" | "yesterday" => Some(text.to_string()),
+        _ if text.as_bytes().get(4) == Some(&b'-') => text.get(..10).map(str::to_string),
+        _ => None,
+    };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn a_filter_date_is_its_day_and_one_that_isnt_a_date_is_left_out() {
+        assert_eq!(
+            date(&json!("2026-12-04T09:30:00Z")).as_deref(),
+            Some("2026-12-04")
+        );
+        assert_eq!(date(&json!("today")).as_deref(), Some("today"));
+        // A date the API answers wrong is left out, never cut inside a character
+        assert_eq!(date(&json!("2026-12-0é")), None);
+        assert_eq!(date(&json!("2026-1")), None);
+    }
 }

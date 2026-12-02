@@ -23,13 +23,14 @@ use crate::stage::{
     database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
     Names, Progress, Summary, REPORT_TITLE,
 };
+use kioku_format::database::{self, PropertyType};
 use kioku_format::frontmatter::{CREATED_KEY, LOCKED_KEY};
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
 use kioku_format::versions::Family;
-use kioku_format::yaml;
+use kioku_format::yaml::{self, Hash, Yaml};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -640,8 +641,11 @@ impl<'a> Build<'a> {
                 .map(|p| p["properties"][&prop.source].clone())
                 .collect();
             let stored = schema::stored_type(&values);
-            let lines = schema::declaration(prop, &|t| folders.get(t).cloned(), stored);
-            declared.extend(lines);
+            declared.extend(schema::declaration(
+                prop,
+                &|t| folders.get(t).cloned(),
+                stored,
+            ));
             match &prop.kind {
                 Kind::Stored(_, why) => self.notes.push(format!(
                     "`{folder}`: {} is kept as its values, since {why}",
@@ -654,15 +658,11 @@ impl<'a> Build<'a> {
                 _ => {}
             }
         }
-        if declared.is_empty() {
-            out.push_str("properties: []\n");
-        } else {
-            out.push_str("properties:\n");
-            for line in declared {
-                out.push_str(&line);
-                out.push('\n');
-            }
-        }
+        out.push_str(&database::write_entry(
+            "properties",
+            &Yaml::Array(declared),
+            0,
+        ));
         // Views of this database, for this data source
         let mut names: Vec<String> = Vec::new();
         let mut lines = Vec::new();
@@ -714,27 +714,27 @@ impl<'a> Build<'a> {
             .and_then(|(t, _)| self.path.get(t))
             .map(|p| names::name_of(p).to_string());
         let repeat = self.repeat_of.get(source).cloned();
-        if default.is_some() || repeat.is_some() {
-            out.push_str("\ntemplates:\n");
-        }
+        let text = |value: &str| Yaml::String(value.to_string());
+        let mut templates = Hash::new();
         if let Some(default) = default {
-            out.push_str(&format!(
-                "  default: {}\n",
-                yaml::string_scalar(&default, false)
-            ));
+            templates.insert(text("default"), text(&default));
         }
         if let Some(repeat) = repeat {
-            out.push_str(&format!(
-                "  repeat:\n    - template: {}\n      every: {}\n",
-                yaml::string_scalar(&repeat.name, false),
-                repeat.every
-            ));
+            let mut item = Hash::new();
+            item.insert(text("template"), text(&repeat.name));
+            item.insert(text("every"), text(repeat.every));
             if let Some(title) = &repeat.title {
-                out.push_str(&format!(
-                    "      title: {}\n",
-                    yaml::string_scalar(title, false)
-                ));
+                item.insert(text("title"), text(title));
             }
+            templates.insert(text("repeat"), Yaml::Array(vec![Yaml::Hash(item)]));
+        }
+        if !templates.is_empty() {
+            out.push('\n');
+            out.push_str(&database::write_entry(
+                "templates",
+                &Yaml::Hash(templates),
+                0,
+            ));
         }
         return Ok(out);
     }
@@ -759,7 +759,10 @@ impl<'a> Build<'a> {
             let database = &self.source_title[target];
             let every = period_named(database).filter(|every| length(every) > length(repeat.every));
             let has_date = self.schemas.get(target).is_some_and(|schema| {
-                return schema.props.iter().any(|p| p.kind == Kind::Value("date"));
+                return schema
+                    .props
+                    .iter()
+                    .any(|p| p.kind == Kind::Value(PropertyType::Date));
             });
             let listed = self
                 .model
@@ -800,18 +803,12 @@ impl<'a> Build<'a> {
         let Some(repeat) = self.repeat_of.get(source) else {
             return;
         };
-        let every = match repeat.every {
-            "week" => Period::Week,
-            "month" => Period::Month,
-            "quarter" => Period::Quarter,
-            "year" => Period::Year,
-            _ => Period::Day,
-        };
+        let every = Period::parse(repeat.every).unwrap_or(Period::Day);
         let rules = self.rules;
         let Some(date) = self.schemas[source]
             .props
             .iter()
-            .find(|p| p.kind == Kind::Value("date"))
+            .find(|p| p.kind == Kind::Value(PropertyType::Date))
             .map(|p| p.source.clone())
         else {
             return;
@@ -881,7 +878,7 @@ impl<'a> Build<'a> {
             .get(source)?
             .props
             .iter()
-            .any(|p| p.kind == Kind::Value("date"));
+            .any(|p| p.kind == Kind::Value(PropertyType::Date));
         let database = self.source_title.get(source)?;
         let every = period_named(database).or_else(|| period_named(&label));
         let Some(every) = every.filter(|_| has_date) else {

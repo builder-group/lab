@@ -31,7 +31,8 @@
 //! ```
 
 use crate::title::TITLE_KEY;
-use crate::versions::TAG_KEY;
+use crate::versions::{Family, TAG_KEY};
+use crate::views::ViewType;
 use crate::yaml::{self, Hash, Yaml};
 use std::collections::BTreeMap;
 
@@ -376,6 +377,31 @@ fn picked_index(name: &str, len: usize) -> usize {
 /// The keys whose lists of names are written `[A, B]` where they are new, as the spec writes them; other lists are
 /// written one item per line, so a later change of one item is one line
 const FLOW_KEYS: &[&str] = &["options", "on"];
+
+/// A new database's `database.yaml` by section 7.1: its tag, its title and one table view, so its only column is
+/// the Name
+///
+/// ```
+/// assert_eq!(
+///     kioku_format::database::new_file("Reading list"),
+///     "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+/// );
+/// ```
+#[must_use]
+pub fn new_file(title: &str) -> String {
+    let text = |value: &str| Yaml::String(value.to_string());
+    let mut view = Hash::new();
+    view.insert(text("name"), text("Table"));
+    view.insert(text("type"), text(ViewType::Table.name()));
+    let mut file = Hash::new();
+    file.insert(
+        text(TAG_KEY),
+        text(&Family::Database.tag(Family::Database.current())),
+    );
+    file.insert(text(TITLE_KEY), text(title));
+    file.insert(text("views"), Yaml::Array(vec![Yaml::Hash(view)]));
+    write(&file)
+}
 
 /// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]
 #[must_use]

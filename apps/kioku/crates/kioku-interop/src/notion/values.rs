@@ -3,6 +3,7 @@
 //! its values.
 
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
+use kioku_format::database::PropertyType;
 use std::collections::BTreeMap;
 
 /// Notion's date formats, as set in its settings, without a time
@@ -38,17 +39,18 @@ pub enum NumberFormat {
 }
 
 impl Inferred {
-    pub fn type_name(&self) -> &'static str {
+    /// The property type the values were inferred as
+    pub fn kind(&self) -> PropertyType {
         return match self {
-            Inferred::Checkbox => "checkbox",
-            Inferred::Number { .. } => "number",
-            Inferred::Date => "date",
-            Inferred::Url => "url",
-            Inferred::Email => "email",
-            Inferred::Phone => "phone",
-            Inferred::Select(_) => "select",
-            Inferred::MultiSelect(_) => "multi_select",
-            Inferred::Text => "text",
+            Inferred::Checkbox => PropertyType::Checkbox,
+            Inferred::Number { .. } => PropertyType::Number,
+            Inferred::Date => PropertyType::Date,
+            Inferred::Url => PropertyType::Url,
+            Inferred::Email => PropertyType::Email,
+            Inferred::Phone => PropertyType::Phone,
+            Inferred::Select(_) => PropertyType::Select,
+            Inferred::MultiSelect(_) => PropertyType::MultiSelect,
+            Inferred::Text => PropertyType::Text,
         };
     }
 }
