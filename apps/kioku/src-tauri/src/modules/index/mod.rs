@@ -1138,7 +1138,7 @@ mod tests {
     fn a_query_no_page_has_every_word_of_lists_the_pages_with_most_of_them() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        crate::environment::workspace::init(root).unwrap();
+        crate::modules::testing::opened(root);
         write(root, "Solar panel.md", "Two panels on the roof\n");
         write(root, "Panel mounts.md", "Brackets\n");
         write(root, "Cable list.md", "Solar cable, 6 mm\n");
@@ -1169,7 +1169,7 @@ mod tests {
     fn a_page_the_markdown_engine_fails_on_keeps_search_working() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        crate::environment::workspace::init(root).unwrap();
+        crate::modules::testing::opened(root);
         write(root, "Journal.md", "Felt rested\n");
         write(root, "Broken.md", &format!("Beans {PARSE_PANICS}\n"));
         let found = |text: &str| -> Vec<String> {

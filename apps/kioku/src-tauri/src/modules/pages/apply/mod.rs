@@ -642,7 +642,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
             .collect(),
     };
     for path in paths {
-        if path.split('/').any(|part| part.starts_with('.')) {
+        if files::is_hidden_path(path) {
             return Err(KiokuError::invalid(match author {
                 Author::You => {
                     format!("{path} is hidden, and Kioku doesn't change hidden files or folders")

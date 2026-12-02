@@ -1223,6 +1223,7 @@ mod tests {
             std::fs::write(file, text).unwrap();
         }
         let root = dir.path().to_string_lossy().to_string();
+        crate::environment::workspace::opened(dir.path(), &root);
         return read_database(root, "Films".into()).unwrap();
     }
 

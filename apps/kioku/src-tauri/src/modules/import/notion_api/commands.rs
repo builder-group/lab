@@ -170,7 +170,7 @@ fn rate() -> f64 {
 #[tauri::command]
 #[specta::specta]
 pub fn notion_api_stop(root_path: String) -> Result<(), KiokuError> {
-    running(Path::new(&root_path), |r| {
+    running(&root(&root_path)?, |r| {
         if let Some(stop) = r {
             stop.store(true, Ordering::SeqCst);
         }

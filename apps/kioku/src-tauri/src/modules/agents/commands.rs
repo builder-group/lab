@@ -1,18 +1,21 @@
 //! The app's commands for connecting an agent.
 
 use crate::common::KiokuError;
+use crate::environment::workspace::root;
 use crate::modules::agents::connect::{self, AgentSetup, ConnectResult};
 use crate::modules::agents::{mcp, seen};
 
 #[tauri::command(async)]
 #[specta::specta]
 pub fn connect_agent(root_path: String, read_only: bool) -> Result<ConnectResult, KiokuError> {
+    root(&root_path)?;
     return Ok(connect::connect(&root_path, read_only)?);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
 pub fn agent_setup(root_path: String, read_only: bool) -> Result<AgentSetup, KiokuError> {
+    root(&root_path)?;
     return Ok(connect::setup(&root_path, read_only)?);
 }
 
@@ -20,8 +23,5 @@ pub fn agent_setup(root_path: String, read_only: bool) -> Result<AgentSetup, Kio
 #[tauri::command(async)]
 #[specta::specta]
 pub fn agents_seen(root_path: String) -> Result<Vec<String>, KiokuError> {
-    return Ok(seen::agents(
-        &mcp::state_dir(),
-        std::path::Path::new(&root_path),
-    ));
+    return Ok(seen::agents(&mcp::state_dir(), &root(&root_path)?));
 }

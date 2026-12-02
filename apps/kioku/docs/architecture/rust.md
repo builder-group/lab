@@ -59,11 +59,13 @@ The pure rules those modules share, such as a link's target or a template's vari
 
 `environment::workspace` keeps a registry of the workspaces a process used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its state for a workspace there with `Workspace::state::<T>()`, under a type private to the module, such as the index's connection, the parsed schemas or a running sync's stop flag. So no module keeps a static of its own, and there are no session ids: commands take the root path, and the same path always finds the same entry.
 
-`modules::workspace::open` opens a folder for the window, the dev bridge and the imports in a terminal: it makes the folder a git repository if it is in none, sets it up as its first version if it has none, and starts the watcher. Kioku's own records of a workspace live in the checkout's git folder, `Workspace::local_dir`, see [local records](../versions-and-sync.md#local-records).
+`modules::workspace::open` opens a folder for the window, the dev bridge and the imports in a terminal: it makes the folder a git repository if it is in none, sets it up as its first version if it has none, marks it as opened, so commands take it as their root and its media is served, and starts the watcher. Kioku's own records of a workspace live in the checkout's git folder, `Workspace::local_dir`, see [local records](../versions-and-sync.md#local-records).
 
 ## Commands
 
 A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function.
+
+The window names its workspace in every call, so a command takes as its root only a folder opened as a workspace in this run, through `modules::workspace::open` (`environment::workspace::root`), and refuses any other with `invalid`: a script in the window can't name a folder such as the home folder. The window's reads, such as `read_text`, refuse hidden paths (`files::resolve_shown`) as `pages::apply` refuses to change them, so `.git/config` or a `.env` never reaches it.
 
 `app/commands.rs` lists every command and event once, and four things come from that table:
 

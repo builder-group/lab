@@ -142,6 +142,23 @@ pub fn relative(root: &Path, path: &Path) -> String {
         .join("/");
 }
 
+/// Whether `rel` is a hidden file or folder or inside one, such as `.git/config`: git's and other apps' files, whose
+/// settings can run commands and which may hold secrets, so Kioku never lists them, opens them for the window or
+/// changes them
+pub fn is_hidden_path(rel: &str) -> bool {
+    return rel.split('/').any(|part| part.starts_with('.'));
+}
+
+/// `resolve` for a path the window names to read, which also refuses a hidden one, see `is_hidden_path`
+pub fn resolve_shown(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    if is_hidden_path(rel) {
+        return Err(format!(
+            "{rel} is hidden, and Kioku doesn't open hidden files or folders"
+        ));
+    }
+    return resolve(root, rel);
+}
+
 /// Resolves a workspace-relative path and refuses paths that leave the workspace
 pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
     let rel_path = Path::new(rel);

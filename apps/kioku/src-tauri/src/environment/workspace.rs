@@ -4,7 +4,8 @@
 //! The registry holds one `Workspace` per folder, keyed by its canonical path, made on first use: by the app's
 //! commands, `kioku mcp` or a test. Modules keep their own state for a workspace in it with `Workspace::state`, such
 //! as the index's connection or the parsed schemas, so the state's type stays private to its module. Opening a
-//! folder as a workspace is `modules::workspace`.
+//! folder as a workspace is `modules::workspace`, which marks it as opened (`opened`): the window's commands take
+//! only such a folder as their root (`root`), so a script in the window can't name any folder on disk.
 
 use crate::common::KiokuError;
 use crate::environment::git;
@@ -19,6 +20,8 @@ pub struct Workspace {
     pub root: PathBuf,
     /// Where it sits in git, found on first use, `None` until then or while it is in no repository
     place: Mutex<Option<git::Place>>,
+    /// The path it was opened under in this run, `None` until it is
+    opened_as: Mutex<Option<String>>,
     state: Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
 }
 
@@ -63,6 +66,16 @@ impl Workspace {
         return Ok(place.clone());
     }
 
+    /// The path the window opened it under in this run, which the editor's file paths start with, `None` until it
+    /// is opened
+    pub fn opened_as(&self) -> Option<String> {
+        return self
+            .opened_as
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+    }
+
     /// The module state of type `T` for this workspace, made with `T::default()` on first use
     pub fn state<T: Default + Send + Sync + 'static>(&self) -> Arc<T> {
         let mut state = self.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -88,6 +101,7 @@ pub fn get(root: &Path) -> Arc<Workspace> {
         return Arc::new(Workspace {
             root: key,
             place: Mutex::new(None),
+            opened_as: Mutex::new(None),
             state: Mutex::new(HashMap::new()),
         });
     });
@@ -192,12 +206,34 @@ pub fn holds_lock(root: &Path) -> bool {
     return HELD.with_borrow(|held| held.contains(&dir));
 }
 
+/// The root a command names as `path`: a folder opened as a workspace in this run, see `opened`
 pub fn root(path: &str) -> Result<PathBuf, KiokuError> {
-    let root = PathBuf::from(path);
-    if !root.is_dir() {
-        return Err(KiokuError::not_found(format!("{path} is not a folder")));
+    let root = folder(path)?;
+    if get(&root).opened_as().is_none() {
+        return Err(KiokuError::invalid(format!(
+            "{path} isn't a workspace Kioku opened"
+        )));
     }
     return Ok(root);
+}
+
+/// `path` as a folder there is
+pub fn folder(path: &str) -> Result<PathBuf, KiokuError> {
+    let folder = PathBuf::from(path);
+    if !folder.is_dir() {
+        return Err(KiokuError::not_found(format!("{path} is not a folder")));
+    }
+    return Ok(folder);
+}
+
+/// Marks the workspace at `root` as opened under `path`, so commands take it as their root and its media is served
+pub fn opened(root: &Path, path: &str) {
+    let workspace = get(root);
+    let mut opened_as = workspace
+        .opened_as
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    *opened_as = Some(path.trim_end_matches('/').to_string());
 }
 
 /// Makes `root` a git repository if it is in none, see `git::init_if_needed`
@@ -290,6 +326,7 @@ mod tests {
         let (_dir, repo) = repository();
         let notes = repo.join("Notes");
         fs::create_dir_all(&notes).unwrap();
+        super::opened(&notes, &text(&notes));
         let failing = git::faults::fail(&["rev-parse", "--absolute-git-dir"]);
 
         let refused = write_text(text(&notes), "Plan.md".into(), "Plan\n".into());

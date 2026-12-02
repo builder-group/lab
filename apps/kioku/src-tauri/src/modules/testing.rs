@@ -20,10 +20,16 @@ pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, 
     return pages::commands::write_text(root, path, content, base);
 }
 
+/// Makes `folder` a workspace and opens it as the app does, without the example's pages, so commands take it
+pub fn opened(folder: &Path) {
+    crate::environment::workspace::init(folder).unwrap();
+    crate::environment::workspace::opened(folder, &folder.to_string_lossy());
+}
+
 pub fn workspace() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_string_lossy().to_string();
-    crate::environment::workspace::init(dir.path()).unwrap();
+    opened(dir.path());
     let write =
         |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
     write("Pillars/database.yaml", "properties: []\n");

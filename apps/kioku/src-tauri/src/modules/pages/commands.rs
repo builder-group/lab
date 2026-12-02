@@ -166,6 +166,11 @@ pub fn copy_file(
     source: String,
     form: media::LinkForm,
 ) -> Result<AddedFile, KiokuError> {
+    if files::is_hidden_path(&source) {
+        return Err(KiokuError::invalid(format!(
+            "{source} is hidden, and Kioku doesn't open hidden files or folders"
+        )));
+    }
     let source = Path::new(&source);
     let name = source
         .file_name()

@@ -403,7 +403,7 @@ impl Places {
             return None;
         }
         let rel = files::relative(&self.root, path);
-        let is_hidden = rel.split('/').any(|part| part.starts_with('.'));
+        let is_hidden = files::is_hidden_path(&rel);
         if rel.is_empty() || is_hidden {
             return None;
         }

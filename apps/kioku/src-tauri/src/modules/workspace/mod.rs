@@ -39,7 +39,7 @@ pub struct WorkspaceInfo {
 /// `git::init_if_needed`.
 pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuError> {
     fs::create_dir_all(&path).map_err(|e| e.to_string())?;
-    let root = workspace::root(&path)?;
+    let root = workspace::folder(&path)?;
     workspace::init(&root).map_err(KiokuError::git)?;
     let name = Path::new(&path)
         .file_name()
@@ -49,7 +49,7 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
     if is_new {
         set_up::set_up(&root, start)?;
     }
-    media::opened(&root, &path);
+    workspace::opened(&root, &path);
     let user = history::git::user_name(&root);
     // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
     // doesn't report its files.

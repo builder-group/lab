@@ -28,7 +28,7 @@ export const commands = {
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
 	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
-	/**  A file's text. `NotFound` when there is no file at `path`. */
+	/**  A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
 	/**
 	 *  The workspace path of the file the page or database whose file is `page` links as `src`, such as an image, `None`

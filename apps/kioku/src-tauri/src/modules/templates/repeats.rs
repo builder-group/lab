@@ -269,7 +269,7 @@ mod tests {
     fn journal() -> (tempfile::TempDir, String) {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        crate::environment::workspace::init(dir.path()).unwrap();
+        crate::modules::testing::opened(dir.path());
         let write =
             |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
         write(
@@ -410,7 +410,7 @@ mod tests {
         // Prepare: days linking to weeks named like Notion's, and last week's page renamed while its review is open
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        crate::environment::workspace::init(dir.path()).unwrap();
+        crate::modules::testing::opened(dir.path());
         let write =
             |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
         write(

@@ -5,7 +5,6 @@
 //! problem. The playground's edge cases that fail on purpose are listed in `PLAYGROUND_EXPECTED`.
 
 use super::set_up::{SEED, SEED_FILES};
-use crate::environment::workspace;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
@@ -176,6 +175,6 @@ fn the_playground_reads_as_written_but_for_its_edge_cases() {
             && !name.ends_with("-0002.md");
     };
     copy(&playground, dir.path(), &is_later_row);
-    workspace::init(dir.path()).unwrap();
+    crate::modules::testing::opened(dir.path());
     assert_eq!(problems(dir.path()), PLAYGROUND_EXPECTED);
 }

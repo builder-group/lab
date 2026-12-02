@@ -4,19 +4,6 @@
 use crate::environment::workspace;
 use crate::modules::files;
 use std::path::Path;
-use std::sync::Mutex;
-
-/// The path the window opened a workspace under, which the editor's image paths start with. `None` until it is
-/// opened in this run.
-#[derive(Default)]
-struct OpenedAs(Mutex<Option<String>>);
-
-/// Marks the workspace at `root` as opened under `path`, so `media_file` serves its images
-pub fn opened(root: &Path, path: &str) {
-    let opened = workspace::get(root).state::<OpenedAs>();
-    *opened.0.lock().unwrap_or_else(|e| e.into_inner()) =
-        Some(path.trim_end_matches('/').to_string());
-}
 
 /// A media file in a page, by its absolute path as the editor shows it, whole or the part an HTTP `Range` header asks
 /// for. Only files inside a workspace opened in this run, and only media, see `files::read_media`.
@@ -31,7 +18,7 @@ pub fn media_file(file: &str, range: Option<&str>) -> Result<files::Media, Strin
 fn inside(file: &str) -> Option<(String, String)> {
     let opened: Vec<String> = workspace::all()
         .iter()
-        .filter_map(|w| w.state::<OpenedAs>().0.lock().ok().and_then(|o| o.clone()))
+        .filter_map(|w| w.opened_as())
         .collect();
     return opened
         .into_iter()

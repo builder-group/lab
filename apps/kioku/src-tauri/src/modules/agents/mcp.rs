@@ -365,7 +365,7 @@ fn to_json(value: &Value) -> String {
 fn page_path(root: &Path, path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./").to_string();
     files::resolve(root, &path)?;
-    if path.split('/').any(|part| part.starts_with('.')) {
+    if files::is_hidden_path(&path) {
         return Err(format!("{path} is hidden from agents"));
     }
     return Ok(path);
@@ -1267,7 +1267,7 @@ mod tests {
     fn guided_workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        git::init_if_needed(root).unwrap();
+        crate::modules::testing::opened(root);
         files::write(root, "AGENTS.md", "# Guide\n\nBe kind.\n").unwrap();
         files::write(
             root,

@@ -116,7 +116,6 @@ pub fn closing_flushed(id: u64) -> Result<(), KiokuError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::environment::workspace;
     use crate::modules::history::commands::make_version;
     use crate::modules::pages::commands::{save_page, write_text};
 
@@ -124,7 +123,7 @@ mod tests {
     fn a_close_waits_for_the_window_to_write_its_typing() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        workspace::init(dir.path()).unwrap();
+        crate::modules::testing::opened(dir.path());
         write_text(root.clone(), "Note.md".into(), "one\n".into(), None).unwrap();
         make_version(root.clone(), Some("Start".into())).unwrap();
 

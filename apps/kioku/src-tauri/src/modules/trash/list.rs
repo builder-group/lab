@@ -3,6 +3,7 @@
 
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
+use crate::modules::files::is_hidden_path;
 use crate::modules::files::trust::Change;
 use kioku_format::names::{database_file, database_of, is_page, strip_md};
 use std::collections::HashSet;
@@ -65,7 +66,7 @@ pub fn is_below(file: &str, group: &str, is_database: bool) -> bool {
 pub fn groups(gone: Vec<Gone>) -> Vec<Group> {
     let mut roots: Vec<(String, bool)> = gone
         .iter()
-        .filter(|g| !is_hidden(&g.path))
+        .filter(|g| !is_hidden_path(&g.path))
         .filter_map(|g| group_of(&g.path))
         .collect();
     roots.sort_by(|(a, _), (b, _)| {
@@ -113,10 +114,6 @@ fn group_of(path: &str) -> Option<(String, bool)> {
         return Some((database.to_string(), true));
     }
     return None;
-}
-
-fn is_hidden(path: &str) -> bool {
-    return path.split('/').any(|part| part.starts_with('.'));
 }
 
 /// The deletions not in a version yet among `changes`, once outside ones are credited: the deletes of the person,
