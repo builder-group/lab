@@ -38,7 +38,7 @@ use crate::environment::{events, workspace};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
-use crate::modules::pages::favorites::TypeChange;
+use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -180,18 +180,18 @@ pub enum Op {
         edit: DatabaseEdit,
     },
     /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
-    /// takes it out, changing only the list's lines (`pages::favorites`). A favorite added again moves to its new
+    /// takes it out, changing only the list's lines (`pages::settings`). A favorite added again moves to its new
     /// place. A missing `kioku.yaml` is made.
     SetFavorite {
         path: String,
         is_favorite: bool,
         before: Option<String>,
     },
-    /// Sets top-level keys of `kioku.yaml`, such as `name:`, changing only their lines (`pages::favorites`), and
+    /// Sets top-level keys of `kioku.yaml`, such as `name:`, changing only their lines (`pages::settings`), and
     /// takes out those set to `null`. A missing `kioku.yaml` is made.
     SetSettings { set: Map<String, Value> },
     /// Changes the workspace's type of the property `name` of pages outside a database, its entry in `properties:` of
-    /// `kioku.yaml`, changing only that entry's line (`pages::favorites`). A missing `kioku.yaml` is made.
+    /// `kioku.yaml`, changing only that entry's line (`pages::settings`). A missing `kioku.yaml` is made.
     SetPropertyType { name: String, change: TypeChange },
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
     /// the rest of what is in `folder` as the sidebar shows them, or without `index` after the pages the folder

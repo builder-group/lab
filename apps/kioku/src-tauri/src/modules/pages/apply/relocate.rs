@@ -17,9 +17,9 @@ use crate::modules::files;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
 use crate::modules::history::agent_edits;
 use crate::modules::index;
-use crate::modules::pages::favorites;
 use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
+use crate::modules::pages::settings;
 use crate::modules::pages::{order, rename};
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
@@ -537,7 +537,7 @@ pub(super) fn copy_title(
             kioku_format::title::TITLE_KEY.to_string(),
             Value::String(format!("{title} {number}")),
         );
-        return favorites::with_settings(text, &set).ok();
+        return settings::with_keys(text, &set).ok();
     }
     let title = title::read(original, text);
     if title.source != kioku_format::title::Source::Key {

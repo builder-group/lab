@@ -1,8 +1,9 @@
-//! `favorites:` in `kioku.yaml`: pages by file path and databases by folder, in the order the sidebar shows them.
-//! `Op::SetFavorite` adds or removes one, and a rename or move points them at the new place (`pages::rename`). Both
-//! change the file through the frontmatter writer, the one writer of YAML lines, so only the list's lines change and
-//! the file's other keys, comments, order and quotes stay as written. `Op::SetSettings` writes the file's other keys,
-//! such as `name:`, and `Op::SetPropertyType` the types of `properties:`, the same way.
+//! The workspace's settings in `kioku.yaml`: read for the window, and every write of the file, which `pages::apply`
+//! makes. `favorites:` lists pages by file path and databases by folder, in the order the sidebar shows them:
+//! `Op::SetFavorite` adds or removes one, and a rename or move points them at the new place (`pages::rename`).
+//! `Op::SetSettings` writes keys such as `name:`, `Op::SetPropertyType` the types of `properties:`, and
+//! `pages::order` the top level's `order:`. Each goes through the frontmatter writer, the one writer of YAML lines, so
+//! only the changed key's lines change and the file's other keys, comments, order and quotes stay as written.
 
 use crate::modules::database::definition::{self, DatabaseProperty};
 use kioku_format::frontmatter::{self, Refusal};
@@ -94,19 +95,19 @@ pub fn with_property_type(text: &str, name: &str, change: &TypeChange) -> Result
 }
 
 /// The favorites in the text of a `kioku.yaml`, `Refusal::Unreadable` when it doesn't read as settings
-pub fn read(text: &str) -> Result<Vec<Value>, Refusal> {
-    return settings_list(text, KEY);
+pub fn favorites(text: &str) -> Result<Vec<Value>, Refusal> {
+    return key_list(text, KEY);
 }
 
 /// The text with `list` as its favorites, one per line when the file has none yet, and without the key when the
 /// list is empty
-pub fn with_list(text: &str, list: &[Value]) -> Result<String, Refusal> {
-    return with_settings_list(text, KEY, list);
+pub fn with_favorites(text: &str, list: &[Value]) -> Result<String, Refusal> {
+    return with_key_list(text, KEY, list);
 }
 
 /// The list under `key` in the text of a `kioku.yaml`, empty without one, such as `favorites:` or the top level's
 /// `order:` (`pages::order`)
-pub fn settings_list(text: &str, key: &str) -> Result<Vec<Value>, Refusal> {
+pub fn key_list(text: &str, key: &str) -> Result<Vec<Value>, Refusal> {
     let settings = frontmatter::read(&Wrapped::new(text).text)?;
     return Ok(match settings.get(key) {
         Some(Value::Array(list)) => list.clone(),
@@ -116,7 +117,7 @@ pub fn settings_list(text: &str, key: &str) -> Result<Vec<Value>, Refusal> {
 
 /// The text of a `kioku.yaml` with `list` under `key`, changing only the list's lines, and without the key when the
 /// list is empty
-pub fn with_settings_list(text: &str, key: &str, list: &[Value]) -> Result<String, Refusal> {
+pub fn with_key_list(text: &str, key: &str, list: &[Value]) -> Result<String, Refusal> {
     let wrapped = Wrapped::new(text);
     let written = frontmatter::set_list(&wrapped.text, key, list)?;
     return Ok(wrapped.unwrap(&written));
@@ -124,7 +125,7 @@ pub fn with_settings_list(text: &str, key: &str, list: &[Value]) -> Result<Strin
 
 /// The text of a `kioku.yaml` with the keys of `set`, such as `name:`, changing only their lines, and without those
 /// set to `null`
-pub fn with_settings(text: &str, set: &Map<String, Value>) -> Result<String, Refusal> {
+pub fn with_keys(text: &str, set: &Map<String, Value>) -> Result<String, Refusal> {
     let wrapped = Wrapped::new(text);
     let written = frontmatter::set(&wrapped.text, set, &[])?;
     return Ok(wrapped.unwrap(&written));
@@ -183,11 +184,11 @@ pub struct WorkspaceSettings {
 }
 
 /// The settings in the text of a `kioku.yaml`; a file that doesn't read has none
-pub fn settings(text: &str) -> WorkspaceSettings {
-    let read = frontmatter::read(&Wrapped::new(text).text).unwrap_or_default();
+pub fn read(text: &str) -> WorkspaceSettings {
+    let keys = frontmatter::read(&Wrapped::new(text).text).unwrap_or_default();
     return WorkspaceSettings {
-        name: name_of(&read),
-        favorites: favorites_of(&read),
+        name: name_of(&keys),
+        favorites: favorites_of(&keys),
         property_types: definition::plain_types(text),
     };
 }
@@ -310,12 +311,12 @@ mod tests {
 
     #[test]
     fn reads_the_name_favorites_and_property_types() {
-        let read = settings("$kioku: workspace@1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
-        assert_eq!(read.name.as_deref(), Some("Garden"));
-        assert_eq!(read.favorites, ["life-hub.md", "Projects"]);
-        assert_eq!(read.property_types.len(), 1);
-        assert_eq!(settings("name: [unclosed").favorites, Vec::<String>::new());
-        assert_eq!(settings("name: \"  \"\n").name, None);
+        let workspace = read("$kioku: workspace@1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
+        assert_eq!(workspace.name.as_deref(), Some("Garden"));
+        assert_eq!(workspace.favorites, ["life-hub.md", "Projects"]);
+        assert_eq!(workspace.property_types.len(), 1);
+        assert_eq!(read("name: [unclosed").favorites, Vec::<String>::new());
+        assert_eq!(read("name: \"  \"\n").name, None);
     }
 
     #[test]
@@ -380,17 +381,20 @@ mod tests {
     #[test]
     fn writes_only_the_lists_lines() {
         let text = "$kioku: workspace@1\n# pinned\ntheme: dark # by hand\n";
-        let added = with_list(text, &list(&["life-hub.md", "Projects"])).unwrap();
+        let added = with_favorites(text, &list(&["life-hub.md", "Projects"])).unwrap();
         assert_eq!(
             added,
             format!("{text}favorites:\n  - life-hub.md\n  - Projects\n")
         );
-        assert_eq!(read(&added).unwrap(), list(&["life-hub.md", "Projects"]));
-        assert_eq!(with_list(&added, &[]).unwrap(), text);
-        // A file of nothing else but favorites is left empty
-        assert_eq!(with_list("favorites:\n  - A.md\n", &[]).unwrap(), "");
         assert_eq!(
-            with_list("favorites: [A.md] # starred", &list(&["A.md", "B.md"])).unwrap(),
+            favorites(&added).unwrap(),
+            list(&["life-hub.md", "Projects"])
+        );
+        assert_eq!(with_favorites(&added, &[]).unwrap(), text);
+        // A file of nothing else but favorites is left empty
+        assert_eq!(with_favorites("favorites:\n  - A.md\n", &[]).unwrap(), "");
+        assert_eq!(
+            with_favorites("favorites: [A.md] # starred", &list(&["A.md", "B.md"])).unwrap(),
             "favorites: [A.md, B.md] # starred"
         );
     }
@@ -400,10 +404,10 @@ mod tests {
         let text = "$kioku: workspace@1\n# pinned\nfavorites: [A.md]\n";
         let mut set = Map::new();
         set.insert("name".into(), Value::String("Garden notes".into()));
-        let named = with_settings(text, &set).unwrap();
+        let named = with_keys(text, &set).unwrap();
         assert_eq!(named, format!("{text}name: Garden notes\n"));
         set.insert("name".into(), Value::Null);
-        assert_eq!(with_settings(&named, &set).unwrap(), text);
+        assert_eq!(with_keys(&named, &set).unwrap(), text);
     }
 
     #[test]
@@ -442,7 +446,7 @@ mod tests {
 
     #[test]
     fn refuses_a_file_that_does_not_read() {
-        assert_eq!(read("theme: [unclosed"), Err(Refusal::Unreadable));
-        assert!(with_list("theme: [unclosed", &list(&["A.md"])).is_err());
+        assert_eq!(favorites("theme: [unclosed"), Err(Refusal::Unreadable));
+        assert!(with_favorites("theme: [unclosed", &list(&["A.md"])).is_err());
     }
 }
