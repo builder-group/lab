@@ -45,7 +45,7 @@ use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{rename_option, rename_property, set_properties};
 use relocate::{duplicate, move_into, new_title, place, rename, retitle, retitled};
-use remove::{delete, restore, revert};
+use remove::{delete, restore, revert, undiscard};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::{set_favorite, set_property_type, set_settings};
@@ -128,6 +128,15 @@ pub enum Op {
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
     Revert { path: String, scope: Revert },
+    /// Puts back what a Discard or Revert overwrote, `blob` as `Discarded::Done` kept it, while the file is still
+    /// `seen`, the blob id the revert left, `None` for no file: an outside change waiting for review again, else as
+    /// the person's. Refused with `changedSinceRead` once the file moved on, and with `notFound` once the copy is no
+    /// longer kept.
+    Undiscard {
+        path: String,
+        blob: String,
+        seen: Option<String>,
+    },
     /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
     /// removes the property too, and each of `empty` stays as a property with no value. Each of `rename`, `(from, to)`,
     /// renames a property first, keeping its place and value.
@@ -209,16 +218,18 @@ pub enum Merge {
     Never,
 }
 
-/// Which changes a revert takes out
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Which changes a revert takes out. Each but `Deleted` acts on the file the person reviewed, `seen`, its blob id or
+/// `None` for no file, and is refused with `changedSinceRead` when the file is no longer that. What it overwrites is
+/// kept for `Op::Undiscard` (`changes::discarded`).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Revert {
     /// Everything since the last version, the person's edits and agents' alike. A deleted file whose entry in the
     /// trust record keeps it comes back as it was deleted instead.
-    All,
+    All { seen: Option<String> },
     /// In a file agents wrote, only the agents' change, see `agent_edits::without_agents`; else like `All`
-    Agents,
+    Agents { seen: Option<String> },
     /// An outside change, back to the person's own last text, see `trust::undo`
-    Outside,
+    Outside { seen: Option<String> },
     /// Only a deleted file whose entry in the trust record keeps it, brought back as it was deleted, still credited
     /// to who made it, for the window's Undo of a delete. A file that is there, made again meanwhile, or whose entry
     /// keeps nothing stays as it is.
@@ -242,8 +253,14 @@ pub enum Wrote {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Discarded {
-    /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
-    Done { text: Option<String> },
+    Done {
+        /// The file now, `None` when it is gone or not text
+        text: Option<String>,
+        /// Its blob id now, `None` when it is gone, which `Op::Undiscard` checks the file is still
+        id: Option<String>,
+        /// The blob it overwrote, kept for `Op::Undiscard`; `None` when there was no file
+        kept: Option<String>,
+    },
     /// The agents' change and the person's edits change the same lines, so only the whole file can be discarded
     Tangled,
 }
@@ -473,6 +490,12 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 "Only the person discards changes, in Kioku's Changes",
             ))),
         },
+        Op::Undiscard { path, blob, seen } => match author {
+            Author::You => Ok(undiscard(root, path, &blob, seen)?),
+            Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
+                "Only the person discards changes, in Kioku's Changes",
+            ))),
+        },
         Op::SetProperties {
             path,
             mut set,
@@ -563,6 +586,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Write { path, .. }
         | Op::Delete { path }
         | Op::Revert { path, .. }
+        | Op::Undiscard { path, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
@@ -736,7 +760,7 @@ mod tests {
     use crate::modules::pages::commands::{add_file, write_text};
     use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
-        agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
+        agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
 
@@ -901,7 +925,12 @@ mod tests {
         .unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);
         // No version has it, so a revert would have removed it
-        assert!(revert_change(root.clone(), ".git/config".into()).is_err());
+        assert!(revert_change(
+            root.clone(),
+            ".git/config".into(),
+            seen(&root, ".git/config")
+        )
+        .is_err());
         assert!(rename_path(root.clone(), "Journal.md".into(), ".Journal.md".into()).is_err());
         assert_eq!(read(&dir, ".git/config"), config);
 
@@ -1100,7 +1129,7 @@ mod tests {
             );
         }
         // Discarding the agent's change to a linking page puts its old link back
-        discard_change(root.clone(), "Journal.md".into()).unwrap();
+        discard_change(root.clone(), "Journal.md".into(), seen(&root, "Journal.md")).unwrap();
         assert_eq!(
             read(&dir, "Journal.md"),
             "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n"
@@ -1188,7 +1217,7 @@ mod tests {
         );
         let revert = Op::Revert {
             path: "Plan.md".to_string(),
-            scope: Revert::All,
+            scope: Revert::All { seen: None },
         };
         let refused = apply_one(dir.path(), &by_agent, revert).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);

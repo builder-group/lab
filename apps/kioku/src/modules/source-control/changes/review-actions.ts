@@ -26,46 +26,80 @@ export async function keepOutside(workspace: WorkspaceCx, path: string): Promise
 }
 
 /**
+ * Discards a file's outside change, back to your own last text, while it is still what the review showed, with Undo
+ * in the toast, which brings it back waiting for review. Resolves to whether it discarded.
+ */
+export async function discardOutside(workspace: WorkspaceCx, path: string): Promise<boolean> {
+	const change = workspace.versions.$outside.get().find((c) => c.path === path);
+	if (change == null) {
+		return false;
+	}
+	return discarded(workspace, path, (seen) => workspace.undoOutsideChange(path, seen), change.id);
+}
+
+/**
  * Discards a file's change: one made outside Kioku goes back to your own last text. In a file agents wrote, only
  * their change goes and your edits stay; where the two overlap, the toast offers to discard the whole file. Any
- * other change goes back to its last version. A text file's change can be brought back from the toast. Resolves to
- * whether it discarded.
+ * other change goes back to its last version. Each acts only on the file as the review showed it, and the toast's
+ * Undo puts back what it overwrote. Resolves to whether it discarded.
  */
 export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
 	if (item.isOutside) {
-		await workspace.undoOutsideChange(item.path);
-		return true;
+		return discarded(
+			workspace,
+			item.path,
+			(seen) => workspace.undoOutsideChange(item.path, seen),
+			item.id
+		);
 	}
 	if (item.from != null) {
 		return discardRename(workspace, item.path, item.from);
 	}
-	const text =
-		item.after != null && isText(item.path) ? await readText(workspace, item.path) : null;
-	let discarded: Discarded;
+	return discarded(
+		workspace,
+		item.path,
+		(seen) => workspace.discard(item.path, seen),
+		item.id,
+		item
+	);
+}
+
+/**
+ * Runs `discard` from `seen`, the blob id the review showed, and tells it done with Undo. When the agents' change and
+ * the person's edits overlap (`tangled`), the toast offers to discard the whole file of `item`.
+ */
+async function discarded(
+	workspace: WorkspaceCx,
+	path: string,
+	discard: (seen: string | null) => Promise<Discarded>,
+	seen: string | null,
+	item?: TReviewItem
+): Promise<boolean> {
+	let done: Discarded;
 	try {
-		discarded = await workspace.discard(item.path);
+		done = await discard(seen);
 	} catch (error) {
 		tellError("Couldn't discard the change", error);
 		return false;
 	}
-	if (discarded.kind === 'tangled') {
-		const agents = [...new Set(item.agents.map((edit) => edit.agent))].join(' and ');
-		const id = toasts.add({
-			title: `Your edits and ${agents}'s change overlap`,
-			description: `They change the same lines of ${pageTitle(item.path)}, so ${agents}'s change can't be discarded alone.`,
-			type: 'warning',
-			actionProps: {
-				children: 'Discard all',
-				onClick: () => {
-					toasts.close(id);
-					void discardWhole(workspace, item.path, text);
-				}
-			}
-		});
-		return false;
+	if (done.kind === 'done') {
+		tellDiscarded(workspace, path, done, discard);
+		return true;
 	}
-	tellDiscarded(workspace, item.path, text, discarded.text, () => workspace.discard(item.path));
-	return true;
+	const agents = [...new Set((item?.agents ?? []).map((edit) => edit.agent))].join(' and ');
+	const id = toasts.add({
+		title: `Your edits and ${agents}'s change overlap`,
+		description: `They change the same lines of ${pageTitle(path)}, so ${agents}'s change can't be discarded alone.`,
+		type: 'warning',
+		actionProps: {
+			children: 'Discard all',
+			onClick: () => {
+				toasts.close(id);
+				void discarded(workspace, path, (from) => workspace.revert(path, from), seen);
+			}
+		}
+	});
+	return false;
 }
 
 /**
@@ -79,7 +113,7 @@ async function discardRename(workspace: WorkspaceCx, path: string, from: string)
 	const discard = async (): Promise<void> => {
 		let rewritten: string[] = [];
 		await workspace.renameTo(path, from, (paths) => (rewritten = paths));
-		await workspace.revert(from);
+		await workspace.revert(from, await seenOf(workspace, from));
 		for (const other of rewritten.filter((p) => p !== from && /\.md$/i.test(p))) {
 			const [now, last] = await Promise.all([
 				readText(workspace, other),
@@ -91,7 +125,7 @@ async function discardRename(workspace: WorkspaceCx, path: string, from: string)
 				now !== last &&
 				withoutLinkTargets(now) === withoutLinkTargets(last)
 			) {
-				await workspace.revert(other);
+				await workspace.revert(other, await seenOf(workspace, other));
 			}
 		}
 	};
@@ -121,38 +155,36 @@ async function discardRename(workspace: WorkspaceCx, path: string, from: string)
 	return true;
 }
 
-/** Puts a file back to its last version, your edits too, with Undo in the toast */
-async function discardWhole(
-	workspace: WorkspaceCx,
-	path: string,
-	text: string | null
-): Promise<void> {
-	try {
-		await workspace.revert(path);
-	} catch (error) {
-		tellError("Couldn't discard the change", error);
-		return;
-	}
-	tellDiscarded(workspace, path, text, await readText(workspace, path), () =>
-		workspace.revert(path)
-	);
+/** The blob id of the file at `path` as it is now */
+async function seenOf(workspace: WorkspaceCx, path: string): Promise<string | null> {
+	return (await commands.changeParts(workspace.root, path)).seen;
 }
 
 /**
- * Tells a discard done, with Undo when `text`, the file before it, is known: a step of the history that writes it back
- * from `now`, the file after it, and `discard` does again. It has no places, so only the toast takes it back, not ⌘Z.
- * Discard's own commands record no step.
+ * Tells a discard done, with Undo when it overwrote a file: a step of the history that puts that file back
+ * (`undoDiscard`), while the file is still what the discard left, and does the discard again from it. It has no
+ * places, so only the toast takes it back, not ⌘Z. Discard's own commands record no step.
  */
 function tellDiscarded(
 	workspace: WorkspaceCx,
 	path: string,
-	text: string | null,
-	now: string | null,
-	discard: () => Promise<unknown>
+	first: Extract<Discarded, { kind: 'done' }>,
+	discard: (seen: string | null) => Promise<Discarded>
 ): void {
+	let done = first;
+	const kept = first.kept;
 	const step =
-		text != null
-			? { undo: () => workspace.restore(path, text, now), redo: discard, places: [] }
+		kept != null
+			? {
+					undo: () => workspace.undoDiscard(path, done.kept ?? kept, done.id),
+					redo: async () => {
+						const again = await discard(kept);
+						if (again.kind === 'done') {
+							done = again;
+						}
+					},
+					places: []
+				}
 			: null;
 	if (step != null) {
 		workspace.history.record(step);
@@ -163,15 +195,17 @@ function tellDiscarded(
 	});
 }
 
-/** Discards every change not in a version yet, outside ones too */
+/** Discards every change not in a version yet, outside ones too, each only as the review showed it */
 export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
 	for (const item of items) {
 		try {
-			// A rename's old side, which its item stands for too
+			// A rename's old side, which its item stands for too, is a deletion
 			if (item.from != null) {
-				await workspace.revert(item.from);
+				await workspace.revert(item.from, null);
 			}
-			await (item.isOutside ? workspace.undoOutsideChange(item.path) : workspace.revert(item.path));
+			await (item.isOutside
+				? workspace.undoOutsideChange(item.path, item.id)
+				: workspace.revert(item.path, item.id));
 		} catch (error) {
 			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
 		}

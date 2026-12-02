@@ -151,15 +151,16 @@ export const commands = {
 	keepChanges: (rootPath: string, changes: ReviewedChange[]) => typedError<string[], KiokuError>(__TAURI_INVOKE("keep_changes", { rootPath, changes })),
 	/**
 	 *  Puts a file with an outside change back to the person's own last text, or its last version when the app never
-	 *  wrote it
+	 *  wrote it, while the file is still `seen`, like `revert_change`. The outside change is kept for `undo_discard`.
 	 */
-	undoChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_change", { rootPath, path })),
+	undoChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("undo_change", { rootPath, path, seen })),
 	/**
 	 *  Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 	 *  agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
-	 *  the person's.
+	 *  the person's. Acts only while the file is `seen`, the blob id the person reviewed, `None` for no file, else is
+	 *  refused with `ChangedSinceRead`; what it overwrites is kept for `undo_discard`.
 	 */
-	revertChange: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path })),
+	revertChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("revert_change", { rootPath, path, seen })),
 	/**
 	 *  Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
 	 *  a delete: the person's edits, an agent's credited to it and an outside change waiting for review again, also a
@@ -170,9 +171,16 @@ export const commands = {
 	 *  Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
 	 *  out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 	 *  see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
-	 *  the person changed goes back to its last version, like `revert_change`.
+	 *  the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
+	 *  `seen`.
 	 */
-	discardChange: (rootPath: string, path: string) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path })),
+	discardChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path, seen })),
+	/**
+	 *  Puts back what `revert_change`, `discard_change` or `undo_change` overwrote, `kept` as it answered, while the
+	 *  file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
+	 *  other change is the person's. For the window's Undo of a Discard.
+	 */
+	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen })),
 	/**
 	 *  Splits a file's change since its last version, or an outside change since the person's own last text, into
 	 *  parts, each with its id and who made it
@@ -782,9 +790,13 @@ export type DiagnosticKind =
 "template";
 
 /**  What a revert did to a file */
-export type Discarded = 
-/**  `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it */
-{ kind: "done"; text: string | null } | 
+export type Discarded = { kind: "done"; 
+/**  The file now, `None` when it is gone or not text */
+text: string | null; 
+/**  Its blob id now, `None` when it is gone, which `Op::Undiscard` checks the file is still */
+id: string | null; 
+/**  The blob it overwrote, kept for `Op::Undiscard`; `None` when there was no file */
+kept: string | null } | 
 /**  The agents' change and the person's edits change the same lines, so only the whole file can be discarded */
 { kind: "tangled" };
 

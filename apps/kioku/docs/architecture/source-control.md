@@ -10,7 +10,9 @@ The window's `src/modules/source-control` sits over two Rust modules: `changes`,
 
 A rename or move of the person's shows as one change. Kioku never stages, so git sees no renames, and `changes/renames.rs` pairs a deleted file with an added one itself, as git's detection does: the added file's text is the deleted one's last version, or at least half its lines are the same, only between files of the same kind and among a bounded number of files. A file moved outside Kioku stays a deletion and a new file, each kept or undone on its own.
 
-Whole files are acted on by discarding only the agents' change (a three-way merge, refused as tangled where it overlaps the person's edits), reverting to the last version or bringing a deletion back, undoing an outside change back to the person's text, and keeping outside changes, which makes them the person's while each file is still what was reviewed. All but keeping are ops of `pages::apply`.
+Whole files are acted on by discarding only the agents' change (a three-way merge, refused as tangled where it overlaps the person's edits), reverting to the last version or bringing a deletion back, undoing an outside change back to the person's text, and keeping outside changes, which makes them the person's. Each acts only while the file is still what was reviewed, the blob id the review showed, and is refused with `changedSinceRead` once it moved on. All but keeping are ops of `pages::apply`.
+
+What a discard or revert overwrites is stored and kept among the [local records](../versions-and-sync.md#local-records) in `discarded.json`, the newest hundred, and its blob id is in the answer. The window's Undo of the discard, a step of `DataHistory` that only the toast takes back, sends it to `undo_discard` (`Op::Undiscard`), which puts the file back while it is still what the discard left: an outside change waiting for review again, any other change as the person's.
 
 ## Parts
 

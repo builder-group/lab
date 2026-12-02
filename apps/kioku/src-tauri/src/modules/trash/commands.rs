@@ -170,7 +170,8 @@ pub fn restore_from_trash(
             .map(|file| Op::Revert {
                 path: file.path.clone(),
                 scope: match file.origin {
-                    Origin::Outside => Revert::Outside,
+                    // A deletion, so there is no file to have changed
+                    Origin::Outside => Revert::Outside { seen: None },
                     Origin::You => Revert::Deleted,
                 },
             })

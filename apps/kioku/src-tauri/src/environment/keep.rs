@@ -180,7 +180,7 @@ mod tests {
 
         git::run_ok(dir.path(), &["gc", "-q", "--prune=now"]).unwrap();
 
-        undo_change(root, "Plan.md".into()).unwrap();
+        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
     }
 

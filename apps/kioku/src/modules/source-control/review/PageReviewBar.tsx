@@ -5,7 +5,7 @@ import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { authorTint } from '../authors';
 import { KeepDiscard } from '../changes/ChangeActions';
-import { keepOutside, useReviewKeys } from '../changes/review-actions';
+import { discardOutside, keepOutside, useReviewKeys } from '../changes/review-actions';
 import { changeCount, type TPart } from '../diff/parts';
 import { RenderedDiff, type TRenderPart } from '../diff/RenderedDiff';
 import { useChangeParts } from '../use-review-data';
@@ -43,7 +43,7 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 	const { review } = props;
 	const workspace = useWorkspace();
 	const keep = (): void => void keepOutside(workspace, review.path);
-	const discard = (): void => void workspace.undoOutsideChange(review.path);
+	const discard = (): void => void discardOutside(workspace, review.path);
 	useReviewKeys(keep, discard);
 	return (
 		<FloatingBar label="Changed outside Kioku" priority={BAR_PRIORITY.outside}>
