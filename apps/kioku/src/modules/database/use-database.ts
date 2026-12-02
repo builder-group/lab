@@ -456,8 +456,8 @@ const SEARCH_RESULTS = 50;
 const SEARCH_ROWS = 10_000;
 
 /**
- * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Monday, 30 November 2026"
- * for `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
+ * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Today" for today's
+ * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
  * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
  * matches (`rankMatch`).
  */

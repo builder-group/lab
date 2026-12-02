@@ -157,6 +157,39 @@ test.describe('pages', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
+	test('should edit a title that is a day as text, showing it in words while it is near, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('2026-12-01.md', '---\ntitle: "2026-12-01"\n---\nPacked the van.\n');
+		workspace.commit();
+		await page.clock.setFixedTime(new Date('2026-12-02T10:00:00'));
+		await workspace.open(page);
+		const row = sidebar(page).getByRole('treeitem', { name: 'Yesterday', exact: true });
+		await row.click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Yesterday');
+
+		// A click shows the day as written, to be edited like any title
+		await title.click();
+		await expect(title).toHaveValue('2026-12-01');
+		await title.fill('2026-12-03');
+		await title.press('Enter');
+
+		// The file follows the title, and the title, the tab and the sidebar name the new day alike
+		await expect.poll(() => workspace.exists('2026-12-03.md')).toBe(true);
+		expect(await workspace.exists('2026-12-01.md')).toBe(false);
+		await expectPage(workspace, '2026-12-03.md', {
+			title: '2026-12-03',
+			body: 'Packed the van.\n'
+		});
+		await expect(title).toHaveValue('Tomorrow');
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Tomorrow', exact: true })
+		).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'Tomorrow' })).toBeVisible();
+	});
+
 	test('should show a leading heading from another tool as the title once, and move it into title: when retitled', async ({
 		page,
 		workspace
@@ -375,7 +408,7 @@ test.describe('pages', () => {
 		// No waits, as a person types right after ⌘J
 		await page.keyboard.press('Meta+j');
 		await page.keyboard.type('zz');
-		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 		await expect(editor(page)).not.toBeFocused();
 		// Keys that reached either page would be on disk by now
 		await settled(page);

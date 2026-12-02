@@ -32,6 +32,7 @@ import {
 	pageText,
 	parentPath,
 	propertyChange,
+	titleLabel,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -53,7 +54,7 @@ import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
-import { titleLabel, TitleMentions } from './title-mentions';
+import { TitleMentions } from './title-mentions';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
@@ -624,8 +625,10 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 };
 
 /**
- * Editable title that renames the file, or a fixed date title for journal pages. A page without a title, named
- * `Untitled`, shows the title empty with "Untitled" as its placeholder, and a page just made takes the caret in it.
+ * Editable title that renames the file, like any title in Notion, also one that is a day: it shows its days as Today,
+ * Tomorrow or Yesterday while they are one, and as written while it has the caret (`titleLabel`). A page without a
+ * title, named `Untitled`, shows the title empty with "New page" as its placeholder, and a page just made takes the
+ * caret in it.
  * A refused rename, such as a title the page's database already has, keeps the old title and says why under it
  * until the title is edited again.
  */
@@ -634,7 +637,6 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const title = workspace.tree.titleOf(path);
-	const isDated = title !== '' && workspace.tree.pageTitle(path) !== title;
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
@@ -693,7 +695,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 	// The text hands the caret up to the title's end
 	React.useEffect(() => {
-		if (isDated || readOnly) {
+		if (readOnly) {
 			return;
 		}
 		const focusEnd = (): void => {
@@ -709,7 +711,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 				focusRef.current = null;
 			}
 		};
-	}, [focusRef, isDated, readOnly]);
+	}, [focusRef, readOnly]);
 
 	const commit = (): void => {
 		const next = draftRef.current;
@@ -764,10 +766,10 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
 	// sit 2px inside the editor.
 	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
-	if (isDated || readOnly) {
+	if (readOnly) {
 		return (
-			<h1 className={cn(className, title === '' && !isDated && 'text-base-content/20')}>
-				{isDated ? workspace.tree.pageTitle(path) : titleLabel(title) || 'New page'}
+			<h1 className={cn(className, title === '' && 'text-base-content/20')}>
+				{titleLabel(title) || 'New page'}
 			</h1>
 		);
 	}
@@ -808,7 +810,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 interface TPageTitleProps {
 	page: PageCx;
 	path: string;
-	/** Shows the title without renaming, as a journal page's fixed title does */
+	/** Shows the title without renaming, such as a locked page's */
 	readOnly?: boolean;
 	/** The peek's smaller title */
 	isSmall?: boolean;

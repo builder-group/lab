@@ -1,5 +1,5 @@
 import { DATABASE_FILE, type PageFile } from '@/environment';
-import { titleDay, weekTitle } from '@/lib';
+import { isoDay, nearDay } from '@/lib';
 
 /**
  * A page's text as Rust splits it: its properties, its frontmatter as written and its body, see `read_page_file`.
@@ -42,27 +42,18 @@ export function joinPath(...parts: string[]): string {
 	return parts.filter((p) => p !== '').join('/');
 }
 
-// A dated name, with what follows it in brackets kept, such as the other device's copy that Keep both makes
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
-const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
-
 /**
- * How a title shows: "Untitled" for an empty one, and a journal title like `2026-11-27` as a readable date,
- * `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)"
+ * How a title shows wherever a page is named: "Untitled" for an empty one, and each day in it, as the title's @ menu
+ * writes one, as Today, Tomorrow or Yesterday while it is one, as Notion shows a date mention, else as written. So
+ * `2026-11-27` is a title like any other, edited as written.
  */
-export function shownTitle(name: string): string {
-	if (name.trim() === '') {
-		return UNTITLED;
-	}
-	const date = ISO_DATE.exec(name);
-	if (date != null) {
-		return `${titleDay(name)}${date[4] ?? ''}`;
-	}
-	const week = ISO_WEEK.exec(name);
-	if (week != null) {
-		return `${weekTitle(Number(week[1]), Number(week[2]))}${week[3] ?? ''}`;
-	}
-	return name;
+export function shownTitle(name: string, today = isoDay(new Date())): string {
+	return name.trim() === '' ? UNTITLED : titleLabel(name, today);
+}
+
+/** A title's days as Today, Tomorrow or Yesterday while they are one and the rest as written, see `shownTitle` */
+export function titleLabel(title: string, today = isoDay(new Date())): string {
+	return title.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => nearDay(day, today) ?? day);
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */

@@ -78,7 +78,7 @@ describe('propertyChanges', () => {
 		expect(changes).toEqual([
 			{ name: 'Sidebar order', before: null, after: null, summary: 'Sidebar order changed' },
 			{ name: 'Icon', before: null, after: '☀️' },
-			{ name: '*Daily Tracking', before: null, after: 'Monday, 30 November 2026' },
+			{ name: '*Daily Tracking', before: null, after: '2026-11-30' },
 			{ name: '*Date', before: null, after: '30 Nov 2026' }
 		]);
 	});

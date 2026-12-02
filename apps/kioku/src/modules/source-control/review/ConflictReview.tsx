@@ -104,8 +104,8 @@ interface TConflictReviewProps {
 
 /**
  * The screen once every file has a choice and the merge is saved, saying where Keep both put the other device's
- * copies, each with Open: "All chosen · Saved", "Kept both: the other device's copy is “Monday, 30 November 2026
- * (other device)” in Daily."
+ * copies, each with Open: "All chosen · Saved", "Kept both: the other device's copy is “2026-11-30 (other device)”
+ * in Daily."
  */
 const Resolved: React.FC<{ copies: string[] }> = (props) => {
 	const { copies } = props;

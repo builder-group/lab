@@ -12,7 +12,8 @@ import { shownViews, viewRequest } from '../views/view-query';
  * when `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
  * row's title and its presets set, which the view's values override; see `templates::create_from_template` in
  * src-tauri. A `null` title lets the template name the row, as a repeat's or an @Today template's day, else
- * "Untitled".
+ * "Untitled". A repeating template's row is the page of the first period from `date`'s on that has none, such as
+ * tomorrow's once today's is there.
  */
 export async function createRow(
 	workspace: WorkspaceCx,
@@ -23,8 +24,9 @@ export async function createRow(
 	options: TCreateRowOptions = {}
 ): Promise<string> {
 	const { open, date = new Date() } = options;
-	if (open != null) {
-		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
+	if (open != null && title !== null) {
+		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title.
+		// A row its template names, such as by its day, opens without the caret in its title, as ⌘J's day does.
 		workspace.newPageHold.hold();
 	}
 	const properties =
@@ -39,7 +41,10 @@ export async function createRow(
 			template,
 			title: title ?? undefined,
 			properties,
-			at: isoDay(date)
+			at: isoDay(date),
+			// New always makes a page: a repeating template's for the first period from `date`'s on without one, so
+			// once today's is there it prepares tomorrow's
+			firstFree: true
 		};
 		return workspace.maker.createFromTemplate(args, open ?? false);
 	}
@@ -62,6 +67,9 @@ export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promi
 	// A template titled @Today names its page by the day, as New does
 	const picked = template == null ? null : await templateNamed(workspace, folder, template);
 	const title = picked?.isToday === true ? null : '';
+	if (title === null) {
+		workspace.newPageHold.letGo();
+	}
 	return createRow(workspace, folder, schema, title, null, {
 		open: (path) => workspace.tabs.open(path)
 	});

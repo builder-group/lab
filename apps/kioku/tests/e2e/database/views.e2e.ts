@@ -90,6 +90,7 @@ test.describe('database views', () => {
 		);
 		await workspace.write('Weeks/Week 48.md', '---\nDays:\n  - "[[2026-11-30]]"\n---\n');
 		workspace.commit();
+		await page.clock.setFixedTime(new Date('2026-11-30T10:00:00'));
 		await workspace.open(page);
 		await openDatabase(page, 'Weeks');
 		// Past the chip, which opens its page
@@ -99,18 +100,12 @@ test.describe('database views', () => {
 
 		// Each day reads as tables show it, the linked one first, then the newest
 		const picker = page.getByRole('listbox');
-		await expect(picker.getByRole('option')).toHaveText([
-			/Monday, 30 November 2026$/,
-			/Sunday, 29 November 2026$/,
-			/Saturday, 28 November 2026$/
-		]);
-		await expect(picker.getByRole('option', { name: 'Sunday, 29 November 2026' })).toContainText(
-			'🌙'
-		);
+		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /2026-11-28$/]);
+		await expect(picker.getByRole('option', { name: 'Yesterday' })).toContainText('🌙');
 
 		// Found by the words it shows, not only by its file's name
-		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('29 November');
-		await picker.getByRole('option', { name: 'Sunday, 29 November 2026' }).click();
+		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('yester');
+		await picker.getByRole('option', { name: 'Yesterday' }).click();
 		await expect.poll(() => workspace.read('Weeks/Week 48.md')).toContain('[[Days/2026-11-29]]');
 	});
 

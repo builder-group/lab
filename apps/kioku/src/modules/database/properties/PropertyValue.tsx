@@ -345,7 +345,7 @@ const RowChip: React.FC<{
 
 /**
  * A chip's title, cut at its end like every chip's, except that a last part in brackets stays whole, so Keep both's
- * "Monday, 30 November 2026 (other device)" reads apart from the day it copies. The whole title shows on hover.
+ * "2026-11-30 (other device)" reads apart from the day it copies. The whole title shows on hover.
  */
 const ChipTitle: React.FC<{ title: string }> = (props) => {
 	const { title } = props;
