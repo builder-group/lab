@@ -49,31 +49,35 @@ function hex(text: string, alpha = 255): TColor {
 
 // MARK: - Pictures
 
-/** A wave rising from the left under a pale sky, its crest curling into foam, after the woodcut the bookmark links */
+/** A wave rising from the left under a pale sky, its crest breaking in foam, after the woodcut the bookmark links */
 const wave: TPaint = (x, y) => {
 	const [w, h] = [640, 336];
-	let color = mix(hex('#f1e6cf'), hex('#e3d3b1'), y / h);
-	// Mount Fuji, small and far
-	const peak = h * 0.62 - Math.max(0, 70 - Math.abs(x - w * 0.72) * 0.9);
-	if (y > peak && y < h * 0.66) {
-		color = y < peak + 14 ? hex('#fbf8f0') : hex('#3c5a7a');
+	let color = mix(hex('#f3e9d2'), hex('#e2d1ad'), y / h);
+	// Mount Fuji, small and far, its top in snow
+	const slope = 70 - Math.abs(x - w * 0.78) * 0.85;
+	if (slope > 0 && y > h * 0.66 - slope) {
+		color = y < h * 0.66 - slope * 0.6 ? hex('#fbf8f0') : hex('#3c5a7a');
 	}
-	// The sea, in bands that rise towards the wave
-	const swell = h * 0.7 + 10 * Math.sin(x / 38);
+	// The sea, in swells
+	const swell = h * 0.66 + 8 * Math.sin(x / 34);
 	if (y > swell) {
-		color = mix(hex('#2f5d86'), hex('#173856'), (y - swell) / 60);
+		color = mix(hex('#2f5d86'), hex('#173856'), (y - swell) / 70);
 	}
-	// The wave: a curve that climbs from the left and breaks over to the right
+	// The wave rises slowly from the left and falls steeply on the right, into the sea
 	const t = x / w;
-	const crest = h * (0.95 - 0.8 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.62) * (1 - t * 0.55));
+	const rise =
+		t < 0.42 ? Math.sin(((t / 0.42) * Math.PI) / 2) : Math.cos(((t - 0.42) / 0.2) * (Math.PI / 2));
+	const crest = h - Math.max(0, rise) * h * 0.82;
 	if (t < 0.62 && y > crest) {
-		const depth = (y - crest) / (h - crest + 1);
-		color = mix(hex('#2b6a9b'), hex('#123050'), depth);
-		if (Math.sin(y / 9 + x / 30) > 0.82) {
-			color = mix(color, hex('#7fb0d4'), 0.6);
+		color = mix(hex('#2b6a9b'), hex('#123050'), (y - crest) / (h * 0.6));
+		// Bands of lighter water that follow the crest
+		if ((y - crest) % 26 < 4) {
+			color = mix(color, hex('#8fbcdc'), 0.55);
 		}
 	}
-	if (t < 0.62 && Math.abs(y - crest) < 9 + 6 * Math.sin(x / 7)) {
+	// Foam along the crest, in claws
+	const foam = 7 + 5 * Math.max(0, Math.sin(x / 6));
+	if (t < 0.62 && rise > 0.05 && y > crest - foam && y < crest + 3) {
 		color = hex('#fbf8f0');
 	}
 	return color;

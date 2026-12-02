@@ -21,14 +21,14 @@ Paste a web link on an empty line to keep it as a bookmark, or a video, map or s
 ```kioku-bookmark
 url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
 title: The Great Wave off Kanagawa - Wikipedia
-image: images-and-files/en-wikipedia-org-the-great-wave-off-kanagawa.jpg
-icon: images-and-files/en-wikipedia-org.ico
+image: images-and-files/great-wave.png
+icon: images-and-files/globe.png
 ```
 
 ```kioku-embed
 url: https://www.youtube.com/watch?v=aqz-KE-bpKQ
 title: Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film
-image: images-and-files/youtube-com-aqz-ke-bpkq.jpg
+image: images-and-files/meadow-at-sunrise.png
 caption: Big Buck Bunny, © Blender Foundation, CC BY 3.0
 ```
 
