@@ -220,8 +220,9 @@ pub enum EditKind {
     FencedBlock {
         /// The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity
         name: String,
-        /// The `@N` to write; without one, the bare identity, which reads as the current version. A writer of a new
-        /// block names the version `kioku_format::versions::Family::current` gives.
+        /// The `@N` to write; without one, the bare identity, which reads as the current version. A writer names the
+        /// version `kioku_format::versions::Family::current` gives; a fence read without one keeps its line until the
+        /// line itself changes.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         version: Option<u32>,
         /// The attributes after the identity on the opening line

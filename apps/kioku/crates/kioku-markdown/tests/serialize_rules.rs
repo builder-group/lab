@@ -72,6 +72,37 @@ fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
         write(vec![fence(None)]).0,
         "```kioku-view\ndatabase: books\n```\n"
     );
+
+    // A fence read without a version keeps its line while only its YAML changes, and takes the named version
+    // once the line is written again
+    let original = "```kioku-embed\nurl: a\n```\n";
+    let span = parse(original).blocks[0].span;
+    let edited = |attrs: Option<EditAttrs>| {
+        let block = EditBlock::Node(Box::new(EditNode {
+            span: Some(span),
+            kind: EditKind::FencedBlock {
+                name: "embed".into(),
+                version: Some(1),
+                attrs,
+                anchor: None,
+                text: "url: b\n".into(),
+                closed: true,
+            },
+        }));
+        save(&page(vec![block]), original).expect("saves").text
+    };
+    assert_eq!(edited(None), "```kioku-embed\nurl: b\n```\n");
+    let width = EditAttrs {
+        span: None,
+        entries: vec![Attr::Pair {
+            key: "width".into(),
+            value: "400".into(),
+        }],
+    };
+    assert_eq!(
+        edited(Some(width)),
+        "```kioku-embed@1 {width=400}\nurl: b\n```\n"
+    );
 }
 
 #[test]

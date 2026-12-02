@@ -1869,7 +1869,8 @@ fn fence_info(
             (Some(e), Some(a)) => e.entries == a.entries,
             _ => false,
         };
-        let same_version = version.is_none() || version == *v;
+        // A fence read without a version is the current one, so it keeps its line unless something else changes
+        let same_version = version.is_none() || v.is_none() || version == *v;
         if n == name && same_version && same_attrs && x.as_ref().map(|x| x.id.as_str()) == anchor {
             return Ok(info.clone());
         }

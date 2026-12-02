@@ -317,18 +317,14 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, text: lines };
 	}
 	if ('fence' in form) {
-		// A block read from the page keeps the version it was read with, or none; a new block gets its family's
-		// current one, which kioku-format owns
+		// The version it was read with, else its family's current one, which kioku-format owns. The crate keeps a
+		// line read without a version as it is unless the line changes.
 		const version = attrs.form['version'];
 		const current: Partial<Record<string, number>> = FENCE_VERSIONS;
-		const isRead = 'version' in attrs.form;
 		return {
 			type: 'fenced_block',
 			name: form.fence,
-			version:
-				typeof version === 'number' || isRead
-					? (version as number | undefined)
-					: current[form.fence],
+			version: typeof version === 'number' ? version : current[form.fence],
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};
