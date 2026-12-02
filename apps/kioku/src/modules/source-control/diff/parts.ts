@@ -1,6 +1,6 @@
 import type { PartAuthor, Piece } from '@/environment';
 import { dateText } from '@/lib';
-import { pageTitle, parsePageFile } from '../../workspace';
+import { FULL_WIDTH_KEY, LOCKED_KEY, pageTitle, parsePageFile } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -84,7 +84,7 @@ export interface TPropertyChange {
 /**
  * The properties a frontmatter change sets, adds or removes, each side read as the page shows it, like Notion's page
  * history: "Status: Doing → Done", a link by its page's title and a date as a date. The page's own keys, the ones
- * `PAGE_KEYS` in the database module lists, read in the words its header and ⋯ menu use: "Icon: ☀️", "Cover added",
+ * `PAGE_OWN_KEYS` from Rust lists, read in the words its header and ⋯ menu use: "Icon: ☀️", "Cover added",
  * "Full width on", "Locked" and "Sidebar order changed".
  */
 export function propertyChanges(before: string, after: string): TPropertyChange[] {
@@ -130,10 +130,10 @@ function ownKeyChange(
 				'Cover',
 				!has(old) ? 'Cover added' : !has(next) ? 'Cover removed' : 'Cover changed'
 			);
-		case 'full_width':
+		case FULL_WIDTH_KEY:
 			// Only `true` widens the page, as the page reads it
 			return said('Full width', next[name] === true ? 'Full width on' : 'Full width off');
-		case 'locked':
+		case LOCKED_KEY:
 			return said('Lock page', next[name] === true ? 'Locked' : 'Unlocked');
 		case 'order':
 			return said('Sidebar order', 'Sidebar order changed');

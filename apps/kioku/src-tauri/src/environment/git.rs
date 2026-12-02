@@ -564,6 +564,33 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
     return Err(format!("Git can't read {spec}: {}", output.stderr));
 }
 
+/// Git's line merge of three blobs by their ids, `git merge-file -p` of `[current, base, other]` with `flags` such
+/// as `--theirs` or `--union`: `ok` when it was clean, and otherwise stdout holds the merge with conflict markers, or
+/// nothing when git failed.
+///
+/// The blobs go through files in a temporary folder rather than `--object-id`, which needs git 2.43 while the git of
+/// macOS's Command Line Tools stayed on 2.39. Each side is labelled with its id, as `--object-id` labels it.
+pub fn merge_blobs(root: &Path, sides: [&str; 3], flags: &[&str]) -> Result<GitBytes, String> {
+    let dir = tempfile::Builder::new()
+        .prefix("kioku-merge-")
+        .tempdir()
+        .map_err(|e| format!("Can't make a folder to merge in ({e})"))?;
+    let mut files = Vec::with_capacity(3);
+    for (name, id) in ["current", "base", "other"].into_iter().zip(sides) {
+        let bytes = read_blob_bytes(root, id)?.ok_or_else(|| format!("Git has no blob {id}"))?;
+        let file = dir.path().join(name);
+        std::fs::write(&file, bytes).map_err(|e| format!("Can't write {name} to merge ({e})"))?;
+        files.push(file.to_string_lossy().to_string());
+    }
+    let mut args = vec!["merge-file", "-p"];
+    args.extend_from_slice(flags);
+    for id in sides {
+        args.extend(["-L", id]);
+    }
+    args.extend(files.iter().map(String::as_str));
+    return run_bytes(root, &args, None);
+}
+
 /// Blob id of `rel` in the last version, `None` when it has no such file or there is no version yet
 pub fn head_blob_id(root: &Path, rel: &str) -> Result<Option<String>, String> {
     return rev(root, &format!("HEAD:{rel}"));

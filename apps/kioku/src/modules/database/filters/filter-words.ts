@@ -1,3 +1,4 @@
+import { THIS_PAGE } from '@/environment';
 import { dateText, NEAR_DAYS } from '@/lib';
 import {
 	conditionsFor,
@@ -117,7 +118,7 @@ export function filterValueText(
 		}
 	}
 	return values
-		.map((v) => (v === 'this' && type === 'relation' ? word('This page') : v))
+		.map((v) => (v === THIS_PAGE && type === 'relation' ? word('This page') : v))
 		.join(joiner);
 }
 

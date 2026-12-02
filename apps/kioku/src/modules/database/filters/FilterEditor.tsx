@@ -24,6 +24,7 @@ import {
 	Trash2Icon
 } from '@/components';
 import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
+import { THIS_PAGE } from '@/environment';
 import { cn, scrollIntoList } from '@/lib';
 import { baseName } from '../../workspace';
 import {
@@ -364,7 +365,7 @@ const RowValue: React.FC<{
 		<SearchList
 			className="max-h-72"
 			items={[
-				...(isThis ? [page('this', 'This page')] : []),
+				...(isThis ? [page(THIS_PAGE, 'This page')] : []),
 				// Stored by its file's name, shown as tables show it
 				...results.map((r) => page(baseName(r.path), r.title))
 			]}

@@ -43,8 +43,8 @@ import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
 import {
 	DEFAULT_VIEW,
-	GROUP_TYPES,
 	groupedBy,
+	isGroupableType,
 	shownProperties,
 	type TProperty,
 	type TPropertyType,
@@ -759,7 +759,7 @@ const NO_GROUP = '\u0000none';
 export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { groupBy } = views.view;
-	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
+	const options = properties.filter((p) => isGroupableType(p.type));
 	const { groups, GroupSettings } = views.layout;
 	return (
 		<div className="flex flex-col gap-1">

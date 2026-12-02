@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { withViews, type TView } from './database';
@@ -7,7 +6,6 @@ import {
 	withOptions,
 	withPropertyAdded,
 	withPropertyRemoved,
-	withPropertyRenamed,
 	withPropertyType
 } from './schema-edit';
 
@@ -86,31 +84,6 @@ describe('schema edits', () => {
 		expect(written(relation).properties).toEqual([
 			{ name: 'Pillar', type: 'relation', database: 'Pillars' }
 		]);
-	});
-
-	it('should rename a property everywhere this file names it', () => {
-		const next = withPropertyRenamed(SCHEMA, 'Category', 'Area');
-		expect(names(next)[0]).toBe('Area');
-		expect(written(next).views?.[0]).toMatchObject({
-			sort: [{ property: 'Area', order: 'ascending' }],
-			group_by: { property: 'Area' },
-			columns: ['Area', 'Status'],
-			wrap: ['Area'],
-			widths: { Area: 180 }
-		});
-		expect(next).toContain('          - property: Area\n            is: Personal');
-		expect(withPropertyRenamed(SCHEMA, 'Outcomes', 'Goals')).toContain(
-			'formula: prop("Goals") * 2'
-		);
-	});
-
-	// `rename_property` writes this output with the rows, and `definition.rs` checks that Rust reads it with no
-	// new problem, so a change here updates the fixture and runs that check
-	it('should rename a property as the fixture Rust checks', () => {
-		const corpus = new URL('../../../src-tauri/src/modules/database/corpus/', import.meta.url);
-		const before = fs.readFileSync(new URL('rename-before.yaml', corpus), 'utf8');
-		const after = fs.readFileSync(new URL('rename-after.yaml', corpus), 'utf8');
-		expect(withPropertyRenamed(before, 'Director', 'Directed by')).toBe(after);
 	});
 
 	it('should carry options over when the type changes between option types', () => {

@@ -240,7 +240,7 @@ test.describe('templates', () => {
 			/^---\ntitle: 2026-W44\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
-			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: this\n```'
+			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'
 		);
 	});
 

@@ -39,6 +39,20 @@ pub const CREATED_KEY: &str = "created";
 /// The key of a locked page, `locked: true`, left out otherwise
 pub const LOCKED_KEY: &str = "locked";
 
+/// The page's own keys, which say how the page looks or sorts and aren't its properties, in the order a writer
+/// writes them: the format spec's "Frontmatter"
+pub const OWN_KEYS: [&str; 9] = [
+    TITLE_KEY,
+    "icon",
+    "cover",
+    "cover_position",
+    order::KEY,
+    CREATED_KEY,
+    "full_width",
+    LOCKED_KEY,
+    ALIASES_KEY,
+];
+
 /// The page's own keys whose values are text, so a value that YAML 1.1 reads as a date is quoted
 const TEXT_KEYS: [&str; 5] = [TITLE_KEY, "icon", "cover", ALIASES_KEY, order::KEY];
 

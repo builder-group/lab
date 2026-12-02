@@ -21,9 +21,9 @@ describe('templates', () => {
 describe('hasViewOfThis function', () => {
 	it('should find a view block filtering on this page, also in a tab and inside a callout', () => {
 		const inTab =
-			'```kioku-view\ndatabase: Habits\ntabs:\n  - name: Today\n    filter:\n      Day:\n        contains: this\n```\n';
+			'```kioku-view\ndatabase: Habits\ntabs:\n  - name: Today\n    filter:\n      Day:\n        contains: $this\n```\n';
 		const inCallout =
-			'> [!note]\n> ```kioku-view\n> database: Habits\n> filter: { any: [{ Day: { contains: this } }] }\n> ```\n';
+			'> [!note]\n> ```kioku-view\n> database: Habits\n> filter: { any: [{ Day: { contains: $this } }] }\n> ```\n';
 
 		expect(hasViewOfThis(inTab)).toBe(true);
 		expect(hasViewOfThis(inCallout)).toBe(true);
@@ -32,9 +32,12 @@ describe('hasViewOfThis function', () => {
 	it('should leave out a view that names this only in a comment, a value or another block', () => {
 		const commented =
 			'```kioku-view\ndatabase: Habits # all of this\nfilter:\n  Name:\n    contains: this week\n```\n';
-		const code = '```yaml\nfilter:\n  Day:\n    contains: this\n```\n';
+		const code = '```yaml\nfilter:\n  Day:\n    contains: $this\n```\n';
+		// The word `this` is only a word
+		const word = '```kioku-view\ndatabase: Habits\nfilter:\n  Day:\n    contains: this\n```\n';
 
 		expect(hasViewOfThis(commented)).toBe(false);
 		expect(hasViewOfThis(code)).toBe(false);
+		expect(hasViewOfThis(word)).toBe(false);
 	});
 });

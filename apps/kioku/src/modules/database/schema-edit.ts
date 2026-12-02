@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, visit, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
+import { isMap, isScalar, isSeq, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import type { TPropertyType, TStatusGroup } from './database';
 import { editYaml, mergeValue } from './yaml-edit';
 
@@ -50,46 +50,6 @@ export function withPropertyAdded(
 		} else {
 			doc.set('properties', doc.createNode([item]));
 		}
-	});
-}
-
-/**
- * Renames a property and every view, rollup and formula in this file that names it. Rows keep their values
- * under the old key until `renameProperty` renames them in every row.
- */
-export function withPropertyRenamed(text: string, from: string, to: string): string {
-	return edit(text, (doc) => {
-		propertyNode(doc, from).set('name', to);
-		visit(doc, {
-			Pair: (_key, pair) => {
-				const key = isScalar(pair.key) ? pair.key.value : null;
-				// Views name properties in `property:`, rollups name their relation in `relation:`
-				if ((key === 'property' || key === 'relation') && isScalar(pair.value)) {
-					if (pair.value.value === from) {
-						pair.value.value = to;
-					}
-				}
-				if ((key === 'columns' || key === 'wrap') && isSeq(pair.value)) {
-					for (const item of pair.value.items) {
-						if (isScalar(item) && item.value === from) {
-							item.value = to;
-						}
-					}
-				}
-				// A view's column widths are keyed by property name
-				if (key === 'widths' && isMap(pair.value)) {
-					for (const width of pair.value.items) {
-						if (isScalar(width.key) && width.key.value === from) {
-							width.key.value = to;
-						}
-					}
-				}
-				if (key === 'formula' && isScalar(pair.value) && typeof pair.value.value === 'string') {
-					pair.value.value = renameInFormula(pair.value.value, from, to);
-				}
-				return undefined;
-			}
-		});
 	});
 }
 
@@ -235,15 +195,6 @@ function removeConditions(node: YAMLSeq | YAMLMap, name: string): void {
 			removeConditions(item, name);
 		}
 	}
-}
-
-/** `prop("Old")` becomes `prop("New")`, leaving other text alone */
-function renameInFormula(formula: string, from: string, to: string): string {
-	return formula
-		.split(`prop("${from}")`)
-		.join(`prop(${JSON.stringify(to)})`)
-		.split(`prop('${from}')`)
-		.join(`prop(${JSON.stringify(to)})`);
 }
 
 function setConfig(item: YAMLMap, config: TPropertyConfig): void {

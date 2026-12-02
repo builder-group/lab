@@ -385,6 +385,12 @@ export const commands = {
 	/**  Every database in the workspace, sorted by folder, like `read_database` */
 	readDatabases: (rootPath: string) => typedError<Database[], KiokuError>(__TAURI_INVOKE("read_databases", { rootPath })),
 	/**
+	 *  The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
+	 *  folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
+	 *  where no database or more than one fits.
+	 */
+	findDatabases: (rootPath: string, names: string[]) => typedError<(string | null)[], KiokuError>(__TAURI_INVOKE("find_databases", { rootPath, names })),
+	/**
 	 *  Reads `text` as the `database.yaml` of the database at `database`, a folder, the way the file would read with
 	 *  it: for a version of the file, or one about to be written. Its `diagnostics` are the ones a write of it would
 	 *  be checked by, see `pages::apply`.
@@ -399,16 +405,13 @@ export const commands = {
 	 */
 	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
-	 *  Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
-	 *  and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
-	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A row with an
-	 *  outside change, one naming `from` in a frontmatter that can't be read, or a `schema` that can't be written
-	 *  refuses the whole rename before any file is written.
+	 *  Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
+	 *  in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
+	 *  It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
+	 *  already, a row with an outside change, one naming `from` in a frontmatter that can't be read, or a
+	 *  `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
 	 */
-	renameProperty: (rootPath: string, database: string, from: string, to: string, schema: {
-	text: string,
-	base: string,
-} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to, schema })),
+	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
 	 *  multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like
@@ -512,11 +515,17 @@ export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","co
 
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
+export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
+
+export const PROPERTY_TYPE_RULES = [{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":null},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"text"},{"calculations":["count","count_values","empty","not_empty","sum","average","min","max"],"defaultOperator":"is","isComputed":false,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"number"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","is_empty","is_not_empty"],"type":"select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"multi_select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","in_group","is_empty","is_not_empty"],"type":"status"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":false,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"date"},{"calculations":["count","count_values","empty","not_empty","checked","unchecked","percent_checked"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is"],"type":"checkbox"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"url"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"email"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"phone"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is_not_empty","isComputed":false,"isGroupable":false,"operators":["is_empty","is_not_empty"],"type":"files"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"created"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"edited"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":true,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"relation"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"rollup"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"formula"}] as const;
+
 export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
 
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
+
+export const THIS_PAGE = "$this" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
@@ -1258,7 +1267,7 @@ export type RowQuery = {
 	/**  Rows skipped before the first returned, so a long table can fetch only the rows in view */
 	offset?: number,
 	limit: number,
-	/**  The page showing the view, which a relation filter `contains: this` means */
+	/**  The page showing the view, which a relation filter `contains: $this` means */
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
 	today?: string | null,

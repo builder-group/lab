@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { tellError, toasts, tryOrTell } from '@/components';
 import { isErrorKind, type PropertyChanges } from '@/environment';
-import { blurActive } from '@/lib';
+import { blurActive, errorMessage, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
 import {
 	changedProperties,
@@ -58,8 +58,9 @@ export interface TPageOptions {
  *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
  * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
  *   sequence, since it is the editor's save that a read here would wait for.
- * - Typing a write couldn't land, as on a page deleted or changed outside Kioku meanwhile, waits in a toast that
- *   writes it again.
+ * - Typing a write couldn't land, for any reason, such as a page deleted or changed outside Kioku meanwhile or a full
+ *   disk, stays on the page, which reads show as typed rather than the file, and waits in a toast that writes it
+ *   again. The text it merges from stays where it was until it lands.
  */
 export class PageCx {
 	/** The page's path now, which a rename or move changes while the page stays open */
@@ -99,7 +100,10 @@ export class PageCx {
 	private isReadQueued = false;
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
-	// The toast holding typing a save couldn't write, which a later one replaces
+	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
+	// `keepUnsaved`
+	private unsaved: { text: string; base: string | null } | null = null;
+	// The toast holding that typing, which a later one replaces
 	private unsavedToast: string | null = null;
 
 	constructor(workspace: WorkspaceCx, path: string, options: TPageOptions) {
@@ -153,7 +157,7 @@ export class PageCx {
 		}
 		this.lastWritten = text;
 		window.clearTimeout(this.pending?.timer);
-		this.pending = { text, timer: window.setTimeout(() => void this.flush(), SAVE_DELAY_MS) };
+		this.pending = { text, timer: window.setTimeout(() => void this.flush(), TYPING_SAVE_MS) };
 	}
 
 	/**
@@ -235,6 +239,7 @@ export class PageCx {
 		try {
 			const wrote = await this.workspace.savePage(this, text, base);
 			this.diskText = text;
+			this.forgetUnsaved();
 			if (wrote === 'replaced') {
 				tellReplaced(this.workspace, this.path);
 			}
@@ -244,59 +249,53 @@ export class PageCx {
 				this.reload();
 			}
 		} catch (error) {
-			// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
-			// and in a toast that writes the page again
-			if (isErrorKind(error, 'deletedSinceRead')) {
-				const path = this.path;
-				this.tellUnsaved({
-					title: `${pageTitle(path)} was deleted while you typed`,
-					description: 'Your typing is kept here until you write the page again.',
-					writeAgain: async () => {
-						await this.workspace.write(path, text, null);
-						this.workspace.tabs.open(path);
-					}
-				});
-				return;
-			}
-			// Changed outside Kioku meanwhile: Rust writes nothing over that change, which waits for review, and the page
-			// shows it read-only. The typing waits in a toast that writes it again, merged with whatever the review kept.
-			if (isErrorKind(error, 'outsideChanged')) {
-				this.tellUnsaved({
-					title: `Couldn't save your typing in “${pageTitle(this.path)}”`,
-					description:
-						'It changed outside Kioku meanwhile. Keep or discard that change, then write your typing again.',
-					writeAgain: async () => {
-						const again = await this.workspace.savePage(this, text, base);
-						if (again === 'replaced') {
-							tellReplaced(this.workspace, this.path);
-						}
-						this.reload();
-					}
-				});
-			} else {
-				tellError("Couldn't save this page", error);
-			}
-			this.lastWritten = null;
-			this.reload();
+			this.keepUnsaved(text, base, error);
 		}
 	}
 
 	/**
-	 * Tells that typing couldn't be written, with Write it again, which runs `writeAgain` with the typing the save had.
-	 * The toast stays until it is closed or the typing is written, a later one replaces it, and one whose write fails
-	 * again comes back.
+	 * Keeps typing a save couldn't write, whatever refused it: it stays on the page, which reads leave as typed, and a
+	 * toast writes it again from the text it was made from, so it merges with whatever landed meanwhile. A page deleted
+	 * meanwhile is written anew. Typing that saves later writes it too, and either closes the toast.
 	 */
-	private tellUnsaved(toast: {
-		title: string;
-		description: string;
-		writeAgain: () => Promise<void>;
-	}): void {
+	private keepUnsaved(text: string, base: string | null, error: unknown): void {
+		const isDeleted = isErrorKind(error, 'deletedSinceRead');
+		this.unsaved = { text, base: isDeleted ? null : base };
+		// The next change saves the whole text again
+		this.lastWritten = null;
+		const title = pageTitle(this.path);
+		if (isDeleted) {
+			// Such as by an agent or a pull
+			this.tellUnsaved(
+				`${title} was deleted while you typed`,
+				'Your typing is kept here until you write the page again.'
+			);
+		} else if (isErrorKind(error, 'outsideChanged')) {
+			// Rust writes nothing over that change, which waits for review and shows read-only
+			this.tellUnsaved(
+				`Couldn't save your typing in “${title}”`,
+				'It changed outside Kioku meanwhile. Keep or discard that change, then write your typing again.'
+			);
+		} else {
+			// Such as a full disk, a file that can't be written, or a workspace a newer Kioku made read-only
+			this.tellUnsaved(
+				`Couldn't save your typing in “${title}”`,
+				`${errorMessage(error)} Your typing is kept here until you write it again.`
+			);
+		}
+	}
+
+	/**
+	 * Tells that typing couldn't be written, with Write it again. The toast stays until it is closed or the typing is
+	 * written, and a later one replaces it, such as when writing it again fails too.
+	 */
+	private tellUnsaved(title: string, description: string): void {
 		if (this.unsavedToast != null) {
 			toasts.close(this.unsavedToast);
 		}
 		const id = toasts.add({
-			title: toast.title,
-			description: toast.description,
+			title,
+			description,
 			type: 'warning',
 			timeout: 0,
 			actionProps: {
@@ -304,14 +303,42 @@ export class PageCx {
 				onClick: () => {
 					toasts.close(id);
 					this.unsavedToast = null;
-					void toast.writeAgain().catch((error: unknown) => {
-						tellError("Couldn't write your typing again", error);
-						this.tellUnsaved(toast);
-					});
+					void this.writeUnsaved();
 				}
 			}
 		});
 		this.unsavedToast = id;
+	}
+
+	private async writeUnsaved(): Promise<void> {
+		const unsaved = this.unsaved;
+		if (unsaved == null) {
+			return;
+		}
+		const path = this.path;
+		try {
+			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base);
+			this.diskText = unsaved.text;
+			this.forgetUnsaved();
+			if (wrote === 'replaced') {
+				tellReplaced(this.workspace, path);
+			}
+			// A page written anew shows again wherever its tab went
+			if (unsaved.base == null || !this.isMounted) {
+				this.workspace.tabs.open(path);
+			}
+			this.reload();
+		} catch (error) {
+			this.keepUnsaved(unsaved.text, unsaved.base, error);
+		}
+	}
+
+	private forgetUnsaved(): void {
+		this.unsaved = null;
+		if (this.unsavedToast != null) {
+			toasts.close(this.unsavedToast);
+			this.unsavedToast = null;
+		}
 	}
 
 	// MARK: - Reading
@@ -347,8 +374,13 @@ export class PageCx {
 			if (!this.isMounted) {
 				return;
 			}
-			// Deleted, such as by an agent or a pull: the editor keeps its text, typing a save couldn't write included,
-			// until the tab closes
+			// Typing a save couldn't write shows as typed, and its base stays until it lands, see `keepUnsaved`
+			const unsaved = this.unsaved;
+			if (unsaved != null) {
+				text = unsaved.text;
+			}
+			const disk = unsaved == null ? text : this.diskText;
+			// Deleted, such as by an agent or a pull: the editor keeps its text until the tab closes
 			if (text == null && this.file != null) {
 				return;
 			}
@@ -356,7 +388,7 @@ export class PageCx {
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
-				this.diskText = text;
+				this.diskText = disk;
 				this.lastWritten = text;
 				this.show(parsed);
 				const shown = this.textRef.current;
@@ -369,12 +401,12 @@ export class PageCx {
 			}
 			// Unchanged since this page wrote it, and the editor has it: nothing to take
 			if (!this.isEditorBehind && text != null && this.file != null && text === this.lastWritten) {
-				this.diskText = text;
+				this.diskText = disk;
 				return;
 			}
 			const receive = this.editor?.receive;
 			if (receive == null || parsed == null || this.file == null) {
-				this.diskText = text;
+				this.diskText = disk;
 				this.lastWritten = text;
 				this.isEditorBehind = false;
 				this.show(parsed);
@@ -386,7 +418,7 @@ export class PageCx {
 				continue;
 			}
 			if (received !== 'conflict') {
-				this.diskText = text;
+				this.diskText = disk;
 			}
 			this.lastWritten = text;
 			this.isEditorBehind = false;
@@ -567,9 +599,6 @@ export class PageCx {
 		}
 	}
 }
-
-// Markdown mode writes 300 ms after typing stops, as the page's editor does
-const SAVE_DELAY_MS = 300;
 
 // Reads again while the editor reported text in between, a few times at most
 const MAX_TRIES = 10;

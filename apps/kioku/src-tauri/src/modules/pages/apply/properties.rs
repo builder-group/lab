@@ -5,7 +5,7 @@ use super::write::{check_config, check_format, merged};
 use super::{refused, resolve, Author, Base, Done, Merge, Step, Touched, Wrote};
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
-use crate::modules::database::definition::{self, PropertyType};
+use crate::modules::database::property_rename;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::is_database;
 use crate::modules::files::{self, trust};
@@ -159,44 +159,78 @@ pub(super) fn links_kept(
     return Ok(out);
 }
 
-/// A rename of a property: its rows, and `schema`, the database.yaml the window renamed it in, as one change. The
-/// schema is checked and merged first, so its refusal leaves every file as it was.
+/// A rename of a property as one change: its rows, and every `database.yaml` that names it, worked out from the
+/// files as they are (`database::property_rename`). Every file is checked before any is written, so a refusal
+/// leaves them as they were.
 pub(super) fn rename_property(
     root: &Path,
     author: &Author,
     database: &str,
     from: &str,
     to: &str,
-    schema: Option<(String, String)>,
 ) -> Result<Step, KiokuError> {
     let database = database.trim_matches('/');
-    let schema_path = database_file(database);
-    let current = std::fs::read_to_string(resolve(root, &schema_path)?).ok();
+    resolve(root, database)?;
+    let schemas = Schemas::load(root)?;
+    let Some(schema) = schemas.get(database) else {
+        return Err(KiokuError::invalid(format!("{database} is not a database")));
+    };
+    let title = &schema.title;
+    if schema.property(from).is_none() {
+        return Err(KiokuError::invalid(format!(
+            "{title} has no property {from}."
+        )));
+    }
+    if to.trim().is_empty() || to != to.trim() {
+        return Err(KiokuError::invalid(
+            "A property's name can't be empty or start or end with a space.",
+        ));
+    }
+    // The title column is `title:` in rows and Name in views
+    if schema.property(to).is_some() || to == "Name" || to == "title" {
+        return Err(KiokuError::invalid(format!(
+            "{title} has a property called {to} already."
+        )));
+    }
+    let mut schema_texts = Vec::new();
+    for folder in schemas.folders() {
+        let path = database_file(&folder);
+        let Ok(current) = std::fs::read_to_string(resolve(root, &path)?) else {
+            continue;
+        };
+        let next = match property_rename::in_file(&current, &folder, &schemas, database, from, to) {
+            Ok(Some(next)) => next,
+            Ok(None) => continue,
+            // Another database's file that doesn't read names nothing
+            Err(_) if folder != database && kioku_format::yaml::to_json(&current).is_err() => {
+                continue
+            }
+            Err(error) => return Err(KiokuError::invalid(error)),
+        };
+        if trust::has_outside_change(root, &path)? {
+            return Err(row_outside_changed(author, &path));
+        }
+        check_config(
+            root,
+            author,
+            &path,
+            Some(current.as_bytes()),
+            next.as_bytes(),
+        )?;
+        schema_texts.push(NewText {
+            path,
+            before: current,
+            after: next.into_bytes(),
+        });
+    }
     // Computed values other than relations are worked out per query, so rows have none to rename
-    let kind = current.as_deref().and_then(|text| {
-        return definition::parse(text)
-            .properties
-            .into_iter()
-            .find(|p| p.name == from)
-            .map(|p| p.kind);
-    });
-    let is_stored = !matches!(
-        kind,
-        Some(
-            PropertyType::Created
-                | PropertyType::Edited
-                | PropertyType::Rollup
-                | PropertyType::Formula
-        )
-    );
-    let schema = checked_schema(root, author, database, schema)?;
-    let rows = if is_stored {
+    let rows = if property_rename::is_stored(&schemas, database, from) {
         let in_row = |text: &str| frontmatter::rename_key(text, from, to);
         in_rows(root, author, database, from, in_row)?
     } else {
         Vec::new()
     };
-    return write_whole(root, author, rows, schema);
+    return write_whole(root, author, rows, schema_texts);
 }
 
 /// A file's new content, worked out before any file of its op is written
@@ -241,16 +275,16 @@ pub(super) fn checked_schema(
     }));
 }
 
-/// Writes the rows a rename across a database changed, then its `schema`. When a write fails, such as on a disk
+/// Writes the rows a rename across a database changed, then its `schemas`. When a write fails, such as on a disk
 /// error, the files written before it get their text back, so the rename is whole or not done.
 pub(super) fn write_whole(
     root: &Path,
     author: &Author,
     rows: Vec<NewText>,
-    schema: Option<NewText>,
+    schemas: Vec<NewText>,
 ) -> Result<Step, KiokuError> {
     let done = Done::Rows(rows.iter().map(|row| row.path.clone()).collect());
-    let texts: Vec<NewText> = rows.into_iter().chain(schema).collect();
+    let texts: Vec<NewText> = rows.into_iter().chain(schemas).collect();
     let mut touched = Vec::with_capacity(texts.len());
     for file in &texts {
         let found = match author {
@@ -387,5 +421,5 @@ pub(super) fn rename_option(
     let schema = checked_schema(root, author, database, schema)?;
     let in_row = |text: &str| frontmatter::rename_option(text, property, from, to);
     let rows = in_rows(root, author, database, property, in_row)?;
-    return write_whole(root, author, rows, schema);
+    return write_whole(root, author, rows, schema.into_iter().collect());
 }

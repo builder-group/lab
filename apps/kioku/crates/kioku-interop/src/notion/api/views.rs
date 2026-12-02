@@ -3,7 +3,7 @@
 //! so nothing is lost silently.
 
 use super::schema::{group_named, Kind, Schema};
-use kioku_format::views::ViewType;
+use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml;
 use serde_json::Value;
 
@@ -101,7 +101,7 @@ pub struct View {
     pub notes: Vec<String>,
 }
 
-/// Where a view shows: `this` names the page holding a linked view, for filters on relations to it
+/// Where a view shows: `this` names the page holding a linked view, for filters on relations to it (`$this`)
 pub struct Scope<'a> {
     pub schema: &'a Schema,
     pub this: Option<&'a str>,
@@ -338,7 +338,7 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
         ("relation", "contains") => {
             let page = value.as_str().map(super::fetch::id)?;
             if scope.this == Some(page.as_str()) {
-                ("contains", Y::Scalar("this".to_string()))
+                ("contains", Y::Scalar(THIS_PAGE.to_string()))
             } else {
                 match (scope.row_ref)(&page) {
                     Some(row) => ("contains", Y::text(&row)),

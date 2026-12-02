@@ -154,7 +154,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(!goals.contains("Days"));
     assert_eq!(
         read(root, "life-hub/daily/17-06.md"),
-        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // The report is a page

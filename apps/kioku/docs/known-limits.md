@@ -4,7 +4,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## Versions and sync
 
-- Needs `git` 2.38 or later installed. Signing in to the backup is the Mac's own git setup: a person who never used git signs in once outside Kioku, such as with `gh auth login` for GitHub.
+- Needs `git` 2.38 or later installed, which merging two devices' versions uses (`merge-tree --write-tree`); the Command Line Tools of macOS 12 can have 2.37, and newer ones or `brew install git` bring a later git. Nothing checks the version, so an older git fails at a sync that merges. Signing in to the backup is the Mac's own git setup: a person who never used git signs in once outside Kioku, such as with `gh auth login` for GitHub.
 - A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: what is staged outside the folder stays staged and out of Kioku's versions, and sync merges the whole branch. A file outside the workspace's folder that both devices changed has to be resolved with git.
 - GitHub can't hold a file over 100 MB, and Kioku doesn't take one out of the history once it is in a version. Media aren't put in Git LFS.
 - A second device joins a backup by cloning the repository with git and opening the folder; Kioku has no "open from a backup" yet.
@@ -40,7 +40,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Dates have no reminders, Notion's Remind, since Kioku sends no notifications; a date property has Date format without Remind, and no Time format of its own.
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Freezing database columns isn't built, and a view embedded in a page takes the column widths of the saved view it names, without widths of its own to drag. Wrapper pages are designed but not built.
-- Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
+- Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update the view blocks on pages that name it, nor a formula's `prop("…")` of a related row whose database the formula doesn't say, such as through `if`.
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns and conditional colors aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.
 - A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.

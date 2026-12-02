@@ -1,6 +1,8 @@
 import { isMap, isScalar, isSeq } from 'yaml';
 import {
+	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	THIS_PAGE,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -16,7 +18,6 @@ import {
 	type ViewType
 } from '@/environment';
 import { addDays, decimal, isoDay, percent } from '@/lib';
-import { titleOf } from '../workspace';
 import type { TLayout } from './layouts/types';
 import { editYaml, mergeValue } from './yaml-edit';
 
@@ -49,15 +50,6 @@ export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
 	{ group: 'done', label: 'Complete' }
 ];
 
-/** Values the index works out; the app shows them but never writes them to files */
-export const COMPUTED_TYPES = new Set<TPropertyType>([
-	'created',
-	'edited',
-	'relation',
-	'rollup',
-	'formula'
-]);
-
 /** Whether a property holds days: a date, or when a row was created or last edited */
 export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
 	return type === 'date' || type === 'created' || type === 'edited';
@@ -79,28 +71,6 @@ export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 		const isFile = d.kind === 'syntax' || d.kind === 'format';
 		return (d.kind === 'view' && d.view === view) || isFile ? [d.message] : [];
 	});
-}
-
-/**
- * The folder a ```kioku-view block's `database:` names: a folder path, or a folder name or a title when only one
- * database has it, compared without case, as Rust's `Schemas::find_folder` reads it. `null` when no database or
- * more than one matches. A relation's comes from Rust as `databaseFolder`.
- */
-export function resolveDatabase(name: string, folders: readonly string[]): string | null {
-	const key = nameKey(name.replace(/^\/+|\/+$/g, ''));
-	const byPath = folders.find((f) => nameKey(f) === key);
-	if (byPath != null) {
-		return byPath;
-	}
-	const byName = folders.filter(
-		(f) => nameKey(f.split('/').pop() ?? f) === key || nameKey(titleOf(f)) === key
-	);
-	return byName.length === 1 ? (byName[0] ?? null) : null;
-}
-
-// A name as names compare: NFC and lower case, accents kept (`kioku_format::names::fold`)
-function nameKey(name: string): string {
-	return name.normalize('NFC').toLowerCase();
 }
 
 /** Relations that store links can be edited; date matches are worked out */
@@ -246,7 +216,7 @@ export function withViews(
 }
 
 /**
- * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means, and
+ * What the index needs to show a view. `thisPath` is the page showing it, which `contains: $this` means, and
  * `search` the words typed in the view's search, which isn't saved.
  * The index reads property types from database.yaml itself, including reverse sides other databases add.
  */
@@ -375,7 +345,7 @@ export function isDaySpan(value: unknown): value is TDaySpan {
 
 /**
  * Properties for a new row, so it shows in the view it was added to: values its filters ask for, also in `all:`
- * groups. `thisTitle` is the page showing the view, which `contains: this` means.
+ * groups. `thisTitle` is the page showing the view, which `contains: $this` means.
  */
 export function newRowProperties(
 	schema: TDatabaseSchema,
@@ -409,7 +379,7 @@ export function newRowProperties(
 		} else if (filter.op === 'contains' && property.type === 'multi_select') {
 			properties[filter.property] = [value];
 		} else if (filter.op === 'contains' && isEditableRelation(property)) {
-			const title = value === 'this' ? thisTitle : String(value);
+			const title = value === THIS_PAGE ? thisTitle : String(value);
 			if (title != null) {
 				properties[filter.property] = [`[[${title}]]`];
 			}
@@ -432,95 +402,75 @@ export interface TCondition {
 	op: FilterOp;
 }
 
+// What a type takes in a view, from Rust (`database::property_types`); the window adds the words
+type TTypeRules = (typeof PROPERTY_TYPE_RULES)[number];
+
+function rulesOf(type: TPropertyType | 'title' | null): TTypeRules {
+	const kind = type === 'title' ? null : type;
+	// Rust lists the title column first and every type after it
+	return PROPERTY_TYPE_RULES.find((rules) => rules.type === kind) ?? PROPERTY_TYPE_RULES[0];
+}
+
 /** The conditions a filter offers for a type, in Notion's words and order */
 export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
-	const empty: TCondition[] = [
-		{ label: 'Is empty', op: 'is_empty' },
-		{ label: 'Is not empty', op: 'is_not_empty' }
-	];
-	switch (type) {
-		// Notion's Files & media filters by whether it has files
-		case 'files':
-			return empty;
-		case 'title':
-		case 'text':
-		case 'url':
-		case 'email':
-		case 'phone':
-			return [
-				{ label: 'Is', op: 'is' },
-				{ label: 'Is not', op: 'is_not' },
-				{ label: 'Contains', op: 'contains' },
-				{ label: 'Does not contain', op: 'does_not_contain' },
-				{ label: 'Starts with', op: 'starts_with' },
-				{ label: 'Ends with', op: 'ends_with' },
-				...empty
-			];
-		case 'select':
-			return [{ label: 'Is', op: 'is' }, { label: 'Is not', op: 'is_not' }, ...empty];
-		case 'status':
-			return [
-				{ label: 'Is', op: 'is' },
-				{ label: 'Is not', op: 'is_not' },
-				{ label: 'Is in group', op: 'in_group' },
-				...empty
-			];
-		case 'multi_select':
-		case 'relation':
-			return [
-				{ label: 'Contains', op: 'contains' },
-				{ label: 'Does not contain', op: 'does_not_contain' },
-				...empty
-			];
-		case 'number':
-		case 'rollup':
-		case 'formula':
-			return [
-				{ label: '=', op: 'is' },
-				{ label: '≠', op: 'is_not' },
-				{ label: '>', op: 'above' },
-				{ label: '<', op: 'below' },
-				{ label: '≥', op: 'on_or_after' },
-				{ label: '≤', op: 'on_or_before' },
-				...empty
-			];
-		case 'date':
-		case 'created':
-		case 'edited':
-			return [
-				{ label: 'Is', op: 'is' },
-				{ label: 'Is before', op: 'below' },
-				{ label: 'Is after', op: 'above' },
-				{ label: 'Is on or before', op: 'on_or_before' },
-				{ label: 'Is on or after', op: 'on_or_after' },
-				{ label: 'Is between', op: 'between' },
-				{ label: 'Is relative to today', op: 'within' },
-				...empty
-			];
-		case 'checkbox':
-			return [{ label: 'Is', op: 'is' }];
-	}
+	const operators: readonly FilterOp[] = rulesOf(type).operators;
+	// A type that compares dates says so, one that compares numbers says it with signs
+	const words = operators.includes('between')
+		? DATE_CONDITIONS
+		: operators.includes('above')
+			? NUMBER_CONDITIONS
+			: {};
+	return operators.map((op) => ({ op, label: words[op] ?? CONDITIONS[op] }));
 }
 
 /** The condition a new filter starts with, as in Notion: contains for text, relative dates for a date */
 export function defaultOp(type: TPropertyType | 'title'): FilterOp {
-	switch (type) {
-		case 'title':
-		case 'text':
-		case 'url':
-		case 'email':
-		case 'phone':
-		case 'multi_select':
-		case 'relation':
-			return 'contains';
-		case 'date':
-		case 'created':
-		case 'edited':
-			return 'within';
-		default:
-			return 'is';
-	}
+	return rulesOf(type).defaultOperator;
 }
+
+/** Whether a type's values are worked out on reading, so the app shows them but never writes them to files */
+export function isComputedType(type: TPropertyType): boolean {
+	return rulesOf(type).isComputed;
+}
+
+/** Whether a view can group by a type, like Notion's boards and grouped tables */
+export function isGroupableType(type: TPropertyType): boolean {
+	return rulesOf(type).isGroupable;
+}
+
+const CONDITIONS: Record<FilterOp, string> = {
+	is: 'Is',
+	is_not: 'Is not',
+	contains: 'Contains',
+	does_not_contain: 'Does not contain',
+	starts_with: 'Starts with',
+	ends_with: 'Ends with',
+	above: 'Is above',
+	below: 'Is below',
+	on_or_after: 'Is at least',
+	on_or_before: 'Is at most',
+	is_empty: 'Is empty',
+	is_not_empty: 'Is not empty',
+	in_group: 'Is in group',
+	within: 'Is relative to today',
+	between: 'Is between'
+};
+
+const NUMBER_CONDITIONS: Partial<Record<FilterOp, string>> = {
+	is: '=',
+	is_not: '≠',
+	above: '>',
+	below: '<',
+	on_or_after: '≥',
+	on_or_before: '≤'
+};
+
+const DATE_CONDITIONS: Partial<Record<FilterOp, string>> = {
+	below: 'Is before',
+	above: 'Is after',
+	on_or_before: 'Is on or before',
+	on_or_after: 'Is on or after'
+};
 
 /** Converts what someone typed into the value stored for the property type */
 export function parseInput(type: TPropertyType, input: string): unknown {
@@ -552,15 +502,6 @@ export function shownProperties(view: TView, properties: TProperty[], count: num
 	return properties.slice(0, count);
 }
 
-/** Types a view can group by, like Notion's boards and grouped tables */
-export const GROUP_TYPES = new Set<TPropertyType>([
-	'select',
-	'status',
-	'multi_select',
-	'relation',
-	'checkbox'
-]);
-
 /** `name`, or `name 2`, `name 3` and so on when it is taken */
 export function freeName(taken: readonly string[], name: string): string {
 	const set = new Set(taken);
@@ -585,37 +526,45 @@ export function groupedBy(view: TView, name: string, groups: TLayout['groups']):
 	};
 }
 
-/**
- * Notion's Calculate, the functions a table's foot shows under a column, `calculate:` in the view by property name.
- * Every type counts; numbers add up and compare, and checkboxes count what is checked. Rust works them out over
- * every matching row, see `compute::calculate`.
- */
-export const CALCULATIONS: readonly TCalculation[] = [
-	{ id: 'count', label: 'Count all', short: 'Count' },
-	{ id: 'count_values', label: 'Count values', short: 'Values' },
-	{ id: 'empty', label: 'Count empty', short: 'Empty' },
-	{ id: 'not_empty', label: 'Count not empty', short: 'Not empty' },
-	{ id: 'sum', label: 'Sum', short: 'Sum', types: ['number'] },
-	{ id: 'average', label: 'Average', short: 'Average', types: ['number'] },
-	{ id: 'min', label: 'Min', short: 'Min', types: ['number'] },
-	{ id: 'max', label: 'Max', short: 'Max', types: ['number'] },
-	{ id: 'checked', label: 'Checked', short: 'Checked', types: ['checkbox'] },
-	{ id: 'unchecked', label: 'Unchecked', short: 'Unchecked', types: ['checkbox'] },
-	{ id: 'percent_checked', label: 'Percent checked', short: 'Checked', types: ['checkbox'] }
-];
+/** A function of Notion's Calculate, a table's foot under a column, `calculate:` in the view by property name */
+export type TCalculationFunction = TTypeRules['calculations'][number];
 
 export interface TCalculation {
-	id: string;
+	id: TCalculationFunction;
 	label: string;
 	/** What the foot says before the value */
 	short: string;
-	/** The types it works on; every type when missing */
-	types?: readonly TPropertyType[];
 }
 
-/** The calculations a property offers, by its type; the title counts only */
+const CALCULATIONS: Record<TCalculationFunction, Omit<TCalculation, 'id'>> = {
+	count: { label: 'Count all', short: 'Count' },
+	count_values: { label: 'Count values', short: 'Values' },
+	empty: { label: 'Count empty', short: 'Empty' },
+	not_empty: { label: 'Count not empty', short: 'Not empty' },
+	sum: { label: 'Sum', short: 'Sum' },
+	average: { label: 'Average', short: 'Average' },
+	min: { label: 'Min', short: 'Min' },
+	max: { label: 'Max', short: 'Max' },
+	checked: { label: 'Checked', short: 'Checked' },
+	unchecked: { label: 'Unchecked', short: 'Unchecked' },
+	percent_checked: { label: 'Percent checked', short: 'Checked' }
+};
+
+/**
+ * The calculations a property offers by its type, as Rust lists them: every type counts, numbers add up and
+ * compare, and checkboxes count what is checked. The title counts only. Rust works them out over every matching
+ * row, see `compute::calculate`.
+ */
 export function calculationsFor(type: TPropertyType | null): TCalculation[] {
-	return CALCULATIONS.filter((c) => c.types == null || (type != null && c.types.includes(type)));
+	return rulesOf(type).calculations.map((id) => ({ id, ...CALCULATIONS[id] }));
+}
+
+/** The calculation `calculate:` names, `null` for a name Kioku doesn't know */
+export function calculationNamed(id: string | null | undefined): TCalculation | null {
+	const isKnown = id != null && Object.hasOwn(CALCULATIONS, id);
+	return isKnown
+		? { id: id as TCalculationFunction, ...CALCULATIONS[id as TCalculationFunction] }
+		: null;
 }
 
 /** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */

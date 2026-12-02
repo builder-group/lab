@@ -79,7 +79,7 @@ export interface TDatabaseViewProps {
 	isSelected: boolean;
 	onSourceChange: (source: string) => void;
 	onRemove: () => void;
-	/** The page showing the block, which `this` in its settings means */
+	/** The page showing the block, which `$this` in its settings means */
 	pagePath: string;
 	readOnly: boolean;
 }

@@ -33,12 +33,12 @@ import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { joinPath, titleOf, useWorkspace } from '../../workspace';
 import {
-	CALCULATIONS,
+	calculationNamed,
 	calculationsFor,
 	freeName,
-	GROUP_TYPES,
 	groupedBy,
 	isDateType,
+	isGroupableType,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -54,7 +54,6 @@ import {
 	withPropertyConfig,
 	withPropertyDuplicated,
 	withPropertyRemoved,
-	withPropertyRenamed,
 	withPropertyType,
 	type TOption,
 	type TPropertyConfig
@@ -289,14 +288,9 @@ const PropertyMenu: React.FC<
 		if (property == null || next === '' || next === name || taken.includes(next)) {
 			return;
 		}
-		// The rows and database.yaml, with every view, rollup and formula naming the property, in one op: a row or
-		// the schema that can't take it refuses before anything is written, so the rename never ends half done
-		const schemaPath = joinPath(folder, DATABASE_FILE);
-		await tryOrTell(`Couldn't rename ${name}`, async () => {
-			const base = await workspace.read(schemaPath);
-			const text = withPropertyRenamed(base, name, next);
-			await workspace.renameProperty(folder, name, next, { text, base });
-		});
+		// Rust renames it in the rows and every database.yaml naming it in one op, which a file that can't take it
+		// refuses before anything is written, so the rename never ends half done
+		await tryOrTell(`Couldn't rename ${name}`, () => workspace.renameProperty(folder, name, next));
 		await reload();
 	};
 	const changeType = (type: TPropertyType): void => {
@@ -475,7 +469,7 @@ const PropertyMenu: React.FC<
 						<ArrowDownIcon />
 						Sort descending
 					</PopoverItem>
-					{property != null && GROUP_TYPES.has(property.type) ? (
+					{property != null && isGroupableType(property.type) ? (
 						<PopoverItem
 							onClick={() => {
 								viewControls.views.updateView((v) =>
@@ -509,7 +503,7 @@ const PropertyMenu: React.FC<
 							<SigmaIcon />
 							Calculate
 							<span className="text-muted ml-auto flex items-center gap-1.5">
-								{CALCULATIONS.find((c) => c.id === views?.view.calculate?.[name])?.label}
+								{calculationNamed(views?.view.calculate?.[name])?.label}
 								<ChevronRightIcon className="text-faint" />
 							</span>
 						</PopoverItem>

@@ -44,7 +44,7 @@ Rust owns:
 - versions, sync, blame and agents' attribution
 - `kioku mcp` and the importers
 
-The window owns the editor, the views, property editors, menus and what the person is doing right now. It never parses Markdown or reads `database.yaml` itself. It reads frontmatter, and edits `database.yaml` as text to keep comments, which Rust checks before it is written. Constants both sides need, such as the filter operators and the workspace format's file names, come from Rust through the generated bindings.
+The window owns the editor, the views, property editors, menus and what the person is doing right now. It never parses Markdown or reads `database.yaml` itself. It reads frontmatter, and edits `database.yaml` as text to keep comments, which Rust checks before it is written. Constants both sides need, such as the filter operators, what each property type offers in a view, a page's own frontmatter keys and the workspace format's file names, come from Rust through the generated bindings.
 
 ## Consequences
 

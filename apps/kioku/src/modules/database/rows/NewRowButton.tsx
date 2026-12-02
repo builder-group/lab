@@ -261,7 +261,7 @@ interface TNewRowButtonProps {
 	properties: TProperty[];
 	/** The shown view, whose filters the new page gets values for */
 	view: TView;
-	/** The page showing the view, which `contains: this` means */
+	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
 	/** Notion's "+" for a narrow view, without the templates menu */
 	isCompact?: boolean;

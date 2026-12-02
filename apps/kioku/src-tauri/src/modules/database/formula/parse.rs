@@ -2,6 +2,7 @@
 //! parses only fails on its values.
 
 use super::functions::is_function;
+use std::ops::Range;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Expr {
@@ -58,7 +59,10 @@ pub fn parse(source: &str) -> Result<Expr, String> {
     if source.trim().is_empty() {
         return Err("The formula is empty".into());
     }
-    let tokens = tokenize(source)?;
+    let tokens = tokenize(source)?
+        .into_iter()
+        .map(|(token, _)| token)
+        .collect();
     let mut parser = Parser {
         tokens,
         at: 0,
@@ -71,16 +75,52 @@ pub fn parse(source: &str) -> Result<Expr, String> {
     return Ok(expr);
 }
 
-fn tokenize(source: &str) -> Result<Vec<Token>, String> {
+/// A property a formula names, `prop("Name")` of the row it runs on or `page.prop("Name")` of another, with the byte
+/// span of its quoted name in the formula's text
+#[derive(Debug, Clone, PartialEq)]
+pub struct PropName {
+    pub name: String,
+    pub span: Range<usize>,
+}
+
+/// Every property `source` names through `prop`, in the order they are written, which is the order `parse` makes
+/// their `Expr::Prop` and `Expr::PropOf` in
+pub fn prop_names(source: &str) -> Result<Vec<PropName>, String> {
+    let tokens = tokenize(source)?;
+    let mut names = Vec::new();
+    for window in tokens.windows(4) {
+        if let [(Token::Name(prop), _), (Token::Symbol("("), _), (Token::Text(name), span), (Token::Symbol(")"), _)] =
+            window
+        {
+            if prop == "prop" {
+                names.push(PropName {
+                    name: name.clone(),
+                    span: span.clone(),
+                });
+            }
+        }
+    }
+    return Ok(names);
+}
+
+/// The formula's tokens, each with its byte span in `source`
+fn tokenize(source: &str) -> Result<Vec<(Token, Range<usize>)>, String> {
     const SYMBOLS: [&str; 25] = [
         "==", "!=", "<=", ">=", "&&", "||", "<", ">", "+", "-", "*", "/", "%", "^", "(", ")", "[",
         "]", ",", "!", "=", "?", ":", ".", "≠",
     ];
     let chars: Vec<char> = source.chars().collect();
+    // The byte each character starts at, and the text's end
+    let bytes: Vec<usize> = source
+        .char_indices()
+        .map(|(at, _)| at)
+        .chain([source.len()])
+        .collect();
     let mut tokens = Vec::new();
     let mut i = 0;
     'outer: while i < chars.len() {
         let c = chars[i];
+        let start = bytes[i];
         if c.is_whitespace() {
             i += 1;
             continue;
@@ -117,12 +157,12 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
                 return Err("Text is missing its closing quote".into());
             }
             i += 1;
-            tokens.push(Token::Text(text));
+            tokens.push((Token::Text(text), start..bytes[i]));
             continue;
         }
         if c.is_ascii_digit() || (c == '.' && chars.get(i + 1).is_some_and(|d| d.is_ascii_digit()))
         {
-            let start = i;
+            let first = i;
             while i < chars.len() && (chars[i].is_ascii_digit() || chars[i] == '.') {
                 i += 1;
             }
@@ -140,19 +180,22 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
                     }
                 }
             }
-            let text: String = chars[start..i].iter().collect();
-            tokens.push(Token::Number(
-                text.parse()
-                    .map_err(|_| format!("{text} is not a number"))?,
-            ));
+            let text: String = chars[first..i].iter().collect();
+            let number = text
+                .parse()
+                .map_err(|_| format!("{text} is not a number"))?;
+            tokens.push((Token::Number(number), start..bytes[i]));
             continue;
         }
         if c.is_alphabetic() || c == '_' {
-            let start = i;
+            let first = i;
             while i < chars.len() && (chars[i].is_alphanumeric() || chars[i] == '_') {
                 i += 1;
             }
-            tokens.push(Token::Name(chars[start..i].iter().collect()));
+            tokens.push((
+                Token::Name(chars[first..i].iter().collect()),
+                start..bytes[i],
+            ));
             continue;
         }
         for symbol in SYMBOLS {
@@ -161,8 +204,8 @@ fn tokenize(source: &str) -> Result<Vec<Token>, String> {
                 .enumerate()
                 .all(|(k, s)| chars.get(i + k) == Some(&s));
             if matches {
-                tokens.push(Token::Symbol(symbol));
                 i += symbol.chars().count();
+                tokens.push((Token::Symbol(symbol), start..bytes[i]));
                 continue 'outer;
             }
         }

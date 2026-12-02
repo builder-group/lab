@@ -8,7 +8,7 @@ import {
 	describeSchemaChange,
 	parseEmbed,
 	parseEmbedTabs,
-	resolveDatabase,
+	useDatabaseFolders,
 	useDatabaseSchemas,
 	type TSchemaChange
 } from '../../database';
@@ -21,7 +21,7 @@ import { DiffView } from './DiffView';
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const { before, after } = props;
-	const words = useViewWords();
+	const words = useViewWords([before, after]);
 	const old = words(before);
 	const next = words(after);
 	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
@@ -40,21 +40,26 @@ interface TViewBlockChangeProps {
 }
 
 /**
- * Reads a view block in words, "Media › Inbox · Gallery · Date is within next 7 days", each tab of a block with
+ * Reads one of `blocks` in words, "Media › Inbox · Gallery · Date is within next 7 days", each tab of a block with
  * tabs by its name and joined by "; ", `null` for ''
  */
-function useViewWords(): (block: string) => string | null {
+function useViewWords(blocks: string[]): (block: string) => string | null {
 	const schemas = useDatabaseSchemas();
+	const tabsOf = (block: string) => {
+		const source = blockSource(block);
+		return parseEmbedTabs(source) ?? [{ name: null, spec: parseEmbed(source) }];
+	};
+	const named = useDatabaseFolders(
+		blocks.flatMap((block) => (block === '' ? [] : tabsOf(block).map((t) => t.spec.database))),
+		schemas
+	);
 	return (block) => {
 		if (block === '') {
 			return null;
 		}
-		const source = blockSource(block);
-		const tabs = parseEmbedTabs(source) ?? [{ name: null, spec: parseEmbed(source) }];
-		const folders = [...schemas.keys()];
-		return tabs
+		return tabsOf(block)
 			.map(({ name, spec }) => {
-				const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
+				const folder = spec.database == null ? null : (named?.get(spec.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
 				return describeEmbed(spec, schema == null ? [] : allProperties(schema), name);
 			})

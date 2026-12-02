@@ -6,7 +6,7 @@ export * from './views/embed';
 export * from './views/EmbeddedView';
 export * from './properties/format';
 export * from './layouts';
-export { PAGE_KEYS, plainNames } from './properties/plain-properties';
+export { plainNames } from './properties/plain-properties';
 export * from './properties/PlainPropertyList';
 export * from './properties/PropertyList';
 export * from './rows/rows';

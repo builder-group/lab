@@ -956,6 +956,47 @@ mod tests {
     }
 
     #[test]
+    fn typing_merges_with_an_agents_write_on_a_git_older_than_2_43() {
+        let (dir, root) = saved_plan();
+        let read_by_app = read(&dir, "Plan.md");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            "One\n\nTwo\n\nThree\n\nFour by agent\n",
+        );
+        // Such a git doesn't know `merge-file --object-id`
+        let _merge = crate::environment::git::faults::fail(&["merge-file", "-p", "--object-id"]);
+        let _keeping =
+            crate::environment::git::faults::fail(&["merge-file", "-p", "--theirs", "--object-id"]);
+
+        let wrote = save_page(
+            root.clone(),
+            "Plan.md".into(),
+            "One set\n\nTwo\n\nThree\n\nFour\n".into(),
+            Some(read_by_app.clone()),
+        );
+        assert_eq!(wrote, Ok(Wrote::Merged));
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One set\n\nTwo\n\nThree\n\nFour by agent\n"
+        );
+
+        // The same lines: the typing takes them
+        let wrote = save_page(
+            root.clone(),
+            "Plan.md".into(),
+            "One set\n\nTwo\n\nThree\n\nFour by app\n".into(),
+            Some(read_by_app),
+        );
+        assert_eq!(wrote, Ok(Wrote::Replaced));
+        assert_eq!(
+            read(&dir, "Plan.md"),
+            "One set\n\nTwo\n\nThree\n\nFour by app\n"
+        );
+    }
+
+    #[test]
     fn a_write_from_an_older_read_merges_with_an_agents_write_or_is_refused() {
         let (dir, root) = saved_plan();
         // The app reads the file, then an agent's write lands before the app writes

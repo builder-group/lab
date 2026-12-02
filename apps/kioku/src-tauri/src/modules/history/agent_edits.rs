@@ -152,11 +152,7 @@ pub fn merge(
     base: &str,
     proposed: &str,
 ) -> Result<Option<Vec<u8>>, String> {
-    let output = git::run_bytes(
-        root,
-        &["merge-file", "-p", "--object-id", current, base, proposed],
-        None,
-    )?;
+    let output = git::merge_blobs(root, [current, base, proposed], &[])?;
     return Ok(output.ok.then_some(output.stdout));
 }
 
@@ -167,19 +163,7 @@ pub fn merge_keeping_proposed(
     base: &str,
     proposed: &str,
 ) -> Result<Vec<u8>, String> {
-    let output = git::run_bytes(
-        root,
-        &[
-            "merge-file",
-            "-p",
-            "--theirs",
-            "--object-id",
-            current,
-            base,
-            proposed,
-        ],
-        None,
-    )?;
+    let output = git::merge_blobs(root, [current, base, proposed], &["--theirs"])?;
     if !output.ok {
         return Err(output.stderr);
     }

@@ -46,6 +46,8 @@ similar = { version = "=3.2.1", default-features = false, features = ["std"] }
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 # Stopping a long git call with the processes it started, see environment/git.rs `run_streamed`
 libc = "0.2"
+# The files git merges three texts from, see environment/git.rs `merge_blobs`
+tempfile = "3"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The Notion integration's secret in the login Keychain

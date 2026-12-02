@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { isoDay } from '@/lib';
 import {
+	calculationNamed,
+	calculationsFor,
+	conditionsFor,
 	DEFAULT_VIEW,
+	defaultOp,
 	newRowProperties,
 	parseInput,
 	relativeDay,
@@ -89,7 +93,7 @@ const NOTES = testSchema(
 					any: [
 						{ property: 'Status', op: 'is_empty', value: null },
 						{ property: 'Name', op: 'contains', value: '<<' },
-						{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+						{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 					]
 				}
 			],
@@ -184,7 +188,7 @@ describe('databases', () => {
 				any: [
 					{ property: 'Status', op: 'is_empty', value: null },
 					{ property: null, op: 'contains', value: '<<' },
-					{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+					{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 				]
 			}
 		]);
@@ -277,7 +281,7 @@ describe('databases', () => {
 						any: [
 							{ property: 'Status', is_empty: true },
 							{ property: 'Name', contains: '<<' },
-							{ all: [{ property: 'Pillar', contains: 'this' }] }
+							{ all: [{ property: 'Pillar', contains: '$this' }] }
 						]
 					}
 				],
@@ -299,5 +303,28 @@ describe('databases', () => {
 		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('23 Nov → 29 Nov 2026');
 		expect(formatValue({ error: 'A depends on itself' })).toBe('Error: A depends on itself');
 		expect(formatValue(8123.4567)).toBe('8123.46');
+	});
+
+	it("should offer the conditions and calculations Rust lists for a type, in the window's words", () => {
+		expect(conditionsFor('number').slice(0, 3)).toEqual([
+			{ op: 'is', label: '=' },
+			{ op: 'is_not', label: '≠' },
+			{ op: 'above', label: '>' }
+		]);
+		expect(conditionsFor('date').find((c) => c.op === 'below')?.label).toBe('Is before');
+		expect(conditionsFor('files').map((c) => c.op)).toEqual(['is_empty', 'is_not_empty']);
+		expect(defaultOp('files')).toBe('is_not_empty');
+		expect(calculationsFor(null).map((c) => c.id)).toEqual([
+			'count',
+			'count_values',
+			'empty',
+			'not_empty'
+		]);
+		expect(calculationsFor('checkbox').at(-1)).toEqual({
+			id: 'percent_checked',
+			label: 'Percent checked',
+			short: 'Checked'
+		});
+		expect(calculationNamed('constructor')).toBeNull();
 	});
 });
