@@ -1,10 +1,12 @@
 import { createState } from 'feature-state';
 import { closeHistory } from 'prosemirror-history';
+import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { AtSignIcon, Link2Icon, type TIcon } from '@/components';
-import { markType, nodeType, schema } from '../model/schema';
-import { blockAround, newBlock } from '../ops/blocks';
+import { AtSignIcon, Link2Icon, tellError, type TIcon } from '@/components';
+import { markType, schema } from '../model/schema';
+import { blockAround, blockFromUrl, newBlock } from '../ops/blocks';
+import type { TBlockHost } from '../spec/host';
 import type { BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { contentBounds, type TBox } from './placement';
@@ -18,10 +20,12 @@ import { contentBounds, type TBox } from './placement';
 export class PasteMenuCx {
 	readonly $menu = createState<TPasteMenu | null>(null);
 	private editor: EditorView | null = null;
-	private mentions = 0;
+	private fetches = 0;
 
 	constructor(
 		private readonly registry: BlockRegistry,
+		/** Writes a new block's settings */
+		private readonly host: Pick<TBlockHost, 'withBlockSettings'>,
 		/** The page's title at `url`, `null` when it says none; left out, there is no Mention */
 		private readonly linkTitle?: (url: string) => Promise<string | null>
 	) {}
@@ -67,15 +71,15 @@ export class PasteMenuCx {
 		if (view == null || anchor == null || row == null) {
 			return;
 		}
-		if (row.id === 'mention') {
-			const id = ++this.mentions;
-			view.dispatch(view.state.tr.setMeta(PASTE_KEY, { menu: null, fetch: { ...anchor, id } }));
-			void this.mention(anchor.url, id);
-		} else {
+		if (row.id === 'url') {
 			view.dispatch(view.state.tr.setMeta(PASTE_KEY, { menu: null }));
-		}
-		if (row.spec != null) {
-			this.makeBlock(view, anchor, row.spec);
+		} else {
+			// The link moves with edits made while its title or its block's settings are on their way
+			const id = ++this.fetches;
+			view.dispatch(view.state.tr.setMeta(PASTE_KEY, { menu: null, fetch: { ...anchor, id } }));
+			void (row.spec != null
+				? this.makeBlock(row.spec, anchor.url, id)
+				: this.mention(anchor.url, id));
 		}
 		view.focus();
 	}
@@ -195,19 +199,15 @@ export class PasteMenuCx {
 			// Stays the address, as Notion's does when a page can't be read
 		}
 		const view = this.editor;
-		const link =
-			view != null ? PASTE_KEY.getState(view.state)?.fetching.find((l) => l.id === id) : null;
-		if (view == null || link == null) {
+		if (view == null) {
 			return;
 		}
+		const link = this.fetched(view, id, url);
 		const tr = view.state.tr.setMeta(PASTE_KEY, { done: id });
 		const linkType = markType('link');
-		const marks = view.state.doc.resolve(link.from + 1).marks();
-		const isStill =
-			view.state.doc.textBetween(link.from, link.to) === url &&
-			marks.some((mark) => mark.type === linkType && mark.attrs['url'] === url);
 		const text = title?.trim() ?? '';
-		if (isStill && text !== '') {
+		if (link != null && text !== '') {
+			const marks = view.state.doc.resolve(link.from + 1).marks();
 			closeHistory(tr);
 			const kept = marks.filter((mark) => mark.type !== linkType);
 			tr.replaceWith(
@@ -219,16 +219,42 @@ export class PasteMenuCx {
 		view.dispatch(tr);
 	}
 
-	/** Puts a block made from the link in place of its line, with an empty line below it for the typing to go on */
-	private makeBlock(view: EditorView, anchor: TAnchor, spec: TBlockDefinition): void {
-		const tr = view.state.tr;
-		const line = blockAround(tr.doc, anchor.from);
-		if (line == null || spec.fromUrl == null) {
+	/** The link picked as `id` where it is now, `null` when it went or is no longer the link to `url` */
+	private fetched(view: EditorView, id: number, url: string): TFetching | null {
+		const link = PASTE_KEY.getState(view.state)?.fetching.find((l) => l.id === id);
+		if (link == null) {
+			return null;
+		}
+		const linkType = markType('link');
+		const marks = view.state.doc.resolve(link.from + 1).marks();
+		const isStill =
+			view.state.doc.textBetween(link.from, link.to) === url &&
+			marks.some((mark) => mark.type === linkType && mark.attrs['url'] === url);
+		return isStill ? link : null;
+	}
+
+	/**
+	 * Puts a block made from the link in place of its line once its settings are written, with an empty line below it
+	 * for the typing to go on; nothing changes when the link went meanwhile
+	 */
+	private async makeBlock(spec: TBlockDefinition, url: string, id: number): Promise<void> {
+		let block: Node | null = null;
+		try {
+			block = await blockFromUrl(spec, url, this.host);
+		} catch (error) {
+			tellError("Couldn't make the block", error);
+		}
+		const view = this.editor;
+		const link = view != null ? this.fetched(view, id, url) : null;
+		if (view == null) {
 			return;
 		}
-		const made = newBlock(spec);
-		const atom = nodeType('atom').create({ text: spec.fromUrl.source(anchor.url) });
-		const block = made.copy(made.content.replaceChild(0, atom));
+		const tr = view.state.tr.setMeta(PASTE_KEY, { done: id });
+		const line = link != null && block != null ? blockAround(tr.doc, link.from) : null;
+		if (line == null || block == null) {
+			view.dispatch(tr);
+			return;
+		}
 		const after = line.pos + line.node.nodeSize;
 		// Its own step, so Undo gives the link back rather than the line before the paste
 		closeHistory(tr);
@@ -267,7 +293,7 @@ interface TAnchor {
 
 interface TPasteState {
 	menu: TAnchor | null;
-	/** Links picked as mentions, whose titles are being fetched */
+	/** Links picked as a mention or a block, while its title or its settings are on their way */
 	fetching: TFetching[];
 }
 
@@ -281,7 +307,7 @@ interface TFetching {
 interface TPasteMeta {
 	menu?: TAnchor | null;
 	fetch?: TFetching;
-	/** The mention whose title arrived */
+	/** The picked link whose title or settings arrived */
 	done?: number;
 }
 

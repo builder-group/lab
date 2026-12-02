@@ -58,12 +58,10 @@ export interface TBlockDefinition {
 	fromUrl?: TBlockFromUrl;
 }
 
-/** How a pasted web address makes a block of a fence's form, configured by its settings */
+/** How a pasted web address makes a block of a fence's form, whose settings start with the address as `url:` */
 export interface TBlockFromUrl {
 	/** The row's label for `url`, such as "Embed YouTube video", or `null` when the block can't show it */
 	label: (url: string) => string | null;
-	/** The settings a block made from `url` starts with, such as `url: …` */
-	source: (url: string) => string;
 }
 
 /** Which pasted and dropped files make a block, saved beside the page first */

@@ -173,7 +173,10 @@ const BLOCK_HOST: TBlockHost = {
 	openLink: () => undefined,
 	openUrl: () => undefined,
 	watchLinkIcon: () => () => undefined,
-	DatabaseView: () => null
+	DatabaseView: () => null,
+	// Only parts read and write a block's settings, and nothing renders them here
+	blockSettings: () => Promise.reject(new Error('No block settings in unit tests')),
+	withBlockSettings: () => Promise.reject(new Error('No block settings in unit tests'))
 };
 
 // Key codes for the keys whose `key` a modifier changes on macOS, which keymaps then read by their code

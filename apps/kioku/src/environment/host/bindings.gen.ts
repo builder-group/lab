@@ -516,6 +516,13 @@ export const commands = {
 	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
 	 */
 	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
+	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
+	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
+	/**
+	 *  `body`, the YAML of the fenced block `name`, such as `bookmark`, with `change` made line by line: a key with
+	 *  text set, one with `null` or `""` removed. The page's editor writes it into the block, as typing.
+	 */
+	withBlockSettings: (name: string, body: string, change: { [key in string]: string | null }) => typedError<string, KiokuError>(__TAURI_INVOKE("with_block_settings", { name, body, change })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */

@@ -11,6 +11,7 @@
 //! - [`links`]: which page a link names, and the form a writer writes it in
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
+//! - [`block_settings`]: the settings a fenced block such as a bookmark holds, read and changed line by line
 //! - [`yaml_merge`]: the three-way merge of YAML entry by entry
 //! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
 //! - [`views`]: the layouts a database's view shows its rows in
@@ -41,6 +42,7 @@
 
 #![warn(missing_docs)]
 
+pub mod block_settings;
 pub mod database;
 pub mod dates;
 pub mod frontmatter;

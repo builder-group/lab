@@ -35,6 +35,7 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Titles** (`title`): `title:`, else the body's leading level-1 heading, else the file name; a page's `aliases`; and setting the title, which moves a leading heading into `title:`.
 - **Links** (`links`): which page a link names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
+- **Block settings** (`block_settings`): the settings a fenced block such as a bookmark or an embed holds, read as text and changed line by line as frontmatter is, new keys in the order the block's spec lists them.
 - **YAML** (`yaml`, `yaml_merge`): YAML 1.2 core schema read as JSON, strings written plain or quoted by the spec, and the three-way merge of YAML that two devices changed, entry by entry.
 - **Versions** (`versions`): the families `workspace`, `database` and the fenced blocks' (`view`, `embed`, `bookmark`, `contents`), the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
 - **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.

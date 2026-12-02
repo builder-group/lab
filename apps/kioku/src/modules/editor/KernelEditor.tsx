@@ -3,7 +3,7 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { toasts } from '@/components';
-import { openLink } from '@/environment';
+import { commands, openLink } from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
@@ -137,6 +137,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		openUrl: (url) => openLink('url', url),
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView,
+		blockSettings: (body) => commands.blockSettings(body),
+		withBlockSettings: (name, body, change) => commands.withBlockSettings(name, body, change),
 		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined,
 		openFile: openFile != null ? (src) => handleOpenFile(src) : undefined,
@@ -197,6 +199,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		() =>
 			new PasteMenuCx(
 				REGISTRY,
+				host,
 				linkPreview != null
 					? async (url) => (await handleLinkPreview(url, 'mention')).title
 					: undefined

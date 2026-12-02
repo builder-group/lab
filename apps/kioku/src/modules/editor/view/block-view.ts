@@ -1,8 +1,10 @@
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
-import { blockAttrs, nodeType } from '../model/schema';
-import { flipCheck, newBlock, removeRange } from '../ops/blocks';
+import { tellError } from '@/components';
+import { blockAttrs } from '../model/schema';
+import { blockFromUrl, flipCheck, removeRange } from '../ops/blocks';
+import type { TBlockHost } from '../spec/host';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	isTable,
@@ -309,15 +311,24 @@ export class BlockView implements NodeView {
 	private replaceFromUrl(kind: string, url: string): boolean {
 		const pos = this.getPos();
 		const spec = this.env.registry.get(kind);
-		if (pos == null || spec?.fromUrl?.label(url) == null || !this.view.editable) {
+		const host = this.env.host;
+		if (pos == null || host == null || spec?.fromUrl?.label(url) == null || !this.view.editable) {
 			return false;
 		}
-		const made = newBlock(spec);
-		const atom = nodeType('atom').create({ text: spec.fromUrl.source(url) });
-		const block = made.copy(made.content.replaceChild(0, atom));
-		const tr = this.view.state.tr.replaceWith(pos, pos + this.node.nodeSize, block);
-		this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
-		this.view.focus();
+		// In place of the block as it is once its settings are written, unless it went meanwhile
+		const node = this.node;
+		void blockFromUrl(spec, url, host).then(
+			(block) => {
+				const at = this.getPos();
+				if (at == null || this.node !== node || !this.view.editable) {
+					return;
+				}
+				const tr = this.view.state.tr.replaceWith(at, at + node.nodeSize, block);
+				this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, at)));
+				this.view.focus();
+			},
+			(error: unknown) => tellError("Couldn't make the block", error)
+		);
 		return true;
 	}
 
@@ -497,6 +508,8 @@ export interface TBlockViewEnv {
 	registry: BlockRegistry;
 	/** `null` where nothing renders React, as in unit tests */
 	portals: BlockPortals | null;
+	/** What blocks ask of the app, `null` where nothing renders React */
+	host: TBlockHost | null;
 	imageUrl: (src: string) => string;
 	/** The page's headings, for parts that list them */
 	outline: TPageOutline;
