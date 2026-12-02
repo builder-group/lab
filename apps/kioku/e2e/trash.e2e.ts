@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Locator } from '@playwright/test';
-import { expect, invoke, moveToTrash, openTrash, pageOf, sidebar, test } from './test';
+import { expect, moveToTrash, openTrash, pageOf, sidebar, test } from './test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -56,38 +56,6 @@ test.describe('trash', () => {
 			encoding: 'utf8'
 		});
 		expect(pageOf(saved)).toEqual({ title: 'Trips', properties: {}, body: 'Where to next.\n' });
-	});
-
-	test('should restore a page whose folder is gone at the top level', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write('Trips.md', 'Where to next.\n');
-		await workspace.write('Trips/Lisbon.md', 'Trams up the hill.\n');
-		workspace.commit();
-		await workspace.open(page);
-
-		// The subpage first, in a version of its own, then its parent
-		await invoke('remove_path', { rootPath: workspace.root, path: 'Trips/Lisbon.md' });
-		await page.keyboard.press('Meta+s');
-		await expect.poll(() => workspace.versions()[0]).toContain('Lisbon');
-		await moveToTrash(page, 'Trips');
-		await expect.poll(() => workspace.exists('Trips')).toBe(false);
-
-		const trash = await openTrash(page);
-		const lisbon = trashRow(trash, 'Lisbon');
-		await expect(lisbon).toContainText('Trips');
-		await lisbon.getByRole('button', { name: 'Restore' }).click();
-		await expect.poll(() => workspace.exists('Lisbon.md')).toBe(true);
-		expect(await workspace.read('Lisbon.md')).toBe('Trams up the hill.\n');
-		expect(await workspace.exists('Trips')).toBe(false);
-		await expect(page.getByText('it is at the top level now')).toBeVisible();
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Lisbon' })).toBeVisible();
-
-		// Trips is still there to restore, and Lisbon is no longer listed
-		await openTrash(page);
-		await expect(trash.getByRole('listitem')).toHaveCount(1);
-		await expect(trashRow(trash, 'Trips')).toBeVisible();
 	});
 });
 

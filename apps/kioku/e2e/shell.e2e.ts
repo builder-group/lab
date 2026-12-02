@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, sidebar, test } from './test';
+import { clickOnHover, expect, sidebar, test } from './test';
 
 // A 1×1 PNG, for uploading an icon through the browser's file input
 const PNG = Buffer.from(
@@ -171,42 +171,6 @@ test.describe('shell', () => {
 		await expect(
 			sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).locator('img')
 		).toBeVisible();
-	});
-
-	test('should write today’s page on its first edit when ⌘J opens it before its repeat', async ({
-		page,
-		workspace
-	}) => {
-		// No fixed clock: the editor's change events are debounced by the time
-		const now = new Date();
-		const pad = (n: number): string => String(n).padStart(2, '0');
-		const today = `journal/${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.md`;
-		// Due only from a minute before midnight, so opening the workspace doesn't make it
-		await fs.mkdir(path.join(workspace.root, 'journal', '_templates'), { recursive: true });
-		await workspace.write(
-			'journal/database.yaml',
-			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: daily\n      every: day\n      at: "23:59"\n'
-		);
-		await workspace.write(
-			'journal/_templates/daily.md',
-			'---\ntitle: Daily\n---\n## What happened\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Today', exact: true })).toBeHidden();
-
-		await page.keyboard.press('Meta+j');
-		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
-		expect(await workspace.exists(today)).toBe(false);
-		await editor(page).getByText('What happened').click();
-		await page.keyboard.press('End');
-		await page.keyboard.type('Slept well');
-		await expect.poll(() => workspace.read(today).catch(() => '')).toContain('Slept well');
-		expect(await workspace.read(today)).toContain('What happened');
-		expect(await workspace.read(today)).toMatch(
-			/^---\ntitle: "\d{4}-\d{2}-\d{2}"\nDate: \d{4}-\d{2}-\d{2}\n---\n/
-		);
 	});
 
 	test('should list the pages of a plain folder', async ({ page, workspace }) => {

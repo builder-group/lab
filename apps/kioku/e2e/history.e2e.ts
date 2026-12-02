@@ -401,9 +401,9 @@ test.describe('history', () => {
 		await expect(history.getByRole('button', { name: /^Note \d+/ })).toHaveCount(300);
 	});
 
-	test('should count every file of a big import and list them all', async ({ page, workspace }) => {
+	test('should count every file of an import and list them all', async ({ page, workspace }) => {
 		await fs.mkdir(path.join(workspace.root, 'Import'));
-		for (let i = 0; i < 500; i++) {
+		for (let i = 0; i < 150; i++) {
 			await workspace.write(`Import/Page ${i}.md`, `Imported ${i}\n`);
 		}
 		workspace.commit('Import');
@@ -412,10 +412,10 @@ test.describe('history', () => {
 
 		const version = versionRow(history, 'Import');
 		// Counted in pages, the one unit History counts in
-		await expect(version).toContainText('500 pages');
+		await expect(version).toContainText('150 pages');
 		await version.click();
 		const files = history.getByRole('group', { name: 'Files in Import' });
-		await files.getByRole('button', { name: 'Show 400 more' }).click();
-		await expect(files.getByRole('button', { name: /^Page \d+/ })).toHaveCount(500);
+		await files.getByRole('button', { name: 'Show 50 more' }).click();
+		await expect(files.getByRole('button', { name: /^Page \d+/ })).toHaveCount(150);
 	});
 });

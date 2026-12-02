@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+	changeRow,
 	changesList,
 	clickOnHover,
 	editor,
@@ -243,7 +244,7 @@ test.describe('versions', () => {
 		).toBeVisible();
 	});
 
-	test('should save outside changes at a break as a version apart from yours', async ({
+	test('should save outside changes as a version apart from yours, with its trailer and its mark in History', async ({
 		page,
 		workspace
 	}) => {
@@ -253,15 +254,23 @@ test.describe('versions', () => {
 		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
 		await showChanges(page);
 		await expect(
-			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+			changeRow(page, 'Welcome').getByRole('img', { name: 'Changed outside Kioku' })
 		).toBeVisible();
 
-		await setIdle(page, 500);
+		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Welcome', 'Edited Garden plan', 'Create workspace']);
-		expect(workspace.lastVersion()).toContain('Kioku-Outside: welcome.md');
+		expect(workspace.lastVersion()).toBe('Edited Welcome\n\nKioku-Outside: welcome.md');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		const version = historyList(page).getByRole('listitem', {
+			name: 'Edited Welcome',
+			exact: true
+		});
+		await expect(version.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
+		await expect(version.getByRole('button')).toHaveAccessibleName(
+			/^Edited Welcome, Something outside Kioku, /
+		);
 	});
 
 	test('should make a version when the workspace closes', async ({ page, workspace }) => {

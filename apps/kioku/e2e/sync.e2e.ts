@@ -7,6 +7,7 @@ import {
 	test as base,
 	editor,
 	expect,
+	expectPage,
 	settled,
 	sidebar,
 	sidebarTab,
@@ -205,7 +206,9 @@ test.describe('sync', () => {
 		expect(await workspace.read('garden-plan.md')).toContain('Peas from the other device.');
 	});
 
-	test('should merge changes to different pages without asking', async ({
+	// Which side each choice keeps is the Rust resolution's, see `sync::tests`; the window shows both sides and
+	// takes the choice
+	test('should show a page changed on both devices side by side and keep both', async ({
 		page,
 		workspace,
 		backup
@@ -213,61 +216,30 @@ test.describe('sync', () => {
 		await connect(page, workspace, backup);
 		backup.other.join();
 		await backup.other.save(
-			'welcome.md',
-			'---\ntitle: Welcome\n---\nWelcome from the other device.\n'
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence, and peas.\n'
 		);
-
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
-		await expect.poll(() => backup.parents()).toBe(2);
-		expect(await workspace.read('welcome.md')).toBe(
-			'---\ntitle: Welcome\n---\nWelcome from the other device.\n'
-		);
-		expect(await backup.other.read('garden-plan.md')).toContain('Beans by the shed.');
+		await actOnBackup(page, /Needs you/, 'Choose');
+		await expect(page.getByRole('region', { name: 'This Mac' })).toContainText('Beans');
+		await expect(page.getByRole('region', { name: 'Other device' })).toContainText('peas');
+		await page
+			.getByRole('group', { name: 'Choose what to keep' })
+			.getByRole('button', { name: 'Keep both' })
+			.click();
+
 		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
-	});
-
-	const ways = [
-		{ choice: 'Keep this Mac’s', here: true, there: false, copy: false },
-		{ choice: 'Keep the other device’s', here: false, there: true, copy: false },
-		{ choice: 'Keep both', here: true, there: false, copy: true }
-	];
-	for (const way of ways) {
-		test(`should show a page changed on both devices side by side and ${way.choice.toLowerCase()}`, async ({
-			page,
-			workspace,
-			backup
-		}) => {
-			await connect(page, workspace, backup);
-			backup.other.join();
-			await backup.other.save(
-				'garden-plan.md',
-				'---\ntitle: Garden plan\n---\nTomatoes along the fence, and peas.\n'
-			);
-			await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-
-			await actOnBackup(page, /Needs you/, 'Choose');
-			await expect(page.getByRole('region', { name: 'This Mac' })).toContainText('Beans');
-			await expect(page.getByRole('region', { name: 'Other device' })).toContainText('peas');
-			await page
-				.getByRole('group', { name: 'Choose what to keep' })
-				.getByRole('button', { name: way.choice.replace('’', "'") })
-				.click();
-
-			await expect(await backupBadge(page, /Backed up/)).toBeVisible();
-			const text = await workspace.read('garden-plan.md');
-			expect(text.includes('Beans by the shed.')).toBe(way.here);
-			expect(text.includes('and peas')).toBe(way.there);
-			expect(await workspace.exists('garden-plan-other-device.md')).toBe(way.copy);
-			if (way.copy) {
-				// Titled apart from the page it copies
-				expect(await workspace.read('garden-plan-other-device.md')).toBe(
-					'---\ntitle: Garden plan (other device)\n---\nTomatoes along the fence, and peas.\n'
-				);
-			}
-			expect(backup.parents()).toBe(2);
+		const text = await workspace.read('garden-plan.md');
+		expect(text).toContain('Beans by the shed.');
+		expect(text).not.toContain('and peas');
+		// The other device's side as a copy, titled apart from the page it copies
+		await expectPage(workspace, 'garden-plan-other-device.md', {
+			title: 'Garden plan (other device)',
+			body: 'Tomatoes along the fence, and peas.\n'
 		});
-	}
+		expect(backup.parents()).toBe(2);
+	});
 
 	test('should say where Keep both put the other device’s copy of a daily, titled like the daily', async ({
 		page,

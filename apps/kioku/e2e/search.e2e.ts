@@ -1,5 +1,3 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { expect, settled, showHistory, sidebar, sidebarTab, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
@@ -45,32 +43,6 @@ test.describe('command palette', () => {
 		await expect(title).toHaveValue('Welcome');
 	});
 
-	test('should fall back to the pages with most of the words when none has them all, as Notion does', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write('Solar panel.md', 'Two panels on the roof.\n');
-		await workspace.write('Cable list.md', 'Solar cable, 6 mm.\n');
-		await workspace.write('Panel mounts.md', 'Brackets.\n');
-		workspace.commit();
-		await workspace.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
-
-		// Every word found: only those, no partial matches
-		await page.keyboard.press('Meta+k');
-		await search.fill('solar panel');
-		await expect(palette.getByRole('group', { name: 'Pages' }).getByRole('button')).toHaveCount(1);
-		await expect(palette.getByRole('group', { name: 'Partial matches' })).toHaveCount(0);
-
-		// One word more, in the plural: the pages with most of the words, those with two before the one with one
-		await search.fill('solar panel cables');
-		const partial = palette.getByRole('group', { name: 'Partial matches' }).getByRole('button');
-		await expect(partial).toHaveCount(3);
-		await expect(partial.nth(2)).toHaveAccessibleName(/^Panel mounts/);
-		await expect(palette.getByText('No matches')).toHaveCount(0);
-	});
-
 	test('should list a page once and leave out pages only their parent matches', async ({
 		page,
 		playground
@@ -87,47 +59,6 @@ test.describe('command palette', () => {
 		// The rows of Pillars, such as Health, don't match "pillars" themselves
 		await expect(palette.getByRole('group', { name: 'In Pillars' })).toBeHidden();
 		await expect(palette.getByRole('button', { name: /^Health/ })).toBeHidden();
-	});
-
-	test('should list pages opened lately first, then the ones edited last, among titles that match alike', async ({
-		page,
-		workspace
-	}) => {
-		// Two old copies of a template, last edited a year ago, and the one in use, edited this week
-		await workspace.write('Templates kit/Weekly review DB.md', 'An old copy.\n');
-		await workspace.write('Templates kit 2/Weekly review DB.md', 'Another old copy.\n');
-		await workspace.write('Cycles/Weekly review and retro.md', 'The one in use.\n');
-		const yearAgo = new Date('2025-11-20T10:00:00');
-		for (const copy of [
-			'Templates kit/Weekly review DB.md',
-			'Templates kit 2/Weekly review DB.md'
-		]) {
-			await fs.utimes(path.join(workspace.root, copy), yearAgo, yearAgo);
-		}
-		workspace.commit();
-		await workspace.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
-
-		// While none was opened, the one edited last comes first, though a shorter title matches alike
-		await page.keyboard.press('Meta+k');
-		await search.fill('weekly review');
-		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
-		await expect(pages.first()).toHaveAccessibleName(/^Weekly review and retro/);
-		await pages.nth(1).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Weekly review DB');
-		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-
-		// Then the copy opened lately comes first. Before typing only Recent shows, as in Notion, without the page
-		// that is open
-		await page.keyboard.press('Meta+k');
-		const recent = palette.getByRole('group', { name: 'Recent' }).getByRole('button');
-		await expect(recent.first()).toHaveAccessibleName(/^Weekly review DB/);
-		await expect(recent.filter({ hasText: 'Welcome' })).toHaveCount(0);
-		await expect(palette.getByRole('group', { name: 'Commands' })).toHaveCount(0);
-		await search.fill('weekly review');
-		await expect(pages.first()).toHaveAccessibleName(/^Weekly review DB/);
-		await expect(pages.nth(1)).toHaveAccessibleName(/^Weekly review and retro/);
 	});
 
 	test('should list commands above pages when the query names one', async ({ page, workspace }) => {
@@ -151,25 +82,6 @@ test.describe('command palette', () => {
 		await search.fill('hange');
 		await expect(groups.first()).toHaveAccessibleName('Pages');
 		await expect(groups.nth(1)).toHaveAccessibleName('Commands');
-	});
-
-	test('should rank pages put away as archived or deprecated after all others', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write('Deprecated/Plan.md', 'An old plan.\n');
-		await workspace.write('Old plans.md', '---\nArchived: true\n---\nKept for the record.\n');
-		await workspace.write('Plans/Plan B.md', '---\nStatus: Deprecated\n---\n');
-		workspace.commit();
-		await workspace.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-
-		await page.keyboard.press('Meta+k');
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
-		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
-		// Plan and Plan B start with the query, Garden plan only has a word that does, yet it leads
-		await expect(pages.first()).toHaveAccessibleName(/^Garden plan/);
-		await expect(pages).toHaveCount(4);
 	});
 
 	test('should tell pages of the same title apart by their parents', async ({

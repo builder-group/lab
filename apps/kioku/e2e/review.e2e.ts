@@ -5,7 +5,6 @@ import {
 	editor,
 	expect,
 	expectPage,
-	historyList,
 	showChanges,
 	sidebar,
 	sidebarTab,
@@ -89,39 +88,6 @@ test.describe('outside changes', () => {
 		await expect(editor(page)).toContainText('Rewritten by another app.');
 		await showChanges(page);
 		await expect(row.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-	});
-
-	test('should save an outside edit as a version of its own, with its trailer and its mark in History', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await editor(page).getByText('Tomatoes along the fence.').click();
-		await page.keyboard.press('End');
-		await page.keyboard.type(' Beans by the shed.');
-		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
-		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
-
-		await showChanges(page);
-		await expect(
-			changeRow(page, 'Welcome').getByRole('img', { name: 'Changed outside Kioku' })
-		).toBeVisible();
-		await sidebar(page).getByRole('button', { name: 'Save version' }).click();
-
-		await expect
-			.poll(() => workspace.versions())
-			.toEqual(['Edited Welcome', 'Edited Garden plan', 'Create workspace']);
-		expect(workspace.lastVersion()).toBe('Edited Welcome\n\nKioku-Outside: welcome.md');
-		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
-		const version = historyList(page).getByRole('listitem', {
-			name: 'Edited Welcome',
-			exact: true
-		});
-		await expect(version.getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await expect(version.getByRole('button')).toHaveAccessibleName(
-			/^Edited Welcome, Something outside Kioku, /
-		);
 	});
 });
 

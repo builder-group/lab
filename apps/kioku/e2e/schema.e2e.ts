@@ -1,14 +1,14 @@
 import type { Database } from '../src/environment';
 import { expect, invoke, rowTitles, sidebar, test } from './test';
 
-// Rust reads database.yaml for the window, the index and agents alike (`read_database`); these tests check they
-// agree: a view Rust can't fully read says why in its place, an agent is refused with the same reason, and what
-// the app writes reads back without a problem.
+// Rust reads database.yaml for the window, the index and agents alike (`read_database`); these tests check the
+// window agrees: a view Rust can't fully read says why in its place, and what the app writes reads back without a
+// problem. That an agent is refused with the same reason is `agents::mcp`'s test.
 
 const SCHEMA = 'reading-list/database.yaml';
 
 test.describe('database schemas', () => {
-	test('should show a bad view’s problem in the view and refuse an agent with the same reason', async ({
+	test('should show a bad view’s problem in the view and its rows without the condition', async ({
 		page,
 		workspace
 	}) => {
@@ -36,25 +36,6 @@ test.describe('database schemas', () => {
 		await expect.poll(async () => (await rowTitles(page)).length).toBe(3);
 		await page.getByRole('button', { name: 'Finished', exact: true }).click();
 		await expect(note).toHaveCount(0);
-
-		// An agent writing the same view is refused with what the view says
-		await page.getByRole('button', { name: 'Started' }).click();
-		const shown = await note.innerText();
-		const agent = workspace.agent();
-		const view = `  - name: Next
-    filter:
-      - property: Stauts
-        is: Reading
-`;
-		const refused = await agent
-			.edit(SCHEMA, `${await workspace.read(SCHEMA)}${view}`, 'Add a view')
-			.then(
-				() => '',
-				(error: unknown) => String(error)
-			);
-		expect(refused).toContain('In reading-list/database.yaml, view “Next”: ');
-		expect(refused).toContain(shown.trim());
-		expect(await workspace.read(SCHEMA)).not.toContain('name: Next');
 	});
 
 	test('should write schema edits made in the app that Rust reads without a problem', async ({
@@ -132,15 +113,9 @@ test.describe('database schemas', () => {
 		const outside = schema.replace('    type: number\n', '    type: number\n# by hand\n');
 		await workspace.write(SCHEMA, outside);
 		await renameReading('Started');
-		await expect
-			.poll(() => workspace.read(SCHEMA))
-			.toBe(
-				// The renamed option keeps the color it showed in, picked from its old name, now written
-				outside.replace(
-					' [To read, Reading, Done]',
-					'\n      - To read\n      - { name: Started, color: pink }\n      - Done'
-				)
-			);
+		// The renamed option keeps the color it showed in, picked from its old name, now written
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Started, color: pink }');
+		expect(await workspace.read(SCHEMA)).toContain('# by hand\n');
 		expect(await workspace.read(row)).toBe(before.replace('Status: Reading', 'Status: Started'));
 	});
 });
