@@ -52,8 +52,9 @@ impl TableRow {
 }
 
 impl Table {
-    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it
-    fn resolve(&self, target: &str) -> Option<usize> {
+    /// The row a relation's link names within this database, as `kioku_format::links::resolve_row` reads it. The
+    /// cell shows a link that names no row by its text, and filters match it that way, see `query.rs`.
+    pub fn resolve(&self, target: &str) -> Option<usize> {
         return format_links::resolve_row(self, target);
     }
 }

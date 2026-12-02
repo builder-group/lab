@@ -340,7 +340,7 @@ A page shows a view of any database through a view block, the [body spec's](../k
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
 - **Days.** A date operator takes a day, `2026-12-01`, or `today`, `yesterday` or `tomorrow`, which follow the reader's day. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, and `past_year` starts the day after the same day a year ago.
-- **Relations.** A relation's value is a row by its file name or title, its path from the root with or without `.md`, or `$this`, the page showing the view. A view showing on no page, such as the database's own, reads `$this` as no filter.
+- **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page showing the view. A row matches when one of its links names that same row. A view showing on no page, such as the database's own, reads `$this` as no filter.
 - Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
 
 ### 7.7 Templates and repeats
