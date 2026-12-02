@@ -292,6 +292,8 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             "alias" => {
                 cx.left_out("Links to pages the API doesn't name, which it calls alias blocks")
             }
+            // Kioku has no button block, and Notion's API gives no button's label or actions
+            "button" => cx.left_out("Buttons, whose label and actions Notion's API doesn't give"),
             what => cx.left_out(&format!("Blocks the API doesn't read: {what}")),
         },
         other => cx.left_out(&format!("Blocks of type {other}")),
@@ -306,6 +308,9 @@ fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let original = block["synced_block"]["synced_from"]["block_id"].as_str();
     let is_copy = !block["synced_block"]["synced_from"].is_null();
     if !content.is_empty() || !is_copy {
+        if is_copy {
+            cx.left_out(SYNCED_COPY);
+        }
         return content;
     }
     let from_original = original
@@ -315,8 +320,13 @@ fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         cx.left_out("Synced blocks whose original isn't shared with the integration");
         return Vec::new();
     }
+    cx.left_out(SYNCED_COPY);
     blocks(cx, &from_original)
 }
+
+/// What a synced block's copy becomes, for the report: Kioku has no synced blocks yet
+const SYNCED_COPY: &str =
+    "Synced blocks' copies, each written as its own text, so an edit changes only that copy";
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
     if block["has_children"].as_bool() != Some(true) {

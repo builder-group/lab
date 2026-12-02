@@ -17,11 +17,12 @@ Imported from Notion's API on DATE.
 
 ## Left out or changed
 
-- Blocks the API doesn't read: button: 1
+- Buttons, whose label and actions Notion's API doesn't give: 1
 - Files that couldn't be downloaded: 1
 - Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
+- Synced blocks' copies, each written as its own text, so an edit changes only that copy: 1
 - Tabs, imported as a toggle for each tab: 1
 - Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day: 1
 - Views Kioku has no layout for: form views: 1
