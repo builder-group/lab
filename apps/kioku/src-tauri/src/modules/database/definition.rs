@@ -1336,7 +1336,7 @@ mod tests {
             views[1].1
         );
         assert_eq!(views[2].0, Some("Bad period"));
-        assert!(views[2].1.contains("next_year"), "{}", views[2].1);
+        assert!(views[2].1.contains("next_decade"), "{}", views[2].1);
         // A condition without an operator Kioku knows is left out; one naming an unknown property is kept, so
         // saving the view from the app keeps it, and the index skips it
         let names: Vec<&str> = films.views.iter().map(|v| v.name.as_str()).collect();

@@ -614,7 +614,7 @@ export const PLAIN_TYPES = ["text","number","select","multi_select","date","chec
 
 export const PROPERTY_TYPE_RULES = [{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":null},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"text"},{"calculations":["count","count_values","empty","not_empty","sum","average","min","max"],"defaultOperator":"is","isComputed":false,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"number"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","is_empty","is_not_empty"],"type":"select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"multi_select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","in_group","is_empty","is_not_empty"],"type":"status"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":false,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"date"},{"calculations":["count","count_values","empty","not_empty","checked","unchecked","percent_checked"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is"],"type":"checkbox"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"url"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"email"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"phone"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is_not_empty","isComputed":false,"isGroupable":false,"operators":["is_empty","is_not_empty"],"type":"files"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"created"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"edited"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":true,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"relation"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"rollup"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"formula"}] as const;
 
-export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
+export const RELATIVE_DAYS = [{"days":0,"months":0,"name":"today"},{"days":-1,"months":0,"name":"yesterday"},{"days":1,"months":0,"name":"tomorrow"},{"days":-7,"months":0,"name":"one_week_ago"},{"days":7,"months":0,"name":"one_week_from_now"},{"days":0,"months":-1,"name":"one_month_ago"},{"days":0,"months":1,"name":"one_month_from_now"}] as const;
 
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
@@ -626,7 +626,7 @@ export const THIS_PAGE = "$this" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
-export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
 
 /* Types */
 /**  A file added to a page: its workspace path, and how the page links it */
@@ -961,7 +961,10 @@ export type DatabaseView = {
 	groupBy?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
-	/**  Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort */
+	/**
+	 *  Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+	 *  order of rows its sorts tie
+	 */
 	order?: string[] | null,
 	/**  Properties whose cells wrap their text onto more lines, `wrap:` */
 	wrap?: string[] | null,

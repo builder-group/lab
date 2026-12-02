@@ -135,10 +135,16 @@ export function sortDirections(type: TPropertyType | 'title'): [string, string] 
 }
 
 /** Relative dates for `within` as Rust takes them, in Notion's words: "past_7_days" is "Past 7 days" */
-export const RELATIVE_DATES: { value: string; label: string }[] = WINDOWS.map((value) => {
-	const words = value.replaceAll('_', ' ');
-	return { value, label: `${words[0]?.toUpperCase()}${words.slice(1)}` };
-});
+export const RELATIVE_DATES: { value: string; label: string }[] = WINDOWS.map((value) => ({
+	value,
+	label: relativeWords(value)
+}));
+
+/** A relative date's or day's word as Notion says it: "one_week_ago" is "One week ago" */
+export function relativeWords(name: string): string {
+	const words = name.replaceAll('_', ' ');
+	return `${words[0]?.toUpperCase() ?? ''}${words.slice(1)}`;
+}
 
 /**
  * The filter with another condition. Its value stays while the new condition takes the same kind of value, such as

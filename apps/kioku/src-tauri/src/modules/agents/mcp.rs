@@ -384,7 +384,7 @@ fn guide_rules() -> String {
         .iter()
         .map(|(name, _)| *name)
         .collect();
-    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|(name, _)| *name).collect();
+    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|day| day.name).collect();
     let groups: Vec<&str> = StatusGroup::ALL.iter().map(|group| group.name()).collect();
     return RULES
         .replace("{layouts}", &format_words::view_types())

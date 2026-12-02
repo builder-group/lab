@@ -25,7 +25,7 @@ import {
 } from '@/components';
 import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
 import { THIS_PAGE } from '@/environment';
-import { cn, scrollIntoList } from '@/lib';
+import { cn, isoDay, scrollIntoList } from '@/lib';
 import { baseName } from '../../workspace';
 import {
 	conditionsFor,
@@ -387,8 +387,8 @@ interface TPageItem {
 }
 
 /**
- * A day for is, before and after, in the date picker, or Today, Yesterday or Tomorrow, which move with the day
- * like Notion's relative dates
+ * A day for is, before and after: a date in the date picker, or a relative day such as Today or One month ago, which
+ * moves with the day, picked above it as Notion's relative dates are
  */
 const DayValue: React.FC<{
 	value: string;
@@ -398,6 +398,7 @@ const DayValue: React.FC<{
 	const { value, onChange, onDone } = props;
 	const [now] = React.useState(() => new Date());
 	const day = relativeDay(value, now) ?? (value === '' ? null : value.slice(0, 10));
+	const isRelative = RELATIVE_DAYS.has(value);
 	return (
 		<DatePicker
 			value={day != null ? { start: day, end: null } : null}
@@ -406,26 +407,36 @@ const DayValue: React.FC<{
 			onChange={(next) => onChange(next?.start ?? null)}
 			onDone={onDone}
 		>
-			<div className="flex gap-1 px-2 pb-1">
-				{[...RELATIVE_DAYS.keys()].map((relative) => (
-					<Button
-						variant="ghost"
-						key={relative}
-						size="xs"
-						aria-pressed={value === relative}
-						className={cn('flex-1', value === relative && 'text-primary-ink')}
-						onClick={() => {
-							onChange(relative);
-							onDone();
-						}}
-					>
-						{filterDay(relative)}
-					</Button>
-				))}
+			<div className="flex px-2 pb-1">
+				<Select
+					size="xs"
+					label="Relative date"
+					value={isRelative ? value : EXACT_DATE}
+					options={[
+						{ value: EXACT_DATE, label: 'Exact date' },
+						...[...RELATIVE_DAYS.keys()].map((relative) => ({
+							value: relative,
+							label: filterDay(relative)
+						}))
+					]}
+					onValueChange={(picked) => {
+						if (picked === EXACT_DATE) {
+							// The day it means now stays, as a date that no longer moves
+							onChange(day ?? isoDay(now));
+							return;
+						}
+						onChange(picked);
+						onDone();
+					}}
+					className="flex-1"
+				/>
 			</div>
 		</DatePicker>
 	);
 };
+
+// The relative date menu's choice for a date picked in the calendar
+const EXACT_DATE = 'exact';
 
 /** Two days for "Is between", picked as a range in the same picker as a date's range */
 const SpanValue: React.FC<{

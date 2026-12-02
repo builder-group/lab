@@ -1,5 +1,5 @@
 import { THIS_PAGE } from '@/environment';
-import { dateText, NEAR_DAYS } from '@/lib';
+import { dateText } from '@/lib';
 import {
 	conditionsFor,
 	isDateType,
@@ -10,7 +10,7 @@ import {
 	type TFilter,
 	type TProperty
 } from '../database';
-import { filterValues, needsValue, RELATIVE_DATES } from './filters';
+import { filterValues, needsValue, RELATIVE_DATES, relativeWords } from './filters';
 
 /*
  * A filter's operator and value in words, as its chip and the filter editor show them and a described view says
@@ -98,7 +98,7 @@ export function filterValueText(
 		return STATUS_GROUPS.find((g) => g.group === value)?.label ?? String(value ?? '');
 	}
 	const day = (text: string): string =>
-		isSentence && RELATIVE_DAYS.has(text) ? text : filterDay(text);
+		isSentence && RELATIVE_DAYS.has(text) ? filterDay(text).toLowerCase() : filterDay(text);
 	if (isDaySpan(value)) {
 		return `${day(value.start)}${isSentence ? ' and ' : ' → '}${day(value.end)}`;
 	}
@@ -126,9 +126,7 @@ function sameSet(a: string[], b: string[]): boolean {
 	return a.length === b.length && a.every((item) => b.includes(item));
 }
 
-/** A filter's day: "Today" for a relative day, "27 Nov 2026" for a date */
+/** A filter's day: "Today" or "One week ago" for a relative day, as Notion words them, "27 Nov 2026" for a date */
 export function filterDay(value: string): string {
-	const offset = RELATIVE_DAYS.get(value);
-	const near = NEAR_DAYS.find((day) => day.offset === offset)?.label;
-	return near ?? dateText({ start: value, end: null });
+	return RELATIVE_DAYS.has(value) ? relativeWords(value) : dateText({ start: value, end: null });
 }

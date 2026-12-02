@@ -3,6 +3,7 @@
 //! Each is checked against the database, so a typo is an error naming it rather than a filter that quietly
 //! matches nothing or is skipped.
 
+use crate::common::format_words;
 use crate::modules::database::dates;
 use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::query::FilterOp;
@@ -170,7 +171,8 @@ fn checked_filter(
         {
             if !is_day(text) {
                 return Err(format!(
-                    "{value} isn't a day for {label}. Write YYYY-MM-DD, or today, yesterday or tomorrow; for a period use within."
+                    "{value} isn't a day for {label}. Write YYYY-MM-DD, or {}; for a period use within.",
+                    format_words::listed(&relative_days(), "or")
                 ));
             }
         }
@@ -190,10 +192,14 @@ fn checked_filter(
     return Ok(json!({ "property": property, "op": op, "value": value }));
 }
 
-/// A day a date filter takes: `YYYY-MM-DD`, or today, yesterday or tomorrow
+/// A day a date filter takes: `YYYY-MM-DD`, or a relative day such as today or one_week_ago
 fn is_day(text: &str) -> bool {
-    let is_relative = dates::RELATIVE_DAYS.iter().any(|(day, _)| *day == text);
-    return is_relative || dates::parse_text(text).is_some();
+    return relative_days().contains(&text) || dates::parse_text(text).is_some();
+}
+
+/// The words of the relative days a date filter takes
+fn relative_days() -> Vec<&'static str> {
+    return dates::RELATIVE_DAYS.iter().map(|day| day.name).collect();
 }
 
 /// A sort in the index's form, from `order: descending` or `descending: true`
@@ -483,7 +489,7 @@ mod tests {
             error.contains("\"equals\"") && error.contains("on_or_after"),
             "{error}"
         );
-        let error = check(json!({ "property": "Date", "within": "next_year" })).unwrap_err();
+        let error = check(json!({ "property": "Date", "within": "next_decade" })).unwrap_err();
         assert!(error.contains("past_year"), "{error}");
         let error = check(json!({ "property": "Date", "after": "next week" })).unwrap_err();
         assert!(error.contains("today"), "{error}");

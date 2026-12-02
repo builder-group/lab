@@ -195,6 +195,49 @@ test.describe('filters and sorts', () => {
 		await expect(page.getByRole('toolbar', { name: 'Filters and sorts' })).toBeHidden();
 	});
 
+	test('should filter by a day relative to today, such as one week ago, as Notion’s relative dates', async ({
+		page,
+		playground
+	}) => {
+		// A Wednesday; Daily's view shows this week, Monday 12 to Sunday 18 October, of its days from 7 September to
+		// 5 November
+		await page.clock.setFixedTime(new Date('2026-10-14T10:00:00'));
+		await playground.open(page);
+		await openDatabase(page, 'Daily');
+		await expect(page.getByLabel('7 of 60 pages', { exact: true })).toBeVisible();
+		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+
+		await chips
+			.getByRole('group', { name: 'Date is within This week' })
+			.getByRole('button', { name: 'Condition: is within' })
+			.click();
+		await page.getByRole('menuitemradio', { name: 'Is on or after', exact: true }).click();
+		await chips
+			.getByRole('group', { name: /^Date is on or after/ })
+			.getByRole('button', { name: 'Select…' })
+			.click();
+		await page.getByRole('combobox', { name: 'Relative date' }).click();
+		await expect(page.getByRole('option')).toHaveText([
+			'Exact date',
+			'Today',
+			'Yesterday',
+			'Tomorrow',
+			'One week ago',
+			'One week from now',
+			'One month ago',
+			'One month from now'
+		]);
+		await page.getByRole('option', { name: 'One week ago' }).click();
+		// From 7 October on
+		await expect(
+			chips.getByRole('group', { name: 'Date is on or after One week ago' })
+		).toBeVisible();
+		await expect(page.getByLabel('30 of 60 pages', { exact: true })).toBeVisible();
+		await expect
+			.poll(() => playground.read('daily/database.yaml'))
+			.toMatch(/- property: Date\n\s+on_or_after: one_week_ago/);
+	});
+
 	test('should filter an embedded view by its chips and write the block', async ({
 		page,
 		workspace

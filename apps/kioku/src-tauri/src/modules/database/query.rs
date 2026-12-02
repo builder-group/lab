@@ -1470,6 +1470,33 @@ mod tests {
     }
 
     #[test]
+    fn a_date_filter_takes_days_relative_to_today_as_notions() {
+        let (dir, mut conn) = read_only_playground();
+        // Daily runs from 7 September to 5 November 2026, and today is 14 October
+        let count = |conn: &mut Connection, op: &str, value: &str| -> u32 {
+            let filter = json!([{ "property": "Date", "op": op, "value": value }]);
+            return run(conn, dir.path(), &query("daily", filter)).matching;
+        };
+        // From 7 October on, and from 14 September on
+        assert_eq!(count(&mut conn, "on_or_after", "one_week_ago"), 30);
+        assert_eq!(count(&mut conn, "on_or_after", "one_month_ago"), 53);
+        assert_eq!(count(&mut conn, "above", "one_week_ago"), 29);
+        // Until 21 October, and on 14 November, which has no page
+        assert_eq!(count(&mut conn, "on_or_before", "one_week_from_now"), 45);
+        assert_eq!(count(&mut conn, "is", "one_month_from_now"), 0);
+        let filter = json!([{ "property": "Date", "op": "is", "value": "one_month_ago" }]);
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &query("daily", filter))),
+            ["2026-09-14"]
+        );
+        let next_year = json!([{ "property": "Date", "op": "within", "value": "next_year" }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("daily", next_year)).matching,
+            23
+        );
+    }
+
+    #[test]
     fn notions_operators_match_text_lists_and_date_spans() {
         let (dir, mut conn) = read_only_playground();
         let mut count = |folder: &str, filters: Value| -> u32 {

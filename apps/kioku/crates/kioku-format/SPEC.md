@@ -170,7 +170,7 @@ views:
 - **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
   - a key it doesn't know, at the top, in a property, an option, a view or `templates`, is kept as written
   - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
-  - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_year`, or an unknown `type` shows without that part
+  - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_decade`, or an unknown `type` shows without that part
   - a repeat without `template` or a known `every` is left out
   - a file that doesn't read as YAML is an empty database until it is fixed
 - A writer MUST NOT write a `database.yaml` that doesn't read as YAML.
@@ -343,11 +343,11 @@ A page shows a view of any database through a view block, the [body spec's](../k
 | `between` | dates from `start` to `end`, both included: `between: { start: 2026-12-01, end: today }` |
 | `is_empty: true` or `false`, `is_not_empty: true` | an empty value or not, of any type; an unchecked checkbox and a relation without links are empty |
 | `in_group` | a status group, `todo`, `doing` or `done`; `todo` also matches an empty status |
-| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year` |
+| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year`, `next_year` |
 
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
-- **Days.** A date operator takes a day, `2026-12-01`, or `today`, `yesterday` or `tomorrow`, which follow the reader's day. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, and `past_year` starts the day after the same day a year ago.
+- **Days.** A date operator takes a day, `2026-12-01`, or a day relative to the reader's day, as Notion's relative dates: `today`, `yesterday`, `tomorrow`, `one_week_ago`, `one_week_from_now`, `one_month_ago` or `one_month_from_now`. A month ago or from now is the same day of that month, or its last day when it is shorter. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, `past_year` starts the day after the same day a year ago, and `next_year` ends the day before the same day a year on.
 - **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page showing the view. A row matches when one of its links names that same row. A reverse side filters alike, by the rows whose links name the row, so a view of the rows related to the page showing it reads `contains: $this` on either side, and so does a `show` rollup that lists pages, the related rows or their relation's, by the pages it lists. A view showing on no page, such as the database's own, reads `$this` as no filter.
 - Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
 
