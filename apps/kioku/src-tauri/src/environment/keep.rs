@@ -22,6 +22,7 @@ use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -84,10 +85,15 @@ pub fn write<T: Serialize>(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    // Write then rename, so a crash or the changes poll never sees half a record
+    // Written to disk, then renamed, so a crash or the changes poll never sees half a record
     let step = path.with_extension("json.tmp");
-    fs::write(&step, &json).map_err(|e| e.to_string())?;
-    fs::rename(&step, &path).map_err(|e| e.to_string())?;
+    let written = (|| {
+        let mut file = fs::File::create(&step)?;
+        file.write_all(json.as_bytes())?;
+        file.sync_all()?;
+        return fs::rename(&step, &path);
+    })();
+    written.map_err(|e| e.to_string())?;
     kept.insert(name.to_string(), (digest(json.as_bytes()), blobs));
     return Ok(());
 }

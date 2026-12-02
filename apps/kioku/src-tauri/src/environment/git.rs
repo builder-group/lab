@@ -140,6 +140,8 @@ fn run_bytes_within(
 /// `git` with `args` in `root`, set up as every call runs it
 fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
     let mut command = Command::new("git");
+    #[cfg(test)]
+    command.envs(faults::inherited());
     // Set by a git that started Kioku, such as `kioku mcp` run from a hook, and would point every call at another
     // repository, index or configuration
     for name in INHERITED_REPOSITORY_ENV {
@@ -151,6 +153,8 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         // No hook runs: a commit hook would rewrite pages as they are saved, and one that hangs would hold every
         // write that waits for the workspace's lock
         .args(["-c", "core.hooksPath=/dev/null"])
+        // A signature check the person's settings turn on would print its lines into the versions Kioku reads
+        .args(["-c", "log.showSignature=false"])
         .arg("-C")
         .arg(root)
         .args(args)
@@ -168,7 +172,11 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
         .env("GIT_LITERAL_PATHSPECS", "1")
-        .envs(env.iter().copied());
+        .envs(env.iter().copied())
+        // Git's own words in English whatever language Kioku was started in, such as `kioku mcp` from a German
+        // shell, since sync and blame read some of them. Set last, so no caller changes them.
+        .env("LC_ALL", "C")
+        .env("LANGUAGE", "C");
     return command;
 }
 
@@ -758,7 +766,8 @@ fn status_record(record: &str) -> Option<StatusRecord<'_>> {
     });
 }
 
-/// Git calls a test makes fail, as a git that doesn't answer under load would
+/// Git calls a test makes fail, as a git that doesn't answer under load would, or acts just before, as another app
+/// writing meanwhile would
 #[cfg(test)]
 pub mod faults {
     use std::cell::RefCell;
@@ -768,6 +777,41 @@ pub mod faults {
         static FAILING: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
         // The git calls on this thread while a `Counting` lives, for tests that count what an action costs
         static COUNTED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+        // What to do once just before the first call that starts with a prefix
+        static BEFORE: RefCell<Vec<(Vec<String>, Box<dyn FnOnce()>)>> = RefCell::new(Vec::new());
+        // Variables git calls on this thread get as if Kioku had been started with them
+        static INHERITED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Gives git calls on this thread `vars` as if Kioku had been started with them, such as from a shell in
+    /// another language, while the guard lives
+    #[must_use]
+    pub fn inherit(vars: &[(&str, &str)]) -> Inheriting {
+        let vars = vars.iter().map(|(k, v)| (k.to_string(), v.to_string()));
+        INHERITED.with_borrow_mut(|inherited| inherited.extend(vars));
+        return Inheriting;
+    }
+
+    pub struct Inheriting;
+
+    impl Drop for Inheriting {
+        fn drop(&mut self) {
+            INHERITED.with_borrow_mut(Vec::clear);
+        }
+    }
+
+    pub(super) fn inherited() -> Vec<(String, String)> {
+        return INHERITED.with_borrow(Clone::clone);
+    }
+
+    /// Runs `action` once, just before the first git call on this thread whose arguments start with `prefix`
+    pub fn before(prefix: &[&str], action: impl FnOnce() + 'static) {
+        let prefix: Vec<String> = prefix.iter().map(|arg| arg.to_string()).collect();
+        BEFORE.with_borrow_mut(|before| before.push((prefix, Box::new(action))));
+    }
+
+    fn starts_with(args: &[&str], prefix: &[String]) -> bool {
+        return prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a);
     }
 
     /// Counts the git processes this thread starts from now on, until the guard is dropped
@@ -819,10 +863,17 @@ pub mod faults {
                 counted.push(args.join(" "));
             }
         });
+        let action = BEFORE.with_borrow_mut(|before| {
+            let at = before
+                .iter()
+                .position(|(prefix, _)| starts_with(args, prefix))?;
+            return Some(before.remove(at).1);
+        });
+        if let Some(action) = action {
+            action();
+        }
         let fails = FAILING.with_borrow(|failing| {
-            return failing.iter().any(|prefix| {
-                prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a)
-            });
+            return failing.iter().any(|prefix| starts_with(args, prefix));
         });
         if fails {
             return Err(format!("Git didn't answer `git {}`", args.join(" ")));
@@ -836,6 +887,30 @@ mod tests {
     use super::*;
     use crate::modules::history::git::commit;
     use std::fs;
+
+    #[test]
+    fn git_answers_in_english_whatever_language_kioku_was_started_in() {
+        let dir = tempfile::tempdir().unwrap();
+        init_if_needed(dir.path()).unwrap();
+        let _german = faults::inherit(&[
+            ("LANG", "de_DE.UTF-8"),
+            ("LC_ALL", "de_DE.UTF-8"),
+            ("LC_MESSAGES", "de_DE.UTF-8"),
+            ("LANGUAGE", "de"),
+        ]);
+
+        // A message sync reads, which a git with translations gives in German otherwise
+        let output = run(dir.path(), &["ls-remote", "./nowhere"]).unwrap();
+
+        assert!(!output.ok);
+        assert!(
+            output
+                .stderr
+                .contains("Could not read from remote repository"),
+            "{}",
+            output.stderr
+        );
+    }
 
     #[test]
     fn whether_there_are_versions_fails_when_git_can_not_tell() {

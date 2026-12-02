@@ -53,6 +53,28 @@ test.describe('undo in databases', () => {
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Example Labs');
 	});
 
+	test('should put a property that was there without a value back empty on ⌘Z, not take it out', async ({
+		page,
+		playground
+	}) => {
+		const ada = 'people/ada-example.md';
+		const text = (await playground.read(ada)).replace(
+			'Organization: Example Labs',
+			'Organization:'
+		);
+		await playground.write(ada, text);
+		playground.commit();
+		await playground.open(page);
+		await openDatabase(page, 'People');
+
+		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.type('Zeta');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read(ada)).toBe(text);
+	});
+
 	test('should undo a card moved to another column, then the view that was added', async ({
 		page,
 		playground

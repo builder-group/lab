@@ -20,8 +20,10 @@ export const test = base.extend<{
 	page: async ({ page }, provide) => {
 		trackCalls(page);
 		const violations = await watchPolicy(page);
+		const errors = await watchErrors(page);
 		await provide(page);
 		expect(violations, 'What the content security policy refused').toEqual([]);
+		expect(errors, 'What the window threw and no one caught').toEqual([]);
 	},
 	workspace: async ({ page }, provide) => {
 		await withWorkspace('basic', page, provide);
@@ -95,6 +97,49 @@ async function watchPolicy(page: Page): Promise<string[]> {
 	});
 	return violations;
 }
+
+/**
+ * Collects the errors the window throws and the promises it leaves rejected that nothing catches, so every test fails
+ * on one, except those in `HARMLESS`. Once the window is leaving, such as for a reload, its calls to Rust through the
+ * bridge are cut off and fail, which the app in Tauri never sees, so those are left out.
+ */
+async function watchErrors(page: Page): Promise<string[]> {
+	const errors: string[] = [];
+	await page.exposeFunction('__kiokuWindowError', (message: string) => {
+		if (!HARMLESS.some((pattern) => pattern.test(message))) {
+			errors.push(message);
+		}
+	});
+	await page.addInitScript(() => {
+		if (window !== window.top) {
+			return;
+		}
+		const report = (window as unknown as { __kiokuWindowError: (message: string) => void })
+			.__kiokuWindowError;
+		let isLeaving = false;
+		window.addEventListener('beforeunload', () => (isLeaving = true));
+		window.addEventListener('pagehide', () => (isLeaving = true));
+		window.addEventListener('error', (event) => {
+			if (!isLeaving) {
+				report(event.message);
+			}
+		});
+		window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
+			if (!isLeaving) {
+				const reason: unknown = event.reason;
+				report(reason instanceof Error ? `${reason.name}: ${reason.message}` : String(reason));
+			}
+		});
+	});
+	return errors;
+}
+
+/** Errors that say nothing is wrong, each with why */
+const HARMLESS: RegExp[] = [
+	// WebKit's word for a resize observer whose callback changed sizes again within a frame; it delivers the rest in
+	// the next, so nothing is lost
+	/ResizeObserver loop/
+];
 
 // The window's calls to Rust through the bridge not answered yet, per page
 const pendingCalls = new WeakMap<Page, Set<Request>>();

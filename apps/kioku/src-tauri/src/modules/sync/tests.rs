@@ -601,3 +601,25 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
         .unwrap()
         .is_empty());
 }
+
+#[test]
+fn a_merged_tree_keeps_an_executable_file_executable() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    crate::environment::workspace::init(root).unwrap();
+    fs::write(root.join("run.sh"), "echo one\n").unwrap();
+    fs::set_permissions(root.join("run.sh"), fs::Permissions::from_mode(0o755)).unwrap();
+    crate::modules::history::git::commit(root, &["run.sh".into()], "Start").unwrap();
+    let blob = crate::environment::git::store_bytes_at(root, "run.sh", b"echo two\n").unwrap();
+
+    let tree = crate::modules::sync::merge::tree_with_entries(
+        root,
+        "HEAD^{tree}",
+        &[("run.sh".to_string(), Some(blob))],
+    )
+    .unwrap();
+
+    let listed = run_ok(root, &["ls-tree", &tree]).unwrap();
+    assert!(listed.starts_with("100755 blob"), "{listed}");
+}

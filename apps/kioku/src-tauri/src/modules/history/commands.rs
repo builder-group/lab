@@ -68,6 +68,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
         .filter(|n| !n.is_empty())
         .map(String::from);
     let split = persons_part(root, &kept)?;
+    let credited: Vec<String> = kept.iter().map(|c| c.path.clone()).collect();
     let mut saved = 0;
     let has_yours = !own.is_empty() || !split.is_empty();
     if has_yours {
@@ -86,37 +87,38 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
             );
             return versions::message(&files, &|path| title_at(root, path));
         });
-        let blobs: Vec<(String, Option<String>)> = split
-            .iter()
-            .map(|(path, _, blob)| (path.clone(), blob.clone()))
-            .collect();
-        history::git::commit_with(root, &paths_of(&own), &blobs, &message)
-            .map_err(KiokuError::git)?;
+        let mut blobs = blobs_of(&own);
+        blobs.extend(
+            split
+                .iter()
+                .map(|(path, _, blob)| (path.clone(), blob.clone())),
+        );
+        history::git::commit_with(root, &[], &blobs, &message).map_err(KiokuError::git)?;
         saved += 1;
     }
-    // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
-    // since `status_of` without paths lists every change, outside ones too.
-    let paths: Vec<String> = if kept.is_empty() {
-        Vec::new()
-    } else {
-        git::status_of(root, &paths_of(&kept))
-            .map_err(KiokuError::git)?
-            .into_iter()
-            .map(|entry| entry.path)
-            .collect()
-    };
+    // A file whose change was the person's alone is in their version already
+    let theirs: Vec<Change> = kept
+        .into_iter()
+        .filter(|change| {
+            let persons = split.iter().find(|(path, _, _)| *path == change.path);
+            return persons.is_none_or(|(_, _, blob)| *blob != change.id);
+        })
+        .collect();
+    let blobs = blobs_of(&theirs);
+    let paths: Vec<String> = blobs.iter().map(|(path, _)| path.clone()).collect();
     if !paths.is_empty() {
         let title = agent_edits::version_title(root, &paths)?;
         let message = name
             .filter(|_| !has_yours)
             .or(title)
-            .unwrap_or_else(|| message_of(root, &kept));
+            .unwrap_or_else(|| message_of(root, &theirs));
         let trailers = agent_edits::trailers(root, &paths)?;
-        history::git::commit(root, &paths, &format!("{message}\n\n{trailers}"))
+        history::git::commit_with(root, &[], &blobs, &format!("{message}\n\n{trailers}"))
             .map_err(KiokuError::git)?;
         saved += 1;
     }
     trust::prune_clean_locked(root)?;
+    agent_edits::forget_versioned_locked(root, &credited)?;
     agent_edits::prune_attribution_locked(root)?;
     return Ok(saved);
 }
@@ -165,8 +167,12 @@ fn pending_versions(root: &Path) -> Result<(Vec<Change>, Vec<Change>), String> {
     return Ok((own, kept));
 }
 
-fn paths_of(changes: &[Change]) -> Vec<String> {
-    return changes.iter().map(|c| c.path.clone()).collect();
+/// Each change's file as `changes` read it, so a version holds what was listed and a write since stays out
+fn blobs_of(changes: &[Change]) -> Vec<(String, Option<String>)> {
+    return changes
+        .iter()
+        .map(|c| (c.path.clone(), c.id.clone()))
+        .collect();
 }
 
 /// A version message for `changes`, a rename by its new name only, and a version that only renames one page saying so
@@ -808,6 +814,50 @@ mod tests {
         assert_eq!(messages[0], "Why | Claude Code");
         assert_eq!(messages[1], "Edited Plan |");
         assert!(changes(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_version_saves_the_edits_it_listed_and_leaves_a_write_meanwhile_for_review() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Plan.md".into(), "One typed\n".into()).unwrap();
+        agent_writes(dir.path(), "s1", "Journal.md", "By agent\n");
+        // Another app writes both files once the version has listed the changes, before it is saved
+        let at = dir.path().to_path_buf();
+        git::faults::before(
+            &["rev-parse", "-q", "--verify", "HEAD^{commit}"],
+            move || {
+                std::fs::write(at.join("Plan.md"), "From another app\n").unwrap();
+                std::fs::write(at.join("Journal.md"), "Also from another app\n").unwrap();
+            },
+        );
+
+        assert_eq!(make_version(root.clone(), None).unwrap(), 2);
+
+        let at =
+            |rev: &str, path: &str| git::read_blob(dir.path(), &format!("{rev}:{path}")).unwrap();
+        assert_eq!(at("HEAD~1", "Plan.md").as_deref(), Some("One typed\n"));
+        assert_eq!(at("HEAD", "Journal.md").as_deref(), Some("By agent\n"));
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
+        assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
+        // The agent's write is in a version, so the other app's change isn't credited to it
+        assert!(agent_edits::attributed_paths(dir.path())
+            .unwrap()
+            .is_empty());
+    }
+
+    #[test]
+    fn a_file_as_its_last_version_is_no_change_when_gits_index_is_behind() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Plan.md".into(), "One typed\n".into()).unwrap();
+        {
+            // As when another git holds the index while the version is saved
+            let _failing = git::faults::fail(&["reset", "-q"]);
+            assert!(make_version(root.clone(), None).is_err());
+        }
+        assert_eq!(log_messages(dir.path()).len(), 2);
+
+        assert!(changes(root.clone()).unwrap().is_empty());
+        assert_eq!(make_version(root, None).unwrap(), 0);
     }
 
     #[test]
