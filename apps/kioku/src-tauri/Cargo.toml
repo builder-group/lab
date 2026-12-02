@@ -55,3 +55,7 @@ security-framework = "3"
 
 [dev-dependencies]
 tempfile = "3"
+# layers.rs reads the app's code to check its layers, leaving out what only tests compile
+syn = { version = "2", features = ["full", "visit", "visit-mut"] }
+quote = "1"
+proc-macro2 = "1"
