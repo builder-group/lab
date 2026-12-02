@@ -45,7 +45,7 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 - **Families and migrations.** `kioku_format::versions` lists the families, `workspace` (which covers every page), `database` and the fenced blocks' `view`, `embed`, `bookmark` and `contents`, each with its migrations, in the spirit of the versjon library: a family's current version follows from its list, and `migrate` runs the chain on a text one step at a time, checking each step's output before the next. Every list is empty, so every family is at version 1.
 - **The update step comes with the first breaking change.** It is one explicit step the person runs, never on open, that moves every older file through its migrations and becomes one version Restore undoes. Until a family has a migration there is nothing for it to do, so it isn't built.
 - **No conversion of earlier files.** Workspaces written before `$kioku:` tags and slug file names aren't converted, since no release wrote them.
-- **Schemas.** `schemas/database@1.json` and `schemas/workspace@1.json` are generated from Rust types that describe what Kioku writes, strictly, and a test fails when they are stale. The readers stay tolerant and the authority.
+- **Schemas.** `database@1.json` and `workspace@1.json` in `crates/kioku-format/schemas/` are generated from Rust types that describe what Kioku writes, strictly, and a test fails when they are stale. The readers stay tolerant and the authority.
 
 ## Consequences
 

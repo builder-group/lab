@@ -1,7 +1,8 @@
-# Generated: the bindings by `cargo test export_bindings`, the schemas by `cargo test`, the notices by
-# `pnpm notices` and the lockfile by pnpm
+# Generated: the bindings by `cargo test export_bindings`, the schemas by `cargo test`, Tauri's schemas by its
+# build, the notices by `pnpm notices` and the lockfile by pnpm
 **/*.gen.ts
-schemas/
+crates/kioku-format/schemas/
+src-tauri/gen/
 THIRD_PARTY_NOTICES.md
 pnpm-lock.yaml
 

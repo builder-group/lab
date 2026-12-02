@@ -17,7 +17,7 @@ Rust, a Cargo workspace at the app's root, whose crates and layers, and what eac
 
 - `src-tauri/src/`: the app, in the layers `cli/`, `app/`, `modules/` (one folder per feature), `environment/` and `common/`
 - `crates/kioku-markdown/`: the page body's grammar; it is pure: no files, names or versions
-- `crates/kioku-format/`: the workspace format's rules that need no disk, on `kioku-markdown`
+- `crates/kioku-format/`: the workspace format's rules that need no disk, on `kioku-markdown`, and in `schemas/` the JSON Schemas of its YAML files
 - `crates/kioku-interop/`: other tools' notes into a workspace in its format, on both
 
 The window, React under `src/`:
