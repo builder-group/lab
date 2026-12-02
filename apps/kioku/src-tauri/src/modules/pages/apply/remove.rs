@@ -4,6 +4,7 @@ use super::write::check_config;
 use super::{refused, resolve, Author, Discarded, Done, Failed, Revert, Step, Touched, Wrote};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
+use crate::modules::changes::discarded;
 use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
 use crate::modules::pages::rename;
@@ -140,42 +141,66 @@ pub(super) fn restore(
 pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> {
     resolve(root, &path)?;
     let author = Author::You;
-    if scope == Revert::Outside {
+    let seen = match &scope {
+        Revert::Deleted => {
+            let content = trust::bring_back_locked(root, &path)?;
+            let Some(content) = content else {
+                return Ok(Step {
+                    done: Done::Reverted(Discarded::Done {
+                        text: None,
+                        id: None,
+                        kept: None,
+                    }),
+                    touched: Vec::new(),
+                });
+            };
+            return Ok(reverted(path, Some(content), None));
+        }
+        Revert::All { seen } | Revert::Agents { seen } | Revert::Outside { seen } => seen.clone(),
+        Revert::Rename { .. } => {
+            return Err(KiokuError::from("A rename is discarded as a whole"));
+        }
+    };
+    // What the person reviewed, stored so an Undo can put it back
+    let found = agent_edits::disk_blob(root, &path)?;
+    if found != seen {
+        return Err(changed_since_review());
+    }
+    let is_outside = trust::has_outside_change(root, &path)?;
+    let keep = |content: Option<Vec<u8>>| -> Result<Step, KiokuError> {
+        if let Some(blob) = &found {
+            let copy = discarded::Copy {
+                path: path.clone(),
+                blob: blob.clone(),
+                is_outside,
+            };
+            discarded::keep(root, copy)?;
+        }
+        return Ok(reverted(path.clone(), content, found.clone()));
+    };
+    if let Revert::Outside { .. } = scope {
         trust::undo_locked(root, &path)?;
-        let text = std::fs::read_to_string(root.join(&path)).ok();
-        return Ok(reverted(path, Discarded::Done { text }));
+        return keep(std::fs::read(root.join(&path)).ok());
     }
-    if scope == Revert::Deleted {
-        let Some(content) = trust::bring_back_locked(root, &path)? else {
-            return Ok(Step {
-                done: Done::Reverted(Discarded::Done { text: None }),
-                touched: Vec::new(),
-            });
-        };
-        let text = String::from_utf8(content).ok();
-        return Ok(reverted(path, Discarded::Done { text }));
-    }
-    if trust::has_outside_change(root, &path)? {
+    if is_outside {
         return Err(refused(&author, ErrorKind::OutsideChanged, &path));
     }
     let by = agent_edits::attribution(root)?
         .remove(&path)
         .unwrap_or_default();
-    let is_whole = scope == Revert::All || by.is_empty();
+    let is_whole = matches!(scope, Revert::All { .. }) || by.is_empty();
     // A deletion comes back as it was deleted, with the person's edits since the last version, also a file that
     // was never in one
     if is_whole {
         if let Some(content) = trust::bring_back_locked(root, &path)? {
             agent_edits::forget_locked(root, &path)?;
-            let text = String::from_utf8(content).ok();
-            return Ok(reverted(path, Discarded::Done { text }));
+            return keep(Some(content));
         }
     }
     let content = if is_whole {
         git::read_blob_bytes(root, &format!("HEAD:{path}"))?
     } else {
-        let current = agent_edits::disk_blob(root, &path)?;
-        let Some(without) = agent_edits::without_agents(root, current, &by)? else {
+        let Some(without) = agent_edits::without_agents(root, found.clone(), &by)? else {
             return Ok(Step {
                 done: Done::Reverted(Discarded::Tangled),
                 touched: Vec::new(),
@@ -200,14 +225,60 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
     }
     agent_edits::forget_locked(root, &path)?;
     agent_edits::prune_attribution_locked(root)?;
-    let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
-    return Ok(reverted(path, Discarded::Done { text }));
+    return keep(content);
 }
 
-/// A revert's step: it recorded the file itself, so the file is only reported
-pub(super) fn reverted(path: String, discarded: Discarded) -> Step {
+/// A discard refused because the file is no longer what the person reviewed
+pub(super) fn changed_since_review() -> KiokuError {
+    return KiokuError::new(
+        ErrorKind::ChangedSinceRead,
+        "This changed since you reviewed it. It shows what is there now; discard it again.",
+    );
+}
+
+/// `Op::Undiscard`: the kept copy back in place of what the revert left, an outside change left out of the trust
+/// record so it waits for review again
+pub(super) fn undiscard(
+    root: &Path,
+    path: String,
+    blob: &str,
+    seen: Option<String>,
+) -> Result<Step, KiokuError> {
+    resolve(root, &path)?;
+    let Some(copy) = discarded::find(root, &path, blob)? else {
+        return Err(KiokuError::new(
+            ErrorKind::NotFound,
+            "The discarded change isn't kept any more, so it can't come back.",
+        ));
+    };
+    if agent_edits::disk_blob(root, &path)? != seen {
+        return Err(KiokuError::new(
+            ErrorKind::ChangedSinceRead,
+            "This changed since it was discarded, so the discarded change didn't come back.",
+        ));
+    }
+    let bytes = git::read_blob_bytes(root, &copy.blob)?
+        .ok_or_else(|| format!("Can't find {path} as it was discarded"))?;
+    files::write_bytes(root, &path, &bytes)?;
+    return Ok(Step {
+        done: Done::Wrote(Wrote::Written),
+        touched: vec![Touched {
+            path,
+            found: None,
+            record: !copy.is_outside,
+            kept: None,
+            written: Some(bytes),
+        }],
+    });
+}
+
+/// A revert's step, with the file it left, `content`, and the blob it overwrote, `kept`. It recorded the file itself,
+/// so the file is only reported.
+pub(super) fn reverted(path: String, content: Option<Vec<u8>>, kept: Option<String>) -> Step {
+    let id = content.as_deref().map(files::blob_id);
+    let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
     return Step {
-        done: Done::Reverted(discarded),
+        done: Done::Reverted(Discarded::Done { text, id, kept }),
         touched: vec![Touched {
             path,
             found: None,

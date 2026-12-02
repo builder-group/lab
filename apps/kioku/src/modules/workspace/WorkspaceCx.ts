@@ -1395,30 +1395,65 @@ export class WorkspaceCx {
 		return skipped;
 	}
 
-	/** Undoes a file's outside change, back to your own last text. See `commands::undo_change`. */
-	async undoOutsideChange(path: string): Promise<void> {
-		await commands.undoChange(this.root, path);
+	/**
+	 * Undoes a file's outside change, back to your own last text, while the file is still `seen`, the blob id the
+	 * person reviewed. See `commands::undo_change`.
+	 */
+	async undoOutsideChange(path: string, seen: string | null): Promise<Discarded> {
+		const discarded = await commands.undoChange(this.root, path, seen);
 		await this.afterWrite([path], { isTreeChanged: true });
+		return discarded;
 	}
 
-	/** Puts a changed file back to its last version, the person's edits and agents' alike */
-	async revert(path: string): Promise<void> {
+	/**
+	 * Puts a changed file back to its last version, the person's edits and agents' alike, while it is still `seen`.
+	 * See `commands::revert_change`.
+	 */
+	async revert(path: string, seen: string | null): Promise<Discarded> {
 		// Typing still waiting to save would otherwise land after the revert
 		await this.openPages.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
-		await commands.revertChange(this.root, path);
+		const discarded = await commands.revertChange(this.root, path, seen);
 		await this.afterWrite([path], { isTreeChanged: true });
+		return discarded;
 	}
 
 	/**
 	 * Discards a file's change: in a file agents wrote, only the agents' change, keeping the person's edits; in one
-	 * only the person changed, all of it. See `commands::discard_change`.
+	 * only the person changed, all of it. Only while the file is still `seen`. See `commands::discard_change`.
 	 */
-	async discard(path: string): Promise<Discarded> {
+	async discard(path: string, seen: string | null): Promise<Discarded> {
 		await this.openPages.flushBelow(path);
-		const discarded = await commands.discardChange(this.root, path);
+		const discarded = await commands.discardChange(this.root, path, seen);
 		await this.afterWrite([path], { isTreeChanged: true });
 		return discarded;
+	}
+
+	/**
+	 * Discards the rename or move of the page at `path` from `from`, its path in the last version, while it is still
+	 * `seen`: one op renames it back with the links the rename changed and puts its text back, see
+	 * `commands::discard_rename`. The tabs follow it as after any rename.
+	 */
+	async discardRename(path: string, from: string, seen: string | null): Promise<Discarded> {
+		let discarded: Discarded | null = null;
+		await this.relocate(path, async () => {
+			const done = await commands.discardRename(this.root, path, from, seen);
+			discarded = done.discarded;
+			return done.relocated;
+		});
+		// The page's text went back too
+		await this.afterWrite([from]);
+		return discarded ?? { kind: 'tangled' };
+	}
+
+	/**
+	 * Puts back what a discard overwrote, `kept` as it answered, while the file is still `seen`, what the discard
+	 * left. See `commands::undo_discard`.
+	 */
+	async undoDiscard(path: string, kept: string, seen: string | null): Promise<void> {
+		await this.openPages.flushBelow(path);
+		await commands.undoDiscard(this.root, path, kept, seen);
+		await this.afterWrite([path], { isTreeChanged: true });
 	}
 
 	/**

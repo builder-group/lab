@@ -25,6 +25,52 @@ pub(super) fn write(
     base: Base,
     merge: Merge,
 ) -> Result<Step, KiokuError> {
+    let Planned {
+        content,
+        wrote,
+        found,
+        ..
+    } = plan_write(root, author, &path, text, base, merge)?;
+    let Some(content) = content else {
+        return Ok(Step {
+            done: Done::Wrote(Wrote::Unchanged),
+            touched: Vec::new(),
+        });
+    };
+    files::write_bytes(root, &path, &content)?;
+    return Ok(Step {
+        done: Done::Wrote(wrote),
+        touched: vec![Touched {
+            path,
+            found,
+            record: true,
+            kept: None,
+            written: Some(content),
+        }],
+    });
+}
+
+/// What a write makes of a file, worked out with all of its checks and its merge, with nothing written yet
+pub(super) struct Planned {
+    /// The file's new bytes, `None` when it stays as it is
+    pub content: Option<Vec<u8>>,
+    pub wrote: Wrote,
+    /// The file as it is, `None` for no file
+    pub current: Option<Vec<u8>>,
+    /// Its blob before the write, for an agent's credit
+    found: Option<String>,
+}
+
+/// `write` up to its write: every refusal comes here
+pub(super) fn plan_write(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    text: String,
+    base: Base,
+    merge: Merge,
+) -> Result<Planned, KiokuError> {
+    let path = path.to_string();
     let file = resolve(root, &path)?;
     if trust::has_outside_change(root, &path)? {
         return Err(refused(author, ErrorKind::OutsideChanged, &path));
@@ -57,22 +103,19 @@ pub(super) fn write(
         (Some(base), Some(current)) => merged(root, author, &path, current, &base, &text, merge)?,
     };
     if current.as_deref() == Some(content.as_slice()) {
-        return Ok(Step {
-            done: Done::Wrote(Wrote::Unchanged),
-            touched: Vec::new(),
+        return Ok(Planned {
+            content: None,
+            wrote: Wrote::Unchanged,
+            current,
+            found,
         });
     }
     check_config(root, author, &path, current.as_deref(), &content)?;
-    files::write_bytes(root, &path, &content)?;
-    return Ok(Step {
-        done: Done::Wrote(wrote),
-        touched: vec![Touched {
-            path,
-            found,
-            record: true,
-            kept: None,
-            written: Some(content),
-        }],
+    return Ok(Planned {
+        content: Some(content),
+        wrote,
+        current,
+        found,
     });
 }
 

@@ -9,7 +9,7 @@ use crate::environment::workspace::{self, root};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
-use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Revert};
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Revert};
 use serde::Serialize;
 use std::path::Path;
 
@@ -17,13 +17,78 @@ pub use crate::modules::pages::apply::Discarded;
 
 /// Puts a file back to its last version byte for byte, or removes it when it is new: the person's edits and the
 /// agents' alike. A deleted file comes back as it was deleted, see `trust::bring_back_locked`. `discard_change` keeps
-/// the person's.
+/// the person's. Acts only while the file is `seen`, the blob id the person reviewed, `None` for no file, else is
+/// refused with `ChangedSinceRead`; what it overwrites is kept for `undo_discard`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn revert_change(root_path: String, path: String) -> Result<(), KiokuError> {
+pub fn revert_change(
+    root_path: String,
+    path: String,
+    seen: Option<String>,
+) -> Result<Discarded, KiokuError> {
+    return reverted(&root_path, path, Revert::All { seen });
+}
+
+/// Runs a revert of `scope` and answers what it did
+fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Discarded, KiokuError> {
+    let op = Op::Revert { path, scope };
+    return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
+        Done::Reverted(discarded) => Ok(discarded),
+        _ => Err(KiokuError::from("Nothing was discarded")),
+    };
+}
+
+/// A rename discarded: where the page went back to, what moved and what was rewritten, and its text's revert
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscardedRename {
+    pub relocated: Relocated,
+    pub discarded: Discarded,
+}
+
+/// Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
+/// page is still `seen`: renames it back, pointing the links the rename changed back at it, and puts its text and
+/// each file whose links are then all that changed back to their last version, see `Revert::Rename`. What the page
+/// was is kept for `undo_discard` at `from`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn discard_rename(
+    root_path: String,
+    path: String,
+    from: String,
+    seen: Option<String>,
+) -> Result<DiscardedRename, KiokuError> {
     let op = Op::Revert {
         path,
-        scope: Revert::All,
+        scope: Revert::Rename { from, seen },
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Unrenamed {
+            relocated,
+            discarded,
+        } => Ok(DiscardedRename {
+            relocated,
+            discarded,
+        }),
+        _ => Err(KiokuError::from("The rename wasn't discarded")),
+    };
+}
+
+/// Puts back what `revert_change`, `discard_change`, `undo_change` or `discard_rename` overwrote, `kept` as it answered, while the
+/// file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
+/// other change is the person's. For the window's Undo of a Discard.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn undo_discard(
+    root_path: String,
+    path: String,
+    kept: String,
+    seen: Option<String>,
+) -> Result<(), KiokuError> {
+    let op = Op::Undiscard {
+        path,
+        blob: kept,
+        seen,
     };
     apply::apply_one(&root(&root_path)?, &Author::You, op)?;
     return Ok(());
@@ -48,18 +113,16 @@ pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, 
 /// Discards a file's change not in a version yet. In a file agents wrote, only the agents' change goes: it is taken
 /// out of the file by a three-way merge, keeping the person's edits before, between and after the agents' writes,
 /// see `agent_edits::without_agents`. Where they overlap, nothing changes and the answer is `Tangled`. A file only
-/// the person changed goes back to its last version, like `revert_change`.
+/// the person changed goes back to its last version, like `revert_change`, and like it acts only while the file is
+/// `seen`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn discard_change(root_path: String, path: String) -> Result<Discarded, KiokuError> {
-    let op = Op::Revert {
-        path,
-        scope: Revert::Agents,
-    };
-    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Reverted(discarded) => Ok(discarded),
-        _ => Err(KiokuError::from("Nothing was discarded")),
-    };
+pub fn discard_change(
+    root_path: String,
+    path: String,
+    seen: Option<String>,
+) -> Result<Discarded, KiokuError> {
+    return reverted(&root_path, path, Revert::Agents { seen });
 }
 
 /// A file's change not in a version yet in pieces, its parts each credited to who made it, see `parts`
@@ -361,16 +424,15 @@ pub fn keep_changes(
 }
 
 /// Puts a file with an outside change back to the person's own last text, or its last version when the app never
-/// wrote it
+/// wrote it, while the file is still `seen`, like `revert_change`. The outside change is kept for `undo_discard`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn undo_change(root_path: String, path: String) -> Result<(), KiokuError> {
-    let op = Op::Revert {
-        path,
-        scope: Revert::Outside,
-    };
-    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
-    return Ok(());
+pub fn undo_change(
+    root_path: String,
+    path: String,
+    seen: Option<String>,
+) -> Result<Discarded, KiokuError> {
+    return reverted(&root_path, path, Revert::Outside { seen });
 }
 
 #[cfg(test)]
@@ -423,7 +485,7 @@ mod tests {
         files::write_bytes(dir.path(), "logo.png", b"edited").unwrap();
         trust::trust_current(dir.path(), &["logo.png".to_string()]).unwrap();
 
-        revert_change(root.clone(), "logo.png".into()).unwrap();
+        revert_change(root.clone(), "logo.png".into(), seen(&root, "logo.png")).unwrap();
 
         assert_eq!(std::fs::read(dir.path().join("logo.png")).unwrap(), image);
         assert_eq!(origin_of(&root, "logo.png"), None);
@@ -443,7 +505,7 @@ mod tests {
             .join(&id[2..]);
         std::fs::remove_file(object).unwrap();
 
-        assert!(revert_change(root, "Plan.md".into()).is_err());
+        assert!(revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).is_err());
         assert_eq!(read(&dir, "Plan.md"), "Edited\n");
     }
 
@@ -461,7 +523,7 @@ mod tests {
 
         // The person's own delete, undone file by file
         for file in &both {
-            revert_change(root.clone(), file.clone()).unwrap();
+            revert_change(root.clone(), file.clone(), seen(&root, &file)).unwrap();
         }
 
         assert_eq!(
@@ -476,7 +538,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_never_in_a_version_comes_back_after_its_delete_until_the_next_version() {
+    fn a_page_never_in_a_version_comes_back_after_its_delete_also_after_a_version() {
         let (dir, root) = saved_plan();
         let page = "Fresh start\r\n\tindented ✓\n";
         write_text(root.clone(), "Today.md".into(), page.into()).unwrap();
@@ -485,17 +547,22 @@ mod tests {
         // Changes leaves it out, since it is no change to the last version; Trash lists it
         let list = changes(root.clone()).unwrap();
         assert!(list.iter().all(|c| c.change.path != "Today.md"));
-        revert_change(root.clone(), "Today.md".into()).unwrap();
+        revert_change(root.clone(), "Today.md".into(), seen(&root, "Today.md")).unwrap();
         assert_eq!(
             std::fs::read(dir.path().join("Today.md")).unwrap(),
             page.as_bytes()
         );
 
-        // Deleted again, it is gone once a version is saved
+        // Deleted again, no version holds the deletion, so it still comes back after one
         remove_path(root.clone(), "Today.md".into()).unwrap();
         write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap();
         crate::modules::history::commands::make_version(root.clone(), None).unwrap();
-        assert!(changes(root).unwrap().is_empty());
+        assert!(changes(root.clone()).unwrap().is_empty());
+        revert_change(root.clone(), "Today.md".into(), seen(&root, "Today.md")).unwrap();
+        assert_eq!(
+            std::fs::read(dir.path().join("Today.md")).unwrap(),
+            page.as_bytes()
+        );
     }
 
     #[test]
@@ -505,7 +572,7 @@ mod tests {
         write_text(root.clone(), "Plan.md".into(), edited.clone()).unwrap();
         remove_path(root.clone(), "Plan.md".into()).unwrap();
 
-        revert_change(root.clone(), "Plan.md".into()).unwrap();
+        revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
 
         assert_eq!(read(&dir, "Plan.md"), edited);
         assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
@@ -519,11 +586,78 @@ mod tests {
         std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
         remove_path(root.clone(), "Plan.md".into()).unwrap();
 
-        revert_change(root.clone(), "Plan.md".into()).unwrap();
+        revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), "Outside\n");
         assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
-        undo_change(root, "Plan.md".into()).unwrap();
+        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
+    }
+
+    #[test]
+    fn a_discard_or_revert_of_a_file_that_changed_since_the_review_changes_nothing() {
+        let (dir, root) = saved_plan();
+        // The person's edit, reviewed, then an agent's write the review never showed
+        write_text(root.clone(), "Plan.md".into(), PLAN.replace("One", "Mine")).unwrap();
+        let reviewed = seen(&root, "Plan.md");
+        agent_writes(
+            dir.path(),
+            "s1",
+            "Plan.md",
+            &PLAN.replace("Four", "Agent's"),
+        );
+        let unseen = read(&dir, "Plan.md");
+        for refused in [
+            revert_change(root.clone(), "Plan.md".into(), reviewed.clone()),
+            discard_change(root.clone(), "Plan.md".into(), reviewed.clone()),
+        ] {
+            assert_eq!(refused.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+            assert_eq!(read(&dir, "Plan.md"), unseen);
+        }
+
+        // An outside change, reviewed, then written again outside Kioku
+        std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
+        let reviewed = seen(&root, "Plan.md");
+        std::fs::write(dir.path().join("Plan.md"), "Outside again\n").unwrap();
+        let refused = undo_change(root.clone(), "Plan.md".into(), reviewed);
+        assert_eq!(refused.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+        assert_eq!(read(&dir, "Plan.md"), "Outside again\n");
+    }
+
+    #[test]
+    fn a_discarded_outside_change_comes_back_from_undo_waiting_for_review() {
+        let (dir, root) = saved_plan();
+        let mine = PLAN.replace("Two", "Two, mine");
+        write_text(root.clone(), "Plan.md".into(), mine.clone()).unwrap();
+        std::fs::write(dir.path().join("Plan.md"), "Outside\n").unwrap();
+
+        let Discarded::Done { id, kept, .. } =
+            undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap()
+        else {
+            panic!("tangled");
+        };
+        assert_eq!(read(&dir, "Plan.md"), mine);
+        // Nothing but the discard's copy keeps the outside change, and git's gc leaves it
+        git::run_ok(dir.path(), &["gc", "-q", "--prune=now"]).unwrap();
+        let kept = kept.unwrap();
+
+        // Not over a change made since the discard
+        let stale = undo_discard(root.clone(), "Plan.md".into(), kept.clone(), None);
+        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+        undo_discard(root.clone(), "Plan.md".into(), kept, id).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), "Outside\n");
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::Outside));
+
+        // Done again, and a revert of the person's edit comes back as theirs
+        undo_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
+        let Discarded::Done { id, kept, .. } =
+            revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap()
+        else {
+            panic!("tangled");
+        };
+        assert_eq!(read(&dir, "Plan.md"), PLAN);
+        undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id).unwrap();
+        assert_eq!(read(&dir, "Plan.md"), mine);
+        assert_eq!(origin_of(&root, "Plan.md"), Some(trust::Origin::You));
     }
 
     #[test]
@@ -546,15 +680,23 @@ mod tests {
             "Plan.md",
             &PLAN.replace("One", "One by agent"),
         );
-        discard_change(root.clone(), "Plan.md".into()).unwrap();
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
 
         let list = changes(root.clone()).unwrap();
         assert_eq!(change_of(&list, "Ideas.md").agents.len(), 1);
-        let discarded = discard_change(root, "Ideas.md".into()).unwrap();
+        let discarded =
+            discard_change(root.clone(), "Ideas.md".into(), seen(&root, "Ideas.md")).unwrap();
 
-        let text = Some("Mine\n".to_string());
-        assert_eq!(discarded, Discarded::Done { text });
+        assert_eq!(text_of(&discarded), Some("Mine\n"));
         assert_eq!(read(&dir, "Ideas.md"), "Mine\n");
+    }
+
+    /// The file a discard left, `None` when it is gone or the discard was tangled
+    fn text_of(discarded: &Discarded) -> Option<&str> {
+        return match discarded {
+            Discarded::Done { text, .. } => text.as_deref(),
+            Discarded::Tangled => None,
+        };
     }
 
     #[test]
@@ -582,21 +724,17 @@ mod tests {
         );
         type_into("Three typed\n", "Three typed again\n");
 
-        let discarded = discard_change(root.clone(), "Plan.md".into()).unwrap();
+        let discarded =
+            discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
 
         let kept = "One typed\n\nTwo\n\nThree typed again\n\nFour\n";
-        assert_eq!(
-            discarded,
-            Discarded::Done {
-                text: Some(kept.to_string())
-            }
-        );
+        assert_eq!(text_of(&discarded), Some(kept));
         assert_eq!(read(&dir, "Plan.md"), kept);
         // No longer the agent's, still the person's change
         let change = changes(root.clone()).unwrap().pop().unwrap();
         assert!(change.agents.is_empty());
         // Discarding again puts back the last version
-        discard_change(root, "Plan.md".into()).unwrap();
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), PLAN);
     }
 
@@ -614,12 +752,12 @@ mod tests {
         save_page(root.clone(), "Plan.md".into(), typed.clone(), Some(before)).unwrap();
 
         assert_eq!(
-            discard_change(root.clone(), "Plan.md".into()),
+            discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")),
             Ok(Discarded::Tangled)
         );
         assert_eq!(read(&dir, "Plan.md"), typed);
         // Discarding the whole file is still there
-        revert_change(root, "Plan.md".into()).unwrap();
+        revert_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), PLAN);
     }
 
@@ -641,8 +779,8 @@ mod tests {
         )
         .unwrap();
 
-        discard_change(root.clone(), "Ideas.md".into()).unwrap();
-        discard_change(root.clone(), "Plan.md".into()).unwrap();
+        discard_change(root.clone(), "Ideas.md".into(), seen(&root, "Ideas.md")).unwrap();
+        discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
 
         assert!(!dir.path().join("Ideas.md").exists());
         assert_eq!(read(&dir, "Plan.md"), PLAN);
@@ -880,10 +1018,121 @@ mod tests {
         assert_eq!(parts.pieces.iter().filter_map(Piece::part).count(), 1);
 
         // Discarding both sides brings the page back under its old name
-        revert_change(root.clone(), "Goals/Marathon.md".into()).unwrap();
-        revert_change(root.clone(), "Goals/Run.md".into()).unwrap();
+        revert_change(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            seen(&root, "Goals/Marathon.md"),
+        )
+        .unwrap();
+        revert_change(
+            root.clone(),
+            "Goals/Run.md".into(),
+            seen(&root, "Goals/Run.md"),
+        )
+        .unwrap();
         assert!(changes(root).unwrap().is_empty());
         assert!(dir.path().join("Goals/Run.md").is_file());
+    }
+
+    #[test]
+    fn discarding_a_rename_puts_back_the_page_and_links_and_keeps_other_edits() {
+        let (dir, root) = workspace();
+        let plans = "Train for [[Run]], see [the plan](Goals/Run.md).\n";
+        let notes = "[[run]] after [the squat](Goals/Squat.md).\n";
+        write_text(root.clone(), "Plans.md".into(), plans.into()).unwrap();
+        write_text(root.clone(), "Notes.md".into(), notes.into()).unwrap();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        let rename = |from: &str, to: &str| {
+            crate::modules::pages::commands::rename_path(root.clone(), from.into(), to.into())
+                .unwrap()
+        };
+        rename("Goals/Run.md", "Goals/Marathon.md");
+        assert_ne!(read(&dir, "Plans.md"), plans);
+        // The person's own edits: the renamed page's text, and a link in a page the rename rewrote
+        let edited = "---\nTerm: Long\n---\nSub four hours.\n";
+        write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
+        let notes_now = read(&dir, "Notes.md").replace("Goals/Squat.md", "Journal.md");
+        write_text(root.clone(), "Notes.md".into(), notes_now).unwrap();
+        let reviewed = seen(&root, "Goals/Marathon.md");
+
+        // Not over an edit the review didn't show
+        write_text(root.clone(), "Goals/Marathon.md".into(), "Later\n".into()).unwrap();
+        let stale = discard_rename(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            "Goals/Run.md".into(),
+            reviewed,
+        );
+        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+        assert!(dir.path().join("Goals/Marathon.md").is_file());
+        write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
+
+        let done = discard_rename(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            "Goals/Run.md".into(),
+            seen(&root, "Goals/Marathon.md"),
+        )
+        .unwrap();
+
+        let moves: Vec<(&str, &str)> = done
+            .relocated
+            .moves
+            .iter()
+            .map(|m| (m.from.as_str(), m.to.as_str()))
+            .collect();
+        assert_eq!(moves, vec![("Goals/Marathon.md", "Goals/Run.md")]);
+        assert!(!dir.path().join("Goals/Marathon.md").exists());
+        assert_eq!(read(&dir, "Goals/Run.md"), "---\nTerm: Long\n---\n");
+        // A page whose links were all that changed reads as it did; one with the person's edit keeps it
+        assert_eq!(read(&dir, "Plans.md"), plans);
+        assert!(read(&dir, "Notes.md").contains("[the squat](Journal.md)"));
+        let left: Vec<String> = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .map(|c| c.change.path)
+            .collect();
+        assert_eq!(left, vec!["Notes.md".to_string()]);
+
+        // Undo puts the page's text back, then renames it again
+        let Discarded::Done { id, kept, .. } = done.discarded else {
+            panic!("tangled");
+        };
+        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id).unwrap();
+        rename("Goals/Run.md", "Goals/Marathon.md");
+        assert_eq!(read(&dir, "Goals/Marathon.md"), edited);
+    }
+
+    #[test]
+    fn discarding_a_new_title_puts_back_links_by_the_old_title() {
+        let (dir, root) = saved_plan();
+        let welcome = "---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n";
+        write_text(
+            root.clone(),
+            "garden-plan.md".into(),
+            "---\ntitle: Garden plan\n---\nTomatoes.\n".into(),
+        )
+        .unwrap();
+        write_text(root.clone(), "welcome.md".into(), welcome.into()).unwrap();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        crate::modules::pages::commands::retitle_page(
+            root.clone(),
+            "garden-plan.md".into(),
+            "Garden notes".into(),
+        )
+        .unwrap();
+        assert_ne!(read(&dir, "welcome.md"), welcome);
+
+        discard_rename(
+            root.clone(),
+            "garden-notes.md".into(),
+            "garden-plan.md".into(),
+            seen(&root, "garden-notes.md"),
+        )
+        .unwrap();
+
+        assert_eq!(read(&dir, "welcome.md"), welcome);
+        assert!(changes(root).unwrap().is_empty());
     }
 
     #[test]

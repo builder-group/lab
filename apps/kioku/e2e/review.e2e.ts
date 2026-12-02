@@ -40,7 +40,7 @@ test.describe('outside changes', () => {
 		).toBeVisible();
 	});
 
-	test("should restore the person's last text when discarding an outside edit", async ({
+	test("should restore the person's last text when discarding an outside edit, and bring the edit back with Undo", async ({
 		page,
 		workspace
 	}) => {
@@ -68,6 +68,13 @@ test.describe('outside changes', () => {
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toHaveCount(0);
+
+		// Undo puts the outside edit back, waiting for review again
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nRewritten by another app.\n');
+		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toBeVisible();
 	});
 
 	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {

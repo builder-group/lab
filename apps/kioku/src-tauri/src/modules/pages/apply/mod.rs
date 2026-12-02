@@ -44,8 +44,10 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{rename_option, rename_property, set_properties};
-use relocate::{duplicate, move_into, new_title, place, rename, retitle, retitled};
-use remove::{delete, restore, revert};
+use relocate::{
+    duplicate, move_into, new_title, place, rename, retitle, unrename, with_title, write_with_title,
+};
+use remove::{delete, restore, revert, undiscard};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use settings::{set_favorite, set_property_type, set_settings};
@@ -128,6 +130,15 @@ pub enum Op {
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
     Revert { path: String, scope: Revert },
+    /// Puts back what a Discard or Revert overwrote, `blob` as `Discarded::Done` kept it, while the file is still
+    /// `seen`, the blob id the revert left, `None` for no file: an outside change waiting for review again, else as
+    /// the person's. Refused with `changedSinceRead` once the file moved on, and with `notFound` once the copy is no
+    /// longer kept.
+    Undiscard {
+        path: String,
+        blob: String,
+        seen: Option<String>,
+    },
     /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
     /// removes the property too, and each of `empty` stays as a property with no value. Each of `rename`, `(from, to)`,
     /// renames a property first, keeping its place and value.
@@ -209,20 +220,27 @@ pub enum Merge {
     Never,
 }
 
-/// Which changes a revert takes out
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Which changes a revert takes out. Each but `Deleted` acts on the file the person reviewed, `seen`, its blob id or
+/// `None` for no file, and is refused with `changedSinceRead` when the file is no longer that. What it overwrites is
+/// kept for `Op::Undiscard` (`changes::discarded`).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Revert {
     /// Everything since the last version, the person's edits and agents' alike. A deleted file whose entry in the
     /// trust record keeps it comes back as it was deleted instead.
-    All,
+    All { seen: Option<String> },
     /// In a file agents wrote, only the agents' change, see `agent_edits::without_agents`; else like `All`
-    Agents,
+    Agents { seen: Option<String> },
     /// An outside change, back to the person's own last text, see `trust::undo`
-    Outside,
+    Outside { seen: Option<String> },
     /// Only a deleted file whose entry in the trust record keeps it, brought back as it was deleted, still credited
     /// to who made it, for the window's Undo of a delete. A file that is there, made again meanwhile, or whose entry
     /// keeps nothing stays as it is.
     Deleted,
+    /// A page renamed or moved since the last version, from `from`: renamed back, which points the links the rename
+    /// changed back at it, with its text back to its last version, and each file whose links are then all that
+    /// differs from its last version back to that version too, so its links read as they did. See
+    /// `relocate::unrename`.
+    Rename { from: String, seen: Option<String> },
 }
 
 /// How a write went
@@ -242,8 +260,14 @@ pub enum Wrote {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Discarded {
-    /// `text` is the file now, `None` when it is gone or not text, for an Undo that writes the old text from it
-    Done { text: Option<String> },
+    Done {
+        /// The file now, `None` when it is gone or not text
+        text: Option<String>,
+        /// Its blob id now, `None` when it is gone, which `Op::Undiscard` checks the file is still
+        id: Option<String>,
+        /// The blob it overwrote, kept for `Op::Undiscard`; `None` when there was no file
+        kept: Option<String>,
+    },
     /// The agents' change and the person's edits change the same lines, so only the whole file can be discarded
     Tangled,
 }
@@ -265,6 +289,11 @@ pub enum Done {
     },
     /// The rows a rename across a database changed
     Rows(Vec<String>),
+    /// A rename discarded: where the page went back to, and its text's revert
+    Unrenamed {
+        relocated: Relocated,
+        discarded: Discarded,
+    },
 }
 
 /// Where a rename or move put a page or folder, and what moved and changed with it
@@ -414,7 +443,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             base,
             merge,
         } => {
-            // A new `title:` renames the page first, as the title field does, except while typing in Markdown mode,
+            // A new `title:` renames the page too, as the title field does, except while typing in Markdown mode,
             // where the file follows the title once it is committed in the title field
             let title = (merge != Merge::KeepNew)
                 .then(|| new_title(root, &path, &frontmatter::parse(&text).0))
@@ -422,16 +451,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let Some(title) = title else {
                 return Ok(write(root, author, path, text, base, merge)?);
             };
-            // Renamed with the title the text holds, which its write then puts in place
-            let mut step = retitled(root, author, path, title, false)?;
-            let Done::Moved(relocated) = &step.done else {
-                return Ok(step);
-            };
-            let relocated = relocated.clone();
-            let wrote = write(root, author, relocated.path.clone(), text, base, merge)?;
-            step.touched = then(step.touched, wrote.touched);
-            step.done = Done::Moved(relocated);
-            Ok(step)
+            write_with_title(root, author, path, title, text, base, merge)
         }
         Op::Create {
             folder,
@@ -467,8 +487,15 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let _ = trash::record::note_deleted(root, &path);
             Ok(step)
         }
-        Op::Revert { path, scope } => match author {
-            Author::You => Ok(revert(root, path, scope)?),
+        Op::Revert { path, scope } => match (author, scope) {
+            (Author::You, Revert::Rename { from, seen }) => unrename(root, path, from, seen),
+            (Author::You, scope) => Ok(revert(root, path, scope)?),
+            (Author::Agent { .. }, _) => Err(Failed::from(KiokuError::invalid(
+                "Only the person discards changes, in Kioku's Changes",
+            ))),
+        },
+        Op::Undiscard { path, blob, seen } => match author {
+            Author::You => Ok(undiscard(root, path, &blob, seen)?),
             Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
             ))),
@@ -481,39 +508,34 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             rename,
             base,
         } => {
-            // A new `title:` renames the page first, and the other properties are set at its new path
+            // A new `title:` renames the page too, as the title field does, writing the title, and the other
+            // properties are set first
             let Some(title) = new_title(root, &path, &set) else {
                 return Ok(set_properties(
                     root, author, path, set, remove, empty, rename, base,
                 )?);
             };
             set.remove(kioku_format::title::TITLE_KEY);
-            let mut step = retitled(root, author, path, title, true)?;
-            let Done::Moved(relocated) = &step.done else {
-                return Ok(step);
-            };
-            let relocated = relocated.clone();
             let has_more =
                 !set.is_empty() || !remove.is_empty() || !empty.is_empty() || !rename.is_empty();
-            if has_more {
-                let base = match base {
-                    Base::Blob(_) | Base::New => Base::Text(files::read(root, &relocated.path)?),
-                    base => base,
-                };
-                let more = set_properties(
+            with_title(root, author, path, title, true, |at| {
+                if !has_more {
+                    return Ok(Step {
+                        done: Done::Wrote(Wrote::Unchanged),
+                        touched: Vec::new(),
+                    });
+                }
+                return set_properties(
                     root,
                     author,
-                    relocated.path.clone(),
+                    at.to_string(),
                     set,
                     remove,
                     empty,
                     rename,
                     base,
-                )?;
-                step.touched = then(step.touched, more.touched);
-            }
-            step.done = Done::Moved(relocated);
-            Ok(step)
+                );
+            })
         }
         Op::RenameProperty {
             database,
@@ -563,6 +585,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Write { path, .. }
         | Op::Delete { path }
         | Op::Revert { path, .. }
+        | Op::Undiscard { path, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
@@ -736,7 +759,7 @@ mod tests {
     use crate::modules::pages::commands::{add_file, write_text};
     use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
-        agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
+        agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
 
@@ -901,7 +924,12 @@ mod tests {
         .unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);
         // No version has it, so a revert would have removed it
-        assert!(revert_change(root.clone(), ".git/config".into()).is_err());
+        assert!(revert_change(
+            root.clone(),
+            ".git/config".into(),
+            seen(&root, ".git/config")
+        )
+        .is_err());
         assert!(rename_path(root.clone(), "Journal.md".into(), ".Journal.md".into()).is_err());
         assert_eq!(read(&dir, ".git/config"), config);
 
@@ -1055,6 +1083,90 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_edit_that_sets_a_new_title_renames_nothing() {
+        let (dir, root) = saved_plan();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        // As `kioku mcp` takes them: a read, an edit that lands, then a stale edit from the first read that also
+        // renames the page and overlaps the edit that landed
+        let first = base_id(dir.path(), "Plan.md");
+        let landed = PLAN.replace("Two", "Two, landed");
+        agent_edit(dir.path(), "s1", "Plan.md", first.clone(), landed.clone()).unwrap();
+        let stale = format!(
+            "---\ntitle: Renamed plan\n---\n{}",
+            PLAN.replace("Two", "Two, stale")
+        );
+
+        let refused = agent_edit(dir.path(), "s2", "Plan.md", first, stale).unwrap_err();
+
+        assert!(refused.contains("changed since you read it"), "{refused}");
+        assert_eq!(read(&dir, "Plan.md"), landed);
+        assert!(!dir.path().join("renamed-plan.md").exists());
+        assert_eq!(read(&dir, "Other.md"), "See [[Plan]].\n");
+        let credited = agent_edits::attribution(dir.path()).unwrap();
+        assert_eq!(credited.keys().collect::<Vec<_>>(), vec!["Plan.md"]);
+    }
+
+    #[test]
+    fn an_edit_that_sets_a_new_title_keeps_links_by_the_old_title() {
+        let (dir, root) = saved_plan();
+        let garden = "---\ntitle: Garden plan\n---\nTomatoes.\n";
+        write_text(root.clone(), "garden-plan.md".into(), garden.into(), None).unwrap();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Garden plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        let first = base_id(dir.path(), "garden-plan.md");
+        let titled = garden.replace("Garden plan", "Garden notes");
+
+        agent_edit(dir.path(), "s1", "garden-plan.md", first, titled.clone()).unwrap();
+
+        assert_eq!(read(&dir, "garden-notes.md"), titled);
+        assert_eq!(read(&dir, "Other.md"), "See [[garden-notes]].\n");
+    }
+
+    #[test]
+    fn an_edit_that_sets_a_new_title_renames_the_page_and_writes_it() {
+        let (dir, root) = saved_plan();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        let first = base_id(dir.path(), "Plan.md");
+        let titled = format!(
+            "---\ntitle: Renamed plan\n---\n{}",
+            PLAN.replace("Two", "Two, renamed")
+        );
+
+        agent_edit(dir.path(), "s1", "Plan.md", first, titled.clone()).unwrap();
+
+        assert!(!dir.path().join("Plan.md").exists());
+        assert_eq!(read(&dir, "renamed-plan.md"), titled);
+        assert_eq!(read(&dir, "Other.md"), "See [[renamed-plan]].\n");
+        assert_eq!(
+            origin_of(&root, "renamed-plan.md"),
+            Some(trust::Origin::You)
+        );
+        // Discarding the agent's change of the old path brings the page back as it was
+        let credited = agent_edits::attribution(dir.path()).unwrap();
+        assert!(credited.contains_key("Plan.md") && credited.contains_key("renamed-plan.md"));
+    }
+
+    #[test]
     fn an_agents_rename_rewrites_links_and_credits_them_to_the_agent() {
         let (dir, root) = workspace();
         make_version(root.clone(), Some("Start".into())).unwrap();
@@ -1100,7 +1212,7 @@ mod tests {
             );
         }
         // Discarding the agent's change to a linking page puts its old link back
-        discard_change(root.clone(), "Journal.md".into()).unwrap();
+        discard_change(root.clone(), "Journal.md".into(), seen(&root, "Journal.md")).unwrap();
         assert_eq!(
             read(&dir, "Journal.md"),
             "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n"
@@ -1188,7 +1300,7 @@ mod tests {
         );
         let revert = Op::Revert {
             path: "Plan.md".to_string(),
-            scope: Revert::All,
+            scope: Revert::All { seen: None },
         };
         let refused = apply_one(dir.path(), &by_agent, revert).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);

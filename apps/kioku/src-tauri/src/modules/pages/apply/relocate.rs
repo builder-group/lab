@@ -2,22 +2,28 @@
 //! order, and `Duplicate`
 
 use super::properties::frontmatter_refused;
-use super::remove::restore;
-use super::write::{check_format, write};
+use super::remove::{changed_since_review, restore};
+use super::write::{check_format, plan_write, write};
 use super::{
-    found, record, refused, resolve, style, Author, Base, Done, Failed, Merge, Moved, Relocated,
-    Step, Touched,
+    found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
+    Moved, Relocated, Step, Touched,
 };
 use crate::common::{ErrorKind, KiokuError};
+use crate::environment::git;
+use crate::modules::changes::discarded;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
 use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
+use crate::modules::index;
 use crate::modules::pages::favorites;
+use crate::modules::pages::links;
+use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{order, rename};
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::links::{resolve as resolve_link, Resolved};
 use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
 use kioku_format::title;
 use kioku_format::versions::Family;
@@ -35,66 +41,12 @@ pub(super) fn rename(
     to: String,
     title: Option<(String, bool)>,
 ) -> Result<Step, KiokuError> {
-    let source = resolve(root, &from)?;
-    let target = resolve(root, &to)?;
-    if from == to && title.is_none() {
+    let Some((plan, outside)) = prepare(root, author, &from, &to, title.as_ref())? else {
         return Ok(Step {
             done: Done::Moved(unmoved(to)),
             touched: Vec::new(),
         });
-    }
-    if !source.exists() {
-        return Err(refused(author, ErrorKind::NotFound, &from));
-    }
-    if from != to && target.exists() && !rename::is_case_change(&from, &to) {
-        let message = match author {
-            Author::You => format!(
-                "There's already a page or folder called {} there. Choose another name.",
-                stem_of(&to)
-            ),
-            Author::Agent { .. } => format!("{to} already exists. Choose another path."),
-        };
-        return Err(KiokuError::new(ErrorKind::CreatedMeanwhile, message));
-    }
-    let own = strip_md(&from);
-    if to.starts_with(&format!("{own}/")) {
-        return Err(into_itself(&from));
-    }
-    // A page without `.md` drops out of every list, and its folder of subpages wouldn't follow it
-    if is_page(&from) && source.is_file() && !is_page(&to) {
-        return Err(KiokuError::invalid(match author {
-            Author::You => format!("{} stays a page, so its name ends in .md", stem_of(&from)),
-            Author::Agent { .. } => format!("{from} is a page, so {to} must end in .md too"),
-        }));
-    }
-    let title = title.as_ref().map(|(text, is_written)| rename::NewTitle {
-        text,
-        is_written: *is_written,
-    });
-    let plan = rename::plan(root, &from, &to, title)?;
-    // Moving a file with an outside change would record the moved content as the author's
-    let outside: HashSet<String> = trust::changes(root)?
-        .into_iter()
-        .filter(|c| c.origin == trust::Origin::Outside)
-        .map(|c| c.path)
-        .collect();
-    let moving = plan.files.iter().flat_map(|(a, b)| [a, b]);
-    if let Some(changed) = moving.clone().find(|p| outside.contains(*p)) {
-        return Err(match author {
-            Author::You if changed != &from => KiokuError::new(
-                ErrorKind::OutsideChanged,
-                format!(
-                    "{} changed outside Kioku, and it moves with {}. Review the change first.",
-                    stem_of(changed),
-                    stem_of(&from)
-                ),
-            ),
-            _ => refused(author, ErrorKind::OutsideChanged, changed),
-        });
-    }
-    for rewrite in &plan.rewrites {
-        check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
-    }
+    };
     let mut touched = Vec::new();
     for (path, _) in &plan.files {
         let found = found(root, author, path)?;
@@ -145,6 +97,217 @@ pub(super) fn rename(
             rewritten,
         }),
         touched,
+    });
+}
+
+/// A rename's checks and plan, before anything changes: the plan, and the files with an outside change waiting for
+/// review. `None` for a rename that changes nothing.
+fn prepare(
+    root: &Path,
+    author: &Author,
+    from: &str,
+    to: &str,
+    title: Option<&(String, bool)>,
+) -> Result<Option<(rename::Plan, HashSet<String>)>, KiokuError> {
+    let (from, to) = (from.to_string(), to.to_string());
+    let source = resolve(root, &from)?;
+    let target = resolve(root, &to)?;
+    if from == to && title.is_none() {
+        return Ok(None);
+    }
+    if !source.exists() {
+        return Err(refused(author, ErrorKind::NotFound, &from));
+    }
+    if from != to && target.exists() && !rename::is_case_change(&from, &to) {
+        let message = match author {
+            Author::You => format!(
+                "There's already a page or folder called {} there. Choose another name.",
+                stem_of(&to)
+            ),
+            Author::Agent { .. } => format!("{to} already exists. Choose another path."),
+        };
+        return Err(KiokuError::new(ErrorKind::CreatedMeanwhile, message));
+    }
+    let own = strip_md(&from);
+    if to.starts_with(&format!("{own}/")) {
+        return Err(into_itself(&from));
+    }
+    // A page without `.md` drops out of every list, and its folder of subpages wouldn't follow it
+    if is_page(&from) && source.is_file() && !is_page(&to) {
+        return Err(KiokuError::invalid(match author {
+            Author::You => format!("{} stays a page, so its name ends in .md", stem_of(&from)),
+            Author::Agent { .. } => format!("{from} is a page, so {to} must end in .md too"),
+        }));
+    }
+    let title = title.as_ref().map(|(text, is_written)| rename::NewTitle {
+        text,
+        is_written: *is_written,
+    });
+    let plan = rename::plan(root, &from, &to, title)?;
+    // Moving a file with an outside change would record the moved content as the author's
+    let outside: HashSet<String> = trust::changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::Outside)
+        .map(|c| c.path)
+        .collect();
+    let changed = plan
+        .files
+        .iter()
+        .flat_map(|(a, b)| [a, b])
+        .find(|p| outside.contains(*p));
+    if let Some(changed) = changed {
+        return Err(match author {
+            Author::You if changed != &from => KiokuError::new(
+                ErrorKind::OutsideChanged,
+                format!(
+                    "{} changed outside Kioku, and it moves with {}. Review the change first.",
+                    stem_of(changed),
+                    stem_of(&from)
+                ),
+            ),
+            _ => refused(author, ErrorKind::OutsideChanged, changed),
+        });
+    }
+    for rewrite in &plan.rewrites {
+        check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
+    }
+    return Ok(Some((plan, outside)));
+}
+
+/// `Revert::Rename`: the page at `path`, which was at `from` in the last version, renamed back while it is still
+/// `seen`, the blob id the person reviewed. The rename points the links the first one changed back at it, by their
+/// full path where they would name another page, so its text then goes back to its last version, and so does each
+/// file the rename rewrote whose links, read as what they name (`links::as_named`), are all that differs from its
+/// last version, so they read as they did. A file with an outside change keeps it. What the page was is kept for
+/// `Op::Undiscard` at `from`.
+pub(super) fn unrename(
+    root: &Path,
+    path: String,
+    from: String,
+    seen: Option<String>,
+) -> Result<Step, Failed> {
+    let found = agent_edits::disk_blob(root, &path)?;
+    if found != seen {
+        return Err(changed_since_review().into());
+    }
+    let moved = rename(root, &Author::You, path.clone(), from.clone(), None)?;
+    let Done::Moved(relocated) = moved.done else {
+        return Err(KiokuError::from("The rename wasn't discarded").into());
+    };
+    let mut touched = moved.touched;
+    let reverted = put_back(root, &from, &relocated, &mut touched).and_then(|()| {
+        if let Some(blob) = &found {
+            let copy = discarded::Copy {
+                path: from.clone(),
+                blob: blob.clone(),
+                is_outside: false,
+            };
+            discarded::keep(root, copy)?;
+        }
+        agent_edits::forget_locked(root, &path)?;
+        return agent_edits::forget_locked(root, &from);
+    });
+    if let Err(error) = reverted {
+        return Err(Failed {
+            error: KiokuError::from(error),
+            touched,
+        });
+    }
+    let content = std::fs::read(root.join(&from)).ok();
+    let id = content.as_deref().map(files::blob_id);
+    let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
+    return Ok(Step {
+        done: Done::Unrenamed {
+            relocated,
+            discarded: Discarded::Done {
+                text,
+                id,
+                kept: found,
+            },
+        },
+        touched,
+    });
+}
+
+/// After a rename back to `from`: the page's text back to its last version, and each page the rename rewrote whose
+/// links are then all that differs from its last version, unless it has an outside change, which the rename left
+/// unrecorded. Each file written is added to `touched`.
+fn put_back(
+    root: &Path,
+    from: &str,
+    relocated: &Relocated,
+    touched: &mut Vec<Touched>,
+) -> Result<(), String> {
+    let outside: HashSet<String> = touched
+        .iter()
+        .filter(|t| !t.record)
+        .map(|t| t.path.clone())
+        .collect();
+    // The page first, so its links are read with its title as it was
+    put_last_version(root, from, touched)?;
+    let others: Vec<&str> = relocated
+        .rewritten
+        .iter()
+        .map(String::as_str)
+        .filter(|p| *p != from && is_page(p) && !outside.contains(*p))
+        .collect();
+    if others.is_empty() {
+        return Ok(());
+    }
+    // The index reads what this op wrote so far, which the watcher learns of only after it
+    index::fresh::changed(root, touched.iter().map(|t| &t.path));
+    for file in same_links(root, &others)? {
+        put_last_version(root, &file, touched)?;
+    }
+    return Ok(());
+}
+
+/// Writes the last version of `path` over it when it differs, adding it to `touched`
+fn put_last_version(root: &Path, path: &str, touched: &mut Vec<Touched>) -> Result<(), String> {
+    let Some(last) = git::read_blob_bytes(root, &format!("HEAD:{path}"))? else {
+        return Ok(());
+    };
+    if std::fs::read(root.join(path)).ok().as_deref() == Some(last.as_slice()) {
+        return Ok(());
+    }
+    files::write_bytes(root, path, &last)?;
+    let wrote = Touched {
+        path: path.to_string(),
+        found: None,
+        record: true,
+        kept: None,
+        written: Some(last),
+    };
+    *touched = then(std::mem::take(touched), vec![wrote]);
+    return Ok(());
+}
+
+/// Of `paths`, pages whose links, read as what they name, are all that differs from their last version
+fn same_links(root: &Path, paths: &[&str]) -> Result<Vec<String>, String> {
+    let schemas = Schemas::load(root)?;
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let mut same = Vec::new();
+        for path in paths {
+            let (Ok(now), Some(last)) = (
+                files::read(root, path),
+                git::read_blob(root, &format!("HEAD:{path}"))?,
+            ) else {
+                continue;
+            };
+            let named = |target: &str| match resolve_link(&pages, path, target) {
+                Resolved::Page(page) | Resolved::Database(page) => page,
+                Resolved::Ambiguous(pages) => pages.join("|"),
+                _ => format!("?{}", fold(target)),
+            };
+            if now != last
+                && links::as_named(&now, path, named) == links::as_named(&last, path, named)
+            {
+                same.push(path.to_string());
+            }
+        }
+        return pages.checked(same);
     });
 }
 
@@ -439,19 +602,97 @@ pub(super) fn put_after(root: &Path, author: &Author, original: &str, copy: &str
 
 /// `retitle` as the first step of a write or property change that gives a page a new title: recorded at once, so the
 /// step after it writes the moved page as the author's, and its files kept in the step for the watcher and the event
-pub(super) fn retitled(
+/// A write of the page at `path` whose text gives it a new title, as one op: the write's checks and merge first, so
+/// a refused write renames nothing; then the rename, from the page as it is, so links by its old title follow it,
+/// recorded at once so the page at its new path is its author's; then the merged text there, taking the lines the
+/// rename rewrote in it too. A write the disk stops after the rename fails with the rename recorded.
+pub(super) fn write_with_title(
+    root: &Path,
+    author: &Author,
+    path: String,
+    title: String,
+    text: String,
+    base: Base,
+    merge: Merge,
+) -> Result<Step, Failed> {
+    let planned = plan_write(root, author, &path, text, base, merge)?;
+    let before =
+        String::from_utf8_lossy(planned.current.as_deref().unwrap_or_default()).to_string();
+    let text = match planned.content {
+        None => before.clone(),
+        Some(content) => String::from_utf8(content)
+            .map_err(|_| KiokuError::invalid(format!("{path} isn't text")))?,
+    };
+    let mut step = retitle_as(root, author, path, title, false)?;
+    let Done::Moved(relocated) = step.done.clone() else {
+        return Ok(step);
+    };
+    if let Err(error) = record(root, author, &step.touched) {
+        return Err(Failed {
+            error,
+            touched: step.touched,
+        });
+    }
+    for touched in &mut step.touched {
+        touched.record = false;
+    }
+    return match write(
+        root,
+        author,
+        relocated.path.clone(),
+        text,
+        Base::Text(before),
+        Merge::KeepNew,
+    ) {
+        Ok(wrote) => Ok(Step {
+            done: Done::Moved(relocated),
+            touched: then(step.touched, wrote.touched),
+        }),
+        Err(error) => Err(Failed {
+            error,
+            touched: step.touched,
+        }),
+    };
+}
+
+/// A change of the page at `path`, `change`, that also gives it a new title, as one op: the rename's checks, then
+/// the change at the page's path, then the rename to the name the title gets, writing the title into the page with
+/// `is_written`. A refusal of either changes nothing. The change is recorded before the rename, which moves the page
+/// as its author's; a rename the disk stops after the change landed fails with the change recorded.
+pub(super) fn with_title(
     root: &Path,
     author: &Author,
     path: String,
     title: String,
     is_written: bool,
-) -> Result<Step, KiokuError> {
-    let mut step = retitle_as(root, author, path, title, is_written)?;
-    record(root, author, &step.touched)?;
-    for touched in &mut step.touched {
+    change: impl FnOnce(&str) -> Result<Step, KiokuError>,
+) -> Result<Step, Failed> {
+    let Some(to) = retitle_path(root, &path, &title)? else {
+        return Ok(change(&path)?);
+    };
+    let title = (title, is_written);
+    // Every refusal of the rename comes before the change
+    prepare(root, author, &path, &to, Some(&title))?;
+    let mut changed = change(&path)?;
+    if let Err(error) = record(root, author, &changed.touched) {
+        return Err(Failed {
+            error,
+            touched: changed.touched,
+        });
+    }
+    for touched in &mut changed.touched {
         touched.record = false;
     }
-    return Ok(step);
+    return match rename(root, author, path, to, Some(title)) {
+        Ok(moved) => Ok(Step {
+            done: moved.done,
+            touched: then(changed.touched, moved.touched),
+        }),
+        Err(error) => Err(Failed {
+            error,
+            touched: changed.touched,
+        }),
+    };
 }
 
 /// The new title `properties` give the existing page at `path` in `title:`, `None` when they give none or the one it
@@ -492,42 +733,49 @@ pub(super) fn retitle_as(
     title: String,
     is_written: bool,
 ) -> Result<Step, KiokuError> {
-    let is_database = is_database(root, &from);
-    if !is_page(&from) && !is_database {
-        return Err(KiokuError::invalid(format!(
-            "{from} isn't a page or a database"
-        )));
-    }
-    // A title committed as it is changes nothing, so a page renamed outside Kioku keeps its name
-    let current = if is_database {
-        Schemas::load(root)?
-            .get(&from)
-            .map(|schema| schema.title.clone())
-    } else {
-        files::read(root, &from)
-            .ok()
-            .map(|text| title::read(&from, &text).text)
-    };
-    if current.as_deref() == Some(title.as_str()) {
+    let Some(to) = retitle_path(root, &from, &title)? else {
         return Ok(Step {
             done: Done::Moved(unmoved(from)),
             touched: Vec::new(),
         });
-    }
-    let name = names::file_name(&title, style(root));
-    let to = if names::same(&name, stem_of(&from)) {
-        from.clone()
-    } else {
-        let extension = if is_database { "" } else { ".md" };
-        disk_names::free_path_except(
-            root,
-            parent(&from),
-            &format!("{name}{extension}"),
-            is_database,
-            stem_of(&from),
-        )
     };
     return rename(root, author, from, to, Some((title, is_written)));
+}
+
+/// Where `title` puts the page or database at `from`: the name it gets in its folder, `from` itself when that is its
+/// name already, with `-2` added when another has it. `None` when `title` is the one it has, which changes nothing,
+/// so a page renamed outside Kioku keeps its name.
+fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, KiokuError> {
+    let is_database = is_database(root, from);
+    if !is_page(from) && !is_database {
+        return Err(KiokuError::invalid(format!(
+            "{from} isn't a page or a database"
+        )));
+    }
+    let current = if is_database {
+        Schemas::load(root)?
+            .get(from)
+            .map(|schema| schema.title.clone())
+    } else {
+        files::read(root, from)
+            .ok()
+            .map(|text| title::read(from, &text).text)
+    };
+    if current.as_deref() == Some(title) {
+        return Ok(None);
+    }
+    let name = names::file_name(title, style(root));
+    if names::same(&name, stem_of(from)) {
+        return Ok(Some(from.to_string()));
+    }
+    let extension = if is_database { "" } else { ".md" };
+    return Ok(Some(disk_names::free_path_except(
+        root,
+        parent(from),
+        &format!("{name}{extension}"),
+        is_database,
+        stem_of(from),
+    )));
 }
 
 /// A rename or move that left the page where it is

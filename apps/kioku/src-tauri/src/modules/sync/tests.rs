@@ -547,3 +547,57 @@ fn a_pull_while_git_does_not_answer_keeps_the_versions_on_the_branch() {
     assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
     assert_eq!(read(&d.here, "Plan.md"), "# Plan\n\nThere\n");
 }
+
+#[test]
+fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
+    use crate::modules::changes::commands::{bring_back, changes};
+    use crate::modules::pages::commands::remove_path;
+    use crate::modules::testing::{agent, agent_write, Edit};
+    use crate::modules::trash::commands::{delete_forever, list_trash, restore_from_trash};
+    let d = two_devices();
+    let here = Path::new(&d.here);
+    let agents = "Today, with an agent's draft\r\n";
+    let mine = "Made this morning ✓\n";
+    write_text(d.here.clone(), "Today.md".into(), agents.into()).unwrap();
+    write_text(d.here.clone(), "Morning.md".into(), mine.into()).unwrap();
+    agent_write(here, &agent("s1"), "Today.md", Edit::Delete, "Tidy", None).unwrap();
+    remove_path(d.here.clone(), "Morning.md".into()).unwrap();
+
+    // A sync with nothing to pull, a version of another edit, and git's gc of what nothing reaches
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(false));
+    save(&d.here, "Note.md", "two\n");
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(false));
+    run_ok(here, &["gc", "--quiet", "--prune=now"]).unwrap();
+
+    // The agent's still waits in Changes, credited, and both are in Trash
+    let listed = changes(d.here.clone()).unwrap();
+    let today = listed.iter().find(|c| c.change.path == "Today.md").unwrap();
+    assert_eq!(today.agents.len(), 1);
+    let trash: Vec<String> = list_trash(d.here.clone())
+        .unwrap()
+        .into_iter()
+        .map(|item| item.path)
+        .collect();
+    assert_eq!(
+        trash,
+        vec!["Morning.md".to_string(), "Today.md".to_string()]
+    );
+
+    // Each comes back byte for byte, from the toast's Undo and from Trash
+    assert_eq!(
+        bring_back(d.here.clone(), vec!["Today.md".into()]).unwrap(),
+        vec!["Today.md".to_string()]
+    );
+    assert_eq!(read(&d.here, "Today.md"), agents);
+    restore_from_trash(d.here.clone(), "Morning.md".into(), None).unwrap();
+    assert_eq!(read(&d.here, "Morning.md"), mine);
+
+    // Delete forever is the person's choice to let such a deletion go
+    remove_path(d.here.clone(), "Morning.md".into()).unwrap();
+    delete_forever(d.here.clone(), "Morning.md".into(), None).unwrap();
+    make_version(d.here.clone(), None).unwrap();
+    assert!(list_trash(d.here.clone()).unwrap().is_empty());
+    assert!(bring_back(d.here.clone(), vec!["Morning.md".into()])
+        .unwrap()
+        .is_empty());
+}

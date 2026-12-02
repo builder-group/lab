@@ -7,7 +7,7 @@ use crate::environment::git;
 use crate::environment::workspace::{self, root};
 use crate::modules::database::definition;
 use crate::modules::files::names::free_path;
-use crate::modules::files::trust::Origin;
+use crate::modules::files::trust::{self, Origin};
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
 use kioku_format::names::{name_of, parent, stem_of, strip_md};
@@ -170,7 +170,8 @@ pub fn restore_from_trash(
             .map(|file| Op::Revert {
                 path: file.path.clone(),
                 scope: match file.origin {
-                    Origin::Outside => Revert::Outside,
+                    // A deletion, so there is no file to have changed
+                    Origin::Outside => Revert::Outside { seen: None },
                     Origin::You => Revert::Deleted,
                 },
             })
@@ -208,7 +209,9 @@ pub fn restore_from_trash(
 }
 
 /// Takes a page or database off Trash on this device. Its versions stay in history, where the page's history and
-/// the review still read them; a deletion not in a version yet stays in Changes until the next version.
+/// the review still read them; a deletion not in a version yet stays in Changes until the next version. Files no
+/// version has are let go of for good: the trust record and agents' credits drop them, so Changes and Undo no longer
+/// bring them back.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn delete_forever(
@@ -231,8 +234,13 @@ fn forget(root: &Path, group: &Group) -> Result<(), KiokuError> {
         .filter(|blob| !blob.contains(':'))
         .collect();
     let main = list::main_path(&group.path, group.is_database);
+    let paths: Vec<String> = group.files.iter().map(|file| file.path.clone()).collect();
     return workspace::locked(root, || {
-        record::forget(root, &main, blobs).map_err(KiokuError::from)
+        record::forget(root, &main, blobs)?;
+        if !trust::forget_new_deletions(root, &paths)?.is_empty() {
+            agent_edits::prune_attribution_locked(root)?;
+        }
+        return Ok::<(), KiokuError>(());
     });
 }
 

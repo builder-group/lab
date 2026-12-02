@@ -16,6 +16,8 @@ export interface TReviewItem {
 	/** The agent sessions whose writes are in it */
 	agents: AgentEdit[];
 	isOutside: boolean;
+	/** Blob id of the file the review shows, `null` when it is deleted, which Discard acts on only while it is still that */
+	id: string | null;
 	/** Blob specs of the text before and after, `null` for a side that doesn't exist; `disk:` reads the file */
 	before: string | null;
 	after: string | null;
@@ -64,6 +66,7 @@ function changeItem(change: FileChange, user: string, paths: Set<string>): TRevi
 		authors: changeAuthors(change, user),
 		agents: change.agents ?? [],
 		isOutside,
+		id: change.id,
 		before: change.base,
 		after: change.state === 'deleted' ? null : `disk:${change.path}`,
 		revision: `${change.base}:${change.id}`

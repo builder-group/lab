@@ -139,6 +139,11 @@ pub fn agent_writes(root: &Path, session: &str, path: &str, text: &str) {
     agent_write(root, &agent(session), path, edit, "Why", None).unwrap();
 }
 
+/// The blob id of `path` as it is now, `None` for no file, as a review that shows it passes to Discard
+pub fn seen(root: &str, path: &str) -> Option<String> {
+    return agent_edits::disk_blob(Path::new(root), path).unwrap();
+}
+
 pub fn read(dir: &tempfile::TempDir, path: &str) -> String {
     return std::fs::read_to_string(dir.path().join(path)).unwrap();
 }

@@ -73,6 +73,8 @@ commands![
     changes::commands::revert_change,
     changes::commands::bring_back,
     changes::commands::discard_change,
+    changes::commands::undo_discard,
+    changes::commands::discard_rename,
     changes::commands::change_parts,
     changes::commands::split_texts,
     changes::commands::discard_parts,
