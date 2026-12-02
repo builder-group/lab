@@ -20,6 +20,8 @@ use kioku_format::names::{database_file, fold, is_page, stem_of};
 use serde_json::{Map, Value};
 use std::path::Path;
 
+// The fields of `Op::SetProperties`, as it holds them
+#[allow(clippy::too_many_arguments)]
 pub(super) fn set_properties(
     root: &Path,
     author: &Author,
@@ -338,7 +340,7 @@ pub(super) fn rows(root: &Path, database: &str) -> Result<Vec<String>, KiokuErro
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
         .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .filter(|name| !name.starts_with('.') && is_page(&name))
+        .filter(|name| !name.starts_with('.') && is_page(name))
         .map(|name| format!("{database}/{name}"))
         .collect();
     rows.sort();

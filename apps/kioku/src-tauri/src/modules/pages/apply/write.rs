@@ -186,7 +186,7 @@ pub(super) fn merged(
     if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
         return Ok((bytes, Wrote::Merged));
     }
-    if let Some(text) = merged_yaml(path, &current_bytes, &base_bytes, text) {
+    if let Some(text) = merged_yaml(path, current_bytes, base_bytes, text) {
         return Ok((text.into_bytes(), Wrote::Merged));
     }
     if merge == Merge::KeepNew {

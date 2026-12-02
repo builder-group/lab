@@ -326,7 +326,7 @@ pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
     return Ok(own_records(&out)
         .into_iter()
         .filter_map(|record| parse_version(record, LISTED_FILES))
-        .last());
+        .next_back());
 }
 
 /// The records of one file's log that are its own, newest first. `--follow` follows copies as well as renames, so

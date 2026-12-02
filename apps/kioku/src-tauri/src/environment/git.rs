@@ -788,13 +788,16 @@ fn status_record(record: &str) -> Option<StatusRecord<'_>> {
 pub mod faults {
     use std::cell::RefCell;
 
+    /// An action and the arguments of the call it runs before
+    type Before = (Vec<String>, Box<dyn FnOnce()>);
+
     thread_local! {
         // Per thread, so tests running at once don't fail each other's calls
         static FAILING: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
         // The git calls on this thread while a `Counting` lives, for tests that count what an action costs
         static COUNTED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
         // What to do once just before the first call that starts with a prefix
-        static BEFORE: RefCell<Vec<(Vec<String>, Box<dyn FnOnce()>)>> = RefCell::new(Vec::new());
+        static BEFORE: RefCell<Vec<Before>> = RefCell::new(Vec::new());
         // Variables git calls on this thread get as if Kioku had been started with them
         static INHERITED: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
     }

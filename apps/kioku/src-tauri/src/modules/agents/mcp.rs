@@ -546,9 +546,7 @@ fn reply(path: &str, wrote: Wrote) -> String {
         Wrote::Merged | Wrote::Replaced => format!(
             "Written. {path} had changed since you read it, so your edit was merged with those changes; read it again before the next edit. It shows in Kioku's Changes as yours until it is in a version."
         ),
-        Wrote::Written => format!(
-            "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there."
-        ),
+        Wrote::Written => "Written. It shows in Kioku's Changes as yours until it is in a version, and the person can discard it there.".to_string(),
     };
 }
 

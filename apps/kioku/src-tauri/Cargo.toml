@@ -12,6 +12,10 @@ publish = false
 name = "kioku_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# The app writes `return` explicitly, its own style; the crates are idiomatic libraries and keep clippy's defaults
+[lints.clippy]
+needless_return = "allow"
+
 [build-dependencies]
 tauri-build = { version = "2.7.3", features = [] }
 

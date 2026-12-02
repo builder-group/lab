@@ -374,12 +374,12 @@ fn eager(name: &str, values: &[Val], ctx: &mut dyn Context) -> Val {
         "upper" => Val::Text(text(0).to_uppercase()),
         "trim" => Val::Text(text(0).trim().to_string()),
         "repeat" => {
-            let times = number(1).unwrap_or(0.0).max(0.0).min(10_000.0) as usize;
+            let times = number(1).unwrap_or(0.0).clamp(0.0, 10_000.0) as usize;
             Val::Text(text(0).repeat(times))
         }
         "padStart" | "padEnd" => {
             let source = text(0);
-            let target = number(1).unwrap_or(0.0).max(0.0).min(10_000.0) as usize;
+            let target = number(1).unwrap_or(0.0).clamp(0.0, 10_000.0) as usize;
             let pad: Vec<char> = if values.len() > 2 {
                 text(2).chars().collect()
             } else {
@@ -671,7 +671,7 @@ fn aggregate(name: &str, mut numbers: Vec<f64>) -> Val {
         _ => {
             numbers.sort_by(|a, b| a.total_cmp(b));
             let mid = numbers.len() / 2;
-            if numbers.len() % 2 == 0 {
+            if numbers.len().is_multiple_of(2) {
                 (numbers[mid - 1] + numbers[mid]) / 2.0
             } else {
                 numbers[mid]

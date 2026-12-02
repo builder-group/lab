@@ -177,7 +177,8 @@ pub enum Op {
     /// stays, credited. It is refused where its text can't be changed line by line.
     EditDatabase {
         database: String,
-        edit: DatabaseEdit,
+        // Boxed, as most ops are much smaller
+        edit: Box<DatabaseEdit>,
     },
     /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
     /// takes it out, changing only the list's lines (`pages::settings`). A favorite added again moves to its new

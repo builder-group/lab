@@ -228,8 +228,9 @@ pub enum SettingsChange {
     /// The type of a property of pages outside a database, `None` where it has none
     PropertyType {
         name: String,
-        before: Option<DatabaseProperty>,
-        after: Option<DatabaseProperty>,
+        // Boxed, as the other changes are much smaller
+        before: Option<Box<DatabaseProperty>>,
+        after: Option<Box<DatabaseProperty>>,
     },
     /// Keys Kioku doesn't name, or what `properties:` holds beyond types
     Other,
@@ -296,10 +297,10 @@ fn property_type_changes(before: &str, after: &str) -> Vec<SettingsChange> {
     return names
         .filter_map(|name| {
             let (before, after) = (find(&old, &name), find(&new, &name));
-            return (before != after).then_some(SettingsChange::PropertyType {
+            return (before != after).then(|| SettingsChange::PropertyType {
                 name,
-                before,
-                after,
+                before: before.map(Box::new),
+                after: after.map(Box::new),
             });
         })
         .collect();

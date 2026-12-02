@@ -5,7 +5,7 @@ import path from 'node:path';
  * Kioku's checks in three tiers, see docs/testing.md:
  *
  * - `check`, after every change: typecheck, lint, formatting, unit tests and the docs' links side by side, the Rust
- *   tests and the crates' clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e
+ *   tests and clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e
  *   tests tagged `@smoke`
  * - `check:full`, before a merge: the same with the Rust tests and clippy always, a check that
  *   THIRD_PARTY_NOTICES.md lists the dependencies as they are, and every e2e test of the `app` project
@@ -45,19 +45,14 @@ const NOTICES: TStep = {
 	args: ['scripts/third-party-notices.ts', '--check']
 };
 const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
-// The crates are written as idiomatic libraries; the app keeps its own style, so clippy holds only them
+// The whole workspace; the app allows only its explicit `return`, in its `[lints]`
 const CLIPPY: TStep = {
 	name: 'clippy',
 	command: 'cargo',
 	args: [
 		'clippy',
 		'--quiet',
-		'-p',
-		'kioku-markdown',
-		'-p',
-		'kioku-format',
-		'-p',
-		'kioku-interop',
+		'--workspace',
 		'--features',
 		'kioku-interop/notion-api',
 		'--all-targets',

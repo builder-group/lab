@@ -187,7 +187,7 @@ fn a_removal_names_the_rollups_and_formulas_it_breaks_and_writes_only_its_file()
     let remove = |database: &str, name: &str| {
         let op = Op::EditDatabase {
             database: database.into(),
-            edit: DatabaseEdit::RemoveProperty { name: name.into() },
+            edit: Box::new(DatabaseEdit::RemoveProperty { name: name.into() }),
         };
         return apply::apply_one(dir.path(), &Author::You, op).unwrap();
     };
@@ -376,9 +376,9 @@ fn an_edit_answers_the_text_before_and_after_and_keeps_an_outside_change_credite
     testing::write_text(root.clone(), "Books/database.yaml".into(), BOOKS.into()).unwrap();
     let op = || Op::EditDatabase {
         database: "Books".into(),
-        edit: DatabaseEdit::SetIcon {
+        edit: Box::new(DatabaseEdit::SetIcon {
             icon: Some("📚".into()),
-        },
+        }),
     };
     let Done::Database(edited) = apply::apply_one(dir.path(), &Author::You, op()).unwrap() else {
         panic!("not an edit");
@@ -396,7 +396,7 @@ fn an_edit_answers_the_text_before_and_after_and_keeps_an_outside_change_credite
     std::fs::write(dir.path().join("Books/database.yaml"), &renamed).unwrap();
     let clear = Op::EditDatabase {
         database: "Books".into(),
-        edit: DatabaseEdit::SetIcon { icon: None },
+        edit: Box::new(DatabaseEdit::SetIcon { icon: None }),
     };
     apply::apply_one(dir.path(), &Author::You, clear).unwrap();
     let now = testing::read(&dir, "Books/database.yaml");

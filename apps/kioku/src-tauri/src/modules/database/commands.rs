@@ -224,7 +224,10 @@ pub fn edit_database(
     database: String,
     edit: DatabaseEdit,
 ) -> Result<DatabaseEdited, KiokuError> {
-    let op = Op::EditDatabase { database, edit };
+    let op = Op::EditDatabase {
+        database,
+        edit: Box::new(edit),
+    };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
         Done::Database(edited) => Ok(edited),
         _ => Err(KiokuError::from("The database wasn't edited")),
@@ -393,7 +396,7 @@ fn plain_line(line: &str) -> String {
     if line.starts_with(":::") || line.starts_with("![") || line.starts_with('|') || line == "---" {
         return String::new();
     }
-    let line = line.trim_start_matches(|c| c == '#' || c == '>' || c == ' ');
+    let line = line.trim_start_matches(['#', '>', ' ']);
     let line = ["- [ ] ", "- [x] ", "- ", "* ", "+ "]
         .iter()
         .find_map(|mark| line.strip_prefix(mark))

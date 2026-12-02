@@ -101,7 +101,7 @@ pub struct FilesChanged {
 pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
     walk(root, root, &mut entries)?;
-    entries.sort_by(|a, b| a.path.to_lowercase().cmp(&b.path.to_lowercase()));
+    entries.sort_by_key(|entry| entry.path.to_lowercase());
     return Ok(entries);
 }
 

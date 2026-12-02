@@ -1164,7 +1164,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
                     .collect()
             })
             .unwrap_or_default();
-        if !names.iter().any(|n| *n == view) {
+        if !names.contains(&view) {
             let known = if names.is_empty() {
                 "It has no saved views; leave out `view:` to show all rows.".to_string()
             } else {

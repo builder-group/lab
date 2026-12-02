@@ -641,7 +641,7 @@ mod tests {
 
         // The person's own delete, undone file by file
         for file in &both {
-            revert_change(root.clone(), file.clone(), seen(&root, &file)).unwrap();
+            revert_change(root.clone(), file.clone(), seen(&root, file)).unwrap();
         }
 
         assert_eq!(
