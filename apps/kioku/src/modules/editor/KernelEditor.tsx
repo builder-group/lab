@@ -249,7 +249,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			readText: () => handleReadText(),
 			onSaveRefused: (error) => handleSaveRefused(error),
 			onError: (error) =>
-				toasts.add({ title: "Couldn't add the file", description: errorMessage(error), type: 'error' })
+				toasts.add({
+					title: "Couldn't add the file",
+					description: errorMessage(error),
+					type: 'error'
+				})
 		});
 		link.attach(editor);
 		const mounted = editor.mount(root, initial);

@@ -79,8 +79,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
 		const picked = template === undefined ? defaultTemplate : template;
-		const title =
-			templates.find((t) => t.name === picked)?.isToday === true ? null : '';
+		const title = templates.find((t) => t.name === picked)?.isToday === true ? null : '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(

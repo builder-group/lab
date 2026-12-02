@@ -5,8 +5,8 @@ import {
 	IconButton,
 	PlusIcon,
 	SearchList,
-	Trash2Icon,
 	tellError,
+	Trash2Icon,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
@@ -27,11 +27,11 @@ import {
 	useDatabaseSchemas
 } from '../use-database';
 import {
+	blockChange,
 	embedChange,
 	embedView,
 	parseEmbed,
 	parseEmbedTabs,
-	blockChange,
 	type TEmbedChange,
 	type TEmbedTab
 } from './embed';

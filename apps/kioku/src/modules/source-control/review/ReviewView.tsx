@@ -30,8 +30,8 @@ import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import {
 	AuthorDetails,
-	useIsFullWidth,
 	ReviewFrame,
+	useIsFullWidth,
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';

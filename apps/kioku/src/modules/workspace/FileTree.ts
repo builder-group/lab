@@ -140,7 +140,10 @@ export class FileTree {
 		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
 			this.takeTitles(titles);
 		}
-		if (plainTypes != null && JSON.stringify(plainTypes) !== JSON.stringify(this.$plainTypes.get())) {
+		if (
+			plainTypes != null &&
+			JSON.stringify(plainTypes) !== JSON.stringify(this.$plainTypes.get())
+		) {
 			this.$plainTypes.set(plainTypes);
 		}
 

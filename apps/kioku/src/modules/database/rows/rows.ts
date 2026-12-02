@@ -1,8 +1,8 @@
 import { commands, type Row } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type WorkspaceCx } from '../../workspace';
-import { templateNamed } from '../templates/template-actions';
 import { toRowQuery, type TDatabaseSchema, type TView } from '../database';
+import { templateNamed } from '../templates/template-actions';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's

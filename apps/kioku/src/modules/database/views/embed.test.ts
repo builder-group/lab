@@ -93,7 +93,10 @@ describe('blockChange function', () => {
 			saved
 		);
 		expect(change).toEqual({ widths: { Status: 180 } });
-		expect(embedView(parseEmbed('database: Actions\nview: Table\nwidths:\n  Status: 180'), [saved]).widths).toEqual({
+		expect(
+			embedView(parseEmbed('database: Actions\nview: Table\nwidths:\n  Status: 180'), [saved])
+				.widths
+		).toEqual({
 			Name: 240,
 			Status: 180
 		});

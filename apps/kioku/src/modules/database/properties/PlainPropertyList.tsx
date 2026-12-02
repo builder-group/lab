@@ -216,21 +216,23 @@ const PlainPropertyMenu: React.FC<{
 					/>
 				</div>
 				<PopoverLabel>Type, on every page</PopoverLabel>
-				{PROPERTY_TYPES.filter((t) => (PLAIN_TYPES as readonly string[]).includes(t.type)).map((t) => (
-					<PopoverItem
-						key={t.type}
-						onClick={() => {
-							setIsOpen(false);
-							if (t.type !== current || !types.has(name)) {
-								onType(t.type);
-							}
-						}}
-					>
-						<PropertyIcon property={{ name: t.label, type: t.type }} />
-						{t.label}
-						{t.type === current ? <CheckIcon className="text-base-content! ml-auto" /> : null}
-					</PopoverItem>
-				))}
+				{PROPERTY_TYPES.filter((t) => (PLAIN_TYPES as readonly string[]).includes(t.type)).map(
+					(t) => (
+						<PopoverItem
+							key={t.type}
+							onClick={() => {
+								setIsOpen(false);
+								if (t.type !== current || !types.has(name)) {
+									onType(t.type);
+								}
+							}}
+						>
+							<PropertyIcon property={{ name: t.label, type: t.type }} />
+							{t.label}
+							{t.type === current ? <CheckIcon className="text-base-content! ml-auto" /> : null}
+						</PopoverItem>
+					)
+				)}
 				<PopoverSeparator />
 				<PopoverItem
 					intent="error"
