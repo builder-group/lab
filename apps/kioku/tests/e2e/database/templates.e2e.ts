@@ -228,17 +228,16 @@ test.describe('templates', () => {
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
-		await page.getByRole('button', { name: 'Week 44, 2026', exact: true }).click();
+		await page.getByRole('button', { name: '2026-W44', exact: true }).click();
 
-		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('2026-W44');
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
-		// The week's seven days; the view sits in the page's column, whose toolbar shows no count
+		// The week's seven days, the near ones in words; the view sits in the page's column, whose toolbar shows no
+		// count
 		await expect(
-			tracking.getByRole('row').filter({ hasText: /(October|November) 2026/ })
+			tracking.getByRole('row').filter({ hasText: /2026-1[01]-\d\d|Yesterday|Today|Tomorrow/ })
 		).toHaveCount(7);
-		await expect(
-			tracking.getByRole('row').filter({ hasText: 'Monday, 26 October 2026' })
-		).toBeVisible();
+		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
 		const text = await playground.read('weekly-reviews/2026-w44.md');
 		expect(text).toMatch(
 			/^---\ntitle: 2026-W44\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
@@ -256,7 +255,7 @@ test.describe('templates', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		await page.keyboard.press('Meta+j');
-		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 
 		await page.keyboard.press('Meta+k');
 		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('today');
@@ -292,7 +291,7 @@ test.describe('templates', () => {
 
 		// ⌘J opens the day's page, named and dated by the day
 		await page.keyboard.press('Meta+j');
-		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 		await expectPage(workspace, 'Journal/2026-11-28.md', {
 			title: '2026-11-28',
 			properties: { icon: '☀️', Date: '2026-11-28' },
@@ -302,11 +301,49 @@ test.describe('templates', () => {
 		// New from an @Today template that doesn't repeat names and dates its page by the day too
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Log' }).click();
-		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		const peekTitle = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.getByRole('textbox', { name: 'Page title' });
+		await expect(peekTitle).toHaveValue('Today');
 		await expect
 			.poll(() => workspace.read('Log/2026-11-28.md').catch(() => ''))
 			.toContain('Logged: 2026-11-28\n');
 		expect(await workspace.exists('Log/untitled.md')).toBe(false);
+	});
+
+	test('should prepare tomorrow’s page with New once today’s is there', async ({
+		page,
+		workspace
+	}) => {
+		// A daily template titled @Today, as Notion's are, and today's page its repeat made
+		await fs.mkdir(path.join(workspace.root, 'Journal/_templates'), { recursive: true });
+		await workspace.write(
+			'Journal/database.yaml',
+			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+		);
+		await workspace.write('Journal/_templates/@Today.md', '- [ ] Plan @{{date:iso}}\n');
+		workspace.commit();
+		await page.clock.setFixedTime(NOW);
+		await workspace.open(page);
+		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
+
+		// New makes the next day's page, named, dated and filled in for that day, without the caret in its title
+		await sidebar(page).getByRole('treeitem', { name: 'Journal', exact: true }).click();
+		await page.getByRole('button', { name: 'New page in Journal' }).click();
+		const title = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Tomorrow');
+		await expect(title).not.toBeFocused();
+		await expectPage(workspace, 'Journal/2026-11-29.md', {
+			title: '2026-11-29',
+			properties: { Date: '2026-11-29' },
+			body: '- [ ] Plan @2026-11-29\n'
+		});
+
+		// Its title edits as text, a click showing the day as written
+		await title.click();
+		await expect(title).toHaveValue('2026-11-29');
 	});
 
 	test('should say how to make a daily template when nothing repeats daily', async ({

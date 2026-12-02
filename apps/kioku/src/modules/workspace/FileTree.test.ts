@@ -90,7 +90,7 @@ describe('FileTree class', () => {
 		// Assert
 		expect(tree.titleOf('ideas/garden-plan.md')).toBe('Garden plan');
 		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
-		expect(tree.pageTitle('Journal/2026-11-27')).toBe('Friday, 27 November 2026');
+		expect(tree.pageTitle('Journal/2026-11-27')).toBe('2026-11-27');
 		expect(tree.titleOf('ideas')).toBe('ideas');
 	});
 

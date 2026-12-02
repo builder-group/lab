@@ -1457,6 +1457,150 @@
         },
         "plain_text": "📅 Week plan",
         "href": "/40000000000000000000000000000003"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "✅ Tasks",
+         "link": {
+          "url": "/20000000000000000000000000000001"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "✅ Tasks",
+        "href": "/20000000000000000000000000000001"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "the archive",
+         "link": {
+          "url": "https://www.notion.so/Archive-10000000000000000000000000000004"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "the archive",
+        "href": "https://www.notion.so/Archive-10000000000000000000000000000004"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": ", ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": ", ",
+        "href": null
+       },
+       {
+        "type": "mention",
+        "mention": {
+         "type": "database",
+         "database": {
+          "id": "20000000-0000-0000-0000-000000000007"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Daily tracking",
+        "href": "https://www.notion.so/20000000000000000000000000000007"
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": " and ",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": " and ",
+        "href": null
+       },
+       {
+        "type": "text",
+        "text": {
+         "content": "an old plan",
+         "link": {
+          "url": "https://www.notion.so/Old-plan-99999999999999999999999999999999"
+         }
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "an old plan",
+        "href": "https://www.notion.so/Old-plan-99999999999999999999999999999999"
        }
       ],
       "color": "default"
@@ -2528,7 +2672,8 @@
     "properties": [
      {
       "property_id": "title",
-      "visible": true
+      "visible": true,
+      "width": 276
      },
      {
       "property_id": "st%3A1",
@@ -2536,7 +2681,9 @@
      },
      {
       "property_id": "du",
-      "visible": true
+      "visible": true,
+      "width": 140,
+      "wrap": false
      },
      {
       "property_id": "pr",
@@ -2546,7 +2693,8 @@
       "property_id": "es",
       "visible": false
      }
-    ]
+    ],
+    "wrap_cells": true
    }
   }
  },
@@ -2642,6 +2790,10 @@
     {
      "timestamp": "created_time",
      "direction": "descending"
+    },
+    {
+     "property": "gone",
+     "direction": "ascending"
     }
    ],
    "configuration": null,
@@ -2705,7 +2857,8 @@
    "sorts": null,
    "configuration": {
     "type": "timeline",
-    "date_property_id": "du"
+    "date_property_id": "du",
+    "show_table": false
    }
   }
  },
@@ -2767,7 +2920,11 @@
       "property_id": "tc",
       "visible": true
      }
-    ]
+    ],
+    "cover": {
+     "type": "page_content"
+    },
+    "cover_size": "small"
    }
   }
  },
@@ -4781,6 +4938,60 @@
       "type": "database_id",
       "database_id": "20000000-0000-0000-0000-000000000008"
      }
+    },
+    {
+     "object": "data_source",
+     "id": "30000000-0000-0000-0000-000000000007",
+     "parent": {
+      "type": "database_id",
+      "database_id": "20000000-0000-0000-0000-000000000009"
+     },
+     "title": [
+      {
+       "type": "text",
+       "text": {
+        "content": "Monthly reviews",
+        "link": null
+       },
+       "annotations": {
+        "bold": false,
+        "italic": false,
+        "strikethrough": false,
+        "underline": false,
+        "code": false,
+        "color": "default"
+       },
+       "plain_text": "Monthly reviews",
+       "href": null
+      }
+     ]
+    },
+    {
+     "object": "data_source",
+     "id": "30000000-0000-0000-0000-000000000008",
+     "parent": {
+      "type": "database_id",
+      "database_id": "20000000-0000-0000-0000-000000000010"
+     },
+     "title": [
+      {
+       "type": "text",
+       "text": {
+        "content": "Quarter goals",
+        "link": null
+       },
+       "annotations": {
+        "bold": false,
+        "italic": false,
+        "strikethrough": false,
+        "underline": false,
+        "code": false,
+        "color": "default"
+       },
+       "plain_text": "Quarter goals",
+       "href": null
+      }
+     ]
     }
    ],
    "next_cursor": null,
@@ -5395,6 +5606,28 @@
      "name": "Focus",
      "type": "rich_text",
      "rich_text": {}
+    },
+    "Month": {
+     "id": "mr",
+     "name": "Month",
+     "type": "relation",
+     "relation": {
+      "data_source_id": "30000000-0000-0000-0000-000000000007",
+      "database_id": "20000000-0000-0000-0000-000000000009",
+      "type": "single_property",
+      "single_property": {}
+     }
+    },
+    "Quarter": {
+     "id": "qr",
+     "name": "Quarter",
+     "type": "relation",
+     "relation": {
+      "data_source_id": "30000000-0000-0000-0000-000000000008",
+      "database_id": "20000000-0000-0000-0000-000000000010",
+      "type": "single_property",
+      "single_property": {}
+     }
     }
    }
   }
@@ -5705,6 +5938,26 @@
      "id": "fc",
      "type": "rich_text",
      "rich_text": []
+    },
+    "Month": {
+     "id": "mr",
+     "type": "relation",
+     "relation": [
+      {
+       "id": "40000000-0000-0000-0000-000000000020"
+      }
+     ],
+     "has_more": false
+    },
+    "Quarter": {
+     "id": "qr",
+     "type": "relation",
+     "relation": [
+      {
+       "id": "40000000-0000-0000-0000-000000000021"
+      }
+     ],
+     "has_more": false
     }
    }
   }
@@ -5746,6 +5999,454 @@
      "in_trash": false
     }
    ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/databases/20000000000000000000000000000009",
+  "response": {
+   "object": "database",
+   "id": "20000000-0000-0000-0000-000000000009",
+   "title": [
+    {
+     "type": "text",
+     "text": {
+      "content": "Monthly reviews",
+      "link": null
+     },
+     "annotations": {
+      "bold": false,
+      "italic": false,
+      "strikethrough": false,
+      "underline": false,
+      "code": false,
+      "color": "default"
+     },
+     "plain_text": "Monthly reviews",
+     "href": null
+    }
+   ],
+   "parent": {
+    "type": "page_id",
+    "page_id": "10000000-0000-0000-0000-000000000001"
+   },
+   "is_inline": false,
+   "icon": null,
+   "cover": null,
+   "data_sources": [
+    {
+     "id": "30000000-0000-0000-0000-000000000007",
+     "name": "Monthly reviews"
+    }
+   ],
+   "in_trash": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/data_sources/30000000000000000000000000000007",
+  "response": {
+   "object": "data_source",
+   "id": "30000000-0000-0000-0000-000000000007",
+   "title": [
+    {
+     "type": "text",
+     "text": {
+      "content": "Monthly reviews",
+      "link": null
+     },
+     "annotations": {
+      "bold": false,
+      "italic": false,
+      "strikethrough": false,
+      "underline": false,
+      "code": false,
+      "color": "default"
+     },
+     "plain_text": "Monthly reviews",
+     "href": null
+    }
+   ],
+   "parent": {
+    "type": "database_id",
+    "database_id": "20000000-0000-0000-0000-000000000009"
+   },
+   "properties": {
+    "Name": {
+     "id": "title",
+     "name": "Name",
+     "type": "title",
+     "title": {}
+    },
+    "Month of": {
+     "id": "mo",
+     "name": "Month of",
+     "type": "date",
+     "date": {}
+    }
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/views",
+  "query": {
+   "database_id": "20000000000000000000000000000009"
+  },
+  "response": {
+   "object": "list",
+   "results": [],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/data_sources/30000000000000000000000000000007/query",
+  "body": {
+   "sorts": [
+    {
+     "timestamp": "created_time",
+     "direction": "ascending"
+    }
+   ]
+  },
+  "response": {
+   "object": "list",
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000020",
+     "parent": {
+      "type": "data_source_id",
+      "data_source_id": "30000000-0000-0000-0000-000000000007",
+      "database_id": "20000000-0000-0000-0000-000000000009"
+     },
+     "icon": null,
+     "cover": null,
+     "in_trash": false,
+     "created_time": "2026-11-01T08:00:00.000Z",
+     "last_edited_time": "2026-11-30T18:00:00.000Z",
+     "properties": {
+      "Name": {
+       "id": "title",
+       "type": "title",
+       "title": [
+        {
+         "type": "text",
+         "text": {
+          "content": "November 2026",
+          "link": null
+         },
+         "annotations": {
+          "bold": false,
+          "italic": false,
+          "strikethrough": false,
+          "underline": false,
+          "code": false,
+          "color": "default"
+         },
+         "plain_text": "November 2026",
+         "href": null
+        }
+       ]
+      },
+      "Month of": {
+       "id": "mo",
+       "type": "date",
+       "date": {
+        "start": "2026-11-01",
+        "end": "2026-11-30"
+       }
+      }
+     }
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/data_sources/30000000000000000000000000000007/templates",
+  "response": {
+   "templates": [
+    {
+     "id": "60000000-0000-0000-0000-000000000006",
+     "name": "New month",
+     "is_default": true
+    }
+   ],
+   "has_more": false,
+   "next_cursor": null
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/blocks/40000000000000000000000000000020/children",
+  "response": {
+   "object": "list",
+   "results": [],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/pages/60000000000000000000000000000006",
+  "response": {
+   "object": "page",
+   "id": "60000000-0000-0000-0000-000000000006",
+   "parent": {
+    "type": "data_source_id",
+    "data_source_id": "30000000-0000-0000-0000-000000000007"
+   },
+   "icon": null,
+   "cover": null,
+   "in_trash": false,
+   "created_time": "2026-01-01T10:00:00.000Z",
+   "last_edited_time": "2026-01-02T10:00:00.000Z",
+   "properties": {
+    "Name": {
+     "id": "title",
+     "type": "title",
+     "title": [
+      {
+       "type": "text",
+       "text": {
+        "content": "New month",
+        "link": null
+       },
+       "annotations": {
+        "bold": false,
+        "italic": false,
+        "strikethrough": false,
+        "underline": false,
+        "code": false,
+        "color": "default"
+       },
+       "plain_text": "New month",
+       "href": null
+      }
+     ]
+    },
+    "Month of": {
+     "id": "mo",
+     "type": "date",
+     "date": null
+    }
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/blocks/60000000000000000000000000000006/children",
+  "response": {
+   "object": "list",
+   "results": [
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000070",
+     "type": "heading_2",
+     "heading_2": {
+      "rich_text": [
+       {
+        "type": "text",
+        "text": {
+         "content": "Highlights",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Highlights",
+        "href": null
+       }
+      ],
+      "color": "default",
+      "is_toggleable": false
+     },
+     "has_children": false,
+     "in_trash": false
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/databases/20000000000000000000000000000010",
+  "response": {
+   "object": "database",
+   "id": "20000000-0000-0000-0000-000000000010",
+   "title": [
+    {
+     "type": "text",
+     "text": {
+      "content": "Quarter goals",
+      "link": null
+     },
+     "annotations": {
+      "bold": false,
+      "italic": false,
+      "strikethrough": false,
+      "underline": false,
+      "code": false,
+      "color": "default"
+     },
+     "plain_text": "Quarter goals",
+     "href": null
+    }
+   ],
+   "parent": {
+    "type": "page_id",
+    "page_id": "10000000-0000-0000-0000-000000000001"
+   },
+   "is_inline": false,
+   "icon": null,
+   "cover": null,
+   "data_sources": [
+    {
+     "id": "30000000-0000-0000-0000-000000000008",
+     "name": "Quarter goals"
+    }
+   ],
+   "in_trash": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/data_sources/30000000000000000000000000000008",
+  "response": {
+   "object": "data_source",
+   "id": "30000000-0000-0000-0000-000000000008",
+   "title": [
+    {
+     "type": "text",
+     "text": {
+      "content": "Quarter goals",
+      "link": null
+     },
+     "annotations": {
+      "bold": false,
+      "italic": false,
+      "strikethrough": false,
+      "underline": false,
+      "code": false,
+      "color": "default"
+     },
+     "plain_text": "Quarter goals",
+     "href": null
+    }
+   ],
+   "parent": {
+    "type": "database_id",
+    "database_id": "20000000-0000-0000-0000-000000000010"
+   },
+   "properties": {
+    "Name": {
+     "id": "title",
+     "name": "Name",
+     "type": "title",
+     "title": {}
+    }
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/views",
+  "query": {
+   "database_id": "20000000000000000000000000000010"
+  },
+  "response": {
+   "object": "list",
+   "results": [],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/data_sources/30000000000000000000000000000008/query",
+  "body": {
+   "sorts": [
+    {
+     "timestamp": "created_time",
+     "direction": "ascending"
+    }
+   ]
+  },
+  "response": {
+   "object": "list",
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000021",
+     "parent": {
+      "type": "data_source_id",
+      "data_source_id": "30000000-0000-0000-0000-000000000008",
+      "database_id": "20000000-0000-0000-0000-000000000010"
+     },
+     "icon": null,
+     "cover": null,
+     "in_trash": false,
+     "created_time": "2026-10-01T08:00:00.000Z",
+     "last_edited_time": "2026-10-01T18:00:00.000Z",
+     "properties": {
+      "Name": {
+       "id": "title",
+       "type": "title",
+       "title": [
+        {
+         "type": "text",
+         "text": {
+          "content": "2026-Q4",
+          "link": null
+         },
+         "annotations": {
+          "bold": false,
+          "italic": false,
+          "strikethrough": false,
+          "underline": false,
+          "code": false,
+          "color": "default"
+         },
+         "plain_text": "2026-Q4",
+         "href": null
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/data_sources/30000000000000000000000000000008/templates",
+  "response": {
+   "templates": [],
+   "has_more": false,
+   "next_cursor": null
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/blocks/40000000000000000000000000000021/children",
+  "response": {
+   "object": "list",
+   "results": [],
    "next_cursor": null,
    "has_more": false
   }

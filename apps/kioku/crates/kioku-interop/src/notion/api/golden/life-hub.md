@@ -2,7 +2,7 @@
 title: Life Hub
 icon: 🧭
 cover: life-hub/cover-gradients-8.png
-order: [weekly-review, projects, archive, tasks, daily-tracking, journal, weekly-reviews]
+order: [weekly-review, projects, archive, tasks, daily-tracking, journal, monthly-reviews, quarter-goals, weekly-reviews]
 created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}
@@ -83,7 +83,7 @@ $$
 
 [Image not imported](https://www.notion.so/10000000000000000000000000000001#70000000000000000000000000000060) {color=gray}
 
-[[life-hub/tasks/2026-11-30|Week plan]]
+[[life-hub/tasks/2026-11-30|Week plan]], [[life-hub/tasks|Tasks]], [[life-hub/archive|the archive]], [[life-hub/daily-tracking]] and [an old plan](https://www.notion.so/Old-plan-99999999999999999999999999999999)
 
 [Plan.pdf](life-hub/plan.pdf)
 

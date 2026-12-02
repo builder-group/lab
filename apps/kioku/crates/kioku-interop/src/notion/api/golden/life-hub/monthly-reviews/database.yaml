@@ -1,0 +1,12 @@
+$kioku: database@1
+title: Monthly reviews
+properties:
+  - name: Month of
+    type: date
+
+templates:
+  default: new-month
+  repeat:
+    - template: new-month
+      every: month
+      title: "{{start:MMMM YYYY}}"

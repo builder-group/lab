@@ -4,7 +4,7 @@ import { box, editor, expect, sidebar, test } from '../test';
 /** Opens today's daily in the playground, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
 	await page.keyboard.press('Meta+j');
-	await expect(page.getByRole('heading', { name: /28 November 2026/ })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 }
 
 const TODAY = 'Daily/2026-11-28.md';
@@ -61,7 +61,7 @@ test.describe('dates', () => {
 	test("should set a weekly review's week as a range", async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();
-		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
+		const row = page.getByRole('row').filter({ hasText: '2026-W45' });
 		await row.locator('[data-property="Date"]').click();
 		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
 		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('8 Nov 2026');
@@ -212,8 +212,8 @@ test.describe('dates', () => {
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('bank');
-		await palette.getByRole('button', { name: /5 November 2026/ }).click();
-		await expect(page.getByRole('heading', { name: /5 November 2026/ })).toBeVisible();
+		await palette.getByRole('button', { name: /2026-11-05/ }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('2026-11-05');
 		await expect(editor(page).getByRole('button', { name: 'Date 5 Nov 2026' })).toBeVisible();
 	});
 

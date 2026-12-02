@@ -872,6 +872,8 @@ pub fn create_from_template(
         at: args.at,
         title: args.title,
         properties: args.properties,
+        // An agent names the day it means, and is answered its page when it is there
+        first_free: None,
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);

@@ -251,7 +251,7 @@ test.describe('sync', () => {
 		await connect(page, workspace, backup);
 		backup.other.join();
 		await backup.other.save('2026-11-30.md', 'Morning pages, on the train.\n');
-		await editAndSave(page, 'Monday, 30 November 2026', 'Morning pages.', ' At home.');
+		await editAndSave(page, '2026-11-30', 'Morning pages.', ' At home.');
 
 		await actOnBackup(page, /Needs you/, 'Choose');
 		await page
@@ -262,12 +262,12 @@ test.describe('sync', () => {
 		// The screen says the choices are saved, and where the copy went
 		const done = page.getByRole('region', { name: 'All chosen' });
 		await expect(done).toContainText('All chosen · Saved');
-		await expect(done).toContainText('Monday, 30 November 2026 (other device)');
+		await expect(done).toContainText('2026-11-30 (other device)');
 		await done.getByRole('button', { name: 'Open' }).click();
 		await expect(editor(page)).toContainText('on the train');
-		await expect(
-			page.getByRole('heading', { name: 'Monday, 30 November 2026 (other device)' })
-		).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+			'2026-11-30 (other device)'
+		);
 		expect(await workspace.read('2026-11-30-other-device.md')).toBe(
 			'---\ntitle: 2026-11-30 (other device)\n---\nMorning pages, on the train.\n'
 		);

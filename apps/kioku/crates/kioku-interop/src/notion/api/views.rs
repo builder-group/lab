@@ -94,10 +94,12 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         } else {
             "ascending"
         };
-        let property = sort["property"]
-            .as_str()
-            .and_then(|p| scope.schema.view_name(p));
-        match property {
+        let key = sort["property"].as_str();
+        // Notion keeps a sort on a property since deleted, and ignores it
+        if key.is_some_and(|key| scope.schema.find(key).is_none()) {
+            continue;
+        }
+        match key.and_then(|key| scope.schema.view_name(key)) {
             Some(property) => sorts.push(map(&[
                 ("property", text(&property)),
                 ("order", text(order)),
@@ -139,19 +141,109 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.notes.push("sub-grouped in Notion".to_string());
     }
 
-    if let Some(properties) = config["properties"].as_array() {
-        let shown: Vec<Yaml> = properties
+    // A timeline's table, beside its bars, shows its own properties, and none while Notion hides the table
+    let shown = if notion_type == "timeline" {
+        &config["table_properties"]
+    } else {
+        &config["properties"]
+    };
+    let properties = if notion_type == "timeline" && config["show_table"].as_bool() == Some(false) {
+        Some(Vec::new())
+    } else {
+        shown.as_array().map(|_| columns_of(shown, scope))
+    };
+    if let Some(properties) = properties {
+        let shown = properties
             .iter()
-            .filter(|p| p["visible"].as_bool() != Some(false))
-            .filter_map(|p| p["property_id"].as_str())
-            .filter(|p| scope.schema.find(p).is_some_and(|p| p.kind != Kind::Title))
-            .filter_map(|p| scope.schema.view_name(p))
-            .map(|p| text(&p))
+            .filter(|c| !c.is_title)
+            .map(|c| text(&c.name))
             .collect();
         out.entries
             .push(("columns".to_string(), Yaml::Array(shown)));
+        if kind == ViewType::Table {
+            table_settings(&properties, config, &mut out);
+        }
+    }
+    if kind == ViewType::Gallery {
+        gallery_settings(config, scope, &mut out);
     }
     Ok(out)
+}
+
+/// A shown column of a Notion view, by the name Kioku's view gives it
+struct Column {
+    name: String,
+    is_title: bool,
+    width: Option<i64>,
+    wrap: Option<bool>,
+}
+
+/// The shown columns of a view's `properties`, in Notion's order, the title as `Name`
+fn columns_of(properties: &Value, scope: &Scope) -> Vec<Column> {
+    properties
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| p["visible"].as_bool() != Some(false))
+        .filter_map(|p| {
+            let key = p["property_id"].as_str()?;
+            let name = scope.schema.view_name(key)?;
+            Some(Column {
+                name,
+                is_title: scope.schema.find(key)?.kind == Kind::Title,
+                width: p["width"].as_i64(),
+                wrap: p["wrap"].as_bool(),
+            })
+        })
+        .collect()
+}
+
+/// A table's `wrap`, the columns whose text wraps, each by its own setting else the view's Wrap all columns, and
+/// `widths`, each column's width
+fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
+    let wraps_all = config["wrap_cells"].as_bool() == Some(true);
+    let wrap: Vec<Yaml> = columns
+        .iter()
+        .filter(|c| c.wrap.unwrap_or(wraps_all))
+        .map(|c| text(&c.name))
+        .collect();
+    if !wrap.is_empty() {
+        out.entries.push(("wrap".to_string(), Yaml::Array(wrap)));
+    }
+    let widths: Hash = columns
+        .iter()
+        .filter_map(|c| Some((text(&c.name), Yaml::Integer(c.width?))))
+        .collect();
+    if !widths.is_empty() {
+        out.entries.push(("widths".to_string(), Yaml::Hash(widths)));
+    }
+}
+
+/// A gallery's `preview`, the picture on each card, and its `card_size`, Notion's Card preview and Card size
+fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
+    let cover = &config["cover"];
+    let preview = match cover["type"].as_str() {
+        Some("page_cover") => Some("cover".to_string()),
+        Some("page_content") => Some("content".to_string()),
+        Some("none") => Some("none".to_string()),
+        Some("property") => {
+            let key = cover["property_id"].as_str().unwrap_or_default();
+            match scope.schema.find(key).map(|p| &p.kind) {
+                Some(Kind::Value(database::PropertyType::Files)) => scope.schema.view_name(key),
+                _ => None,
+            }
+        }
+        _ => None,
+    };
+    match preview {
+        Some(preview) => out.entries.push(("preview".to_string(), text(&preview))),
+        None if !cover.is_null() => out.notes.push(format!("card preview {}", describe(cover))),
+        None => {}
+    }
+    // Medium is a gallery's size without `card_size`
+    if let Some(size @ ("small" | "large")) = config["cover_size"].as_str() {
+        out.entries.push(("card_size".to_string(), text(size)));
+    }
 }
 
 fn describe(value: &Value) -> String {

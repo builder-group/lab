@@ -750,10 +750,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const folderInside = node.folder;
 	const canHoldPages = node.kind !== 'database';
 	const canExpand = isFolder || node.children.length > 0;
-	// Journal and review pages are named by their date
-	const canRename =
-		node.kind === 'page' &&
-		workspace.tree.pageTitle(node.path) === workspace.tree.titleOf(node.path);
+	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
 	const ownIcon = usePageIcon(node.path);

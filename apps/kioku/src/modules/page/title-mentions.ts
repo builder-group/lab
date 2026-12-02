@@ -1,12 +1,11 @@
 import { createState } from 'feature-state';
 import { TEMPLATE_TODAY } from '@/environment';
-import { isoDay, nearDay } from '@/lib';
 import { contentBounds, MENTION_QUERY, type TLinkQuery, type TLinkSearch } from '../editor';
 
 /**
- * The mention menu in a page's title, as `@` opens it in the text. The title is the page's file name, so a pick
- * types text into it: a date as `YYYY-MM-DD`, which the title shows as Today, Tomorrow or Yesterday while it is
- * one (`titleLabel`), and a page as its title. The popup is the text's, `LinkSearchPopup`.
+ * The mention menu in a page's title, as `@` opens it in the text. The title is plain text, so a pick types text
+ * into it: a date as `YYYY-MM-DD`, which the title shows as Today, Tomorrow or Yesterday while it is one
+ * (`titleLabel`), and a page as its title. The popup is the text's, `LinkSearchPopup`.
  */
 export class TitleMentions implements TLinkSearch {
 	readonly $query = createState<TLinkQuery | null>(null);
@@ -88,14 +87,6 @@ export class TitleMentions implements TLinkSearch {
 			this.$query.set(null);
 		}
 	}
-}
-
-/**
- * A title as it shows: dates in it read Today, Tomorrow or Yesterday while they are one, as Notion's mentions do,
- * and other dates as written
- */
-export function titleLabel(title: string, today = isoDay(new Date())): string {
-	return title.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => nearDay(day, today) ?? day);
 }
 
 let canvas: HTMLCanvasElement | null = null;

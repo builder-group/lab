@@ -224,7 +224,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
             no_stop(),
         )
         .unwrap();
-    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
     assert_eq!(summary.unresolved_relation_links, 0);
     // A page's file keeps when it was last edited in Notion, which ⌘K ranks by
     let modified = fs::metadata(root.join("life-hub/weekly-reviews/16-11-22-11.md"))
@@ -564,7 +564,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         &progress,
     )
     .unwrap();
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["filesNotDownloaded"], json!([]), "{summary}");
 
     let seen = seen.lock().unwrap().clone();
@@ -646,12 +646,12 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
         .unwrap()
     };
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let whole = seen.lock().unwrap().len();
 
     // Another run asks for the lists of what exists and reuses pages, blocks and files
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let asked: Vec<String> = seen.lock().unwrap()[whole..]
         .iter()
         .map(|(url, _)| url.clone())
@@ -667,48 +667,70 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
     // --fresh asks for everything again, files included
     let before = seen.lock().unwrap().len();
     let summary = run(true);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["replayed"], json!(0), "{summary}");
     assert_eq!(seen.lock().unwrap().len() - before, whole);
 }
 
+/// The conversion's view of a page for rich text alone: no pages, files or databases
+struct Plain;
+impl blocks::Cx for Plain {
+    fn children(&mut self, _: &str) -> Vec<Value> {
+        Vec::new()
+    }
+    fn page_link(&mut self, _: &str) -> Option<String> {
+        None
+    }
+    fn database_title(&self, _: &str) -> Option<String> {
+        None
+    }
+    fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
+        None
+    }
+    fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+        None
+    }
+    fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+        None
+    }
+    fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
+        build::local_date(
+            text,
+            Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
+        )
+    }
+    fn is_template(&self) -> bool {
+        false
+    }
+    fn left_out(&mut self, _: &str) {}
+}
+
+/// Rich text as the Markdown of a paragraph
+fn paragraph_text(rich: &Value) -> String {
+    let content = blocks::rich_text(&mut Plain, rich);
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
+            kioku_markdown::EditNode {
+                span: None,
+                kind: kioku_markdown::EditKind::Paragraph {
+                    content,
+                    attrs: None,
+                    anchor: None,
+                },
+            },
+        ))],
+    };
+    kioku_markdown::serialize(&edit, "").unwrap().text
+}
+
+fn run(text: &str, bold: bool, italic: bool, color: &str) -> Value {
+    json!({ "type": "text", "text": { "content": text }, "plain_text": text,
+            "annotations": { "bold": bold, "italic": italic, "color": color } })
+}
+
 #[test]
 fn nests_marks_so_the_markdown_reads_back_as_the_text() {
-    struct Plain;
-    impl blocks::Cx for Plain {
-        fn children(&mut self, _: &str) -> Vec<Value> {
-            Vec::new()
-        }
-        fn page_link(&mut self, _: &str) -> Option<String> {
-            None
-        }
-        fn database_title(&self, _: &str) -> Option<String> {
-            None
-        }
-        fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
-            None
-        }
-        fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            None
-        }
-        fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            None
-        }
-        fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
-            build::local_date(
-                text,
-                Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
-            )
-        }
-        fn is_template(&self) -> bool {
-            false
-        }
-        fn left_out(&mut self, _: &str) {}
-    }
-    let run = |text: &str, bold: bool, italic: bool, color: &str| {
-        json!({ "type": "text", "text": { "content": text }, "plain_text": text,
-                "annotations": { "bold": bold, "italic": italic, "color": color } })
-    };
     let rich = json!([
         run("Bold ", true, false, "default"),
         run("and both", true, true, "default"),
@@ -724,21 +746,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         { "type": "mention", "plain_text": "y",
           "mention": { "type": "date", "date": { "start": "2026-12-02", "end": "2026-12-03T10:00:00.000+00:00" } } },
     ]);
-    let content = blocks::rich_text(&mut Plain, &rich);
-    let edit = kioku_markdown::EditDocument {
-        frontmatter: None,
-        blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
-            kioku_markdown::EditNode {
-                span: None,
-                kind: kioku_markdown::EditKind::Paragraph {
-                    content,
-                    attrs: None,
-                    anchor: None,
-                },
-            },
-        ))],
-    };
-    let text = kioku_markdown::serialize(&edit, "").unwrap().text;
+    let text = paragraph_text(&rich);
     assert_eq!(
         text,
         "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
@@ -747,5 +755,24 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     assert_eq!(
         kioku_markdown::extract(&parsed).dates[0].value,
         "2026-12-02T09:30"
+    );
+}
+
+#[test]
+fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
+    let rich = json!([
+        run("Goal: a quiet garden\n", false, false, "default"),
+        run("Today:", true, false, "default"),
+        run(" sow the beans\n", false, false, "default"),
+        run("This week:\n", true, false, "default"),
+        run("weed\n\n", false, false, "default"),
+    ]);
+
+    let text = paragraph_text(&rich);
+
+    // Breaks at a bold run's edges go outside it, and those at the paragraph's end have nothing to break before
+    assert_eq!(
+        text,
+        "Goal: a quiet garden\\\n**Today:** sow the beans\\\n**This week:**\\\nweed\n"
     );
 }

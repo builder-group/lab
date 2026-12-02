@@ -54,6 +54,12 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub title: Option<String>,
+    /// For a template that repeats and no `title`: the page of the first period from `at`'s on that has none, as New
+    /// makes one, so New prepares tomorrow's page once today's is there. Without it, `at`'s period's page, found when
+    /// it is there.
+    #[serde(default)]
+    #[specta(optional)]
+    pub first_free: Option<bool>,
     /// Values that win over the template's presets, such as the ones the shown view filters for
     #[serde(default)]
     #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
@@ -126,17 +132,32 @@ pub fn create_from_template(
             })?,
     };
     let repeat = definition.repeats.iter().find(|r| r.template == template);
+    let mut day = day;
     let (path, date, title) = match (args.title.as_deref(), repeat) {
         (None, Some(repeat)) => {
-            let occurrence = periods::occurrence(repeat, day);
             let property = date_property(&definition);
-            let found = links::find(
-                root,
-                &folder,
-                property.as_deref(),
-                repeat.every,
-                &occurrence,
-            );
+            let find = |day: NaiveDate| {
+                let occurrence = periods::occurrence(repeat, day);
+                let found = links::find(
+                    root,
+                    &folder,
+                    property.as_deref(),
+                    repeat.every,
+                    &occurrence,
+                );
+                return (occurrence, found);
+            };
+            let (mut occurrence, mut found) = find(day);
+            if args.first_free == Some(true) {
+                // Within a year's periods, so a database of only made pages can't hold New up
+                for _ in 0..366 {
+                    if !found.is_there {
+                        break;
+                    }
+                    day = periods::range(repeat.every, day).1 + chrono::Duration::days(1);
+                    (occurrence, found) = find(day);
+                }
+            }
             if found.is_there {
                 return Ok(Made {
                     path: found.path,
@@ -161,11 +182,11 @@ pub fn create_from_template(
             (free_path(root, &folder, &name, false), None, title)
         }
     };
-    let mut set = Map::new();
+    // The page's own period wins over a value the view asks for, such as today's for tomorrow's page
+    let mut set = args.properties.unwrap_or_default();
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
     }
-    set.extend(args.properties.unwrap_or_default());
     let (text, linked) = made_text(root, &schemas, &folder, &template, day, &title, &set, true)?;
     write_new(
         root,
@@ -477,6 +498,67 @@ mod tests {
             read(&dir, "Journal/2026-w53.md"),
             "---\ntitle: 2026-W53\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
         );
+    }
+
+    #[test]
+    fn new_makes_the_first_period_from_today_without_a_page_so_tomorrows_can_be_prepared() {
+        // Prepare: today's page made by the repeat
+        let (dir, root) = journal();
+        let root = Path::new(&root);
+        let today = day("2026-11-28");
+        create_from_template(root, &Author::You, args(None), today).unwrap();
+        let new = |template: Option<&str>| FromTemplate {
+            first_free: Some(true),
+            ..args(template)
+        };
+
+        // Act: New in a view of today's pages, whose filter asks for today's date
+        let in_view = FromTemplate {
+            properties: Some(Map::from_iter([(
+                "Date".to_string(),
+                Value::from("2026-11-28"),
+            )])),
+            ..new(None)
+        };
+        let tomorrow = create_from_template(root, &Author::You, in_view, today).unwrap();
+        let after = create_from_template(root, &Author::You, new(None), today).unwrap();
+        // The weeks from the last of the year, apart from the days made above
+        let weekly = || FromTemplate {
+            at: Some("2026-12-30".to_string()),
+            ..new(Some("Weekly"))
+        };
+        let this_week = create_from_template(root, &Author::You, weekly(), today).unwrap();
+        let next_week = create_from_template(root, &Author::You, weekly(), today).unwrap();
+
+        // Assert: each a new page, of its own period, its variables filled in for that period
+        assert_eq!(
+            [&tomorrow, &after],
+            [
+                &Made {
+                    path: "Journal/2026-11-29.md".to_string(),
+                    is_new: true
+                },
+                &Made {
+                    path: "Journal/2026-11-30.md".to_string(),
+                    is_new: true
+                }
+            ]
+        );
+        assert_eq!(
+            read(&dir, "Journal/2026-11-29.md"),
+            "---\ntitle: \"2026-11-29\"\nMood: Calm\nDate: 2026-11-29\n---\n## 29 November 2026\n\nStarted @2026-11-29.\n"
+        );
+        // The week's page wasn't there, so New makes it rather than the next week's
+        assert_eq!(this_week.path, "Journal/2026-w53.md");
+        assert_eq!(next_week.path, "Journal/2027-w01.md");
+        assert_eq!(
+            read(&dir, "Journal/2027-w01.md"),
+            "---\ntitle: 2027-W01\nDate: { start: 2027-01-04, end: 2027-01-10 }\n---\n## Week 2027-W01\n"
+        );
+        // Asked for a day, as an agent asks, the day's page is found as it is
+        let found = create_from_template(root, &Author::You, args(None), today).unwrap();
+        assert_eq!(found.path, "Journal/2026-11-28.md");
+        assert!(!found.is_new);
     }
 
     #[test]

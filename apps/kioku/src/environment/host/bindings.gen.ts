@@ -1189,6 +1189,12 @@ export type FromTemplate = {
 	 *  that day; another one makes "Untitled".
 	 */
 	title?: string | null,
+	/**
+	 *  For a template that repeats and no `title`: the page of the first period from `at`'s on that has none, as New
+	 *  makes one, so New prepares tomorrow's page once today's is there. Without it, `at`'s period's page, found when
+	 *  it is there.
+	 */
+	firstFree?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
 };

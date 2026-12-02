@@ -998,7 +998,7 @@ mod tests {
         );
 
         link.unwrap();
-        let typed = "---\nTerm: Agent\nPillar: \"[[Pillars/Health]]\"\n---\nmine\n";
+        let typed = "---\nTerm: Agent\nPillar:\n  - \"[[Pillars/Health]]\"\n---\nmine\n";
         write_text(root.clone(), "Goals/Run.md".into(), typed.into()).unwrap();
 
         assert_eq!(

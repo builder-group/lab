@@ -35,8 +35,8 @@ test.describe('relations', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await expect(page.getByRole('heading', { name: 'Weekly reviews' })).toBeVisible();
 		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
-		// A row named by its week shows as the week, as its page does
-		const week = page.getByRole('row').filter({ hasText: 'Week 40, 2026' });
+		// A row named by its week shows its title as its page does
+		const week = page.getByRole('row').filter({ hasText: '2026-W40' });
 		// The week starting 28 September finds its month by date
 		await expect(week).toContainText('2026-09');
 		const weeks = await query(playground, { folder: 'weekly-reviews' });

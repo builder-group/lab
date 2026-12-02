@@ -168,7 +168,7 @@ function valueText(
 		: itemText(value, pageTitle);
 }
 
-/** One value as the page shows it: `[[2026-11-30]]` as "Monday, 30 November 2026", `2026-11-30` as "30 Nov 2026" */
+/** One value as the page shows it: `[[garden-plan]]` as "Garden plan", `2026-11-30` as "30 Nov 2026" */
 function itemText(item: unknown, pageTitle: (path: string) => string): string {
 	if (item == null) {
 		return '';

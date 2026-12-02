@@ -14,3 +14,5 @@ views:
     type: gallery
     columns:
       - Task count
+    preview: content
+    card_size: small
