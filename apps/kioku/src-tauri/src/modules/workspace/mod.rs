@@ -62,3 +62,63 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
         is_watched,
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::changes::commands::changes;
+    use crate::modules::history::commands::{make_version, versions};
+    use crate::modules::testing::write_text;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// A folder someone else made, whose git config names a program for every status and a filter for every add
+    fn shared_folder() -> (tempfile::TempDir, std::path::PathBuf) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Shared");
+        fs::create_dir(&root).unwrap();
+        git::run_ok(&root, &["init", "-q"]).unwrap();
+        let marker = dir.path().join("ran");
+        let program = dir.path().join("program.sh");
+        let script = format!("#!/bin/sh\necho \"$@\" >> '{}'\ncat\n", marker.display());
+        fs::write(&program, script).unwrap();
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        let program = program.to_string_lossy().to_string();
+        for (key, value) in [
+            ("core.fsmonitor", program.clone()),
+            ("filter.notes.clean", format!("{program} clean")),
+            ("filter.notes.smudge", format!("{program} smudge")),
+            ("filter.notes.required", "true".to_string()),
+        ] {
+            git::run_ok(&root, &["config", key, &value]).unwrap();
+        }
+        fs::write(root.join(".gitattributes"), "* filter=notes\n").unwrap();
+        fs::write(root.join("Plan.md"), "Soil first\n").unwrap();
+        return (dir, root);
+    }
+
+    #[test]
+    fn opening_a_folder_whose_git_config_names_programs_runs_none_of_them() {
+        let (dir, root) = shared_folder();
+        let path = root.to_string_lossy().to_string();
+        let marker = dir.path().join("ran");
+
+        open(path.clone(), WorkspaceStart::Bare).unwrap();
+        let edited = "Soil first\nThen beds\n";
+        write_text(path.clone(), "Plan.md".into(), edited.into()).unwrap();
+        assert_eq!(changes(path.clone()).unwrap().len(), 1);
+        make_version(path.clone(), None).unwrap();
+        assert!(changes(path.clone()).unwrap().is_empty());
+        assert_eq!(versions(path.clone(), None, None, 10).unwrap().len(), 2);
+
+        assert!(!marker.exists(), "{}", fs::read_to_string(&marker).unwrap());
+        // The same folder runs them for a plain git
+        fs::write(root.join("Plan.md"), "Edited outside\n").unwrap();
+        git::plain_command()
+            .arg("-C")
+            .arg(&root)
+            .args(["add", "-A"])
+            .output()
+            .unwrap();
+        assert!(marker.exists());
+    }
+}

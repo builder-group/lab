@@ -10,7 +10,7 @@
 //! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
 use crate::common::process::{read_all, wait_within, WaitError};
-use crate::environment::workspace;
+use crate::environment::{git_config, workspace};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -93,7 +93,7 @@ fn run_bytes_within(
 ) -> Result<GitBytes, String> {
     #[cfg(test)]
     faults::check(args)?;
-    let mut command = git_command(root, args, env);
+    let mut command = git_command(root, args, env)?;
     command
         .stdin(if input.is_some() {
             Stdio::piped()
@@ -137,24 +137,20 @@ fn run_bytes_within(
     });
 }
 
-/// `git` with `args` in `root`, set up as every call runs it
-fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
-    let mut command = Command::new("git");
-    #[cfg(test)]
-    command.envs(faults::inherited());
-    // Set by a git that started Kioku, such as `kioku mcp` run from a hook, and would point every call at another
-    // repository, index or configuration
-    for name in INHERITED_REPOSITORY_ENV {
-        command.env_remove(name);
+/// `git` with `args` in `root`, set up as every call runs it: the settings and environment that keep the
+/// repository's config from running a program, see `git_config`, and what Kioku reads git's answers by
+fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Result<Command, String> {
+    let theirs = git_config::overrides_for(root)?;
+    let mut args = args.to_vec();
+    if let Some((at, option)) = git_config::pack_option(&args) {
+        args.insert(at, option);
     }
+    let mut command = plain_command();
     command
-        // Paths in output as written, so `Bücher.md` isn't printed quoted as `"B\303\274cher.md"`
-        .args(["-c", "core.quotePath=false"])
-        // No hook runs: a commit hook would rewrite pages as they are saved, and one that hangs would hold every
-        // write that waits for the workspace's lock
-        .args(["-c", "core.hooksPath=/dev/null"])
-        // A signature check the person's settings turn on would print its lines into the versions Kioku reads
-        .args(["-c", "log.showSignature=false"])
+        // A pager runs only for a terminal, which Kioku's git never has; this says so for any setting
+        .arg("--no-pager")
+        .args(git_config::SETTINGS.iter().flat_map(|setting| ["-c", setting]))
+        .args(theirs.iter().flat_map(|setting| ["-c", setting.as_str()]))
         .arg("-C")
         .arg(root)
         .args(args)
@@ -163,13 +159,18 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         .env("GIT_TERMINAL_PROMPT", "0")
         .env("GCM_INTERACTIVE", "never")
         // A remote that stops answering fails the call instead of holding it: SSH gives up on a silent server,
-        // and HTTPS on a transfer slower than 1 KB/s for a minute
+        // and HTTPS on a transfer slower than 1 KB/s for a minute. Set here, it also wins over the repository's
+        // `core.sshCommand`.
         .env(
             "GIT_SSH_COMMAND",
             "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4",
         )
         .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
+        // Kioku never has git open an editor, and `git://` remotes connect without a proxy program, so the
+        // repository's `core.editor` and `core.gitProxy` run nothing
+        .env("GIT_EDITOR", ":")
+        .env("GIT_PROXY_COMMAND", "")
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
         .env("GIT_LITERAL_PATHSPECS", "1")
         .envs(env.iter().copied())
@@ -177,6 +178,19 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         // shell, since sync and blame read some of them. Set last, so no caller changes them.
         .env("LC_ALL", "C")
         .env("LANGUAGE", "C");
+    return Ok(command);
+}
+
+/// `git` without the variables a git that started Kioku sets, such as `kioku mcp` run from a hook, which would point
+/// every call at another repository, index or configuration, and with git's words in English
+pub fn plain_command() -> Command {
+    let mut command = Command::new("git");
+    #[cfg(test)]
+    command.envs(faults::inherited());
+    for name in INHERITED_REPOSITORY_ENV {
+        command.env_remove(name);
+    }
+    command.env("LC_ALL", "C").env("LANGUAGE", "C");
     return command;
 }
 
@@ -215,7 +229,7 @@ pub fn run_streamed(
 ) -> Result<GitOutput, String> {
     #[cfg(test)]
     faults::check(args)?;
-    let mut command = git_command(root, args, env);
+    let mut command = git_command(root, args, env)?;
     command
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
@@ -677,6 +691,8 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
         "-z",
         "--untracked-files=all",
         "--no-renames",
+        // A submodule isn't a page, and its status would run git in it under its own config
+        "--ignore-submodules=all",
     ];
     args.push("--");
     if paths.is_empty() {

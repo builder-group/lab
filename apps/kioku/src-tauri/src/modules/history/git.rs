@@ -93,9 +93,7 @@ pub fn commit_with(
         return Err("Nothing to save".to_string());
     }
     let message = cleaned(message);
-    // Note: signing is off because a passphrase prompt can't show from the app
-    let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];
-    args.extend(identity_args(root));
+    let mut args: Vec<&str> = identity_args(root);
     args.extend(["commit-tree", tree.as_str(), "-m", message.as_str()]);
     if let Some(parent) = &parent {
         args.extend(["-p", parent.as_str()]);
@@ -431,6 +429,8 @@ pub fn blame(
         root,
         &[
             "blame",
+            // The lines as written, never a conversion the repository's attributes name
+            "--no-textconv",
             "--porcelain",
             "-L",
             &range,
