@@ -9,7 +9,7 @@ import {
 } from 'frimousse';
 import React from 'react';
 import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
-import { cn } from '@/lib';
+import { capitalize, cn } from '@/lib';
 import { ShuffleIcon } from '../display/icons';
 import { Tooltip } from '../overlay';
 import { Button } from './Button';
@@ -295,8 +295,4 @@ function skinsOf(
 	return Object.fromEntries(
 		single.map((s) => [names[(s.tone as number) - 1], s.emoji])
 	) as EmojiData['skinTones'];
-}
-
-function capitalize(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }

@@ -18,7 +18,7 @@ import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
 import { groupKey, GroupLabel } from '../../rows/GroupHeader';
-import { createRow, setRowValue, groupLabel as valueLabel } from '../../rows/rows';
+import { createRow, groupLabel, setRowValue } from '../../rows/rows';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
@@ -314,7 +314,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					<section
 						key={group.key}
 						role="listitem"
-						aria-label={groupLabel(group, groupName)}
+						aria-label={columnLabel(group, groupName)}
 						data-board-column={group.key}
 						style={optionStyle(color)}
 						className={cn(
@@ -343,7 +343,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								</IconButton>
 							) : null}
 							<IconButton
-								label={`New page in ${groupLabel(group, groupName)}`}
+								label={`New page in ${columnLabel(group, groupName)}`}
 								size="2xs"
 								className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 								onClick={() => setAdding(group.key)}
@@ -425,7 +425,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 							<span className="flex-1" />
 							<IconButton
-								label={`Show ${groupLabel(group, groupName)}`}
+								label={`Show ${columnLabel(group, groupName)}`}
 								size="2xs"
 								className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
 								onClick={() => setHidden(group.key, false)}
@@ -522,8 +522,8 @@ function hasOptions(property: TProperty): boolean {
 	);
 }
 
-function groupLabel(group: TBoardGroup, name: string): string {
-	return group.key === 'all' ? 'All' : valueLabel(group.value, name);
+function columnLabel(group: TBoardGroup, name: string): string {
+	return group.key === 'all' ? 'All' : groupLabel(group.value, name);
 }
 
 function fromValue(groups: TBoardGroup[], key: string): unknown {

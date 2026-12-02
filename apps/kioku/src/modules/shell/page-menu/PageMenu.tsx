@@ -12,7 +12,7 @@ import {
 	SwitchMark
 } from '@/components';
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
-import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
+import { capitalize, cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
 import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../../page';
 import { nodeOf, useTabPage, useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
@@ -236,7 +236,3 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 		</>
 	);
 };
-
-function capitalize(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
-}

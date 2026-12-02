@@ -2,7 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { Button, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
 import { isNative, openLink } from '@/environment';
-import { cn, focusOnMount } from '@/lib';
+import { cn, fileName, focusOnMount } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { readList } from './format';
 
@@ -13,16 +13,6 @@ import { readList } from './format';
  */
 
 const IMAGE = /\.(png|jpe?g|gif|webp|svg|avif|heic)$/i;
-
-/** A file's name as it shows: the last part of its path or address, without `%` escapes */
-export function fileName(file: string): string {
-	const last = file.split(/[?#]/)[0]?.split('/').filter(Boolean).pop() ?? file;
-	try {
-		return decodeURIComponent(last);
-	} catch {
-		return last;
-	}
-}
 
 /** Whether `file` names an image, by its extension */
 export function isImageFile(file: string): boolean {

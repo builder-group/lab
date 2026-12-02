@@ -35,16 +35,6 @@ export function fileIcon(kind: TFileKind): TIcon {
 	return ICONS[kind];
 }
 
-/** The name a path shows, its last segment without URL escapes */
-export function fileName(src: string): string {
-	const last = src.split(/[?#]/)[0]?.split('/').pop() ?? src;
-	try {
-		return decodeURIComponent(last);
-	} catch {
-		return last;
-	}
-}
-
 /** Whether `src` is a web link rather than a file beside the page */
 export function isWebLink(src: string): boolean {
 	return /^[a-z][a-z\d+.-]*:/i.test(src);

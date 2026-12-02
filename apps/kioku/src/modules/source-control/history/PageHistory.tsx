@@ -3,7 +3,7 @@ import React from 'react';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
-import { reviewPlace, useWorkspace, type TReviewTarget } from '../../workspace';
+import { parentPath, reviewPlace, useWorkspace, type TReviewTarget } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { authorWords, versionAuthors, versionByline, type TAuthor } from '../authors';
 import { reviewItems } from '../review-items';
@@ -296,8 +296,7 @@ function pageChange(version: Version): string {
 		return 'Deleted';
 	}
 	if (file.from != null) {
-		const folder = (path: string): string => path.split('/').slice(0, -1).join('/');
-		return folder(file.from) === folder(file.path) ? 'Renamed' : 'Moved';
+		return parentPath(file.from) === parentPath(file.path) ? 'Renamed' : 'Moved';
 	}
 	return 'Edited';
 }
