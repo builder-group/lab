@@ -31,15 +31,29 @@ environment   → common
 common        → nothing in the app
 ```
 
-A test, `layers.rs`, holds the code outside tests to these layers. The modules themselves aren't layered, see below.
+A test, `layers.rs`, holds the code outside tests to these layers, and the modules to their order, see below.
 
 - **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
-- **`modules`** holds one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (the MCP server), `import` (Notion, around `kioku-interop`), `markdown` and `link_previews` (bookmarks and embeds).
+- **`modules`** holds one folder per feature, in the order below: `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
 - **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, text compared without case or accents, and the words for `kioku-format`'s refusals (`format_words`).
 
-Every other helper belongs to the module that uses it. Among the modules, `workspace` uses `agents` to remember an opened workspace for `kioku mcp`, and outside tests no other module uses `workspace`, `agents`, `import` or `markdown`: the command table and `cli` call them, and `cli`'s imports open a folder through `workspace`. The rest use each other, in both directions in places, mostly because `pages::apply`'s ops call into the features they change: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas, database queries run over the index, and the review and versions read the trust record and agents' attribution. Tests may use any module.
+Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
+
+```txt
+files → index → database → changes → trash → pages → templates → history
+      → link_previews → markdown → sync → agents → workspace → import
+```
+
+- **`files`** reads and lists files, keeps the trust record and what changed on disk since a reader looked (`files::fresh`), and runs the watcher.
+- **`index`** keeps the SQLite index of pages and the folder walk, on `files`.
+- **`database`** reads `database.yaml` and edits it line by line, and queries rows over the index.
+- **`changes`** lists changes not in a version yet, splits them into parts, and credits agents and Outside Kioku (`changes::agent_edits`); **`trash`** lists what was deleted, and its commands bring it back.
+- **`pages`** holds `pages::apply`, the one write pipeline, whose ops call into the features before it: it checks schemas, records what Discard took and credits agents' writes. Its commands write, rename and move pages, and list them as the sidebar shows them.
+- **`templates`** makes pages from templates and repeats through `pages::apply`; **`history`** saves and reads versions over the changes; the modules after them are the app's outer features.
+
+The pure rules those modules share, such as a link's target or a template's variables, live in `kioku-format`, so a module never reaches up for them. A command that changes files builds ops for `pages::apply`, so a module's `commands.rs` may also use `pages`; nothing else reaches up. Tests may use any module.
 
 ## Workspaces
 

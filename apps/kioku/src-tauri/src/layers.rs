@@ -1,6 +1,7 @@
 //! Checks that `src-tauri/src` depends downwards only, as docs/architecture/rust.md's layers say: each layer's code
-//! names, as `crate::…`, only the layers it may use. Tests may use any layer, so test files and every item or
-//! statement under `#[cfg(test)]` are left out, wherever in a file it is.
+//! names, as `crate::…`, only the layers it may use, and each module in `modules` only the modules before it. Tests
+//! may use anything, so test files and every item or statement under `#[cfg(test)]` are left out, wherever in a
+//! file it is.
 
 use proc_macro2::TokenStream;
 use quote::ToTokens;
@@ -18,10 +19,109 @@ const LAYERS: [(&str, &[&str]); 5] = [
     ("common", &[]),
 ];
 
+/// The modules in order: each uses only those before it
+const MODULES: [&str; 14] = [
+    "files",
+    "index",
+    "database",
+    "changes",
+    "trash",
+    "pages",
+    "templates",
+    "history",
+    "link_previews",
+    "markdown",
+    "sync",
+    "agents",
+    "workspace",
+    "import",
+];
+
+/// The module a module's commands may use besides those before it: the write pipeline, which every command that
+/// changes files builds its ops for
+const COMMANDS_ALSO_USE: &str = "pages";
+
 #[test]
 fn each_layer_uses_only_the_layers_below_it() {
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-    let files: Vec<(PathBuf, syn::File)> = rust_files(&src)
+    let src = source();
+    let mut problems = Vec::new();
+    for (file, used) in production_files(&src) {
+        let Some((layer, below)) = LAYERS
+            .iter()
+            .find(|(layer, _)| file.starts_with(src.join(layer)))
+        else {
+            continue;
+        };
+        for (other, _) in LAYERS {
+            if other != *layer && !below.contains(&other) && used.layers.contains(&other) {
+                let name = file.strip_prefix(&src).unwrap_or(&file).display();
+                problems.push(format!("{name} uses {other}, which {layer} may not"));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn each_module_uses_only_the_modules_before_it() {
+    let src = source();
+    let modules = src.join("modules");
+    let mut problems = Vec::new();
+    for (file, used) in production_files(&src) {
+        let Ok(path) = file.strip_prefix(&modules) else {
+            continue;
+        };
+        let Some(module) = path.iter().next().and_then(|first| first.to_str()) else {
+            continue;
+        };
+        let module = module.trim_end_matches(".rs");
+        if module == "mod" {
+            continue;
+        }
+        let Some(at) = MODULES.iter().position(|m| *m == module) else {
+            problems.push(format!(
+                "modules/{module} isn't in MODULES, which places every module"
+            ));
+            continue;
+        };
+        let is_commands = file.file_name().is_some_and(|name| name == "commands.rs");
+        for other in &used.modules {
+            let is_before = MODULES[..=at].contains(&other.as_str());
+            if !is_before && !(is_commands && other == COMMANDS_ALSO_USE) {
+                let name = path.display();
+                problems.push(format!(
+                    "modules/{name} uses {other}, which comes after {module}"
+                ));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn code_under_cfg_test_is_left_out_wherever_it_is() {
+    let text = "use crate::{common::a, app::b};\n#[cfg(test)]\nuse crate::cli::c;\nfn f() {\n    #[cfg(test)]\n    crate::cli::d()?;\n    crate::modules::e();\n    format!(\"{}\", crate::environment::f());\n}\n#[cfg(test)]\nmod tests {\n    use crate::cli::g;\n}\n";
+    let used = used_outside_tests(syn::parse_file(text).unwrap());
+    assert_eq!(used.layers, ["app", "common", "environment", "modules"]);
+}
+
+#[test]
+fn modules_are_found_in_paths_use_trees_and_macros() {
+    let text = "use crate::modules::{files, pages::{apply, order}};\nuse crate::{modules::index::sql, common};\nfn f() {\n    crate::modules::trash::list();\n    format!(\"{}\", crate::modules::history::git::run());\n}\n";
+    let used = used_outside_tests(syn::parse_file(text).unwrap());
+    assert_eq!(
+        used.modules,
+        ["files", "history", "index", "pages", "trash"]
+    );
+}
+
+fn source() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+}
+
+/// Each file under `src` outside tests with what its code outside tests uses
+fn production_files(src: &Path) -> Vec<(PathBuf, Used)> {
+    let files: Vec<(PathBuf, syn::File)> = rust_files(src)
         .into_iter()
         .map(|file| {
             let text = std::fs::read_to_string(&file).unwrap();
@@ -34,37 +134,23 @@ fn each_layer_uses_only_the_layers_below_it() {
         .iter()
         .flat_map(|(file, syntax)| test_modules(file, syntax))
         .collect();
-    let mut problems = Vec::new();
-    for (layer, below) in LAYERS {
-        let in_layer = files.iter().filter(|(file, _)| {
-            return file.starts_with(src.join(layer)) && !test_files.contains(file);
-        });
-        for (file, syntax) in in_layer {
-            let mut syntax = syntax.clone();
-            WithoutTests.visit_file_mut(&mut syntax);
-            let mut used = Used::default();
-            used.visit_file(&syntax);
-            for (other, _) in LAYERS {
-                if other != layer && !below.contains(&other) && used.layers.contains(&other) {
-                    let name = file.strip_prefix(&src).unwrap_or(file).display();
-                    problems.push(format!("{name} uses {other}, which {layer} may not"));
-                }
-            }
-        }
-    }
-    assert!(problems.is_empty(), "{}", problems.join("\n"));
+    return files
+        .into_iter()
+        .filter(|(file, _)| !test_files.contains(file))
+        .map(|(file, syntax)| (file, used_outside_tests(syntax)))
+        .collect();
 }
 
-#[test]
-fn code_under_cfg_test_is_left_out_wherever_it_is() {
-    let text = "use crate::{common::a, app::b};\n#[cfg(test)]\nuse crate::cli::c;\nfn f() {\n    #[cfg(test)]\n    crate::cli::d()?;\n    crate::modules::e();\n    format!(\"{}\", crate::environment::f());\n}\n#[cfg(test)]\nmod tests {\n    use crate::cli::g;\n}\n";
-    let mut syntax = syn::parse_file(text).unwrap();
+/// What `syntax` uses, leaving out what is under `#[cfg(test)]`, each sorted once
+fn used_outside_tests(mut syntax: syn::File) -> Used {
     WithoutTests.visit_file_mut(&mut syntax);
     let mut used = Used::default();
     used.visit_file(&syntax);
     used.layers.sort_unstable();
     used.layers.dedup();
-    assert_eq!(used.layers, ["app", "common", "environment", "modules"]);
+    used.modules.sort_unstable();
+    used.modules.dedup();
+    return used;
 }
 
 /// Takes out every item, statement and impl item marked `#[cfg(test)]`
@@ -112,26 +198,59 @@ fn is_test_only(node: &impl ToTokens) -> bool {
     });
 }
 
-/// The layers a file names as `crate::<layer>`, in paths, `use` trees and macros' tokens
+/// The layers a file names as `crate::<layer>`, and the modules as `crate::modules::<module>`, in paths, `use` trees
+/// and macros' tokens
 #[derive(Default)]
 struct Used {
     layers: Vec<&'static str>,
+    modules: Vec<String>,
 }
 
 impl Used {
-    fn add(&mut self, name: &str) {
-        if let Some((layer, _)) = LAYERS.iter().find(|(layer, _)| *layer == name) {
+    /// A path from `crate`: its first segment, and its second when there is one
+    fn add(&mut self, first: &str, second: Option<&str>) {
+        if let Some((layer, _)) = LAYERS.iter().find(|(layer, _)| *layer == first) {
             self.layers.push(layer);
+        }
+        if let (true, Some(module)) = (first == "modules", second) {
+            self.modules.push(module.to_string());
+        }
+    }
+
+    /// Each path from `crate` that `tree`, after `prefix`, names, up to its second segment
+    fn add_tree(&mut self, tree: &syn::UseTree, prefix: &[String]) {
+        let leaf = |name: &syn::Ident| [prefix, &[name.to_string()]].concat();
+        let path = match tree {
+            syn::UseTree::Path(inner) if prefix.len() < 2 => {
+                return self.add_tree(&inner.tree, &leaf(&inner.ident));
+            }
+            syn::UseTree::Group(group) => {
+                for item in &group.items {
+                    self.add_tree(item, prefix);
+                }
+                return;
+            }
+            syn::UseTree::Path(inner) => leaf(&inner.ident),
+            syn::UseTree::Name(name) => leaf(&name.ident),
+            syn::UseTree::Rename(rename) => leaf(&rename.ident),
+            syn::UseTree::Glob(_) => prefix.to_vec(),
+        };
+        if let Some(first) = path.first() {
+            self.add(first, path.get(1).map(String::as_str));
         }
     }
 }
 
 impl<'ast> Visit<'ast> for Used {
     fn visit_path(&mut self, path: &'ast syn::Path) {
-        let mut segments = path.segments.iter();
-        if segments.next().is_some_and(|first| first.ident == "crate") {
-            if let Some(second) = segments.next() {
-                self.add(&second.ident.to_string());
+        let segments: Vec<String> = path
+            .segments
+            .iter()
+            .map(|segment| segment.ident.to_string())
+            .collect();
+        if let [first, rest @ ..] = segments.as_slice() {
+            if first == "crate" && !rest.is_empty() {
+                self.add(&rest[0], rest.get(1).map(String::as_str));
             }
         }
         syn::visit::visit_path(self, path);
@@ -139,25 +258,22 @@ impl<'ast> Visit<'ast> for Used {
 
     fn visit_use_path(&mut self, path: &'ast syn::UsePath) {
         if path.ident == "crate" {
-            let mut next = vec![&*path.tree];
-            while let Some(tree) = next.pop() {
-                match tree {
-                    syn::UseTree::Path(inner) => self.add(&inner.ident.to_string()),
-                    syn::UseTree::Name(name) => self.add(&name.ident.to_string()),
-                    syn::UseTree::Rename(rename) => self.add(&rename.ident.to_string()),
-                    syn::UseTree::Group(group) => next.extend(group.items.iter()),
-                    syn::UseTree::Glob(_) => {}
-                }
-            }
+            self.add_tree(&path.tree, &[]);
         }
         syn::visit::visit_use_path(self, path);
     }
 
     fn visit_macro(&mut self, mac: &'ast syn::Macro) {
         let tokens = flatten(mac.tokens.clone());
-        for window in tokens.windows(4) {
+        for (at, window) in tokens.windows(4).enumerate() {
             if window[0] == "crate" && window[1] == ":" && window[2] == ":" {
-                self.add(&window[3]);
+                let second = match tokens.get(at + 4..at + 7) {
+                    Some([colon, other, name]) if colon == ":" && other == ":" => {
+                        Some(name.as_str())
+                    }
+                    _ => None,
+                };
+                self.add(&window[3], second);
             }
         }
         syn::visit::visit_macro(self, mac);
