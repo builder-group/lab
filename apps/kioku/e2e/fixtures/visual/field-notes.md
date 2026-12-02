@@ -61,5 +61,5 @@ The right column.
 url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
 title: The Great Wave off Kanagawa - Wikipedia
 description: A woodblock print by the Japanese artist Hokusai.
-image: field-notes/wave.jpg
+image: field-notes/wave.png
 ```
