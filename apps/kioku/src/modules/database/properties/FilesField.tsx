@@ -30,7 +30,7 @@ export function isImageFile(file: string): boolean {
 }
 
 /** The URL that loads `file` of the row at `rowPath`: a web address as it is, a workspace file through the app */
-export function useFileUrl(): (rowPath: string, file: string) => string {
+function useFileUrl(): (rowPath: string, file: string) => string {
 	const workspace = useWorkspace();
 	return React.useCallback(
 		(rowPath: string, file: string): string => workspace.media.url(rowPath, file) ?? file,

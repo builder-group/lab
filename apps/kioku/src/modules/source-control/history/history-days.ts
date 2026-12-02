@@ -55,7 +55,7 @@ export function historyDays(versions: Version[], user: string, now = Date.now())
 }
 
 /** Versions in a row from this many on fold into one */
-export const RUN_MIN = 3;
+const RUN_MIN = 3;
 
 function dayRows(versions: Version[], user: string, hasNewest: boolean): THistoryRow[] {
 	const rows: THistoryRow[] = [];

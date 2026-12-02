@@ -469,7 +469,7 @@ interface TBoardViewProps {
 const NO_VALUE = groupKey(null);
 
 // Cards a column shows before "Load more", like Notion's load limit
-export const BOARD_ROWS = 50;
+const BOARD_ROWS = 50;
 
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';

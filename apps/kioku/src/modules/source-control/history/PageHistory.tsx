@@ -284,7 +284,7 @@ function usePageVersions(path: string): {
  * What a version of a page's history did to the page: its history lists the page alone, by the path it had then, so
  * its one file says whether the version made it, edited, renamed, moved or deleted it
  */
-export function pageChange(version: Version): string {
+function pageChange(version: Version): string {
 	const file = version.files[0];
 	if (file == null) {
 		return 'Edited';

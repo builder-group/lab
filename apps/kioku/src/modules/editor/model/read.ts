@@ -284,7 +284,7 @@ function attrsOf(
 }
 
 /** `{…}` entries as the spec's attributes, and the entries it doesn't read */
-export function splitEntries(
+function splitEntries(
 	spec: TBlockDefinition,
 	entries: readonly TMdAttr[]
 ): { data: TBlockAttrs; extra: TMdAttr[] } {

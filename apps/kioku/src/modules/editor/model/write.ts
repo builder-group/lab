@@ -83,7 +83,7 @@ export interface TLinePlan {
 	isKept: boolean;
 }
 
-export function writeBlock(
+function writeBlock(
 	node: Node,
 	pos: number,
 	registry: BlockRegistry,

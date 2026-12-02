@@ -236,7 +236,7 @@ function useStartOrder(keys: string[]): Record<string, number> {
  * Kioku's loader: a 3×3 grid of dots whose light runs from the center to the edges and the corners in turn, calm
  * enough to sit beside text for minutes. Still for reduced motion.
  */
-export const DotGrid: React.FC<{ className?: string }> = (props) => {
+const DotGrid: React.FC<{ className?: string }> = (props) => {
 	const { className } = props;
 	return (
 		<svg

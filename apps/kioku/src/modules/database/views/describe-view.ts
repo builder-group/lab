@@ -62,7 +62,7 @@ function describeSort(sort: TSort, properties: TProperty[]): string {
  * The parts of a view in words: layout, filter, sort, grouping and shown properties. `parts` limits it to the
  * ones a block sets, for an embedded view.
  */
-export function viewParts(
+function viewParts(
 	view: Partial<TView>,
 	properties: TProperty[],
 	parts: ReadonlySet<'type' | 'filter' | 'sort' | 'group' | 'columns'> = ALL_PARTS

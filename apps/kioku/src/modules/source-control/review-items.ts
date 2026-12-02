@@ -81,7 +81,7 @@ function changeAuthors(change: FileChange, user: string): TAuthor[] {
 }
 
 /** The author of a credit: an agent's session, or something outside Kioku */
-export function creditAuthor(edit: AgentEdit): TAuthor {
+function creditAuthor(edit: AgentEdit): TAuthor {
 	return edit.outside
 		? { kind: 'outside' }
 		: { kind: 'agent', name: edit.agent, session: edit.session };

@@ -276,7 +276,7 @@ export function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
 }
 
 /** The line as the page will read it: the new text of an edited line */
-export function rowText(row: TDiffRow): string {
+function rowText(row: TDiffRow): string {
 	switch (row.kind) {
 		case 'edited':
 			return row.words

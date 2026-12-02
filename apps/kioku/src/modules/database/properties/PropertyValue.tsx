@@ -277,7 +277,7 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 };
 
 /** A related page; opens it when `onOpen` is given and the link names a row */
-export const RowChip: React.FC<{
+const RowChip: React.FC<{
 	link: TLinkedRow;
 	onOpen?: (path: string) => void;
 	onRemove?: () => void;
@@ -362,7 +362,7 @@ const ChipTitle: React.FC<{ title: string }> = (props) => {
 	);
 };
 
-export const PROPERTY_ICONS: Record<TPropertyType, React.FC<{ className?: string }>> = {
+const PROPERTY_ICONS: Record<TPropertyType, React.FC<{ className?: string }>> = {
 	text: TypeIcon,
 	number: HashIcon,
 	select: CircleDotIcon,

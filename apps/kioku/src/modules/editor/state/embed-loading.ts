@@ -17,7 +17,7 @@ const EMBED_LOADING = deviceRecord<TEmbedLoading>({
 	fallback: 'auto'
 });
 
-export const $embedLoading = createState<TEmbedLoading>(EMBED_LOADING.read());
+const $embedLoading = createState<TEmbedLoading>(EMBED_LOADING.read());
 
 /** When live embeds load, for a block's part */
 export function useEmbedLoading(): TEmbedLoading {

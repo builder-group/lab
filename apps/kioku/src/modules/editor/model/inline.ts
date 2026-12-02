@@ -109,7 +109,7 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 }
 
 /** A span's `{…}` as the color mark's attributes: its color and background, and its other entries as written */
-export function colorAttrs(entries: readonly TMdAttr[]): {
+function colorAttrs(entries: readonly TMdAttr[]): {
 	color: string | null;
 	background: string | null;
 	extra: TMdAttr[];
@@ -159,7 +159,7 @@ function labelOf(node: TMdInline): string {
 }
 
 /** Inline content as the edit tree writes it, nested by its marks, without origins */
-export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
+function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
 	const out: TEditInlineNode[] = [];
 	let i = 0;
 	for (let node = nodes[0]; node != null; node = nodes[i]) {

@@ -461,7 +461,7 @@ interface TLinkPick {
  * A page's Markdown through its own renderer, read-only: unchanged blocks between changes, or with `before` a
  * changed part with its changes marked
  */
-export const PagePart: React.FC<TPagePartProps> = (props) => {
+const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
 	return (

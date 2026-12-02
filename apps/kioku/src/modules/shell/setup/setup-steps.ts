@@ -24,7 +24,7 @@ export interface TSetupState {
 	done: number;
 }
 
-export const SETUP_STEPS: readonly TSetupStep[] = ['import', 'backup', 'agent', 'favorites'];
+const SETUP_STEPS: readonly TSetupStep[] = ['import', 'backup', 'agent', 'favorites'];
 
 export const SETUP_LABELS: Record<TSetupStep, string> = {
 	import: 'Import from Notion',

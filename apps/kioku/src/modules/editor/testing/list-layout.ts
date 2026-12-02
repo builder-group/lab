@@ -44,6 +44,6 @@ export function listLayout(doc: Node): TBlockLayout {
 }
 
 export const ROW = 30;
-export const INDENT = 24;
+const INDENT = 24;
 export const LEFT = 100;
 export const WIDTH = 700;

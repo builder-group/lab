@@ -30,7 +30,7 @@ const OPEN_ON_START = deviceRecord<TOpenOnStart>({
 	fallback: 'last'
 });
 
-export const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
+const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
 
 export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
 	return { value: useFeatureState($openOnStart), set: setOpenOnStart };

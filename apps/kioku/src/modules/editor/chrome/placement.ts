@@ -33,7 +33,7 @@ export function belowHeader(frame: Element | null): TBox {
 }
 
 /** A content area's box inset by `POPOVER_EDGE`, or the window's when there is none */
-export function areaBounds(area: Element | null): TBox {
+function areaBounds(area: Element | null): TBox {
 	const rect = area?.getBoundingClientRect() ?? {
 		top: 0,
 		left: 0,

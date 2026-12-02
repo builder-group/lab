@@ -25,7 +25,7 @@ export const subPage = defineInline({
 });
 
 // Notion's "Database - Full page": a database inside this one, linked as a line of its own like a page
-export const subDatabase = defineInline({
+const subDatabase = defineInline({
 	id: 'database-page',
 	label: 'Database - Full page',
 	icon: Table2Icon,
@@ -34,7 +34,7 @@ export const subDatabase = defineInline({
 	insert: { subPage: 'database' }
 });
 
-export const pageLink = defineInline({
+const pageLink = defineInline({
 	id: 'page-link',
 	label: 'Link to page',
 	icon: FileSymlinkIcon,
@@ -44,7 +44,7 @@ export const pageLink = defineInline({
 	insert: { text: '[[' }
 });
 
-export const dateMention = defineInline({
+const dateMention = defineInline({
 	id: 'date-mention',
 	label: 'Date',
 	icon: CalendarDaysIcon,
@@ -54,7 +54,7 @@ export const dateMention = defineInline({
 	insert: { text: '@' }
 });
 
-export const inlineMath = defineInline({
+const inlineMath = defineInline({
 	id: 'inline-math',
 	label: 'Inline equation',
 	icon: RadicalIcon,

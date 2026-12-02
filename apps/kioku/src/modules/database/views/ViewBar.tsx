@@ -762,7 +762,7 @@ const OtherViews: React.FC<{ views: TViews }> = (props) => {
 const NO_GROUP = '\u0000none';
 
 /** Group rows by a select, status, multi-select, relation or checkbox, in option order */
-export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { groupBy } = views.view;
 	const options = properties.filter((p) => isGroupableType(p.type));
@@ -859,7 +859,7 @@ function switchLayout(views: TViews, layout: TLayout): void {
  * Which properties the view shows and in what order, like Notion's Properties menu. Shown ones are dragged by
  * their handle to reorder.
  */
-export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const shown = columnsOf(views.columns, properties);
 	const hidden = properties.filter((p) => !shown.includes(p));

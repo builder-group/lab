@@ -66,7 +66,7 @@ export function shownTitle(name: string): string {
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */
-export const UNTITLED = 'Untitled';
+const UNTITLED = 'Untitled';
 
 /** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */
 export function pageName(title: string): string {
