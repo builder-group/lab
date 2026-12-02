@@ -27,7 +27,7 @@ Kioku is early: it runs on macOS, from source, and its [known limits](docs/known
 - macOS 12 or later
 - [Node.js](https://nodejs.org/) 24 or later and [pnpm](https://pnpm.io/) 12, the version in the repository's `package.json`
 - [Rust](https://rustup.rs/) stable, and Xcode's command line tools (`xcode-select --install`)
-- `git` on the `PATH`, which Kioku runs for versions and sync
+- `git` 2.38 or later on the `PATH`, which Kioku runs for versions and sync. The Command Line Tools of macOS 12 can have 2.37: newer ones, or `brew install git`, bring a later git
 
 ## Run
 

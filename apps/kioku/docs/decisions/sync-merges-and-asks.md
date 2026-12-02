@@ -48,4 +48,4 @@ This is the current fit.
 - The usual overlaps of Kioku's own files merge on their own: reordering a folder and adding a page on the other device, adding views or select options on both.
 - Kioku's YAML merge takes apart only the shapes Kioku writes: block mappings, flow lists of plain values, block lists of plain values or named mappings. Anything else both devices changed is the person's to choose.
 - A resolution is refused when this Mac saved a version while the person chose, so a choice never applies to text they didn't see; the screen loads again.
-- Needs git 2.38 or later for `merge-tree --write-tree`; macOS's own git is newer.
+- Needs git 2.38 or later for `merge-tree --write-tree`. The Command Line Tools' git is newer from macOS 13 on, and macOS 12's can be 2.37. Three-way merges of single files go through files rather than `merge-file --object-id`, which would need 2.43.

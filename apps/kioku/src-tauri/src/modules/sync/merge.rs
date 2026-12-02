@@ -267,18 +267,14 @@ fn merge_file(
     let base = store_text(top, path, base)?;
     let ours = store_text(top, path, ours)?;
     let theirs = store_text(top, path, theirs)?;
-    let mut args = vec!["merge-file", "-p", "--object-id"];
-    if union {
-        args.push("--union");
-    }
+    let flags: &[&str] = if union { &["--union"] } else { &[] };
     // `git merge-file` takes this side first, then the base
-    args.extend([ours.as_str(), base.as_str(), theirs.as_str()]);
-    let output = run(top, &args)?;
+    let output = git::merge_blobs(top, [&ours, &base, &theirs], flags)?;
     // The exit code counts conflicts; a negative one is an error, which leaves nothing on stdout
     if !output.ok && output.stdout.is_empty() && !output.stderr.is_empty() {
         return Err(output.stderr);
     }
-    return Ok((output.stdout, output.ok));
+    return Ok((String::from_utf8_lossy(&output.stdout).to_string(), output.ok));
 }
 
 /// Files both devices changed that git merged line by line into YAML that no longer reads, such as a frontmatter
