@@ -11,6 +11,11 @@ export interface TWorkspace {
 	root: string;
 	/** Opens the app on this workspace */
 	open: (page: Page) => Promise<void>;
+	/**
+	 * Opens the workspace in Rust, as the app does before its first command, for a test that calls Rust before a
+	 * window opens it; once is enough
+	 */
+	opened: () => Promise<string>;
 	read: (file: string) => Promise<string>;
 	/** Writes a file like an agent or another app would, outside Kioku, making the folders it is in */
 	write: (file: string, content: string) => Promise<void>;
@@ -66,8 +71,15 @@ export async function createWorkspace(
 	git('-c', 'commit.gpgsign=false', 'commit', '-q', '--amend', '--no-edit', '--reset-author');
 
 	const resolve = (file: string): string => path.join(root, file);
+	let opening: Promise<unknown> | null = null;
+	const opened = async (): Promise<string> => {
+		opening ??= invoke('open_workspace', { path: root });
+		await opening;
+		return root;
+	};
 	return {
 		root,
+		opened,
 		open: async (page) => {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
@@ -83,7 +95,9 @@ export async function createWorkspace(
 				() => false
 			),
 		pathOf: async (title) => {
-			const titles = await invoke<Record<string, string>>('page_titles', { rootPath: root });
+			const titles = await invoke<Record<string, string>>('page_titles', {
+				rootPath: await opened()
+			});
 			return Object.entries(titles).find(([, named]) => named === title)?.[0] ?? null;
 		},
 		commit: (message = 'Set up test') => {
