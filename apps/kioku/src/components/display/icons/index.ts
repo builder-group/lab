@@ -1,6 +1,7 @@
 export * from './types';
 
-// Kioku's own: product marks and glyphs Lucide doesn't have
+// Kioku's own: its logo, other products' marks and glyphs Lucide doesn't have
+export * from './logo';
 export * from './brands';
 export * from './glyphs';
 

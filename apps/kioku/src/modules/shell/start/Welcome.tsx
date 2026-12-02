@@ -5,6 +5,7 @@ import {
 	FileInputIcon,
 	FolderIcon,
 	FolderOpenIcon,
+	LogoIcon,
 	SidebarRow,
 	Tooltip
 } from '@/components';
@@ -47,7 +48,10 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 	return (
 		<div data-tauri-drag-region className="relative flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
-				<h1 className="text-base-content text-2xl font-semibold">{appConfig.name}</h1>
+				<h1 className="text-base-content flex items-center gap-2 text-2xl font-semibold">
+					<LogoIcon size={28} />
+					{appConfig.name}
+				</h1>
 				<div className="mt-5 flex flex-col gap-1">
 					{isFirstStart ? [sample, open] : [open, sample]}
 					<Button variant="ghost" size="base" className="w-full" onClick={onImport}>
