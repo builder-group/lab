@@ -6,3 +6,4 @@ pub mod order;
 pub mod rename;
 pub mod resolve;
 pub mod settings;
+pub mod shown;

@@ -1,10 +1,8 @@
-//! The app's commands that read the index: search, the pages put away, pages by their last edit and page icons.
+//! The app's commands that read the index: search, the pages put away and pages by their last edit.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::index::{self, SearchHit};
-use kioku_format::media::Icon;
-use std::collections::HashMap;
 
 #[tauri::command(async)]
 #[specta::specta]
@@ -33,20 +31,4 @@ pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
     return Ok(index::with_index(&root, |conn| {
         index::by_edit(conn, &root)
     })?);
-}
-
-/// Titles of pages and databases by path, see `index::titles`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn page_titles(root_path: String) -> Result<HashMap<String, String>, KiokuError> {
-    let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| index::titles(conn, &root))?);
-}
-
-/// Icons of pages and databases by path, see `index::icons`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError> {
-    let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| index::icons(conn, &root))?);
 }

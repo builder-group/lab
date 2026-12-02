@@ -4,17 +4,46 @@
 
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
-use crate::modules::files;
+use crate::modules::files::{self, FileEntry};
+use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
 use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
+use crate::modules::pages::{order, shown};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::media;
+use kioku_format::media::{self, Icon};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 use std::path::Path;
+
+/// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
+    let root = root(&root_path)?;
+    // Without the index, pages sort by their names rather than fail to list
+    let titles = index::with_index(&root, |conn| shown::titles(conn, &root)).unwrap_or_default();
+    return Ok(order::listed(&root, files::list(&root)?, &titles));
+}
+
+/// Titles of pages and databases by path, see `pages::shown`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_titles(root_path: String) -> Result<HashMap<String, String>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(index::with_index(&root, |conn| shown::titles(conn, &root))?);
+}
+
+/// Icons of pages and databases by path, see `pages::shown`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(index::with_index(&root, |conn| shown::icons(conn, &root))?);
+}
 
 /// Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 /// for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and

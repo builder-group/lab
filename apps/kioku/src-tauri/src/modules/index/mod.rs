@@ -13,7 +13,6 @@ pub mod commands;
 pub mod folders;
 
 use crate::environment::{events, workspace};
-use crate::modules::database::schema::Schemas;
 use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::frontmatter;
 use kioku_format::links;
@@ -892,25 +891,18 @@ pub fn title_and_aliases(
     }));
 }
 
-/// Titles by path: every page's, as `kioku_format::title::read` reads it, and every database's, keyed by its folder. The
-/// sidebar, tabs, links and ⌘K show them, so one call returns all of them.
+/// Every page's title by path, as `kioku_format::title::read` reads it; `pages::shown` adds databases'
 pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
     refresh(conn, root, None)?;
     let mut statement = conn.prepare("SELECT path, title FROM pages").map_err(sql)?;
-    let mut titles: HashMap<String, String> = statement
+    return statement
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
         .map_err(sql)?
         .collect::<Result<_, _>>()
-        .map_err(sql)?;
-    drop(statement);
-    for (folder, schema) in Schemas::load(root)?.databases {
-        titles.insert(folder, schema.title);
-    }
-    return Ok(titles);
+        .map_err(sql);
 }
 
-/// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder, each an
-/// emoji or a file. The sidebar, tabs and links show them, so one call returns all of them.
+/// Every page's icon by path, `icon:` in its frontmatter, an emoji or a file; `pages::shown` adds databases'
 pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
     refresh(conn, root, None)?;
     let mut icons = HashMap::new();
@@ -929,11 +921,6 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>
             icons.insert(path, icon);
         }
     }
-    for (folder, schema) in Schemas::load(root)?.databases {
-        if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
-            icons.insert(folder, icon);
-        }
-    }
     return Ok(icons);
 }
 
@@ -942,7 +929,7 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>
 /// database when its latest row was.
 pub fn by_edit(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String> {
     refresh(conn, root, None)?;
-    let databases: HashSet<String> = Schemas::load(root)?.databases.into_keys().collect();
+    let databases: HashSet<String> = folders::databases(root)?.into_iter().collect();
     let mut statement = conn
         .prepare("SELECT path, folder FROM pages ORDER BY modified DESC, path")
         .map_err(sql)?;
@@ -983,7 +970,7 @@ pub fn retired(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String
             paths.push(path);
         }
     }
-    for folder in Schemas::load(root)?.databases.into_keys() {
+    for folder in folders::databases(root)? {
         if is_in_retired_folder(&folder) {
             paths.push(folder);
         }
@@ -1240,26 +1227,6 @@ mod tests {
         write(dir.path(), "Books/Untitled.md", "No frontmatter at all\n");
         let conn = open(dir.path()).unwrap();
         return (dir, conn);
-    }
-
-    #[test]
-    fn icons_come_from_frontmatter_and_database_files() {
-        let (dir, mut conn) = indexed_books();
-        write(dir.path(), "Trips.md", "---\nicon: 🧭\n---\nWhere next\n");
-        write(dir.path(), "Notes.md", "---\nicon: ''\n---\n");
-        write(dir.path(), "Kyoto.md", "---\nicon: Kyoto/tea.png\n---\n");
-        write(
-            dir.path(),
-            "Books/database.yaml",
-            "icon: 📚\nproperties:\n  - name: Status\n    type: select\n",
-        );
-        let icons = icons(&mut conn, dir.path()).unwrap();
-        assert_eq!(icons.get("Trips.md"), Icon::read("🧭").as_ref());
-        assert_eq!(icons.get("Books"), Icon::read("📚").as_ref());
-        assert!(!icons["Trips.md"].is_file);
-        assert!(icons["Kyoto.md"].is_file);
-        assert!(!icons.contains_key("Notes.md"));
-        assert!(!icons.contains_key("Books/Piranesi.md"));
     }
 
     #[test]
