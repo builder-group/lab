@@ -97,6 +97,8 @@ export class PageCx {
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
+	// The reads on their way, which a rename of the page waits for, see `whenRead`
+	private reading: Promise<void> = Promise.resolve();
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -346,13 +348,22 @@ export class PageCx {
 			return;
 		}
 		this.isReading = true;
-		void (async () => {
+		this.reading = (async () => {
 			do {
 				this.isReadQueued = false;
 				await this.read().catch((error: unknown) => console.error(error));
 			} while (this.isReadQueued && this.isMounted);
 			this.isReading = false;
 		})();
+	}
+
+	/**
+	 * Resolves once the reads on their way are done. A rename waits for them, since a read asked for before the
+	 * rename started would otherwise reach Rust after the file moved, such as a new page's first read when its title
+	 * is typed at once.
+	 */
+	whenRead(): Promise<void> {
+		return this.reading;
 	}
 
 	private async read(): Promise<void> {

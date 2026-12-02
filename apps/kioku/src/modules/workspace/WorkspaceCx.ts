@@ -1259,6 +1259,8 @@ export class WorkspaceCx {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
 			await this.openPages.flushBelow('');
+			// A read of a moving page asked for before the move would find its file gone
+			await this.openPages.readsBelow(path);
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
 			settle = this.paths.startRelocating(path);
