@@ -48,7 +48,7 @@ pub fn start_from_template(
     let schemas = Schemas::load(&root)?;
     let folder = schemas
         .find_folder(&args.database)
-        .ok_or_else(|| KiokuError::not_found(format!("{} is not a database", args.database)))?;
+        .ok_or_else(|| KiokuError::not_found(format!("{} isn't a database", args.database)))?;
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
@@ -122,10 +122,10 @@ pub fn repeat_title(repeat: Repeat, at: String) -> Result<String, KiokuError> {
 
 fn moment(now: &str) -> Result<NaiveDateTime, KiokuError> {
     return NaiveDateTime::parse_from_str(now, "%Y-%m-%dT%H:%M")
-        .map_err(|_| KiokuError::invalid(format!("{now} is not a local YYYY-MM-DDTHH:MM")));
+        .map_err(|_| KiokuError::invalid(format!("{now} isn't a local YYYY-MM-DDTHH:MM")));
 }
 
 fn day(at: &str) -> Result<NaiveDate, KiokuError> {
     return NaiveDate::parse_from_str(at, "%Y-%m-%d")
-        .map_err(|_| KiokuError::invalid(format!("{at} is not a day, YYYY-MM-DD")));
+        .map_err(|_| KiokuError::invalid(format!("{at} isn't a day, YYYY-MM-DD")));
 }

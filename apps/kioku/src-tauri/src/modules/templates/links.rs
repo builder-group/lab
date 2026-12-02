@@ -80,7 +80,7 @@ fn period_page(
     make: bool,
 ) -> Result<(Found, Option<NewPage>), KiokuError> {
     let Some(definition) = schemas.definition(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
     };
     let template_names = templates::names(root, folder);
     let repeat = definition

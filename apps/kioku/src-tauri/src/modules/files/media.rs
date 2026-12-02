@@ -40,7 +40,7 @@ pub fn read_media(root: &Path, rel: &str, range: Option<&str>) -> Result<Media, 
     let is_hidden = super::is_hidden_path(rel);
     let kind = media_type(rel).filter(|_| !is_hidden);
     let Some(kind) = kind else {
-        return Err(format!("{rel} is not a media file"));
+        return Err(format!("{rel} isn't a media file"));
     };
     let path = resolve(root, rel)?;
     let mut file = fs::File::open(&path).map_err(|e| format!("Can't read {rel}: {e}"))?;

@@ -187,7 +187,7 @@ pub fn workspace() -> Result<PathBuf, String> {
     };
     if !git::is_repository(&path) {
         return Err(format!(
-            "{} is not a Kioku workspace. Open it in Kioku first.",
+            "{} isn't a Kioku workspace. Open it in Kioku first.",
             path.display()
         ));
     }
@@ -486,7 +486,7 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
     let schemas = Schemas::load(root)?;
     let Some(folder) = schemas.find_folder(&args.database) else {
         return Err(format!(
-            "{} is not a database. list_pages lists them.",
+            "{} isn't a database. list_pages lists them.",
             args.database.trim_matches('/')
         ));
     };
@@ -806,7 +806,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             let database = database.trim_matches('/');
             if !is_database(root, database) {
                 return Err(format!(
-                    "{database} is not a database. list_pages lists them."
+                    "{database} isn't a database. list_pages lists them."
                 ));
             }
             // Named as the app names a page for its title, with `-2` when the name is taken

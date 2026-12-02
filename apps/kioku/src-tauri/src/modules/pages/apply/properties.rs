@@ -192,7 +192,7 @@ pub(super) fn rename_property(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     };
     let title = &schema.title;
     if schema.property(from).is_none() {
@@ -310,7 +310,7 @@ fn in_rows(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     if !is_database(root, database) {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     }
     let mut changed = Vec::new();
     let templates = rows(root, &template_folder(database)).unwrap_or_default();
@@ -384,7 +384,7 @@ pub(super) fn rename_option(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     };
     let title = &schema.title;
     let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
@@ -498,7 +498,7 @@ pub(super) fn edit_database(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     if schemas.get(database).is_none() {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     }
     let path = database_file(database);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;

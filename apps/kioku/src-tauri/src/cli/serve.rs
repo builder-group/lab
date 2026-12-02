@@ -32,9 +32,7 @@ fn parse(args: &[String]) -> Result<Config, String> {
         match arg.as_str() {
             "--port" => {
                 let value = args.next().ok_or("--port needs a number")?;
-                config.port = value
-                    .parse()
-                    .map_err(|_| format!("{value} is not a port"))?;
+                config.port = value.parse().map_err(|_| format!("{value} isn't a port"))?;
             }
             "--origin" => {
                 config.origin = args.next().ok_or("--origin needs a URL")?.clone();

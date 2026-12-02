@@ -31,13 +31,13 @@ pub fn read_database(root_path: String, database: String) -> Result<Database, Ki
     let schemas = Schemas::load(&root)?;
     let Some(folder) = schemas.find_folder(&database) else {
         return Err(KiokuError::not_found(format!(
-            "{} is not a database",
+            "{} isn't a database",
             database.trim_matches('/')
         )));
     };
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} is not a database")))?;
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -86,7 +86,7 @@ pub fn check_database(
     let schemas = Schemas::load_with(&root, &texts)?;
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::invalid(format!("{folder} is not a database folder")))?;
+        .ok_or_else(|| KiokuError::invalid(format!("{folder} isn't a database folder")))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -134,7 +134,7 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
                 "{property} follows dates, so it can't be edited"
             )))
         }
-        _ => return Err(KiokuError::invalid(format!("{property} is not a relation"))),
+        _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
     };
     // Written from the text read here, so an agent's write to the row that lands in between merges with it
     let text = files::read(&root, &file)?;
@@ -320,7 +320,7 @@ pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowVal
     let schemas = Schemas::load(&root)?;
     let folder = place.database.trim_matches('/');
     let Some(schema) = schemas.get(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
     };
     let today = place
         .today

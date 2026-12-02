@@ -181,9 +181,7 @@ fn tokenize(source: &str) -> Result<Vec<(Token, Range<usize>)>, String> {
                 }
             }
             let text: String = chars[first..i].iter().collect();
-            let number = text
-                .parse()
-                .map_err(|_| format!("{text} is not a number"))?;
+            let number = text.parse().map_err(|_| format!("{text} isn't a number"))?;
             tokens.push((Token::Number(number), start..bytes[i]));
             continue;
         }
