@@ -416,13 +416,10 @@ export const commands = {
 	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
 	/**
 	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
-	 *  multi-select list, and writes `schema`, `database.yaml` with the option renamed, in one op like
-	 *  `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
+	 *  multi-select list, and in its `database.yaml`: the option itself and its views' filters and hidden groups, in one
+	 *  op like `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
 	 */
-	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null, schema: {
-	text: string,
-	base: string,
-} | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to, schema })),
+	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -1311,15 +1308,6 @@ export type RowQuery = {
 	search?: string | null,
 	/**  Calculations over every matching row, not only those returned, for a table's foot */
 	calculate?: Calculation[],
-};
-
-/**
- *  `database.yaml`'s new text in a rename of a property or an option, written in the same op as the rows: the window makes it
- *  from `base`, keeping the file's comments
- */
-export type SchemaEdit = {
-	text: string,
-	base: string,
 };
 
 export type SearchHit = {

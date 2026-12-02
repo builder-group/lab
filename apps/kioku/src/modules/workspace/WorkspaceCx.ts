@@ -21,7 +21,6 @@ import {
 	type Relocated,
 	type RowPage,
 	type RowQuery,
-	type SchemaEdit,
 	type SearchHit,
 	type TrashItem,
 	type TypeChange,
@@ -606,22 +605,21 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames an option of a property in every row that has it, also inside lists, and writes `schema` in the same op,
-	 * like `renameProperty`; `null` removes it
+	 * Renames an option of a property in every row that has it, also inside lists, and in its database.yaml, the
+	 * option and the views naming it, in one op like `renameProperty`; `null` removes it
 	 */
 	async renameOption(
 		database: string,
 		property: string,
 		from: string,
-		to: string | null,
-		schema: SchemaEdit
+		to: string | null
 	): Promise<void> {
 		const run = (async () => {
 			await Promise.all([
 				this.openPages.flushBelow(database),
 				this.openPages.flushBelow(templateFolder(database))
 			]);
-			await commands.renameOption(this.root, database, property, from, to, schema);
+			await commands.renameOption(this.root, database, property, from, to);
 			await this.afterWrite([database]);
 		})();
 		// A deleted option's values are gone from the rows, so only a rename is taken back
@@ -629,12 +627,8 @@ export class WorkspaceCx {
 			this.recordWrite(
 				run,
 				{
-					undo: () =>
-						this.renameOption(database, property, to, from, {
-							text: schema.base,
-							base: schema.text
-						}),
-					redo: () => this.renameOption(database, property, from, to, schema)
+					undo: () => this.renameOption(database, property, to, from),
+					redo: () => this.renameOption(database, property, from, to)
 				},
 				[database]
 			);
