@@ -70,10 +70,10 @@ export async function deleteTemplate(
 			const { defaultTemplate, repeats } = await commands.readDatabase(workspace.root, folder);
 			await workspace.remove(template.path);
 			if (defaultTemplate === name) {
-				await workspace.editDatabase(folder, { kind: 'setDefaultTemplate', template: null });
+				await workspace.databases.edit(folder, { kind: 'setDefaultTemplate', template: null });
 			}
 			if (repeats.some((r) => r.template === name)) {
-				await workspace.editDatabase(folder, { kind: 'setRepeat', template: name, repeat: null });
+				await workspace.databases.edit(folder, { kind: 'setRepeat', template: name, repeat: null });
 				await workspace.repeats.run();
 			}
 		});

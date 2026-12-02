@@ -77,7 +77,7 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const edit = React.useCallback(
 		async (change: DatabaseEdit): Promise<DatabaseEdited> => {
 			try {
-				return await workspace.editDatabase(folder, change);
+				return await workspace.databases.edit(folder, change);
 			} finally {
 				await reload();
 			}

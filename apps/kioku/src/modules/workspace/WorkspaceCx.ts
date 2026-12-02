@@ -2,13 +2,10 @@ import { createState } from 'feature-state';
 import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
-	DATABASE_FILE,
 	deviceRecord,
 	isListOf,
 	isString,
 	onFilesChanged,
-	type DatabaseEdit,
-	type DatabaseEdited,
 	type Discarded,
 	type DiscardedFile,
 	type FileKind,
@@ -24,6 +21,7 @@ import {
 	type WorkspaceStart
 } from '@/environment';
 import { blurActive } from '@/lib';
+import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
 import { FileContent } from './FileContent';
 import { FileTree } from './FileTree';
@@ -39,7 +37,7 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import type { TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
-import { isTemplatePath, templateFolder } from './templates';
+import { isTemplatePath } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
@@ -128,6 +126,8 @@ export class WorkspaceCx {
 	readonly settings = new WorkspaceSettings(this, this.writes);
 	/** What is inside a file: a page's typing, properties, relations and links, and a file's text, see `FileContent` */
 	readonly content = new FileContent(this, this.writes);
+	/** A database's database.yaml and the renames of its properties and options, see `DatabaseWrites` */
+	readonly databases = new DatabaseWrites(this, this.writes);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
@@ -345,84 +345,6 @@ export class WorkspaceCx {
 	read(path: string): Promise<string> {
 		const draft = this.writes.draftOf(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
-	}
-
-	/**
-	 * Renames a property in every row of a database at once, changing only that key in each, and in every
-	 * database.yaml naming it, in one op, so the rename is whole or not done. Open rows write their typing first and
-	 * reload after.
-	 */
-	async renameProperty(database: string, from: string, to: string): Promise<void> {
-		const run = (async () => {
-			// Its templates are renamed too
-			await Promise.all([
-				this.openPages.flushBelow(database),
-				this.openPages.flushBelow(templateFolder(database))
-			]);
-			await commands.renameProperty(this.root, database, from, to);
-			await this.writes.refresh([database]);
-		})();
-		this.writes.record(run, {
-			undo: () => this.renameProperty(database, to, from),
-			redo: () => this.renameProperty(database, from, to),
-			places: [database]
-		});
-		await run;
-	}
-
-	/**
-	 * Changes a database's database.yaml as `edit` says, such as a new property or a view's filters, in one op in Rust
-	 * that changes only the lines of what changes (`commands::edit_database`). ⌘Z writes the file's text before the
-	 * edit back from its text after, merged with what changed since like any write, and ⌘⇧Z the other way.
-	 */
-	async editDatabase(database: string, edit: DatabaseEdit): Promise<DatabaseEdited> {
-		const path = `${database}/${DATABASE_FILE}`;
-		const run = (async () => {
-			const edited = await commands.editDatabase(this.root, database, edit);
-			await this.writes.refresh([path]);
-			return edited;
-		})();
-		this.writes.record(run, {
-			undo: async () => {
-				const { before, after } = await run;
-				await this.content.write(path, before, after);
-			},
-			redo: async () => {
-				const { before, after } = await run;
-				await this.content.write(path, after, before);
-			},
-			places: [database]
-		});
-		return run;
-	}
-
-	/**
-	 * Renames an option of a property in every row that has it, also inside lists, and in its database.yaml, the
-	 * option and the views naming it, in one op like `renameProperty`; `null` removes it
-	 */
-	async renameOption(
-		database: string,
-		property: string,
-		from: string,
-		to: string | null
-	): Promise<void> {
-		const run = (async () => {
-			await Promise.all([
-				this.openPages.flushBelow(database),
-				this.openPages.flushBelow(templateFolder(database))
-			]);
-			await commands.renameOption(this.root, database, property, from, to);
-			await this.writes.refresh([database]);
-		})();
-		// A deleted option's values are gone from the rows, so only a rename is taken back
-		if (to != null) {
-			this.writes.record(run, {
-				undo: () => this.renameOption(database, property, to, from),
-				redo: () => this.renameOption(database, property, from, to),
-				places: [database]
-			});
-		}
-		await run;
 	}
 
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */

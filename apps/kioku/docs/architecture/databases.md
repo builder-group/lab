@@ -33,7 +33,7 @@ The repeats run in Rust once per due page and device, and each device remembers 
 
 ## Views in the window
 
-`src/modules/database` draws views, rows and property editors, and sends the edits of `database.yaml`, its `templates:` included, through `WorkspaceCx.editDatabase`. A view's changes show at once and are sent a moment later as one `setView` patch of the settings that changed (`useViews`).
+`src/modules/database` draws views, rows and property editors, and sends the edits of `database.yaml`, its `templates:` included, through `DatabaseWrites.edit`. A view's changes show at once and are sent a moment later as one `setView` patch of the settings that changed (`useViews`).
 
 - **Layouts** form a registry: each layout is a folder under `database/layouts/` whose descriptor, a `TLayout` in `LAYOUTS`, says what differs by layout: its component, how it fetches rows, how it groups, where New goes, how many properties it shows and its parts of the view menu. The view hands every layout the same props. Only the code that picks a layout imports `LAYOUTS`; the parts layouts build on, such as the column menus, are given the layout they need, so no import runs in a circle. Rust's `ViewType` in `kioku-format` names the same layouts and the keys each reads. Adding one is [a view layout](../extending.md#a-view-layout).
 - **A new row** in any layout comes from `createRow` given the view, and in a group the group's value: Rust's `new_row_values` works out what it starts with from the view's query (`database::new_row`), so a table's New page, a board's column and a gallery's card give the same row.
