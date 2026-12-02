@@ -10,6 +10,7 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
+import { TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToMarkdown } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
@@ -200,7 +201,7 @@ export class KernelEditorCx {
 		if (tr.docChanged && tr.getMeta(PLACED) == null) {
 			this.savingMapping?.appendMapping(tr.mapping);
 			this.isDirty = true;
-			this.flushSoon(SAVE_DELAY_MS);
+			this.flushSoon(TYPING_SAVE_MS);
 		}
 	}
 
@@ -251,7 +252,7 @@ export class KernelEditorCx {
 				this.saving = null;
 				this.savingMapping = null;
 				if (this.isDirty) {
-					this.flushSoon(SAVE_DELAY_MS);
+					this.flushSoon(TYPING_SAVE_MS);
 				}
 			});
 	}
@@ -349,7 +350,7 @@ export class KernelEditorCx {
 			} finally {
 				this.isReceiving = false;
 				if (this.isDirty) {
-					this.flushSoon(SAVE_DELAY_MS);
+					this.flushSoon(TYPING_SAVE_MS);
 				}
 			}
 		});
@@ -404,7 +405,12 @@ export class KernelEditorCx {
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
 		const oldSpans = source.blocks;
-		source.next(text, document.frontmatter?.span ?? null, shown, document.leading_heading?.span ?? null);
+		source.next(
+			text,
+			document.frontmatter?.span ?? null,
+			shown,
+			document.leading_heading?.span ?? null
+		);
 		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
 		const pristine: number[] = [];
@@ -1085,10 +1091,6 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
 export const SAVE_MEASURE = 'kioku-kernel-save';
 export const SAVE_EDITOR_MEASURE = 'kioku-kernel-save-editor';
-
-// A save starts once typing pauses this long, and the page view writes its answer to disk at once. On a long page,
-// placing a save's answer redraws every block below the edit, so saves between keys would hold up the keys.
-const SAVE_DELAY_MS = 300;
 
 // An outside change waits at most a minute, in checks 50 ms apart, for an IME to end its composition
 const COMPOSING_CHECKS = 1200;

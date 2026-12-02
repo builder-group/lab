@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { tellError, toasts, tryOrTell } from '@/components';
 import { isErrorKind, type PropertyChanges } from '@/environment';
-import { blurActive, errorMessage } from '@/lib';
+import { blurActive, errorMessage, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
 import {
 	changedProperties,
@@ -157,7 +157,7 @@ export class PageCx {
 		}
 		this.lastWritten = text;
 		window.clearTimeout(this.pending?.timer);
-		this.pending = { text, timer: window.setTimeout(() => void this.flush(), SAVE_DELAY_MS) };
+		this.pending = { text, timer: window.setTimeout(() => void this.flush(), TYPING_SAVE_MS) };
 	}
 
 	/**
@@ -599,9 +599,6 @@ export class PageCx {
 		}
 	}
 }
-
-// Markdown mode writes 300 ms after typing stops, as the page's editor does
-const SAVE_DELAY_MS = 300;
 
 // Reads again while the editor reported text in between, a few times at most
 const MAX_TRIES = 10;
