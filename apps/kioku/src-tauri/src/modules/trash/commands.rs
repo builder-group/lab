@@ -168,14 +168,13 @@ pub fn restore_from_trash(
         .collect();
     let ops = if version.is_none() && !is_moved {
         // The same restore as the Undo of a delete and Changes' Revert
-        group
-            .files
-            .iter()
-            .map(|file| Op::Revert {
-                path: file.path.clone(),
-                scope: Revert::Deleted,
-            })
-            .collect()
+        vec![Op::Revert {
+            changes: group
+                .files
+                .iter()
+                .map(|file| (file.path.clone(), Revert::Deleted))
+                .collect(),
+        }]
     } else {
         let mut files = Vec::new();
         for (file, target) in group.files.iter().zip(&targets) {

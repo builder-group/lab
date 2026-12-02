@@ -174,8 +174,8 @@ export const commands = {
 	discardChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path, seen })),
 	/**
 	 *  Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
-	 *  file is still `seen`, the blob id it left, `None` for no file: a discarded outside change is credited to Outside
-	 *  Kioku again, any other change is the person's. For the window's Undo of a Discard.
+	 *  file is still `seen`, the blob id it left, `None` for no file, with the credits it had: a discarded agent's or
+	 *  outside change is credited to them again. For the window's Undo of a Discard.
 	 */
 	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen })),
 	/**
@@ -185,6 +185,20 @@ export const commands = {
 	 *  was is kept for `undo_discard` at `from`.
 	 */
 	discardRename: (rootPath: string, path: string, from: string, seen: string | null) => typedError<DiscardedRename, KiokuError>(__TAURI_INVOKE("discard_rename", { rootPath, path, from, seen })),
+	/**
+	 *  Discards every change of `changes` as the review showed them, as one op (`Op::Revert`): renames first, each
+	 *  renamed back with the links it changed, then each other file back to its last version, a new one removed, a
+	 *  deleted one back as it was deleted. Refused with `ChangedSinceRead`, before anything changes, when a file is no
+	 *  longer what the review showed. A file a rename already put back is skipped. Each file it changes is kept with its
+	 *  credits, for `undo_discard_all`.
+	 */
+	discardAll: (rootPath: string, changes: ReviewedChange[]) => typedError<DiscardedAll, KiokuError>(__TAURI_INVOKE("discard_all", { rootPath, changes })),
+	/**
+	 *  Puts back what `discard_all` changed, `files` as it answered them, as one op in the opposite order: each file as
+	 *  it was, with its credits, while it is still what the discard left, and each rename done again. Refused with
+	 *  `ChangedSinceRead` at the first file that moved on since, the files before it staying back.
+	 */
+	undoDiscardAll: (rootPath: string, files: DiscardedFile[]) => typedError<Relocations, KiokuError>(__TAURI_INVOKE("undo_discard_all", { rootPath, files })),
 	/**
 	 *  Splits a file's change since its last version into parts, each with its id and who made it. An outside change
 	 *  not credited yet is credited first.
@@ -882,6 +896,23 @@ kept: string | null } |
 /**  The agents' change and the person's edits change the same lines, so only the whole file can be discarded */
 { kind: "tangled" };
 
+export type DiscardedAll = {
+	files: DiscardedFile[],
+	relocations: Relocations,
+};
+
+/**  One file Discard all changed, in the order it did, for its Undo */
+export type DiscardedFile = {
+	/**  Where the file is now */
+	path: string,
+	/**  The blob it overwrote, kept, `None` when there was no file */
+	kept: string | null,
+	/**  Its blob id now, `None` when it is gone */
+	id: string | null,
+	/**  For a rename discarded, the path it had, which its Undo renames it to again */
+	renamed: string | null,
+};
+
 /**  A rename discarded: where the page went back to, what moved and what was rewritten, and its text's revert */
 export type DiscardedRename = {
 	relocated: Relocated,
@@ -1270,6 +1301,16 @@ export type Relocated = {
 	rewritten: string[],
 };
 
+/**  What Discard all or its Undo moved and changed, for the window to follow */
+export type Relocations = {
+	/**  Every file it wrote, moved or removed */
+	paths: string[],
+	/**  What renames moved, in order */
+	moves: Moved[],
+	/**  Files whose links a rename rewrote in place */
+	rewritten: string[],
+};
+
 /**  A template that makes a page every period, from `templates: repeat:` */
 export type Repeat = {
 	/**  The template's name in the database's `_templates/` */
@@ -1307,6 +1348,16 @@ export type Restored = {
 	path: string,
 	/**  Put at the top level, since the folder it was in is gone */
 	isMoved: boolean,
+};
+
+/**
+ *  A change as the review showed it: its path, where a rename had it in the last version, and its blob id then,
+ *  `None` for no file
+ */
+export type ReviewedChange = {
+	path: string,
+	from: string | null,
+	seen: string | null,
 };
 
 export type Row = {

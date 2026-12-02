@@ -1,7 +1,11 @@
-//! The ops that take files away or bring them back: `Delete`, `Restore` and `Revert`
+//! The ops that take files away or bring them back: `Delete`, `Restore`, `Revert` and `Undiscard`
 
+use super::relocate::unrename;
 use super::write::check_config;
-use super::{refused, resolve, Author, Discarded, Done, Failed, Revert, Step, Touched, Wrote};
+use super::{
+    record, refused, resolve, then, Author, Discarded, Done, Failed, Moved, Revert, Reverted, Step,
+    Touched, Wrote,
+};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::discarded;
@@ -131,61 +135,137 @@ pub(super) fn restore(
     });
 }
 
-pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> {
-    resolve(root, &path)?;
-    let seen = match &scope {
-        Revert::Deleted => {
-            let content = trust::bring_back_locked(root, &path)?;
-            let Some(content) = content else {
-                return Ok(Step {
-                    done: Done::Reverted(Discarded::Done {
-                        text: None,
-                        id: None,
-                        kept: None,
-                    }),
-                    touched: Vec::new(),
-                });
-            };
-            return Ok(reverted(path, Some(content), None));
+/// `Op::Revert`: the changes in order, as one op. Every file is checked against what the review showed before the
+/// first one changes, so a file changed since is refused before anything is discarded. A rename discarded moves its
+/// folder back and rewrites the pages that link to it, so a later change of the same op follows its file to where
+/// that left it, is checked against what that left rather than what the review showed, and is skipped once it is
+/// back to its last version: a page whose links were all its change, put back with the rename.
+pub(super) fn revert_changes(root: &Path, changes: Vec<(String, Revert)>) -> Result<Step, Failed> {
+    let mut found = Vec::with_capacity(changes.len());
+    for (path, scope) in &changes {
+        resolve(root, path)?;
+        let Some(seen) = scope.seen() else {
+            found.push(None);
+            continue;
+        };
+        let blob = agent_edits::disk_blob(root, path)?;
+        if blob != *seen {
+            return Err(changed_since_review().into());
         }
-        Revert::All { seen } | Revert::Agents { seen } => seen.clone(),
-        Revert::Rename { .. } => {
-            return Err(KiokuError::from("A rename is discarded as a whole"));
+        found.push(blob);
+    }
+    let mut done: Vec<Reverted> = Vec::new();
+    let mut touched: Vec<Touched> = Vec::new();
+    let mut moves: Vec<Moved> = Vec::new();
+    for ((path, scope), found) in changes.into_iter().zip(found) {
+        let at = moved_path(&path, &moves);
+        let is_changed = at != path || touched.iter().any(|t| t.path == at);
+        let found = if is_changed {
+            agent_edits::disk_blob(root, &at)?
+        } else {
+            found
+        };
+        if is_changed && scope != Revert::Deleted && found == git::head_blob_id(root, &at)? {
+            continue;
         }
-    };
-    // What the person reviewed, stored so an Undo can put it back
-    let found = agent_edits::disk_blob(root, &path)?;
-    if found != seen {
-        return Err(changed_since_review());
+        let step = match scope {
+            Revert::Rename { from, .. } if from != at => unrename(root, at, from, found),
+            // Moved back already, with the folder of a page renamed before it
+            Revert::Rename { .. } => {
+                revert(root, at, Revert::All { seen: None }, found).map_err(Failed::from)
+            }
+            scope => revert(root, at, scope, found).map_err(Failed::from),
+        };
+        let mut step = match step {
+            Ok(step) => step,
+            Err(Failed {
+                error,
+                touched: more,
+            }) => {
+                return Err(Failed {
+                    error,
+                    touched: then(touched, more),
+                })
+            }
+        };
+        // Recorded now, so the next change reads this one's files as the person's, not as changed outside Kioku
+        if let Err(error) = record(root, &Author::You, &step.touched) {
+            return Err(Failed {
+                error,
+                touched: then(touched, step.touched),
+            });
+        }
+        for t in &mut step.touched {
+            t.record = false;
+        }
+        if let Done::Reverted(list) = step.done {
+            for one in &list {
+                moves.extend(one.relocated.iter().flat_map(|r| r.moves.iter().cloned()));
+            }
+            done.extend(list);
+        }
+        touched = then(touched, step.touched);
+    }
+    return Ok(Step {
+        done: Done::Reverted(done),
+        touched,
+    });
+}
+
+/// Where `path` is after `moves`, in order, each of a file or a folder with everything in it
+fn moved_path(path: &str, moves: &[Moved]) -> String {
+    let mut at = path.to_string();
+    for Moved { from, to } in moves {
+        if at == *from {
+            at = to.clone();
+        } else if let Some(rest) = at.strip_prefix(&format!("{from}/")) {
+            at = format!("{to}/{rest}");
+        }
+    }
+    return at;
+}
+
+/// One file's revert of `scope`, the file found as `found`, which `revert_changes` checked against the review
+fn revert(
+    root: &Path,
+    path: String,
+    scope: Revert,
+    found: Option<String>,
+) -> Result<Step, KiokuError> {
+    if scope == Revert::Deleted {
+        return Ok(match trust::bring_back_locked(root, &path)? {
+            Some(content) => reverted(path, Some(content), None),
+            None => Step {
+                done: Done::Reverted(Vec::new()),
+                touched: Vec::new(),
+            },
+        });
     }
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     let by = agent_edits::attribution(root)?
         .remove(&path)
         .unwrap_or_default();
     let is_whole = matches!(scope, Revert::All { .. }) || by.is_empty();
-    // A discard of only outside changes comes back credited to Outside Kioku again on Undo
-    let is_outside = !is_whole && by.iter().all(|b| b.is_outside());
+    // What it overwrites or removes, with who made it, so an Undo can put it back
     let keep = |content: Option<Vec<u8>>| -> Result<Step, KiokuError> {
-        if let Some(blob) = &found {
-            let copy = discarded::Copy {
-                path: path.clone(),
-                blob: blob.clone(),
-                is_outside,
-            };
-            discarded::keep(root, copy)?;
-        }
+        discarded::keep(
+            root,
+            discarded::Copy::of(root, &path, &path, found.clone())?,
+        )?;
         return Ok(reverted(path.clone(), content, found.clone()));
     };
     // A deletion comes back as it was deleted, with the person's edits since the last version, also a file that
     // was never in one
     if is_whole {
+        let copy = discarded::Copy::of(root, &path, &path, None)?;
         if let Some(content) = trust::bring_back_locked(root, &path)? {
+            discarded::keep(root, copy)?;
             // Credits whose last write is what came back still hold, such as an outside change deleted after it
             let back = files::blob_id(&content);
             if by.last().and_then(|b| b.written.as_deref()) != Some(back.as_str()) {
                 agent_edits::forget_locked(root, &path)?;
             }
-            return keep(Some(content));
+            return Ok(reverted(path, Some(content), None));
         }
     }
     let content = if is_whole {
@@ -193,7 +273,11 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
     } else {
         let Some(without) = agent_edits::without_agents(root, found.clone(), &by)? else {
             return Ok(Step {
-                done: Done::Reverted(Discarded::Tangled),
+                done: Done::Reverted(vec![Reverted {
+                    path,
+                    discarded: Discarded::Tangled,
+                    relocated: None,
+                }]),
                 touched: Vec::new(),
             });
         };
@@ -202,6 +286,8 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
             None => None,
         }
     };
+    // Kept before the records below forget who made the change
+    let step = keep(content.clone())?;
     match content.as_deref() {
         Some(content) => files::write_bytes(root, &path, content)?,
         None => {
@@ -216,7 +302,7 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
     }
     agent_edits::forget_locked(root, &path)?;
     agent_edits::prune_attribution_locked(root)?;
-    return keep(content);
+    return Ok(step);
 }
 
 /// A discard refused because the file is no longer what the person reviewed
@@ -227,12 +313,12 @@ pub(super) fn changed_since_review() -> KiokuError {
     );
 }
 
-/// `Op::Undiscard`: the kept copy back in place of what the revert left. A discarded outside change is left out of the
-/// trust record, so it is credited to Outside Kioku again when it is next seen.
+/// `Op::Undiscard`: the kept copy back in place of what the revert left, with its credits and its entry in the trust
+/// record, so a discarded agent's or outside change is credited again as it was
 pub(super) fn undiscard(
     root: &Path,
     path: String,
-    blob: &str,
+    blob: Option<&str>,
     seen: Option<String>,
 ) -> Result<Step, KiokuError> {
     resolve(root, &path)?;
@@ -248,17 +334,30 @@ pub(super) fn undiscard(
             "This changed since it was discarded, so the discarded change didn't come back.",
         ));
     }
-    let bytes = git::read_blob_bytes(root, &copy.blob)?
-        .ok_or_else(|| format!("Can't find {path} as it was discarded"))?;
-    files::write_bytes(root, &path, &bytes)?;
+    let bytes = match &copy.blob {
+        Some(blob) => {
+            let bytes = git::read_blob_bytes(root, blob)?
+                .ok_or_else(|| format!("Can't find {path} as it was discarded"))?;
+            files::write_bytes(root, &path, &bytes)?;
+            Some(bytes)
+        }
+        None => {
+            if root.join(&path).exists() {
+                files::remove(root, &path)?;
+            }
+            None
+        }
+    };
+    trust::put_entry(root, &path, copy.trusted)?;
+    agent_edits::put_back_locked(root, &path, copy.credits)?;
     return Ok(Step {
         done: Done::Wrote(Wrote::Written),
         touched: vec![Touched {
             path,
             found: None,
-            record: !copy.is_outside,
+            record: false,
             kept: None,
-            written: Some(bytes),
+            written: bytes,
         }],
     });
 }
@@ -269,7 +368,11 @@ pub(super) fn reverted(path: String, content: Option<Vec<u8>>, kept: Option<Stri
     let id = content.as_deref().map(files::blob_id);
     let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
     return Step {
-        done: Done::Reverted(Discarded::Done { text, id, kept }),
+        done: Done::Reverted(vec![Reverted {
+            path: path.clone(),
+            discarded: Discarded::Done { text, id, kept },
+            relocated: None,
+        }]),
         touched: vec![Touched {
             path,
             found: None,
