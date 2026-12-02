@@ -11,12 +11,10 @@
 
 pub mod commands;
 pub mod folders;
-pub mod fresh;
 
 use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
-use crate::modules::files;
-use fresh::Reader;
+use crate::modules::files::{self, fresh, fresh::Reader};
 use kioku_format::frontmatter;
 use kioku_format::links;
 use kioku_format::media::Icon;

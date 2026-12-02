@@ -4,8 +4,7 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace::{self, root};
 use crate::modules::changes::agent_edits;
-use crate::modules::files::trust;
-use crate::modules::index;
+use crate::modules::files::{self, trust};
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
@@ -164,7 +163,7 @@ fn locked_change<T>(
 /// change prunes them.
 fn after_git_changed_files(root: &Path) {
     // The index reads changed pages by their stamps before the watcher tells of them
-    index::fresh::rescan(root);
+    files::fresh::rescan(root);
     let pruned =
         trust::prune_clean_locked(root).and_then(|()| agent_edits::prune_attribution_locked(root));
     if let Err(error) = pruned {

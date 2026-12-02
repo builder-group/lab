@@ -10,7 +10,7 @@
 //!   this process, and the watcher reports a file only when it is no longer what was last written or seen. So the
 //!   window hears of its own writes once, from `apply`, and of a touch that changed nothing not at all.
 //! - **Events.** Files that moved on go out as `FilesChanged` with `external: true`, and a moved `HEAD` or ref as
-//!   `VersionsChanged`. Every file named also goes to the index (`index::fresh`), the app's own writes included.
+//!   `VersionsChanged`. Every file named also goes to the index (`files::fresh`), the app's own writes included.
 //! - **Losing track.** When FSEvents dropped events, the index checks every stamp once, and `FilesChanged` names
 //!   `""`, the whole workspace. A watcher that fails to start leaves the index on its stamps, and the window polls.
 //!   The watcher ends when the workspace's folder is gone.
@@ -18,8 +18,8 @@
 use crate::environment::events;
 use crate::environment::workspace::{self, Workspace};
 use crate::modules::files;
+use crate::modules::files::fresh;
 use crate::modules::files::FilesChanged;
-use crate::modules::index::fresh;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};

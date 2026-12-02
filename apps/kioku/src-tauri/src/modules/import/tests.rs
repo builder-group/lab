@@ -4,6 +4,7 @@
 use super::*;
 use crate::environment::git;
 use crate::modules::database::query::{self, RowQuery};
+use crate::modules::index;
 use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;

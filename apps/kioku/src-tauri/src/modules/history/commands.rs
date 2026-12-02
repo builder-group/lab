@@ -11,7 +11,6 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
-use crate::modules::index;
 use kioku_format::frontmatter::{self, CREATED_KEY};
 use serde::Serialize;
 use std::path::Path;
@@ -284,7 +283,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
         }
         let switched = history::git::switch_branch(&root, &branch).map_err(KiokuError::git);
         // Git changed the files, and the index reads them by their stamps before the watcher tells of them
-        index::fresh::rescan(&root);
+        files::fresh::rescan(&root);
         switched?;
         trust::prune_clean_locked(&root)?;
         agent_edits::prune_attribution_locked(&root)?;

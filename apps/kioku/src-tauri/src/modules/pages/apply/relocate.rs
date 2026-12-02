@@ -237,7 +237,7 @@ fn put_back(
         return Ok(());
     }
     // The index reads what this op wrote so far, which the watcher learns of only after it
-    index::fresh::changed(root, touched.iter().map(|t| &t.path));
+    files::fresh::changed(root, touched.iter().map(|t| &t.path));
     for file in same_links(root, &others)? {
         put_last_version(root, &file, touched)?;
     }
