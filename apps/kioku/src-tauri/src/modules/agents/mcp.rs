@@ -1,7 +1,7 @@
 //! `kioku mcp`: an MCP server on stdin and stdout for agents such as Claude Code.
 //!
 //! It runs without the app: reading goes straight to the workspace's files and index, and writes go to its files
-//! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `agent_edits.rs`). The
+//! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `changes::agent_edits`). The
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 

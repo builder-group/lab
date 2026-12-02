@@ -4,7 +4,7 @@
 //! Files stay the source of truth. Before each query the index re-reads only the files whose size or
 //! modification time changed, so edits by agents, other apps and pulls are picked up the same way as the
 //! app's own. While a watcher follows the workspace, a query re-reads only the files it named and checks no
-//! other stamps, see `fresh.rs`. Deleting the index loses nothing: it is rebuilt on the next query.
+//! other stamps, see `files::fresh`. Deleting the index loses nothing: it is rebuilt on the next query.
 //!
 //! A page's body is read through `kioku_markdown`, as the editor and MCP read it: its page links, its headings and
 //! toggle headings, its date mentions and its text for search. So nothing in code, math or HTML counts.

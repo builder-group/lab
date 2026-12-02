@@ -227,7 +227,7 @@ function firstLineBlock(
 
 /**
  * A callout's attributes. Obsidian's color form, `[!note|red]`, is its background unless `{background=…}` says
- * otherwise, and stays the form it is written in, see `calloutMetadata` in write.ts.
+ * otherwise, and stays the form it is written in, see the callout in write.ts.
  */
 function calloutAttrs(
 	spec: TBlockDefinition,

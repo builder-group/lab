@@ -1,6 +1,6 @@
 //! Page links: `[[garden-plan]]`, `[[ideas/garden-plan]]` or `[[Garden plan]]`, with an optional `#heading` or
 //! `|label`. Relations store them in frontmatter and pages write them in text. A link's target and which page it
-//! names are `kioku_format::links`'; this module finds and rewrites links in a file. Edits here change only the link text or
+//! names are `kioku_format::links`'s; this module finds and rewrites links in a file. Edits here change only the link text or
 //! the one frontmatter property, so the rest of a file stays byte-identical. Page text is read through
 //! `kioku_markdown`, so a link in code is text, here as in the index.
 

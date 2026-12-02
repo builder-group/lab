@@ -36,7 +36,7 @@ The native menu's items that act in the window, such as ⌘W closing the current
 
 ### The index and the watcher
 
-Without a watcher, as in `kioku mcp`, which runs for hours as its own process, every query checks every page's and folder's stamp, so MCP sees the person's edits and other apps'. While a watcher follows a workspace, the index collects the paths it and `apply` named, and a query re-reads only those; with nothing named, it does no file work. Parsed `database.yaml` files are kept the same way. The first query after the watcher starts checks every stamp, and git commands of the app that change files, switching branch, a pull and an import, ask for that check once, since the window reads right after them.
+Without a watcher, as in `kioku mcp`, which runs for hours as its own process, every query checks every page's and folder's stamp, so MCP sees the person's edits and other apps'. While a watcher follows a workspace, `files::fresh` keeps the paths it and `apply` named, and a query re-reads only those; with nothing named, it does no file work. Parsed `database.yaml` files are kept the same way. The first query after the watcher starts checks every stamp, and git commands of the app that change files, switching branch, a pull and an import, ask for that check once, since the window reads right after them.
 
 ### In the window
 

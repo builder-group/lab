@@ -49,7 +49,7 @@ export default defineConfig({
 		// `pnpm e2e`: behavior, without timings and screenshots, which depend on the machine
 		{ name: 'app', use: webkit, grepInvert: /@perf|@visual/ },
 		// `pnpm e2e:perf`: the budgets, run on a quiet machine. Tests tagged `@budget` also run in `app`, without
-		// their budget, see `budget()` in e2e/test.ts.
+		// their budget, see `budget()` in e2e/support/fixtures.ts.
 		{ name: 'perf', use: webkit, grep: /@perf|@budget/ },
 		// `pnpm e2e:visual`: the screenshots, whose images belong to macOS and WebKit
 		{ name: 'visual', use: webkit, grep: /@visual/ }
