@@ -279,7 +279,7 @@ test.describe('page history', () => {
 });
 
 test.describe('history', () => {
-	test('should show versions under their day, with who made them and their file counts @smoke', async ({
+	test('should show versions under their day, with who made them and their file counts', async ({
 		page,
 		workspace
 	}) => {

@@ -284,7 +284,7 @@ test.describe('database views', () => {
 		await expect(grid).toBeFocused();
 	});
 
-	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once @smoke', async ({
+	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once', async ({
 		page,
 		workspace
 	}) => {

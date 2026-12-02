@@ -159,7 +159,7 @@ test.describe('page ops', () => {
 		);
 	});
 
-	test('should duplicate a page with its subpages and files, the copy linking its own, and take the copy back with ⌘Z @smoke', async ({
+	test('should duplicate a page with its subpages and files, the copy linking its own, and take the copy back with ⌘Z', async ({
 		page,
 		workspace
 	}) => {

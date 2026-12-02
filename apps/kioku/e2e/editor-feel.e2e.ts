@@ -344,7 +344,7 @@ test.describe('editor feel', () => {
 			await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeVisible();
 		});
 
-		test('should keep the blocks selected through ⌘Z, so the next key acts on all of them [B5] @smoke', async ({
+		test('should keep the blocks selected through ⌘Z, so the next key acts on all of them [B5]', async ({
 			page,
 			workspace
 		}) => {

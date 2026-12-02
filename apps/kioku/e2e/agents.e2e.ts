@@ -94,7 +94,7 @@ test.describe('agent edits', () => {
 		await expect(editor(page)).toContainText('Beans.');
 	});
 
-	test('should open an agent edit as the page, with who made it in the header @smoke', async ({
+	test('should open an agent edit as the page, with who made it in the header', async ({
 		page,
 		workspace
 	}) => {

@@ -283,7 +283,7 @@ test.describe('copy', () => {
 		expect(html).toContain('<input type="checkbox" disabled> Bread');
 	});
 
-	test('should paste text copied in Kioku with its page links and formatting @smoke', async ({
+	test('should paste text copied in Kioku with its page links and formatting', async ({
 		page,
 		workspace
 	}) => {

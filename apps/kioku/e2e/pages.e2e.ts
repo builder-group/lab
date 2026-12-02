@@ -274,7 +274,7 @@ test.describe('pages', () => {
 		});
 	});
 
-	test('should give keys typed right after ⌘N to the new page, with its shortcuts and / menu, never to the page left @smoke', async ({
+	test('should give keys typed right after ⌘N to the new page, with its shortcuts and / menu, never to the page left', async ({
 		page,
 		workspace
 	}) => {
