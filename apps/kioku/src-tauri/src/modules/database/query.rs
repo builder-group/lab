@@ -217,6 +217,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         today,
         args: vec![Box::new(query.folder.clone())],
         computed: vec![],
+        titles: vec![],
     };
 
     let mut conditions = vec!["pages.folder = ?1".to_string()];
@@ -263,8 +264,14 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     order.push("pages.path".to_string());
 
     let Plan {
-        mut args, computed, ..
+        mut args,
+        computed,
+        titles,
+        ..
     } = plan;
+    if !titles.is_empty() {
+        engine.materialize_titles(&query.folder, &titles)?;
+    }
     let from = if computed.is_empty() {
         "pages".to_string()
     } else {
@@ -557,6 +564,8 @@ struct Plan<'q, 'e> {
     args: Vec<Box<dyn ToSql>>,
     /// Computed properties the SQL reads from `temp.computed`
     computed: Vec<String>,
+    /// Relations the SQL sorts by, whose titles it reads from `temp.titles`
+    titles: Vec<String>,
 }
 
 impl Plan<'_, '_> {
@@ -930,6 +939,21 @@ impl Plan<'_, '_> {
     }
 
     fn sort_sql(&mut self, sort: &Sort) -> Vec<String> {
+        let relation = sort.property.as_ref().filter(|name| {
+            return self.schema.property(name).is_some_and(|p| {
+                return matches!(p.kind, Kind::Relation { .. } | Kind::Reverse { .. });
+            });
+        });
+        // A relation sorts by its pages' titles in order, which `temp.titles` holds
+        if let Some(name) = relation {
+            if !self.titles.contains(name) {
+                self.titles.push(name.clone());
+            }
+            let property = self.bind(name.clone());
+            let key =
+                format!("(SELECT titles FROM temp.titles t WHERE t.id = pages.id AND t.property = {property})");
+            return self.order_by(&key, None, sort.descending);
+        }
         let Some(field) = self.field(&sort.property) else {
             return vec![];
         };
@@ -1742,6 +1766,55 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("people", json!([])));
         assert!(page.rows[0].properties["A"]["error"].is_string());
         assert!(page.rows[0].properties["Broken"]["error"].is_string());
+    }
+
+    #[test]
+    fn a_relation_sorts_by_its_pages_titles_in_order_as_notion_compares_the_whole_list() {
+        let (dir, mut conn) = playground();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        fs::create_dir_all(dir.path().join("areas")).unwrap();
+        fs::create_dir_all(dir.path().join("topics")).unwrap();
+        write("areas/database.yaml", "properties: []\n");
+        write("areas/craft.md", "---\ntitle: Craft\n---\n");
+        // Named so its link's text sorts first, while its title sorts after Craft
+        write("areas/a-garden.md", "---\ntitle: Garden\n---\n");
+        write(
+            "topics/database.yaml",
+            "properties:\n  - name: Areas\n    type: relation\n    database: areas\n",
+        );
+        let topic = |name: &str, areas: &str| {
+            write(
+                &format!("topics/{}.md", name.to_lowercase()),
+                &format!("---\ntitle: {name}\n{areas}---\n"),
+            );
+        };
+        topic(
+            "Knitting",
+            "Areas: [\"[[Craft]]\", \"[[areas/a-garden]]\"]\n",
+        );
+        topic("Woodwork", "Areas: [\"[[Craft]]\"]\n");
+        topic("Pottery", "Areas: [\"[[Craft]]\"]\n");
+        topic("Compost", "Areas: [\"[[areas/a-garden]]\"]\n");
+        topic("Loose", "");
+
+        let sorted = |conn: &mut Connection, descending: bool| -> Vec<String> {
+            let mut topics = query("topics", json!([]));
+            topics.sorts = vec![Sort {
+                property: Some("Areas".into()),
+                descending,
+            }];
+            let page = run(conn, dir.path(), &topics);
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        // Rows linking only Craft before the one linking Craft and Garden, ties by title, rows without a link last
+        assert_eq!(
+            sorted(&mut conn, false),
+            ["Pottery", "Woodwork", "Knitting", "Compost", "Loose"]
+        );
+        assert_eq!(
+            sorted(&mut conn, true),
+            ["Compost", "Knitting", "Pottery", "Woodwork", "Loose"]
+        );
     }
 
     #[test]

@@ -463,6 +463,49 @@ impl<'a> Engine<'a> {
         return tx.commit().map_err(sql);
     }
 
+    /// Each row's pages of the relations in `names`, their titles in order as one text, into `temp.titles`, so a sort
+    /// compares a relation's whole list as Notion does: a row linking only Craft before one linking Craft and Garden.
+    /// The titles are the ones its cell shows, a link naming no row by its text; the unit separator between them sorts
+    /// before any letter, and a row without pages has none.
+    pub fn materialize_titles(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
+        let table = self.table(folder)?;
+        self.conn
+            .execute_batch(
+                "CREATE TEMP TABLE IF NOT EXISTS titles
+                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL, PRIMARY KEY (id, property));
+                 DELETE FROM temp.titles;",
+            )
+            .map_err(sql)?;
+        let tx = self.conn.unchecked_transaction().map_err(sql)?;
+        {
+            let mut insert = tx
+                .prepare_cached(
+                    "INSERT INTO temp.titles (id, property, titles) VALUES (?1, ?2, ?3)",
+                )
+                .map_err(sql)?;
+            for (i, page) in table.rows.iter().enumerate() {
+                for name in names {
+                    let Val::List(items) = self.value(folder, i, name)? else {
+                        continue;
+                    };
+                    let titles: Vec<&str> = items
+                        .iter()
+                        .filter_map(|item| match item {
+                            Val::Page { title, .. } => Some(title.as_str()),
+                            _ => None,
+                        })
+                        .collect();
+                    if !titles.is_empty() {
+                        insert
+                            .execute(params![page.id, name, titles.join("\u{1f}")])
+                            .map_err(sql)?;
+                    }
+                }
+            }
+        }
+        return tx.commit().map_err(sql);
+    }
+
     /// Every computed property of one row, as the app shows them
     pub fn display(&mut self, folder: &str, path: &str) -> Result<Map<String, Value>, String> {
         let table = self.table(folder)?;
