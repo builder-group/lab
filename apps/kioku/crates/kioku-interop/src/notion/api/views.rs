@@ -142,15 +142,17 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.notes.push("sub-grouped in Notion".to_string());
     }
 
-    // A timeline's table, beside its bars, shows its own properties, and none while Notion hides the table
-    let shown = if notion_type == "timeline" {
-        &config["table_properties"]
+    // A timeline's table, beside its bars, shows its own properties, and only the title while Notion hides the
+    // table or the view doesn't say, as a timeline's table shows by default. The API leaves out `show_table` and
+    // `table_properties`, or the whole configuration, for a timeline whose table was never set.
+    let properties = if notion_type == "timeline" {
+        let table = &config["table_properties"];
+        match config["show_table"].as_bool() != Some(false) && table.is_array() {
+            true => Some(columns_of(table, scope)),
+            false => Some(Vec::new()),
+        }
     } else {
-        &config["properties"]
-    };
-    let properties = if notion_type == "timeline" && config["show_table"].as_bool() == Some(false) {
-        Some(Vec::new())
-    } else {
+        let shown = &config["properties"];
         shown.as_array().map(|_| columns_of(shown, scope))
     };
     if let Some(properties) = properties {
@@ -687,6 +689,54 @@ mod tests {
             yaml,
             "# From Notion: filtered by {\"property\":\"t\",\"rollup\":{\"every\":{\"relation\":{\"contains\":\"spring\"}}}}\ndatabase: days\ntype: table\nfilter:\n  - property: Term\n    contains: $this\n  - property: Term\n    does_not_contain: terms/spring\n"
         );
+    }
+
+    /// The view's `columns:` as Kioku writes it, `None` without one
+    fn columns(view: Value) -> Option<Yaml> {
+        let schema = days();
+        let row_ref = |_: &str| None;
+        let person_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: None,
+            row_ref: &row_ref,
+            person_of: &person_of,
+        };
+        let view = convert(&view, &scope).unwrap();
+        view.entries
+            .into_iter()
+            .find(|(key, _)| key == "columns")
+            .map(|(_, columns)| columns)
+    }
+
+    #[test]
+    fn a_timelines_table_shows_only_the_title_unless_notion_says_which_properties() {
+        let title_only = Some(Yaml::Array(Vec::new()));
+        let timeline = |configuration: Value| json!({ "name": "Plan", "type": "timeline", "configuration": configuration });
+        // As most timelines come: no table settings, or no configuration at all
+        assert_eq!(
+            columns(timeline(
+                json!({ "type": "timeline", "date_property_id": "d" })
+            )),
+            title_only
+        );
+        assert_eq!(columns(timeline(Value::Null)), title_only);
+        assert_eq!(
+            columns(timeline(json!({ "show_table": false, "table_properties": [
+                { "property_id": "s", "visible": true },
+            ] }))),
+            title_only
+        );
+        assert_eq!(
+            columns(timeline(json!({ "show_table": true, "table_properties": [
+                { "property_id": "title", "visible": true },
+                { "property_id": "s", "visible": true },
+                { "property_id": "d", "visible": false },
+            ] }))),
+            Some(Yaml::Array(vec![text("Stage")]))
+        );
+        // A table without `properties` shows every one
+        assert_eq!(columns(json!({ "name": "All", "type": "table" })), None);
     }
 
     #[test]
