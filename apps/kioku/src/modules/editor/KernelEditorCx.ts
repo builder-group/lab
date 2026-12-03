@@ -82,8 +82,6 @@ export class KernelEditorCx {
 	private isRefused = false;
 	private isDisposed = false;
 	private reported: string | null = null;
-	// How often `onChange` was called, which tells `receive` the caller may hold text the file it read lacks
-	private reports = 0;
 	private receiving: Promise<void> = Promise.resolve();
 	private isReceiving = false;
 	private readonly docListeners = new Set<() => void>();
@@ -317,7 +315,6 @@ export class KernelEditorCx {
 		performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
 		if (output.text !== this.reported) {
 			this.reported = output.text;
-			this.reports += 1;
 			this.options.onChange(output.text);
 		}
 	}
@@ -356,11 +353,11 @@ export class KernelEditorCx {
 
 	/**
 	 * Takes the page's text on disk, when it may differ from what the editor last read or wrote. The caller read
-	 * `text` after writing every text the editor reported; if the editor reports another before it applies `text`,
-	 * the answer is `stale`, and the caller writes that one and reads the file again. See `TReceived`.
+	 * `text` after writing `written`, the text the editor had reported then, which is the one it reports now unless
+	 * said. If the editor has reported another by the time it would apply `text`, the answer is `stale`, and the caller
+	 * writes that one and reads the file again. See `TReceived`.
 	 */
-	receive(text: string): Promise<TReceived> {
-		const reports = this.reports;
+	receive(text: string, written: string | null = this.reported): Promise<TReceived> {
 		const received = this.receiving.then(async (): Promise<TReceived> => {
 			if (this.isDisposed || this.state == null || text === this.source.text) {
 				return 'unchanged';
@@ -375,7 +372,7 @@ export class KernelEditorCx {
 				if (this.isDisposed || this.state == null) {
 					return 'unchanged';
 				}
-				if (this.reports !== reports) {
+				if (this.reported !== written) {
 					return 'stale';
 				}
 				return this.applyExternal(this.state, document, text);
@@ -941,8 +938,7 @@ export class KernelEditorCx {
  * - `conflict`: applied, except where the person changed the same blocks since the last save, which stay as typed.
  *   The caller writes the next save from the text it had before this one, so the save merges with it and the typing
  *   takes those lines, as `save_page` does (answering `replaced`).
- * - `stale`: not applied, since the editor reported text meanwhile that the caller may not have written when it read
- *   the file. The caller writes it and reads again.
+ * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller writes it and reads again.
  */
 export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
 

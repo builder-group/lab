@@ -268,7 +268,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
-			receive: (text) => editor.receive(text),
+			receive: (text, written) => editor.receive(text, written),
 			outline: () => editor.outline(),
 			words: () => editor.words(),
 			onDocChange: (listener) => editor.onDocChange(listener),
@@ -429,7 +429,7 @@ export interface TKernelEditorHandle {
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
-	receive: (text: string) => Promise<TReceived>;
+	receive: (text: string, written?: string | null) => Promise<TReceived>;
 	/** The page's headings as typed, see `KernelEditorCx.outline` */
 	outline: () => THeadingEntry[];
 	/** How many words the page has as typed */
