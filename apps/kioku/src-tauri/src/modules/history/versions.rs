@@ -39,8 +39,8 @@ impl Kind {
     }
 }
 
-/// A version message in plain words, with the words Changes uses, naming up to 3 pages: "Edited Daily 28 Nov,
-/// Garden plan and Projects", "New Daily 30 Nov, edited Life Hub" or "Edited A, B, C and 4 more"
+/// A version message in plain words, with the words Changes uses, naming up to 3 pages: "Edited Lisbon, Garden plan
+/// and Projects", "New Porto, edited Trips" or "Edited A, B, C and 4 more"
 /// `titles` gives a file's title, such as a page's `title:` or a database's, `None` for one it can't read.
 pub fn message(files: &[(&str, Kind)], titles: &dyn Fn(&str) -> Option<String>) -> String {
     // Each title once, new pages first, then edited, renamed and deleted ones
@@ -99,14 +99,12 @@ pub fn renamed(from: &str, to: &str, titles: &dyn Fn(&str) -> Option<String>) ->
     return format!("Renamed {old} to {new}");
 }
 
-/// A file's name in a version message: a page's title, a dated page as its folder and short date, such as
-/// "Daily 28 Nov", and a database's settings as the database. A file `titles` gives no title is named by its file
-/// name.
+/// A file's name in a version message: a page's title, whatever it says, and a database's settings as the database.
+/// A file `titles` gives no title is named by its file name.
 fn title(path: &str, titles: &dyn Fn(&str) -> Option<String>) -> String {
     let (folder, name) = (names::parent(path), names::name_of(path));
-    let folder_name = titles(folder).unwrap_or_else(|| names::name_of(folder).to_string());
     if names::is_database_file(path) {
-        return titles(path).unwrap_or(folder_name);
+        return titles(path).unwrap_or_else(|| names::name_of(folder).to_string());
     }
     if name == SETTINGS_FILE {
         return "workspace settings".to_string();
@@ -114,32 +112,7 @@ fn title(path: &str, titles: &dyn Fn(&str) -> Option<String>) -> String {
     if !names::is_page(name) {
         return name.to_string();
     }
-    let title = titles(path).unwrap_or_else(|| names::strip_md(name).to_string());
-    let stem = title.as_str();
-    // A dated name keeps what follows it in brackets, such as Keep both's "2026-11-28 (other device)"
-    let (dated, suffix) = stem
-        .split_once(" (")
-        .map_or((stem, ""), |(dated, _)| (dated, &stem[dated.len()..]));
-    let Some(short) = short_date(dated).map(|short| format!("{short}{suffix}")) else {
-        return stem.to_string();
-    };
-    if folder.is_empty() {
-        return short;
-    }
-    return format!("{folder_name} {short}");
-}
-
-/// "28 Nov" for `2026-11-28`, "W48" for `2026-W48`
-fn short_date(stem: &str) -> Option<String> {
-    if let Ok(date) = chrono::NaiveDate::parse_from_str(stem, "%Y-%m-%d") {
-        return Some(date.format("%-d %b").to_string());
-    }
-    let (year, week) = stem.split_once("-W")?;
-    let is_week = year.len() == 4
-        && year.chars().all(|c| c.is_ascii_digit())
-        && (1..=2).contains(&week.len())
-        && week.chars().all(|c| c.is_ascii_digit());
-    return is_week.then(|| format!("W{}", week.trim_start_matches('0')));
+    return titles(path).unwrap_or_else(|| names::strip_md(name).to_string());
 }
 
 fn join_with_and(items: &[String]) -> String {
@@ -164,12 +137,11 @@ mod tests {
     }
 
     #[test]
-    fn a_page_is_named_by_its_title_and_a_database_by_its() {
+    fn a_page_is_named_by_its_title_a_day_as_any_other_and_a_database_by_its() {
         let titles = |path: &str| match path {
             "garden-plan.md" => Some("Garden plan".to_string()),
             "reading-list" | "reading-list/database.yaml" => Some("Reading list".to_string()),
             "journal/2026-11-28.md" => Some("2026-11-28".to_string()),
-            "journal" => Some("Journal".to_string()),
             _ => None,
         };
         let files = [
@@ -179,7 +151,7 @@ mod tests {
         ];
         assert_eq!(
             message(&files, &titles),
-            "Edited Garden plan, Reading list and Journal 28 Nov"
+            "Edited Garden plan, Reading list and 2026-11-28"
         );
     }
 
@@ -197,13 +169,13 @@ mod tests {
     #[test]
     fn names_up_to_three_pages() {
         let changes = edited(&[
-            "Daily/2026-11-28.md",
+            "Trips/Lisbon.md",
             "Garden plan.md",
             "Projects/database.yaml",
         ]);
         assert_eq!(
             message_of(&changes),
-            "Edited Daily 28 Nov, Garden plan and Projects"
+            "Edited Lisbon, Garden plan and Projects"
         );
         assert_eq!(
             message_of(&edited(&["Garden plan.md"])),
@@ -241,24 +213,21 @@ mod tests {
         let removed = vec![change("Old.md", FileState::Deleted)];
         assert_eq!(message_of(&removed), "Deleted Old");
         let mixed = vec![
-            change("Life Hub.md", FileState::Modified),
-            change("Daily/2026-11-30.md", FileState::Added),
-            change("Daily Tracking/2026-11-30.md", FileState::Added),
+            change("Trips.md", FileState::Modified),
+            change("Trips/Porto.md", FileState::Added),
+            change("Trips/Faro.md", FileState::Added),
             ("Garden notes.md", Kind::Renamed),
             change("Old.md", FileState::Deleted),
         ];
         assert_eq!(
             message_of(&mixed),
-            "New Daily 30 Nov and Daily Tracking 30 Nov, edited Life Hub and 2 more"
+            "New Porto and Faro, edited Trips and 2 more"
         );
-        assert_eq!(
-            message_of(&mixed[..3]),
-            "New Daily 30 Nov and Daily Tracking 30 Nov, edited Life Hub"
-        );
+        assert_eq!(message_of(&mixed[..3]), "New Porto and Faro, edited Trips");
     }
 
     #[test]
-    fn names_weeks_files_and_settings() {
+    fn names_files_and_settings_and_a_day_as_it_is_titled() {
         let changes = edited(&[
             "Reviews/2026-W08.md",
             "Garden/photo.png",
@@ -267,8 +236,8 @@ mod tests {
         ]);
         assert_eq!(
             message_of(&changes),
-            "Edited Reviews W8, photo.png, workspace settings and 1 more"
+            "Edited 2026-W08, photo.png, workspace settings and 1 more"
         );
-        assert_eq!(message_of(&edited(&["2026-11-27.md"])), "Edited 27 Nov");
+        assert_eq!(message_of(&edited(&["2026-11-27.md"])), "Edited 2026-11-27");
     }
 }
