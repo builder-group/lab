@@ -350,7 +350,8 @@ pub struct LastEdit {
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))?
+    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))
+        .map_err(KiokuError::git)?
         .into_iter()
         .map(|entry| entry.path)
         .collect();
@@ -377,7 +378,8 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), None, 1)?
+    let version = history::git::log(&root, Some(&path), None, 1)
+        .map_err(KiokuError::git)?
         .into_iter()
         .next();
     return Ok(version.map(|v| saved_edit(v, &path)));
@@ -474,7 +476,7 @@ pub fn block_edit(
 ) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let lines = history::git::blame(&root, &path, &text, from, to)?;
+    let lines = history::git::blame(&root, &path, &text, from, to).map_err(KiokuError::git)?;
     let unsaved: Vec<&str> = lines
         .iter()
         .filter(|line| line.commit.is_none())
@@ -504,12 +506,14 @@ pub fn block_edit(
     let Some((_, id)) = newest else {
         return Ok(None);
     };
-    return Ok(history::git::version(&root, id, None)?.map(|v| saved_edit(v, &path)));
+    let version = history::git::version(&root, id, None).map_err(KiokuError::git)?;
+    return Ok(version.map(|v| saved_edit(v, &path)));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::ErrorKind;
     use crate::modules::changes::commands::changes;
     use crate::modules::pages::commands::save_page;
     use crate::modules::sync::commands::sync_status;
@@ -643,6 +647,27 @@ mod tests {
             .unwrap();
         let old = created("Old.md");
         assert_eq!((old.time, old.is_unsaved), (notion.timestamp(), false));
+    }
+
+    #[test]
+    fn git_failing_under_last_edit_and_block_edit_is_a_git_error() {
+        let (_dir, root) = workspace();
+        write_text(root.clone(), "Plan.md".into(), "Soil first\n".into()).unwrap();
+        make_version(root.clone(), None).unwrap();
+        let kind_while =
+            |failing: &[&str], call: &dyn Fn() -> Result<Option<LastEdit>, KiokuError>| {
+                let _failing = git::faults::fail(failing);
+                return call().unwrap_err().kind;
+            };
+        let last = || last_edit(root.clone(), "Plan.md".into());
+        let block = || block_edit(root.clone(), "Plan.md".into(), "Soil first\n".into(), 1, 1);
+        assert_eq!(
+            kind_while(&["--no-optional-locks", "status"], &last),
+            ErrorKind::Git
+        );
+        assert_eq!(kind_while(&["log"], &last), ErrorKind::Git);
+        assert_eq!(kind_while(&["blame"], &block), ErrorKind::Git);
+        assert_eq!(kind_while(&["log"], &block), ErrorKind::Git);
     }
 
     #[test]
