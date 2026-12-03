@@ -92,7 +92,7 @@ test.describe('performance', { tag: '@perf' }, () => {
 			(element as HTMLElement).click();
 			return new Promise<{ firstPaint: number; interactive: number }>((resolve) => {
 				const check = (): void => {
-					const root = document.querySelector('.kioku-kernel .ProseMirror');
+					const root = document.querySelector('.kioku-kernel:not(.kioku-title) .ProseMirror');
 					if (firstPaint === 0 && root?.querySelector('.kk-block') != null) {
 						firstPaint = performance.now() - start;
 					}
