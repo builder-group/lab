@@ -137,7 +137,7 @@ pub struct BodyStats {
 pub struct Rewriter<'a> {
     /// What a link's target, still URL-encoded, is in the workspace
     pub resolve: &'a mut dyn FnMut(&str) -> Target,
-    /// The YAML lines of an embedded view of a database folder
+    /// The YAML lines of a view block of a database folder
     pub view: &'a mut dyn FnMut(&str, &ViewNote) -> Vec<String>,
     /// A database whose views are taken out of the text, for its own page: they become its saved views
     pub own_database: Option<String>,

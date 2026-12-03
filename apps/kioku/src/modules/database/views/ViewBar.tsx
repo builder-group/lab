@@ -66,7 +66,7 @@ import { PropertyIcon } from '../properties/PropertyValue';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion. A database's page and a view embedded in a page share it, the embed `compact`, under its database's
+ * like Notion. A database's page and a view block share it, the view block `compact`, under its database's
  * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
  * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
  * one View settings menu while the count and a lone view's tab go. Narrower still, `trailing` is asked for its
@@ -122,7 +122,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					className={cn(
 						'flex shrink-0 items-center gap-1',
 						isCompact &&
-							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
 					{!isCountShown ? null : (
@@ -435,7 +435,7 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
+	/** Whether views can be added, renamed and deleted here; a view block only picks one */
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
@@ -598,7 +598,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					);
 				}
 				if (isActive && !canEdit) {
-					// An embedded view switches only its layout, which its block keeps
+					// A view block switches only its layout, which its block keeps
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>

@@ -30,7 +30,7 @@ import { createRow, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
-import { EMBED_LIMITS } from './use-database';
+import { VIEW_BLOCK_LIMITS } from './use-database';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -80,7 +80,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const openRow = useOpenRow(
 		view,
 		() => page?.rows.map((row) => row.path) ?? [],
-		// Only a database's own page keeps the view's setting; an embedded view's block has no place for it
+		// Only a database's own page keeps the view's setting; a view block's block has no place for it
 		controls == null || views == null
 			? undefined
 			: (open) => views.updateView((v) => ({ ...v, open }))
@@ -281,7 +281,7 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
-	/** A view embedded in a page, whose left is the page's block handles rather than room for row checkboxes */
+	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
 
@@ -343,7 +343,7 @@ const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
 						value={String(value)}
 						onValueChange={(next: string) => onChange(Number(next))}
 					>
-						{EMBED_LIMITS.map((limit) => (
+						{VIEW_BLOCK_LIMITS.map((limit) => (
 							<MenuRadioItem key={limit} value={String(limit)} closeOnClick>
 								{limit} pages
 							</MenuRadioItem>

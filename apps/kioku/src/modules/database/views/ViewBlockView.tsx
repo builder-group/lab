@@ -21,19 +21,19 @@ import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import { NewRowButton } from '../rows/NewRowButton';
 import { useViewRows } from '../rows/use-view-rows';
 import {
-	EMBED_ROWS,
 	useDatabaseFolders,
 	useDatabaseSchema,
-	useDatabaseSchemas
+	useDatabaseSchemas,
+	VIEW_BLOCK_ROWS
 } from '../use-database';
 import {
 	blockChange,
-	embedChange,
 	useViewBlocks,
-	type TEmbedChange,
-	type TEmbedSpec,
-	type TEmbedTab
-} from './embed';
+	viewBlockChange,
+	type TViewBlockChange,
+	type TViewBlockSpec,
+	type TViewBlockTab
+} from './view-block';
 import { inLayout, useShownViews, viewRequest } from './view-query';
 import { ViewBar } from './ViewBar';
 
@@ -43,14 +43,14 @@ import { ViewBar } from './ViewBar';
  * at the end. Its view, filters, sorts, grouping, columns and their widths are written back into the block. A view
  * that fails to show says why in its place, and the rest of the page stays.
  */
-export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
-	<EmbedErrorBoundary source={props.source}>
-		<EmbeddedViewContent {...props} />
-	</EmbedErrorBoundary>
+export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
+	<ViewBlockErrorBoundary source={props.source}>
+		<ViewBlockContent {...props} />
+	</ViewBlockErrorBoundary>
 );
 
 // What a block shows before Rust first reads it
-const UNREAD: TEmbedSpec = { database: null, view: null, filters: [], isUngrouped: false };
+const UNREAD: TViewBlockSpec = { database: null, view: null, filters: [], isUngrouped: false };
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -60,7 +60,7 @@ function isAllRows(view: TView): boolean {
 	return !view.filters.length && !view.groups?.length;
 }
 
-interface TEmbeddedViewProps {
+interface TViewBlockViewProps {
 	/** The block's YAML */
 	source: string;
 	/** The page showing the block, which `$this` means */
@@ -71,7 +71,7 @@ interface TEmbeddedViewProps {
 	onRemove: () => void;
 }
 
-const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
+const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
@@ -103,7 +103,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
 		[spec, allRows]
 	);
-	const limit = spec.limit ?? EMBED_ROWS;
+	const limit = spec.limit ?? VIEW_BLOCK_ROWS;
 	// Not saved in the block, as in Notion
 	const [search, setSearch] = React.useState('');
 	// What the block's view shows, and each other tab's, as Rust composes a block with its saved view
@@ -144,7 +144,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	React.useEffect(() => {
 		sourceRef.current = source;
 	}, [source]);
-	const change = (next: TEmbedChange): void => {
+	const change = (next: TViewBlockChange): void => {
 		const tab = tabs == null ? null : tabIndex;
 		writingRef.current = writingRef.current
 			.then(async () => {
@@ -232,7 +232,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			change({ view: isAll ? null : name });
 		},
 		flush: () => Promise.resolve(),
-		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
+		updateView: (update) => change(viewBlockChange(local, update(local), saved ?? DEFAULT_VIEW)),
 		columns: shownView?.columns ?? [],
 		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
 		addView: () => '',
@@ -259,11 +259,16 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		<section
 			aria-label={`${title} · ${viewLabel}`}
 			className={cn(
-				'group/embed rounded transition-shadow',
+				'group/view-block rounded transition-shadow',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
-			<EmbedTitle folder={folder} readOnly={readOnly} isNaming={isNaming} onNamed={stopNaming} />
+			<ViewBlockTitle
+				folder={folder}
+				readOnly={readOnly}
+				isNaming={isNaming}
+				onNamed={stopNaming}
+			/>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
 				<header
@@ -328,7 +333,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 						? null
 						: {
 								value: limit,
-								onChange: (next) => change({ limit: next === EMBED_ROWS ? null : next })
+								onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 							}
 				}
 			/>
@@ -341,7 +346,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
  * the title of its page does. One just made here takes the caret. Enter and Esc leave it, keeping what was typed; a
  * refused rename keeps the old name and says why.
  */
-const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
+const ViewBlockTitle: React.FC<TViewBlockTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
@@ -381,7 +386,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 		<div className="flex h-10 min-w-0 items-center gap-1.5">
 			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
 			{readOnly ? (
-				<h3 className={cn(EMBED_TITLE, 'truncate')}>{shown}</h3>
+				<h3 className={cn(VIEW_BLOCK_TITLE, 'truncate')}>{shown}</h3>
 			) : (
 				<h3 aria-label={shown} className="min-w-0 flex-1">
 					<input
@@ -397,7 +402,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 						}}
 						placeholder="New database"
 						aria-label="Database title"
-						className={cn(EMBED_TITLE, 'w-full')}
+						className={cn(VIEW_BLOCK_TITLE, 'w-full')}
 					/>
 				</h3>
 			)}
@@ -405,7 +410,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 	);
 };
 
-interface TEmbedTitleProps {
+interface TViewBlockTitleProps {
 	folder: string;
 	readOnly: boolean;
 	/** Focuses the name, for a database just made */
@@ -414,7 +419,7 @@ interface TEmbedTitleProps {
 }
 
 // Notion's linked view's title: the page's third heading size, bold
-const EMBED_TITLE =
+const VIEW_BLOCK_TITLE =
 	'text-base-content placeholder:text-faint bg-transparent text-(length:--content-h3) leading-tight font-bold outline-none';
 
 /** The folder a block's `database:` names, from `useDatabaseFolders`' answer */
@@ -426,7 +431,7 @@ function folderOf(
 }
 
 // A block's view as the source Rust composes with its saved view
-function blockSource(spec: TEmbedSpec): ViewSource {
+function blockSource(spec: TViewBlockSpec): ViewSource {
 	return { kind: 'block', block: spec as BlockView };
 }
 
@@ -436,7 +441,7 @@ function blockSource(spec: TEmbedSpec): ViewSource {
  */
 function useShownTab(
 	pagePath: string,
-	tabs: TEmbedTab[] | null
+	tabs: TViewBlockTab[] | null
 ): [number, (index: number) => void] {
 	const workspace = useWorkspace();
 	const names = tabs?.map((t) => t.name).join('\u0000') ?? null;
@@ -456,27 +461,27 @@ function useShownTab(
 
 // The tab a block with tabs shows, per workspace, page and the block's tab names
 const SHOWN_TAB = deviceRecord({
-	name: 'embed-tab',
+	name: 'view-block-tab',
 	version: 1,
 	is: (value): value is number => Number.isInteger(value) && (value as number) >= 0,
 	fallback: 0
 });
 
 // Note: React catches render errors only in class components
-class EmbedErrorBoundary extends React.Component<
-	TEmbedErrorBoundaryProps,
-	TEmbedErrorBoundaryState
+class ViewBlockErrorBoundary extends React.Component<
+	TViewBlockErrorBoundaryProps,
+	TViewBlockErrorBoundaryState
 > {
-	override state: TEmbedErrorBoundaryState = { error: null, source: this.props.source };
+	override state: TViewBlockErrorBoundaryState = { error: null, source: this.props.source };
 
-	static getDerivedStateFromError(error: unknown): Partial<TEmbedErrorBoundaryState> {
+	static getDerivedStateFromError(error: unknown): Partial<TViewBlockErrorBoundaryState> {
 		return { error: errorMessage(error) };
 	}
 
 	static getDerivedStateFromProps(
-		props: TEmbedErrorBoundaryProps,
-		state: TEmbedErrorBoundaryState
-	): TEmbedErrorBoundaryState | null {
+		props: TViewBlockErrorBoundaryProps,
+		state: TViewBlockErrorBoundaryState
+	): TViewBlockErrorBoundaryState | null {
 		// An edit to the block tries again
 		return props.source === state.source ? null : { error: null, source: props.source };
 	}
@@ -498,12 +503,12 @@ class EmbedErrorBoundary extends React.Component<
 	}
 }
 
-interface TEmbedErrorBoundaryProps {
+interface TViewBlockErrorBoundaryProps {
 	source: string;
 	children: React.ReactNode;
 }
 
-interface TEmbedErrorBoundaryState {
+interface TViewBlockErrorBoundaryState {
 	error: string | null;
 	source: string;
 }
@@ -554,7 +559,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	];
 	return (
 		<section
-			aria-label="Linked view of database"
+			aria-label="View block"
 			className={cn(
 				'border-base-content/11 bg-base-content/4 rounded-(--radius-card) border-[0.5px] p-1',
 				isSelected && 'ring-primary/40 ring-2'

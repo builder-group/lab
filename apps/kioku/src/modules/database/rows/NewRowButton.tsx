@@ -53,7 +53,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const { folder, schema, properties, view, thisPath = null, variant = 'split', onCreated } = props;
 	const workspace = useWorkspace();
 	const templates = useTemplates(folder);
-	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
+	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in a view block
 	const { schema: own, editSchema } = useDatabaseSchema(folder);
 	// A default just picked counts at once, also for New, until database.yaml is written and read again
 	const [pickedDefault, setPickedDefault] = React.useState<{ name: string | null } | null>(null);

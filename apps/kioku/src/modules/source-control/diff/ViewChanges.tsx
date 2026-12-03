@@ -4,14 +4,14 @@ import { commands, type SettingsChange, type ViewBlock, type ViewPart } from '@/
 import { cn } from '@/lib';
 import {
 	allProperties,
-	describeEmbed,
 	describeProperty,
 	describeSchemaChange,
+	describeViewBlock,
 	useDatabaseFolders,
 	useDatabaseSchemas,
-	type TEmbedSpec,
 	type TSchemaChange,
-	type TViewBlock
+	type TViewBlock,
+	type TViewBlockSpec
 } from '../../database';
 import { parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
@@ -25,7 +25,7 @@ export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const words = useViewWords([view.before, view.after]);
 	const old = words(view.before);
 	const next = words(view.after);
-	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
+	const label = old == null ? 'Adds a view block' : next == null ? 'Removes a view block' : null;
 	return (
 		<Explained before={before} after={after}>
 			{label != null ? <p className="text-muted text-xs">{label}</p> : null}
@@ -48,7 +48,7 @@ interface TViewBlockChangeProps {
  */
 function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) => string | null {
 	const schemas = useDatabaseSchemas();
-	const tabsOf = (block: ViewBlock): { name: string | null; view: TEmbedSpec }[] =>
+	const tabsOf = (block: ViewBlock): { name: string | null; view: TViewBlockSpec }[] =>
 		(block as TViewBlock).tabs ?? [{ name: null, view: (block as TViewBlock).view }];
 	const named = useDatabaseFolders(
 		blocks.flatMap((block) => (block == null ? [] : tabsOf(block).map((t) => t.view.database))),
@@ -62,7 +62,7 @@ function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) =
 			.map(({ name, view }) => {
 				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
-				return describeEmbed(view, schema == null ? [] : allProperties(schema), name);
+				return describeViewBlock(view, schema == null ? [] : allProperties(schema), name);
 			})
 			.join('; ');
 	};

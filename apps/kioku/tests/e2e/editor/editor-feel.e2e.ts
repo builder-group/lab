@@ -495,7 +495,7 @@ test.describe('editor feel', () => {
 		}) => {
 			const view = '```kioku-view\ndatabase: Reading list\n```\n';
 			await openPage(page, workspace, 'Blocks', `Intro\n\n${view}`);
-			const embed = editor(page).locator('.kioku-embed');
+			const embed = editor(page).locator('.kioku-view-block');
 			await expect(embed.getByRole('grid')).toBeVisible();
 			const shown = await box(embed);
 			await page.mouse.click(shown.x + 40, shown.y + shown.height + 60);

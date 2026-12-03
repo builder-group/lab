@@ -1191,7 +1191,7 @@ impl<'a> Build<'a> {
                     s.page_links, s.unresolved_page_links
                 ),
             ),
-            ("Embedded views", s.views.to_string()),
+            ("View blocks", s.views.to_string()),
             ("Files", s.attachments.to_string()),
             (
                 "Files that couldn't be downloaded",
