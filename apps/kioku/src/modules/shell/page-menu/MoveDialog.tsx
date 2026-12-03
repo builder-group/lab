@@ -8,12 +8,15 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
+import type { FileEntry } from '@/environment';
+import { rankMatch } from '@/lib';
 import { PageIcon, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
  * "Move to…": picks a page or database to put a page or database inside, or the top level, like Notion's. A page
- * moved into a database becomes one of its rows.
+ * moved into a database becomes one of its rows. The sidebar's pages and databases are listed; a database's rows,
+ * which the sidebar leaves out, and the pages inside them are found by typing, as in Notion.
  */
 export const MoveDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -31,14 +34,19 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const { path, onDone } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
+	const files = useFeatureState(workspace.tree.$files);
 	const [query, setQuery] = React.useState('');
 	const current = parentPath(path);
 	// A page can't go inside itself or its subpages, the folder Rust lists beside it
 	const own = workspace.tree.entry(path)?.companion ?? path;
 	// Each place's title by its folder, for the folders above a place and the toast
 	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
+	// A row's folder of subpages is named by the row, which the sidebar doesn't list
 	const placeTitle = (folder: string): string =>
-		titles.get(folder) ?? folder.split('/').pop() ?? folder;
+		titles.get(folder) ??
+		(workspace.tree.has(`${folder}.md`)
+			? workspace.tree.pageTitle(`${folder}.md`)
+			: (folder.split('/').pop() ?? folder));
 	const above = (folder: string): string => {
 		const parts = parentPath(folder).split('/');
 		return parts.map((_, i) => placeTitle(parts.slice(0, i + 1).join('/'))).join(' / ');
@@ -68,6 +76,20 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 						{parentPath(d.folder) !== '' ? (
 							<span className="text-subtle truncate text-xs">{above(d.folder)}</span>
 						) : null}
+					</>
+				)
+			})),
+		...pagesOffTree(files, tree, query, (path) => workspace.tree.pageTitle(path))
+			.filter((d) => d.folder !== own && !d.folder.startsWith(`${own}/`))
+			.map((d) => ({
+				value: d.folder,
+				label: d.title,
+				isSelected: d.folder === current,
+				content: (
+					<>
+						<PageIcon path={d.path} kind="page" />
+						<span className="truncate">{d.title}</span>
+						<span className="text-subtle truncate text-xs">{above(d.folder)}</span>
 					</>
 				)
 			}))
@@ -113,3 +135,38 @@ function destinations(nodes: TTreeNode[]): { node: TTreeNode; folder: string }[]
 		return [{ node, folder: node.folder }, ...destinations(node.children)];
 	});
 }
+
+/**
+ * The pages the sidebar doesn't list, a database's rows and the pages inside them, whose titles match `query`, at
+ * most `ROW_LIMIT`, each with the folder its subpages go in. None before anything is typed, as a database can hold
+ * thousands.
+ */
+function pagesOffTree(
+	files: readonly FileEntry[],
+	tree: TTreeNode[],
+	query: string,
+	title: (path: string) => string
+): { path: string; title: string; folder: string }[] {
+	if (query.trim() === '') {
+		return [];
+	}
+	const listed = new Set(destinations(tree).map((d) => d.node.path));
+	const found: { path: string; title: string; folder: string }[] = [];
+	for (const file of files) {
+		if (file.kind !== 'page' || file.isHidden || file.templateOf != null || listed.has(file.path)) {
+			continue;
+		}
+		const shown = title(file.path);
+		if (rankMatch(shown, query) == null) {
+			continue;
+		}
+		found.push({ path: file.path, title: shown, folder: file.companion ?? file.path });
+		if (found.length === ROW_LIMIT) {
+			break;
+		}
+	}
+	return found;
+}
+
+// Rows listed at most as typing finds them, more than a person reads before typing on
+const ROW_LIMIT = 50;

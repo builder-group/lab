@@ -216,6 +216,35 @@ test.describe('sidebar drag', () => {
 		await expect.poll(() => workspace.read('trips.md')).toBe(TRIPS);
 	});
 
+	test('should make a page dropped on a database one of its rows, and keep the database’s views in place', async ({
+		page,
+		workspace
+	}) => {
+		await trips(workspace);
+		await workspace.open(page);
+		const tree = pages(page);
+		const database = row(tree, 'Reading list');
+		await clickOnHover(database, database.getByRole('button', { name: 'Show views' }));
+		await expect(row(tree, 'Finished')).toBeVisible();
+
+		// Onto a view: after the database, as views stay with their database
+		await drag(page, row(tree, 'Notes'), row(tree, 'Finished'), 'inside');
+		await expect
+			.poll(async () => {
+				const shown = await titles(tree);
+				return shown.indexOf('Notes') - shown.indexOf('Finished');
+			})
+			.toBe(1);
+		expect(await workspace.exists('notes.md')).toBe(true);
+
+		// Onto the database: a row of it, which the sidebar no longer lists, as Move to makes one
+		await drag(page, row(tree, 'Notes'), database, 'inside');
+		await expect.poll(() => workspace.exists('reading-list/notes.md')).toBe(true);
+		expect(await workspace.exists('notes.md')).toBe(false);
+		await expect(row(tree, 'Notes')).toHaveCount(0);
+		await expect(row(tree, 'Finished')).toBeVisible();
+	});
+
 	test('should favorite a page dropped among Favorites, in that place', async ({
 		page,
 		workspace

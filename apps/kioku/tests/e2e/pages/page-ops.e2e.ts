@@ -245,4 +245,22 @@ test.describe('page ops', () => {
 		await settled(page);
 		expect(await workspace.exists('garden-plan.md')).toBe(true);
 	});
+
+	test('should find a database’s row by typing in Move to, which the sidebar doesn’t list, and move a page inside it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		await page.keyboard.press('Meta+Shift+p');
+		const dialog = page.getByRole('dialog', { name: 'Move to' });
+		// Before typing, the sidebar's places only
+		await expect(dialog.getByRole('option', { name: 'Reading list', exact: true })).toBeVisible();
+		await expect(dialog.getByRole('option', { name: 'Piranesi', exact: true })).toHaveCount(0);
+
+		await page.keyboard.type('Piran');
+		await dialog.getByRole('option', { name: 'Piranesi', exact: true }).click();
+		await expect.poll(() => workspace.exists('reading-list/piranesi/garden-plan.md')).toBe(true);
+		expect(await workspace.exists('garden-plan.md')).toBe(false);
+	});
 });

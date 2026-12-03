@@ -38,7 +38,17 @@ import {
 import { commands } from '@/environment';
 import { useNow, useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import { newRowInTab } from '../../database';
+import {
+	$shownViews,
+	DEFAULT_VIEW,
+	layoutOf,
+	newRowInTab,
+	shownView,
+	showView,
+	useDatabaseSchemas,
+	type TDatabaseSchema,
+	type TView
+} from '../../database';
 import { useReviewItems, VersionsTab } from '../../source-control';
 import {
 	IconGlyph,
@@ -121,7 +131,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			if (isUnchanged) {
 				return;
 			}
-			if (drop.inside != null) {
+			// The page shows inside a page or folder it went into; a database lists its rows in its views instead
+			if (drop.inside != null && !workspace.tree.$databases.get().has(drop.folder)) {
 				shell.setExpanded(drop.inside, true);
 			}
 			// Where it was, for ⌘Z
@@ -139,7 +150,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 		}
 	});
 	const { dragging } = drag;
-	const treeContext: TTreeContext = { shell, drag };
+	// A database's views show under it, as Notion's sidebar shows them
+	const schemas = useDatabaseSchemas();
+	const treeContext: TTreeContext = { shell, drag, schemas };
 
 	return (
 		<nav
@@ -683,12 +696,14 @@ function treeTarget(row: HTMLElement, key: string): HTMLElement | undefined {
 	}
 }
 
-/** The shell and the drag, for every row of the tree */
+/** The shell, the drag and the databases' views, for every row of the tree */
 const TreeContext = React.createContext<TTreeContext>(null as unknown as TTreeContext);
 
 interface TTreeContext {
 	shell: ShellCx;
 	drag: TTreeDrag;
+	/** Every database by folder, as Rust reads them, whose views show under it */
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
 }
 
 /** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
@@ -704,12 +719,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		isFirst = false
 	} = props;
 	const workspace = useWorkspace();
-	const { shell, drag } = React.use(TreeContext);
+	const { shell, drag, schemas } = React.use(TreeContext);
 	const { stop, setStop } = React.use(TreeStopContext);
 	// Favorites and Pages expand their rows apart, as in Notion
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
 	const isStop = stop === key || (stop == null && isFirst);
-	const isActive = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
+	const isShown = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
 	const hasChanges = useCompute(
 		workspace.versions.$changes,
 		(changes) => changes.some((c) => c.path === node.path || c.path.startsWith(`${node.path}/`)),
@@ -718,8 +733,10 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// "Not in a version yet" once the edits have waited
 	const isVersionOverdue = React.use(OverdueContext);
 	const dot = hasChanges && isVersionOverdue ? 'yours' : null;
-	// The folder holding this row's children: its own path, or a page's folder of subpages
-	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
+	// The folder holding this row's children in the tree: its own path, or a page's folder of subpages. A database's
+	// rows aren't in the tree, as in Notion, so opening one doesn't expand the database.
+	const holder =
+		node.kind === 'page' ? (node.companion ?? null) : node.kind === 'folder' ? node.path : null;
 	const holdsOpenPage = useCompute(
 		workspace.tabs.$path,
 		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
@@ -739,7 +756,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// Any page can hold subpages, kept in the folder of the same name next to it
 	const folderInside = node.folder;
 	const canHoldPages = node.kind !== 'database';
-	const canExpand = isFolder || node.children.length > 0;
+	// A database's views, in database.yaml's order; one without any shows Kioku's default view
+	const views = node.kind === 'database' ? viewsOf(schemas.get(node.path)) : NO_VIEWS;
+	const canExpand = isFolder || node.children.length > 0 || views.length > 0;
+	// An expanded database marks the view it shows rather than itself
+	const isActive = isShown && !(views.length > 0 && isExpanded);
 	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
@@ -923,7 +944,15 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						<button
 							type="button"
 							tabIndex={-1}
-							aria-label={isExpanded ? 'Hide pages inside' : 'Show pages inside'}
+							aria-label={
+								node.kind === 'database'
+									? isExpanded
+										? 'Hide views'
+										: 'Show views'
+									: isExpanded
+										? 'Hide pages inside'
+										: 'Show pages inside'
+							}
 							onClick={(e) => {
 								e.stopPropagation();
 								setIsExpanded(!isExpanded);
@@ -991,6 +1020,18 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				<TreeActionRows actions={actions} />
 			</PointerMenu>
 			{isOpen
+				? views.map((view) => (
+						<ViewItem
+							key={`${key}:view:${view.name}`}
+							treeKey={`${key}:view:${view.name}`}
+							folder={node.path}
+							view={view}
+							views={views}
+							depth={depth + 1}
+						/>
+					))
+				: null}
+			{isOpen
 				? rowKeys(workspace, node.children).map(([key, child]) => (
 						<TreeItem
 							key={key}
@@ -1004,6 +1045,101 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		</>
 	);
 };
+
+const NO_VIEWS: readonly TView[] = [];
+
+/** A database's views as the sidebar lists them: its own, or Kioku's default view while it has none */
+function viewsOf(schema: TDatabaseSchema | undefined): readonly TView[] {
+	if (schema == null) {
+		return NO_VIEWS;
+	}
+	return schema.views.length > 0 ? schema.views : [DEFAULT_VIEW];
+}
+
+/**
+ * One of a database's views under it, as Notion's sidebar lists them: a click opens the database on that view, here
+ * or, with ⌘, in a new tab. It is marked while its database shows it. It moves and opens with the tree's keys, and a
+ * drag doesn't take it, as a view belongs to its database.
+ */
+const ViewItem: React.FC<TViewItemProps> = (props) => {
+	const { treeKey, folder, view, views, depth } = props;
+	const workspace = useWorkspace();
+	const { stop, setStop } = React.use(TreeStopContext);
+	const { root } = workspace;
+	// The view picked last, else the database's first, as its view bar shows it
+	const isShownView = useCompute($shownViews, () => {
+		const name = shownView(root, folder);
+		const shown = views.some((v) => v.name === name) ? name : views[0]?.name;
+		return shown === view.name;
+	}, [root, folder, views, view.name]);
+	const isOpenHere = useCompute(workspace.tabs.$path, (p) => p === folder, [folder]);
+	const isActive = isOpenHere && isShownView;
+	const Icon = layoutOf(view).icon;
+	const open = (target: TOpenTarget): void => {
+		showView(root, folder, view.name);
+		workspace.tabs.open(folder, target);
+	};
+	const onKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
+		if (e.target !== e.currentTarget || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
+			return;
+		}
+		const row = e.currentTarget;
+		if (e.key === 'Enter') {
+			open('current-tab');
+		} else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+			treeTarget(row, e.key)?.focus();
+		} else if (e.key === 'ArrowLeft') {
+			treeTarget(row, 'parent')?.focus();
+		} else {
+			return;
+		}
+		e.preventDefault();
+	};
+	return (
+		<SidebarRow
+			render={
+				<div
+					role="treeitem"
+					tabIndex={stop === treeKey ? 0 : -1}
+					aria-label={view.name}
+					aria-level={depth + 1}
+					aria-selected={isActive}
+				/>
+			}
+			isActive={isActive}
+			data-tree-view-of={folder}
+			onFocus={(e: React.FocusEvent<HTMLElement>) => {
+				if (e.target === e.currentTarget) {
+					setStop(treeKey);
+				}
+			}}
+			onClick={(e: React.MouseEvent) => {
+				if (e.button === 0) {
+					open(openTargetOf(e));
+				}
+			}}
+			onKeyDown={onKeyDown}
+			style={{ paddingLeft: 8 + depth * 12 }}
+			className="pr-1"
+		>
+			<span className="-ml-0.5 flex size-5 shrink-0 items-center justify-center">
+				<Icon className="text-faint" />
+			</span>
+			<span className="label-fade flex-1">{view.name}</span>
+		</SidebarRow>
+	);
+};
+
+interface TViewItemProps {
+	/** Its key in the tree, for the tree's Tab stop */
+	treeKey: string;
+	/** Its database's folder */
+	folder: string;
+	view: TView;
+	/** Every view of its database, in order */
+	views: readonly TView[];
+	depth: number;
+}
 
 interface TTreeItemProps {
 	node: TTreeNode;

@@ -60,6 +60,20 @@ test.describe('trash', () => {
 		expect(pageOf(saved)).toEqual({ title: 'Trips', properties: {}, body: 'Where to next.\n' });
 	});
 
+	test('should say where a row was by its database’s title, as Notion names a page’s parent', async ({
+		page,
+		workspace
+	}) => {
+		await fs.rm(path.join(workspace.root, 'reading-list/piranesi.md'));
+		workspace.commit('Delete Piranesi');
+		await workspace.open(page);
+
+		const trash = await openTrash(page);
+		await expect(trashRow(trash, 'Piranesi')).toContainText('Reading list');
+		await trash.getByRole('textbox', { name: 'Search pages in Trash' }).fill('reading');
+		await expect(trashRow(trash, 'Piranesi')).toBeVisible();
+	});
+
 	test('should say where a page went when the folder it was in is gone', async ({
 		page,
 		workspace

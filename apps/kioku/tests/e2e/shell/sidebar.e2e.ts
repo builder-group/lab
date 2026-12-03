@@ -215,6 +215,42 @@ test.describe('sidebar', () => {
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Kindred' })).toHaveCount(0);
 	});
 
+	test('should list a database’s views under it and open the database on the one clicked, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tree = sidebar(page).getByRole('tree', { name: 'Pages' });
+		const database = tree.getByRole('treeitem', { name: 'Reading list', exact: true });
+		await clickOnHover(database, database.getByRole('button', { name: 'Show views' }));
+
+		// Its views one level in, in database.yaml's order, and none of its rows
+		const views = tree.locator('[role="treeitem"][aria-level="2"]');
+		await expect(views).toHaveText(['All books', 'Finished']);
+		await expect(tree.getByRole('treeitem', { name: 'Piranesi' })).toHaveCount(0);
+
+		// A click opens the database on that view, marked while the database shows it
+		const finished = tree.getByRole('treeitem', { name: 'Finished', exact: true });
+		await finished.click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+		await expect(finished).toHaveAttribute('aria-selected', 'true');
+		await expect(database).toHaveAttribute('aria-selected', 'false');
+
+		// A view picked in the database marks its own row
+		await page.getByRole('button', { name: 'All books', exact: true }).click();
+		await expect(tree.getByRole('treeitem', { name: 'All books', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(finished).toHaveAttribute('aria-selected', 'false');
+
+		// Another page and back to the database by a view: it shows that view again
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click();
+		await finished.click();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+	});
+
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
