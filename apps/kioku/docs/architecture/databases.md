@@ -30,7 +30,7 @@ The index reads `database.yaml` through the same reader, so it knows every type,
 
 ## Templates and repeats
 
-Rust renders templates and makes their pages for the window and agents alike (`modules/templates`), so New, the empty row's template picker, the repeats and `create_from_template` make the same page: its variables filled in, its presets set where the page has no value, and the template's comments kept. A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it, comes back as text the window keeps in memory until its first edit, or until its file is made by its repeat, `kioku mcp` or a pull; typing then merges with that file.
+Rust renders templates and makes their pages for the window and agents alike (`modules/templates`), so New, the empty row's template picker, the repeats and `create_from_template` make the same page: its variables filled in, its presets set where the page has no value, and the template's comments kept.
 
 The repeats run in Rust once per due page and device, and each device remembers the occurrences it made in `repeats.json` among its [local records](../versions-and-sync.md#local-records), so a page deleted after it was made doesn't come back. The window's `RepeatsCx` asks for them when the workspace opens, at the next due moment and when the window gets focus, passing its local time. Opening runs them before it first reads the tree, so the first open of a day shows today's page at once. `kioku mcp` runs them before an agent's tool call, at most once a minute, so today's page is there while the app is closed. Pages a repeat makes are the person's, not the agent's.
 

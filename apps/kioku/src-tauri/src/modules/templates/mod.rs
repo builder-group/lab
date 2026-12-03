@@ -30,7 +30,6 @@ use chrono::NaiveDate;
 use kioku_format::frontmatter;
 use kioku_format::names::{self, file_name, NameStyle};
 use kioku_format::title;
-use kioku_format::views::THIS_PAGE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -55,12 +54,12 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub title: Option<String>,
-    /// For a template that repeats and no `title`: the page of the first period from `at`'s on that has none, as New
-    /// makes one, so New prepares tomorrow's page once today's is there. Without it, `at`'s period's page, found when
-    /// it is there.
+    /// As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
+    /// period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a
+    /// repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
     #[serde(default)]
     #[specta(optional)]
-    pub first_free: Option<bool>,
+    pub always_new: Option<bool>,
     /// Values that win over the template's presets, such as the ones the shown view filters for
     #[serde(default)]
     #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
@@ -84,7 +83,7 @@ pub struct Made {
     pub linked: Vec<String>,
 }
 
-/// A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it
+/// A page made from a template, not written yet
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NewPage {
@@ -139,33 +138,22 @@ pub fn create_from_template(
                 ))
             })?,
     };
-    let repeat = definition.repeats.iter().find(|r| r.template == template);
-    let mut day = day;
+    let repeat = definition
+        .repeats
+        .iter()
+        .find(|r| r.template == template)
+        .filter(|_| args.always_new != Some(true));
     let (path, date, title) = match (args.title.as_deref(), repeat) {
         (None, Some(repeat)) => {
             let property = date_property(&definition);
-            let find = |day: NaiveDate| {
-                let occurrence = periods::occurrence(repeat, day);
-                let found = links::find(
-                    root,
-                    &folder,
-                    property.as_deref(),
-                    repeat.every,
-                    &occurrence,
-                );
-                return (occurrence, found);
-            };
-            let (mut occurrence, mut found) = find(day);
-            if args.first_free == Some(true) {
-                // Within a year's periods, so a database of only made pages can't hold New up
-                for _ in 0..366 {
-                    if !found.is_there {
-                        break;
-                    }
-                    day = periods::range(repeat.every, day).1 + chrono::Duration::days(1);
-                    (occurrence, found) = find(day);
-                }
-            }
+            let occurrence = periods::occurrence(repeat, day);
+            let found = links::find(
+                root,
+                &folder,
+                property.as_deref(),
+                repeat.every,
+                &occurrence,
+            );
             if found.is_there {
                 return Ok(Made {
                     path: found.path,
@@ -191,7 +179,7 @@ pub fn create_from_template(
             (free_path(root, &folder, &name, false), None, title)
         }
     };
-    // The page's own period wins over a value the view asks for, such as today's for tomorrow's page
+    // The page's own day or period wins over a value the view asks for
     let mut set = args.properties.unwrap_or_default();
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
@@ -360,33 +348,6 @@ pub fn list(root: &Path, database: &str) -> Vec<Template> {
         .collect();
 }
 
-/// Whether a ` ```kioku-view ` block of the page's `text`, also in a tab, filters on `$this`, the page showing it,
-/// as a day's tracking does: such a view finds its rows only once the page is a file. A comment or a value that only
-/// contains the word doesn't count.
-pub fn shows_this_page(text: &str) -> bool {
-    fn names_this(value: &Value) -> bool {
-        return match value {
-            Value::String(text) => text.trim() == THIS_PAGE,
-            Value::Array(items) => items.iter().any(names_this),
-            Value::Object(map) => map.values().any(names_this),
-            _ => false,
-        };
-    }
-    let document = kioku_markdown::parse(text);
-    return kioku_markdown::walk(&document.blocks).any(|block| match &block.kind {
-        kioku_markdown::BlockKind::FencedBlock { name, text, .. } if name == "view" => {
-            let Ok(view) = kioku_format::yaml::to_json(text) else {
-                return false;
-            };
-            let tabs = view["tabs"].as_array().cloned().unwrap_or_default();
-            return std::iter::once(&view)
-                .chain(&tabs)
-                .any(|view| names_this(&view["filter"]));
-        }
-        _ => false,
-    });
-}
-
 /// The database's templates by name, sorted: the pages directly in its template folder
 pub fn names(root: &Path, database: &str) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(root.join(template_folder(database))) else {
@@ -553,64 +514,47 @@ mod tests {
     }
 
     #[test]
-    fn new_makes_the_first_period_from_today_without_a_page_so_tomorrows_can_be_prepared() {
-        // Prepare: today's page made by the repeat
+    fn new_always_makes_a_page_so_a_repeating_today_template_makes_a_second_one_for_the_day() {
+        // Prepare: an @Today template that repeats every day, and the day's page its repeat made
         let (dir, root) = journal();
+        let write =
+            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
+        write(
+            "Journal/database.yaml",
+            "properties:\n  - name: Date\n    type: date\n\ntemplates:\n  repeat:\n    - template: \"@Today\"\n      every: day\n",
+        );
+        write("Journal/_templates/@Today.md", "Notes for @{{date:iso}}\n");
         let root = Path::new(&root);
         let today = day("2026-11-28");
-        create_from_template(root, &Author::You, args(None), today).unwrap();
-        let new = |template: Option<&str>| FromTemplate {
-            first_free: Some(true),
-            ..args(template)
+        let template = || FromTemplate {
+            template: Some("@Today".to_string()),
+            ..args(None)
         };
+        let repeat = create_from_template(root, &Author::You, template(), today).unwrap();
 
-        // Act: New in a view of today's pages, whose filter asks for today's date
-        let in_view = FromTemplate {
-            properties: Some(Map::from_iter([(
-                "Date".to_string(),
-                Value::from("2026-11-28"),
-            )])),
-            ..new(None)
+        // Act: New, as the app asks
+        let new = FromTemplate {
+            always_new: Some(true),
+            ..template()
         };
-        let tomorrow = create_from_template(root, &Author::You, in_view, today).unwrap();
-        let after = create_from_template(root, &Author::You, new(None), today).unwrap();
-        // The weeks from the last of the year, apart from the days made above
-        let weekly = || FromTemplate {
-            at: Some("2026-12-30".to_string()),
-            ..new(Some("Weekly"))
-        };
-        let this_week = create_from_template(root, &Author::You, weekly(), today).unwrap();
-        let next_week = create_from_template(root, &Author::You, weekly(), today).unwrap();
+        let second = create_from_template(root, &Author::You, new, today).unwrap();
 
-        // Assert: each a new page, of its own period, its variables filled in for that period
+        // Assert: a second page for the day, as Notion's New makes one, named and dated by the day
+        assert_eq!(repeat.path, "Journal/2026-11-28.md");
         assert_eq!(
-            [&tomorrow, &after],
-            [
-                &Made {
-                    path: "Journal/2026-11-29.md".to_string(),
-                    is_new: true,
-                    linked: Vec::new()
-                },
-                &Made {
-                    path: "Journal/2026-11-30.md".to_string(),
-                    is_new: true,
-                    linked: Vec::new()
-                }
-            ]
+            second,
+            Made {
+                path: "Journal/2026-11-28-2.md".to_string(),
+                is_new: true,
+                linked: Vec::new()
+            }
         );
         assert_eq!(
-            read(&dir, "Journal/2026-11-29.md"),
-            "---\ntitle: \"2026-11-29\"\nMood: Calm\nDate: 2026-11-29\n---\n## 29 November 2026\n\nStarted @2026-11-29.\n"
+            read(&dir, "Journal/2026-11-28-2.md"),
+            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
         );
-        // The week's page wasn't there, so New makes it rather than the next week's
-        assert_eq!(this_week.path, "Journal/2026-w53.md");
-        assert_eq!(next_week.path, "Journal/2027-w01.md");
-        assert_eq!(
-            read(&dir, "Journal/2027-w01.md"),
-            "---\ntitle: 2027-W01\nDate: { start: 2027-01-04, end: 2027-01-10 }\n---\n## Week 2027-W01\n"
-        );
-        // Asked for a day, as an agent asks, the day's page is found as it is
-        let found = create_from_template(root, &Author::You, args(None), today).unwrap();
+        // Asked as an agent asks, the repeat's page for the day is found as it is
+        let found = create_from_template(root, &Author::You, template(), today).unwrap();
         assert_eq!(found.path, "Journal/2026-11-28.md");
         assert!(!found.is_new);
     }
@@ -729,24 +673,5 @@ mod tests {
             ]
         );
         assert_eq!(listed[3].path, "Journal/_templates/day.md");
-    }
-
-    #[test]
-    fn a_page_shows_itself_where_a_view_block_or_a_tab_filters_on_this() {
-        let view = |yaml: &str| {
-            format!(
-                "Notes\n\n> ```kioku-view\n> {}\n> ```\n",
-                yaml.replace('\n', "\n> ")
-            )
-        };
-        assert!(shows_this_page(&view(
-            "database: Habits\nfilter:\n  - { property: Day, contains: $this }"
-        )));
-        assert!(shows_this_page(&view(
-            "database: Habits\ntabs:\n  - filter: [{ any: [{ property: Day, is: \"$this\" }] }]"
-        )));
-        assert!(!shows_this_page(&view(
-            "database: Habits # $this\nfilter:\n  - { property: Day, contains: $this page }"
-        )));
     }
 }

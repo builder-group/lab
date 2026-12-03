@@ -19,7 +19,7 @@ import {
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
-import { parentPath, shownTitle, useWorkspace } from '../../workspace';
+import { pageAncestors, shownTitle, useWorkspace, type TAncestorFiles } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
@@ -76,14 +76,16 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 		}
 		// Newest first, like Notion's results, with the title or where it was matching
 		return items.filter(
-			(item) => rankMatch(titleOf(item), query) != null || rankMatch(whereOf(item), query) != null
+			(item) =>
+				rankMatch(titleOf(item), query) != null ||
+				rankMatch(whereOf(item, workspace.tree), query) != null
 		);
-	}, [items, query]);
+	}, [items, query, workspace]);
 
 	const restore = async (item: TrashItem): Promise<void> => {
 		const ok = await tryOrTell(`Couldn't restore “${titleOf(item)}”`, async () => {
 			const restored = await workspace.pages.restoreFromTrash(item);
-			const where = whereOf(item);
+			const where = whereOf(item, workspace.tree);
 			toasts.add({
 				title: `Restored “${titleOf(item)}”`,
 				description: restored.isMoved
@@ -176,6 +178,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
 	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
+	const workspace = useWorkspace();
 	const title = titleOf(item);
 	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
 	if (isConfirming) {
@@ -211,7 +214,9 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
 				<span className="flex min-w-0 flex-col">
 					<span className="text-base-content label-fade text-sm font-medium">{title}</span>
-					<span className="text-subtle truncate text-xs">{detailOf(item, now)}</span>
+					<span className="text-subtle truncate text-xs">
+						{detailOf(item, now, workspace.tree)}
+					</span>
 				</span>
 			</button>
 			<IconButton label="Restore" size="xs" onClick={onRestore}>
@@ -244,14 +249,18 @@ function titleOf(item: TrashItem): string {
 	return shownTitle(item.title);
 }
 
-/** Where it was, like Notion's line under a deleted page: its folders, nothing at the top level */
-function whereOf(item: TrashItem): string {
-	const parent = parentPath(item.path);
-	return parent === '' ? '' : parent.split('/').join(' / ');
+/**
+ * Where it was, like Notion's line under a deleted page: the pages and databases above it by their titles, as a
+ * breadcrumb names them, such as a row's database, and a folder gone since by its name; nothing at the top level
+ */
+function whereOf(item: TrashItem, files: TAncestorFiles): string {
+	return pageAncestors(item.path, files)
+		.map((ancestor) => ancestor.title)
+		.join(' / ');
 }
 
 /** Where it was, then who deleted it and when */
-function detailOf(item: TrashItem, now: number): string {
+function detailOf(item: TrashItem, now: number, files: TAncestorFiles): string {
 	const when = item.deletedAt != null ? relativeTime(item.deletedAt * 1000, now) : null;
 	const by =
 		item.agent != null ? `by ${item.agent}` : item.isOutside ? 'Deleted outside Kioku' : null;
@@ -259,7 +268,7 @@ function detailOf(item: TrashItem, now: number): string {
 		item.pagesInside > 0
 			? `${item.pagesInside} ${item.pagesInside === 1 ? 'page' : 'pages'} inside`
 			: null;
-	return [whereOf(item) || null, [by, when].filter(Boolean).join(' '), inside]
+	return [whereOf(item, files) || null, [by, when].filter(Boolean).join(' '), inside]
 		.filter((part) => part != null && part !== '')
 		.join(' · ');
 }

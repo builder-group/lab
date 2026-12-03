@@ -5,10 +5,11 @@ import { orderName, type TTreeNode } from '../../workspace';
 
 /*
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can
- * hold pages the row lights up and the page goes inside it, after the pages it lists. A collapsed row opens after
- * the pointer rests on it a moment. Escape cancels. A page never goes into itself or a page inside it, and a database's rows aren't in
- * the sidebar, so they never leave it from here. Favorites reorder among themselves, and a page dropped among them
- * becomes one there.
+ * hold pages the row lights up and the page goes inside it, after the pages it lists. A page dropped on a database
+ * becomes one of its rows, as Move to makes it. A collapsed row opens after the pointer rests on it a moment. Escape
+ * cancels. A page never goes into itself or a page inside it. A database's views show under it and stay there: the
+ * pointer over them drops after the database, and a database's rows aren't in the sidebar, so they never leave it
+ * from here. Favorites reorder among themselves, and a page dropped among them becomes one there.
  *
  * Rows carry where they are as data attributes (`treeRowProps`), and the drop is worked out from the row under the
  * pointer and the tree it was drawn from.
@@ -210,10 +211,13 @@ function findDrop(
 	if (container == null) {
 		return null;
 	}
-	const element = document
+	const found = document
 		.elementsFromPoint(x, y)
-		.map((e) => e.closest<HTMLElement>('[data-tree-key], [data-tree-zone]'))
+		.map((e) => e.closest<HTMLElement>('[data-tree-key], [data-tree-zone], [data-tree-view-of]'))
 		.find((e) => e != null && container.contains(e));
+	// A database's view stands for the end of its database: the page goes after the database
+	const database = found?.dataset['treeViewOf'] != null ? databaseRowOf(found) : null;
+	const element = database ?? found;
 	if (element == null) {
 		return null;
 	}
@@ -240,7 +244,7 @@ function findDrop(
 	const isOpen = element.dataset['treeOpen'] != null;
 	const isFavoriteRow = element.dataset['treeSection'] === 'favorites';
 	const rect = element.getBoundingClientRect();
-	const part = (y - rect.top) / rect.height;
+	const part = database != null ? 1 : (y - rect.top) / rect.height;
 
 	if (isFavoriteRow) {
 		// Favorites take pages before or after one of them, never inside
@@ -263,7 +267,9 @@ function findDrop(
 	if (node == null || isInside(path, item.node)) {
 		return null;
 	}
-	const canHold = node.kind !== 'database' && path !== item.node.path;
+	// A database holds pages as its rows, not folders or other databases
+	const canHold =
+		path !== item.node.path && (node.kind !== 'database' || item.node.kind === 'page');
 	// The middle of a row that holds pages puts the page inside it; its edges, before or after it
 	const where = canHold && part > 0.25 && part < 0.75 ? 'inside' : part < 0.5 ? 'before' : 'after';
 	if (where === 'inside') {
@@ -291,13 +297,36 @@ function findDrop(
 	const siblings = childrenOf(tree, parent);
 	const index = siblings.findIndex((child) => child.path === path) + (where === 'after' ? 1 : 0);
 	const before = siblings[index]?.path ?? null;
+	// After an open database is after its views
+	const edge = where === 'after' && isOpen ? lastViewRow(element) : element;
 	return placeAt(
 		item,
 		tree,
 		parent,
 		before,
-		lineAt(element, container, where === 'before' ? 'top' : 'bottom', depth)
+		lineAt(edge, container, where === 'before' ? 'top' : 'bottom', depth)
 	);
+}
+
+/** The row of the database whose view `view` is, the row above its views */
+function databaseRowOf(view: HTMLElement): HTMLElement | null {
+	let row = view.previousElementSibling;
+	while (row instanceof HTMLElement && row.dataset['treeViewOf'] != null) {
+		row = row.previousElementSibling;
+	}
+	return row instanceof HTMLElement && row.dataset['treeKey'] != null ? row : null;
+}
+
+/** The last of the views under a database's `row`, or the row itself when none shows */
+function lastViewRow(row: HTMLElement): HTMLElement {
+	let last = row;
+	while (
+		last.nextElementSibling instanceof HTMLElement &&
+		last.nextElementSibling.dataset['treeViewOf'] != null
+	) {
+		last = last.nextElementSibling;
+	}
+	return last;
 }
 
 /** A drop into `folder` before the row at `before`, or last */

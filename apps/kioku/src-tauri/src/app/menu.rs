@@ -19,7 +19,6 @@ use tauri_specta::Event;
 pub enum AppMenu {
     NewPage,
     NewTab,
-    OpenToday,
     Search,
     SaveVersion,
     CloseTab,
@@ -43,16 +42,9 @@ pub struct MenuShortcut {
 }
 
 /// Commands the window runs, with their menu id, label and shortcut
-const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 14] = [
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     (AppMenu::NewPage, "new_page", "New Page", "KeyN", false),
     (AppMenu::NewTab, "new_tab", "New Tab", "KeyT", false),
-    (
-        AppMenu::OpenToday,
-        "open_today",
-        "Open Today's Page",
-        "KeyJ",
-        false,
-    ),
     (AppMenu::Search, "search", "Search…", "KeyK", false),
     (
         AppMenu::SaveVersion,
@@ -178,7 +170,6 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let file_menu = SubmenuBuilder::new(app, "File")
         .item(&item("new_page")?)
         .item(&item("new_tab")?)
-        .item(&item("open_today")?)
         .item(&item("search")?)
         .separator()
         .item(&item("save_version")?)

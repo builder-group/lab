@@ -24,7 +24,8 @@ export class FileTree {
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
-	 * Notion's, rows show in its views and templates open from its New menu.
+	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
+	 * from its New menu.
 	 */
 	readonly $tree = createComputed([this.$files, this.$fileTitles], ([files]) =>
 		buildTree(files, (path) => this.pageTitle(path))

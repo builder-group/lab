@@ -17,7 +17,7 @@ export const commands = {
 	 *  as `start` says, the sample without it.
 	 */
 	openWorkspace: (path: string, start: 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare" | null) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path, start })),
@@ -498,18 +498,6 @@ export const commands = {
 	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
-	/**  Today's page of the template that repeats daily, as it starts, see `repeats::today_page` */
-	todayPage: (rootPath: string, now: string) => typedError<{
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
-} | null, KiokuError>(__TAURI_INVOKE("today_page", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
 	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
 	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
@@ -521,8 +509,6 @@ export const commands = {
 	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
-	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
-	retiredPages: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("retired_pages", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
 	parsePage: (text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("parse_page", { text })),
 	/**
@@ -607,7 +593,7 @@ export const IMPORT_REPORT = "imported-from-notion.md" as const;
 
 export const LOCKED_KEY = "locked" as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
@@ -672,7 +658,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {
@@ -1202,11 +1188,11 @@ export type FromTemplate = {
 	 */
 	title?: string | null,
 	/**
-	 *  For a template that repeats and no `title`: the page of the first period from `at`'s on that has none, as New
-	 *  makes one, so New prepares tomorrow's page once today's is there. Without it, `at`'s period's page, found when
-	 *  it is there.
+	 *  As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
+	 *  period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a
+	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
 	 */
-	firstFree?: boolean | null,
+	alwaysNew?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
 	/**
@@ -1612,8 +1598,6 @@ export type RepeatsRun = {
 	made: string[],
 	/**  The next moment a repeat is due, local `YYYY-MM-DDTHH:MM`, `None` without repeats */
 	nextDue?: string | null,
-	/**  Where today's page of the first template that repeats every day is, made or not, which ⌘J opens */
-	today?: string | null,
 };
 
 /**  How resolving conflicts ended: the sync's result, and where Keep both put the other device's copies */
@@ -1835,19 +1819,6 @@ export type Template = {
 	title: string,
 	/**  It is titled @Today, so a page made from it is named and dated by its day */
 	isToday: boolean,
-};
-
-/**  Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it */
-export type TodayPage = {
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
 };
 
 /**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
@@ -2119,7 +2090,7 @@ export type WorkspaceSettings = {
 
 /**  What an empty folder starts with when it is opened as a workspace */
 export type WorkspaceStart = 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare";

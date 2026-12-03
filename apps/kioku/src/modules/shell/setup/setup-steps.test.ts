@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { setupState, type TSetupFacts } from './setup-steps';
 
 const EXAMPLE: TSetupFacts = {
-	topTitles: ['Welcome to Kioku', 'Journal', 'Reviews', 'Templates', 'Reading list'],
+	topTitles: ['Welcome to Kioku', 'Reading list'],
 	hasImported: false,
 	hasRemote: false,
 	agents: [],
@@ -23,7 +23,7 @@ describe('setupState function', () => {
 			hasImported: false,
 			hasRemote: true,
 			agents: ['Claude Code'],
-			favorites: ['Journal']
+			favorites: ['Reading list']
 		});
 
 		expect(state.open).toEqual([]);

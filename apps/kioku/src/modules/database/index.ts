@@ -3,6 +3,7 @@ export * from './DatabaseContent';
 export * from './DatabaseBody';
 export * from './views/describe-view';
 export * from './views/embed';
+export * from './views/shown-view';
 export * from './views/EmbeddedView';
 export * from './properties/format';
 export * from './layouts';

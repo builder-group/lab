@@ -206,7 +206,7 @@ mod tests {
         assert!(root.join("AGENTS.md").exists());
         assert!(root.join("life-hub/pillars/database.yaml").exists());
         // Neither the tour nor the sample's databases
-        for sample in ["welcome-to-kioku.md", "journal", "reviews", "reading-list"] {
+        for sample in ["welcome-to-kioku.md", "reading-list"] {
             assert!(!root.join(sample).exists(), "{sample}");
         }
     }

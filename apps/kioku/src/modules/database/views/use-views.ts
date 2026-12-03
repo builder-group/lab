@@ -1,25 +1,19 @@
+import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { tellError } from '@/components';
-import { deviceRecord, isNullOr, isString, type DatabaseEdit, type ViewPatch } from '@/environment';
+import type { DatabaseEdit, ViewPatch } from '@/environment';
 import { useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from '../database';
 import { layoutOf, type TLayout } from '../layouts';
+import { $shownViews, shownView, showView } from './shown-view';
 
 // Typing a filter value would otherwise write database.yaml on every key
 const SAVE_DELAY_MS = 400;
 
-// The name of the view shown last, per workspace and database
-const SHOWN_VIEW = deviceRecord<string | null>({
-	name: 'view',
-	version: 1,
-	is: isNullOr(isString),
-	fallback: null
-});
-
 /**
  * The views of a database and the one shown. Changes show at once and reach database.yaml shortly after, as edits
  * Rust makes (`DatabaseEdit`), so they are versioned and agents see them. The shown view is remembered per database
- * on this device.
+ * on this device, and follows a view picked in the sidebar (`showView`).
  */
 export function useViews(
 	folder: string,
@@ -27,9 +21,9 @@ export function useViews(
 	edit: (edit: DatabaseEdit) => Promise<unknown>
 ): TViewsState {
 	const workspace = useWorkspace();
-	const shownView = SHOWN_VIEW.at(`${workspace.root}:${folder}`);
+	const { root } = workspace;
 	const [pending, setPending] = React.useState<TView[] | null>(null);
-	const [activeName, setActiveName] = React.useState(shownView.read);
+	const activeName = useCompute($shownViews, () => shownView(root, folder), [root, folder]);
 	// Edits waiting to be sent, in order, each naming a view as the file has it once those before it are made
 	const queueRef = React.useRef<DatabaseEdit[]>([]);
 	const timerRef = React.useRef<number | undefined>(undefined);
@@ -79,10 +73,7 @@ export function useViews(
 		timerRef.current = window.setTimeout(() => void flush(), SAVE_DELAY_MS);
 	};
 
-	const select = (name: string): void => {
-		setActiveName(name);
-		shownView.write(name);
-	};
+	const select = (name: string): void => showView(root, folder, name);
 
 	const update = (index: number, change: (view: TView) => TView): void => {
 		const before = views[index];

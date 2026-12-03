@@ -73,8 +73,6 @@ test.describe('tabs', () => {
 		await expect(windowTab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
 		const actions = page.getByRole('group', { name: 'Quick actions' });
 		await expect(actions.getByRole('button', { name: /^New page/ })).toBeVisible();
-		// Today shows only with a daily journal set up, which this workspace has none of
-		await expect(actions.getByRole('button', { name: /^Today/ })).toBeHidden();
 		await expect(actions.getByRole('button', { name: /^Search/ })).toBeVisible();
 		// The pages opened last, the latest first, open in this tab
 		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');

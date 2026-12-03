@@ -15,7 +15,6 @@ export type TShellCommand = AppMenu | 'back' | 'forward' | { tab: number };
 const MENU_NAMES: Record<AppMenu, string> = {
 	new_page: 'New page',
 	new_tab: 'New tab',
-	open_today: "Open today's page",
 	search: 'Search',
 	save_version: 'Save version',
 	close_tab: 'Close tab',

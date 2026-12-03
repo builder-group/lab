@@ -1,5 +1,4 @@
-import { createState } from 'feature-state';
-import { commands, type TodayPage } from '@/environment';
+import { commands } from '@/environment';
 import { isoDay } from '@/lib';
 // Note: a type only, the workspace owns this like its versions and tabs
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -10,9 +9,6 @@ import type { WorkspaceCx } from './WorkspaceCx';
  * due page once per device and never for missed periods, here and through `kioku mcp` alike.
  */
 export class RepeatsCx {
-	/** Where today's page of the first template that repeats daily is, made or not, which ⌘J opens */
-	readonly $today = createState<string | null>(null);
-
 	private readonly workspace: WorkspaceCx;
 	private running: Promise<number> | null = null;
 	private nextDue: string | null = null;
@@ -45,21 +41,13 @@ export class RepeatsCx {
 		return this.running;
 	}
 
-	/** Today's page of the template that repeats daily as it starts, `null` without one */
-	todayPage(now = new Date()): Promise<TodayPage | null> {
-		return commands.todayPage(this.workspace.root, localMoment(now));
-	}
-
 	private async makeDue(now: Date): Promise<number> {
 		let made = 0;
 		try {
 			const run = await commands.runRepeats(this.workspace.root, localMoment(now));
-			this.$today.set(run.today ?? null);
 			this.nextDue = run.nextDue ?? null;
 			if (run.made.length > 0) {
 				await this.workspace.refreshFiles();
-				// Today's page may be open from its template, waiting in memory, and takes its file now
-				this.workspace.openPages.reload(run.made);
 				// The change list follows on its own, so the pages show without waiting for it
 				this.workspace.versions.refresh().catch((error: unknown) => console.error(error));
 			}

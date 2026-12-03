@@ -1,9 +1,15 @@
 import type { Page } from '@playwright/test';
 import { box, editor, expect, sidebar, test } from '../test';
 
-/** Opens today's daily in the playground, on Saturday 28 November 2026, which its repeating template made */
+/** Opens today's daily in the playground from search, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
-	await page.keyboard.press('Meta+j');
+	await page.keyboard.press('Meta+k');
+	const palette = page.getByRole('dialog', { name: 'Search' });
+	await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
+	await palette
+		.getByRole('group', { name: 'Pages' })
+		.getByRole('button', { name: /^Today Daily/ })
+		.click();
 	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 }
 

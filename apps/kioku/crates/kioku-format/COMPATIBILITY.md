@@ -115,4 +115,4 @@ Reads: `[[GP]]` names `garden-plan.md`
 
 ## 5. Filters
 
-- Only `$this` names the page showing a view (format spec, section 7.6). A reader takes no other spelling for it: the value `this`, also in a view block an early Notion import wrote, names a row called "this", as any other word names its row. A row may have that name, and a form never takes a new meaning (format spec, section 9). Importing again writes `$this`.
+- Only `$this` names the page showing a view (format spec, section 7.6). A reader takes no other spelling for it: the value `this` names a row called "this", as any other word names its row. A row may have that name, and a form never takes a new meaning (format spec, section 9).

@@ -1,12 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandError, commands, type Wrote } from '@/environment';
 import { DataHistory } from './DataHistory';
 import { WriteGateway, type TWriteParts } from './WriteGateway';
-
-vi.mock('@/environment', async (importOriginal) => {
-	const original = await importOriginal<typeof import('@/environment')>();
-	return { ...original, commands: { writeText: vi.fn() } };
-});
 
 vi.mock('@/components', () => ({
 	tellError: vi.fn(),
@@ -127,53 +121,6 @@ describe('WriteGateway class', () => {
 			expect(undo).not.toHaveBeenCalled();
 			expect(fake.versions.noteEdit).not.toHaveBeenCalled();
 			expect(fake.openPages.reload).not.toHaveBeenCalled();
-		});
-
-		it('should give a page waiting in memory its file before an op that changes it', async () => {
-			// Prepare
-			const { writes, log } = gateway();
-			writes.keepDraft('Today.md', 'Plans\n');
-			vi.mocked(commands.writeText).mockImplementationOnce(() => {
-				log.push('write draft');
-				return Promise.resolve<Wrote>('written');
-			});
-
-			// Act
-			await writes.run({
-				flush: ['Today.md'],
-				drafts: ['Today.md'],
-				send: () => {
-					log.push('op');
-					return Promise.resolve();
-				},
-				refresh: { paths: ['Today.md'] }
-			});
-
-			// Assert
-			expect(commands.writeText).toHaveBeenCalledWith('/notes', 'Today.md', 'Plans\n', null);
-			expect(log.slice(0, 2)).toEqual(['flush Today.md', 'write draft']);
-			expect(log).toContain('op');
-			expect(writes.draftOf('Today.md')).toBeNull();
-		});
-	});
-
-	describe('sendText method', () => {
-		it('should write a draft as a new file, and again from the draft when a file was made meanwhile', async () => {
-			// Prepare
-			const { writes } = gateway();
-			writes.keepDraft('Today.md', 'Plans\n');
-			const send = vi
-				.fn<(base: string | null) => Promise<Wrote>>()
-				.mockRejectedValueOnce(new CommandError({ kind: 'createdMeanwhile', message: 'Made' }))
-				.mockResolvedValueOnce('merged');
-
-			// Act
-			const wrote = await writes.sendText('Today.md', 'ignored', send);
-
-			// Assert
-			expect(send.mock.calls).toEqual([[null], ['Plans\n']]);
-			expect(wrote).toBe('merged');
-			expect(writes.draftOf('Today.md')).toBeNull();
 		});
 	});
 });

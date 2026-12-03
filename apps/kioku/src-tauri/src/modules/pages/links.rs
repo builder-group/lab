@@ -346,9 +346,8 @@ pub fn rewrite_database_keys(
     return changed.then_some(out);
 }
 
-/// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, and
-/// an older top-level `default_template:`, from `from` to `to`, keeping each line's quotes and comment. `None` when
-/// nothing changed.
+/// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, from
+/// `from` to `to`, keeping each line's quotes and comment. `None` when nothing changed.
 pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String> {
     let rename = |name: &str| (name == from).then(|| to.to_string());
     let mut out = String::with_capacity(text.len());
@@ -367,7 +366,7 @@ pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String
             key_line(content, "default", false, &rename)
                 .or_else(|| key_line(content, "template", false, &rename))
         } else {
-            key_line(content, "default_template", true, &rename)
+            None
         };
         match next {
             Some(next) => {
@@ -502,10 +501,10 @@ mod tests {
 
     #[test]
     fn renames_a_template_in_its_default_and_repeats_only() {
-        let yaml = "default_template: Daily\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Daily\" # the usual\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n";
+        let yaml = "properties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Daily\" # the usual\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n";
         assert_eq!(
             rewrite_template_names(yaml, "Daily", "Morning").unwrap(),
-            "default_template: Morning\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
+            "properties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
         );
         assert_eq!(rewrite_template_names(yaml, "Other", "Morning"), None);
     }
