@@ -419,5 +419,15 @@ test.describe('board', () => {
 				return Math.max(...rights) - edge;
 			});
 		await expect.poll(overflow).toBeLessThanOrEqual(0);
+
+		// The title at Notion's card size, and the value at 12px over 18 in the text's color, never the muted one
+		const style = (text: string | RegExp): Promise<string[]> =>
+			card.getByText(text, { exact: true }).evaluate((element) => {
+				const { fontSize, lineHeight, fontWeight, color } = getComputedStyle(element);
+				return [fontSize, lineHeight, fontWeight, color];
+			});
+		const [titleSize, titleLine, titleWeight, titleColor] = await style(/^piranesi$/i);
+		expect([titleSize, titleLine, titleWeight]).toEqual(['15px', '22.5px', '500']);
+		expect(await style(author)).toEqual(['12px', '18px', expect.any(String), titleColor]);
 	});
 });

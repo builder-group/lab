@@ -12,7 +12,7 @@ import {
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import { PageIcon, useShownTitle, useWorkspace } from '../../../workspace';
+import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
@@ -22,6 +22,7 @@ import { createRow, groupLabel, setRowValue } from '../../rows/rows';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
+import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
 
@@ -627,10 +628,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				isPeeked && PEEKED
 			)}
 		>
-			<span className="text-base-content flex max-w-full items-start gap-1.5 text-sm font-medium">
-				<PageIcon path={row.path} className="mt-0.5 shrink-0" />
-				<span className="line-clamp-3 min-w-0 break-words">{title}</span>
-			</span>
+			<CardTitle path={row.path} lines={3}>
+				{title}
+			</CardTitle>
 			<RowProperties row={row} columns={columns} isStacked />
 		</div>
 	);
