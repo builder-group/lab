@@ -23,6 +23,8 @@ export type TViewBlockTab = Omit<BlockTab, 'view'> & { view: TViewBlockSpec };
 export interface TViewBlock {
 	view: TViewBlockSpec;
 	tabs?: TViewBlockTab[];
+	/** `show_title: false`, which hides the database's name over the block */
+	isTitleHidden: boolean;
 }
 
 /**
@@ -70,6 +72,8 @@ export interface TViewBlockChange {
 	widths?: Record<string, number> | null;
 	/** `null` goes back to the view block's default */
 	limit?: number | null;
+	/** Hides the database's name over the block, `show_title: false` */
+	isTitleHidden?: boolean;
 }
 
 /**
@@ -143,6 +147,7 @@ export function blockChange(change: TViewBlockChange): ViewBlockChange {
 		...(change.database !== undefined ? { database: change.database } : {}),
 		...(change.view !== undefined ? { view: change.view } : {}),
 		...(change.limit !== undefined ? { limit: change.limit } : {}),
+		...(change.isTitleHidden !== undefined ? { isTitleHidden: change.isTitleHidden } : {}),
 		...(change.groupBy === 'none' ? { isUngrouped: true } : {}),
 		patch
 	};

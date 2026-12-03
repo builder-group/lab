@@ -243,7 +243,8 @@ test.describe('blocks', () => {
 		// The shown tab is the device's, never the file's
 		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
 
-		await clickOnHover(reading, reading.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(reading, reading.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
 		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
@@ -481,7 +482,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
-	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
+	test('should give a view’s name its room in a narrow column, a lone tab going first', async ({
 		page,
 		workspace
 	}) => {
@@ -510,7 +511,6 @@ test.describe('blocks', () => {
 				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByLabel(/^\d+ pages?$/)).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 
 		// The layout the tab switched is in View settings, as in Notion's
@@ -518,6 +518,38 @@ test.describe('blocks', () => {
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
 		await page.getByRole('menuitemradio', { name: 'List' }).click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+	});
+
+	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const block = '```kioku-view\ndatabase: Reading list\n```';
+		await workspace.write('Shelf.md', `${block}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		const title = embed.getByRole('textbox', { name: 'Database title' });
+		await expect(title).toBeVisible();
+
+		const setTitleShown = async (): Promise<void> => {
+			await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			await page.getByRole('switch', { name: 'Show database title' }).click();
+			await page.keyboard.press('Escape');
+		};
+		await setTitleShown();
+		await expect
+			.poll(() => workspace.read('Shelf.md'))
+			.toBe('```kioku-view\ndatabase: Reading list\nshow_title: false\n```\n');
+		await expect(title).toHaveCount(0);
+		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
+
+		await setTitleShown();
+		await expect.poll(() => workspace.read('Shelf.md')).toBe(`${block}\n`);
+		await expect(title).toBeVisible();
 	});
 
 	test('should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked', async ({
@@ -563,7 +595,8 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
 		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Group' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -574,7 +607,8 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		await expect.poll(() => workspace.read('Books.md')).toContain('columns: [Status]\n');
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();

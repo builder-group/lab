@@ -78,6 +78,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	// Rust reads the block; a change shows the block read last until it answers
 	const block = useViewBlocks([source])?.[0] ?? null;
 	const tabs = block?.tabs ?? null;
+	const isTitleHidden = block?.isTitleHidden === true;
 	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
 	const tab = tabs?.[tabIndex] ?? null;
 	const spec = tab?.view ?? block?.view ?? UNREAD;
@@ -263,29 +264,25 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
-			<ViewBlockTitle
-				folder={folder}
-				readOnly={readOnly}
-				isNaming={isNaming}
-				onNamed={stopNaming}
-			/>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
-				<header
-					className={cn(
-						'flex h-9 items-center gap-1',
-						!layoutOf(view).hasTopLine && 'border-base-content/11 border-b-[0.5px]'
+				<>
+					{isTitleHidden ? null : (
+						<ViewBlockTitle folder={folder} readOnly isNaming={false} onNamed={stopNaming} />
 					)}
-				>
-					<span className="text-muted truncate text-xs">{viewLabel}</span>
-					<span className="flex-1" />
-					<span
-						aria-label={countLabel}
-						className="text-subtle text-xs whitespace-nowrap tabular-nums"
+					<header
+						className={cn(
+							'flex h-9 items-center gap-1',
+							!layoutOf(view).hasTopLine && 'border-base-content/11 border-b-[0.5px]'
+						)}
 					>
-						{count}
-					</span>
-				</header>
+						<span className="text-muted truncate text-xs">{viewLabel}</span>
+						<span className="flex-1" />
+						<span role="status" aria-label={countLabel} className="sr-only">
+							{count}
+						</span>
+					</header>
+				</>
 			) : (
 				<ViewBar
 					views={localViews}
@@ -297,22 +294,36 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					onSearch={setSearch}
 					canEditViews={false}
 					isCompact
-					trailing={(isNarrow) => (
-						<>
-							{/* In a narrow column New is its "+" */}
-							<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
-								<ArrowUpRightIcon />
-							</IconButton>
-							<NewRowButton
+					title={
+						isTitleHidden ? undefined : (
+							<ViewBlockTitle
 								folder={folder}
-								schema={schema}
-								properties={rows.properties}
-								view={view}
-								thisPath={thisPath}
-								variant={isNarrow ? 'icon' : 'split'}
-								onCreated={rows.reload}
+								readOnly={false}
+								isNaming={isNaming}
+								onNamed={stopNaming}
 							/>
-						</>
+						)
+					}
+					titleSwitch={{
+						isShown: !isTitleHidden,
+						onChange: (isShown) => change({ isTitleHidden: !isShown })
+					}}
+					open={
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+							<ArrowUpRightIcon />
+						</IconButton>
+					}
+					trailing={(isNarrow) => (
+						// In a narrow column New is its "+"
+						<NewRowButton
+							folder={folder}
+							schema={schema}
+							properties={rows.properties}
+							view={view}
+							thisPath={thisPath}
+							variant={isNarrow ? 'icon' : 'split'}
+							onCreated={rows.reload}
+						/>
 					)}
 				/>
 			)}

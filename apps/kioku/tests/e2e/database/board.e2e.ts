@@ -378,7 +378,8 @@ test.describe('board', () => {
 		await expect(column(page, 'Writing').getByRole('link', { name: 'Newsletter' })).toBeHidden();
 
 		// The Group menu sorts the columns by name and turns their colors off
-		await page.getByRole('button', { name: 'Grouped by Category' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Sort groups' }).click();
 		await page.getByRole('option', { name: 'Reverse alphabetical' }).click();
 		await expect(
