@@ -33,6 +33,7 @@
 @import './blocks/embed/embed.css';
 @import './blocks/database-view/database-view.css';
 @import './blocks/contents/contents.css';
+@import './blocks/frame/frame.css';
 @import './inline/inline.css';
 @import './title/title.css';
 @import './chrome/chrome.css';

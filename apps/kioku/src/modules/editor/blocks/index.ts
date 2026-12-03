@@ -8,6 +8,7 @@ import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
 import { embed } from './embed/embed';
 import { file } from './file/file';
+import { frame } from './frame/frame';
 import { heading } from './heading/heading';
 import { image, video } from './image/image';
 import { bulleted, numbered, todo } from './list/list';
@@ -50,5 +51,7 @@ export const BUILT_IN_BLOCKS = [
 	// After the table, so `/table` still makes a table
 	contents,
 	columns,
-	column
+	column,
+	// Claims a container no other block does, so it comes last
+	frame
 ];

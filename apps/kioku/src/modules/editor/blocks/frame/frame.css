@@ -1,0 +1,21 @@
+/*
+ * A container no block claims: a frame labeled with the identity it was written with, such as `acme-quiz@1`, its
+ * title and blocks editable inside, as the format asks of a reader without the block
+ */
+.kioku-kernel .ProseMirror .kioku-frame {
+	margin: 2px 0;
+	padding: 8px 12px 10px;
+	border: 1px dashed color-mix(in oklab, var(--base-content) 13%, transparent);
+	border-radius: var(--radius-content-box);
+}
+
+.kioku-kernel .ProseMirror .kioku-frame::before {
+	display: block;
+	margin-bottom: 2px;
+	color: var(--faint);
+	content: attr(data-directive);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+	line-height: 16px;
+	user-select: none;
+}
