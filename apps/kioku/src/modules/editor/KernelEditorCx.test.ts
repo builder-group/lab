@@ -467,8 +467,8 @@ async function mount(
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
-	const mounted = editor.mount(root, text);
-	await mounted.ready;
+	editor.mount(root, text);
+	await editor.ready();
 	const view = (editor as unknown as { view: EditorView }).view;
 	return { editor, view, changes };
 }

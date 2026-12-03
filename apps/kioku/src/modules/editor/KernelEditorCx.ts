@@ -87,15 +87,16 @@ export class KernelEditorCx {
 	private receiving: Promise<void> = Promise.resolve();
 	private isReceiving = false;
 	private readonly docListeners = new Set<() => void>();
+	private readying: Promise<void> = Promise.resolve();
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
 	}
 
-	/** Reads `initial` and shows it in `root`; resolves once the editor is ready */
-	mount(root: HTMLElement, initial: string): { ready: Promise<void>; unmount: () => void } {
+	/** Reads `initial` and shows it in `root`, see `ready` */
+	mount(root: HTMLElement, initial: string): () => void {
 		const before = this.options.changes?.before;
-		const ready = Promise.all([
+		this.readying = Promise.all([
 			this.parse(initial),
 			before != null ? this.parse(before) : null
 		]).then(([document, beforeDocument]) => {
@@ -104,22 +105,24 @@ export class KernelEditorCx {
 			}
 			this.create(root, document, initial, beforeDocument);
 		});
-		return {
-			ready,
-			unmount: () => {
-				this.isDisposed = true;
-				const view = this.view;
-				if (view != null) {
-					if (this.options.rememberAs != null) {
-						rememberOpen(this.options.rememberAs, view.state);
-					}
-					view.destroy();
-					this.view = null;
+		return () => {
+			this.isDisposed = true;
+			const view = this.view;
+			if (view != null) {
+				if (this.options.rememberAs != null) {
+					rememberOpen(this.options.rememberAs, view.state);
 				}
-				// A change typed just now still saves, from the last state
-				this.flushSoon(0);
+				view.destroy();
+				this.view = null;
 			}
+			// A change typed just now still saves, from the last state
+			this.flushSoon(0);
 		};
+	}
+
+	/** Resolves once the editor `mount` made is ready */
+	ready(): Promise<void> {
+		return this.readying;
 	}
 
 	private create(
