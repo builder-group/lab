@@ -258,8 +258,14 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 			variant="ghost"
 			size="sm"
 			style={optionStyle(optionColor(property, option))}
-			// From the left, so a long value ends in an ellipsis rather than being cut at both ends
-			className={cn(OPTION_PILL, 'justify-start', isStatus && 'gap-1.5', className)}
+			// From the left, so a long value ends in an ellipsis rather than being cut at both ends. At the value's size,
+			// a table's 14px, on Notion's 3px corners
+			className={cn(
+				OPTION_PILL,
+				'text-value justify-start rounded-(--radius-inline)',
+				isStatus && 'gap-1.5',
+				className
+			)}
 		>
 			{isStatus ? (
 				<span

@@ -242,7 +242,8 @@
 /* The same in every theme */
 :root {
 	/*
-	 * Page content's type scale, Notion's sizes: a page's title, also in a peek, body, headings, code (blocks, and
+	 * Page content's type scale, Notion's sizes: a page's title, and the smaller one of a peek and a database's own
+	 * page, body, headings, code (blocks, and
 	 * inline code at 0.9em), tables, property rows, a block's smaller text (a caption, a bookmark's title, Contents'
 	 * rows), and muted meta with its line (a file's size, a bookmark's address, a note under a block). The editor,
 	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as
@@ -251,7 +252,7 @@
 	--content-body: 16px;
 	--content-line: 1.5;
 	--content-title: 40px;
-	--content-title-peek: 32px;
+	--content-title-sm: 32px;
 	--content-h1: 30px;
 	--content-h2: 24px;
 	--content-h3: 20px;
@@ -273,8 +274,9 @@
 
 	/*
 	 * Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like.
-	 * Radii grow with the size of what they round: marks, inline code and checkboxes, small targets inside rows and
-	 * page content, controls and rows, cards and floating surfaces, then panels and dialogs.
+	 * Radii grow with the size of what they round: marks, inline code, checkboxes and option chips, small targets
+	 * inside rows and page content, controls and rows, cards and floating surfaces, a page's boxes (callouts and
+	 * code, Notion's 10px), then panels and dialogs.
 	 */
 	--radius-inner: 2px;
 	--radius-inline: 3px;
@@ -282,6 +284,7 @@
 	--radius-button: 6px;
 	--radius-card: 8px;
 	--radius-overlay: 8px;
+	--radius-content-box: 10px;
 	--radius-panel: 12px;
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
@@ -356,7 +359,7 @@
 	--icon-crumb: 14px;
 	--icon-link: 14px;
 	--icon-title: 32px;
-	--icon-header: 56px;
+	--icon-header: 78px;
 	/*
 	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
 	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as

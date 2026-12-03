@@ -700,7 +700,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
-	test('should show a link to a database with its icon, or with none, never the page glyph, and no second emoji', async ({
+	test('should show a link to a database with its icon, or the table glyph without one, never the page glyph, and no second emoji', async ({
 		page,
 		workspace
 	}) => {
@@ -727,15 +727,34 @@ test.describe('blocks', () => {
 		const icon = (name: string) =>
 			editor(page).getByRole('link', { name }).locator('.kioku-wikilink-icon');
 		await expect(icon('Library')).toHaveText('📚');
-		await expect(icon('Jottings')).toBeHidden();
-		// A page without an icon keeps Notion's page glyph
+		// A database without an icon shows the table glyph and a page without one the page glyph, as Notion's do
+		await expect(icon('Jottings').locator('svg rect')).toBeVisible();
 		await expect(icon('Garden plan').locator('svg')).toBeVisible();
+		await expect(icon('Garden plan').locator('svg rect')).toHaveCount(0);
 		// A link whose text brings an emoji, in its label or right before it, shows no second one, as Notion's
 		// "⭕ Today" doesn't
 		await expect(icon('👋 Welcome')).toBeHidden();
 		await expect(icon('🌱 Start here')).toBeHidden();
 		await expect(icon('Today')).toBeHidden();
 		await expect(icon('the welcome')).toHaveText('👋');
+	});
+
+	test('should end the @ menu in a new page by the typed title, as Notion’s does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Seeds.md', 'Sow in March.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Seeds' }).click();
+		await editor(page).getByText('Sow in March.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' @Zinnia');
+		const menu = page.getByRole('listbox', { name: 'Mention' });
+		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
+		await page.keyboard.press('Enter');
+		await expect(menu).toBeHidden();
+		await expect.poll(() => workspace.read('Seeds.md')).toContain('Sow in March. [[Zinnia]]');
 	});
 });
 

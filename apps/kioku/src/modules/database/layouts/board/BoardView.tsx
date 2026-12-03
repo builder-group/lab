@@ -12,7 +12,7 @@ import {
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import { IconGlyph, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
+import { PageIcon, useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
@@ -592,7 +592,6 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		onOpen
 	} = props;
 	const workspace = useWorkspace();
-	const icon = usePageIcon(row.path);
 	// A card not written yet has no file to name it
 	const title = useShownTitle(
 		row.path,
@@ -629,7 +628,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			)}
 		>
 			<span className="text-base-content flex max-w-full items-start gap-1.5 text-sm font-medium">
-				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
+				<PageIcon path={row.path} className="mt-0.5 shrink-0" />
 				<span className="line-clamp-3 min-w-0 break-words">{title}</span>
 			</span>
 			<RowProperties row={row} columns={columns} isStacked />

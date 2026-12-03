@@ -3,7 +3,7 @@ import React from 'react';
 import { PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
+import { coverStyle, PageIcon, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
@@ -89,8 +89,11 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 											height={size.height}
 										/>
 										<div className="flex flex-col items-start gap-2 p-3">
-											<span className="text-base-content line-clamp-2 text-sm font-medium">
-												<ShownTitle path={row.path} />
+											<span className="text-base-content flex max-w-full items-start gap-1.5 text-sm font-medium">
+												<PageIcon path={row.path} className="mt-0.5 shrink-0" />
+												<span className="line-clamp-2 min-w-0 break-words">
+													<ShownTitle path={row.path} />
+												</span>
 											</span>
 											<RowProperties
 												row={row}

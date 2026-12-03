@@ -149,17 +149,30 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
-	// board's column's New gives it
+	/*
+	 * A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
+	 * board's column's New gives it. Like a board's card, a row added at the foot of a view without a sort stays where
+	 * it was typed, last in the view's order after the rows it shows, as Notion's does.
+	 */
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
 		const place = {
 			view,
 			group: group == null ? null : { property: groupName, value: group.value },
 			thisPath
 		};
-		await tryOrTell("Couldn't add the page", () =>
+		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
+		if (isCreated && group == null && view.sorts.length === 0 && views != null) {
+			const titles = [
+				...(page?.rows ?? []).map((row) => row.title).filter((t) => t !== title),
+				title
+			];
+			views.updateView((v) => ({
+				...v,
+				order: [...(v.order ?? []).filter((t) => !titles.includes(t)), ...titles]
+			}));
+		}
 		reload();
 	};
 	const isHiddenByFilters = isFilteredOut(page, search);
