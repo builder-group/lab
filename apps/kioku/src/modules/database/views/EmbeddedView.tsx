@@ -265,7 +265,12 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			<EmbedTitle folder={folder} readOnly={readOnly} isNaming={isNaming} onNamed={stopNaming} />
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
-				<header className="border-base-content/13 flex h-9 items-center gap-1 border-b-[0.5px]">
+				<header
+					className={cn(
+						'flex h-9 items-center gap-1',
+						!layoutOf(view).hasTopLine && 'border-base-content/13 border-b-[0.5px]'
+					)}
+				>
 					<span className="text-muted truncate text-xs">{viewLabel}</span>
 					<span className="flex-1" />
 					<span

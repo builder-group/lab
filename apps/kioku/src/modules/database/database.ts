@@ -261,6 +261,13 @@ export function calculationNamed(id: string | null | undefined): TCalculation | 
 		: null;
 }
 
+/** `view` calculating the column `name` with `fn`, or no longer calculating it for `null` */
+export function withCalculation(view: TView, name: string, fn: TCalculationFunction | null): TView {
+	const { [name]: _old, ...rest } = view.calculate ?? {};
+	const calculate = fn == null ? rest : { ...rest, [name]: fn };
+	return { ...view, calculate: Object.keys(calculate).length > 0 ? calculate : null };
+}
+
 /** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */
 export function calculatedText(function_: string, value: unknown): string {
 	if (typeof value !== 'number') {

@@ -360,7 +360,8 @@ test.describe('blocks', () => {
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByText('Piranesi')).toBeVisible();
 
-		// Nothing in the toolbar reaches past the column the view sits in; the table's header scrolls inside it
+		// Nothing in the toolbar reaches past the column the view sits in; the table's header and its calculations
+		// scroll inside it
 		await embed.hover();
 		const column = editor(page).locator('.kk-column').first();
 		await expect
@@ -368,7 +369,9 @@ test.describe('blocks', () => {
 				const columnRight = await column.evaluate(
 					(element) => element.getBoundingClientRect().right
 				);
-				const buttons = embed.locator('button:not([role="grid"] button)');
+				const buttons = embed.locator(
+					'button:not([role="grid"] button):not([aria-label="Calculations"] button)'
+				);
 				const rights = await buttons.evaluateAll((elements) =>
 					elements
 						.map((element) => element.getBoundingClientRect())

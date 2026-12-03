@@ -35,5 +35,6 @@ export const gallery: TLayout = {
 	newPage: 'groups',
 	rows: 'pages',
 	calculates: false,
-	breaksOut: false
+	breaksOut: false,
+	hasTopLine: false
 };

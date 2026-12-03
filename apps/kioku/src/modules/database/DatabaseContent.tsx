@@ -4,7 +4,6 @@ import {
 	ArrowDownIcon,
 	Button,
 	EllipsisIcon,
-	EmptyState,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -264,8 +263,8 @@ interface TDatabaseContentProps {
 }
 
 /**
- * A view without matching rows says why, the search or the filters, with the way out, as Notion's "Clear search".
- * "New page" stays below it.
+ * A view without matching rows says why in a row where its rows would be, the search or the filters, with the way
+ * out beside it, as Notion's "Clear search". "New page" stays below it.
  */
 const NoMatches: React.FC<{
 	search: string;
@@ -276,14 +275,12 @@ const NoMatches: React.FC<{
 	const isSearch = search.trim() !== '';
 	const clear = isSearch ? onClearSearch : onClearFilters;
 	return (
-		<div className="flex flex-col items-center gap-2 px-2 py-6">
-			<EmptyState
-				variant="list"
-				className="py-0"
-				title={isSearch ? `No pages match “${search.trim()}”` : 'No pages match the filters'}
-			/>
+		<div className="flex min-h-8 flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
+			<span className="text-subtle text-sm">
+				{isSearch ? `No pages match “${search.trim()}”` : 'No pages match the filters'}
+			</span>
 			{clear != null ? (
-				<Button size="sm" onClick={clear}>
+				<Button variant="ghost" size="xs" onClick={clear} className="text-muted">
 					{isSearch ? 'Clear search' : 'Clear filters'}
 				</Button>
 			) : null}

@@ -87,9 +87,10 @@ test.describe('property menu', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const menu = page.getByRole('dialog');
 		await header(page, 'Rating').click();
-		await page.getByRole('button', { name: /^Calculate/ }).click();
-		await page.getByRole('button', { name: 'Sum' }).click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Sum' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('calculate:\n      Rating: sum\n');
 		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
 		// 5 + 4 + the third book's rating, whatever it is, so read it from the files
@@ -102,13 +103,37 @@ test.describe('property menu', () => {
 
 		// The title column counts
 		await header(page, 'Name').click();
-		await page.getByRole('button', { name: /^Calculate/ }).click();
-		await page.getByRole('button', { name: 'Count all' }).click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Count all' }).click();
 		await expect(foot).toContainText('Count3');
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('Name: count');
 		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 		await page.keyboard.press('Meta+z');
 		await expect(foot).not.toContainText('Count3');
+	});
+
+	test('should pick a calculation from the table’s foot, its Calculate showing on hover, as Notion’s does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
+		const calculate = foot.getByRole('button', { name: 'Calculate Author' });
+		// Hidden until the pointer is over the foot
+		await expect(calculate).toHaveCSS('opacity', '0');
+		await foot.hover();
+		await expect(calculate).toHaveCSS('opacity', '1');
+		await calculate.click();
+		await page.getByRole('menuitemradio', { name: 'Count empty' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('Author: empty');
+		await expect(foot).toContainText('Empty0');
+
+		// The calculation opens the same menu, where None takes it away
+		await foot.getByRole('button', { name: /^Empty/ }).click();
+		await page.getByRole('menuitemradio', { name: 'None' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('Author: empty');
+		await expect(foot).not.toContainText('Empty0');
 	});
 
 	test('should wrap, insert, duplicate, hide and delete from a column header', async ({

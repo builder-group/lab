@@ -85,5 +85,6 @@ export const board: TLayout = {
 	newPage: 'groups',
 	rows: 'groups',
 	calculates: false,
-	breaksOut: false
+	breaksOut: false,
+	hasTopLine: false
 };
