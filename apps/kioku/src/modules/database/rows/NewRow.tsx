@@ -38,8 +38,8 @@ export const NewRow: React.FC<{
 			className={cn(
 				'text-faint cursor-text items-center gap-1.5 px-2 transition-colors duration-100',
 				variant === 'row'
-					? 'hover:bg-base-content/4 flex h-8'
-					: 'hover:bg-base-content/7 focus-within:bg-base-content/7 inline-flex h-(--h-control-sm) max-w-full rounded-(--radius-button)',
+					? 'hover:bg-base-content/5 flex h-8'
+					: 'hover:bg-base-content/5 focus-within:bg-base-content/5 inline-flex h-(--h-control-sm) max-w-full rounded-(--radius-button)',
 				className
 			)}
 		>

@@ -128,7 +128,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 				{groups.length > 0
 					? groups.map((group, groupIndex) => (
 							<div key={group.label} role="group" aria-label={group.label}>
-								{groupIndex > 0 ? <div className="bg-base-content/9 -mx-1 my-1 h-px" /> : null}
+								{groupIndex > 0 ? <div className="bg-base-content/8 -mx-1 my-1 h-px" /> : null}
 								<div className={cn(OVERLAY_LABEL, 'h-6')}>{group.label}</div>
 								{group.items.map((row, offset) => (
 									<SlashRow
@@ -143,7 +143,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 						))
 					: null}
 			</div>
-			<div className="border-base-content/9 border-t p-1">
+			<div className="border-base-content/8 border-t p-1">
 				<button
 					type="button"
 					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}

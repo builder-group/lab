@@ -53,7 +53,7 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					'text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
+					'text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
 					className
 				)}
 			>
@@ -95,7 +95,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 		<Tooltip content="Versions are saved on this branch" side="top">
 			<span
 				aria-label={`Branch ${branch}`}
-				className="bg-base-content/7 text-muted border-base-content/13 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
+				className="bg-base-content/5 text-muted border-base-content/11 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
 			>
 				{branch}
 			</span>

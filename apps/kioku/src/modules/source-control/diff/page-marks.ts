@@ -408,7 +408,7 @@ function changedLabel(isInline: boolean): HTMLElement {
 
 // A quiet tag in the page's text, at its own size whatever the block's
 const CHANGED_LABEL =
-	'bg-base-content/7 text-muted mr-2 inline-block rounded px-1.5 align-middle text-2xs leading-4.5 font-medium tracking-normal select-none';
+	'bg-base-content/5 text-muted mr-2 inline-block rounded px-1.5 align-middle text-2xs leading-4.5 font-medium tracking-normal select-none';
 
 /** "2 blocks removed", showing them struck through on a click */
 function removedBlocks(nodes: ProseNode[], schema: Schema): HTMLElement {

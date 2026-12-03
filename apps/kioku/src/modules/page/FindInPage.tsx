@@ -85,7 +85,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 		<div
 			role="search"
 			aria-label="Find in page"
-			className="bg-base-100 shadow-overlay border-base-content/13 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
+			className="bg-base-100 shadow-overlay border-base-content/11 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
 		>
 			<SearchIcon className="text-faint ml-1.5 size-(--icon-sm) shrink-0" />
 			<Input

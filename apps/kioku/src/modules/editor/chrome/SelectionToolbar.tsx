@@ -298,14 +298,14 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 	);
 };
 
-const Divider: React.FC = () => <div aria-hidden className="bg-base-content/9 mx-0.5 h-5 w-px" />;
+const Divider: React.FC = () => <div aria-hidden className="bg-base-content/8 mx-0.5 h-5 w-px" />;
 
 const GAP = 8;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const TEXT_BUTTON =
-	'text-base-content hover:bg-base-content/7 data-popup-open:bg-base-content/7 flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
-const ROW_HOVER = 'hover:bg-base-content/6';
+	'text-base-content hover:bg-base-content/5 data-popup-open:bg-base-content/5 flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
+const ROW_HOVER = 'hover:bg-base-content/4';
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {
 	strong: BoldIcon,

@@ -26,10 +26,10 @@ export const badgeVariants = cva(
 		variants: {
 			variant: {
 				default:
-					'border-base-content/13 bg-base-100 border-[0.5px] text-[var(--intent-text,var(--base-content))]',
+					'border-base-content/11 bg-base-100 border-[0.5px] text-[var(--intent-text,var(--base-content))]',
 				ghost: 'bg-transparent text-[var(--intent-text,var(--muted))]',
 				filled:
-					'border-[0.5px] border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)]',
+					'border-[0.5px] border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_11%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)]',
 				tint: 'bg-[color:color-mix(in_oklch,var(--intent-bg,var(--subtle))_16%,transparent)] text-[var(--intent-text,var(--base-content))]'
 			},
 			size: {

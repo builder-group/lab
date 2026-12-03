@@ -317,7 +317,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_13%,transparent)] transition-transform duration-100 active:scale-97',
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_11%,transparent)] transition-transform duration-100 active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}

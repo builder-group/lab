@@ -274,7 +274,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+				className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (

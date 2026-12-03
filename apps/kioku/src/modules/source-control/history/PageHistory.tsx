@@ -91,7 +91,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 					aria-hidden
 					className={cn(
 						// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
-						'bg-base-content/13 pointer-events-none absolute left-[13.5px] w-px',
+						'bg-base-content/11 pointer-events-none absolute left-[13.5px] w-px',
 						// From the middle of the first row to the last's: a version's row is 40px, the edit's 28px
 						rows[0]?.version != null ? 'top-5' : 'top-3.5',
 						rows.at(-1)?.version != null ? 'bottom-5' : 'bottom-3.5'
@@ -190,8 +190,8 @@ const HistoryRow: React.FC<{
 					'focus-visible:outline-ring-inset flex w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
 					version != null ? 'h-10' : 'h-7',
 					isSelected
-						? 'bg-base-content/7 text-base-content'
-						: 'text-muted hover:bg-base-content/7 hover:text-base-content'
+						? 'bg-base-content/5 text-base-content'
+						: 'text-muted hover:bg-base-content/5 hover:text-base-content'
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
@@ -223,7 +223,7 @@ const HistoryRow: React.FC<{
 const Skeleton: React.FC = () => (
 	<div aria-hidden className="flex flex-col gap-3 px-2 py-2">
 		{[62, 44].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/7 h-2 rounded" />
+			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/5 h-2 rounded" />
 		))}
 	</div>
 );

@@ -488,7 +488,7 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 		<div
 			role="note"
 			aria-label="Last edited"
-			className="border-base-content/9 text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
+			className="border-base-content/8 text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
 		>
 			<div>Last edited</div>
 			{/* Kept one line high while git answers, so the menu doesn't grow */}

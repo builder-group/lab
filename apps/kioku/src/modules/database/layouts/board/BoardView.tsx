@@ -409,7 +409,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					{hiddenGroups.map((group) => (
 						<div
 							key={group.key}
-							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
+							className="group/hidden hover:bg-base-content/5 flex h-8 items-center gap-1.5 rounded px-1"
 						>
 							<GroupLabel group={group} property={groupProperty} name={groupName} />
 							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
@@ -577,7 +577,7 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-base-content/6 shrink-0 rounded-(--radius-card)"
+		className="bg-base-content/5 shrink-0 rounded-(--radius-card)"
 	/>
 );
 

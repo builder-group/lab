@@ -118,7 +118,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 							aria-current={item.id === section ? 'page' : undefined}
 							onClick={() => shell.openSettings(item.id)}
 						>
-							<item.icon />
+							<item.icon className="size-(--icon-sm)" />
 							{item.label}
 						</SidebarRow>
 					))}
@@ -394,7 +394,7 @@ const ShortcutsSection: React.FC = () => {
 							{group.rows.map((row) => (
 								<div
 									key={row.label}
-									className="flex min-h-9 items-center justify-between gap-x-6 px-3 py-1.5"
+									className="flex min-h-9 items-center justify-between gap-x-6 px-4 py-1.5"
 								>
 									<span className="text-base-content text-sm">{row.label}</span>
 									<span className="flex shrink-0 items-center gap-1.5">
@@ -476,7 +476,7 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 	const { title, description } = props;
 	return (
 		<header className="flex flex-col gap-1">
-			<h2 className="text-base-content text-lg font-semibold">{title}</h2>
+			<h2 className="text-base-content text-xl font-medium">{title}</h2>
 			<p className="text-subtle text-sm">{description}</p>
 		</header>
 	);
@@ -493,8 +493,8 @@ const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (
 		return rows;
 	}
 	return (
-		<section aria-label={title} className="flex flex-col gap-2">
-			<h3 className="text-base-content text-sm font-semibold">{title}</h3>
+		<section aria-label={title} className="flex flex-col gap-3">
+			<h3 className="text-base-content text-base font-medium">{title}</h3>
 			{rows}
 		</section>
 	);
@@ -509,7 +509,7 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'flex gap-x-6 gap-y-2 px-3 py-3 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'flex gap-x-6 gap-y-2 p-4 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isStacked ? 'flex-col' : 'items-center justify-between'
 			)}
 		>
@@ -517,7 +517,7 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 				<span className="text-base-content text-sm font-medium">{label}</span>
 				<span
 					className={cn(
-						'text-subtle text-xs text-pretty',
+						'text-subtle text-sm text-pretty',
 						isPath && 'font-mono break-all select-text'
 					)}
 				>

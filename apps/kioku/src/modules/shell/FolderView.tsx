@@ -29,7 +29,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 							<button
 								type="button"
 								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
-								className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
+								className="hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
 								<span className="text-base-content label-fade flex-1 text-sm font-medium">

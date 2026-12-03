@@ -355,7 +355,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-base-content/9 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
+			<div className="border-base-content/8 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
 				<SearchIcon aria-hidden className="text-faint size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
@@ -415,7 +415,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					</div>
 				))}
 			</div>
-			<div className="border-base-content/9 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
+			<div className="border-base-content/8 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -434,7 +434,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 };
 
-/** 32px rows, and two lines for a match in a page's text, with its snippet */
+/** 40px rows, and two lines for a match in a page's text, with its snippet */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
@@ -447,8 +447,8 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
-				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-row-lg)',
-				isActive && 'bg-base-content/6'
+				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
+				isActive && 'bg-base-content/4'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (

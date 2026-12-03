@@ -185,8 +185,8 @@ export interface TSideResize {
  */
 const FORMS: Record<TSideForm, string> = {
 	floating:
-		'border-base-content/13 shadow-overlay absolute top-13 right-2 bottom-2 z-30 rounded-(--radius-overlay) border-[0.5px]',
-	inset: 'border-base-content/9 relative border-l',
+		'border-base-content/11 shadow-overlay absolute top-13 right-2 bottom-2 z-30 rounded-(--radius-overlay) border-[0.5px]',
+	inset: 'border-base-content/8 relative border-l',
 	card: 'shadow-card relative rounded-(--radius-panel) border-[0.5px] border-(--card-edge)'
 };
 
