@@ -11,7 +11,7 @@ use crate::modules::files;
 use crate::modules::files::names::free_path;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{self, database_file, database_of, is_database_file, stem_of};
+use kioku_format::names::{self, database_file, database_of, is_database_file};
 use kioku_format::title;
 use kioku_format::versions::{self, Family};
 use kioku_format::yaml;
@@ -299,25 +299,24 @@ pub(super) fn add(
     });
 }
 
-/// `Op::Create`: a page titled `title` in `folder`, named by its title under a free name, and listed last in the
-/// order when `last_among` says the folder keeps one
+/// The page of `Op::Create`: titled `title` in `folder`, at `at`, else named by its title under a free name. Its
+/// links and its place in the folder's order are the op's next steps.
 pub(super) fn create(
     root: &Path,
     author: &Author,
     folder: &str,
     title: &str,
     text: &str,
-    last_among: Option<Vec<String>>,
+    at: Option<String>,
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
-    let name = format!("{}.md", names::file_name(title, style(root)));
-    let path = free_path(root, folder, &name, false);
+    let path = at.unwrap_or_else(|| {
+        let name = format!("{}.md", names::file_name(title, style(root)));
+        return free_path(root, folder, &name, false);
+    });
     let text = title::with_title(text, title, true)
         .map_err(|refusal| KiokuError::invalid(format_words::refusal(refusal, title)))?;
-    let mut touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
-    if let Some(others) = last_among {
-        touched.extend(put_last(root, author, folder, others, stem_of(&path)));
-    }
+    let touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
     return Ok(Step {
         done: Done::Added(path),
         touched,

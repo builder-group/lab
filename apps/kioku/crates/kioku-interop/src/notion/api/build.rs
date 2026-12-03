@@ -64,6 +64,18 @@ enum Child {
     Source(String),
 }
 
+/// How many of each kind the report lists before "and N more"
+const LISTED: usize = 30;
+
+/// A file Notion holds that the store lacks, as the report lists it
+struct MissingFile {
+    key: String,
+    /// The page's or database's path, without `.md`
+    place: String,
+    /// The file's name, or `icon` or `cover`
+    name: String,
+}
+
 pub struct Build<'a> {
     api: &'a Api,
     model: &'a Model,
@@ -95,6 +107,8 @@ pub struct Build<'a> {
     summary: Summary,
     left_out: BTreeMap<String, usize>,
     notes: Vec<String>,
+    /// Files Notion holds that the store lacks, for the report
+    missing_files: Vec<MissingFile>,
     /// The names of each page's subpages and databases in Notion's order, for its `order:`, see `place_children`
     orders: HashMap<String, Vec<String>>,
     /// Where each page's subpages and databases are in its content, by page, see `content_order`
@@ -132,6 +146,7 @@ impl<'a> Build<'a> {
             summary: Summary::default(),
             left_out: BTreeMap::new(),
             notes: Vec::new(),
+            missing_files: Vec::new(),
             orders: HashMap::new(),
             content: RefCell::new(HashMap::new()),
         }
@@ -926,13 +941,16 @@ impl<'a> Build<'a> {
                 Stored::Files(files) => {
                     let copied: Vec<String> = files
                         .iter()
-                        .filter_map(|(key, url, name)| {
-                            if self.api.store.has_file(key) {
+                        .filter_map(|(key, url, name)| match key {
+                            Some(key) if self.api.store.has_file(key) => {
                                 let target = self.copy_into(key, name, path)?;
                                 Some(relative_path(parent(path), &target))
-                            } else {
+                            }
+                            Some(key) => {
+                                self.missing_file(key, path, name);
                                 Some(url.clone())
                             }
+                            None => Some(url.clone()),
                         })
                         .collect();
                     // A list of paths and addresses, also with one, one per line as the app writes a list it makes
@@ -966,7 +984,7 @@ impl<'a> Build<'a> {
         let url = file_url(value)?;
         let key = file_key(object["id"].as_str()?, slot);
         if !self.api.store.has_file(&key) {
-            self.left_out_add("Icons and covers that couldn't be downloaded");
+            self.missing_file(&key, folder, slot);
             return None;
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
@@ -1108,6 +1126,15 @@ impl<'a> Build<'a> {
         *self.left_out.entry(what.to_string()).or_default() += 1;
     }
 
+    /// Keeps for the report a file Notion holds that the store lacks, with `place`, the page or database it belongs to
+    fn missing_file(&mut self, key: &str, place: &str, name: &str) {
+        self.missing_files.push(MissingFile {
+            key: key.to_string(),
+            place: place.to_string(),
+            name: name.to_string(),
+        });
+    }
+
     /// Counts in the report what a view's notes say Kioku can't, such as a filter's condition, which the comment above
     /// the view names
     fn count_view_notes(&mut self, view: &views::View) {
@@ -1121,15 +1148,19 @@ impl<'a> Build<'a> {
     // MARK: - Report
 
     /// The report page: counts, what was left out and what the integration couldn't read
-    pub fn report(
-        &mut self,
-        missing: &BTreeMap<String, Missing>,
-        failed_files: usize,
-    ) -> Result<String, ImportError> {
+    pub fn report(&mut self, missing: &BTreeMap<String, Missing>) -> Result<String, ImportError> {
         // A replay can lack answers the recording never asked for, such as pages after `--max-pages`
         let (not_recorded, not_shared): (Vec<_>, Vec<_>) = missing
             .iter()
             .partition(|(_, m)| matches!(m.error, ApiError::NotRecorded(_)));
+        // A synced block's copies name the same file
+        let mut seen = HashSet::new();
+        let mut missing_files: Vec<&MissingFile> = self
+            .missing_files
+            .iter()
+            .filter(|f| seen.insert(&f.key))
+            .collect();
+        missing_files.sort_by(|a, b| (&a.place, &a.name).cmp(&(&b.place, &b.name)));
         let name = self.names.claim_page("", REPORT_TITLE);
         let mut out = String::new();
         let date = chrono::Local::now().format("%Y-%m-%d");
@@ -1158,7 +1189,7 @@ impl<'a> Build<'a> {
             ("Files", s.attachments.to_string()),
             (
                 "Files that couldn't be downloaded",
-                failed_files.to_string(),
+                missing_files.len().to_string(),
             ),
             (
                 "Pages and databases the integration couldn't read",
@@ -1195,6 +1226,21 @@ impl<'a> Build<'a> {
                 out.push_str(&format!("- {note}\n"));
             }
         }
+        if !missing_files.is_empty() {
+            out.push_str("\n## Files that couldn't be downloaded\n\nNotion still has these on its pages, and importing again into a new folder tries them again.\n\n");
+            for file in missing_files.iter().take(LISTED) {
+                // Recordings made before failures were kept, and replays of them, have no reason
+                let why = self
+                    .api
+                    .store
+                    .file_failure(&file.key)
+                    .unwrap_or_else(|| "not downloaded".to_string());
+                out.push_str(&format!("- {} in `{}`: {why}\n", file.name, file.place));
+            }
+            if missing_files.len() > LISTED {
+                out.push_str(&format!("- and {} more\n", missing_files.len() - LISTED));
+            }
+        }
         if !not_shared.is_empty() {
             out.push_str("\n## Not shared with the integration\n\nShare these with the integration in Notion, then import again into a new folder.");
             if not_shared.iter().any(|(_, m)| m.what == ORIGINAL) {
@@ -1212,7 +1258,7 @@ impl<'a> Build<'a> {
             }
             for (what, list) in by_kind {
                 out.push_str(&format!("\n### {what}: {}\n\n", list.len()));
-                for (object, missing) in list.iter().take(30) {
+                for (object, missing) in list.iter().take(LISTED) {
                     let on = missing
                         .on
                         .as_ref()
@@ -1223,8 +1269,8 @@ impl<'a> Build<'a> {
                         "- [{object}](https://www.notion.so/{object}){on}\n"
                     ));
                 }
-                if list.len() > 30 {
-                    out.push_str(&format!("- and {} more\n", list.len() - 30));
+                if list.len() > LISTED {
+                    out.push_str(&format!("- and {} more\n", list.len() - LISTED));
                 }
             }
         }
@@ -1418,6 +1464,7 @@ impl Cx for PageCx<'_, '_> {
 
     fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {
         if !self.build.api.store.has_file(key) {
+            self.build.missing_file(key, &self.path.clone(), name);
             return None;
         }
         let target = self.build.copy_into(key, name, &self.path.clone())?;

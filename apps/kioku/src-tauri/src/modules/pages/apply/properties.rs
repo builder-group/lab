@@ -35,6 +35,13 @@ pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
         .collect();
 }
 
+/// What `link` did: its step, and the row it wrote in with its text before, so a create can take the link back
+pub(super) struct Linked {
+    pub step: Step,
+    pub row: String,
+    pub before: String,
+}
+
 /// `Op::Link`: the link between the row `path` of `database` and the row `target` through `property`, added or
 /// taken out in the row that holds the relation
 pub(super) fn link(
@@ -45,7 +52,7 @@ pub(super) fn link(
     property: &str,
     target: &str,
     linked: bool,
-) -> Result<Step, KiokuError> {
+) -> Result<Linked, KiokuError> {
     let schemas = Schemas::load(root)?;
     let kind = schemas
         .get(database)
@@ -100,11 +107,15 @@ pub(super) fn link(
         Vec::new(),
         Vec::new(),
         Vec::new(),
-        Base::Text(text),
+        Base::Text(text.clone()),
     )?;
-    return Ok(Step {
-        done: Done::Rows(vec![file.to_string()]),
-        touched: step.touched,
+    return Ok(Linked {
+        step: Step {
+            done: Done::Rows(vec![file.to_string()]),
+            touched: step.touched,
+        },
+        row: file.to_string(),
+        before: text,
     });
 }
 

@@ -41,15 +41,16 @@ use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
 use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, watcher, FilesChanged};
+use crate::modules::pages::rename as pages_rename;
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::NameStyle;
+use kioku_format::names::{stem_of, NameStyle};
 use kioku_format::versions::{Family, Tag};
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
+    duplicate, move_into, new_title, place, put_last, rename, retitle, with_title, write_with_title,
 };
 use remove::{delete, restore, revert_changes, undiscard};
 use serde::Serialize;
@@ -83,14 +84,17 @@ pub enum Op {
         merge: Merge,
     },
     /// A new page in `folder` with `text` and `title:` as its first key, named for `title` (`names::file_name`), with
-    /// `-2` added when that name or its folder of subpages is taken there. With `last_among`, the names of the rest
-    /// of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a new
-    /// page at the end; a folder that keeps no order lists it by title. A row of the database at `folder` gets each
-    /// of `links` as `Link` adds one, in the same op.
+    /// `-2` added when that name or its folder of subpages is taken there, or at `at`, a path the caller named, such
+    /// as a template's page for its day, refused when a file is there. With `last_among`, the names of the rest of
+    /// what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a new page
+    /// at the end; a folder that keeps no order lists it by title. A row of the database at `folder` gets each of
+    /// `links` as `Link` adds one, in the same op, all or nothing: when a link fails, the links before it are taken
+    /// back and the page is taken away again, so no row is left without its links.
     Create {
         folder: String,
         title: String,
         text: String,
+        at: Option<String>,
         last_among: Option<Vec<String>>,
         links: Vec<RowLink>,
     },
@@ -505,33 +509,25 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             folder,
             title,
             text,
+            at,
             last_among,
             links,
         } => {
-            let mut step = create(root, author, &folder, &title, &text, last_among)?;
+            let mut step = create(root, author, &folder, &title, &text, at)?;
             let Done::Added(path) = &step.done else {
                 return Ok(step);
             };
             let path = path.clone();
-            for row_link in links {
-                // The page is made, so a link that fails leaves it, recorded
-                match link(
+            with_links(root, author, &folder, &path, links, &mut step)?;
+            if let Some(others) = last_among {
+                let placed = put_last(
                     root,
                     author,
-                    &folder,
-                    &path,
-                    &row_link.property,
-                    &row_link.target,
-                    true,
-                ) {
-                    Ok(linked) => step.touched.extend(linked.touched),
-                    Err(error) => {
-                        return Err(Failed {
-                            error,
-                            touched: step.touched,
-                        })
-                    }
-                }
+                    folder.trim_matches('/'),
+                    others,
+                    stem_of(&path),
+                );
+                step.touched.extend(placed);
             }
             Ok(step)
         }
@@ -623,9 +619,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             property,
             target,
             linked,
-        } => Ok(link(
-            root, author, &database, &path, &property, &target, linked,
-        )?),
+        } => Ok(link(root, author, &database, &path, &property, &target, linked)?.step),
         Op::RenameProperty { database, from, to } => {
             Ok(rename_property(root, author, &database, &from, &to)?)
         }
@@ -661,6 +655,50 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
     };
 }
 
+/// Adds each of `links` to the new row `path` of the database at `database`, all or nothing: when one fails, the rows
+/// the links before it wrote in get their text back and the row is taken away again, so the create fails having
+/// changed nothing
+fn with_links(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    path: &str,
+    links: Vec<RowLink>,
+    step: &mut Step,
+) -> Result<(), KiokuError> {
+    // The other rows the links wrote in, with their text before, oldest first
+    let mut before: Vec<(String, String)> = Vec::new();
+    for row_link in links {
+        let linked = link(
+            root,
+            author,
+            database,
+            path,
+            &row_link.property,
+            &row_link.target,
+            true,
+        );
+        match linked {
+            Ok(linked) => {
+                if linked.row != path {
+                    before.push((linked.row, linked.before));
+                }
+                step.touched.extend(linked.step.touched);
+            }
+            Err(error) => {
+                let undone = before
+                    .iter()
+                    .rev()
+                    .try_for_each(|(row, text)| files::write(root, row, text))
+                    .and_then(|_| files::remove(root, path));
+                let message = pages_rename::after_undo(error.message, undone);
+                return Err(KiokuError::new(error.kind, message));
+            }
+        }
+    }
+    return Ok(());
+}
+
 /// Hidden files and folders are git's and other apps', such as `.git/config`, whose settings can run commands, so
 /// no op changes one. Setting a workspace up writes its `.gitignore`, see `workspace::set_up`.
 fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
@@ -672,7 +710,10 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::CreateDatabase { folder, .. } => vec![folder],
-        Op::Create { folder, links, .. } => std::iter::once(folder)
+        Op::Create {
+            folder, at, links, ..
+        } => std::iter::once(folder)
+            .chain(at)
             .chain(links.iter().map(|l| &l.target))
             .collect(),
         Op::Rename { from, to }
@@ -854,6 +895,49 @@ mod tests {
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
+
+    #[test]
+    fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {
+        let (dir, root) = workspace();
+        let root = Path::new(&root);
+        let run = read(&dir, "Goals/Run.md");
+        let link = |target: &str| RowLink {
+            property: "Goals".into(),
+            target: target.into(),
+        };
+        let op = Op::Create {
+            folder: "Pillars".into(),
+            title: "Rest".into(),
+            text: String::new(),
+            at: None,
+            last_among: None,
+            // The first is written in Run, the row holding the relation; the second names no row
+            links: vec![link("Goals/Run.md"), link("Goals/Missing.md")],
+        };
+        let error = apply_one(root, &Author::You, op).unwrap_err();
+        assert!(
+            error.message.contains("Goals/Missing.md"),
+            "{}",
+            error.message
+        );
+        assert!(!dir.path().join("Pillars/rest.md").exists());
+        assert_eq!(read(&dir, "Goals/Run.md"), run);
+
+        // Whole, the row and each link are written
+        let op = Op::Create {
+            folder: "Pillars".into(),
+            title: "Rest".into(),
+            text: String::new(),
+            at: None,
+            last_among: None,
+            links: vec![link("Goals/Run.md")],
+        };
+        assert_eq!(
+            apply_one(root, &Author::You, op).unwrap(),
+            Done::Added("Pillars/rest.md".into())
+        );
+        assert!(read(&dir, "Goals/Run.md").contains("[[Pillars/rest]]"));
+    }
 
     /// An agent's `read_page`, for its base_id
     fn base_id(root: &Path, path: &str) -> String {

@@ -66,7 +66,7 @@ pub struct FromTemplate {
     #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
     pub properties: Option<Map<String, Value>>,
     /// Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
-    /// in the same `pages::apply` as the row
+    /// in the same op as the row, all or nothing (`Op::Create`)
     #[serde(default)]
     #[specta(optional)]
     pub links: Option<Vec<RowLink>>,
@@ -199,16 +199,6 @@ pub fn create_from_template(
     let (text, pages) = made_text(root, &schemas, &folder, &template, day, &title, &set, true)?;
     let links = args.links.unwrap_or_default();
     let linked = links.iter().map(|l| l.target.clone()).collect();
-    let link_ops = links
-        .into_iter()
-        .map(|link| Op::Link {
-            database: folder.clone(),
-            path: path.clone(),
-            property: link.property,
-            target: link.target,
-            linked: true,
-        })
-        .collect();
     write_new(
         root,
         author,
@@ -217,7 +207,7 @@ pub fn create_from_template(
             text,
         },
         pages,
-        link_ops,
+        links,
     )?;
     return Ok(Made {
         path,
@@ -285,18 +275,25 @@ pub fn template_vars(
     return Ok((vars, linked));
 }
 
-/// Writes a page made from a template after the period pages its links name, as `author`, and in the same
-/// `pages::apply` the `links` other rows get to it
+/// Writes a page made from a template after the period pages its links name, as `author`, with the `links` of its
+/// row in the same op, `Op::Create`, so a link that fails leaves no page
 pub fn write_new(
     root: &Path,
     author: &Author,
     page: NewPage,
     linked: Vec<NewPage>,
-    links: Vec<Op>,
+    links: Vec<RowLink>,
 ) -> Result<(), KiokuError> {
     write_linked(root, author, linked)?;
-    let ops = std::iter::once(new_page_op(page)).chain(links).collect();
-    apply::apply(root, author, ops)?;
+    let op = Op::Create {
+        folder: names::parent(&page.path).to_string(),
+        title: title::read(&page.path, &page.text).text,
+        text: page.text,
+        at: Some(page.path),
+        last_among: None,
+        links,
+    };
+    apply::apply_one(root, author, op)?;
     return Ok(());
 }
 
@@ -493,6 +490,31 @@ mod tests {
             template: template.map(str::to_string),
             ..FromTemplate::default()
         };
+    }
+
+    #[test]
+    fn a_page_whose_link_fails_is_not_made() {
+        let (dir, root) = crate::modules::testing::workspace();
+        write_text(
+            root.clone(),
+            "Pillars/_templates/Area.md".into(),
+            "An area\n".into(),
+        )
+        .unwrap();
+        let area = FromTemplate {
+            database: "Pillars".to_string(),
+            template: Some("Area".to_string()),
+            title: Some("Rest".to_string()),
+            // A row's path without `.md`, which names no file
+            links: Some(vec![RowLink {
+                property: "Goals".to_string(),
+                target: "Goals/Run".to_string(),
+            }]),
+            ..FromTemplate::default()
+        };
+        let made = create_from_template(Path::new(&root), &Author::You, area, day("2026-12-03"));
+        assert!(made.is_err());
+        assert!(!dir.path().join("Pillars/rest.md").exists());
     }
 
     #[test]

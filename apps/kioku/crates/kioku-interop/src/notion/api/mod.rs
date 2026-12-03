@@ -205,7 +205,6 @@ pub fn stage(
         Err(ApiError::Stopped) => return Ok(Outcome::Stopped),
         Err(error) => return Err(ImportError::Api(error)),
     };
-    let failed_files = api.failed_files.lock().map(|f| f.len()).unwrap_or(0);
     drop(api);
 
     // Writing reads only what was recorded
@@ -213,7 +212,7 @@ pub fn stage(
     let files = Files::create(local_dir)?;
     let mut build = Build::new(root, &offline, &model, files, options.zone, rules);
     build.run(&|p| progress(p))?;
-    build.report(&model.missing, failed_files)?;
+    build.report(&model.missing)?;
     let (files, summary) = build.finish();
     let staged = Staged::new(files, summary, started);
     Ok(Outcome::Staged(Box::new(match is_live {
@@ -267,10 +266,11 @@ pub fn record(
     };
     let model = walk.run(start, 3, &tick).map_err(ImportError::Api)?;
     let failed: Vec<String> = api
-        .failed_files
-        .lock()
-        .map(|f| f.iter().map(|(k, why)| format!("{k}: {why}")).collect())
-        .unwrap_or_default();
+        .store
+        .file_failures()
+        .iter()
+        .map(|(k, why)| format!("{k}: {why}"))
+        .collect();
     Ok(json!({
         "pages": model.pages.len(),
         "databases": model.databases.len(),

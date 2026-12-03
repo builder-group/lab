@@ -66,8 +66,8 @@ fn live(stop: Arc<AtomicBool>, rate: f64) -> Result<Box<dyn Transport>, String> 
 }
 
 /// `kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]`: records
-/// Notion's answers as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN` or the
-/// Keychain
+/// Notion's answers as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN`, else
+/// the Keychain
 pub fn notion_record(args: &[String]) -> i32 {
     let Some(out) = flag(args, "--out") else {
         eprintln!("Usage: kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]");

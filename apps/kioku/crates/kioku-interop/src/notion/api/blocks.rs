@@ -590,11 +590,7 @@ fn source_url(cx: &mut dyn Cx, block: &Value, kind: &str) -> Option<String> {
         .filter(|n| n.contains('.'))
         .map(str::to_string)
         .unwrap_or_else(|| file_name_of(url));
-    let copied = cx.file(&key, url, &name);
-    if copied.is_none() {
-        cx.left_out("Files that couldn't be downloaded");
-    }
-    copied
+    cx.file(&key, url, &name)
 }
 
 /// The last part of a URL's path, decoded, as a file name
