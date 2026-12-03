@@ -389,6 +389,58 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 	});
 
+	test('should keep a wide view in a callout or a toggle inside it, scrolling sideways there, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		const view = ['```kioku-view', 'database: Projects', '```'];
+		await playground.write(
+			'Boxed views.md',
+			[
+				...view,
+				'',
+				'> [!note] In a callout',
+				...view.map((line) => `> ${line}`),
+				'',
+				toggle('In a toggle', view.join('\n')),
+				''
+			].join('\n')
+		);
+		playground.commit('Add the page');
+		await page.setViewportSize({ width: 1280, height: 900 });
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Boxed views', exact: true }).click();
+		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
+		const views = page.getByRole('region', { name: /^Projects · / });
+		await expect(views).toHaveCount(3);
+		const rightOf = async (locator: Locator): Promise<number> => {
+			const { x, width } = await box(locator);
+			return x + width;
+		};
+		const tableOf = (view: Locator): Locator => view.locator('[data-slot="table-scroll"]');
+
+		// The page's own view runs past the text, so it is wider than the callout
+		const callout = editor(page).locator('.kioku-callout');
+		await expect
+			.poll(async () => (await rightOf(tableOf(views.first()))) - (await rightOf(callout)))
+			.toBeGreaterThan(0);
+
+		// One in a callout or a toggle ends inside it, and its columns past that edge scroll sideways there
+		const boxes = [
+			{ view: views.nth(1), around: callout },
+			{ view: views.nth(2), around: editor(page).locator('[data-kind="toggle"]') }
+		];
+		for (const { view, around } of boxes) {
+			const table = tableOf(view);
+			await expect
+				.poll(async () => (await rightOf(table)) - (await rightOf(around)))
+				.toBeLessThanOrEqual(0);
+			await expect
+				.poll(() => table.evaluate((element) => element.scrollWidth > element.clientWidth))
+				.toBe(true);
+		}
+	});
+
 	test('should name a view by its tab in a narrow column and show its rows’ icons, as Notion does', async ({
 		page,
 		workspace

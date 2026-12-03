@@ -495,6 +495,14 @@ function isChecked(node: Node, registry: BlockRegistry): boolean {
 	return check != null && attrs.data[check] === true;
 }
 
+/**
+ * Whether `element`, drawn in a page's block, sits among another block's nested blocks, such as a callout's, a
+ * toggle's, a list item's or a column's, rather than at the page's top level
+ */
+export function isNestedInBlock(element: Element): boolean {
+	return element.closest('.kk-group') != null;
+}
+
 /** Sent from a block's element when one of its parts asks for its block menu, see `BlockChromeCx` */
 export const OPEN_MENU_EVENT = 'kioku-open-block-menu';
 
