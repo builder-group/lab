@@ -291,7 +291,7 @@ test.describe('templates', () => {
 		expect(await workspace.exists('Log/untitled.md')).toBe(false);
 	});
 
-	test('should prepare tomorrow’s page with New once today’s is there', async ({
+	test('should make a second page for the day with New once its repeat made one, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -306,23 +306,26 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await workspace.open(page);
 		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
+		const today = await workspace.read('Journal/2026-11-28.md');
 
-		// New makes the next day's page, named, dated and filled in for that day, without the caret in its title
+		// New makes another page for the day, named, dated and filled in for it, without the caret in its title
 		await sidebar(page).getByRole('treeitem', { name: 'Journal', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Journal' }).click();
 		const title = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Tomorrow');
+		await expect(title).toHaveValue('Today');
 		await expect(title).not.toBeFocused();
-		await expectPage(workspace, 'Journal/2026-11-29.md', {
-			title: '2026-11-29',
-			properties: { Date: '2026-11-29' },
-			body: '- [ ] Plan @2026-11-29\n'
+		await expectPage(workspace, 'Journal/2026-11-28-2.md', {
+			title: '2026-11-28',
+			properties: { Date: '2026-11-28' },
+			body: '- [ ] Plan @2026-11-28\n'
 		});
+		expect(await workspace.read('Journal/2026-11-28.md')).toBe(today);
+		expect(await workspace.exists('Journal/2026-11-29.md')).toBe(false);
 
 		// Its title edits as text, a click showing the day as written
 		await title.click();
-		await expect(title).toHaveValue('2026-11-29');
+		await expect(title).toHaveValue('2026-11-28');
 	});
 });

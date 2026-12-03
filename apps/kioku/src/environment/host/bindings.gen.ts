@@ -1188,11 +1188,11 @@ export type FromTemplate = {
 	 */
 	title?: string | null,
 	/**
-	 *  For a template that repeats and no `title`: the page of the first period from `at`'s on that has none, as New
-	 *  makes one, so New prepares tomorrow's page once today's is there. Without it, `at`'s period's page, found when
-	 *  it is there.
+	 *  As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
+	 *  period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a
+	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
 	 */
-	firstFree?: boolean | null,
+	alwaysNew?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
 	/**

@@ -24,10 +24,7 @@ export interface TNewRow {
 	template: string | null;
 	/** `null` lets the template name it, as a repeat's or an @Today template's day, else "Untitled" */
 	title: string | null;
-	/**
-	 * The day `{{date}}` and the other variables mean, `YYYY-MM-DD`; a repeating template's row is the page of the
-	 * first period from its on without one
-	 */
+	/** The day `{{date}}` and the other variables mean, `YYYY-MM-DD` */
 	at: string;
 	/** Its values, which win over the template's presets */
 	properties: Record<string, unknown>;
@@ -87,9 +84,8 @@ export class PageMaker {
 	 * Makes a row of the database at `row.folder`, from its template `row.template` or empty, with `row.properties`
 	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
 	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
-	 * written in and moves it to Trash, and the redo brings both back. A repeating template's row is the page of the
-	 * first period from `row.at` on without one; a page found there already is no new row, so its step does nothing.
-	 * `open` opens it, see `TOpenMade`.
+	 * written in and moves it to Trash, and the redo brings both back. Like Notion's New, it is always a new page,
+	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`.
 	 */
 	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
 		const { content, pages, paths, places } = this.workspace;
@@ -140,9 +136,8 @@ export class PageMaker {
 					title: row.title ?? undefined,
 					properties: row.properties,
 					at: row.at,
-					// New always makes a page: a repeating template's for the first period from `at`'s on without one, so
-					// once today's is there it prepares tomorrow's
-					firstFree: true,
+					// New always makes a page, as Notion's does, also once a repeat made the day's
+					alwaysNew: true,
 					...(links != null ? { links } : {})
 				},
 				open

@@ -13,8 +13,7 @@ import { shownViews, viewRequest } from '../views/view-query';
  * its file is gone. Rust makes it from the template, its variables filled in for `date` and the row's title and its
  * presets set, which the view's values override, with its links in the same write; see
  * `templates::create_from_template` in src-tauri. A `null` title lets the template name the row, as a repeat's or an
- * @Today template's day, else "Untitled". A repeating template's row is the page of the first period from `date`'s
- * on that has none, such as tomorrow's once today's is there. The row and its links are one step for ⌘Z
+ * @Today template's day, else "Untitled". The row and its links are one step for ⌘Z
  * (`PageMaker.createRow`).
  */
 export async function createRow(
