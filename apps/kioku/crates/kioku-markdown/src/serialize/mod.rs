@@ -114,6 +114,59 @@ pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output
     write(edit, original, &parse(original))
 }
 
+/// One line of inline content in Kioku's form, as a container's title is written without its opening colons and
+/// name, which [`parse_inline`](crate::parse_inline) reads back as the same nodes: a page's `title:` holds one, the
+/// workspace format's "Titles". Text that would start a block there, such as `1. Intro`, is text when read so, and
+/// isn't escaped.
+///
+/// ```
+/// use kioku_markdown::{parse_inline, serialize_inline, EditInline};
+///
+/// let content: Vec<EditInline> = serde_json::from_str(
+///     r#"[{"type": "text", "text": "Notes *for* "}, {"type": "date", "start": "2026-12-03", "end": null}]"#,
+/// )?;
+/// let line = serialize_inline(&content)?;
+/// assert_eq!(line, "Notes \\*for\\* @2026-12-03");
+/// assert_eq!(parse_inline(&line).len(), 2);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// # Errors
+///
+/// A [`SerializeError`] when the content holds a kept span, which a line written on its own has nothing to copy
+/// from, or a node that can't be written so that it reads back as itself.
+pub fn serialize_inline(content: &[EditInline]) -> Result<String> {
+    let document = parse("");
+    let mut writer = Writer {
+        ix: Index::new("", &document),
+        out: String::new(),
+        runs: Vec::new(),
+        last_in_container: false,
+        item_start: false,
+        item_head: 0,
+        written: Vec::new(),
+        pending: Lead::default(),
+        colons: None,
+        containers: 0,
+    };
+    let ctx = BlockCtx {
+        own: Chain::default(),
+        from: None,
+        parent: Chain::default(),
+        from_parent: None,
+    };
+    writer.line(
+        content,
+        &Lead::default(),
+        Carried::default(),
+        None,
+        "",
+        &ctx,
+        false,
+    )?;
+    Ok(writer.out)
+}
+
 fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
     places::check_origins(&edit.blocks)?;
     let mut writer = Writer {

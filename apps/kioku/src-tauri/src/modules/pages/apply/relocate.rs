@@ -538,7 +538,7 @@ fn copy_title(text: &str, original: &str, copy: &str, is_database: bool) -> Opti
     if title.source != kioku_format::title::Source::Key {
         return None;
     }
-    return title::with_title(text, &format!("{} {number}", title.text), false).ok();
+    return title::with_title(text, &format!("{} {number}", title.written), false).ok();
 }
 
 /// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
@@ -679,7 +679,7 @@ pub(super) fn new_title(
         return None;
     }
     let current = files::read(root, path).ok()?;
-    return (title::read(path, &current).text != title).then_some(title);
+    return (title::read(path, &current).written != title).then_some(title);
 }
 
 /// `Op::Retitle`: the new title and the name it gets, as one rename (`rename`), or only the title when the name
@@ -727,7 +727,7 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
     } else {
         files::read(root, from)
             .ok()
-            .map(|text| title::read(from, &text).text)
+            .map(|text| title::read(from, &text).written)
     };
     if current.as_deref() == Some(title) {
         return Ok(None);

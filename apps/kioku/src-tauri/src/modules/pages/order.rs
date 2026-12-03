@@ -97,7 +97,7 @@ pub fn children(root: &Path, folder: &str) -> Vec<Child> {
         } else {
             fs::read_to_string(root.join(&path))
                 .ok()
-                .map(|text| title::read(&path, &text).text)
+                .map(|text| title::read(&path, &text).written)
         };
         let child = Child::new(name, title.unwrap_or_else(|| name.to_string()));
         match at.get(&fold(name)) {

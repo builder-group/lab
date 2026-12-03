@@ -218,7 +218,7 @@ pub fn write_new(
 ) -> Result<(), KiokuError> {
     let op = Op::Create {
         folder: names::parent(path).to_string(),
-        title: title::read(path, &text).text,
+        title: title::read(path, &text).written,
         text,
         at: Some(path.to_string()),
         last_among: None,
@@ -256,7 +256,7 @@ pub fn list(root: &Path, database: &str) -> Vec<Template> {
         .map(|name| {
             let path = template_path(database, &name);
             let title = files::read(root, &path)
-                .map(|text| title::read(&path, &text).text)
+                .map(|text| title::read(&path, &text).written)
                 .unwrap_or_else(|_| name.clone());
             let is_today = is_titled_today(&name) || is_titled_today(&title);
             return Template {
@@ -295,7 +295,7 @@ fn is_today_template(root: &Path, folder: &str, name: &str) -> bool {
     }
     let path = template_path(folder, name);
     return files::read(root, &path)
-        .is_ok_and(|text| is_titled_today(&title::read(&path, &text).text));
+        .is_ok_and(|text| is_titled_today(&title::read(&path, &text).written));
 }
 
 /// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets

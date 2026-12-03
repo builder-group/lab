@@ -56,7 +56,7 @@ fn title_when_gone(root: &Path, group: &Group) -> String {
             .title
             .unwrap_or_else(|| name_of(&group.path).to_string());
     }
-    return title::read(&group.path, &text).text;
+    return title::read(&group.path, &text).written;
 }
 
 /// Where a restore put a page or database

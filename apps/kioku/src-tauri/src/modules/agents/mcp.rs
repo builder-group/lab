@@ -458,7 +458,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
-        "title": title::read(&path, &text).text,
+        "title": title::read(&path, &text).written,
         "base_id": base_id,
         "properties": properties,
         "text": text,

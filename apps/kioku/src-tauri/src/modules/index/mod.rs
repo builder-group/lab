@@ -576,7 +576,7 @@ impl PageEntry {
         let (properties, body) = frontmatter::parse(text);
         // The body through the Markdown engine, so links, headings and dates in code don't count
         let document = kioku_markdown::parse(body);
-        let title = title::of(&properties, &document, path).text;
+        let title = title::of(&properties, &document, path).written;
         let facts = kioku_markdown::extract(&document);
         let mut page_links: Vec<(Option<String>, String)> = Vec::new();
         for (name, value) in &properties {

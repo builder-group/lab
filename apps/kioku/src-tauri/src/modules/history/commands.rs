@@ -216,7 +216,7 @@ fn title_at(root: &Path, path: &str) -> Option<String> {
         Err(_) => crate::environment::git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?,
     };
     if is_page(path) {
-        return Some(kioku_format::title::read(path, &text).text);
+        return Some(kioku_format::title::read(path, &text).written);
     }
     if is_database_file(path) {
         let doc = yaml_rust2::YamlLoader::load_from_str(&text)

@@ -14,7 +14,7 @@ let page = "---\ntitle: Garden plan\nStatus: Draft # by hand\nTags: [a, b]\n---\
 let set = Map::from_iter([("Status".to_string(), json!("Done"))]);
 let page = frontmatter::set(page, &set, &[])?;
 assert_eq!(page, "---\ntitle: Garden plan\nStatus: Done # by hand\nTags: [a, b]\n---\nBeds\n");
-assert_eq!(title::read("garden-plan.md", &page).text, "Garden plan");
+assert_eq!(title::read("garden-plan.md", &page).written, "Garden plan");
 # Ok::<(), kioku_format::frontmatter::Refusal>(())
 ```
 

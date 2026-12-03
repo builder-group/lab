@@ -24,7 +24,7 @@ This is the normative spec of a Kioku workspace: a folder of pages and databases
 
 Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml`.
 
-- **The slug** of a title, or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
+- **The slug** of a title, by its words with its days as written (section 4), or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
   1. Apply NFC and Unicode's simple lowercase mapping.
   2. Keep the characters of the general categories L, M and Nd. Turn every other character into `-` and runs of `-` into one, drop `-` at the ends, and apply NFC again.
   3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
@@ -33,7 +33,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
 - **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
 - **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2). A file renamed outside Kioku keeps its name until its title next changes.
 
-| Title | File name |
+| `title:` | File name |
 | --- | --- |
 | `Garden plan` | `garden-plan.md` |
 | `Q1: plan` | `q1-plan.md` |
@@ -42,6 +42,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
 | `हिन्दी` | `हिन्दी.md` |
 | `İstanbul` | `istanbul.md` |
 | `2026-12-01` | `2026-12-01.md` |
+| `@2026-12-01` | `2026-12-01.md` |
 | empty | `untitled.md` |
 
 "Garden plan" is `garden-plan-2.md` when `garden-plan.md` or `garden-plan/` is taken.
@@ -50,11 +51,34 @@ Every file and folder a writer names is a slug, and the names people see are dat
 
 ## 4. Titles
 
-- **The title** is the page's name as people see it, and a database row's Name. It is plain text.
-- A writer writes it as `title:` in every page it makes, by section 6, so `title: "Q1: plan"` is quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
+- **The title** is the page's name as people see it, and a database row's Name. It is one line of the body's inline syntax, read and written as a line of text in a body is, holding text, [date mentions](../kioku-markdown/SPEC.md#71-date-mentions) and [page links](../kioku-markdown/SPEC.md#61-page-links), as a Notion title holds its mentions. A writer escapes what would read as either by the body spec's [escaping](../kioku-markdown/SPEC.md#11-escaping), `\@2026-12-01` for the text. Every other inline form, such as emphasis, code or a span, is text in a title, as written: `title: Notes *draft*` is titled "Notes \*draft\*", the asterisks included, which a writer writes `Notes \*draft\*`.
+- A writer writes it as `title:` in every page it makes, by section 6, so `title: "Q1: plan"` and `title: "@2026-12-01"` are quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
 - A reader takes `title:` when the key is present, even if it is empty. A page without the key is another tool's, and COMPATIBILITY says where its title comes from.
 - **The title isn't a block.** Changing it rewrites only the `title:` line, and every block of the body keeps its bytes.
-- A database's title is `title:` in its `database.yaml`.
+- **Its words** are how a title reads as text, in a list, a tab, a file name, a link by title and a version's message: its text, a page link as its label, else as the words of the title of the page it names, whose own links read as their label or target, else as its target as written, and a date mention as its date. A reader shows the date in its words, as the body's mentions show, so on 1 December 2026 `@2026-12-01` shows as "Today". A file name, a link by title and the title order take the date as written, `2026-12-01`, a range's ends joined by ` → `, so they don't change as the days pass. A template's mention of the day a page is made from it, `@{{date:iso}}`, reads as "Today".
+- A database's title is `title:` in its `database.yaml`, plain text without inline syntax.
+
+<a id="ex-title-mentions"></a>
+
+```md
+---
+title: "@2026-12-01"
+---
+```
+
+Writes: the title with the words "2026-12-01", named `2026-12-01.md`
+
+<a id="ex-title-link"></a>
+
+```md
+---
+title: Review of [[van/wiring]] for @2026-12-01
+---
+```
+
+Workspace: `van/wiring.md` "Wiring"
+
+Writes: the title with the words "Review of Wiring for 2026-12-01", named `review-of-wiring-for-2026-12-01.md`
 
 ## 5. Frontmatter
 
@@ -66,7 +90,7 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `icon`: an emoji, or an image's path relative to the page; a value with a `/` or a file extension is a path
   - `cover`: a built-in cover's name, `sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky` or `stone`, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom, the middle without it
-  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order, without case or accents, so `Évora` sorts among the E's, and equal titles by name; a title that is a day, `2026-12-01`, sorts as its text, as any other. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
+  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order, without case or accents, so `Évora` sorts among the E's, and equal titles by name; titles sort by their words with their days as written (section 4), so a title that is a day, `2026-12-01` or `@2026-12-01`, sorts as its text, as any other. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
   - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record
   - `full_width`: `true` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
@@ -365,11 +389,12 @@ templates:
 ```
 
 - **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty.
-- **A new row** takes the template's body and the frontmatter values it has no value for, with its variable filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page showing the view when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A template titled `@Today` gives the row the day's title and name, `2026-11-28`, and the day in its database's first `date` property.
+- **A new row** takes the template's body and the frontmatter values it has no value for, with its variable filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page showing the view when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A new row's values come only from these and the template's, as Notion's do.
+- **Titles.** A new row is untitled, unless its template's title holds the mention of the day a page is made from it, Notion's @Today: then the row takes the template's title with the day filled in, `@2026-11-28`, and is named by its words, `2026-11-28.md`.
 - **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
 - **A repeat's page** is titled by its day or period, `2026-11-27`, `2026-W48`, `2026-11`, `2026-Q4` or `2026`, and named by its slug. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
 - **The period's page** is the row whose date property starts on the period's first day, whatever its name, or else a row named as the period with no date. A repeat finds its page this way. A new period's page whose name an older one has gets a `-2` (section 3).
-- **A new row from a repeat's template**, as an app's New makes one, is a new page each time, as any template's: one titled `@Today` is named and dated by the day, and a second one that day gets a `-2` (section 3). Its date property holds the day, over a value a view's filter asks for.
+- **A new row from a repeat's template**, as an app's New makes one, is a new page each time, as any template's: one titled with the day's mention is titled and named by the day, and a second one that day gets a `-2` (section 3).
 - **The day.** `{{date:iso}}` fills in when a row is made, in frontmatter and body, as the day it is made for, `2026-11-27`. A template's @Today is the date mention `@{{date:iso}}`, see the [body spec](../kioku-markdown/SPEC.md#71-date-mentions). Any other variable stays as written. In frontmatter a variable needs no quotes, and a value whose variable stays as written is written quoted where it would read as YAML of its own.
 - **`$this`** in a view block in a template stays as written, so it means the new page.
 - Renaming a template, a property or an option renames it in `templates:` and in every template too.
@@ -377,7 +402,7 @@ templates:
 ## 8. Links and paths
 
 - **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
-- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
+- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text and a title, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
 - **Reading a link.** A link names the page at its path from the root, compared as names (section 3). When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
 - **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
 
