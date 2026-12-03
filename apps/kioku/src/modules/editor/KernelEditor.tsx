@@ -37,6 +37,7 @@ import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } 
 import { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
+import { holdScroll } from './view/hold-scroll';
 
 /**
  * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.
@@ -275,9 +276,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			reveal: (pos) => editor.reveal(pos)
 		};
 		let isCurrent = true;
+		let release = (): void => {};
 		void mounted.ready.then(() => {
 			if (!isCurrent) {
 				return;
+			}
+			if (!isPart && before == null) {
+				release = holdScroll(root);
 			}
 			// The page may have read newer text while the editor was being made
 			void editor.receive(initialRef.current);
@@ -289,6 +294,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		});
 		return () => {
 			isCurrent = false;
+			release();
 			if (handleRef != null && handleRef.current === handle) {
 				handleRef.current = null;
 			}
