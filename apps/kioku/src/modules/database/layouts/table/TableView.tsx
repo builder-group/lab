@@ -1,7 +1,16 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Button, Checkbox } from '@/components';
+import {
+	Button,
+	Checkbox,
+	ChevronDownIcon,
+	Menu,
+	MenuContent,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuTrigger
+} from '@/components';
 import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
@@ -18,8 +27,11 @@ import {
 import {
 	calculatedText,
 	calculationNamed,
+	calculationsFor,
 	isComputedType,
 	TITLE,
+	withCalculation,
+	type TCalculationFunction,
 	type TDatabaseSchema,
 	type TProperty
 } from '../../database';
@@ -27,7 +39,8 @@ import { PropertyField } from '../../properties/PropertyField';
 import {
 	AddPropertyButton,
 	ColumnHeader,
-	type TDatabaseControls
+	type TDatabaseControls,
+	type TViews
 } from '../../properties/PropertyMenu';
 import { GroupHeader } from '../../rows/GroupHeader';
 import { NewRow } from '../../rows/NewRow';
@@ -48,27 +61,38 @@ const COLUMN_DIVIDER = 'border-base-content/9 border-l-[0.5px]';
  * than nothing, opaque so the pinned Name column and the sticky header cover what scrolls under them.
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
-// The header is the frame's top band, uncolored as Notion's is, with the rows' column rules and a hairline under it
+/*
+ * Whether a database's table has an outline: the Markdown table's rounded hairline frame around it, or none, as
+ * Notion's database tables, ruled inside and open at their sides, a line along the header's top and none under
+ * "New page". Notion's is the one shipped; this is the one place that chooses.
+ */
+const IS_OUTLINED = false;
+// The header is the table's top band, uncolored as Notion's is, with the rows' column rules and a hairline under it
 const HEADER_ROW =
 	'text-muted text-left text-xs [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
 /*
- * One rounded hairline frame holds the header, the rows and "New page", in three parts so the selection bar above the
- * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` around
- * the view's foot under them, see table.tsx. The frame is drawn around the parts that scroll sideways, so their fade
- * leaves it whole.
+ * The outline is drawn in three parts so the selection bar above the header stays outside it: the header's band at
+ * its top, the rows between its sides, and the foot, "New page" and the calculations, under them. It goes around the
+ * parts that scroll sideways, so their fade leaves it whole. A full-page database's table meets the edge of the area
+ * that scrolls, open and square there, as Notion's. Either way the table draws its own top edge, so the view's
+ * toolbar draws no line under its tabs, see `hasTopLine`; a frame keeps a little room below the tabs.
  */
-// A full-page database's table meets the edge of the area that scrolls, open and square there, as Notion's
-const FRAME_SIDES =
-	'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0';
-const FRAME_TOP = cn(
-	FRAME_SIDES,
-	'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
-);
-export const TABLE_FRAME_END = cn(
-	FRAME_SIDES,
-	'rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
-);
-// A hover fill laid over the panel, opaque for the same reason
+const FRAME_SIDES = IS_OUTLINED
+	? 'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0'
+	: '';
+const FRAME_TOP = IS_OUTLINED
+	? cn(
+			FRAME_SIDES,
+			'mt-1 overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
+		)
+	: 'border-base-content/9 border-t-[0.5px]';
+const FRAME_END = IS_OUTLINED
+	? cn(
+			FRAME_SIDES,
+			'overflow-hidden rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
+		)
+	: '';
+// A hover fill laid over the table's fill, opaque as it is
 const BODY_ROW =
 	'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--table-fill))]';
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
@@ -111,7 +135,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		selected,
 		onSelectRows,
 		hasRowBoxes,
-		onCreateIn
+		onCreateIn,
+		foot
 	} = props;
 	const workspace = useWorkspace();
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
@@ -121,6 +146,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// The rows' sideways scrolling, which the header follows
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const headRef = React.useRef<HTMLDivElement>(null);
+	// The calculations under "New page", which follow it too
+	const calcRef = React.useRef<HTMLDivElement>(null);
 	const [grid] = React.useState(() => new TableGridCx());
 	React.useEffect(
 		() =>
@@ -335,334 +362,403 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// The last column takes what is left, at least the room its button needs
 	const tableStyle = { width: `max(100%, ${tableWidth}px)` };
 
+	// A wheel's sideways part over the header or the calculations scrolls the rows, which they follow
+	const forwardWheel = (e: React.WheelEvent): void => {
+		if (scrollRef.current != null && e.deltaX !== 0) {
+			scrollRef.current.scrollLeft += e.deltaX;
+		}
+	};
+
 	return (
-		<div
-			ref={boxRef}
-			role="grid"
-			tabIndex={0}
-			aria-label="Pages"
-			onKeyDown={onKeyDown}
-			onPaste={(e) => {
-				// A paste into a cell's editor is the editor's
-				if (e.target !== pasteRef.current && e.target !== e.currentTarget) {
-					return;
-				}
-				e.preventDefault();
-				grid.paste(e.clipboardData.getData('text/plain'));
-				boxRef.current?.focus({ preventScroll: true });
-			}}
-			// Editors, also those in popovers, pass their keys up the React tree first
-			onKeyDownCapture={(e) => {
-				grid.noteKey(e.key);
-			}}
-			onBlur={(e) => {
-				if (!e.currentTarget.contains(e.relatedTarget)) {
-					grid.blur();
-				}
-			}}
-			onPointerMove={() => {
-				if (movedFor !== peeked) {
-					setMovedFor(peeked);
-				}
-			}}
-			data-overflow-end={edges['data-overflow-end']}
-			data-scrolled={edges['data-overflow-start']}
-			data-hover-quiet={isHoverQuiet ? '' : undefined}
-			// A column, so the header's margin below stays its own, see the header
-			className={cn(
-				'group/grid flex flex-col outline-none',
-				TABLE_FILL,
-				QUIET_HOVER,
-				// A range or selected rows are the table's, never the browser's text selection
-				(isRange || selected.size > 0) && 'select-none'
-			)}
-		>
-			{/*
-			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
-			 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
-			 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
-			 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
-			 * Its fill stays opaque under the faded edge, so rows scrolling under it never show through.
-			 */}
-			<textarea
-				ref={pasteRef}
-				aria-hidden
-				tabIndex={-1}
-				onBlur={(e) => {
-					e.currentTarget.value = '';
-				}}
-				className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
-			/>
+		<>
 			<div
-				className="group/head sticky top-0 z-[2] mb-10 bg-(--table-fill)"
-				onPointerEnter={() => setHoveredRow(null)}
+				ref={boxRef}
+				role="grid"
+				tabIndex={0}
+				aria-label="Pages"
+				onKeyDown={onKeyDown}
+				onPaste={(e) => {
+					// A paste into a cell's editor is the editor's
+					if (e.target !== pasteRef.current && e.target !== e.currentTarget) {
+						return;
+					}
+					e.preventDefault();
+					grid.paste(e.clipboardData.getData('text/plain'));
+					boxRef.current?.focus({ preventScroll: true });
+				}}
+				// Editors, also those in popovers, pass their keys up the React tree first
+				onKeyDownCapture={(e) => {
+					grid.noteKey(e.key);
+				}}
+				onBlur={(e) => {
+					if (!e.currentTarget.contains(e.relatedTarget)) {
+						grid.blur();
+					}
+				}}
+				onPointerMove={() => {
+					if (movedFor !== peeked) {
+						setMovedFor(peeked);
+					}
+				}}
+				data-overflow-end={edges['data-overflow-end']}
+				data-scrolled={edges['data-overflow-start']}
+				data-hover-quiet={isHoverQuiet ? '' : undefined}
+				// A column, so the header's margin below stays its own, see the header
+				className={cn(
+					'group/grid flex flex-col outline-none',
+					TABLE_FILL,
+					QUIET_HOVER,
+					// A range or selected rows are the table's, never the browser's text selection
+					(isRange || selected.size > 0) && 'select-none'
+				)}
 			>
-				{canTick ? (
-					<div
-						className={cn(
-							'absolute bottom-0 -left-8 flex h-8 w-8 items-center justify-center',
-							selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
-						)}
-					>
-						<Checkbox
-							aria-label="Select all"
-							checked={selected.size > 0 && selected.size >= page.rows.length}
-							indeterminate={selected.size > 0 && selected.size < page.rows.length}
-							onClick={(e) => {
-								e.preventDefault();
-								grid.tickAll();
-							}}
+				{/*
+				 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
+				 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
+				 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
+				 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
+				 * Its fill stays opaque under the faded edge, so rows scrolling under it never show through.
+				 */}
+				<textarea
+					ref={pasteRef}
+					aria-hidden
+					tabIndex={-1}
+					onBlur={(e) => {
+						e.currentTarget.value = '';
+					}}
+					className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
+				/>
+				<div
+					className="group/head sticky top-0 z-[2] mb-10 bg-(--table-fill)"
+					onPointerEnter={() => setHoveredRow(null)}
+				>
+					{canTick ? (
+						<div
+							className={cn(
+								'absolute bottom-0 -left-8 flex h-8 w-8 items-center justify-center',
+								selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
+							)}
+						>
+							<Checkbox
+								aria-label="Select all"
+								checked={selected.size > 0 && selected.size >= page.rows.length}
+								indeterminate={selected.size > 0 && selected.size < page.rows.length}
+								onClick={(e) => {
+									e.preventDefault();
+									grid.tickAll();
+								}}
+							/>
+						</div>
+					) : null}
+					{selected.size > 0 ? (
+						<SelectionBar
+							folder={folder}
+							rows={page.rows.filter((row) => selected.has(row.path))}
+							count={selected.size}
+							properties={properties}
+							onSet={(rows, name, value) => setValues(rows.map((row) => [row, name, value]))}
+							onTrash={() => grid.trashSelected()}
+							onClear={() => onSelectRows(new Set())}
 						/>
+					) : null}
+					<div className={FRAME_TOP}>
+						<div
+							ref={headRef}
+							data-overflow-end={edges['data-overflow-end']}
+							onWheel={forwardWheel}
+							className="scroll-fade-x overflow-hidden"
+						>
+							<table
+								style={tableStyle}
+								className="table-fixed border-separate border-spacing-0 text-sm"
+							>
+								{colgroup}
+								<TableHead
+									folder={folder}
+									columns={columns}
+									properties={properties}
+									schemas={schemas}
+									controls={controls}
+									widths={headWidths}
+									minWidths={minWidths}
+									onResize={onResizeColumn == null ? null : resizeColumn}
+								/>
+							</table>
+						</div>
 					</div>
-				) : null}
-				{selected.size > 0 ? (
-					<SelectionBar
-						folder={folder}
-						rows={page.rows.filter((row) => selected.has(row.path))}
-						count={selected.size}
-						properties={properties}
-						onSet={(rows, name, value) => setValues(rows.map((row) => [row, name, value]))}
-						onTrash={() => grid.trashSelected()}
-						onClear={() => onSelectRows(new Set())}
-					/>
-				) : null}
-				<div className={FRAME_TOP}>
+				</div>
+				<div
+					className={cn('relative -mt-10', FRAME_SIDES)}
+					onPointerOver={(e) => {
+						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
+						if (tr != null) {
+							setHoveredRow(tr.dataset['rowPath'] ?? null);
+						}
+					}}
+					onPointerLeave={() => setHoveredRow(null)}
+				>
+					{canTick ? (
+						<div className="absolute top-0 -left-8 w-8">
+							{gutterRows.map(({ row, top, height }) =>
+								selected.size > 0 || hoveredRow === row.path ? (
+									<div
+										key={row.path}
+										style={{ top, height }}
+										className="absolute inset-x-0 flex items-center justify-center"
+										onPointerEnter={() => setHoveredRow(row.path)}
+									>
+										<Checkbox
+											aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}
+											checked={selected.has(row.path)}
+											onClick={(e) => {
+												e.preventDefault();
+												grid.tick(row.path, e.shiftKey);
+											}}
+										/>
+									</div>
+								) : (
+									<div
+										key={row.path}
+										style={{ top, height }}
+										className="absolute inset-x-0"
+										onPointerEnter={() => setHoveredRow(row.path)}
+									/>
+								)
+							)}
+						</div>
+					) : null}
 					<div
-						ref={headRef}
-						data-overflow-end={edges['data-overflow-end']}
-						onWheel={(e) => {
-							if (scrollRef.current != null && e.deltaX !== 0) {
-								scrollRef.current.scrollLeft += e.deltaX;
+						ref={scrollRef}
+						data-slot="table-scroll"
+						onScroll={(e) => {
+							for (const follower of [headRef.current, calcRef.current]) {
+								if (follower != null) {
+									follower.scrollLeft = e.currentTarget.scrollLeft;
+								}
 							}
+							shownColumns.update();
 						}}
-						className="scroll-fade-x overflow-hidden"
+						// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
+						// covers the start. In a page the scroll bar shows on hover, like Notion's.
+						data-overflow-end={edges['data-overflow-end']}
+						className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
 					>
 						<table
 							style={tableStyle}
 							className="table-fixed border-separate border-spacing-0 text-sm"
 						>
 							{colgroup}
-							<TableHead
-								folder={folder}
-								columns={columns}
-								properties={properties}
-								schemas={schemas}
-								controls={controls}
-								widths={headWidths}
-								minWidths={minWidths}
-								onResize={onResizeColumn == null ? null : resizeColumn}
-							/>
+							<tbody>
+								{virtual.before > 0 ? (
+									<Spacer height={virtual.before} columns={columnCount + 1} />
+								) : null}
+								{virtual.items.map((line) => {
+									const item = items[line.index];
+									if (item == null) {
+										return null;
+									}
+									if (item.kind === 'group') {
+										return (
+											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+												<th
+													colSpan={columnCount + 1}
+													scope="colgroup"
+													className="p-0 pt-2 text-left font-normal"
+												>
+													<GroupHeader
+														group={item.group}
+														property={groupProperty}
+														name={groupName}
+														isCollapsed={item.isCollapsed}
+														onToggle={() => onToggleGroup(item.key)}
+														className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
+													/>
+												</th>
+											</tr>
+										);
+									}
+									if (item.kind === 'new') {
+										return (
+											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+												<td colSpan={columnCount + 1} className="p-0">
+													<NewRow
+														label={`New page in ${groupLabel(item.group.value, groupName)}`}
+														onCreate={(title) => onCreateIn(item.group, title)}
+													/>
+												</td>
+											</tr>
+										);
+									}
+									const row = rowAt(page, item.index);
+									if (row == null) {
+										// A row whose window is still on its way, after a jump down the table
+										return (
+											<tr
+												key={`row:${item.index}`}
+												ref={virtualizer.measureElement}
+												data-index={line.index}
+												className={BODY_ROW}
+											>
+												<td colSpan={columnCount + 1} className="h-8" />
+											</tr>
+										);
+									}
+									return (
+										<TableRow
+											key={row.path}
+											line={line.index}
+											measureRef={virtualizer.measureElement}
+											folder={folder}
+											row={row}
+											columns={columns}
+											firstColumn={shownColumns.first}
+											lastColumn={shownColumns.last}
+											wrapped={wrapped}
+											cursorColumn={cursor?.path === row.path ? cursor.column : null}
+											rangeColumns={
+												isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
+													? `${area.left}:${area.right}`
+													: null
+											}
+											fillColumn={
+												fillCorner != null && rowLines.indexOf(line.index) === fillCorner.bottom
+													? fillCorner.right
+													: null
+											}
+											onFillStart={startFill}
+											isSelected={selected.has(row.path)}
+											editing={editing?.path === row.path ? editing : null}
+											onSelect={selectCell}
+											onStartEditing={startEditing}
+											onStopEditing={stopEditing}
+											onSetValue={onSetValue}
+											onRename={onRename}
+											isPeeked={peeked === row.path}
+											openAs={openMode(openIn)}
+											onOpen={onOpenRow}
+										/>
+									);
+								})}
+								{virtual.after > 0 ? (
+									<Spacer height={virtual.after} columns={columnCount + 1} />
+								) : null}
+							</tbody>
 						</table>
 					</div>
 				</div>
 			</div>
+			{/* Under the rows, as Notion's: why none match, Load more, "New page", then the calculations */}
 			<div
-				className={cn('relative -mt-10', FRAME_SIDES)}
-				onPointerOver={(e) => {
-					const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
-					if (tr != null) {
-						setHoveredRow(tr.dataset['rowPath'] ?? null);
-					}
-				}}
-				onPointerLeave={() => setHoveredRow(null)}
+				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
+				data-scrolled={edges['data-overflow-start']}
+				className={cn('group/grid', TABLE_FILL, FRAME_END)}
 			>
-				{canTick ? (
-					<div className="absolute top-0 -left-8 w-8">
-						{gutterRows.map(({ row, top, height }) =>
-							selected.size > 0 || hoveredRow === row.path ? (
-								<div
-									key={row.path}
-									style={{ top, height }}
-									className="absolute inset-x-0 flex items-center justify-center"
-									onPointerEnter={() => setHoveredRow(row.path)}
-								>
-									<Checkbox
-										aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}
-										checked={selected.has(row.path)}
-										onClick={(e) => {
-											e.preventDefault();
-											grid.tick(row.path, e.shiftKey);
-										}}
-									/>
-								</div>
-							) : (
-								<div
-									key={row.path}
-									style={{ top, height }}
-									className="absolute inset-x-0"
-									onPointerEnter={() => setHoveredRow(row.path)}
-								/>
-							)
-						)}
-					</div>
-				) : null}
-				<div
-					ref={scrollRef}
-					data-slot="table-scroll"
-					onScroll={(e) => {
-						if (headRef.current != null) {
-							headRef.current.scrollLeft = e.currentTarget.scrollLeft;
-						}
-						shownColumns.update();
-					}}
-					// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
-					// covers the start. In a page the scroll bar shows on hover, like Notion's.
-					data-overflow-end={edges['data-overflow-end']}
-					className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
-				>
-					<table
-						style={tableStyle}
-						className="table-fixed border-separate border-spacing-0 text-sm"
-					>
-						{colgroup}
-						<tbody>
-							{virtual.before > 0 ? (
-								<Spacer height={virtual.before} columns={columnCount + 1} />
-							) : null}
-							{virtual.items.map((line) => {
-								const item = items[line.index];
-								if (item == null) {
-									return null;
-								}
-								if (item.kind === 'group') {
-									return (
-										<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
-											<th
-												colSpan={columnCount + 1}
-												scope="colgroup"
-												className="p-0 pt-2 text-left font-normal"
-											>
-												<GroupHeader
-													group={item.group}
-													property={groupProperty}
-													name={groupName}
-													isCollapsed={item.isCollapsed}
-													onToggle={() => onToggleGroup(item.key)}
-													className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
-												/>
-											</th>
-										</tr>
-									);
-								}
-								if (item.kind === 'new') {
-									return (
-										<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
-											<td colSpan={columnCount + 1} className="p-0">
-												<NewRow
-													label={`New page in ${groupLabel(item.group.value, groupName)}`}
-													onCreate={(title) => onCreateIn(item.group, title)}
-												/>
-											</td>
-										</tr>
-									);
-								}
-								const row = rowAt(page, item.index);
-								if (row == null) {
-									// A row whose window is still on its way, after a jump down the table
-									return (
-										<tr
-											key={`row:${item.index}`}
-											ref={virtualizer.measureElement}
-											data-index={line.index}
-											className={BODY_ROW}
-										>
-											<td colSpan={columnCount + 1} className="h-8" />
-										</tr>
-									);
-								}
-								return (
-									<TableRow
-										key={row.path}
-										line={line.index}
-										measureRef={virtualizer.measureElement}
-										folder={folder}
-										row={row}
-										columns={columns}
-										firstColumn={shownColumns.first}
-										lastColumn={shownColumns.last}
-										wrapped={wrapped}
-										cursorColumn={cursor?.path === row.path ? cursor.column : null}
-										rangeColumns={
-											isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
-												? `${area.left}:${area.right}`
-												: null
-										}
-										fillColumn={
-											fillCorner != null && rowLines.indexOf(line.index) === fillCorner.bottom
-												? fillCorner.right
-												: null
-										}
-										onFillStart={startFill}
-										isSelected={selected.has(row.path)}
-										editing={editing?.path === row.path ? editing : null}
-										onSelect={selectCell}
-										onStartEditing={startEditing}
-										onStopEditing={stopEditing}
-										onSetValue={onSetValue}
-										onRename={onRename}
-										isPeeked={peeked === row.path}
-										openAs={openMode(openIn)}
-										onOpen={onOpenRow}
-									/>
-								);
-							})}
-							{virtual.after > 0 ? (
-								<Spacer height={virtual.after} columns={columnCount + 1} />
-							) : null}
-						</tbody>
-						{page.totals.length > 0 ? (
-							<TableFoot
-								totals={page.totals}
-								columns={columns}
-								firstColumn={shownColumns.first}
-								lastColumn={shownColumns.last}
-							/>
-						) : null}
-					</table>
-				</div>
+				{foot}
+				<TableFoot
+					scrollRef={calcRef}
+					onWheel={forwardWheel}
+					totals={page.totals}
+					columns={columns}
+					colgroup={colgroup}
+					tableStyle={tableStyle}
+					views={controls?.views ?? null}
+				/>
 			</div>
-		</div>
+		</>
 	);
 };
 
 /**
- * Notion's calculation foot under the rows: under each column its Calculate, such as "Sum 42", worked out over every
- * matching row, so it holds while only the rows in view are fetched. Its columns follow the rows' windowing.
+ * Notion's calculation row under "New page": under each column its Calculate, such as "Sum 42", worked out over every
+ * matching row, so it holds while only the rows in view are fetched. Where the view can be changed, a column without
+ * one shows "Calculate" while the pointer is over the row, which picks one, as Notion's does; elsewhere the row shows
+ * only while some column calculates. It is a table of its own that follows the rows' sideways scrolling, as the
+ * header does, since "New page" sits between them.
  */
 const TableFoot: React.FC<{
+	scrollRef: React.RefObject<HTMLDivElement | null>;
+	onWheel: (e: React.WheelEvent) => void;
 	totals: readonly Total[];
 	columns: TProperty[];
-	firstColumn: number;
-	lastColumn: number;
+	colgroup: React.ReactNode;
+	tableStyle: React.CSSProperties;
+	/** The view to keep a picked calculation in, `null` where it can't be changed */
+	views: TViews | null;
 }> = (props) => {
-	const { totals, columns, firstColumn, lastColumn } = props;
-	const shown = (property: string | null): React.ReactNode => {
-		const total = totals.find((t) => t.property === property);
+	const { scrollRef, onWheel, totals, columns, colgroup, tableStyle, views } = props;
+	if (views == null && totals.length === 0) {
+		return null;
+	}
+	const cell = (property: TProperty | null): React.ReactNode => {
+		const name = property?.name ?? TITLE;
+		const total = totals.find((t) => t.property === (property?.name ?? null));
 		const calculation = calculationNamed(total?.function);
-		if (total == null || calculation == null) {
-			return null;
+		const shown =
+			total != null && calculation != null ? (
+				<>
+					<span className="text-subtle">{calculation.short}</span>
+					<span className="text-base-content tabular-nums">
+						{calculatedText(total.function, total.value)}
+					</span>
+				</>
+			) : null;
+		const box = 'flex h-8 w-full items-center justify-end gap-1.5 px-2 text-xs whitespace-nowrap';
+		if (views == null) {
+			return <span className={box}>{shown}</span>;
 		}
 		return (
-			<span className="flex h-8 items-center justify-end gap-1.5 px-2 text-xs whitespace-nowrap">
-				<span className="text-subtle">{calculation.short}</span>
-				<span className="text-base-content tabular-nums">
-					{calculatedText(total.function, total.value)}
-				</span>
-			</span>
+			<Menu>
+				<MenuTrigger
+					aria-label={shown == null ? `Calculate ${name}` : undefined}
+					className={cn(
+						box,
+						'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100',
+						shown == null &&
+							'text-subtle opacity-0 group-hover/foot:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
+					)}
+				>
+					{shown ?? (
+						<>
+							Calculate
+							<ChevronDownIcon className="size-(--icon-xs)" />
+						</>
+					)}
+				</MenuTrigger>
+				<MenuContent align="end" className="min-w-(--w-menu-sm)">
+					<MenuRadioGroup
+						value={total?.function ?? 'none'}
+						onValueChange={(fn: TCalculationFunction | 'none') =>
+							views.updateView((v) => withCalculation(v, name, fn === 'none' ? null : fn))
+						}
+					>
+						<MenuRadioItem value="none" closeOnClick>
+							None
+						</MenuRadioItem>
+						{calculationsFor(property?.type ?? null).map((c) => (
+							<MenuRadioItem key={c.id} value={c.id} closeOnClick>
+								{c.label}
+							</MenuRadioItem>
+						))}
+					</MenuRadioGroup>
+				</MenuContent>
+			</Menu>
 		);
 	};
 	return (
-		<tfoot aria-label="Calculations">
-			<tr className="[&>td]:bg-(--table-fill) [&>td]:p-0">
-				<td className={PINNED}>{shown(null)}</td>
-				{firstColumn > 0 ? <td colSpan={firstColumn} /> : null}
-				{columns.slice(firstColumn, lastColumn + 1).map((property) => (
-					<td key={property.name}>{shown(property.name)}</td>
-				))}
-				{lastColumn < columns.length - 1 ? <td colSpan={columns.length - 1 - lastColumn} /> : null}
-				<td />
-			</tr>
-		</tfoot>
+		<div ref={scrollRef} onWheel={onWheel} className="group/foot overflow-hidden">
+			<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
+				{colgroup}
+				<tfoot aria-label="Calculations">
+					<tr className="[&>td]:bg-(--table-fill) [&>td]:p-0">
+						<td className={PINNED}>{cell(null)}</td>
+						{columns.map((property) => (
+							<td key={property.name}>{cell(property)}</td>
+						))}
+						<td />
+					</tr>
+				</tfoot>
+			</table>
+		</div>
 	);
 };
 
@@ -956,6 +1052,8 @@ interface TTableViewProps {
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	/** Whether rows show their checkboxes in the gutter left of the table, as on a database's own page */
 	hasRowBoxes: boolean;
+	/** What shows under the rows and above the calculations: why none match, "Load more" and "New page" */
+	foot: React.ReactNode;
 }
 
 // While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking

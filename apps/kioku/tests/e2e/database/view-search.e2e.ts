@@ -52,6 +52,9 @@ test.describe('search in a view', () => {
 		await page.getByRole('button', { name: "Nobody's" }).click();
 		const filtered = page.getByText('No pages match the filters');
 		await expect(filtered).toBeVisible();
+		// In the rows' place, under the header, with New page still below it
+		await expect(page.getByRole('columnheader', { name: 'Author', exact: true })).toBeVisible();
+		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toBeVisible();
 		await filtered.locator('..').getByRole('button', { name: 'Clear filters' }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
 		await expect.poll(() => workspace.read('reading-list/database.yaml')).not.toContain('Nobody\n');

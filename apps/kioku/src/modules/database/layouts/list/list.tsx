@@ -30,5 +30,6 @@ export const list: TLayout = {
 	newPage: 'foot',
 	rows: 'window',
 	calculates: false,
-	breaksOut: false
+	breaksOut: false,
+	hasTopLine: false
 };

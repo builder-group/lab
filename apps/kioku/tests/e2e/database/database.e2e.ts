@@ -208,6 +208,35 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
+	test('should show an empty table as its header and New page, which takes a title from a click anywhere on it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf/database.yaml',
+			'title: Shelf\nproperties:\n  - name: Status\n    type: select\n  - name: Notes\n    type: text\nviews:\n  - name: Table\n    columns: [Status, Notes]\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		for (const name of ['Name', 'Status', 'Notes']) {
+			await expect(grid.getByRole('columnheader', { name, exact: true })).toBeVisible();
+		}
+		expect(await rowTitles(page)).toEqual([]);
+		await expect(page.getByText(/No pages match/)).toHaveCount(0);
+
+		// The row's + is part of it, so a click there takes the title too
+		const add = page.getByRole('textbox', { name: 'New page', exact: true });
+		await add.locator('..').click({ position: { x: 10, y: 16 } });
+		await expect(add).toBeFocused();
+		await page.keyboard.type('Dune');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);
+		await expect.poll(() => workspace.exists('shelf/dune.md')).toBe(true);
+		await expect(add).toHaveValue('');
+	});
+
 	test('should give two options of a property different colors', async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();

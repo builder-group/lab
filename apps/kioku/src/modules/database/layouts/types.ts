@@ -41,6 +41,11 @@ export interface TLayout {
 	 * table does; a layout may also break out by itself, as a board's columns do in a page
 	 */
 	breaksOut: boolean;
+	/**
+	 * Whether it draws its own line along its top, as a table's header does, so the view's toolbar above it draws
+	 * none under its tabs and only one line shows
+	 */
+	hasTopLine: boolean;
 }
 
 /** What `DatabaseContent` hands every layout; each takes what it shows */

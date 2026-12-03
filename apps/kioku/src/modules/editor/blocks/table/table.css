@@ -20,8 +20,8 @@
 }
 
 /*
- * The frame a database's table has: a rounded hairline around the table, the header row as its top band, and the
- * rules between cells inside it
+ * A full grid, as Notion's simple table has: a rounded hairline around the table, the header row as its top band, and
+ * the rules between cells inside it. A database's table is open at its sides instead, as Notion's are.
  */
 .kioku-kernel .kioku-table table {
 	border-collapse: separate;

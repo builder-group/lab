@@ -47,6 +47,8 @@ import {
 	isGroupableType,
 	STATUS_GROUPS,
 	TITLE,
+	withCalculation,
+	type TCalculationFunction,
 	type TDatabaseSchema,
 	type TNumberFormat,
 	type TProperty,
@@ -163,11 +165,10 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			) : null}
 		</>
 	);
-	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's, and only
-	// the title column, first in the row, rounds its outer side with the header's rounded edge.
+	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's; an outlined
+	// table's frame clips it at its rounded corner.
 	const trigger = cn(
 		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
-		property == null && 'rounded-l-(--radius-card)',
 		property?.type === 'number' && 'justify-end'
 	);
 
@@ -391,12 +392,8 @@ const PropertyMenu: React.FC<
 	}
 	if (panel === 'calculate' && views != null) {
 		const current = views.view.calculate?.[name] ?? null;
-		const pick = (fn: string | null): void => {
-			views.updateView((v) => {
-				const { [name]: _old, ...rest } = v.calculate ?? {};
-				const calculate = fn == null ? rest : { ...rest, [name]: fn };
-				return { ...v, calculate: Object.keys(calculate).length > 0 ? calculate : null };
-			});
+		const pick = (fn: TCalculationFunction | null): void => {
+			views.updateView((v) => withCalculation(v, name, fn));
 			onDone();
 		};
 		return (

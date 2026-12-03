@@ -101,7 +101,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 			<div
 				ref={barRef}
 				className={cn(
-					'border-base-content/13 flex min-w-0 items-center gap-1 border-b-[0.5px]',
+					'flex min-w-0 items-center gap-1',
+					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
+					!views.layout.hasTopLine && 'border-base-content/13 border-b-[0.5px]',
 					isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
