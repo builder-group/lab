@@ -57,7 +57,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				<Tooltip content="Skin tone">
 					<Picker.SkinToneSelector
 						aria-label="Skin tone"
-						className="hover:bg-base-content/7 flex size-7 shrink-0 items-center justify-center rounded text-base leading-none"
+						className="hover:bg-base-content/5 flex size-7 shrink-0 items-center justify-center rounded text-base leading-none"
 					/>
 				</Tooltip>
 				<Tooltip content="Random">
@@ -83,7 +83,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 								type="button"
 								aria-label={emoji}
 								onClick={() => onPick(emoji)}
-								className="hover:bg-base-content/6 flex size-8 items-center justify-center rounded text-xl leading-none"
+								className="hover:bg-base-content/5 flex size-8 items-center justify-center rounded text-xl leading-none"
 							>
 								{emoji}
 							</button>
@@ -111,7 +111,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 		<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>
 			<div
 				role="tablist"
-				className="border-base-content/9 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+				className="border-base-content/8 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
 			>
 				{TABS.map(({ value, label }) => (
 					<Button
@@ -201,7 +201,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	),
 	Emoji: ({ emoji, ...rest }) => (
 		<button
-			className="data-active:bg-base-content/6 flex size-8 items-center justify-center rounded text-xl leading-none"
+			className="data-active:bg-base-content/5 flex size-8 items-center justify-center rounded text-xl leading-none"
 			{...rest}
 		>
 			{emoji.emoji}

@@ -115,12 +115,12 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		<button
 			type="button"
 			onClick={() => setIsOpen(true)}
-			className="group/fold text-2xs text-subtle hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
+			className="group/fold text-2xs text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
 		>
 			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />
-			<span className="bg-base-content/9 h-px flex-1" />
+			<span className="bg-base-content/8 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
-			<span className="bg-base-content/9 h-px flex-1" />
+			<span className="bg-base-content/8 h-px flex-1" />
 		</button>
 	);
 };

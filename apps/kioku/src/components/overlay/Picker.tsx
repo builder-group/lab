@@ -87,7 +87,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								<button
 									type="button"
 									onClick={clear}
-									className={cn(OVERLAY_ROW, 'text-muted hover:bg-base-content/6')}
+									className={cn(OVERLAY_ROW, 'text-muted hover:bg-base-content/4')}
 								>
 									<XIcon />
 									Clear

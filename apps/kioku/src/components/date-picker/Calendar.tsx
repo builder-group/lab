@@ -165,7 +165,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 										: isInBand
 											? 'text-base-content'
 											: cn(
-													'group-hover/day:bg-base-content/6',
+													'group-hover/day:bg-base-content/5',
 													isOutside ? 'text-faint' : 'text-base-content'
 												),
 									day === today && !isEdge && 'text-primary-ink font-semibold'
@@ -193,7 +193,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-faint hover:bg-base-content/6 hover:text-base-content flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
+	'text-faint hover:bg-base-content/5 hover:text-base-content flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];

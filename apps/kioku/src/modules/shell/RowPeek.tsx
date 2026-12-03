@@ -187,7 +187,7 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 						aria-label="Center peek"
 						aria-hidden={isLeaving || undefined}
 						className={cn(
-							'bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+							'bg-base-200 text-base-content border-base-content/11 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
 							POPUP_MOTION
 						)}
 					>

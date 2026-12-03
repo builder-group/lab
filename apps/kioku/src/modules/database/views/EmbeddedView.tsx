@@ -269,7 +269,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<header
 					className={cn(
 						'flex h-9 items-center gap-1',
-						!layoutOf(view).hasTopLine && 'border-base-content/13 border-b-[0.5px]'
+						!layoutOf(view).hasTopLine && 'border-base-content/11 border-b-[0.5px]'
 					)}
 				>
 					<span className="text-muted truncate text-xs">{viewLabel}</span>
@@ -556,7 +556,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 		<section
 			aria-label="Linked view of database"
 			className={cn(
-				'border-base-content/13 bg-base-content/2.8 rounded-lg border-[0.5px] p-1',
+				'border-base-content/11 bg-base-content/2.8 rounded-lg border-[0.5px] p-1',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>

@@ -108,7 +108,7 @@ const Section: React.FC<{
 			aria-label={label ?? undefined}
 			className={cn(
 				'flex flex-col',
-				!isFirst && 'border-base-content/9 mt-3 border-t-[0.5px] pt-1'
+				!isFirst && 'border-base-content/8 mt-3 border-t-[0.5px] pt-1'
 			)}
 		>
 			{label != null ? (
@@ -232,7 +232,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+					className="bg-base-content/5 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
 				/>
 			)}
 		</div>
@@ -266,7 +266,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-base-content/5 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
 				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
@@ -310,7 +310,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				type="button"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>

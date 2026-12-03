@@ -569,7 +569,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														name={groupName}
 														isCollapsed={item.isCollapsed}
 														onToggle={() => onToggleGroup(item.key)}
-														className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
+														className="bg-base-content/4 hover:bg-base-content/8 mb-0.5 w-full rounded-(--radius-card)"
 													/>
 												</th>
 											</tr>
@@ -726,7 +726,7 @@ const TableFoot: React.FC<{
 					aria-label={shown == null ? `Calculate ${name}` : undefined}
 					className={cn(
 						box,
-						'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100',
+						'hover:bg-base-content/5 data-popup-open:bg-base-content/5 transition-colors duration-100',
 						shown == null &&
 							'text-subtle opacity-0 hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
 					)}

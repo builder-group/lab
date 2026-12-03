@@ -103,7 +103,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				className={cn(
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
-					!views.layout.hasTopLine && 'border-base-content/13 border-b-[0.5px]',
+					!views.layout.hasTopLine && 'border-base-content/11 border-b-[0.5px]',
 					isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
@@ -362,7 +362,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+								className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 							>
 								<span className="text-faint flex">{row.icon}</span>
 								<span className="flex-1 text-left">{row.label}</span>
@@ -401,7 +401,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 											switchLayout(views, choice);
 											close();
 										}}
-										className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+										className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 									>
 										<choice.icon className="text-faint" />
 										<span className="flex-1 text-left">{choice.label}</span>
@@ -906,7 +906,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			{ordered.map((property, i) => (
 				<div
 					key={property.name}
-					className={cn(row, drag?.to === i && 'bg-base-content/6')}
+					className={cn(row, drag?.to === i && 'bg-base-content/5')}
 					style={{ height: ROW_HEIGHT }}
 				>
 					<span

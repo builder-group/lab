@@ -393,7 +393,7 @@ const Menus: React.FC = () => {
 			</Row>
 			<Row label="Context menu">
 				<ContextMenu>
-					<ContextMenuTrigger className="border-base-content/13 text-subtle flex h-16 w-56 items-center justify-center rounded-(--radius-card) border-[0.5px] border-dashed text-sm">
+					<ContextMenuTrigger className="border-base-content/11 text-subtle flex h-16 w-56 items-center justify-center rounded-(--radius-card) border-[0.5px] border-dashed text-sm">
 						Right-click here
 					</ContextMenuTrigger>
 					<ContextMenuContent className="w-(--w-menu-sm)">
@@ -558,7 +558,7 @@ const Surfaces: React.FC = () => (
 			<Card variant="panel" className="h-20 w-40 p-3 text-sm">
 				Panel
 			</Card>
-			<div className="bg-overlay border-base-content/13 shadow-overlay h-20 w-40 rounded-(--radius-overlay) border-[0.5px] p-3 text-sm">
+			<div className="bg-overlay border-base-content/11 shadow-overlay h-20 w-40 rounded-(--radius-overlay) border-[0.5px] p-3 text-sm">
 				Popover
 			</div>
 		</Row>

@@ -208,7 +208,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 						)}
 					</span>
 					{branch != null ? (
-						<span className="bg-base-content/7 text-muted border-base-content/13 text-2xs shrink-0 rounded border-[0.5px] px-1.5 leading-4">
+						<span className="bg-base-content/5 text-muted border-base-content/11 text-2xs shrink-0 rounded border-[0.5px] px-1.5 leading-4">
 							{branch}
 						</span>
 					) : null}
@@ -310,7 +310,7 @@ const NEST = 12;
 const Skeleton: React.FC = () => (
 	<div aria-hidden className="flex flex-col gap-3 px-4 py-3">
 		{[62, 44, 78].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/7 h-2 rounded" />
+			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/5 h-2 rounded" />
 		))}
 	</div>
 );
@@ -341,7 +341,7 @@ const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 				<span
 					key={width}
 					style={{ width: `${width}%` }}
-					className="bg-base-content/7 h-2 rounded"
+					className="bg-base-content/5 h-2 rounded"
 				/>
 			))}
 		</div>
@@ -354,6 +354,6 @@ interface TLoadMoreProps {
 }
 
 const ROW =
-	'hover:bg-base-content/7 focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
+	'hover:bg-base-content/5 focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';

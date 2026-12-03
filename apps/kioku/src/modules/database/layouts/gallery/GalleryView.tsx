@@ -147,7 +147,7 @@ const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (p
 		<button
 			type="button"
 			onClick={() => setIsAdding(true)}
-			className="text-subtle hover:bg-base-content/4 hover:text-muted border-base-content/13 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+			className="text-subtle hover:bg-base-content/5 hover:text-muted border-base-content/11 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
 		>
 			<PlusIcon className="size-(--icon-sm)" />
 			New page
@@ -192,7 +192,7 @@ const CardPicture: React.FC<{
 	}
 	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
 	const box = cn(
-		'bg-base-content/2.8 border-base-content/9 w-full shrink-0 border-b-[0.5px]',
+		'bg-base-content/2.8 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
 		height
 	);
 	if (filesProperty != null) {

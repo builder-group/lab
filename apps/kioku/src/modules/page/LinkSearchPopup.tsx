@@ -241,7 +241,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					data-highlighted={index === active ? '' : undefined}
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
-					className="data-highlighted:bg-base-content/6 flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none"
+					className="data-highlighted:bg-base-content/4 flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none"
 				>
 					{item.emoji}
 				</div>

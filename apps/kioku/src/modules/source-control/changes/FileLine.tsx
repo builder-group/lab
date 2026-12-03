@@ -30,7 +30,7 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			onClick={onClick}
 			title={path}
 			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
-			className="hover:bg-base-content/7 data-active:bg-base-content/7 focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+			className="hover:bg-base-content/5 data-active:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 		>
 			<PageIcon path={path} className="size-(--icon-sm)" />
 			<span
@@ -77,7 +77,7 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 					disabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
-					className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
 				>
 					Show {Math.min(more, FILES_MORE)} more
 				</button>

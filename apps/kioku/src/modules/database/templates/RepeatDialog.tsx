@@ -115,7 +115,7 @@ const RepeatForm: React.FC<
 											'flex size-7 items-center justify-center rounded-full text-xs font-medium transition-colors',
 											isOn
 												? 'bg-primary text-primary-text'
-												: 'bg-base-content/7 text-muted hover:bg-base-content/4'
+												: 'bg-base-content/5 text-muted hover:bg-base-content/5'
 										)}
 									>
 										{weekday[0]?.toUpperCase()}
@@ -165,7 +165,7 @@ const RepeatForm: React.FC<
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = (props) => {
 	const { label, hint, children } = props;
 	return (
-		<div className="border-base-content/9 flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
+		<div className="border-base-content/8 flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
 			<div className="min-w-0 flex-1">
 				<p className="text-base-content text-sm">{label}</p>
 				{hint != null ? <p className="text-subtle truncate text-xs">{hint}</p> : null}

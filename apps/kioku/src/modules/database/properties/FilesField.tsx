@@ -73,7 +73,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					openLink('url', url);
 				}
 			}}
-			className="bg-base-content/7 hover:bg-base-content/10 text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
+			className="bg-base-content/5 hover:bg-base-content/8 text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
 		>
 			{url != null && isImageFile(file) ? (
 				<img
