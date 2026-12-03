@@ -42,7 +42,9 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 				))}
 			</div>
 			<section aria-label="Recent pages" className="mt-10">
-				<h2 className="text-subtle flex h-7 items-center px-2 text-xs font-medium">Recent</h2>
+				<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-medium">
+					Recent
+				</h2>
 				{!pages.length ? (
 					<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
 				) : (
@@ -54,7 +56,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 									key={path}
 									type="button"
 									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-									className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
+									className="hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
 								>
 									<PageIcon
 										path={path}

@@ -308,13 +308,13 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						data-board-column={group.key}
 						style={optionStyle(color)}
 						className={cn(
-							'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-lg p-1.5',
+							'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-(--radius-card) p-1.5',
 							// Notion's Color columns, on unless the view turns it off
 							view.groupBy?.colors !== false &&
 								'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
 						)}
 					>
-						<header className="flex h-7 items-center gap-1.5 pr-0.5 pl-1">
+						<header className="flex h-(--h-row) items-center gap-1.5 pr-0.5 pl-1">
 							{page.groups == null ? (
 								<span className="text-muted text-sm">All</span>
 							) : (
@@ -405,11 +405,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			})}
 			{hiddenGroups.length > 0 ? (
 				<section aria-label="Hidden groups" className="flex w-56 shrink-0 flex-col gap-0.5 p-1.5">
-					<h3 className="text-subtle flex h-7 items-center px-1 text-sm">Hidden groups</h3>
+					<h3 className="text-subtle flex h-(--h-row) items-center px-1 text-sm">Hidden groups</h3>
 					{hiddenGroups.map((group) => (
 						<div
 							key={group.key}
-							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
+							className="group/hidden hover:bg-base-content/5 flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
 						>
 							<GroupLabel group={group} property={groupProperty} name={groupName} />
 							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
@@ -577,7 +577,7 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-base-content/6 shrink-0 rounded-(--radius-card)"
+		className="bg-base-content/5 shrink-0 rounded-(--radius-card)"
 	/>
 );
 

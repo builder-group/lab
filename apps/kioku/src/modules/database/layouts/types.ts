@@ -80,7 +80,7 @@ export interface TLayoutProps {
 	views: TViews | null;
 	/** The words typed in the view's search */
 	search: string;
-	/** A view embedded in a page, whose left is the page's block handles */
+	/** A view block, whose left is the page's block handles */
 	isInPage: boolean;
 	/** Rows picked by their checkboxes or a cell range */
 	selected: ReadonlySet<string>;

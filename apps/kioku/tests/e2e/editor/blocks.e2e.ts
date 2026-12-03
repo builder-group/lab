@@ -16,7 +16,7 @@ import {
 } from '../test';
 
 test.describe('blocks', () => {
-	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
+	test('should show the dashboard view blocks with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
 		const before = await playground.read('life-hub.md');
 		await playground.open(page);

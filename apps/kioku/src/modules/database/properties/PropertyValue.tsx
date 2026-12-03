@@ -160,7 +160,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 							e.stopPropagation();
 							openLink(type, text);
 						}}
-						className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
+						className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
 						<ArrowUpRightIcon className="size-(--icon-sm)" />
 					</button>
@@ -305,7 +305,7 @@ const RowChip: React.FC<{
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
 	const chip = cn(
-		'bg-base-content/7 text-value inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5',
+		'bg-base-content/5 text-value inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5',
 		path == null ? 'text-subtle' : 'text-base-content'
 	);
 	return (
@@ -322,7 +322,7 @@ const RowChip: React.FC<{
 					title={title}
 					className={cn(
 						chip,
-						'hover:bg-base-content/10 decoration-base-content/17 underline-offset-2 transition-colors duration-100 hover:underline'
+						'hover:bg-base-content/8 decoration-base-content/17 underline-offset-2 transition-colors duration-100 hover:underline'
 					)}
 				>
 					{content}
@@ -340,7 +340,7 @@ const RowChip: React.FC<{
 						e.stopPropagation();
 						onRemove();
 					}}
-					className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-4 items-center justify-center rounded-sm"
+					className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-4 items-center justify-center rounded-(--radius-inline)"
 				>
 					<XIcon className="size-(--icon-xs)" />
 				</button>

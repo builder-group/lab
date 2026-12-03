@@ -200,7 +200,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// Columns take their type's width and Name fits the titles first fetched, then keeps its width, as Notion's
 	// columns do, rather than shifting while rows scroll into view or a sort brings others. A table wider than its
 	// place, also in a page's column, scrolls sideways with every column, like Notion's inline tables.
-	const isEmbedded = controls == null;
+	const isViewBlock = controls == null;
 	const fetchedWidth = React.useMemo(
 		() =>
 			nameWidth(
@@ -542,7 +542,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
 						// covers the start. In a page the scroll bar shows on hover, like Notion's.
 						data-overflow-end={edges['data-overflow-end']}
-						className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
+						className={cn('scroll-fade-x overflow-x-auto', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
@@ -569,7 +569,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														name={groupName}
 														isCollapsed={item.isCollapsed}
 														onToggle={() => onToggleGroup(item.key)}
-														className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
+														className="bg-base-content/4 hover:bg-base-content/8 mb-0.5 w-full rounded-(--radius-card)"
 													/>
 												</th>
 											</tr>
@@ -726,7 +726,7 @@ const TableFoot: React.FC<{
 					aria-label={shown == null ? `Calculate ${name}` : undefined}
 					className={cn(
 						box,
-						'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100',
+						'hover:bg-base-content/5 data-popup-open:bg-base-content/5 transition-colors duration-100',
 						shown == null &&
 							'text-subtle opacity-0 hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
 					)}
@@ -1082,7 +1082,7 @@ interface TTableViewProps {
 	groupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
-	/** `null` shows the rows without header menus, as an embedded view might */
+	/** `null` shows the rows without header menus, as a view block might */
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;

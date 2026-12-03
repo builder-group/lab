@@ -72,7 +72,7 @@ The import keeps the page tree, turns each database into a folder with inferred 
 
 Notion's export has no view filters or layouts (whether a view was a board, and what it grouped by), option order or colors, status groups, formula or rollup definitions, toggles, which it writes as bulleted list items, or text and block colors. So after an import from the export:
 
-- **Embedded views** show all rows until they get filters.
+- **View blocks** show all rows until they get filters.
 - **Boards** arrive as tables. Setting `type: board` in a view, with `group_by: Status`, brings one back.
 - **Status properties** arrive as selects. The report lists the likely ones.
 - **Options** are in alphabetical order.

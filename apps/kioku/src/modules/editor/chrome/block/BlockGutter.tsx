@@ -119,7 +119,7 @@ interface TBlockGutterProps {
 
 // Notion's 24px +, then its 18px drag handle, 10px left of the block, see `GUTTER_WIDTH`
 const GUTTER_BUTTON =
-	'text-faint hover:bg-base-content/5 hover:text-muted flex h-6 items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-base-content/5 hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
 // eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
 const HANDLE_WIDTH = 'w-[18px]';
 

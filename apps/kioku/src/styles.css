@@ -21,7 +21,7 @@
  * Color comes in two layers. The palette holds raw colors and is never used by components. Each theme gives the
  * roles below their colors from the palette, so a fork rethemes by editing the two theme blocks. Components use
  * roles only, and hovers, washes, selection and diff tints are a role with an opacity modifier, such as
- * `hover:bg-base-content/7` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
+ * `hover:bg-base-content/5` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
  */
 
 /* MARK: - Palette */
@@ -173,7 +173,7 @@
 	--sh-composer:
 		0 3px 8px oklch(0% 0 0 / 0.09), 0 2px 5px oklch(0% 0 0 / 0.09), 0 1px 1px oklch(0% 0 0 / 0.1);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
-	--card-edge: color-mix(in oklab, var(--base-content) 9%, transparent);
+	--card-edge: color-mix(in oklab, var(--base-content) 8%, transparent);
 
 	--agent-fill-lc: 34% 0.04;
 	--agent-ink-lc: 86% 0.07;
@@ -296,20 +296,21 @@
 	--h-control-lg: 44px;
 	/*
 	 * Rows of a list: compact ones inside a review's file tree, the 28px row of the sidebar, menus, pickers and
-	 * panels, and the taller row of lists scanned with the keyboard, ⌘K and the `/` menu
+	 * panels, the taller row of lists scanned with the keyboard, such as the `/` menu, and ⌘K's 40px row, Capy's
 	 */
 	--h-row-sm: 24px;
 	--h-row: 28px;
 	--h-row-lg: 32px;
 	--h-menu-row: var(--h-row);
+	--h-palette-row: 40px;
 	--h-badge-xs: 18px;
 	--h-badge-sm: 20px;
 	--h-badge-base: 24px;
 	--h-badge-count: 16px;
 	/*
-	 * Icons are 14px inside controls, chips and breadcrumbs, 16px in rows and menus, and 20px where an icon stands for
-	 * a whole thing, such as an empty state or a type picker's tiles. 12px is for marks only: chevrons, carets and a
-	 * chip's remove ×.
+	 * Icons are 14px inside controls, chips, breadcrumbs and menu rows, 16px in the sidebar and for a page's icon, and
+	 * 20px where an icon stands for a whole thing, such as an empty state or a type picker's tiles. 12px is for marks
+	 * only: chevrons, carets and a chip's remove ×.
 	 */
 	--icon-xs: 12px;
 	--icon-sm: 14px;
@@ -345,8 +346,8 @@
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
-	/* Settings' column of rows */
-	--w-settings-column: 640px;
+	/* Settings' column, 720px of rows inside 40px of padding on each side, Capy's */
+	--w-settings-column: 800px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*
@@ -355,9 +356,9 @@
 	 * chip, a database's title and a page's header
 	 */
 	--icon-inline: 1.125em;
-	--icon-row: 16px;
-	--icon-crumb: 14px;
-	--icon-link: 14px;
+	--icon-row: var(--icon-base);
+	--icon-crumb: var(--icon-sm);
+	--icon-link: var(--icon-sm);
 	--icon-title: 32px;
 	--icon-header: 78px;
 	/*
@@ -424,7 +425,6 @@
 	--radius-sm: 0.1875rem;
 	--radius-md: 0.375rem;
 	--radius-lg: 0.5rem;
-	--radius-kbd: 3px;
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 	--default-transition-duration: 150ms;
 	--animate-tooltip-in: fade-in 0.14s var(--ease-out);

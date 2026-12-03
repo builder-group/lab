@@ -1,5 +1,5 @@
-/* Embedded database views: plain app UI inside the editor */
-.kioku-kernel .ProseMirror .kioku-embed {
+/* View blocks: a database view as plain app UI inside the editor */
+.kioku-kernel .ProseMirror .kioku-view-block {
 	margin: 8px 0 12px;
 	white-space: normal;
 	font-size: var(--content-table);
@@ -8,13 +8,13 @@
 	user-select: none;
 }
 
-.kioku-kernel .ProseMirror .kioku-embed.ProseMirror-selectednode {
+.kioku-kernel .ProseMirror .kioku-view-block.ProseMirror-selectednode {
 	background: none;
 }
 
-/* Layered, so the embed's own utility classes still win over this reset of the editor's text styles */
+/* Layered, so the view block's own utility classes still win over this reset of the editor's text styles */
 @layer components {
-	.kioku-kernel .ProseMirror .kioku-embed :is(p, a) {
+	.kioku-kernel .ProseMirror .kioku-view-block :is(p, a) {
 		padding: 0;
 		color: inherit;
 		text-decoration: none;
@@ -22,20 +22,20 @@
 
 	/*
 	 * prosemirror-tables gives every table in the editor a fixed layout, which squeezes the columns of a wide
-	 * embedded table to nothing behind its last, full-width column. The embed's table sizes like the database's own.
+	 * view block's table to nothing behind its last, full-width column. The view block's table sizes like the database's own.
 	 */
-	.kioku-kernel .ProseMirror .kioku-embed table {
+	.kioku-kernel .ProseMirror .kioku-view-block table {
 		table-layout: auto;
 		overflow: visible;
 	}
 
-	.kioku-kernel .ProseMirror .kioku-embed :is(th, td) {
+	.kioku-kernel .ProseMirror .kioku-view-block :is(th, td) {
 		min-width: 0;
 		position: static;
 		vertical-align: middle;
 	}
 }
 
-.kioku-kernel .ProseMirror .kioku-embed input {
+.kioku-kernel .ProseMirror .kioku-view-block input {
 	user-select: text;
 }

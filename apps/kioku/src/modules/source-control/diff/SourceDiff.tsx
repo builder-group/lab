@@ -153,13 +153,13 @@ const UNSAFE_CSS = `
 [data-separator-wrapper] { background-color: var(--diffs-bg); }
 [data-expand-button], [data-separator-content] { background-color: transparent; }
 [data-expand-button] { border-right: 0; min-width: 24px; margin: 2px 2px 2px 4px; color: var(--faint); pointer-events: none; transition: color 100ms; }
-[data-separator-content] { color: var(--subtle); justify-content: center; background: linear-gradient(color-mix(in oklab, var(--base-content) 9%, transparent), color-mix(in oklab, var(--base-content) 9%, transparent)) center / 100% 1px no-repeat; }
+[data-separator-content] { color: var(--subtle); justify-content: center; background: linear-gradient(color-mix(in oklab, var(--base-content) 8%, transparent), color-mix(in oklab, var(--base-content) 8%, transparent)) center / 100% 1px no-repeat; }
 [data-expand-index] [data-separator-content]:hover { text-decoration: none; }
 [data-unmodified-lines] { background-color: var(--diffs-bg); padding-inline: 8px; transition: color 100ms, background-color 100ms; }
 [data-expand-index] [data-separator-wrapper] { cursor: pointer; border-radius: var(--radius-button, 6px); transition: background-color 100ms; }
 [data-expand-index] [data-unmodified-lines]::after { content: ""; position: absolute; inset: 0; }
-[data-expand-index] [data-separator-wrapper]:hover { background-color: color-mix(in oklab, var(--base-content) 7%, transparent); }
-[data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: color-mix(in oklab, var(--base-content) 7%, transparent); color: var(--base-content); }
+[data-expand-index] [data-separator-wrapper]:hover { background-color: color-mix(in oklab, var(--base-content) 5%, transparent); }
+[data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: color-mix(in oklab, var(--base-content) 5%, transparent); color: var(--base-content); }
 [data-expand-index] [data-separator-wrapper]:hover [data-expand-button] { color: var(--base-content); }
 [data-overflow="wrap"] [data-code] { scrollbar-gutter: auto; }
 [data-diff-type="split"][data-overflow="wrap"] { --diffs-code-grid: var(--diffs-grid-number-column-width) minmax(0, 1fr); }

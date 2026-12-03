@@ -19,8 +19,8 @@ const kbdVariants = cva(
 		variants: {
 			variant: {
 				default: '',
-				chip: 'bg-base-content/7 h-4 min-w-4 rounded-(--radius-kbd) px-1',
-				onFill: 'h-4 min-w-4 rounded-(--radius-kbd) bg-current/15 px-1 text-current/80'
+				chip: 'bg-base-content/5 h-4 min-w-4 rounded-(--radius-inline) px-1',
+				onFill: 'h-4 min-w-4 rounded-(--radius-inline) bg-current/15 px-1 text-current/80'
 			}
 		},
 		defaultVariants: { variant: 'default' }

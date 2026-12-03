@@ -85,7 +85,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 
 	return (
 		<div className={cn('select-none', className)}>
-			<div className="flex h-8 items-center gap-0.5 pl-2">
+			<div className="flex h-(--h-row-lg) items-center gap-0.5 pl-2">
 				<span className="text-base-content flex-1 text-sm font-medium">{monthTitle(first)}</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
 				<button
@@ -119,7 +119,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					<span
 						key={day}
 						role="columnheader"
-						className="text-faint flex h-7 items-center justify-center text-xs"
+						className="text-faint flex h-(--h-row) items-center justify-center text-xs"
 					>
 						{day}
 					</span>
@@ -147,12 +147,12 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'group/day focus-visible:outline-primary flex h-7 items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+								'group/day focus-visible:outline-primary flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
 								isInBand
 									? cn(
 											'bg-primary/8 dark:bg-primary/20',
-											day === band.low && 'rounded-l-md',
-											day === band.high && 'rounded-r-md'
+											day === band.low && 'rounded-l',
+											day === band.high && 'rounded-r'
 										)
 									: 'rounded'
 							)}
@@ -165,7 +165,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 										: isInBand
 											? 'text-base-content'
 											: cn(
-													'group-hover/day:bg-base-content/6',
+													'group-hover/day:bg-base-content/5',
 													isOutside ? 'text-faint' : 'text-base-content'
 												),
 									day === today && !isEdge && 'text-primary-ink font-semibold'
@@ -193,7 +193,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-faint hover:bg-base-content/6 hover:text-base-content flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
+	'text-faint hover:bg-base-content/5 hover:text-base-content flex h-(--h-control-xs) min-w-6 items-center justify-center rounded transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];

@@ -5,11 +5,11 @@ import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
 import { commands, isNative, videoPlayerOrigin } from '@/environment';
 import { cn, errorMessage, isoDay } from '@/lib';
 import {
-	EmbeddedView,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
-	useDatabaseSchema
+	useDatabaseSchema,
+	ViewBlockView
 } from '../database';
 import {
 	KernelEditor,
@@ -626,7 +626,7 @@ function pageLinkForUrl(workspace: WorkspaceCx, url: string): string | null {
 /** The database module's view, for database view blocks */
 const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { pagePath, ...rest } = props;
-	return <EmbeddedView thisPath={pagePath} {...rest} />;
+	return <ViewBlockView thisPath={pagePath} {...rest} />;
 };
 
 /**

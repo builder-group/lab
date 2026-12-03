@@ -14,7 +14,7 @@ import { filterRoot, groupOf, isCondition, needsValue } from '../filters/filters
 import { layoutOf } from '../layouts';
 import { describeRepeat } from '../templates/repeat';
 import type { TRepeat } from '../templates/template-settings';
-import type { TEmbedSpec } from './embed';
+import type { TViewBlockSpec } from './view-block';
 
 /*
  * Views and database.yaml changes in words, for reviewing a change, such as an agent's, without reading YAML:
@@ -60,7 +60,7 @@ function describeSort(sort: TSort, properties: TProperty[]): string {
 
 /**
  * The parts of a view in words: layout, filter, sort, grouping and shown properties. `parts` limits it to the
- * ones a block sets, for an embedded view.
+ * ones a block sets, for a view block.
  */
 function viewParts(
 	view: Partial<TView>,
@@ -118,8 +118,8 @@ export function describeView(view: TView, properties: TProperty[]): string {
  * A ` ```kioku-view ` block in words: its database and view, then what the block sets itself, such as
  * "Media › To consume · Gallery · Status is Not started". `tab` names a tab of a block with tabs, in place of its view.
  */
-export function describeEmbed(
-	spec: TEmbedSpec,
+export function describeViewBlock(
+	spec: TViewBlockSpec,
 	properties: TProperty[],
 	tab: string | null = null
 ): string {

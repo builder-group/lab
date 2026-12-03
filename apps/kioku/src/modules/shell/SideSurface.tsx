@@ -181,7 +181,7 @@ export interface TSideResize {
  * beside it, the window's background between them
  */
 const FORMS: Record<TSideSurfaceKind, string> = {
-	panel: 'border-base-content/9 relative border-l',
+	panel: 'border-base-content/8 relative border-l',
 	peek: 'shadow-card relative rounded-(--radius-panel) border-[0.5px] border-(--card-edge)'
 };
 

@@ -108,7 +108,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-base-content/7 data-popup-open:bg-base-content/7 rounded text-left transition-colors duration-100',
+					'hover:bg-base-content/5 data-popup-open:bg-base-content/5 rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
@@ -181,7 +181,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 						onPointerDown={drag?.start}
 						className={cn(
 							trigger,
-							'hover:bg-base-content/7 data-popup-open:bg-base-content/7',
+							'hover:bg-base-content/5 data-popup-open:bg-base-content/5',
 							drag?.carried != null && 'opacity-40'
 						)}
 					>
@@ -215,7 +215,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				<div
 					aria-hidden
 					style={carriedStyle(drag.carried)}
-					className={cn(trigger, 'bg-overlay text-muted rounded shadow-md')}
+					className={cn(trigger, 'bg-overlay text-muted shadow-overlay rounded')}
 				>
 					{label}
 				</div>
@@ -892,8 +892,8 @@ const OptionRows: React.FC<{
 						key={option.name}
 						style={{ height: OPTION_ROW }}
 						className={cn(
-							'hover:bg-base-content/6 flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/6'
+							'hover:bg-base-content/4 flex items-center gap-1 rounded px-1',
+							reorder.target === at && 'bg-base-content/5'
 						)}
 					>
 						<span
@@ -1011,7 +1011,7 @@ export const OptionMenu: React.FC<{
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-base-content/13 size-4 shrink-0 rounded-sm border-[0.5px] bg-(--option-bg)"
+						className="border-base-content/11 size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}

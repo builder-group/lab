@@ -51,7 +51,7 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-overlay text-base-content border-base-content/13 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
+				'bg-overlay text-base-content border-base-content/11 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
@@ -85,7 +85,7 @@ const ToastList: React.FC = () => {
 				</div>
 				<ToastPrimitive.Close
 					aria-label="Dismiss"
-					className="text-faint hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
+					className="text-faint hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
 				>
 					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>

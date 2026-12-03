@@ -29,7 +29,7 @@ const BoardGroupSettings: React.FC<TLayoutSettingsProps> = (props) => {
 	return (
 		<label
 			className={cn(
-				'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
+				'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
 				groupBy == null && 'opacity-55'
 			)}
 		>

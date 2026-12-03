@@ -108,11 +108,11 @@ const Section: React.FC<{
 			aria-label={label ?? undefined}
 			className={cn(
 				'flex flex-col',
-				!isFirst && 'border-base-content/9 mt-3 border-t-[0.5px] pt-1'
+				!isFirst && 'border-base-content/8 mt-3 border-t-[0.5px] pt-1'
 			)}
 		>
 			{label != null ? (
-				<h2 className="text-subtle flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none">
+				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-medium select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
@@ -173,7 +173,7 @@ const InfoSection: React.FC<{
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
-			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
+			<div className="flex h-(--h-row) items-center gap-2 pr-0.5 pl-2">
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
 					{/*
@@ -222,7 +222,11 @@ const WordsRow: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (
-		<div role="group" aria-label={label} className="flex min-h-7 items-start gap-2 px-2 py-1.5">
+		<div
+			role="group"
+			aria-label={label}
+			className="flex min-h-(--h-row) items-start gap-2 px-2 py-1.5"
+		>
 			<span className="text-subtle w-16 shrink-0 text-xs">{label}</span>
 			{children != null ? (
 				<span className="text-base-content flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
@@ -232,7 +236,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+					className="bg-base-content/5 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
 				/>
 			)}
 		</div>
@@ -266,7 +270,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-base-content/5 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
 				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
@@ -289,7 +293,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						<button
 							type="button"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle hover:text-base-content text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+							className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
 						>
 							Show all {backlinks.length}
 						</button>
@@ -310,7 +314,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				type="button"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>

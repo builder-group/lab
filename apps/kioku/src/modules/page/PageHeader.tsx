@@ -108,7 +108,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	const actions =
 		readOnly || (hasIcon && hasCover) ? null : (
-			<div className="flex h-7 items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
+			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
 					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
 						<SmileIcon />
@@ -149,7 +149,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
 					    on a page and in the peek alike, as Notion's */}
 					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
-						{actions ?? <div className="h-7" />}
+						{actions ?? <div className="h-(--h-row)" />}
 					</div>
 					{children}
 				</>
@@ -317,7 +317,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_13%,transparent)] transition-transform duration-100 active:scale-97',
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_11%,transparent)] transition-transform duration-100 active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}

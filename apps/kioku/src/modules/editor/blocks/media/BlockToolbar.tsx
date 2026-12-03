@@ -43,5 +43,5 @@ export const ToolbarButton: React.FC<TIconButtonProps> = (props) => {
 };
 
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden className="bg-base-content/13 mx-1 h-4 w-px shrink-0" />
+	<span aria-hidden className="bg-base-content/11 mx-1 h-4 w-px shrink-0" />
 );
