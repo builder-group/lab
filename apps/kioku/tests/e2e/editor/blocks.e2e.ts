@@ -520,6 +520,38 @@ test.describe('blocks', () => {
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
 	});
 
+	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const block = '```kioku-view\ndatabase: Reading list\n```';
+		await workspace.write('Shelf.md', `${block}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		const title = embed.getByRole('textbox', { name: 'Database title' });
+		await expect(title).toBeVisible();
+
+		const setTitleShown = async (): Promise<void> => {
+			await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			await page.getByRole('switch', { name: 'Show database title' }).click();
+			await page.keyboard.press('Escape');
+		};
+		await setTitleShown();
+		await expect
+			.poll(() => workspace.read('Shelf.md'))
+			.toBe('```kioku-view\ndatabase: Reading list\nshow_title: false\n```\n');
+		await expect(title).toHaveCount(0);
+		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
+
+		await setTitleShown();
+		await expect.poll(() => workspace.read('Shelf.md')).toBe(`${block}\n`);
+		await expect(title).toBeVisible();
+	});
+
 	test('should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked', async ({
 		page,
 		workspace

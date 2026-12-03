@@ -84,6 +84,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		canEditViews = true,
 		isCompact = false,
 		title,
+		titleSwitch,
 		open,
 		trailing,
 		search,
@@ -147,6 +148,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						properties={properties}
 						chips={chips}
 						canEditViews={canEditViews}
+						titleSwitch={titleSwitch}
 					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
@@ -239,8 +241,9 @@ const ViewSettings: React.FC<{
 	properties: TProperty[];
 	chips: TChipBar;
 	canEditViews: boolean;
+	titleSwitch: TTitleSwitch | undefined;
 }> = (props) => {
-	const { views, properties, chips, canEditViews } = props;
+	const { views, properties, chips, canEditViews, titleSwitch } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [section, setSection] = React.useState<TSettingsSection>('menu');
@@ -375,6 +378,18 @@ const ViewSettings: React.FC<{
 										{choice === layout ? <CheckIcon className="text-faint" /> : null}
 									</button>
 								))}
+								{titleSwitch != null ? (
+									<>
+										<div role="separator" className="bg-base-content/8 mx-1 my-1 h-px" />
+										<label className="text-base-content flex h-(--h-row-lg) items-center gap-2 px-2 text-sm">
+											<span className="flex-1">Show database title</span>
+											<Switch
+												checked={titleSwitch.isShown}
+												onCheckedChange={titleSwitch.onChange}
+											/>
+										</label>
+									</>
+								) : null}
 							</div>
 						) : (
 							<div className="p-2 pt-0">
@@ -410,6 +425,8 @@ interface TViewBarProps {
 	 * A view block's database name, over the bar, or on its row in place of the tab while the database has one view
 	 */
 	title?: React.ReactNode;
+	/** View settings › Layout's switch for showing `title`, as Notion's "Show data source titles" */
+	titleSwitch?: TTitleSwitch;
 	/** Before View settings, such as a view block's way to open its database */
 	open?: React.ReactNode;
 	/** After View settings, such as the New button, in its narrow form when the bar is narrow */
@@ -417,6 +434,11 @@ interface TViewBarProps {
 	/** The words typed in the view's search, which filters the rows shown and isn't saved */
 	search: string;
 	onSearch: (search: string) => void;
+}
+
+interface TTitleSwitch {
+	isShown: boolean;
+	onChange: (isShown: boolean) => void;
 }
 
 // Tabs as ghost buttons, the shown one marked `data-selected`

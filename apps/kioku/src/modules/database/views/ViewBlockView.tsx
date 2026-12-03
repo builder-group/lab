@@ -78,6 +78,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	// Rust reads the block; a change shows the block read last until it answers
 	const block = useViewBlocks([source])?.[0] ?? null;
 	const tabs = block?.tabs ?? null;
+	const isTitleHidden = block?.isTitleHidden === true;
 	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
 	const tab = tabs?.[tabIndex] ?? null;
 	const spec = tab?.view ?? block?.view ?? UNREAD;
@@ -266,7 +267,9 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
 				<>
-					<ViewBlockTitle folder={folder} readOnly isNaming={false} onNamed={stopNaming} />
+					{isTitleHidden ? null : (
+						<ViewBlockTitle folder={folder} readOnly isNaming={false} onNamed={stopNaming} />
+					)}
 					<header
 						className={cn(
 							'flex h-9 items-center gap-1',
@@ -292,13 +295,19 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					canEditViews={false}
 					isCompact
 					title={
-						<ViewBlockTitle
-							folder={folder}
-							readOnly={false}
-							isNaming={isNaming}
-							onNamed={stopNaming}
-						/>
+						isTitleHidden ? undefined : (
+							<ViewBlockTitle
+								folder={folder}
+								readOnly={false}
+								isNaming={isNaming}
+								onNamed={stopNaming}
+							/>
+						)
 					}
+					titleSwitch={{
+						isShown: !isTitleHidden,
+						onChange: (isShown) => change({ isTitleHidden: !isShown })
+					}}
 					open={
 						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<ArrowUpRightIcon />

@@ -33,6 +33,10 @@ pub struct ViewBlockChange {
     #[serde(default)]
     #[specta(optional)]
     pub is_ungrouped: bool,
+    /// Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs
+    #[serde(default)]
+    #[specta(optional)]
+    pub is_title_hidden: Option<bool>,
     /// The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
     /// since a table can replace a saved board.
     #[serde(default)]
@@ -46,8 +50,19 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 /// The keys of a block in the order a new one is put among them
 const BLOCK_ORDER: &[&str] = &[
-    "database", "view", "name", "type", "filter", "sort", "group_by", "columns", "order", "widths",
+    "database",
+    "view",
+    "name",
+    "type",
+    "filter",
+    "sort",
+    "group_by",
+    "columns",
+    "order",
+    "widths",
     "limit",
+    "show_title",
+    "tabs",
 ];
 
 /// The new YAML of a view block, `source`, with `change` made, of the tab at `tab` under `tabs:` for a block with
@@ -116,6 +131,10 @@ pub fn in_block(
             limit.map(|n| Yaml::Integer(i64::from(n))),
             BLOCK_ORDER,
         );
+    }
+    if let Some(hidden) = change.is_title_hidden {
+        let value = hidden.then_some(Yaml::Boolean(false));
+        set_key(&mut doc, "show_title", value, BLOCK_ORDER);
     }
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
@@ -192,5 +211,28 @@ mod tests {
             in_block("database: [Bo", None, &schemas, &fresh).unwrap(),
             "database: Books"
         );
+    }
+
+    #[test]
+    fn hiding_the_title_writes_show_title_false_on_the_block_before_its_tabs_and_showing_it_takes_it_out(
+    ) {
+        let (_dir, schemas) = schemas();
+        let source = "database: Books\ntabs:\n  - name: Open\n  - name: Done";
+        let hide = ViewBlockChange {
+            is_title_hidden: Some(true),
+            ..ViewBlockChange::default()
+        };
+        let show = ViewBlockChange {
+            is_title_hidden: Some(false),
+            ..ViewBlockChange::default()
+        };
+
+        let hidden = in_block(source, Some(1), &schemas, &hide).unwrap();
+
+        assert_eq!(
+            hidden,
+            "database: Books\nshow_title: false\ntabs:\n  - name: Open\n  - name: Done"
+        );
+        assert_eq!(in_block(&hidden, Some(1), &schemas, &show).unwrap(), source);
     }
 }

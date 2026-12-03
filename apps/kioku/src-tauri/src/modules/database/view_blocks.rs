@@ -25,6 +25,8 @@ pub struct ViewBlock {
     /// The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view
     #[specta(optional)]
     pub tabs: Option<Vec<BlockTab>>,
+    /// `show_title: false`, which hides the database's name over the block, also with tabs
+    pub is_title_hidden: bool,
 }
 
 /// A tab of a block with `tabs:`: its label and the view it shows
@@ -84,6 +86,7 @@ pub fn read(source: &str) -> ViewBlock {
     return ViewBlock {
         view: read_one(&block),
         tabs,
+        is_title_hidden: block.get("show_title") == Some(&Value::Bool(false)),
     };
 }
 
@@ -328,6 +331,23 @@ mod tests {
             Some(BTreeMap::from([("Name".to_string(), 240)]))
         );
         assert_eq!(view.limit, Some(10));
+        assert!(!block.is_title_hidden);
+    }
+
+    #[test]
+    fn a_block_hides_its_title_only_for_show_title_false_also_with_tabs() {
+        let (_dir, schemas) = schemas();
+        let hidden = "database: Reading list\nshow_title: false\n";
+        assert_eq!(definition::check_block(&schemas, hidden), Ok(()));
+        assert!(definition::check_block(
+            &schemas,
+            "database: Reading list\nshow_title: off please\n"
+        )
+        .is_err());
+        assert!(read(hidden).is_title_hidden);
+        assert!(read("database: Books\nshow_title: false\ntabs:\n  - name: All\n").is_title_hidden);
+        assert!(!read("database: Books\nshow_title: true\n").is_title_hidden);
+        assert!(!read("database: Books\nshow_title: no\n").is_title_hidden);
     }
 
     #[test]
