@@ -33,11 +33,12 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
 	const canEditSchema = controls != null && !readOnly && !isUnreadable;
-	// A template presets only what rows store; relations and computed values belong to each row
+	// A template presets what rows store, its relations' links included, as Notion's do; a reverse side is stored in
+	// the rows it lists, and computed values belong to each row
 	const properties = React.useMemo(
 		() =>
 			templateOf != null
-				? schema.properties.filter((p) => !isComputedType(p.type))
+				? schema.properties.filter((p) => p.type === 'relation' || !isComputedType(p.type))
 				: allProperties(schema),
 		[schema, templateOf]
 	);
