@@ -413,14 +413,18 @@ test.describe('blocks', () => {
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Boxed views', exact: true }).click();
-		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		const views = page.getByRole('region', { name: /^Projects · / });
-		await expect(views).toHaveCount(3);
 		const rightOf = async (locator: Locator): Promise<number> => {
 			const { x, width } = await box(locator);
 			return x + width;
 		};
 		const tableOf = (view: Locator): Locator => view.locator('[data-slot="table-scroll"]');
+		// The views above the toggle grow once their rows load, which would move it from under a click meanwhile
+		await expect(views).toHaveCount(2);
+		await expect(tableOf(views.nth(0))).toBeVisible();
+		await expect(tableOf(views.nth(1))).toBeVisible();
+		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
+		await expect(views).toHaveCount(3);
 
 		// The page's own view runs past the text, so it is wider than the callout
 		const callout = editor(page).locator('.kioku-callout');
