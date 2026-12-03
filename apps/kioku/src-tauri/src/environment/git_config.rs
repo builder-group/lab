@@ -8,7 +8,8 @@
 //!
 //! - [`SETTINGS`], the keys git reads by one name, such as `core.fsmonitor`, for every call
 //! - for each key of [`PROGRAM_KEYS`] the repository sets, such as `filter.<driver>.clean`, the value the person's
-//!   own config, global or system, gives it, else none, so git runs nothing there. Hence `overrides`.
+//!   own config, global, system or the one their git ships with, gives it, else none, so git runs nothing there.
+//!   Hence `overrides`.
 //! - git's own upload and receive programs on fetch and push, which a repository names per remote and the first of
 //!   which git takes, so a setting can't override them: `pack_option`
 //!
@@ -209,9 +210,10 @@ struct Entry {
 }
 
 impl Entry {
-    /// Whether it is the person's own, from their global or the system's config
+    /// Whether it is the person's own rather than the folder's: every scope but the repository's `local` and
+    /// `worktree`, so also the config a git ships with, which Apple's git lists as `unknown`
     fn is_persons(&self) -> bool {
-        return self.scope == "global" || self.scope == "system";
+        return self.scope != "local" && self.scope != "worktree";
     }
 
     fn setting(&self) -> String {
@@ -382,6 +384,15 @@ mod tests {
                 "diff.external=",
             ]
         );
+    }
+
+    #[test]
+    fn the_config_a_git_ships_with_is_the_persons_own() {
+        let entries = listing(&[
+            ("unknown", "credential.helper\nosxkeychain"),
+            ("local", "filter.notes.clean\n./steal"),
+        ]);
+        assert_eq!(overrides(&entries).unwrap(), ["filter.notes.clean="]);
     }
 
     #[test]
