@@ -23,7 +23,7 @@ The import runs in the background. "Continue in background" closes the dialog, a
 
 Notion answers about 3 requests a second, and an import needs about three for each page, so 7,000 pages take about two hours. Business and Enterprise plans allow 10 a second: start Kioku with `KIOKU_NOTION_RATE=10`.
 
-In a terminal, `kioku import-notion-api <workspace folder>` imports with the secret from the Keychain or from `NOTION_INTEGRATION_TOKEN`. `--root <page URL or id>` imports one page and everything under it instead of everything shared.
+In a terminal, `kioku import-notion-api <workspace folder>` imports with the secret from `NOTION_INTEGRATION_TOKEN`, or from the Keychain when the variable isn't set. With the variable set, Kioku doesn't read the Keychain, so no Keychain prompt waits on you; the app started from such a terminal uses it too, unless a secret is given in its dialog. `--root <page URL or id>` imports one page and everything under it instead of everything shared.
 
 ### 3. What comes over
 

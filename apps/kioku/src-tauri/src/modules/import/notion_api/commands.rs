@@ -59,7 +59,7 @@ fn running<T>(root: &Path, work: impl FnOnce(&mut Option<Arc<AtomicBool>>) -> T)
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NotionApiStatus {
-    /// Whether a secret is in the Keychain or the environment; the secret itself never leaves Rust
+    /// Whether a secret was given, is in the environment or in the Keychain; the secret itself never leaves Rust
     pub has_secret: bool,
     pub is_running: bool,
     /// How far the running import is, `None` while none runs or before its first step
