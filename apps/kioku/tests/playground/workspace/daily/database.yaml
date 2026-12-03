@@ -7,7 +7,6 @@ properties:
   - name: Week
     type: relation
     database: weekly-reviews
-    match_date: Date
     reverse: Days
 
 views:

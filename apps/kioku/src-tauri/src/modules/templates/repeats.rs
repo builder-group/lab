@@ -13,7 +13,7 @@ use crate::modules::database::definition::Repeat;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::periods::{self, Occurrence};
-use crate::modules::templates::{self as templates, links, NewPage};
+use crate::modules::templates::{self as templates, period_page};
 use chrono::NaiveDateTime;
 use serde::Serialize;
 use serde_json::Map;
@@ -46,39 +46,27 @@ impl DatabaseRepeat {
         return format!("{}/{}", self.folder, self.repeat.template);
     }
 
-    /// The occurrence's page, there already or where it is made, see `links::find`
-    fn find(&self, root: &Path, occurrence: &Occurrence) -> links::Found {
+    /// The occurrence's page, there already or where it is made, see `period_page::find`
+    fn find(&self, root: &Path, occurrence: &Occurrence) -> period_page::Found {
         let property = self.date_property.as_deref();
-        return links::find(root, &self.folder, property, self.repeat.every, occurrence);
+        return period_page::find(root, &self.folder, property, self.repeat.every, occurrence);
     }
 
-    /// The occurrence's page at `path`, with the period pages its links name to make with it
-    fn page(
-        &self,
-        root: &Path,
-        schemas: &Schemas,
-        occurrence: &Occurrence,
-        path: &str,
-    ) -> Result<(NewPage, Vec<NewPage>), KiokuError> {
+    /// The occurrence's page made at `path`
+    fn write(&self, root: &Path, occurrence: &Occurrence, path: &str) -> Result<(), KiokuError> {
         let mut set = Map::new();
         if let Some(property) = &self.date_property {
             set.insert(property.clone(), occurrence.value.clone());
         }
-        let (text, linked) = templates::made_text(
+        let text = templates::made_text(
             root,
-            schemas,
             &self.folder,
             &self.repeat.template,
             occurrence.day,
             &occurrence.title,
             &set,
-            true,
         )?;
-        let page = NewPage {
-            path: path.to_string(),
-            text,
-        };
-        return Ok((page, linked));
+        return templates::write_new(root, &Author::You, path, text, Vec::new());
     }
 }
 
@@ -95,8 +83,7 @@ pub struct Due {
 /// The repeats' pages due at `now`, local time, that this device hasn't made
 #[cfg(test)]
 pub fn due_repeats(root: &Path, now: NaiveDateTime) -> Result<Vec<Due>, KiokuError> {
-    let (_, entries) = repeats(root)?;
-    return due_of(root, &entries, now);
+    return due_of(root, &repeats(root)?, now);
 }
 
 fn due_of(
@@ -127,34 +114,12 @@ fn due_of(
 /// made into one, such as one with frontmatter that doesn't read, is tried again next time.
 pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuError> {
     let mut made = Vec::new();
-    let (schemas, entries) = repeats(root)?;
+    let entries = repeats(root)?;
     for due in due_of(root, &entries, now)? {
         let id = due.entry.id();
         if !due.is_there {
-            // A page made earlier in this run, such as the week a day links to, may be this one
-            let found = if made.is_empty() {
-                links::Found {
-                    path: due.path.clone(),
-                    is_there: false,
-                }
-            } else {
-                due.entry.find(root, &due.occurrence)
-            };
-            if found.is_there {
-                remember(root, &id, &periods::iso(due.occurrence.day))?;
-                continue;
-            }
-            let written = due
-                .entry
-                .page(root, &schemas, &due.occurrence, &found.path)
-                .and_then(|(page, linked)| {
-                    let mut paths: Vec<String> = linked.iter().map(|p| p.path.clone()).collect();
-                    paths.push(page.path.clone());
-                    templates::write_new(root, &Author::You, page, linked, Vec::new())?;
-                    return Ok(paths);
-                });
-            match written {
-                Ok(paths) => made.extend(paths),
+            match due.entry.write(root, &due.occurrence, &due.path) {
+                Ok(()) => made.push(due.path.clone()),
                 // Made meanwhile by another process, such as the app while `kioku mcp` runs
                 Err(e) if e.kind == ErrorKind::CreatedMeanwhile => {}
                 Err(e) => {
@@ -174,7 +139,7 @@ pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuE
 }
 
 /// Every database's repeats whose template is there, by database folder and in the order `templates:` lists them
-fn repeats(root: &Path) -> Result<(Schemas, Vec<DatabaseRepeat>), KiokuError> {
+fn repeats(root: &Path) -> Result<Vec<DatabaseRepeat>, KiokuError> {
     let schemas = Schemas::load(root)?;
     let mut entries = Vec::new();
     for folder in schemas.folders() {
@@ -196,7 +161,7 @@ fn repeats(root: &Path) -> Result<(Schemas, Vec<DatabaseRepeat>), KiokuError> {
             }
         }
     }
-    return Ok((schemas, entries));
+    return Ok(entries);
 }
 
 // MARK: - What this device made
@@ -248,7 +213,7 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\nArchived: false\n---\n## {{date}}\n",
+            "---\nArchived: false\n---\n## Plan for @{{date:iso}}\n",
         );
         write(
             "Reviews/database.yaml",
@@ -281,7 +246,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
+            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## Plan for @2026-11-28\n"
         );
         assert_eq!(run.next_due.as_deref(), Some("2026-11-29T08:00"));
 
@@ -359,66 +324,5 @@ mod tests {
             read(&dir, "Journal/2026-11-28.md"),
             "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nFixed\n"
         );
-    }
-
-    #[test]
-    fn a_day_links_to_its_week_and_makes_the_weeks_page_when_it_is_missing() {
-        // Prepare: days linking to weeks named like Notion's, and last week's page renamed while its review is open
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().to_string_lossy().to_string();
-        crate::modules::testing::opened(dir.path());
-        let write =
-            |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
-        write(
-            "Daily/database.yaml",
-            "properties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: Day\n      every: day\n",
-        );
-        write(
-            "Daily/_templates/Day.md",
-            "---\nWeek: \"[[{{week:title}}]]\"\n---\nToday\n",
-        );
-        write(
-            "Weekly/database.yaml",
-            "properties:\n  - name: Span\n    type: date\n  - name: Opened\n    type: relation\n    database: Daily\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: \"{{start:DD.MM}} - {{end:DD.MM}}\"\n",
-        );
-        // A week linking back to its first day: the page a link makes names its own links' pages, never looping
-        write(
-            "Weekly/_templates/New week.md",
-            "---\nFocus: \"\"\nOpened: \"[[{{day:title}}]]\"\n---\n## Wins\n",
-        );
-        write(
-            "Weekly/23.11 - 29.11 <<.md",
-            "---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
-        );
-        let root = Path::new(&root);
-
-        // Act: Friday of last week, then Wednesday of this one, before the weekly repeat is due on Sunday
-        let friday = run_repeats(root, at("2026-11-27T09:00")).unwrap();
-        let wednesday = run_repeats(root, at("2026-12-02T09:00")).unwrap();
-
-        // Assert
-        assert_eq!(friday.made, vec!["Daily/2026-11-27.md".to_string()]);
-        assert_eq!(
-            read(&dir, "Daily/2026-11-27.md"),
-            "---\ntitle: \"2026-11-27\"\nWeek: \"[[Weekly/23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
-        );
-        assert_eq!(
-            wednesday.made,
-            vec![
-                "Weekly/30-11-06-12.md".to_string(),
-                "Daily/2026-12-02.md".to_string()
-            ]
-        );
-        assert_eq!(
-            read(&dir, "Daily/2026-12-02.md"),
-            "---\ntitle: \"2026-12-02\"\nWeek: \"[[Weekly/30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
-        );
-        assert_eq!(
-            read(&dir, "Weekly/30-11-06-12.md"),
-            "---\ntitle: 30.11 - 06.12\nFocus: \"\"\nOpened: \"[[Daily/2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
-        );
-        // Sunday's repeat finds the week's page by its date and leaves it as it is
-        let sunday = run_repeats(root, at("2026-12-06T09:00")).unwrap();
-        assert_eq!(sunday.made, vec!["Daily/2026-12-06.md".to_string()]);
     }
 }

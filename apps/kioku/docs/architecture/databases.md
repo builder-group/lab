@@ -21,7 +21,7 @@ The file's words, such as a property's type, an option's color or a repeat's per
 
 ## Queries
 
-The index reads `database.yaml` through the same reader, so it knows every type, also the reverse sides other databases add. Relations are page links in frontmatter; reverse sides, date matches, rollups, formulas and created and edited times are worked out per query and never written (`database/query.rs`, `compute.rs`, `formula/`). Sorting, filtering, grouping and counting run in SQL.
+The index reads `database.yaml` through the same reader, so it knows every type, also the reverse sides other databases add. Relations are page links in frontmatter; reverse sides, rollups, formulas and created and edited times are worked out per query and never written (`database/query.rs`, `compute.rs`, `formula/`). Sorting, filtering, grouping and counting run in SQL.
 
 - Each database a query touches loads once, rows parse their frontmatter on first use, and values are cached per row, so a rollup over thousands of linked rows reads each once.
 - Only computed values a filter, sort or group reads are worked out for every row, into a temporary table SQL then filters; the rest only for the rows shown.

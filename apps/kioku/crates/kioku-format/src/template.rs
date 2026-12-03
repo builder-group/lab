@@ -113,17 +113,6 @@ impl Masked {
             other => other.clone(),
         }
     }
-
-    /// The variables, as written, whose masks `text` holds
-    #[must_use]
-    pub fn variables_in(&self, text: &str) -> Vec<&str> {
-        self.variables
-            .iter()
-            .enumerate()
-            .filter(|(index, _)| text.contains(&mask(*index)))
-            .map(|(_, variable)| variable.as_str())
-            .collect()
-    }
 }
 
 fn mask(index: usize) -> String {
@@ -180,9 +169,5 @@ mod tests {
             variable_name(variable).to_uppercase()
         });
         assert_eq!(filled, "Date: DATE:ISO\nTags: [YEAR, x]\n");
-        assert_eq!(
-            masked.variables_in(&masked.text),
-            ["{{date:iso}}", "{{year}}"]
-        );
     }
 }

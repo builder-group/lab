@@ -86,10 +86,9 @@ templates:
       every: week
       on: [monday] # days of the week; for a month, the day of the month: on: 1
       at: '08:00' # optional: due from this time of day
-      title: 'Planning {{week}}' # optional: the page's name, {{date:iso}} for a day by default
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each page mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
 
 # Toggles
 
@@ -1392,7 +1391,7 @@ mod tests {
             .unwrap()
             .to_string();
         let schema = format!(
-            "{}templates:\n  default: Review\n  repeat:\n    - template: Review\n      every: week\n      on: [monday, friday]\n      at: '08:00'\n      title: 'Review {{{{week}}}}'\n",
+            "{}templates:\n  default: Review\n  repeat:\n    - template: Review\n      every: week\n      on: [monday, friday]\n      at: '08:00'\n",
             fs_read(root, "Reading list/database.yaml")
         );
         schema_edit(root, &agent(), &base, &schema).unwrap();

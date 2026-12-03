@@ -492,16 +492,13 @@ export const commands = {
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save;
-	 *  the period pages its links name that aren't there yet are made here.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
 	 */
 	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
 	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
-	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
-	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `pages::shown` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
@@ -933,8 +930,6 @@ export type DatabaseProperty = {
 	databaseFolder?: string | null,
 	/**  Relation: the name of the side it adds to the target database */
 	reverse?: string | null,
-	/**  Relation: the date property it matches by instead of storing links */
-	matchDate?: string | null,
 	/**  Rollup: the relation, the property of the related rows and how they combine */
 	relation?: string | null,
 	property?: string | null,
@@ -1588,8 +1583,6 @@ export type Repeat = {
 	day?: number | null,
 	/**  `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out */
 	at?: string | null,
-	/**  `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out */
-	title?: string | null,
 };
 
 /**  What a run of the repeats did, for the window */
@@ -1724,7 +1717,7 @@ export type Setting =
 /**  A relation's database, by folder or name */
 "database" | 
 /**  The name of the side a relation adds to its database */
-"reverse" | "match_date" | 
+"reverse" | 
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
 
@@ -1757,7 +1750,7 @@ export type StartFromTemplate = {
 	path: string,
 	/**  The page's text, its frontmatter if any */
 	text: string,
-	/**  The day the template's variables mean, `YYYY-MM-DD` */
+	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
 	at: string,
 };
 
@@ -1966,11 +1959,6 @@ export type ViewGroupBy = {
 	sort?: GroupSort | null,
 	/**  `colors: false` draws a board's columns without their options' colors */
 	colors?: boolean | null,
-	/**
-	 *  `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
-	 *  leaves out
-	 */
-	showNoValue?: boolean | null,
 };
 
 /**

@@ -11,6 +11,6 @@ tabs:
   - name: This project's
     type: list
     filter:
-      - property: Project
+      - property: Project (DB)
         contains: $this
 ```

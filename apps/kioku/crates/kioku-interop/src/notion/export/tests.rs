@@ -122,17 +122,17 @@ fn imports_a_zipped_export_with_its_parts() {
         "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku-view\ndatabase: life-hub/pillars\n```\n"
     );
     assert!(!root.join("life-hub/goals.md").exists());
-    assert!(!root.join("life-hub/daily.md").exists());
+    assert!(!root.join("life-hub/daily-db.md").exists());
 
-    // The export names the relations `Pillar (DB)` and `Goals (DB)`, which lose the " (DB)" everywhere
+    // The export names the relations `Pillar (DB)` and `Goals (DB)`, kept as Notion names them
     let goals = read(root, "life-hub/goals/database.yaml");
     assert_eq!(
         goals,
-        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options: [Active, Done]\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options: [Outdoor, Reading, Sport, Work]\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar (DB)\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals (DB)\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
     );
     assert_eq!(
         read(root, "life-hub/goals/run-a-marathon.md"),
-        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar:\n  - \"[[life-hub/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
+        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar (DB):\n  - \"[[life-hub/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
     );
     assert!(read(root, "life-hub/goals/read-20-books.md")
         .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
@@ -145,14 +145,14 @@ fn imports_a_zipped_export_with_its_parts() {
         .is_file());
 
     // The Notion link property is left out, and the relation is stored on one side only
-    let daily = read(root, "life-hub/daily/database.yaml");
+    let daily = read(root, "life-hub/daily-db/database.yaml");
     assert!(!daily.contains("_month"));
     assert!(daily.contains(
         "  - name: Goal\n    type: relation\n    database: life-hub/goals\n    reverse: Days\n"
     ));
     assert!(!goals.contains("Days"));
     assert_eq!(
-        read(root, "life-hub/daily/17-06.md"),
+        read(root, "life-hub/daily-db/17-06.md"),
         "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal:\n  - \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: $this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
@@ -161,7 +161,7 @@ fn imports_a_zipped_export_with_its_parts() {
     let report = read(root, &summary.report);
     assert!(report.starts_with("---\ntitle: Imported from Notion\n---\n"));
     assert!(report.contains("| Databases | 3 |"));
-    assert!(report.contains("life-hub/daily → _month"));
+    assert!(report.contains("life-hub/daily-db → _month"));
     assert!(
         report.contains("life-hub/goals → Status"),
         "a select that looks like a status"
@@ -225,11 +225,11 @@ fn keeps_values_that_yaml_or_numbers_would_change() {
     let export = crafted_export();
     let (_dir, root, _) = import_into(export.path());
     let root = root.as_path();
-    let schema = read(root, "codes/database.yaml");
-    assert!(schema.starts_with("$kioku: database@1\ntitle: Codes\n"));
+    let schema = read(root, "codes-db/database.yaml");
+    assert!(schema.starts_with("$kioku: database@1\ntitle: Codes (DB)\n"));
     assert!(!schema.contains("type: number"), "{schema}");
     assert_eq!(
-        read(root, "codes/a.md"),
+        read(root, "codes-db/a.md"),
         "---\ntitle: A\nZip: \"01067\"\nRef: \"12345678901234567890\"\nPrice: \"1.10\"\nCode: \"0x1F\"\n---\n"
     );
 }
@@ -251,7 +251,7 @@ fn moves_the_files_back_when_the_version_fails() {
 
     let staged = stage(&root, &local, export.path(), &|_| {}).unwrap();
     let failed = staged.move_in(&root, |moved| {
-        assert!(moved.contains(&"codes".to_string()), "{moved:?}");
+        assert!(moved.contains(&"codes-db".to_string()), "{moved:?}");
         Err("no version".to_string())
     });
     assert!(matches!(failed, Err(crate::ImportError::Commit(message)) if message == "no version"));
@@ -268,8 +268,8 @@ fn moves_the_files_back_when_the_version_fails() {
     let staged = stage(&root, &local, export.path(), &|_| {}).unwrap();
     let summary = staged.move_in(&root, |_| Ok(())).unwrap();
     assert_eq!(summary.report, "imported-from-notion.md");
-    assert!(root.join("codes/a.md").is_file());
-    assert!(!root.join("codes-2").exists());
+    assert!(root.join("codes-db/a.md").is_file());
+    assert!(!root.join("codes-db-2").exists());
 }
 
 #[test]
@@ -398,11 +398,11 @@ fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
     let root = root.as_path();
     // A title is text, so one YAML 1.1 reads as a date is quoted, while the date property stays plain
     assert_eq!(
-        read(root, "daily/2023-12-30.md"),
+        read(root, "daily-db/2023-12-30.md"),
         "---\ntitle: \"2023-12-30\"\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
     );
     assert_eq!(
-        read(root, "daily/2026-08-31.md"),
-        "---\ntitle: \"2026-08-31\"\nDate: 2026-08-31\n---\nAs on [[daily/2023-12-30]], back @2026-09-01.\n"
+        read(root, "daily-db/2026-08-31.md"),
+        "---\ntitle: \"2026-08-31\"\nDate: 2026-08-31\n---\nAs on [[daily-db/2023-12-30]], back @2026-09-01.\n"
     );
 }

@@ -226,7 +226,6 @@ properties:
 - **Target.** `database:` names the target database (section 7).
 - **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
 - **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice.
-- **Date matches.** `match_date: Date`, in place of stored links, relates each row to the target rows whose period holds the first day of the row's `Date`. A target row's period is its title when that is a period, `2026-W48`, `2026-11`, `2026-Q4`, `2026` or `2026-11-27`, and otherwise its database's first `date` property. A date match has no stored values, and MAY have a `reverse`.
 
 ```yaml
 - name: Pillar
@@ -237,7 +236,7 @@ properties:
 
 ### 7.4 Rollups and formulas
 
-A **rollup** reads `property` of the rows linked through `relation`, which is a relation, a reverse side or a date match, by `function`:
+A **rollup** reads `property` of the rows linked through `relation`, which is a relation or a reverse side, by `function`:
 
 - `count`: the linked rows; `count_values`: their non-empty values, a list's items one by one
 - `sum`, `average`, `min` and `max`: the numbers, and for `min` and `max` also dates
@@ -291,7 +290,7 @@ A view is a mapping. Every layout reads:
 - `name`: its name
 - `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
-- `group_by`: `{ property, hide_empty, hidden, sort, colors, show_no_value }`, or a property's name alone, or `none`
+- `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
 - `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
 - `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
@@ -299,8 +298,8 @@ A view is a mapping. Every layout reads:
 A table also reads `wrap`, the columns whose text wraps, `Name` for the title; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
 - **Sorts** apply in order. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list as Notion does, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then by title.
-- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, unless `hide_empty`. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
-- **Boards** show a column per group. The column of rows without a value is left out while it is empty, unless `show_no_value: true`. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
+- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`; a checkbox has no such group. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
+- **Boards** show a column per group. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
 
 ```yaml
 views:
@@ -363,17 +362,15 @@ templates:
       every: week
       on: [monday]
       at: '08:00'
-      title: '{{start:DD.MM}} - {{end:DD.MM}}'
 ```
 
 - **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty.
-- **A new row** takes the template's body and the frontmatter values it has no value for, with the variables filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page showing the view when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A template titled `@Today` gives the row the day's title and name, `2026-11-28`, and the day in its database's first `date` property.
+- **A new row** takes the template's body and the frontmatter values it has no value for, with its variable filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page showing the view when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A template titled `@Today` gives the row the day's title and name, `2026-11-28`, and the day in its database's first `date` property.
 - **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
-- **A repeat's page** is titled by `title`, filled in, and named by its slug, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
-- **The period's page** is the row whose date property starts on the period's first day, whatever its name, or else a row named as the period with no date. Repeats and links to a period find it this way. A new period's page whose name an older one has gets a `-2` (section 3).
+- **A repeat's page** is titled by its day or period, `2026-11-27`, `2026-W48`, `2026-11`, `2026-Q4` or `2026`, and named by its slug. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
+- **The period's page** is the row whose date property starts on the period's first day, whatever its name, or else a row named as the period with no date. A repeat finds its page this way. A new period's page whose name an older one has gets a `-2` (section 3).
 - **A new row from a repeat's template**, as an app's New makes one, is a new page each time, as any template's: one titled `@Today` is named and dated by the day, and a second one that day gets a `-2` (section 3). Its date property holds the day, over a value a view's filter asks for.
-- **Variables** fill in when a row is made, in frontmatter and body, from the day it is made for: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` (2026) and `{{title}}`. `{{start}}` and `{{end}}` are the first and last day of the page's period, or the day for a template that doesn't repeat. `{{date:…}}`, `{{start:…}}` and `{{end:…}}` take `formatDate`'s tokens (section 7.4): `{{start:MMMM YYYY}}` is "December 2026". An unknown variable stays as written. In frontmatter a variable needs no quotes, and a value that reads differently once filled in is written quoted.
-- **Links to a period's page.** `{{day:title}}`, `{{week:title}}`, `{{month:title}}`, `{{quarter:title}}` and `{{year:title}}` in a relation's preset are the full path of the related database's page for that period, so a daily template's `"[[{{week:title}}]]"` links each day to its week. When that page isn't there, it is made with the row, as the related database's repeat by that period makes it, or else from its default template.
+- **The day.** `{{date:iso}}` fills in when a row is made, in frontmatter and body, as the day it is made for, `2026-11-27`. A template's @Today is the date mention `@{{date:iso}}`, see the [body spec](../kioku-markdown/SPEC.md#71-date-mentions). Any other variable stays as written. In frontmatter a variable needs no quotes, and a value whose variable stays as written is written quoted where it would read as YAML of its own.
 - **`$this`** in a view block in a template stays as written, so it means the new page.
 - Renaming a template, a property or an option renames it in `templates:` and in every template too.
 

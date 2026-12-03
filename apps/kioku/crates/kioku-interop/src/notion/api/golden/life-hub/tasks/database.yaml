@@ -35,7 +35,7 @@ properties:
     type: url
   - name: Owner
     type: multi_select
-  - name: Project
+  - name: Project (DB)
     type: relation
     database: life-hub/projects
     reverse: Tasks

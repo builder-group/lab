@@ -9,16 +9,13 @@ properties:
   - name: Month
     type: relation
     database: monthly-reviews
-    match_date: Date
     reverse: Weeks
   - name: Quarter
     type: relation
     database: quarter-reviews
-    match_date: Date
   - name: Year
     type: relation
     database: annual-reviews
-    match_date: Date
   - name: Average steps
     type: rollup
     relation: Tracking

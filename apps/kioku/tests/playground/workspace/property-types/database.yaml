@@ -114,7 +114,6 @@ views:
     type: board
     group_by:
       property: Stage
-      show_no_value: true
     columns: [Size, Tags]
     order: [Everything filled, Date and time]
   - name: Board by size

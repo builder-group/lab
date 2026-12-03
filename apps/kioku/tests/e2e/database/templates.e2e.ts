@@ -77,7 +77,7 @@ test.describe('templates', () => {
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
 		await expect(banner).toHaveText(/You're editing a template in Daily/);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
-		// Stored properties are presets; the date-matched Week is each row's own
+		// Stored properties are presets; relations, such as Week, are each row's own
 		const presets = page.locator('.kioku-properties');
 		await expect(presets.getByText('Archived', { exact: true })).toBeVisible();
 		await expect(presets.getByText('Week', { exact: true })).toBeHidden();
@@ -201,8 +201,9 @@ test.describe('templates', () => {
 		);
 		// The week from Monday to Sunday, not made up for the weeks before
 		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
+		// with the template's fixed presets, as Notion's, kept up to date by hand
 		expect(await playground.read('weekly-reviews/2026-w48.md')).toMatch(
-			/^---\ntitle: 2026-W48\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
+			/^---\ntitle: 2026-W48\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
 		);
 		// Once the repeats' run is answered, which made the week's page
 		await settled(page);
@@ -240,7 +241,7 @@ test.describe('templates', () => {
 		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
 		const text = await playground.read('weekly-reviews/2026-w44.md');
 		expect(text).toMatch(
-			/^---\ntitle: 2026-W44\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
+			/^---\ntitle: 2026-W44\nMonth: "\[\[monthly-reviews\/2026-11\]\]"\nQuarter: "\[\[quarter-reviews\/2026-q4\]\]"\nYear: "\[\[annual-reviews\/2026\]\]"\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
 		);
 		expect(text).toContain(
 			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: $this\n```'

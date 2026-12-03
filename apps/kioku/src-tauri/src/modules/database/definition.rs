@@ -99,9 +99,6 @@ pub struct DatabaseProperty {
     /// Relation: the name of the side it adds to the target database
     #[specta(optional)]
     pub reverse: Option<String>,
-    /// Relation: the date property it matches by instead of storing links
-    #[specta(optional)]
-    pub match_date: Option<String>,
     /// Rollup: the relation, the property of the related rows and how they combine
     #[specta(optional)]
     pub relation: Option<String>,
@@ -131,7 +128,6 @@ impl DatabaseProperty {
             database: None,
             database_folder: None,
             reverse: None,
-            match_date: None,
             relation: None,
             property: None,
             function: None,
@@ -288,10 +284,6 @@ pub struct ViewGroupBy {
     /// `colors: false` draws a board's columns without their options' colors
     #[specta(optional)]
     pub colors: Option<bool>,
-    /// `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
-    /// leaves out
-    #[specta(optional)]
-    pub show_no_value: Option<bool>,
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -309,9 +301,6 @@ pub struct Repeat {
     /// `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out
     #[specta(optional)]
     pub at: Option<String>,
-    /// `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out
-    #[specta(optional)]
-    pub title: Option<String>,
 }
 
 /// Something reading `database.yaml` found
@@ -667,7 +656,6 @@ fn read_property(
     property.currency = text("currency");
     property.database = text("database");
     property.reverse = text("reverse");
-    property.match_date = text("match_date");
     property.relation = text("relation");
     property.property = text("property");
     property.function = text("function");
@@ -725,7 +713,6 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         }),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
             let hidden = match group.get("hidden") {
@@ -742,7 +729,6 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
                     .and_then(GroupSort::parse)
                     .filter(|sort| *sort != GroupSort::Manual),
                 colors: group.get("colors").and_then(Value::as_bool),
-                show_no_value: group.get("show_no_value").and_then(Value::as_bool),
             };
         }),
         _ => None,
@@ -891,7 +877,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
         weekdays: None,
         day: None,
         at: None,
-        title: None,
     };
     let on = &item["on"];
     if every == Period::Week {
@@ -926,10 +911,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
             repeat.at = Some(format!("{at:0>5}"));
         }
     }
-    repeat.title = item["title"]
-        .as_str()
-        .filter(|t| !t.trim().is_empty())
-        .map(str::to_string);
     return Ok(repeat);
 }
 
@@ -992,7 +973,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     return Database {
         folder: folder.to_string(),
         properties,
-        reverse: reverse_sides(&schema, schemas),
+        reverse: reverse_sides(&schema),
         views: definition.views.clone(),
         title: schema.title.clone(),
         default_template: definition.default_template.clone(),
@@ -1022,27 +1003,19 @@ fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Di
         .collect();
 }
 
-fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
+fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
     use crate::modules::database::schema::Kind;
     return schema
         .properties
         .iter()
         .filter_map(|p| {
-            let Kind::Reverse { database, relation } = &p.kind else {
+            let Kind::Reverse { database, .. } = &p.kind else {
                 return None;
             };
             let mut side = DatabaseProperty::new(p.name.clone(), PropertyType::Relation);
             side.database = Some(database.clone());
             side.database_folder = Some(database.clone());
             side.is_reverse = Some(true);
-            // Date matches are worked out, so their reverse side can't be edited either
-            side.match_date = schemas
-                .get(database)
-                .and_then(|s| s.property(relation))
-                .and_then(|p| match &p.kind {
-                    Kind::Relation { match_date, .. } => match_date.clone(),
-                    _ => None,
-                });
             return Some(side);
         })
         .collect();
@@ -1264,7 +1237,6 @@ mod tests {
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
         let released = films

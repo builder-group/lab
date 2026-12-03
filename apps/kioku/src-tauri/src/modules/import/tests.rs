@@ -50,13 +50,17 @@ fn imports_an_export_as_one_version_whose_relations_resolve_both_ways() {
 
     let pillars = rows(root, "life-hub/pillars");
     let health = pillars.iter().find(|r| r["title"] == "Health").unwrap();
-    assert_eq!(titles(health, "Goals"), ["Read 20 books", "Run a marathon"]);
+    // The relations keep Notion's names, `Pillar (DB)` and its other side `Goals (DB)`
+    assert_eq!(
+        titles(health, "Goals (DB)"),
+        ["Read 20 books", "Run a marathon"]
+    );
     let goal_rows = rows(root, "life-hub/goals");
     let marathon = goal_rows
         .iter()
         .find(|r| r["title"] == "Run a marathon")
         .unwrap();
-    assert_eq!(titles(marathon, "Pillar"), ["Health"]);
+    assert_eq!(titles(marathon, "Pillar (DB)"), ["Health"]);
     assert_eq!(titles(marathon, "Days"), ["17.06"]);
 
     // One version with nothing left to review, and the page that was there left alone

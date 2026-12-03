@@ -225,16 +225,6 @@ impl<'a> Build<'a> {
         Self::title(page)
     }
 
-    /// A database's title, without the " (DB)" some end theirs with
-    fn database_title(title: &str) -> String {
-        let title = title.trim();
-        let title = title
-            .strip_suffix(" (DB)")
-            .filter(|t| !t.trim().is_empty())
-            .unwrap_or(title);
-        title.to_string()
-    }
-
     /// A page's path and title, by its Notion id
     fn place(&mut self, page: &str, path: &str, title: &str) {
         self.path.insert(page.to_string(), path.to_string());
@@ -437,16 +427,14 @@ impl<'a> Build<'a> {
                     }
                 }
                 Child::Database(database) => {
-                    let title =
-                        Self::database_title(&Self::title(&self.model.databases[&database]));
+                    let title = Self::title(&self.model.databases[&database]);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
                     self.place_database(children, &database, &join(folder, &name), &title);
                 }
                 Child::Source(source) => {
-                    let title =
-                        Self::database_title(&Self::title(&self.model.data_sources[&source]));
+                    let title = Self::title(&self.model.data_sources[&source]);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
@@ -485,7 +473,7 @@ impl<'a> Build<'a> {
             self.place_source(children, only, folder, title);
         } else {
             for source in &sources {
-                let title = Self::database_title(&Self::title(&self.model.data_sources[source]));
+                let title = Self::title(&self.model.data_sources[source]);
                 let name = self.names.claim_folder(folder, &title);
                 self.place_source(children, source, &join(folder, &name), &title);
             }

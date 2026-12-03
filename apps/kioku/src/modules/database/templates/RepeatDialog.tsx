@@ -12,15 +12,14 @@ import {
 	Input,
 	Select
 } from '@/components';
-import { commands } from '@/environment';
-import { cn, isoDay } from '@/lib';
+import { cn } from '@/lib';
 import type { TPeriod } from '../../workspace';
 import { describeRepeat } from './repeat';
 import { WEEKDAYS, type TRepeat, type TWeekday } from './template-settings';
 
 /**
  * How a template repeats, like Notion's Repeat: every day, week on chosen weekdays, month on a day, quarter or
- * year, from a time of day, and how its pages are named. Kioku makes the page once it is due, while the app is open,
+ * year, from a time of day. Kioku makes the page once it is due, while the app is open,
  * the next time it opens or when an agent works in the workspace.
  */
 export const RepeatDialog: React.FC<TRepeatDialogProps> = (props) => {
@@ -61,31 +60,14 @@ const RepeatForm: React.FC<
 		firstWeekday() === 'monday' ? WEEKDAYS : ['sunday', ...WEEKDAYS.slice(0, 6)];
 	const [day, setDay] = React.useState(initial.day ?? 1);
 	const [at, setAt] = React.useState(initial.at ?? '');
-	const [title, setTitle] = React.useState(initial.title ?? '');
-	const [today] = React.useState(() => new Date());
 
 	const repeat: TRepeat = {
 		template,
 		every,
 		...(every === 'week' ? { weekdays } : {}),
 		...(every === 'month' ? { day } : {}),
-		...(at !== '' ? { at } : {}),
-		...(title.trim() !== '' ? { title } : {})
+		...(at !== '' ? { at } : {})
 	};
-	// The name of today's page as Rust names the repeat's pages, with the period's default name when the field is
-	// empty, which the field then shows as its placeholder
-	const nameFormat = repeat.title ?? null;
-	const [example, setExample] = React.useState('');
-	React.useEffect(() => {
-		let isCurrent = true;
-		commands
-			.repeatTitle({ template, every, title: nameFormat }, isoDay(today))
-			.then((name) => isCurrent && setExample(name))
-			.catch(() => isCurrent && setExample(nameFormat ?? ''));
-		return () => {
-			isCurrent = false;
-		};
-	}, [template, every, nameFormat, today]);
 	const toggleDay = (weekday: TWeekday): void => {
 		const next = weekdays.includes(weekday)
 			? weekdays.filter((d) => d !== weekday)
@@ -160,15 +142,6 @@ const RepeatForm: React.FC<
 						aria-label="At"
 						value={at}
 						onChange={(e) => setAt(e.target.value)}
-						className="w-44"
-					/>
-				</Field>
-				<Field label="Page name" hint={`Like “${example}”`}>
-					<Input
-						aria-label="Page name"
-						value={title}
-						placeholder={nameFormat == null ? example : undefined}
-						onChange={(e) => setTitle(e.target.value)}
 						className="w-44"
 					/>
 				</Field>

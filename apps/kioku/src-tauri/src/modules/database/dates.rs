@@ -1,6 +1,5 @@
-//! Dates as the database engine works with them: period titles such as `2026-W48` and formulas' date formats. Weeks
-//! start on Monday. How a row stores a date, and the relative days and periods a filter takes, are the format's,
-//! `kioku_format::dates`.
+//! Dates as the database engine works with them: formulas' date formats. Weeks start on Monday. How a row stores a
+//! date, and the relative days and periods a filter takes, are the format's, `kioku_format::dates`.
 
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Timelike};
 pub use kioku_format::dates::{
@@ -10,41 +9,6 @@ pub use kioku_format::dates::{
 /// Text that sorts and compares like the date, for SQL
 pub fn sort_key(date: DateValue) -> String {
     return date.start.format("%Y-%m-%dT%H:%M").to_string();
-}
-
-/// The days a period title covers: `2026`, `2026-Q4`, `2026-11`, `2026-W48` or `2026-11-27`
-pub fn period(title: &str) -> Option<(NaiveDate, NaiveDate)> {
-    let title = title.trim();
-    let (year_text, rest) = title.split_once('-').unwrap_or((title, ""));
-    if year_text.len() != 4 {
-        return None;
-    }
-    let year: i32 = year_text.parse().ok()?;
-    if rest.is_empty() {
-        return Some((
-            NaiveDate::from_ymd_opt(year, 1, 1)?,
-            NaiveDate::from_ymd_opt(year, 12, 31)?,
-        ));
-    }
-    if let Some(quarter) = rest.strip_prefix('Q') {
-        let q: u32 = quarter.parse().ok().filter(|q| (1..=4).contains(q))?;
-        let start = NaiveDate::from_ymd_opt(year, (q - 1) * 3 + 1, 1)?;
-        return Some((start, add_months(start, 3)? - Duration::days(1)));
-    }
-    if let Some(week) = rest.strip_prefix('W') {
-        let start = NaiveDate::from_isoywd_opt(year, week.parse().ok()?, chrono::Weekday::Mon)?;
-        return Some((start, start + Duration::days(6)));
-    }
-    if rest.len() == 2 {
-        let start = NaiveDate::from_ymd_opt(year, rest.parse().ok()?, 1)?;
-        return Some((start, add_months(start, 1)? - Duration::days(1)));
-    }
-    let day = NaiveDate::parse_from_str(title, "%Y-%m-%d").ok()?;
-    return Some((day, day));
-}
-
-fn add_months(date: NaiveDate, months: u32) -> Option<NaiveDate> {
-    return date.checked_add_months(chrono::Months::new(months));
 }
 
 /// Local date and time of a Unix timestamp in seconds
@@ -202,24 +166,6 @@ mod tests {
 
     fn day(text: &str) -> NaiveDate {
         return NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
-    }
-
-    #[test]
-    fn period_titles_cover_their_days() {
-        assert_eq!(
-            period("2026-W48"),
-            Some((day("2026-11-23"), day("2026-11-29")))
-        );
-        assert_eq!(
-            period("2026-Q4"),
-            Some((day("2026-10-01"), day("2026-12-31")))
-        );
-        assert_eq!(
-            period("2026-02"),
-            Some((day("2026-02-01"), day("2026-02-28")))
-        );
-        assert_eq!(period("2026"), Some((day("2026-01-01"), day("2026-12-31"))));
-        assert_eq!(period("Health"), None);
     }
 
     #[test]

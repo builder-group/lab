@@ -463,10 +463,7 @@ fn related_folders(schemas: &Schemas, folder: &str) -> Vec<String> {
 /// Computed properties that need every row worked out before SQL can filter or sort by them. Stored
 /// relations are matched through the links table instead.
 fn is_materialized(kind: &Kind) -> bool {
-    return match kind {
-        Kind::Relation { match_date, .. } => match_date.is_some(),
-        other => other.is_computed(),
-    };
+    return !matches!(kind, Kind::Relation { .. }) && kind.is_computed();
 }
 
 /// What a relation's link, or a filter's value for it, names in the relation's database: the row
@@ -670,9 +667,9 @@ impl Plan<'_, '_> {
         return match filter.op {
             FilterOp::IsEmpty | FilterOp::IsNotEmpty => {
                 let empty = match &kind {
-                    Some(Kind::Relation {
-                        match_date: None, ..
-                    }) => format!("NOT {}", self.link_exists(&field, None)?),
+                    Some(Kind::Relation { .. }) => {
+                        format!("NOT {}", self.link_exists(&field, None)?)
+                    }
                     Some(Kind::Checkbox) => format!("coalesce({v}, 0) = 0"),
                     _ => format!("({v} IS NULL OR {v} = '' OR {v} = '[]')"),
                 };
@@ -823,14 +820,7 @@ impl Plan<'_, '_> {
                 let p = self.bind(value_text(value)?);
                 Some(format!("instr(fold(pages.title), fold({p})) > 0"))
             }
-            (
-                _,
-                Some(Kind::Relation {
-                    match_date: None,
-                    database,
-                    ..
-                }),
-            ) => {
+            (_, Some(Kind::Relation { database, .. })) => {
                 let target = self.relation_target(database, value)?;
                 self.link_exists(field, Some((database, &target)))
             }
@@ -1027,7 +1017,8 @@ fn sql_json(value: ValueRef) -> Value {
 }
 
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
-/// option shows, also without rows.
+/// option shows, also without rows, and so does the group without a value, as Notion's "No Status", except a
+/// checkbox's, which has none.
 fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
@@ -1091,7 +1082,8 @@ fn order_groups(
             groups.reverse();
         }
     }
-    if empty > 0 {
+    let has_no_value = kind.is_some_and(|k| !matches!(k, Kind::Checkbox));
+    if empty > 0 || (!hide_empty && has_no_value) {
         groups.push(RowGroup {
             value: Value::Null,
             title: None,
@@ -1232,7 +1224,7 @@ mod tests {
             squat["Pillar"],
             json!([{ "path": "pillars/health.md", "title": "Health" }])
         );
-        // A rollup through a relation whose target is itself date-matched
+        // A rollup through a relation of the related rows
         assert_eq!(
             squat["Year"],
             json!([{ "path": "annual-reviews/2026.md", "title": "2026" }])
@@ -1282,7 +1274,7 @@ mod tests {
     }
 
     #[test]
-    fn date_matches_find_their_periods_and_rollups_average() {
+    fn relations_find_their_periods_and_rollups_average() {
         let (dir, mut conn) = read_only_playground();
         let first_week = json!([
             { "property": "Date", "op": "above", "value": "2026-09-06" },
@@ -1622,7 +1614,8 @@ mod tests {
                 (json!("Wake up"), 0),
                 (json!("Deep work"), 2),
                 (json!("Wind down"), 0),
-                (json!("Weekend"), 0)
+                (json!("Weekend"), 0),
+                (Value::Null, 0)
             ]
         );
 

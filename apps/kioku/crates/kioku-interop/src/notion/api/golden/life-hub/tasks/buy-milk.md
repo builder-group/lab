@@ -7,7 +7,7 @@ Estimate: 1.5
 Created: 2026-01-05T08:15
 Done: true
 Owner: [Ada]
-Project:
+Project (DB):
   - "[[life-hub/projects/kioku]]"
   - "[[life-hub/projects/garden]]"
 Tags: [Home, Work]

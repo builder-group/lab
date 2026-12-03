@@ -42,7 +42,7 @@ In a terminal, `kioku import-notion-api <workspace folder>` imports with the sec
 Notion's API, version 2026-03-11, has no:
 
 - repeating schedules of templates: set them again with a template's ⋯ › Repeat or `repeat:` in `database.yaml`, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
-- automations, such as one that adds a row to another database for each new page. A template's preset to a period's page, such as `"[[{{week:title}}]]"`, does part of that for a repeating template, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
+- automations, such as one that adds a row to another database for each new page
 - comments, page history, full-width and small-text settings, page fonts, and whether a toggle was open. A page shown full width in Notion, such as a dashboard, needs ⋯ › Full width again in Kioku, which writes `full_width: true` in its frontmatter
 - your Favorites: star them again in Kioku, or drag their rows into Favorites once there is one
 - the order of the pages at the top of your workspace, which lists by title until you drag them; pages inside them keep Notion's order

@@ -53,8 +53,6 @@ struct Property {
     database: Option<String>,
     /// The name of the other side a relation adds to its database
     reverse: Option<String>,
-    /// A date property of this database that matches the relation's rows by their period
-    match_date: Option<String>,
     /// A rollup's relation
     relation: Option<String>,
     /// A rollup's property of the related rows
@@ -161,8 +159,6 @@ struct Repeat {
     /// The time of day it is due from, `HH:MM`
     #[schemars(regex(pattern = r"^[0-9]{2}:[0-9]{2}$"))]
     at: Option<String>,
-    /// The page's title, with template variables
-    title: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
