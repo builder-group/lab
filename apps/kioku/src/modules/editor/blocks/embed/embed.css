@@ -144,9 +144,11 @@
 	height: var(--icon-lg);
 }
 
+/* A name over its second line, spaced as a setting's label over its description */
 .kioku-kernel .kioku-embed-waiting-text {
 	display: flex;
 	flex-direction: column;
+	gap: 2px;
 	min-width: 0;
 }
 
@@ -155,7 +157,7 @@
 	color: var(--base-content);
 	font-size: var(--content-caption);
 	font-weight: 500;
-	line-height: 1.35;
+	line-height: var(--content-caption-line);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }

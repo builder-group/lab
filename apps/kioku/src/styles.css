@@ -252,6 +252,7 @@
 	--content-table: 14px;
 	--content-property: 14px;
 	--content-caption: 14px;
+	--content-caption-line: 20px;
 	--content-meta: 12px;
 	--content-meta-line: 16px;
 	/* A property row under a page's title, and its name column, Notion's */
