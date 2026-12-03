@@ -74,22 +74,22 @@ A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@
 
 # Templates
 
-A database's templates are pages in its `_templates/` folder, such as `journal/_templates/daily.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
+A database's templates are pages in its `_templates/` folder, such as `meetings/_templates/standup.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
 
 ```yaml
 templates:
-  default: daily # New starts from <database>/_templates/daily.md
+  default: standup # New starts from <database>/_templates/standup.md
   repeat:
-    - template: Daily
+    - template: standup
       every: day # day, week, month, quarter or year
-    - template: Weekly review
+    - template: planning
       every: week
       on: [monday] # days of the week; for a month, the day of the month: on: 1
       at: '08:00' # optional: due from this time of day
-      title: 'Review {{week}}' # optional: the page's name, {{date:iso}} for a day by default
+      title: 'Planning {{week}}' # optional: the page's name, {{date:iso}} for a day by default
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each page mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
 
 # Toggles
 
@@ -120,7 +120,7 @@ views:
           - property: Stage
             in_group: doing
           - property: Name
-            contains: '<<'
+            contains: draft
     sort:
       - property: Date
         order: ascending
@@ -250,7 +250,7 @@ pub struct QueryDatabaseArgs {
     /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
-    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "<<"}]}.
+    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "draft"}]}.
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
     /// are errors that name them.
     pub filters: Option<Vec<Value>>,
@@ -309,9 +309,9 @@ pub struct CreatePageArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct CreateFromTemplateArgs {
-    /// The database folder, such as "Journal", or its folder name when only one database has it
+    /// The database folder, such as "Meetings", or its folder name when only one database has it
     pub database: String,
-    /// The template's name in the database's `_templates/` folder, such as "daily". The database's default when left
+    /// The template's name in the database's `_templates/` folder, such as "standup". The database's default when left
     /// out.
     pub template: Option<String>,
     /// The day the template's variables mean: YYYY-MM-DD, today, yesterday or tomorrow. Today when left out.
