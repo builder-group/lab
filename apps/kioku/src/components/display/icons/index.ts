@@ -138,6 +138,7 @@ export {
 	SlidersHorizontalIcon,
 	SmileIcon,
 	SquareFunctionIcon,
+	SquareDashedIcon,
 	SquareIcon,
 	SquareKanbanIcon,
 	SquarePlayIcon,
