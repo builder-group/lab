@@ -61,8 +61,13 @@ test.describe('relations', () => {
 		// None of the 14 ingredients is in this recipe yet
 		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
 
-		await view.getByRole('textbox', { name: 'New page', exact: true }).fill('Feta');
+		// The filter hides every ingredient, so the view offers New, as Notion's, which opens the new row in the peek
+		await view.getByRole('button', { name: 'New', exact: true }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type('Feta');
 		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
 		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
 		await expect(view.getByLabel('1 page', { exact: true })).toHaveText('1 of 15');
 		// The recipe holds the link, as it stores the relation, and the ingredient none
@@ -71,12 +76,17 @@ test.describe('relations', () => {
 			.toContain('Ingredients:\n  - "[[ingredients/feta]]"');
 		expect(await playground.read('ingredients/feta.md')).not.toContain('Recipes');
 
-		// ⌘Z takes back the row and its link together, and ⌘⇧Z does both again
+		// ⌘Z takes back the title typed, then the row and its link together, and ⌘⇧Z does them again
 		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(false);
+		await expect.poll(() => playground.read(recipe)).toContain('[[ingredients/untitled]]');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(false);
 		await expect.poll(() => playground.read(recipe)).not.toContain('Ingredients:');
 		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(true);
 		await page.keyboard.press('Meta+Shift+z');
 		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
 		await expect

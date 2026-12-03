@@ -1,5 +1,6 @@
 import React from 'react';
 import { LayoutGridIcon } from '@/components';
+import { isFilteredOut } from '../../rows/rows';
 import { rowSections } from '../../use-database';
 import type { TLayout, TLayoutProps } from '../types';
 import { GallerySettings } from './GallerySettings';
@@ -8,7 +9,8 @@ import { GalleryView } from './GalleryView';
 const GalleryLayout: React.FC<TLayoutProps> = (props) => (
 	<>
 		<GalleryView
-			sections={rowSections(props.page)}
+			// Where the filters hide every card, the foot's New takes the place of the New page card
+			sections={isFilteredOut(props.page, props.search) ? [] : rowSections(props.page)}
 			columns={props.columns}
 			properties={props.properties}
 			preview={props.view.preview}

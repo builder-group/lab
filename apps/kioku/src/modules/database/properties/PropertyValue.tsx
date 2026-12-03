@@ -68,7 +68,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		return (
 			<Tooltip content={error}>
 				<span
-					className={cn('text-faint inline-flex items-center gap-1 text-sm', className)}
+					className={cn('text-faint text-value inline-flex items-center gap-1', className)}
 					aria-label={`Error: ${error}`}
 				>
 					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
@@ -125,7 +125,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>
+				<span className={cn('text-base-content text-value', clip, className)}>
 					{dateText(date, property.dateFormat ?? null)}
 				</span>
 			);
@@ -140,7 +140,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			const type = property.type;
 			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
 			const label = (
-				<span className="text-base-content decoration-base-content/17 truncate text-sm underline underline-offset-2">
+				<span className="text-base-content decoration-base-content/17 text-value truncate underline underline-offset-2">
 					{shown}
 				</span>
 			);
@@ -191,7 +191,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				);
 			}
 			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-value tabular-nums', clip, className)}>
 					{typeof value === 'number'
 						? formatNumber(value, numberFormat(property))
 						: formatValue(value)}
@@ -199,15 +199,15 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 		case 'number':
 			return typeof value === 'number' ? (
-				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-value tabular-nums', clip, className)}>
 					{formatNumber(value, property)}
 				</span>
 			) : value == null ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>{String(value)}</span>
+				<span className={cn('text-base-content text-value', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
 			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>
+				<span className={cn('text-base-content text-value', clip, className)}>
 					{formatValue(value)}
 				</span>
 			);
@@ -299,7 +299,7 @@ const RowChip: React.FC<{
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
 	const chip = cn(
-		'bg-base-content/7 inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5 text-sm',
+		'bg-base-content/7 text-value inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5',
 		path == null ? 'text-subtle' : 'text-base-content'
 	);
 	return (

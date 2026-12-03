@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, sidebar, test } from '../test';
+import { box, clickOnHover, expect, rowTitles, sidebar, test } from '../test';
 
 const SCHEMA = 'reading-list/database.yaml';
 
@@ -112,28 +112,43 @@ test.describe('property menu', () => {
 		await expect(foot).not.toContainText('Count3');
 	});
 
-	test('should pick a calculation from the table’s foot, its Calculate showing on hover, as Notion’s does', async ({
+	test('should show the table’s foot only once a column calculates, then pick more from it, as Notion’s does', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		// No calculation, no foot
 		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
+		await expect(foot).toHaveCount(0);
+
+		// One picked from a column's menu shows the foot
+		const menu = page.getByRole('dialog');
+		await header(page, 'Rating').click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Count all' }).click();
+		await expect(foot).toContainText('Count3');
+
+		// Then a column without one shows Calculate while the pointer is over its cell
 		const calculate = foot.getByRole('button', { name: 'Calculate Author' });
-		// Hidden until the pointer is over the foot
 		await expect(calculate).toHaveCSS('opacity', '0');
-		await foot.hover();
+		await calculate.hover();
 		await expect(calculate).toHaveCSS('opacity', '1');
 		await calculate.click();
 		await page.getByRole('menuitemradio', { name: 'Count empty' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('Author: empty');
 		await expect(foot).toContainText('Empty0');
 
-		// The calculation opens the same menu, where None takes it away
-		await foot.getByRole('button', { name: /^Empty/ }).click();
-		await page.getByRole('menuitemradio', { name: 'None' }).click();
-		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('Author: empty');
-		await expect(foot).not.toContainText('Empty0');
+		// A calculation opens the same menu, where None takes it away, and the foot goes with the last
+		for (const shown of [/^Empty/, /^Count/]) {
+			await foot.getByRole('button', { name: shown }).click();
+			await page.getByRole('menuitemradio', { name: 'None' }).click();
+			// The menu closes before the next opens
+			await expect(page.getByRole('menu')).toHaveCount(0);
+		}
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('calculate:');
+		await expect(foot).toHaveCount(0);
 	});
 
 	test('should wrap, insert, duplicate, hide and delete from a column header', async ({

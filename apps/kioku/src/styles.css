@@ -228,6 +228,13 @@
 	--shadow-sheet: var(--sh-sheet);
 	--shadow-row-open: var(--sh-row-open);
 	--shadow-composer: var(--sh-composer);
+	/*
+	 * A property value's text, `text-value`: the app's 13px in lists, cards and a page's properties, and in a table's
+	 * cells the table's 14px, which the table sets as `--value-text`
+	 */
+	--text-value: var(--value-text, var(--text-sm));
+	--text-value--line-height: 1.25;
+	--text-value--letter-spacing: -0.01em;
 }
 
 /* MARK: - Sizes */

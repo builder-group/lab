@@ -1,11 +1,16 @@
 import React from 'react';
 import { Table2Icon } from '@/components';
+import { isFilteredOut } from '../../rows/rows';
 import type { TLayout, TLayoutProps } from '../types';
 import { TableView } from './TableView';
 
-/** A table from what every layout gets: its view's wraps and widths, and the foot under its rows */
+/**
+ * A table from what every layout gets: its view's wraps and widths, its own "New page", and the foot under its rows.
+ * "New page" fills an empty table's first row, is a button under the rows, and leaves where each group has its own or
+ * where the filters hide every row, as Notion's.
+ */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
-	const { view, controls, views, isInPage, foot } = props;
+	const { view, page, controls, views, isInPage, foot } = props;
 	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
 	return (
 		<TableView
@@ -38,19 +43,26 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			// Only a database's own page has room left of its table; an embedded view's is the page's block handles
 			hasRowBoxes={controls != null && !isInPage}
 			onCreateIn={props.onCreateIn}
+			newPage={
+				page.total === 0
+					? 'first-row'
+					: page.groups != null || isFilteredOut(page, props.search)
+						? null
+						: 'button'
+			}
 			foot={foot}
 		/>
 	);
 };
 
-/** Rows as a grid of cells to edit in place, with a foot of calculations, like Notion's table */
+/** Rows as a grid of cells to edit in place, with its own New page and a foot of calculations, like Notion's table */
 export const table: TLayout = {
 	type: 'table',
 	label: 'Table',
 	icon: Table2Icon,
 	View: TableLayout,
 	groups: 'optional',
-	newPage: 'foot',
+	newPage: 'groups',
 	rows: 'window',
 	calculates: true,
 	breaksOut: true,

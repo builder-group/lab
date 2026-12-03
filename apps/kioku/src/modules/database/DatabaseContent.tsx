@@ -5,6 +5,7 @@ import {
 	Button,
 	EllipsisIcon,
 	IconButton,
+	ListFilterIcon,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -22,9 +23,10 @@ import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
+import { NewRowButton } from './rows/NewRowButton';
 import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { createRow, setRowValue } from './rows/rows';
+import { createRow, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -160,18 +162,26 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 		reload();
 	};
+	const isHiddenByFilters = isFilteredOut(page, search);
 	const foot = (
 		<>
-			{page.matching === 0 && page.total > 0 ? (
-				<NoMatches
-					search={search}
-					onClearSearch={onClearSearch}
-					onClearFilters={
-						views != null && view.filters.length > 0
-							? () => views.updateView((v) => ({ ...v, filters: [] }))
-							: undefined
+			{isHiddenByFilters ? (
+				<FilteredOut
+					onEditFilters={controls?.editFilters}
+					newPage={
+						<NewRowButton
+							folder={folder}
+							schema={schema}
+							properties={properties}
+							view={view}
+							thisPath={thisPath}
+							variant="outline"
+							onCreated={reload}
+						/>
 					}
 				/>
+			) : page.matching === 0 && page.total > 0 ? (
+				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
 			{page.matching > count ? (
 				<div className="flex h-8 items-center gap-0.5 px-1">
@@ -183,7 +193,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				</div>
 			) : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
-			{groups == null && layout.newPage === 'foot' ? (
+			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
 				<NewRow onCreate={(title) => createIn(null, title)} />
 			) : null}
 		</>
@@ -256,34 +266,46 @@ interface TDatabaseContentProps {
 	loadLimit?: TLoadLimit | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
-	/** Empties the view's search, which a view without matches offers */
+	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
 	/** A view embedded in a page, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
 
-/**
- * A view without matching rows says why in a row where its rows would be, the search or the filters, with the way
- * out beside it, as Notion's "Clear search". "New page" stays below it.
- */
-const NoMatches: React.FC<{
-	search: string;
-	onClearSearch?: () => void;
-	onClearFilters?: () => void;
-}> = (props) => {
-	const { search, onClearSearch, onClearFilters } = props;
-	const isSearch = search.trim() !== '';
-	const clear = isSearch ? onClearSearch : onClearFilters;
+/** A search that finds nothing says so in the rows' place, with Notion's Clear search beside it */
+const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (props) => {
+	const { search, onClearSearch } = props;
 	return (
 		<div className="flex min-h-8 flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
-			<span className="text-subtle text-sm">
-				{isSearch ? `No pages match “${search.trim()}”` : 'No pages match the filters'}
-			</span>
-			{clear != null ? (
-				<Button variant="ghost" size="xs" onClick={clear} className="text-muted">
-					{isSearch ? 'Clear search' : 'Clear filters'}
+			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
+			{onClearSearch != null ? (
+				<Button variant="ghost" size="xs" onClick={onClearSearch} className="text-muted">
+					Clear search
 				</Button>
 			) : null}
+		</div>
+	);
+};
+
+/**
+ * Where a view's filters hide every row, Notion's two outlined buttons sit centered under the header instead of rows:
+ * Edit filters, which opens the filters' chips, and New, a page with the values the filters ask for
+ */
+const FilteredOut: React.FC<{ onEditFilters?: () => void; newPage: React.ReactNode }> = (props) => {
+	const { onEditFilters, newPage } = props;
+	return (
+		<div className="flex flex-wrap items-center justify-center gap-2 pt-5 pb-3">
+			{onEditFilters != null ? (
+				<Button
+					variant="outline"
+					onClick={onEditFilters}
+					className="text-subtle text-(length:--content-table)"
+				>
+					<ListFilterIcon />
+					Edit filters
+				</Button>
+			) : null}
+			{newPage}
 		</div>
 	);
 };

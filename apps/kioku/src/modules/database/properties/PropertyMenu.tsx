@@ -83,6 +83,8 @@ export interface TDatabaseControls {
 	reload: () => Promise<void>;
 	/** Adds a filter chip on a property, or opens the one there */
 	openFilter: (property: string) => void;
+	/** Shows the filter chips and opens the first */
+	editFilters: () => void;
 }
 
 /** What a row's page can change of its database: its database.yaml, without a view to sort, filter or hide in */
@@ -145,30 +147,18 @@ interface TPropertyNameProps {
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, className } = props;
 	const name = property?.name ?? TITLE;
-	const view = controls?.views.view;
-	const sort = view?.sorts.find((s) => s.property === name);
-	const isFiltered = view?.filters.some((f) => f.property === name) ?? false;
 	const [isOpen, setIsOpen] = React.useState(false);
+	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
 		<>
-			<PropertyIcon property={property} />
+			<PropertyIcon property={property} className="size-(--icon-row)" />
 			<span className="truncate">{name}</span>
-			{sort != null ? (
-				sort.descending ? (
-					<ArrowDownIcon className="size-(--icon-xs) shrink-0" />
-				) : (
-					<ArrowUpIcon className="size-(--icon-xs) shrink-0" />
-				)
-			) : null}
-			{isFiltered ? (
-				<ListFilterIcon className="text-primary-ink size-(--icon-xs) shrink-0" />
-			) : null}
 		</>
 	);
 	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's; an outlined
 	// table's frame clips it at its rounded corner.
 	const trigger = cn(
-		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
+		'flex h-9 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
 		property?.type === 'number' && 'justify-end'
 	);
 
@@ -177,7 +167,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		<th
 			aria-label={name}
 			data-column={drag != null ? '' : undefined}
-			className={cn('relative h-8 p-0 font-normal', className)}
+			className={cn('relative h-9 p-0 font-normal', className)}
 		>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>

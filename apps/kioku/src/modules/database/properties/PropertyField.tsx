@@ -225,7 +225,7 @@ const TextEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-full w-full min-w-0 bg-transparent text-sm outline-none"
+			className="text-base-content text-value h-full w-full min-w-0 bg-transparent outline-none"
 		/>
 	);
 };
