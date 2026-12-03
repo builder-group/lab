@@ -24,6 +24,7 @@ Kioku differs from Notion on purpose in a few places, each held by a test named 
 - **Changes and review** follow VS Code rather than Notion: edits stay in Changes until a version, and agents' and other apps' changes wait for review.
 - **Side surfaces never squash a page.** The page panel and the side peek dock beside a page only while it keeps its normal column, and float over it otherwise, below its header; Notion docks them always and squeezes the page, down to a letter a line. See [side surfaces](#side-surfaces).
 - **One floating bar for modes and selections.** Selected rows, an old version shown in place and a change that waits for a choice show their actions in one bar floating at the page's foot, which says what is shown or selected and holds every action on it, where Notion puts each in a bar of its own place. Selected blocks keep Notion's ⋮⋮ menu. See [writing the UI](writing-ui.md#floating-bar).
+- **This week starts on Monday.** Notion's "This week" filter starts the week on the day the account's Start week on Monday says, while Kioku's `this_week` is always Monday to Sunday, so every device reads a workspace's filters alike, as [personal state](decisions/personal-state-stays-on-the-device.md) decides. An imported "This week" view keeps Kioku's week: [the API import's golden Tasks database](../crates/kioku-interop/src/notion/api/golden/life-hub/tasks/database.yaml)
 
 ## Text and keys
 
