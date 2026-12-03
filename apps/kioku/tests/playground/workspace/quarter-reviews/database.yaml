@@ -7,7 +7,6 @@ properties:
   - name: Year
     type: relation
     database: annual-reviews
-    match_date: Date
     reverse: Quarters
   - name: Is recent
     type: formula

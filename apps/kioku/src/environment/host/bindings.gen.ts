@@ -492,8 +492,7 @@ export const commands = {
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save;
-	 *  the period pages its links name that aren't there yet are made here.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
 	 */
 	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
@@ -933,8 +932,6 @@ export type DatabaseProperty = {
 	databaseFolder?: string | null,
 	/**  Relation: the name of the side it adds to the target database */
 	reverse?: string | null,
-	/**  Relation: the date property it matches by instead of storing links */
-	matchDate?: string | null,
 	/**  Rollup: the relation, the property of the related rows and how they combine */
 	relation?: string | null,
 	property?: string | null,
@@ -1724,7 +1721,7 @@ export type Setting =
 /**  A relation's database, by folder or name */
 "database" | 
 /**  The name of the side a relation adds to its database */
-"reverse" | "match_date" | 
+"reverse" | 
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
 

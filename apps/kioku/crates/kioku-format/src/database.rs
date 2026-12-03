@@ -291,18 +291,8 @@ pub const TOP_KEYS: &[&str] = &[
 
 /// A property's keys, in the order a writer puts them
 pub const PROPERTY_KEYS: &[&str] = &[
-    "name",
-    "type",
-    "options",
-    "format",
-    "currency",
-    "database",
-    "reverse",
-    "match_date",
-    "relation",
-    "property",
-    "function",
-    "formula",
+    "name", "type", "options", "format", "currency", "database", "reverse", "relation", "property",
+    "function", "formula",
 ];
 
 /// An option's keys, in the order a writer puts them

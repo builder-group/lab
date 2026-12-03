@@ -36,8 +36,7 @@ pub struct StartFromTemplate {
 }
 
 /// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-/// template's body, and its presets where the page has no value. The window writes it through the page's own save;
-/// the period pages its links name that aren't there yet are made here.
+/// template's body, and its presets where the page has no value. The window writes it through the page's own save.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn start_from_template(
@@ -52,19 +51,8 @@ pub fn start_from_template(
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
-    let (vars, linked) = templates::template_vars(
-        &root,
-        &schemas,
-        &folder,
-        &args.template,
-        &source,
-        day(&args.at)?,
-        title,
-        true,
-    )?;
-    let text = render::start(&args.text, &source, &vars).map_err(KiokuError::invalid)?;
-    templates::write_linked(&root, &Author::You, linked)?;
-    return Ok(text);
+    let vars = templates::template_vars(&schemas, &folder, &args.template, day(&args.at)?, title)?;
+    return render::start(&args.text, &source, &vars).map_err(KiokuError::invalid);
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`

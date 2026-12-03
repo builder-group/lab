@@ -5,8 +5,7 @@
 //! `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `{{start}}` and `{{end}}` are the first
 //! and last day of the page's period, a week for a weekly repeat, and `{{date:DD.MM}}`, `{{start:…}}` and `{{end:…}}`
 //! format a day with the tokens of Notion's `formatDate`, so "{{start:DD.MM}} - {{end:DD.MM}}" names a week
-//! "23.11 - 29.11". `{{week:title}}` and the like are another database's page for the period, which
-//! `templates::links` finds. Unknown ones stay as written. A template's @Today is the date mention `@{{date:iso}}`,
+//! "23.11 - 29.11". Unknown ones stay as written. A template's @Today is the date mention `@{{date:iso}}`,
 //! so it becomes the day the page is made for.
 //!
 //! A variable in frontmatter can make the YAML unreadable as written, `Date: {{date:iso}}` reads as a mapping, or
@@ -19,7 +18,6 @@ use chrono::{Datelike, NaiveDate, NaiveTime};
 use kioku_format::frontmatter;
 use kioku_format::template::{next_variable, variable_name, Masked};
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
 
 const UNREADABLE: &str =
     "The template's frontmatter can't be read. Fix the YAML at the top of it first.";
@@ -32,8 +30,6 @@ pub struct Vars {
     /// The first and last day of the page's period: its repeat's week, month, quarter or year, else the day
     pub span: (NaiveDate, NaiveDate),
     pub title: String,
-    /// Other pages' titles by variable, such as `week:title`, see `templates::links`
-    pub pages: BTreeMap<String, String>,
 }
 
 impl Vars {
@@ -42,7 +38,6 @@ impl Vars {
             day,
             span: (day, day),
             title: title.to_string(),
-            pages: BTreeMap::new(),
         };
     }
 }
@@ -123,36 +118,9 @@ pub fn start(page: &str, template: &str, vars: &Vars) -> Result<String, String> 
         .map_err(|refusal| crate::common::format_words::refusal(refusal, title));
 }
 
-/// The names of the variables in each frontmatter property's value, such as `week:title` in `*Week`. Frontmatter
-/// that can't be read has none.
-pub fn variables_by_property(template: &str) -> Vec<(String, Vec<String>)> {
-    let Some(split) = frontmatter::split(template) else {
-        return Vec::new();
-    };
-    let masked = Masked::new(split.yaml);
-    let head = format!("{}{}{}", split.open, masked.text, split.close);
-    let Ok(presets) = frontmatter::read(&head) else {
-        return Vec::new();
-    };
-    return presets
-        .iter()
-        .map(|(key, value)| {
-            let names = masked
-                .variables_in(&value.to_string())
-                .into_iter()
-                .map(|variable| variable_name(variable).to_string())
-                .collect();
-            return (key.clone(), names);
-        })
-        .collect();
-}
-
 // MARK: - Variables
 
 fn value(name: &str, vars: &Vars) -> Option<String> {
-    if let Some(page) = vars.pages.get(name) {
-        return Some(page.clone());
-    }
     let (head, format) = match name.split_once(':') {
         Some((head, format)) => (head, Some(format.trim())),
         None => (name, None),
@@ -254,17 +222,13 @@ mod tests {
             render("[KW] {{date:[KW] W}} {{start}} {{end:iso}}", &week),
             "[KW] KW 49 30 November 2026 2026-12-06"
         );
-        // Without a period, the start and end are the day; another page's title fills in by its variable
-        let mut linked = vars("2026-12-02", "");
-        linked
-            .pages
-            .insert("week:title".to_string(), "30.11 - 06.12".to_string());
+        // Without a period, the start and end are the day
         assert_eq!(
             render(
-                "{{start:D.M}}–{{end:D.M}} in [[{{week:title}}]] {{month:title}} {{date:}}",
-                &linked
+                "{{start:D.M}}–{{end:D.M}} {{week:title}} {{date:}}",
+                &vars("2026-12-02", "")
             ),
-            "2.12–2.12 in [[30.11 - 06.12]] {{month:title}} {{date:}}"
+            "2.12–2.12 {{week:title}} {{date:}}"
         );
     }
 

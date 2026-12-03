@@ -651,19 +651,17 @@ const PropertySettings: React.FC<{
 						className="min-w-0 flex-1"
 					/>
 				</div>
-				{property.matchDate == null ? (
-					<div className={row}>
-						<span className={fieldLabel}>Shown as</span>
-						<Input
-							size="sm"
-							defaultValue={property.reverse ?? ''}
-							placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
-							aria-label="Name on the related database"
-							onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
-							className="min-w-0 flex-1"
-						/>
-					</div>
-				) : null}
+				<div className={row}>
+					<span className={fieldLabel}>Shown as</span>
+					<Input
+						size="sm"
+						defaultValue={property.reverse ?? ''}
+						placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
+						aria-label="Name on the related database"
+						onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
+						className="min-w-0 flex-1"
+					/>
+				</div>
 			</>
 		);
 	}

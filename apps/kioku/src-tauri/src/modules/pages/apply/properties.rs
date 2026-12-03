@@ -59,15 +59,8 @@ pub(super) fn link(
         .and_then(|s| s.property(property))
         .map(|p| p.kind.clone());
     let (file, relation, other) = match kind {
-        Some(Kind::Relation {
-            match_date: None, ..
-        }) => (path, property.to_string(), target),
+        Some(Kind::Relation { .. }) => (path, property.to_string(), target),
         Some(Kind::Reverse { relation, .. }) => (target, relation, path),
-        Some(Kind::Relation { .. }) => {
-            return Err(KiokuError::invalid(format!(
-                "{property} follows dates, so it can't be edited"
-            )))
-        }
         _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
     };
     let text = files::read(root, file)?;

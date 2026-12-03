@@ -25,10 +25,7 @@ function row(page: RowPage, title: string): Record<string, unknown> {
 }
 
 test.describe('relations', () => {
-	test('should show rollups and date-matched relations in the table', async ({
-		page,
-		playground
-	}) => {
+	test('should show rollups and relations in the table', async ({ page, playground }) => {
 		// The Recent view shows weeks of the past 30 days, so the browser's day is inside the fixture
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
 		await playground.open(page);
@@ -37,7 +34,7 @@ test.describe('relations', () => {
 		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
 		// A row named by its week shows its title as its page does
 		const week = page.getByRole('row').filter({ hasText: '2026-W40' });
-		// The week starting 28 September finds its month by date
+		// The week starting 28 September links its month
 		await expect(week).toContainText('2026-09');
 		const weeks = await query(playground, { folder: 'weekly-reviews' });
 		const steps = row(weeks, '2026-W40')['Average steps'] as number;

@@ -463,10 +463,7 @@ fn related_folders(schemas: &Schemas, folder: &str) -> Vec<String> {
 /// Computed properties that need every row worked out before SQL can filter or sort by them. Stored
 /// relations are matched through the links table instead.
 fn is_materialized(kind: &Kind) -> bool {
-    return match kind {
-        Kind::Relation { match_date, .. } => match_date.is_some(),
-        other => other.is_computed(),
-    };
+    return !matches!(kind, Kind::Relation { .. }) && kind.is_computed();
 }
 
 /// What a relation's link, or a filter's value for it, names in the relation's database: the row
@@ -670,9 +667,9 @@ impl Plan<'_, '_> {
         return match filter.op {
             FilterOp::IsEmpty | FilterOp::IsNotEmpty => {
                 let empty = match &kind {
-                    Some(Kind::Relation {
-                        match_date: None, ..
-                    }) => format!("NOT {}", self.link_exists(&field, None)?),
+                    Some(Kind::Relation { .. }) => {
+                        format!("NOT {}", self.link_exists(&field, None)?)
+                    }
                     Some(Kind::Checkbox) => format!("coalesce({v}, 0) = 0"),
                     _ => format!("({v} IS NULL OR {v} = '' OR {v} = '[]')"),
                 };
@@ -823,14 +820,7 @@ impl Plan<'_, '_> {
                 let p = self.bind(value_text(value)?);
                 Some(format!("instr(fold(pages.title), fold({p})) > 0"))
             }
-            (
-                _,
-                Some(Kind::Relation {
-                    match_date: None,
-                    database,
-                    ..
-                }),
-            ) => {
+            (_, Some(Kind::Relation { database, .. })) => {
                 let target = self.relation_target(database, value)?;
                 self.link_exists(field, Some((database, &target)))
             }
@@ -1232,7 +1222,7 @@ mod tests {
             squat["Pillar"],
             json!([{ "path": "pillars/health.md", "title": "Health" }])
         );
-        // A rollup through a relation whose target is itself date-matched
+        // A rollup through a relation of the related rows
         assert_eq!(
             squat["Year"],
             json!([{ "path": "annual-reviews/2026.md", "title": "2026" }])
@@ -1282,7 +1272,7 @@ mod tests {
     }
 
     #[test]
-    fn date_matches_find_their_periods_and_rollups_average() {
+    fn relations_find_their_periods_and_rollups_average() {
         let (dir, mut conn) = read_only_playground();
         let first_week = json!([
             { "property": "Date", "op": "above", "value": "2026-09-06" },

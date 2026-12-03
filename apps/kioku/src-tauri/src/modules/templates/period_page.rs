@@ -1,25 +1,17 @@
-//! A period's page in a database, found by its date rather than its name, and the links a template presets to the
-//! period's page of another database, such as a daily's `*Week: "[[{{week:title}}]]"`.
+//! A repeat's page for a period, found by its date rather than its name.
 //!
 //! A period's page is the row whose date property starts on the period's first day: the day for a day, Monday for
 //! a week. Names can't tell, since a title like "01.12 - 07.12" comes back every few years and the person may rename
 //! a page, such as "30.11 - 06.12 <<" while its review is open. A page at the period's name without a date counts
 //! too, such as one synced from another device before its properties were filled in.
 
-use crate::common::KiokuError;
 use crate::modules::database::dates;
-use crate::modules::database::definition::{Definition, Period, PropertyType, Repeat};
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::definition::Period;
 use crate::modules::files::names::free_path;
 use crate::modules::templates::periods::{self, Occurrence};
-use crate::modules::templates::{self as templates, NewPage};
-use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::links::target_for;
 use kioku_format::names::{self, file_name, NameStyle};
-use kioku_format::title;
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
 
@@ -66,126 +58,6 @@ pub fn find(
         path: free_path(root, folder, &name, false),
         is_there: false,
     };
-}
-
-/// The page of the database at `folder` for the `every` period holding `day`: there already, or as it is made by
-/// the database's repeat by that period, else from its default template, named like a repeat without `title:`.
-/// The page to make is given only with `make`.
-fn period_page(
-    root: &Path,
-    schemas: &Schemas,
-    folder: &str,
-    every: Period,
-    day: NaiveDate,
-    make: bool,
-) -> Result<(Found, Option<NewPage>), KiokuError> {
-    let Some(definition) = schemas.definition(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
-    };
-    let template_names = templates::names(root, folder);
-    let repeat = definition
-        .repeats
-        .iter()
-        .find(|r| r.every == every && template_names.contains(&r.template))
-        .cloned()
-        .unwrap_or_else(|| Repeat {
-            template: definition
-                .default_template
-                .clone()
-                .filter(|t| template_names.contains(t))
-                .unwrap_or_default(),
-            every,
-            weekdays: None,
-            day: None,
-            at: None,
-            title: None,
-        });
-    let occurrence = periods::occurrence(&repeat, day);
-    let date_property = templates::date_property(&definition);
-    let found = find(root, folder, date_property.as_deref(), every, &occurrence);
-    if found.is_there || !make {
-        return Ok((found, None));
-    }
-    let mut set = Map::new();
-    if let Some(property) = &date_property {
-        set.insert(property.clone(), occurrence.value.clone());
-    }
-    let text = if repeat.template.is_empty() {
-        frontmatter::set("", &set, &[])
-            .and_then(|text| title::with_title(&text, &occurrence.title, true))
-            .map_err(|refusal| {
-                KiokuError::invalid(crate::common::format_words::refusal(refusal, folder))
-            })?
-    } else {
-        // Its own links name their pages without making them, so databases linking each other's periods never loop
-        let (text, _) = templates::made_text(
-            root,
-            schemas,
-            folder,
-            &repeat.template,
-            day,
-            &occurrence.title,
-            &set,
-            false,
-        )?;
-        text
-    };
-    let page = NewPage {
-        path: found.path.clone(),
-        text,
-    };
-    return Ok((found, Some(page)));
-}
-
-/// The titles a template's links to other databases' periods fill in, by variable, such as `week:title` for
-/// `*Week: "[[{{week:title}}]]"`, and the pages they name that aren't made yet. The variable names the period's
-/// page of the database the property relates to. With `make`, those pages are listed to be made with the page;
-/// without, as for the page a link makes, the link names the page it would be.
-pub fn resolve(
-    root: &Path,
-    schemas: &Schemas,
-    definition: &Definition,
-    template: &str,
-    day: NaiveDate,
-    make: bool,
-) -> Result<(BTreeMap<String, String>, Vec<NewPage>), KiokuError> {
-    let mut titles = BTreeMap::new();
-    let mut pages: Vec<NewPage> = Vec::new();
-    for (key, variables) in super::render::variables_by_property(template) {
-        let target = definition
-            .properties
-            .iter()
-            .find(|p| p.name == key && p.kind == PropertyType::Relation && p.match_date.is_none())
-            .and_then(|p| p.database.as_deref())
-            .and_then(|database| schemas.find_folder(database));
-        let Some(target) = target else {
-            continue;
-        };
-        for variable in variables {
-            let Some(every) = variable.strip_suffix(":title").and_then(period_named) else {
-                continue;
-            };
-            // Two relations to two databases by the same period name the first one's page
-            if titles.contains_key(&variable) {
-                continue;
-            }
-            let (found, page) = period_page(root, schemas, &target, every, day, make)?;
-            titles.insert(variable, target_for(&found.path));
-            pages.extend(page);
-        }
-    }
-    return Ok((titles, pages));
-}
-
-fn period_named(word: &str) -> Option<Period> {
-    return Some(match word {
-        "day" | "date" => Period::Day,
-        "week" => Period::Week,
-        "month" => Period::Month,
-        "quarter" => Period::Quarter,
-        "year" => Period::Year,
-        _ => return None,
-    });
 }
 
 /// The pages directly in a folder, a database's rows, by path
@@ -235,10 +107,11 @@ fn head_properties(path: &Path) -> Map<String, Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::database::definition::Repeat;
     use crate::modules::testing::write_text;
 
-    fn day(text: &str) -> NaiveDate {
-        return NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+    fn day(text: &str) -> chrono::NaiveDate {
+        return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
     }
 
     #[test]

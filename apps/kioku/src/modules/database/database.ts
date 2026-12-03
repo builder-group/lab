@@ -68,11 +68,6 @@ export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 	});
 }
 
-/** Relations that store links can be edited; date matches are worked out */
-export function isEditableRelation(property: TProperty): boolean {
-	return property.type === 'relation' && property.matchDate == null;
-}
-
 /**
  * Days a date filter takes besides a date, as Notion's relative dates, in the order the filter offers them, by their
  * distance from today in months and then days, counted in the person's time zone

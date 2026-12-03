@@ -18,7 +18,6 @@ import { cn, rankMatch } from '@/lib';
 import { baseName, PageIcon, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
-	isEditableRelation,
 	parseInput,
 	STATUS_GROUPS,
 	type TProperty,
@@ -35,9 +34,7 @@ const TEXT_TYPES = new Set<TPropertyType>(['text', 'number', 'url', 'email', 'ph
 
 /** Whether a property can be changed from a cell or a page's properties */
 export function isEditable(property: TProperty): boolean {
-	return property.type === 'relation'
-		? isEditableRelation(property)
-		: !isComputedType(property.type);
+	return property.type === 'relation' || !isComputedType(property.type);
 }
 
 export function isTextType(type: TPropertyType): boolean {
@@ -160,7 +157,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					}}
 				/>
 			) : isEmpty && variant === 'property' ? (
-				// Like Notion, also for values worked out, such as rollups and date-matched relations
+				// Like Notion, also for values worked out, such as rollups
 				<span className="text-faint text-sm">Empty</span>
 			) : (
 				display

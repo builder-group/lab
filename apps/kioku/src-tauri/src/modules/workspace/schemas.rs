@@ -53,8 +53,6 @@ struct Property {
     database: Option<String>,
     /// The name of the other side a relation adds to its database
     reverse: Option<String>,
-    /// A date property of this database that matches the relation's rows by their period
-    match_date: Option<String>,
     /// A rollup's relation
     relation: Option<String>,
     /// A rollup's property of the related rows

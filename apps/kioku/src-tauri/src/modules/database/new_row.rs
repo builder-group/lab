@@ -193,12 +193,7 @@ fn from_filter(
             let (option, _) = options.iter().find(|(_, of)| *of == group)?;
             Value::String(option.clone())
         }
-        (
-            FilterOp::Is | FilterOp::Contains,
-            Kind::Relation {
-                match_date: None, ..
-            },
-        ) => {
+        (FilterOp::Is | FilterOp::Contains, Kind::Relation { .. }) => {
             let text = value.as_str()?;
             let target = if text == THIS_PAGE { this? } else { text };
             Value::Array(vec![Value::String(format!("[[{}]]", target_for(target)))])
@@ -217,10 +212,7 @@ fn group_value(schema: &Schema, group: &NewRowGroup) -> Option<(String, Value)> 
     }
     let value = match &property.kind {
         Kind::Checkbox => Value::Bool(group.value == true || group.value == 1),
-        Kind::MultiSelect(_)
-        | Kind::Relation {
-            match_date: None, ..
-        } => Value::Array(vec![group.value.clone()]),
+        Kind::MultiSelect(_) | Kind::Relation { .. } => Value::Array(vec![group.value.clone()]),
         kind if kind.is_computed() => return None,
         _ => group.value.clone(),
     };
@@ -259,7 +251,6 @@ mod tests {
                     Kind::Relation {
                         database: "projects".into(),
                         reverse: None,
-                        match_date: None,
                     },
                 ),
                 property("Created", Kind::Created),

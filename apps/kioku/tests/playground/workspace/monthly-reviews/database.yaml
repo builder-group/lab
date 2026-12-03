@@ -7,7 +7,6 @@ properties:
   - name: Quarter
     type: relation
     database: quarter-reviews
-    match_date: Date
     reverse: Months
   - name: Effectiveness
     type: rollup

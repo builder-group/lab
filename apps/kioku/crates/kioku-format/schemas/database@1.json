@@ -147,13 +147,6 @@
             "null"
           ]
         },
-        "match_date": {
-          "description": "A date property of this database that matches the relation's rows by their period",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "name": {
           "type": "string"
         },

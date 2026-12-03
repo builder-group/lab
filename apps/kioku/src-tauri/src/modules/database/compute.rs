@@ -10,7 +10,7 @@ use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::NaiveDateTime;
 use kioku_format::links as format_links;
 use kioku_format::names::{fold, name_of};
 use rusqlite::{params, Connection};
@@ -219,11 +219,7 @@ impl<'a> Engine<'a> {
                     .map(Val::Date)
                     .unwrap_or(Val::Empty))
             }
-            Kind::Relation {
-                match_date: None,
-                database,
-                ..
-            } => {
+            Kind::Relation { database, .. } => {
                 // Unresolved links still show, by their text, so a typo isn't silently hidden
                 let table = self.table(folder)?;
                 let target = self.table(database)?;
@@ -246,7 +242,7 @@ impl<'a> Engine<'a> {
                         .collect(),
                 ))
             }
-            Kind::Relation { .. } | Kind::Reverse { .. } => {
+            Kind::Reverse { .. } => {
                 let related = self.related(folder, name)?;
                 let target = self.table(&related.folder)?;
                 Ok(Val::List(
@@ -302,7 +298,7 @@ impl<'a> Engine<'a> {
         };
     }
 
-    /// Rows each row links to through a relation, its reverse side or a date match
+    /// Rows each row links to through a relation or its reverse side
     fn related(&mut self, folder: &str, name: &str) -> Result<Related, String> {
         let key = (folder.to_string(), name.to_string());
         if let Some(related) = self.related.get(&key) {
@@ -315,11 +311,7 @@ impl<'a> Engine<'a> {
             .map(|p| p.kind.clone());
         let table = self.table(folder)?;
         let related = match kind {
-            Some(Kind::Relation {
-                database,
-                match_date: None,
-                ..
-            }) => {
+            Some(Kind::Relation { database, .. }) => {
                 let target = self.table(&database)?;
                 let rows = table
                     .rows
@@ -334,37 +326,6 @@ impl<'a> Engine<'a> {
                             }
                         }
                         return out;
-                    })
-                    .collect();
-                Related {
-                    folder: database,
-                    rows: Rc::new(rows),
-                }
-            }
-            Some(Kind::Relation {
-                database,
-                match_date: Some(date_property),
-                ..
-            }) => {
-                let target = self.table(&database)?;
-                let periods = self.periods(&database, &target);
-                let rows = table
-                    .rows
-                    .iter()
-                    .map(|page| {
-                        let Some(date) = page
-                            .properties()
-                            .get(&date_property)
-                            .and_then(dates::from_json)
-                        else {
-                            return vec![];
-                        };
-                        let day = date.start.date();
-                        return periods
-                            .iter()
-                            .filter(|(start, end, _)| *start <= day && day <= *end)
-                            .map(|(_, _, j)| *j)
-                            .collect();
                     })
                     .collect();
                 Related {
@@ -401,30 +362,6 @@ impl<'a> Engine<'a> {
         };
         self.related.insert(key, related.clone());
         return Ok(related);
-    }
-
-    /// The days each row of a date-matched database covers: its period title, such as `2026-W48`,
-    /// or else its first date property
-    fn periods(&self, folder: &str, table: &Table) -> Vec<(NaiveDate, NaiveDate, usize)> {
-        let date_property = self.schemas.get(folder).and_then(|s| {
-            return s
-                .properties
-                .iter()
-                .find(|p| matches!(p.kind, Kind::Date))
-                .map(|p| p.name.clone());
-        });
-        return table
-            .rows
-            .iter()
-            .enumerate()
-            .filter_map(|(j, page)| {
-                let (start, end) = dates::period(&page.title).or_else(|| {
-                    let value = page.properties().get(date_property.as_ref()?)?;
-                    return Some(dates::from_json(value)?.days());
-                })?;
-                return Some((start, end, j));
-            })
-            .collect();
     }
 
     fn git_times(&mut self, folder: &str) -> Result<Rc<GitTimes>, String> {
