@@ -9,6 +9,7 @@ export {
 export { contentBounds, placeAtLine } from './chrome/placement';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';
+export { isNestedInBlock } from './view/block-view';
 export {
 	MarkdownText,
 	type TMarkdownTextHandle,

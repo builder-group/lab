@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	BookmarkIcon,
-	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
 	GlobeIcon,
@@ -9,7 +8,13 @@ import {
 	PencilIcon,
 	RefreshCwIcon
 } from '@/components';
-import { defineBlock, safeHref, useBlockAction, type TBlockPartProps } from '../../spec';
+import {
+	CAPTION_ACTION,
+	defineBlock,
+	safeHref,
+	useBlockAction,
+	type TBlockPartProps
+} from '../../spec';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
@@ -172,7 +177,7 @@ export const bookmark = defineBlock({
 		{ id: 'open', label: 'Open in browser', icon: ExternalLinkIcon, hint: 'Space', primary: true },
 		{ id: 'edit-link', label: 'Edit link', icon: PencilIcon },
 		{ id: 'refresh', label: 'Refresh preview', icon: RefreshCwIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		CAPTION_ACTION,
 		{ id: 'copy-link', label: 'Copy link', icon: Link2Icon }
 	],
 	fromUrl: {

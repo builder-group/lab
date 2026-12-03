@@ -2,12 +2,14 @@ import { keysLabel, type TShortcutGroup, type TShortcutRow } from '@/lib';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { BLOCK_KEYS } from './chrome/block/BlockKeys';
 import { LINK_KEYS } from './chrome/SelectionToolbarCx';
+import { TOGGLE_AND_CHECK_KEYS } from './ops/keys';
 import { LAST_COLOR_KEYS, MARK_KEYS } from './ops/marks';
+import { CAPTION_ACTION } from './spec/actions';
 import type { TBlockAttrs, TBlockDefinition } from './spec/types';
 
 /**
  * The editor's shortcuts as Settings › Shortcuts lists them, read from the tables its keys run from: formatting, the
- * block menu's rows, and the blocks' own keys and Markdown for Turn into
+ * block menu's rows, toggles and to-dos, a caption, and the blocks' own keys and Markdown for Turn into
  */
 export function editorShortcuts(): TShortcutGroup[] {
 	const text: TShortcutRow[] = [
@@ -15,10 +17,11 @@ export function editorShortcuts(): TShortcutGroup[] {
 		{ label: 'Link', keys: [keysLabel(LINK_KEYS)] },
 		{ label: 'Last used color', keys: [keysLabel(LAST_COLOR_KEYS)] }
 	];
-	const blocks = Object.values(BLOCK_KEYS).map((key) => ({
-		label: key.label,
-		keys: [keysLabel(key.keys)]
-	}));
+	const blocks = [
+		...Object.values(BLOCK_KEYS),
+		...Object.values(TOGGLE_AND_CHECK_KEYS),
+		CAPTION_ACTION
+	].map((key) => ({ label: key.label, keys: [keysLabel(key.keys)] }));
 	const turnInto = BUILT_IN_BLOCKS.flatMap((spec: TBlockDefinition) =>
 		(spec.shortcuts ?? []).map((shortcut): TShortcutRow => ({
 			label: entryLabel(spec, shortcut.attrs ?? {}),

@@ -11,7 +11,14 @@ import {
 	toasts,
 	WifiOffIcon
 } from '@/components';
-import { defineBlock, useBlockAction, useEmbedLoading, type TBlockPartProps } from '../../spec';
+import { keysLabel } from '@/lib';
+import {
+	CAPTION_ACTION,
+	defineBlock,
+	useBlockAction,
+	useEmbedLoading,
+	type TBlockPartProps
+} from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { useLinkPreview } from '../media/link-preview';
@@ -298,7 +305,11 @@ const Toolbar: React.FC<
 	return (
 		<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 			{!readOnly ? (
-				<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={onCaption}>
+				<ToolbarButton
+					label="Caption"
+					shortcut={keysLabel(CAPTION_ACTION.keys)}
+					onClick={onCaption}
+				>
 					<CaptionsIcon />
 				</ToolbarButton>
 			) : null}
@@ -375,7 +386,7 @@ export const embed = defineBlock({
 		{ id: 'open', label: 'Open in browser', icon: ExternalLinkIcon, hint: 'Space', primary: true },
 		{ id: 'edit-link', label: 'Edit link', icon: PencilIcon },
 		{ id: 'refresh', label: 'Refresh preview', icon: RefreshCwIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		CAPTION_ACTION,
 		{ id: 'copy-link', label: 'Copy link', icon: Link2Icon }
 	],
 	// The paste menu offers an embed only for a site Kioku knows; `/embed` takes any https page

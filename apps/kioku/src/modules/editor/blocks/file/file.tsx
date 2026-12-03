@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
 	FileIcon,
@@ -10,7 +9,7 @@ import {
 	ReplaceIcon
 } from '@/components';
 import { fileName } from '@/lib';
-import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
+import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { fileKind, isWebLink } from '../media/file-kinds';
 import { FileFacts, FileKindIcon, useFileInfo } from '../media/FileFacts';
@@ -166,7 +165,7 @@ export const file = defineBlock({
 	actions: [
 		{ id: 'open', label: 'Open', icon: ExternalLinkIcon, hint: 'Space', primary: true },
 		{ id: 'reveal', label: 'Reveal in Finder', icon: FolderOpenIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		CAPTION_ACTION,
 		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
 		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
 	],

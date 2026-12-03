@@ -27,6 +27,11 @@ function tabCard(page: Page): Locator {
 	return page.getByRole('main').locator('[data-slot="card"]').first();
 }
 
+/** The Page info button in the header of `pane`, the tab's card or the peek */
+function pageInfo(pane: Locator): Locator {
+	return pane.getByRole('button', { name: 'Page info' }).first();
+}
+
 /**
  * Checks, as layout settles, that the panel in `pane` sits where its width allows, beside the page or floating over
  * its right edge, and never over the pane's header: clear of its Page info, star and ⋯
@@ -412,6 +417,9 @@ test.describe('page panel', () => {
 			await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
 			await expect(panel(page)).toHaveCount(1);
 			await expectPanelPlaced(peek, placement);
+			// Only the peek's Page info shows as pressed, where the panel is
+			await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
+			await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'false');
 
 			// Escape in it closes it before the peek, and the next Escape closes the peek
 			await panel(peek)
@@ -429,6 +437,7 @@ test.describe('page panel', () => {
 			await page.keyboard.press('Meta+Shift+i');
 			await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
 			await expectPanelPlaced(tabCard(page), placement);
+			await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
 			if (placement === 'floating') {
 				await page.keyboard.press('Escape');
 				await expect(panel(page)).toBeHidden();

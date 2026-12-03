@@ -223,6 +223,26 @@ describe('typing on a page', () => {
 		expect(await page.saved()).toBe(text);
 	});
 
+	it('should open every toggle with ⌥⌘T, and close them all once every one is open, without writing them [T7]', async () => {
+		// Prepare
+		const text = `${toggle('One', 'Inside')}\n\n${toggle('Two', 'Also inside')}\n`;
+		const page = await open(text);
+		page.caret('One');
+		const second = page.view.state.doc.child(0).nodeSize;
+		const opened = (): boolean[] => [0, second].map((pos) => isOpen(page.view.state, pos));
+
+		// Act
+		page.press('Mod-Enter');
+		page.press('Mod-Alt-t');
+		const allOpened = opened();
+		page.press('Mod-Alt-t');
+
+		// Assert
+		expect(allOpened).toEqual([true, true]);
+		expect(opened()).toEqual([false, false]);
+		expect(await page.saved()).toBe(text);
+	});
+
 	it.each(KEY_CASES.map((item) => [`${caseName(item)} [${item.id}]`, item] as const))(
 		'%s',
 		async (_, item) => {

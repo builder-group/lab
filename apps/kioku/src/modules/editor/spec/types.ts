@@ -203,9 +203,9 @@ export interface TBlockAction {
 	id: string;
 	label: string;
 	icon: TIcon;
-	/** Shown on the right, such as ⌘⌥M */
+	/** Shown on the right of one without `keys`, such as Space for a primary one */
 	hint?: string;
-	/** A key, in ProseMirror's notation, that runs it on the selected block */
+	/** A key, in ProseMirror's notation, that runs it on the selected block, shown on the right in its menu */
 	keys?: string;
 	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
 	primary?: boolean;

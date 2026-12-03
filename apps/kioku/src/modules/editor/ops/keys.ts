@@ -54,6 +54,15 @@ import { cellAt } from './table';
  * at a line's start. Keys on selected blocks belong to the chrome.
  */
 
+/**
+ * The keys that open toggles and check to-dos, as Notion's, which the keymap below, the block chrome's keys on
+ * selected blocks and Settings › Shortcuts read
+ */
+export const TOGGLE_AND_CHECK_KEYS = {
+	check: { label: 'Check a to-do, open or close a toggle', keys: 'Mod-Enter' },
+	toggleAll: { label: 'Open or close all toggles', keys: 'Mod-Alt-t' }
+} as const;
+
 /** What the keys need of the page around the editor */
 export interface TKeysEnv {
 	/** Hands the caret to the page's title, at its end; `false` when the page has no title to take it */
@@ -84,8 +93,8 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 				deleteSelectionFirst(enter(registry))
 			),
 			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
-			'Mod-Enter': modEnter(registry),
-			'Mod-Alt-t': toggleAll(registry),
+			[TOGGLE_AND_CHECK_KEYS.check.keys]: modEnter(registry),
+			[TOGGLE_AND_CHECK_KEYS.toggleAll.keys]: toggleAll(registry),
 			'Backspace': chainCommands(deleteSelection, backspace(registry, env)),
 			'Delete': chainCommands(deleteSelection, deleteForward(registry)),
 			'Tab': tab(registry, 1),

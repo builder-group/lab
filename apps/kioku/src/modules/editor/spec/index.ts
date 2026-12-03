@@ -8,7 +8,7 @@ export type { TPortalContext } from '../view/BlockPortals';
 export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
 export { useEmbedLoading, type TEmbedLoading } from '../state/embed-loading';
-export { useBlockAction } from './actions';
+export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
 export type {
 	TBlockGroup,

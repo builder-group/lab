@@ -15,7 +15,7 @@ import {
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
-import { lineAbove, lineBelow } from '../../ops/keys';
+import { lineAbove, lineBelow, TOGGLE_AND_CHECK_KEYS } from '../../ops/keys';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { cellAt } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
@@ -37,6 +37,8 @@ import type { TBlockContext } from './context';
 export const BLOCK_KEYS = {
 	menu: { label: 'Block actions', keys: 'Mod-/' },
 	duplicate: { label: 'Duplicate', keys: 'Mod-d' },
+	// On selected blocks only; without a selection the same key moves the page, see `PAGE_KEYS`
+	moveTo: { label: 'Move to…', keys: 'Shift-Mod-p' },
 	up: { label: 'Move up', keys: 'Shift-Mod-ArrowUp' },
 	down: { label: 'Move down', keys: 'Shift-Mod-ArrowDown' }
 } as const;
@@ -78,8 +80,7 @@ export class BlockKeys {
 			this.menu.open(range, this.gutter.anchorOf(range));
 			return true;
 		}
-		// Move to for the selected blocks, as Notion's ⌘⇧P; without a selection it moves the page, see `PAGE_KEYS`
-		if (mod && event.shiftKey && event.code === 'KeyP' && selected != null) {
+		if (selected != null && isKeys(event, BLOCK_KEYS.moveTo.keys, isMac())) {
 			this.menu.open(selected, this.gutter.anchorOf(selected), true);
 			return true;
 		}
@@ -107,7 +108,7 @@ export class BlockKeys {
 		if (mod && !event.shiftKey && event.key.toLowerCase() === 'a') {
 			return this.selectAll(view);
 		}
-		if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter') {
+		if (isKeys(event, TOGGLE_AND_CHECK_KEYS.check.keys, isMac())) {
 			return this.modEnter(view, selected);
 		}
 		const isPlainArrow =

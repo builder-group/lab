@@ -192,7 +192,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: `block-${action.id}`,
 			label: action.label,
 			icon: action.icon,
-			shortcut: action.hint,
+			shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
 			run: () => run(() => chrome.actions.runAction(range, action.id))
 		})),
 		...(info.targets.length > 0
@@ -234,7 +234,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'move',
 			label: 'Move to…',
 			icon: CornerUpRightIcon,
-			shortcut: '⇧⌘P',
+			shortcut: keysLabel(BLOCK_KEYS.moveTo.keys),
 			run: () => setIsMoving(true)
 		},
 		{
