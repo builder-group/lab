@@ -481,7 +481,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
-	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
+	test('should give a view’s name its room in a narrow column, a lone tab going first', async ({
 		page,
 		workspace
 	}) => {
@@ -510,7 +510,6 @@ test.describe('blocks', () => {
 				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByLabel(/^\d+ pages?$/)).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 
 		// The layout the tab switched is in View settings, as in Notion's

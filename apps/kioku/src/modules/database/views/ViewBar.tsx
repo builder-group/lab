@@ -65,11 +65,11 @@ import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 
 /**
- * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion. A database's page and a view block share it, the view block `compact`, under its database's
+ * View tabs on the left; Filter, Sort, Group and Properties for the shown view on the right, like Notion, which
+ * shows no count either: the rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`, under its database's
  * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
  * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
- * one View settings menu while the count and a lone view's tab go. Narrower still, `trailing` is asked for its
+ * one View settings menu while a lone view's tab goes. Narrower still, `trailing` is asked for its
  * narrow form, and the shown view's tab names the view, as in Notion's linked views in a narrow column.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
@@ -87,13 +87,12 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
-	// A database's own bar has its whole page: it drops the count first, then folds the controls in a narrow window,
-	// such as beside a side peek, so the tabs and New never run under them
+	// A database's own bar has its whole page: it folds the controls only in a narrow window, such as beside a side
+	// peek, so the tabs and New never run under them
 	const isFolded = width != null && width < (isCompact ? FULL_BAR : PAGE_FOLDED_BAR);
-	const isCountShown = width == null || width >= FULL_BAR;
 	const isNarrow = isCompact && width != null && width < NARROW_BAR;
-	// A folded bar in a page drops what repeats: the count, and a lone view's tab, which names nothing the database's
-	// name above doesn't. A narrow one shows the view's tab, which is what names it there.
+	// A folded bar in a page drops what repeats: a lone view's tab, which names nothing the database's name above
+	// doesn't. A narrow one shows the view's tab, which is what names it there.
 	const hasTabs = isNarrow || !(isFolded && isCompact && views.views.length === 1);
 
 	return (
@@ -114,10 +113,11 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				) : (
 					<span className="flex-1" />
 				)}
-				{/*
-				 * Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm. The count
-				 * leads them, so it never floats alone in the middle of the bar while they're hidden.
-				 */}
+				{/* The rows shown, told to screen readers only: Notion's header has no count, and its place is a Count calculation */}
+				<span role="status" aria-label={countLabel} className="sr-only">
+					{count}
+				</span>
+				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
 				<div
 					className={cn(
 						'flex shrink-0 items-center gap-1',
@@ -125,14 +125,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
-					{!isCountShown ? null : (
-						<span
-							aria-label={countLabel}
-							className="text-subtle mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
-						>
-							{count}
-						</span>
-					)}
 					<ViewSearch search={search} onSearch={onSearch} />
 					{isFolded ? (
 						<ViewSettings views={views} properties={properties} chips={chips} />

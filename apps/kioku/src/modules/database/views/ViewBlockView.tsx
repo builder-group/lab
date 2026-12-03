@@ -279,10 +279,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				>
 					<span className="text-muted truncate text-xs">{viewLabel}</span>
 					<span className="flex-1" />
-					<span
-						aria-label={countLabel}
-						className="text-subtle text-xs whitespace-nowrap tabular-nums"
-					>
+					<span role="status" aria-label={countLabel} className="sr-only">
 						{count}
 					</span>
 				</header>
