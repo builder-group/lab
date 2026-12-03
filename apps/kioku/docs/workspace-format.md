@@ -45,7 +45,7 @@ Files and folders whose names start with `.` aren't part of the workspace, and `
 ## How the pieces relate
 
 - **Links name pages by path.** A page link names a page by its path from the workspace's root, a relation is page links in a row's frontmatter, and a view names its database by folder path. Images and files are linked relative to the page. A rename or move rewrites every link and path that named what moved, see [links and paths](../crates/kioku-format/SPEC.md#8-links-and-paths).
-- **A title names its file.** A page's file and folder take its title's slug when the title changes, and a database's folder its title's.
+- **A title names its file.** A page's file and folder take the slug of its title's words when the title changes, a date mention as its day, and a database's folder its title's.
 - **Rows are pages.** A database's row is an ordinary page whose properties its `database.yaml` types, and a page moved in or out keeps every key.
 - **Unknown things are kept.** A key, block or attribute a reader doesn't know is kept as written, and an edit rewrites only the lines it changes, so a version's diff shows what the person did.
 

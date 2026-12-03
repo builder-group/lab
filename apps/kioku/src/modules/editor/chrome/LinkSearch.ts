@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import { linkTo, nodeType } from '../model/schema';
+import { linkTo } from '../model/schema';
 import { findLinkQuery, type TLinkQuery, type TLinkSearch } from './link-query';
 
 /**
@@ -33,11 +33,13 @@ export class LinkSearch implements TLinkSearch {
 			return;
 		}
 		const link = node === 'wiki_link' && value != null ? linkTo(value) : null;
+		// The editor's own node types, the text's or a title's
+		const { nodes } = view.state.schema;
 		const made =
 			node === 'date_mention'
-				? nodeType('date').create({ start: value, end: null })
+				? nodes['date']?.create({ start: value, end: null })
 				: link != null
-					? nodeType('wiki_link').create(link)
+					? nodes['wiki_link']?.create(link)
 					: null;
 		if (made == null) {
 			return;

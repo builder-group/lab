@@ -190,6 +190,65 @@ pub fn write(content: &[EditInline]) -> Result<String, Refusal> {
     Ok(written.trim().to_string())
 }
 
+/// The title holding another tool's inline content, such as a Notion title's rich text: its text, date mentions and
+/// page links as they are, and every other form, such as bold or code, as its text, since a title holds no formatting
+///
+/// ```
+/// use kioku_format::title::written_from;
+///
+/// let content: Vec<kioku_markdown::EditInline> = serde_json::from_str(
+///     r#"[{"type": "strong", "children": [{"type": "text", "text": "Notes"}]}, {"type": "text", "text": " for "},
+///         {"type": "date", "start": "2026-12-03", "end": null}]"#,
+/// )
+/// .unwrap();
+/// assert_eq!(written_from(&content), "Notes for @2026-12-03");
+/// ```
+#[must_use]
+pub fn written_from(content: &[EditInline]) -> String {
+    let mut kept = Vec::new();
+    flatten(content, &mut kept);
+    write(&kept).unwrap_or_default()
+}
+
+/// `content`'s nodes a title holds, and the text of the others
+fn flatten(content: &[EditInline], out: &mut Vec<EditInline>) {
+    let text = |text: &str| {
+        EditInline::Node(Box::new(EditInlineNode {
+            span: None,
+            kind: EditInlineKind::Text {
+                text: text.to_string(),
+            },
+        }))
+    };
+    for node in content {
+        let EditInline::Node(node) = node else {
+            continue;
+        };
+        match &node.kind {
+            EditInlineKind::Text { .. }
+            | EditInlineKind::Date { .. }
+            | EditInlineKind::WikiLink { embed: false, .. } => {
+                out.push(EditInline::Node(Box::new(EditInlineNode {
+                    span: None,
+                    kind: node.kind.clone(),
+                })));
+            }
+            EditInlineKind::Code { text: code } | EditInlineKind::Math { text: code, .. } => {
+                out.push(text(code));
+            }
+            EditInlineKind::SoftBreak | EditInlineKind::LineBreak => out.push(text(" ")),
+            EditInlineKind::Emph { children }
+            | EditInlineKind::Strong { children }
+            | EditInlineKind::Strike { children }
+            | EditInlineKind::Underline { children }
+            | EditInlineKind::Highlight { children }
+            | EditInlineKind::Link { children, .. }
+            | EditInlineKind::Span { children, .. } => flatten(children, out),
+            _ => {}
+        }
+    }
+}
+
 /// The title holding `text` as it is, escaped where it would read as a mention, a link or other syntax, as a title
 /// typed in a plain field, read from a heading or a file name, or imported, is written
 ///

@@ -203,7 +203,7 @@ function caseName(item: TCase): string {
 
 async function openCase(page: Page, name: string): Promise<void> {
 	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
-	await expect(title(page)).toHaveValue(name);
+	await expect(title(page)).toHaveText(name);
 	await expect(editor(page)).toBeVisible();
 }
 
@@ -224,15 +224,15 @@ async function runCase(
 		// Selected on the page, with nothing open over it
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	} else if (item.opens != null) {
-		await expect(title(page)).toHaveValue(item.opens);
+		await expect(title(page)).toHaveText(item.opens);
 	} else if (item.dialog != null) {
 		await expect(page.getByRole('dialog', { name: item.dialog })).toBeVisible();
 	} else if (item.renamed != null && item.expect == null) {
-		await expect(title(page)).toHaveValue(item.renamed);
+		await expect(title(page)).toHaveText(item.renamed);
 		await expect(title(page)).not.toBeFocused();
 	} else if (item.title != null) {
 		await page.keyboard.type('X');
-		await expect(title(page)).toHaveValue(item.title);
+		await expect(title(page)).toHaveText(item.title);
 		await expect(title(page)).toBeFocused();
 	} else {
 		const renamed = item.renamed;
@@ -268,10 +268,14 @@ function title(page: Page) {
 async function placeCaret(page: Page, at: TCase['at']): Promise<void> {
 	if ('title' in at) {
 		await title(page).click();
-		await title(page).evaluate((input: HTMLInputElement, offset) => {
-			const pos = offset === 'end' ? input.value.length : offset;
-			input.setSelectionRange(pos, pos);
-		}, at.title);
+		// The title is one line of text, so End and the arrows from Home place the caret
+		await page.keyboard.press('End');
+		if (at.title !== 'end') {
+			await page.keyboard.press('Home');
+			for (let i = 0; i < at.title; i++) {
+				await page.keyboard.press('ArrowRight');
+			}
+		}
 		return;
 	}
 	const line = editor(page)

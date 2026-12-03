@@ -27,3 +27,10 @@ export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/em
 export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';
 export { editorShortcuts } from './shortcuts';
+export {
+	TitleEditor,
+	type TTitleEdit,
+	type TTitleEditorHandle,
+	type TTitleEditorProps
+} from './title/TitleEditor';
+export type { TMdInline } from './markdown/ast';

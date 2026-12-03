@@ -1,5 +1,6 @@
 import { tellError } from '@/components';
-import { commands, type Relocated, type TrashItem } from '@/environment';
+import { commands, type Relocated, type TitleInput, type TrashItem } from '@/environment';
+import { isoDay } from '@/lib';
 import { baseName, parentPath } from './page-file';
 import { findHolder } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -28,17 +29,24 @@ export class PageFiles {
 
 	/**
 	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
-	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
-	 * keeps every character typed; only the file name drops what a slug can't hold.
+	 * slug of the title's words, `untitled` for an empty one, with every link that named it (`commands.retitlePage`).
+	 * The title keeps every character typed; only the file name drops what a slug can't hold. A string is text typed
+	 * in a plain field, which a mention or link in it doesn't start.
 	 */
-	rename(path: string, title: string): Promise<string> {
+	rename(path: string, next: string | TitleInput): Promise<string> {
 		const { root, tree, openPages, places } = this.workspace;
-		const before = tree.titleOf(path);
+		const title: TitleInput = typeof next === 'string' ? { text: next } : next;
+		// The title as `title:` held it, its mentions and links included, for the Undo
+		const before: TitleInput = { written: tree.writtenTitleOf(path) };
 		const run = this.relocate(path, async () => {
 			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
 			await openPages.readsBelow(path);
 			const relocated = await commands.retitlePage(root, path, title);
-			tree.knowTitle(relocated.path, title);
+			const shown =
+				'text' in title && title.text != null
+					? title.text.trim()
+					: await commands.shownTitle(root, relocated.path, title, isoDay(new Date()));
+			tree.knowTitle(relocated.path, shown);
 			// Its file holds the new title now, so an open page reads it again, keeping what is typed
 			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
 		});

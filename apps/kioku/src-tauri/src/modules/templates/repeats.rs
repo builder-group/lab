@@ -246,7 +246,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## Plan for @2026-11-28\n"
+            "---\ntitle: \"@2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## Plan for @2026-11-28\n"
         );
         assert_eq!(run.next_due.as_deref(), Some("2026-11-29T08:00"));
 
@@ -322,7 +322,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nFixed\n"
+            "---\ntitle: \"@2026-11-28\"\nDate: 2026-11-28\n---\nFixed\n"
         );
     }
 }

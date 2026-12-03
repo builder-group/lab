@@ -33,7 +33,7 @@ function page(path: string): FileEntry {
 describe('FileTree class', () => {
 	beforeEach(() => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
-		vi.mocked(commands.pageTitles).mockResolvedValue({});
+		vi.mocked(commands.pageTitles).mockResolvedValue({ shown: {}, written: {} });
 		vi.mocked(commands.readSettings).mockResolvedValue(NO_SETTINGS);
 		listFiles.mockReset();
 	});
@@ -80,8 +80,11 @@ describe('FileTree class', () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
 		listFiles.mockResolvedValue([page('garden-plan.md')]);
 		vi.mocked(commands.pageTitles)
-			.mockResolvedValueOnce({ 'garden-plan.md': 'Garden plan' })
-			.mockResolvedValueOnce({ 'ideas/garden-plan.md': 'Garden plan' });
+			.mockResolvedValueOnce({ shown: { 'garden-plan.md': 'Garden plan' }, written: {} })
+			.mockResolvedValueOnce({
+				shown: { 'ideas/garden-plan.md': 'Garden plan', 'Journal/today.md': 'Today' },
+				written: { 'Journal/today.md': '@2026-12-03' }
+			});
 		await tree.refresh();
 
 		// Act: the page moved, and the next read lists it at its new path
@@ -92,6 +95,10 @@ describe('FileTree class', () => {
 		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
 		expect(tree.pageTitle('Journal/2026-11-27')).toBe('2026-11-27');
 		expect(tree.titleOf('ideas')).toBe('ideas');
+		// A title shows in words, and keeps how `title:` holds it for an Undo
+		expect(tree.pageTitle('Journal/today.md')).toBe('Today');
+		expect(tree.writtenTitleOf('Journal/today.md')).toBe('@2026-12-03');
+		expect(tree.writtenTitleOf('ideas/garden-plan.md')).toBe('Garden plan');
 	});
 
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {

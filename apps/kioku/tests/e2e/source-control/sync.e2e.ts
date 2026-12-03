@@ -268,7 +268,7 @@ test.describe('sync', () => {
 		await expect(done).toContainText('2026-11-30 (other device)');
 		await done.getByRole('button', { name: 'Open' }).click();
 		await expect(editor(page)).toContainText('on the train');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText(
 			'2026-11-30 (other device)'
 		);
 		expect(await workspace.read('2026-11-30-other-device.md')).toBe(

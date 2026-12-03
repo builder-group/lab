@@ -28,7 +28,7 @@ use crate::modules::pages::apply::{self, Author, Op};
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
 use kioku_format::names::{self, file_name, NameStyle};
-use kioku_format::title;
+use kioku_format::title::{self, Days};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -47,9 +47,10 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub at: Option<String>,
-    /// The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
-    /// day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
-    /// that day; another one makes "Untitled".
+    /// The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
+    /// template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
+    /// the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+    /// untitled page.
     #[serde(default)]
     #[specta(optional)]
     pub title: Option<String>,
@@ -134,6 +135,11 @@ pub fn create_from_template(
         .iter()
         .find(|r| r.template == template)
         .filter(|_| args.always_new != Some(true));
+    // Like Notion's, a page from a template titled with its day, @Today, is titled and named by that day
+    let day_title = match (args.title.is_none(), repeat.is_none()) {
+        (true, true) => day_title(root, &folder, &template, day),
+        _ => None,
+    };
     let (path, date, title) = match (args.title.as_deref(), repeat) {
         (None, Some(repeat)) => {
             let property = date_property(&definition);
@@ -154,19 +160,10 @@ pub fn create_from_template(
             }
             (found.path, Some(occurrence.value), occurrence.title)
         }
-        // Like Notion's, a page from a template titled @Today is named, titled and dated by its day
-        (None, None) if is_today_template(root, &folder, &template) => {
-            let name = format!("{}.md", periods::iso(day));
-            let path = free_path(root, &folder, &name, false);
-            (
-                path,
-                Some(Value::String(periods::iso(day))),
-                periods::iso(day),
-            )
-        }
         (title, _) => {
-            let title = title.unwrap_or("").to_string();
-            let name = format!("{}.md", file_name(&title, NameStyle::Slug));
+            let title = day_title.unwrap_or_else(|| title.unwrap_or("").to_string());
+            let words = title::words_alone(&title, Days::Written);
+            let name = format!("{}.md", file_name(&words, NameStyle::Slug));
             (free_path(root, &folder, &name, false), None, title)
         }
     };
@@ -245,7 +242,8 @@ pub struct Template {
     pub name: String,
     pub path: String,
     pub title: String,
-    /// It is titled @Today, so a page made from it is named and dated by its day
+    /// Its title holds the mention of the day a page is made from it, @Today, so a page made from it is titled and
+    /// named by its day
     pub is_today: bool,
 }
 
@@ -255,10 +253,11 @@ pub fn list(root: &Path, database: &str) -> Vec<Template> {
         .into_iter()
         .map(|name| {
             let path = template_path(database, &name);
-            let title = files::read(root, &path)
+            let written = files::read(root, &path)
                 .map(|text| title::read(&path, &text).written)
-                .unwrap_or_else(|_| name.clone());
-            let is_today = is_titled_today(&name) || is_titled_today(&title);
+                .unwrap_or_else(|_| title::escaped(&name));
+            let title = title::words_alone(&written, crate::modules::pages::shown::today());
+            let is_today = title::has_template_day(&written);
             return Template {
                 name,
                 path,
@@ -287,31 +286,17 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
     return names;
 }
 
-/// Whether the template `name` of the database `folder` is titled @Today, by its `title:` or, as the Notion import
-/// names it, its file name
-fn is_today_template(root: &Path, folder: &str, name: &str) -> bool {
-    if is_titled_today(name) {
-        return true;
-    }
+/// The title a page made from the template `name` of the database `folder` for `day` takes when the template's title
+/// holds the mention of the day a page is made from it, Notion's @Today: the template's title with the day filled
+/// in, `@2026-11-28`. `None` for any other template, whose page starts untitled.
+fn day_title(root: &Path, folder: &str, name: &str, day: NaiveDate) -> Option<String> {
     let path = template_path(folder, name);
-    return files::read(root, &path)
-        .is_ok_and(|text| is_titled_today(&title::read(&path, &text).written));
-}
-
-/// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets
-pub fn is_titled_today(name: &str) -> bool {
-    let name = name.trim();
-    let Some(rest) = name
-        .get(..6)
-        .filter(|start| start.eq_ignore_ascii_case("@today"))
-        .map(|_| &name[6..])
-    else {
-        return false;
-    };
-    return rest.is_empty()
-        || rest
-            .strip_prefix(' ')
-            .is_some_and(|n| n.parse::<u32>().is_ok());
+    let text = files::read(root, &path).ok()?;
+    if !title::has_template_day(&title::read(&path, &text).written) {
+        return None;
+    }
+    let made = render::instantiate(&text, day).ok()?;
+    return Some(title::read(&path, &made).written);
 }
 
 /// The database's first `date` property, which a repeat's page gets the day or the period in
@@ -414,7 +399,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nMood: Calm\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n"
+            "---\ntitle: \"@2026-11-28\"\nMood: Calm\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n"
         );
         // There already, it stays as it is
         let again =
@@ -444,7 +429,10 @@ mod tests {
             "Journal/database.yaml",
             "properties:\n  - name: Date\n    type: date\n\ntemplates:\n  repeat:\n    - template: \"@Today\"\n      every: day\n",
         );
-        write("Journal/_templates/@Today.md", "Notes for @{{date:iso}}\n");
+        write(
+            "Journal/_templates/@Today.md",
+            "---\ntitle: \"@{{date:iso}}\"\n---\nNotes for @{{date:iso}}\n",
+        );
         let root = Path::new(&root);
         let today = day("2026-11-28");
         let template = || FromTemplate {
@@ -460,7 +448,8 @@ mod tests {
         };
         let second = create_from_template(root, &Author::You, new, today).unwrap();
 
-        // Assert: a second page for the day, as Notion's New makes one, named and dated by the day
+        // Assert: a second page for the day, as Notion's New makes one, titled and named by the day, its date left
+        // to the template and the view, as Notion's
         assert_eq!(repeat.path, "Journal/2026-11-28.md");
         assert_eq!(
             second,
@@ -472,7 +461,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/2026-11-28-2.md"),
-            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
+            "---\ntitle: \"@2026-11-28\"\n---\nNotes for @2026-11-28\n"
         );
         // Asked as an agent asks, the repeat's page for the day is found as it is
         let found = create_from_template(root, &Author::You, template(), today).unwrap();
@@ -481,13 +470,15 @@ mod tests {
     }
 
     #[test]
-    fn a_template_titled_today_names_and_dates_its_page_by_the_day() {
-        // Prepare: an @Today template that doesn't repeat, as Notion's import leaves every one
+    fn a_template_titled_with_its_day_titles_and_names_its_page_by_the_day_and_leaves_its_date_empty(
+    ) {
+        // Prepare: an @Today template that doesn't repeat, as Notion's import leaves every one, in a database with a
+        // date property
         let (dir, root) = journal();
         write_text(
             root.clone(),
             "Journal/_templates/@Today.md".into(),
-            "Notes for @{{date:iso}}\n".into(),
+            "---\ntitle: \"@{{date:iso}}\"\n---\nNotes for @{{date:iso}}\n".into(),
         )
         .unwrap();
         let root = Path::new(&root);
@@ -500,15 +491,14 @@ mod tests {
         let first = create_from_template(root, &Author::You, today.clone(), day("2026-11-28"));
         let second = create_from_template(root, &Author::You, today, day("2026-11-28"));
 
-        // Assert: a second one that day gets a free name, as in Notion every New makes a page
+        // Assert: the page's title is the day's mention, and its date property stays empty, as in Notion; a second
+        // one that day gets a free name, as in Notion every New makes a page
         assert_eq!(first.unwrap().path, "Journal/2026-11-28.md");
         assert_eq!(second.unwrap().path, "Journal/2026-11-28-2.md");
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
+            "---\ntitle: \"@2026-11-28\"\n---\nNotes for @2026-11-28\n"
         );
-        assert!(is_titled_today("@Today 2"));
-        assert!(!is_titled_today("@Today's plan"));
     }
 
     #[test]
@@ -574,7 +564,7 @@ mod tests {
         write_text(
             root.clone(),
             "Journal/_templates/day.md".into(),
-            "---\ntitle: \"@Today 2\"\n---\n".into(),
+            "---\ntitle: \"@{{date:iso}} 2\"\n---\n".into(),
         )
         .unwrap();
 
@@ -590,7 +580,7 @@ mod tests {
                 ("Daily", "Daily", false),
                 ("Idea", "Idea", false),
                 ("Weekly", "Weekly", false),
-                ("day", "@Today 2", true)
+                ("day", "Today 2", true)
             ]
         );
         assert_eq!(listed[3].path, "Journal/_templates/day.md");

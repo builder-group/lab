@@ -54,6 +54,6 @@ test.describe('right-click menus', () => {
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await page.getByRole('link', { name: 'Balcony garden' }).click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Open in side peek' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Balcony garden');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Balcony garden');
 	});
 });

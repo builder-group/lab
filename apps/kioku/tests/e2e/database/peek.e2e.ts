@@ -52,7 +52,7 @@ test.describe('row peek', () => {
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Piranesi');
+		await expect(title).toHaveText('Piranesi');
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		// The bar has the page's own actions
 		await expect(peek.getByRole('button', { name: 'Page actions' })).toBeVisible();
@@ -71,13 +71,13 @@ test.describe('row peek', () => {
 
 		// ↓ and ↑ move through the view's rows in its order once the keys are out of the text
 		await peek.getByRole('button', { name: 'Next page' }).click();
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await page.keyboard.press('ArrowDown');
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText(
 			'Four Thousand Weeks'
 		);
 		await page.keyboard.press('ArrowUp');
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
@@ -119,7 +119,7 @@ test.describe('row peek', () => {
 		await page.keyboard.type('Lent by a friend.');
 
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Kindred');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Kindred');
 		await expectPage(workspace, 'reading-list/kindred.md', {
 			title: 'Kindred',
 			body: 'Lent by a friend.\n'
@@ -202,7 +202,7 @@ test.describe('row peek', () => {
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
-		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(/- name: All books\n\s+open: center_peek/);
@@ -211,7 +211,7 @@ test.describe('row peek', () => {
 
 		// The view now opens its rows in the center
 		await openRow(page, 'The Dispossessed');
-		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveText(
 			'The Dispossessed'
 		);
 		await page.keyboard.press('Escape');
@@ -231,14 +231,14 @@ test.describe('row peek', () => {
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Piranesi');
+		await expect(title).toHaveText('Piranesi');
 		// Below the line Add icon and Add cover show on
 		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
 
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
-		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		const height = page.viewportSize()?.height ?? 0;
 		await expect.poll(async () => Math.round((await box(center)).y)).toBe(72);
 		await expect.poll(async () => Math.round((await box(center)).height)).toBe(height - 144);
@@ -253,7 +253,7 @@ test.describe('row peek', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
 		// Beside the page's panel with a gap, neither covering the other, once the peek has eased open: both measured
 		// together, since the page narrows while the peek widens
@@ -293,7 +293,7 @@ test.describe('row peek', () => {
 			.filter({ hasText: 'The Dispossessed' })
 			.locator('[data-row-title]')
 			.click();
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await page.reload();
 		await openRow(page, 'Piranesi');
 		await expect(handle).toHaveAttribute('aria-valuenow', String(widest));
@@ -319,7 +319,7 @@ test.describe('row peek', () => {
 			.getByText('Garden plan')
 			.click({ modifiers: ['Alt'] });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		// The page stays where it was, and a page peeked on its own has no rows to step through
 		await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
 			'aria-selected',
@@ -332,7 +332,7 @@ test.describe('row peek', () => {
 		await sidebar(page)
 			.getByRole('treeitem', { name: 'Garden plan' })
 			.click({ modifiers: ['Alt'] });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
 			'aria-selected',
 			'true'

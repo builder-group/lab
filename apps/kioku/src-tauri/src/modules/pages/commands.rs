@@ -17,6 +17,7 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links;
 use kioku_format::media::{self, Icon};
 use kioku_format::names::name_of;
+use kioku_format::title::{self, Days};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -32,12 +33,78 @@ pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
     return Ok(order::listed(&root, files::list(&root)?, &titles));
 }
 
-/// Titles of pages and databases by path, see `pages::shown`
+/// Titles of pages and databases by path, in words as they show on `today`, the window's day, `YYYY-MM-DD`, and as
+/// written, see `pages::shown`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn page_titles(root_path: String) -> Result<HashMap<String, String>, KiokuError> {
+pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| shown::titles(conn, &root))?);
+    let today = day_of(&today)?;
+    return Ok(index::with_index(&root, |conn| {
+        shown::page_titles(conn, &root, today)
+    })?);
+}
+
+/// A title as the window gives it: text typed in a plain field, the page title's editor's content, or a title as
+/// `title:` holds it, which `page_titles` gave
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum TitleInput {
+    /// Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start
+    Text(String),
+    /// The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links
+    Content(String),
+    /// A title as `title:` holds it
+    Written(String),
+}
+
+impl TitleInput {
+    /// The title as `title:` holds it, see `kioku_format::title`
+    pub fn written(&self) -> Result<String, KiokuError> {
+        return match self {
+            TitleInput::Text(text) => Ok(title::escaped(text)),
+            TitleInput::Written(written) => Ok(written.trim().to_string()),
+            TitleInput::Content(json) => {
+                let content: Vec<kioku_markdown::EditInline> = serde_json::from_str(json)
+                    .map_err(|e| KiokuError::invalid(format!("The title doesn't read: {e}")))?;
+                title::write(&content).map_err(|_| {
+                    KiokuError::invalid("A title holds text, date mentions and page links only")
+                })
+            }
+        };
+    }
+}
+
+/// Tests rename by text typed in a plain field
+#[cfg(test)]
+impl From<&str> for TitleInput {
+    fn from(text: &str) -> TitleInput {
+        return TitleInput::Text(text.to_string());
+    }
+}
+
+/// `title` in words as the title of the page at `path` shows it on `today`, the window's day, as the tab and the
+/// sidebar show a title as it is typed, before the rename writes it
+#[tauri::command(async)]
+#[specta::specta]
+pub fn shown_title(
+    root_path: String,
+    path: String,
+    title: TitleInput,
+    today: String,
+) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let written = title.written()?;
+    let days = Days::Shown {
+        today: day_of(&today)?,
+    };
+    return Ok(shown::words_in(&root, &path, &written, days)?);
+}
+
+/// The window's day, `YYYY-MM-DD`, which shows a title's mentions as Today, Tomorrow or Yesterday
+fn day_of(today: &str) -> Result<chrono::NaiveDate, KiokuError> {
+    return chrono::NaiveDate::parse_from_str(today, "%Y-%m-%d")
+        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")));
 }
 
 /// Icons of pages and databases by path, see `pages::shown`
@@ -215,7 +282,8 @@ impl Created {
     }
 }
 
-/// Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
+/// Makes a page in `folder` with `text` and returns its path and link, titled `title`, text as typed, which a mention
+/// or link in it doesn't start (`kioku_format::title::escaped`): named for it as every writer names pages
 /// (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 /// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
 /// database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
@@ -234,7 +302,7 @@ pub fn create_page(
     let linked = links.iter().map(|l| l.target.clone()).collect();
     let op = Op::Create {
         folder,
-        title,
+        title: title::escaped(&title),
         text,
         at: None,
         last_among,
@@ -286,9 +354,12 @@ pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuEr
 pub fn retitle_page(
     root_path: String,
     path: String,
-    title: String,
+    title: TitleInput,
 ) -> Result<Relocated, KiokuError> {
-    let op = Op::Retitle { from: path, title };
+    let op = Op::Retitle {
+        from: path,
+        title: title.written()?,
+    };
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }
 
@@ -583,6 +654,9 @@ pub struct PageFile {
     /// The properties whose value is one page link or a list of only page links, by name, see
     /// `kioku_format::links::only_in_value`
     pub links: HashMap<String, Vec<PropertyLink>>,
+    /// `title:`'s inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, which the
+    /// page's title edits (`kioku_format::title::parts`); `None` without the key
+    pub title: Option<String>,
 }
 
 /// A page link in a property's value
@@ -611,6 +685,7 @@ fn page_file(text: &str) -> PageFile {
             body: text.to_string(),
             icon: None,
             links: HashMap::new(),
+            title: None,
         };
     };
     let read = frontmatter::read(text);
@@ -633,9 +708,14 @@ fn page_file(text: &str) -> PageFile {
             return Some((name.clone(), links));
         })
         .collect();
+    let title = properties.get(title::TITLE_KEY).map(|_| {
+        let written = title::read("", text).written;
+        return serde_json::to_string(&title::parts(&written)).unwrap_or_default();
+    });
     return PageFile {
         is_unreadable,
         links,
+        title,
         properties,
         frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
         body: split.body.to_string(),
@@ -901,6 +981,88 @@ mod tests {
             "See [[Pillars/Body]], not `[[Health]]`.\n\n```md\n[[Health]]\n```\n"
         );
         assert_eq!(read("Help.md"), only_code);
+    }
+
+    #[test]
+    fn a_title_with_mentions_and_links_names_its_file_by_its_words_and_links_find_it_by_them() {
+        let (_dir, root) = workspace();
+        let content = |json: &str| TitleInput::Content(json.to_string());
+        // A date mention typed in the title, and a link to a page there
+        let dated = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
+            .unwrap()
+            .path;
+        let dated = retitle_page(
+            root.clone(),
+            dated,
+            content(r#"[{"type": "text", "text": "Notes for "}, {"type": "date", "start": "2026-12-03"}]"#),
+        )
+        .unwrap();
+        let linked = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
+            .unwrap()
+            .path;
+        let linked = retitle_page(
+            root.clone(),
+            linked,
+            content(r#"[{"type": "text", "text": "Review of "}, {"type": "wiki_link", "target": "Pillars/Health", "children": []}]"#),
+        )
+        .unwrap();
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+
+        // Each is named by its words, with the day as written and the link as its page's title
+        assert_eq!(dated.path, "notes-for-2026-12-03.md");
+        assert!(read(&dated.path).starts_with("---\ntitle: Notes for @2026-12-03\n---\n"));
+        assert_eq!(linked.path, "review-of-health.md");
+        assert!(read(&linked.path).starts_with("---\ntitle: Review of [[Pillars/Health]]\n---\n"));
+
+        // Links by title name them by those words
+        let found = resolve_links(
+            root.clone(),
+            "Journal.md".into(),
+            vec!["Notes for 2026-12-03".into(), "Review of Health".into()],
+        )
+        .unwrap();
+        assert_eq!(
+            found,
+            [
+                LinkTarget::Page {
+                    path: dated.path.clone()
+                },
+                LinkTarget::Page {
+                    path: linked.path.clone()
+                }
+            ]
+        );
+
+        // The window shows the date in words for the day, and keeps each title as written for Undo
+        let titles = index::with_index(
+            &crate::environment::workspace::root(&root).unwrap(),
+            |conn| {
+                shown::page_titles(
+                    conn,
+                    &crate::environment::workspace::root(&root).unwrap(),
+                    chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap(),
+                )
+            },
+        )
+        .unwrap();
+        assert_eq!(titles.shown[&dated.path], "Notes for Today");
+        assert_eq!(titles.shown[&linked.path], "Review of Health");
+        assert_eq!(titles.written[&dated.path], "Notes for @2026-12-03");
+        assert!(!titles.written.contains_key("Journal.md"));
+
+        // A day written as text stays text, and the link in a title follows its page when it is renamed
+        let plain = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
+            .unwrap()
+            .path;
+        let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into()).unwrap();
+        assert!(read(&plain.path).starts_with("---\ntitle: Plan for 2026-12-04\n---\n"));
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        assert!(read(&linked.path).starts_with("---\ntitle: Review of [[Pillars/Body]]\n---\n"));
     }
 
     #[test]

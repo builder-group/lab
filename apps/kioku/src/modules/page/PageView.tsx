@@ -3,7 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
 import { commands, isNative, videoPlayerOrigin } from '@/environment';
-import { cn, errorMessage } from '@/lib';
+import { cn, errorMessage, isoDay } from '@/lib';
 import {
 	EmbeddedView,
 	PropertyList,
@@ -13,9 +13,13 @@ import {
 } from '../database';
 import {
 	KernelEditor,
+	TitleEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TLinkIcon
+	type TLinkIcon,
+	type TMdInline,
+	type TTitleEdit,
+	type TTitleEditorHandle
 } from '../editor';
 import {
 	PageConflictBar,
@@ -32,7 +36,6 @@ import {
 	pageText,
 	parentPath,
 	propertyChange,
-	titleLabel,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -54,7 +57,6 @@ import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
-import { TitleMentions } from './title-mentions';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
@@ -253,7 +255,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<PageTitle
 							page={page}
 							path={path}
+							parts={file.title}
 							isSmall={isPeek}
+							isTemplate={templateOf != null}
 							// The title is the file's name, which isn't in the text; renaming stays in the page
 							readOnly={isMarkdownShown || isLocked}
 							focusRef={titleFocusRef}
@@ -626,66 +630,63 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 };
 
 /**
- * Editable title that renames the file, like any title in Notion, also one that is a day: it shows its days as Today,
- * Tomorrow or Yesterday while they are one, and as written while it has the caret (`titleLabel`). A page without a
- * title, named `Untitled`, shows the title empty with "New page" as its placeholder, and a page just made takes the
- * caret in it.
- * A refused rename, such as a title the page's database already has, keeps the old title and says why under it
+ * Editable title that renames the file, like any title in Notion. It holds what text holds inline, date mentions
+ * and page links among its words, through the editor's own title (`TitleEditor`): `@` opens the text's mention menu,
+ * a mention shows as the text's chip and opens the date picker, and a link opens its page. A page without a title,
+ * named `Untitled`, shows the title empty with "New page" as its placeholder, and a page just made takes the caret in
+ * it. A refused rename, such as a title the page's database already has, keeps the old title and says why under it
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { page, path, readOnly = false, isSmall = false, focusRef, onDown } = props;
+	const {
+		page,
+		path,
+		parts,
+		readOnly = false,
+		isSmall = false,
+		isTemplate = false,
+		focusRef,
+		onDown
+	} = props;
 	const workspace = useWorkspace();
-	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = workspace.tree.titleOf(path);
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
+	const editorRef = React.useRef<TTitleEditorHandle>(null);
+	// The title in words, which a title without `title:` edits as its text, such as one read from a file name
+	const title = useCompute(workspace.tree.$fileTitles, () => workspace.tree.titleOf(path), [path]);
+	const read = React.useMemo(
+		() => (parts != null ? (JSON.parse(parts) as TMdInline[]) : null),
+		[parts]
+	);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
-	// What the blur renames to, which a key changes before the blur it causes renders
-	const draftRef = React.useRef(draft);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-		setRefusal(null);
-	}
-	const edit = (next: string): void => {
-		draftRef.current = next;
-		setDraft(next);
-		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it
-		workspace.showTitle(path, next.trim() === title ? null : next);
+	// The title typed since it was read, which leaving it renames the page to
+	const editRef = React.useRef<TTitleEdit | null>(null);
+	// The latest ask for a typed title's words, so an older answer doesn't show over a newer one
+	const shownAskRef = React.useRef(0);
+
+	const showTyped = (edit: TTitleEdit): void => {
+		const asked = ++shownAskRef.current;
+		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it: its
+		// text as it is, or its words as Rust reads them while it holds a mention or a link
+		if (!edit.isChanged || edit.text != null) {
+			workspace.showTitle(path, edit.isChanged ? edit.text : null);
+			return;
+		}
+		void commands
+			.shownTitle(workspace.root, path, { content: edit.content }, isoDay(new Date()))
+			.then(
+				(shown) => asked === shownAskRef.current && workspace.showTitle(path, shown),
+				() => {}
+			);
 	};
-	// The title shows a date in it as Today while it is, and as written while it has the caret
-	const [isFocused, setIsFocused] = React.useState(false);
-	// `@` in the title opens the text's mention menu, whose pick types a date or a page's title
-	const [mentions] = React.useState(
-		() => new TitleMentions((link) => workspace.tree.titleOf(link))
-	);
-	React.useEffect(
-		() =>
-			mentions.listen((text, caret) => {
-				draftRef.current = text;
-				setDraft(text);
-				requestAnimationFrame(() => inputRef.current?.setSelectionRange(caret, caret));
-			}),
-		[mentions]
-	);
-	React.useEffect(() => {
-		draftRef.current = draft;
-	}, [draft]);
 
 	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
-		const input = inputRef.current;
-		const keys = page.takeTitleKeys(input != null);
-		if (keys == null || input == null) {
+		const editor = editorRef.current;
+		const keys = page.takeTitleKeys(editor != null && !readOnly);
+		if (keys == null || editor == null) {
 			return;
 		}
-		input.focus();
-		if (keys.title !== '') {
-			const next = draftRef.current + keys.title;
-			edit(next);
-			requestAnimationFrame(() => input.setSelectionRange(next.length, next.length));
-		}
+		editor.focusEnd();
+		editor.typeAtEnd(keys.title);
 		if (keys.isGoingOn) {
 			// The text takes the caret, and the title's blur renames the page
 			page.goOnInText('');
@@ -699,13 +700,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		if (readOnly) {
 			return;
 		}
-		const focusEnd = (): void => {
-			const input = inputRef.current;
-			if (input != null) {
-				input.focus();
-				input.setSelectionRange(input.value.length, input.value.length);
-			}
-		};
+		const focusEnd = (): void => editorRef.current?.focusEnd();
 		focusRef.current = focusEnd;
 		return () => {
 			if (focusRef.current === focusEnd) {
@@ -715,90 +710,54 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	}, [focusRef, readOnly]);
 
 	const commit = (): void => {
-		const next = draftRef.current;
-		if (next.trim() === title) {
-			edit(title);
+		const edit = editRef.current;
+		editRef.current = null;
+		if (edit == null || !edit.isChanged) {
 			return;
 		}
-		void workspace.pages.rename(path, next).catch((error: unknown) => {
-			edit(title);
+		void workspace.pages.rename(path, { content: edit.content }).catch((error: unknown) => {
+			shownAskRef.current++;
+			workspace.showTitle(path, null);
+			editorRef.current?.reset();
 			setRefusal(errorMessage(error));
 		});
-	};
-
-	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		const input = event.currentTarget;
-		if (mentions.$query.get() != null && !event.nativeEvent.isComposing) {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				mentions.close();
-				return;
-			}
-			if (mentions.key(event.key)) {
-				event.preventDefault();
-				return;
-			}
-		}
-		const caret = input.selectionStart ?? input.value.length;
-		const isCaret = caret === input.selectionEnd;
-		const isAtEnd = isCaret && caret === input.value.length;
-		if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-			event.preventDefault();
-			// Enter in the middle splits the title; at its start the title stays, since it is the page's name
-			const rest = isCaret && caret > 0 ? input.value.slice(caret) : '';
-			if (rest !== '') {
-				edit(input.value.slice(0, caret).trimEnd());
-			}
-			// Like Notion, the text's first block takes the caret with the title after it, and the title's blur renames
-			// the page
-			page.goOnInText(rest.trimStart());
-		} else if (event.key === 'ArrowDown' || (event.key === 'ArrowRight' && isAtEnd)) {
-			event.preventDefault();
-			onDown();
-		} else if (event.key !== 'Escape') {
-			return;
-		}
-		// Esc leaves the title, keeping what was typed
-		if (document.activeElement === input) {
-			input.blur();
-		}
 	};
 
 	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
 	// sit 2px inside the editor.
 	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
-	if (readOnly) {
-		return (
-			<h1 className={cn(className, title === '' && 'text-base-content/20')}>
-				{titleLabel(title) || 'New page'}
-			</h1>
-		);
-	}
 	return (
 		<>
-			<input
-				ref={inputRef}
-				value={isFocused ? draft : titleLabel(draft)}
-				onChange={(e) => {
-					edit(e.target.value);
-					setRefusal(null);
-					mentions.update(e.currentTarget);
-				}}
-				onSelect={(e) => mentions.update(e.currentTarget)}
-				onFocus={() => setIsFocused(true)}
-				onBlur={() => {
-					setIsFocused(false);
-					mentions.close();
-					commit();
-				}}
-				onKeyDown={onKeyDown}
+			<TitleEditor
+				parts={read}
+				text={title}
+				path={path}
+				readOnly={readOnly}
+				isTemplate={isTemplate}
 				placeholder="New page"
-				aria-label="Page title"
-				aria-invalid={refusal != null}
-				aria-describedby={refusal != null ? 'page-title-refusal' : undefined}
+				label="Page title"
 				className={className}
+				ariaInvalid={refusal != null}
+				ariaDescribedBy={refusal != null ? 'page-title-refusal' : undefined}
+				handleRef={editorRef}
+				onChange={(edit) => {
+					editRef.current = edit;
+					setRefusal(null);
+					showTyped(edit);
+				}}
+				onCommit={commit}
+				// Like Notion, the text's first block takes the caret with the title after it, and the title's blur
+				// renames the page
+				onEnter={(rest) => page.goOnInText(rest)}
+				onDown={onDown}
+				openLink={(target) => void workspace.openLink(target, 'current-tab', path)}
+				watchLinkIcon={(target, onIcon) =>
+					workspace.links.watch(path, target, (link) =>
+						onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
+					)
+				}
+				LinkSearchPopup={LinkSearchPopup}
 			/>
-			<LinkSearchPopup search={mentions} isTemplate={false} />
 			{refusal != null ? (
 				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">
 					{refusal}
@@ -811,10 +770,14 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 interface TPageTitleProps {
 	page: PageCx;
 	path: string;
+	/** `title:`'s inline nodes as the page's file gives them, `null` without the key */
+	parts: string | null;
 	/** Shows the title without renaming, such as a locked page's */
 	readOnly?: boolean;
 	/** The peek's smaller title */
 	isSmall?: boolean;
+	/** A template's title, whose `@` menu offers the day a page is made from it, Notion's @Today */
+	isTemplate?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */

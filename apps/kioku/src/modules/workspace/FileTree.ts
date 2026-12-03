@@ -6,7 +6,8 @@ import {
 	type FileEntry,
 	type Icon
 } from '@/environment';
-import { shownTitle } from './page-file';
+import { isoDay } from '@/lib';
+import { titleOrUntitled } from './page-file';
 import { buildTree } from './tree';
 
 /**
@@ -20,8 +21,10 @@ import { buildTree } from './tree';
  */
 export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
-	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
+	/** Titles of pages and databases by path, in words as they show today, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
+	/** Titles as `title:` holds them, by path, where they aren't their words, see `writtenTitleOf` */
+	private written: Readonly<Record<string, string>> = {};
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
 	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
@@ -86,9 +89,10 @@ export class FileTree {
 	}
 
 	/**
-	 * A page's or database's title as written, `""` for an untitled one, as Rust reads it (`commands.pageTitles`); for a
-	 * path gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version
-	 * had, is called by its name.
+	 * A page's or database's title in words as it shows today, `""` for an untitled one, as Rust reads it
+	 * (`commands.pageTitles`): a date mention as Today or "3 Dec 2026", a page link as its page's title. For a path
+	 * gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version had, is
+	 * called by its name.
 	 */
 	titleOf(path: string): string {
 		return (
@@ -96,9 +100,14 @@ export class FileTree {
 		);
 	}
 
-	/** A page's title as it shows, see `shownTitle`. The workspace's `kioku.yaml` is its settings. */
+	/** A page's title as it shows, "Untitled" for an untitled one. The workspace's `kioku.yaml` is its settings. */
 	pageTitle(path: string): string {
-		return path === SETTINGS_FILE ? 'Workspace settings' : shownTitle(this.titleOf(path));
+		return path === SETTINGS_FILE ? 'Workspace settings' : titleOrUntitled(this.titleOf(path));
+	}
+
+	/** A page's title as `title:` holds it, its mentions and links included, which a rename's Undo gives back */
+	writtenTitleOf(path: string): string {
+		return this.written[path] ?? this.titleOf(path);
 	}
 
 	/** Reads the files and what goes with them again, see the class */
@@ -107,7 +116,7 @@ export class FileTree {
 		const [files, icons, titles, settings] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
-			commands.pageTitles(this.root).catch(logged(null)),
+			commands.pageTitles(this.root, isoDay(new Date())).catch(logged(null)),
 			commands.readSettings(this.root).catch(logged(null))
 		]);
 		if (asked < this.applied) {
@@ -121,8 +130,11 @@ export class FileTree {
 		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
-		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
-			this.takeTitles(titles);
+		if (titles != null) {
+			this.written = titles.written;
+			if (JSON.stringify(titles.shown) !== JSON.stringify(this.$fileTitles.get())) {
+				this.takeTitles(titles.shown);
+			}
 		}
 		// A read of kioku.yaml that failed keeps its settings as they were
 		if (settings == null) {
@@ -162,8 +174,8 @@ export class FileTree {
 	}
 
 	/**
-	 * Takes the title a page or database has at `path` now, as Kioku just wrote it or Rust answered it, before the next
-	 * read of titles
+	 * Takes the title a page or database has at `path` now, in words as it shows, as Kioku just wrote it or Rust
+	 * answered it, before the next read of titles
 	 */
 	knowTitle(path: string, title: string): void {
 		this.takeTitles({ ...this.$fileTitles.get(), [path]: title });

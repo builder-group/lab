@@ -575,7 +575,9 @@ fn title_in_last_version(root: &Path, path: &str) -> Option<String> {
         return None;
     }
     let text = git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?;
-    return Some(kioku_format::title::read(path, &text).written);
+    return Some(
+        kioku_format::title::read(path, &text).words(crate::modules::pages::shown::today()),
+    );
 }
 
 #[cfg(test)]

@@ -53,7 +53,7 @@ test.describe('database views', () => {
 		// From the reverse side, in a page's properties: the link is written in the goal
 		await openDatabase(page, 'Pillars');
 		await page.getByRole('link', { name: 'Health' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Health');
 		const outcomes = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.locator('[data-property="Goal Outcomes"]');
@@ -70,9 +70,7 @@ test.describe('database views', () => {
 		await expect(outcomes).toContainText('Weekly date night');
 		// A linked page opens from its chip
 		await outcomes.getByRole('button', { name: 'Weekly date night' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
-			'Weekly date night'
-		);
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly date night');
 	});
 
 	test('should list and find related rows by the titles tables show, with their icons, newest first', async ({
@@ -82,7 +80,8 @@ test.describe('database views', () => {
 		await workspace.write('Days/database.yaml', 'properties:\n  - name: Date\n    type: date\n');
 		for (const day of ['2026-11-28', '2026-11-29', '2026-11-30']) {
 			const icon = day === '2026-11-29' ? 'icon: 🌙\n' : '';
-			await workspace.write(`Days/${day}.md`, `---\n${icon}Date: ${day}\n---\n`);
+			// Titled with a mention of the day, as a daily is, which reads in words near it
+			await workspace.write(`Days/${day}.md`, `---\ntitle: "@${day}"\n${icon}Date: ${day}\n---\n`);
 		}
 		await workspace.write(
 			'Weeks/database.yaml',
@@ -100,7 +99,7 @@ test.describe('database views', () => {
 
 		// Each day reads as tables show it, the linked one first, then the newest
 		const picker = page.getByRole('listbox');
-		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /2026-11-28$/]);
+		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /28 Nov 2026$/]);
 		await expect(picker.getByRole('option', { name: 'Yesterday' })).toContainText('🌙');
 
 		// Found by the words it shows, not only by its file's name

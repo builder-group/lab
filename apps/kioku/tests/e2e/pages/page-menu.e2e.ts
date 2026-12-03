@@ -203,11 +203,11 @@ test.describe('page menu', () => {
 		const palette = page.getByRole('dialog').filter({ has: page.getByRole('combobox') });
 		await page.keyboard.type('Lisbon');
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lisbon');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Lisbon');
 		await expect(palette).toBeHidden();
 
 		await page.keyboard.press('Meta+Shift+u');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Trips');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Trips');
 
 		await page.keyboard.press('Meta+Shift+p');
 		await expect(page.getByRole('dialog', { name: 'Move to' })).toBeVisible();

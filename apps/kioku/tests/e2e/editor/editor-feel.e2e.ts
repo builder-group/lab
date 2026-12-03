@@ -129,7 +129,7 @@ test.describe('editor feel', () => {
 			await expect(editor(page).getByText('Socks')).toBeVisible();
 			// A link and back
 			await editor(page).getByRole('link', { name: 'Welcome' }).click();
-			await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Welcome');
+			await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Welcome');
 			await page.keyboard.press('Meta+[');
 			await expect(editor(page).getByText('Socks')).toBeVisible();
 			await expect(editor(page).getByText('Tent')).toBeHidden();

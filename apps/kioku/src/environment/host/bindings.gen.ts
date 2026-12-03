@@ -59,7 +59,8 @@ export const commands = {
 	 */
 	addFile: (rootPath: string, page: string, name: string, bytes: number[], form: LinkForm) => typedError<AddedFile, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, page, name, bytes, form })),
 	/**
-	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
+	 *  Makes a page in `folder` with `text` and returns its path and link, titled `title`, text as typed, which a mention
+	 *  or link in it doesn't start (`kioku_format::title::escaped`): named for it as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
 	 *  database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
@@ -94,7 +95,7 @@ export const commands = {
 	 */
 	removePath: (rootPath: string, path: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
-	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
@@ -488,7 +489,10 @@ export const commands = {
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
 	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
-	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
+	/**
+	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
+	 *  window gives is text as typed, which a mention or link in it doesn't start.
+	 */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
@@ -502,8 +506,16 @@ export const commands = {
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `pages::shown` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
-	/**  Titles of pages and databases by path, see `pages::shown` */
-	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
+	/**
+	 *  Titles of pages and databases by path, in words as they show on `today`, the window's day, `YYYY-MM-DD`, and as
+	 *  written, see `pages::shown`
+	 */
+	pageTitles: (rootPath: string, today: string) => typedError<PageTitles, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath, today })),
+	/**
+	 *  `title` in words as the title of the page at `path` shows it on `today`, the window's day, as the tab and the
+	 *  sidebar show a title as it is typed, before the rename writes it
+	 */
+	shownTitle: (rootPath: string, path: string, title: TitleInput, today: string) => typedError<string, KiokuError>(__TAURI_INVOKE("shown_title", { rootPath, path, title, today })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
@@ -1177,9 +1189,10 @@ export type FromTemplate = {
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
 	/**
-	 *  The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
-	 *  day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
-	 *  that day; another one makes "Untitled".
+	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
+	 *  template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
+	 *  the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+	 *  untitled page.
 	 */
 	title?: string | null,
 	/**
@@ -1432,6 +1445,11 @@ export type PageFile = {
 	 *  `kioku_format::links::only_in_value`
 	 */
 	links: { [key in string]: PropertyLink[] },
+	/**
+	 *  `title:`'s inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, which the
+	 *  page's title edits (`kioku_format::title::parts`); `None` without the key
+	 */
+	title: string | null,
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */
@@ -1444,6 +1462,17 @@ export type PagePreview = {
 	icon: string | null,
 	/**  The workspace paths of the files kept for it, and of the image it replaced */
 	files: string[],
+};
+
+/**  The titles of every page and database, as the window names them */
+export type PageTitles = {
+	/**
+	 *  Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
+	 *  "3 Dec 2026", a page link as its page's title, `""` for an untitled page
+	 */
+	shown: { [key in string]: string },
+	/**  Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back */
+	written: { [key in string]: string },
 };
 
 /**  Who made a part */
@@ -1810,9 +1839,24 @@ export type Template = {
 	name: string,
 	path: string,
 	title: string,
-	/**  It is titled @Today, so a page made from it is named and dated by its day */
+	/**
+	 *  Its title holds the mention of the day a page is made from it, @Today, so a page made from it is titled and
+	 *  named by its day
+	 */
 	isToday: boolean,
 };
+
+/**
+ *  A title as the window gives it: text typed in a plain field, the page title's editor's content, or a title as
+ *  `title:` holds it, which `page_titles` gave
+ */
+export type TitleInput = 
+/**  Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start */
+({ text: string }) & { content?: never; written?: never } | 
+/**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
+({ content: string }) & { text?: never; written?: never } | 
+/**  A title as `title:` holds it */
+({ written: string }) & { content?: never; text?: never };
 
 /**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
 export type Total = {

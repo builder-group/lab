@@ -36,7 +36,7 @@ test.describe('templates', () => {
 
 		// New starts from it
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
 		await expect.poll(() => playground.read('daily/untitled.md')).toContain('Sleep in.');
 	});
 
@@ -76,7 +76,7 @@ test.describe('templates', () => {
 
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
 		await expect(banner).toHaveText(/You're editing a template in Daily/);
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
 		// Stored properties are presets; relations, such as Week, are each row's own
 		const presets = page.locator('.kioku-properties');
 		await expect(presets.getByText('Archived', { exact: true })).toBeVisible();
@@ -132,7 +132,7 @@ test.describe('templates', () => {
 		// New starts from the default template, Today
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await expect(title).toBeFocused();
 		await expect(editor(page)).toContainText('Three priorities');
 
@@ -152,7 +152,7 @@ test.describe('templates', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
 
 		const picker = page.getByRole('region', { name: 'Start from a template' });
 		await expect(picker).toContainText('Press Enter to continue with an empty page');
@@ -197,7 +197,7 @@ test.describe('templates', () => {
 		await expect.poll(() => playground.exists('daily/2026-11-28.md')).toBe(true);
 		const today = await playground.read('daily/2026-11-28.md');
 		expect(today).toMatch(
-			/^---\ntitle: "2026-11-28"\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
+			/^---\ntitle: "@2026-11-28"\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
 		);
 		// The week from Monday to Sunday, not made up for the weeks before
 		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
@@ -231,7 +231,7 @@ test.describe('templates', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: '2026-W44', exact: true }).click();
 
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('2026-W44');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-W44');
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
 		// The week's seven days, the near ones in words; the view sits in the page's column, whose toolbar shows no
 		// count
@@ -248,12 +248,12 @@ test.describe('templates', () => {
 		);
 	});
 
-	test('should name and date a page from an @Today template by its day, made by its repeat or by New', async ({
+	test('should title a page from an @Today template with its day’s mention and name it by the day, made by its repeat or by New', async ({
 		page,
 		workspace
 	}) => {
 		// A database whose @Today template repeats every day, and a log whose @Today template doesn't
-		const today = '---\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
+		const today = '---\ntitle: "@{{date:iso}}"\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
 		for (const folder of ['Journal/_templates', 'Log/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}
@@ -271,24 +271,27 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await workspace.open(page);
 
-		// The repeat makes the day's page, named and dated by the day
+		// The repeat makes the day's page, titled with the day's mention, named and dated by the day
 		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
 		await expectPage(workspace, 'Journal/2026-11-28.md', {
-			title: '2026-11-28',
+			title: '@2026-11-28',
 			properties: { icon: '☀️', Date: '2026-11-28' },
 			body: '\n- [ ] Plan the day\n'
 		});
 
-		// New from an @Today template that doesn't repeat names and dates its page by the day too
+		// New from an @Today template that doesn't repeat titles and names its page by the day too, and leaves its
+		// date to the template's presets and the view, as Notion does
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Log' }).click();
 		const peekTitle = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });
-		await expect(peekTitle).toHaveValue('Today');
-		await expect
-			.poll(() => workspace.read('Log/2026-11-28.md').catch(() => ''))
-			.toContain('Logged: 2026-11-28\n');
+		await expect(peekTitle).toHaveText('@Today');
+		await expectPage(workspace, 'Log/2026-11-28.md', {
+			title: '@2026-11-28',
+			properties: { icon: '☀️' },
+			body: '\n- [ ] Plan the day\n'
+		});
 		expect(await workspace.exists('Log/untitled.md')).toBe(false);
 	});
 
@@ -302,31 +305,35 @@ test.describe('templates', () => {
 			'Journal/database.yaml',
 			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
-		await workspace.write('Journal/_templates/@Today.md', '- [ ] Plan @{{date:iso}}\n');
+		await workspace.write(
+			'Journal/_templates/@Today.md',
+			'---\ntitle: "@{{date:iso}}"\n---\n- [ ] Plan @{{date:iso}}\n'
+		);
 		workspace.commit();
 		await page.clock.setFixedTime(NOW);
 		await workspace.open(page);
 		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
 		const today = await workspace.read('Journal/2026-11-28.md');
 
-		// New makes another page for the day, named, dated and filled in for it, without the caret in its title
+		// New makes another page for the day, titled, named and filled in for it, without the caret in its title
 		await sidebar(page).getByRole('treeitem', { name: 'Journal', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Journal' }).click();
 		const title = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Today');
+		await expect(title).toHaveText('@Today');
 		await expect(title).not.toBeFocused();
 		await expectPage(workspace, 'Journal/2026-11-28-2.md', {
-			title: '2026-11-28',
-			properties: { Date: '2026-11-28' },
+			title: '@2026-11-28',
 			body: '- [ ] Plan @2026-11-28\n'
 		});
 		expect(await workspace.read('Journal/2026-11-28.md')).toBe(today);
 		expect(await workspace.exists('Journal/2026-11-29.md')).toBe(false);
 
-		// Its title edits as text, a click showing the day as written
-		await title.click();
-		await expect(title).toHaveValue('2026-11-28');
+		// Its title's day is the text's mention, whose chip opens the date picker
+		await title.getByRole('button', { name: 'Date Today' }).click();
+		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toHaveValue(
+			'28 Nov 2026'
+		);
 	});
 });

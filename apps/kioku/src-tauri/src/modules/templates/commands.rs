@@ -10,11 +10,16 @@ use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use serde::Deserialize;
 
-/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`
+/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
+/// window gives is text as typed, which a mention or link in it doesn't start.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_from_template(root_path: String, args: FromTemplate) -> Result<Made, KiokuError> {
     let today = Local::now().date_naive();
+    let args = FromTemplate {
+        title: args.title.as_deref().map(kioku_format::title::escaped),
+        ..args
+    };
     return templates::create_from_template(&root(&root_path)?, &Author::You, args, today);
 }
 

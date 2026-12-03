@@ -67,7 +67,7 @@ test.describe('search in a view', () => {
 		await page.keyboard.type('Lost book');
 		await page.keyboard.press('Enter');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lost book');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Lost book');
 		await expect.poll(() => rowTitles(page)).toEqual(['Lost book']);
 		await expect(editFilters).toBeHidden();
 		await expect

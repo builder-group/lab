@@ -33,7 +33,7 @@ test.describe('page ops', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Lisbon', exact: true }).first().click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Lisbon');
+		await expect(title).toHaveText('Lisbon');
 		await title.fill('Porto');
 		await title.press('Enter');
 
@@ -63,7 +63,7 @@ test.describe('page ops', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Book' }).click();
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
-		await expect(title).toHaveValue('Book');
+		await expect(title).toHaveText('Book');
 		await title.fill('Novel');
 		await title.press('Enter');
 		await expect
@@ -142,14 +142,14 @@ test.describe('page ops', () => {
 			.first()
 			.click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Piranesi');
+		await expect(title).toHaveText('Piranesi');
 
 		// Two rows may share a title, as in Notion; only their file names differ
 		await title.fill('The Dispossessed');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('reading-list/the-dispossessed-2.md')).toBe(true);
 		await expect(page.getByRole('alert')).toBeHidden();
-		await expect(title).toHaveValue('The Dispossessed');
+		await expect(title).toHaveText('The Dispossessed');
 		expect(await workspace.exists('reading-list/piranesi.md')).toBe(false);
 		expect(await workspace.read('reading-list/the-dispossessed-2.md')).toMatch(
 			/^---\ntitle: The Dispossessed\n/
@@ -178,12 +178,12 @@ test.describe('page ops', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Van list', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Van list');
+		await expect(title).toHaveText('Van list');
 
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
 		// The copy's title and file name take the same number
-		await expect(title).toHaveValue('Van list 2');
+		await expect(title).toHaveText('Van list 2');
 		await expect.poll(() => workspace.exists('van-list-2/inverter-notes.md')).toBe(true);
 		expect(await workspace.read('van-list-2/fuses.md')).toBe(fuses);
 		expect(await workspace.exists('van-list-2/wiring.png')).toBe(true);
@@ -208,7 +208,7 @@ test.describe('page ops', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 		const moveTo = async (name: string): Promise<void> => {
 			await page.keyboard.press('Meta+Shift+p');
 			const dialog = page.getByRole('dialog', { name: 'Move to' });

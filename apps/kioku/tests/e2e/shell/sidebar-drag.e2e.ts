@@ -75,7 +75,7 @@ test.describe('sidebar drag', () => {
 		// At the top level, even where its title would sort first
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await title.fill('Apples');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('apples.md')).toBe(true);
@@ -87,7 +87,7 @@ test.describe('sidebar drag', () => {
 			row(tree, 'Trips').getByRole('button', { name: 'New page inside' })
 		);
 		await expect.poll(() => workspace.exists('trips/untitled.md')).toBe(true);
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await title.fill('Algarve');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('trips/algarve.md')).toBe(true);

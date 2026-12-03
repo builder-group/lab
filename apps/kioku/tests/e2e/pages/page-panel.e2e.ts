@@ -56,7 +56,7 @@ test.describe('page panel', () => {
 			.click({
 				modifiers: ['Meta', 'Shift']
 			});
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Welcome');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Welcome');
 		await expect(panel(page).getByLabel('Path Welcome.md')).toBeVisible();
 
 		// A review has none; its page tab still does
@@ -244,7 +244,7 @@ test.describe('page panel', () => {
 
 		// Garden plan's own panel leaves out the link that names the other Garden plan
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).first().click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		await expect(linked).toContainText('No pages link here');
 	});
 
@@ -378,7 +378,7 @@ test.describe('page panel', () => {
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
 		await expect(panel(page)).toHaveCount(1);
 		// Only the peek's Page info shows as pressed, where the panel is
