@@ -36,6 +36,36 @@ test.describe('database views', () => {
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
 	});
 
+	test('should fold the view tabs to the shown one once they don’t all fit, its menu listing the others, as Notion’s do', async ({
+		page,
+		workspace
+	}) => {
+		const more = [
+			'Reading this month',
+			'Finished last year',
+			'Waiting on the shelf',
+			'Lent to friends',
+			'Gifts to buy'
+		];
+		const definition = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			`${definition}${more.map((name) => `  - name: ${name}\n`).join('')}`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const main = page.getByRole('main');
+		await expect(main.getByRole('button', { name: /^All books/ })).toBeVisible();
+		await expect(main.getByRole('button', { name: 'Finished', exact: true })).toHaveCount(0);
+		await expect(main.getByRole('button', { name: /more views/ })).toHaveCount(0);
+
+		await main.getByRole('button', { name: /^All books/ }).click();
+		await page.getByRole('menuitem', { name: 'Gifts to buy' }).click();
+		await expect(main.getByRole('button', { name: /^Gifts to buy/ })).toBeVisible();
+		await expect(main.getByRole('button', { name: /^All books/ })).toHaveCount(0);
+	});
+
 	test('should link relations from both sides', async ({ page, playground }) => {
 		await playground.open(page);
 		await openDatabase(page, 'Goal Outcomes');

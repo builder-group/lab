@@ -231,7 +231,7 @@ At the start of a line, then a space.
 - A board wider than its place, also in a page's column, scrolls sideways with a scroll bar that shows while the pointer is over it, like Notion's and macOS's, and keeps its room so nothing moves as it shows: [board › should scroll a board in a narrow column sideways, with a scroll bar that keeps its room](../tests/e2e/database/board.e2e.ts)
 - A card's values keep to the card, a long text ending in an ellipsis, as in Notion's cards without Wrap all properties: [board › should keep a card's long text inside the card](../tests/e2e/database/board.e2e.ts)
 - A view block's table's header sticks to the top of the page while its rows scroll past, opaque also under its faded edge, so no row shows through, and leaves with its last row, never staying over Load more or what follows: [blocks › should keep a view’s sticky header within its table, leaving with its last row](../tests/e2e/editor/blocks.e2e.ts)
-- In a column too narrow for the view's tabs, the shown view keeps its tab and its menu lists the others, rather than a clipped "+1": **untested**
+- Once a database's tabs don't all fit, on its page or in a view block, the shown view's tab stands alone and its menu lists the others first, as Notion's does, rather than a "+N" after the tabs that fit: [database views › should fold the view tabs to the shown one once they don’t all fit, its menu listing the others, as Notion’s do](../tests/e2e/database/views.e2e.ts)
 
 ## Links and mentions
 

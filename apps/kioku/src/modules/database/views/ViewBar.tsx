@@ -69,7 +69,8 @@ import { PropertyIcon } from '../properties/PropertyValue';
  * (a view block's ↗), View settings, which holds every option of the view, and New. Notion shows no count either: the
  * rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`,
  * under its database's name, with its controls shown while the pointer is over the view. A bar never runs past its
- * column: as it narrows, like Notion's, Filter, Sort and Search go first and a lone view's tab goes; narrower still,
+ * column: as it narrows, like Notion's, the tabs fold to the shown one, whose menu lists the others, Filter, Sort and
+ * Search go and a lone view's tab goes; narrower still,
  * `trailing` is asked for its narrow form, and the shown view's tab names the view, as in Notion's linked views in a
  * narrow column.
  */
@@ -454,8 +455,7 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	return <Icon />;
 };
 
-// The "+N" button's width and the gap between tabs, for fitting them
-const MORE_WIDTH = 44;
+// The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
 const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: boolean }> = (
@@ -465,10 +465,11 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	const [renaming, setRenaming] = React.useState<number | null>(null);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
-	const [fitCount, setFitCount] = React.useState(views.views.length);
+	const [isFolded, setIsFolded] = React.useState(false);
 	const names = views.views.map((v) => v.name).join('\u0000');
 
-	// Fits as many tabs as the row has room for, measured from an unseen copy of them
+	// Shows every tab while the row has room for them all, measured from an unseen copy of them, else the shown one
+	// alone, its menu listing the others, as Notion's do
 	React.useLayoutEffect(() => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
@@ -478,18 +479,8 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 		const update = (): void => {
 			const widths = Array.from(measure.children, (child) => (child as HTMLElement).offsetWidth);
 			const available = row.clientWidth - (canEdit ? 24 + TAB_GAP : 0);
-			let used = 0;
-			let count = 0;
-			for (const width of widths) {
-				const isLast = count === widths.length - 1;
-				if (used + width + (isLast ? 0 : MORE_WIDTH + TAB_GAP) > available) {
-					break;
-				}
-				used += width + TAB_GAP;
-				count++;
-			}
-			// Too narrow for a tab and "+N" beside it: the shown tab alone, its menu listing the others
-			setFitCount(count === 0 && widths.length > 1 ? 0 : Math.max(1, count));
+			const needed = widths.reduce((sum, width) => sum + width + TAB_GAP, -TAB_GAP);
+			setIsFolded(widths.length > 1 && needed > available);
 		};
 		update();
 		const observer = new ResizeObserver(update);
@@ -497,15 +488,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 		return () => observer.disconnect();
 	}, [names, canEdit]);
 
-	// The shown view always has a tab: it takes the last place that fits
-	const indexes = views.views.map((_view, i) => i);
-	const isFolded = fitCount === 0;
-	const shown = isFolded
-		? [views.activeIndex]
-		: views.activeIndex < fitCount
-			? indexes.slice(0, fitCount)
-			: [...indexes.slice(0, fitCount - 1), views.activeIndex];
-	const hidden = isFolded ? [] : indexes.filter((i) => !shown.includes(i));
+	const shown = isFolded ? [views.activeIndex] : views.views.map((_view, i) => i);
 	const otherViews = isFolded ? <OtherViews views={views} /> : null;
 
 	return (
@@ -641,31 +624,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					</Menu>
 				);
 			})}
-			{hidden.length > 0 ? (
-				<Menu>
-					<MenuTrigger
-						aria-label={`${hidden.length} more views`}
-						className={cn(TAB, 'text-subtle shrink-0')}
-					>
-						+{hidden.length}
-						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
-					</MenuTrigger>
-					<MenuContent>
-						{hidden.map((i) => {
-							const view = views.views[i];
-							if (view == null) {
-								return null;
-							}
-							return (
-								<MenuItem key={view.name} onClick={() => views.select(view.name)}>
-									<LayoutIcon view={view} />
-									{view.name}
-								</MenuItem>
-							);
-						})}
-					</MenuContent>
-				</Menu>
-			) : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
@@ -700,7 +658,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	);
 };
 
-/** The views without a tab of their own, first in the shown tab's menu while the row has room for that tab only */
+/** The other views, first in the shown tab's menu while the row has room for that tab only */
 const OtherViews: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
 	return (
