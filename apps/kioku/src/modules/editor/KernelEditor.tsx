@@ -262,7 +262,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				})
 		});
 		link.attach(editor);
-		const mounted = editor.mount(root, initial);
+		const unmount = editor.mount(root, initial);
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
@@ -277,7 +277,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		};
 		let isCurrent = true;
 		let release = (): void => {};
-		void mounted.ready.then(() => {
+		void editor.ready().then(() => {
 			if (!isCurrent) {
 				return;
 			}
@@ -299,7 +299,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				handleRef.current = null;
 			}
 			handleReady(null);
-			mounted.unmount();
+			unmount();
 			portals.destroy();
 			link.detach(editor);
 		};

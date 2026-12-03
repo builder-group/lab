@@ -166,15 +166,15 @@ class Page {
 		const root = document.createElement('div');
 		document.body.append(root);
 		const started = performance.now();
-		const mounted = editor.mount(root, text);
-		await mounted.ready;
+		const unmount = editor.mount(root, text);
+		await editor.ready();
 		run.time('open', performance.now() - started);
 		const view = (editor as unknown as { view: EditorView }).view;
 		page = new Page(
 			editor,
 			view,
 			() => {
-				mounted.unmount();
+				unmount();
 				root.remove();
 			},
 			host,

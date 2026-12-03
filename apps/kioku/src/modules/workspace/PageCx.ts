@@ -78,11 +78,11 @@ export class PageCx {
 	/** Full width and Lock page, from the frontmatter */
 	readonly $settings = createComputed(this.$file, (file) => pageSettings(file?.properties ?? {}));
 	readonly isTab: boolean;
-	/** Markdown mode's text while it shows, set by `MarkdownText` through its `handleRef` */
-	readonly textRef: { current: TPageText | null } = { current: null };
 
 	private readonly workspace: WorkspaceCx;
 	private editor: TPageEditor | null = null;
+	// Markdown mode's text while it shows, see `setText`
+	private text: TPageText | null = null;
 	private isMarkdownMode: boolean;
 	// While Markdown mode has the page, its text is the typing, and the editor lacks it until the mode is left
 	private isEditorBehind = false;
@@ -139,6 +139,11 @@ export class PageCx {
 	setEditor(editor: TPageEditor | null): void {
 		this.editor = editor;
 		this.focusText();
+	}
+
+	/** Markdown mode's text once it is made, `null` once it is gone */
+	setText(text: TPageText | null): void {
+		this.text = text;
 	}
 
 	/** Follows a rename or move of the page's file, see `PageFiles.relocate` */
@@ -426,7 +431,7 @@ export class PageCx {
 				this.diskText = disk;
 				this.lastWritten = text;
 				this.show(parsed);
-				const shown = this.textRef.current;
+				const shown = this.text;
 				if (shown != null) {
 					shown.receive(text);
 				} else {
