@@ -15,7 +15,7 @@ import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
-import { openFilterChip, useChipBar } from '../filters/FilterBar';
+import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import { NewRowButton } from '../rows/NewRowButton';
@@ -251,7 +251,8 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				views: localViews,
 				editSchema,
 				reload: reloadSchema,
-				openFilter: (property) => openFilterChip(localViews, chips, property, rows.properties)
+				openFilter: (property) => openFilterChip(localViews, chips, property, rows.properties),
+				editFilters: () => openFilters(localViews, chips)
 			};
 
 	return (
@@ -303,7 +304,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 								properties={rows.properties}
 								view={view}
 								thisPath={thisPath}
-								isCompact={isNarrow}
+								variant={isNarrow ? 'icon' : 'split'}
 								onCreated={rows.reload}
 							/>
 						</>

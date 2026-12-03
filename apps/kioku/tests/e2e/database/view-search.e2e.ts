@@ -26,7 +26,7 @@ test.describe('search in a view', () => {
 		expect(await playground.read('people/database.yaml')).toBe(schema);
 	});
 
-	test('should say no page matches the search or the filters, with the way out of each', async ({
+	test('should say no page matches a search, and offer Edit filters and New where the filters hide every row', async ({
 		page,
 		workspace
 	}) => {
@@ -48,15 +48,30 @@ test.describe('search in a view', () => {
 		await empty.locator('..').getByRole('button', { name: 'Clear search' }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
 
-		// A view whose filters match nothing says that, with Clear filters, which empties them in the view
+		// A view whose filters hide every row shows Notion's Edit filters and New in the rows' place, under the header,
+		// without words or New page
 		await page.getByRole('button', { name: "Nobody's" }).click();
-		const filtered = page.getByText('No pages match the filters');
-		await expect(filtered).toBeVisible();
-		// In the rows' place, under the header, with New page still below it
+		const editFilters = page.getByRole('button', { name: 'Edit filters' });
+		await expect(editFilters).toBeVisible();
 		await expect(page.getByRole('columnheader', { name: 'Author', exact: true })).toBeVisible();
-		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toBeVisible();
-		await filtered.locator('..').getByRole('button', { name: 'Clear filters' }).click();
-		await expect.poll(() => rowTitles(page)).toHaveLength(3);
-		await expect.poll(() => workspace.read('reading-list/database.yaml')).not.toContain('Nobody\n');
+		await expect(page.getByText(/No pages match/)).toHaveCount(0);
+		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+
+		// Edit filters opens the first filter's chip
+		await editFilters.click();
+		await expect(page.getByRole('textbox', { name: 'Filter value' })).toHaveValue('Nobody');
+		await page.keyboard.press('Escape');
+
+		// New adds a page with the value the filter asks for, which the view then shows, opened in the peek
+		await page.getByRole('button', { name: 'New', exact: true }).click();
+		await page.keyboard.type('Lost book');
+		await page.keyboard.press('Enter');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lost book');
+		await expect.poll(() => rowTitles(page)).toEqual(['Lost book']);
+		await expect(editFilters).toBeHidden();
+		await expect
+			.poll(() => workspace.read('reading-list/lost-book.md'))
+			.toContain('Author: Nobody');
 	});
 });

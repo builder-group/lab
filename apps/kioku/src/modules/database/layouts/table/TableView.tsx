@@ -52,30 +52,32 @@ import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { SelectionBar } from './SelectionBar';
 import { TableGridCx, type TCell, type TCellWrite, type TEditing } from './TableGridCx';
 
-// Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
-// tables
-const COLUMN_DIVIDER = 'border-base-content/9 border-l-[0.5px]';
+// Notion's lines: a hairline under and right of every body cell, the last row's too, so the rows are a grid open at
+// its sides, and a cell's edges are there to aim at
+const CELL_LINE = 'border-base-content/9 border-r';
 /*
  * The table's fill: what it sits on, the page's panel or the background of a callout or colored block around it, as
  * Notion draws a table without a fill of its own, so one inside a callout doesn't stand out. Its cells paint it rather
  * than nothing, opaque so the pinned Name column and the sticky header cover what scrolls under them.
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
+// The table's text is page content at Notion's 14px, its values too, which are the app's 13px elsewhere
+const TABLE_TEXT = 'text-(length:--content-table) [--value-text:var(--content-table)]';
 /*
  * Whether a database's table has an outline: the Markdown table's rounded hairline frame around it, or none, as
- * Notion's database tables, ruled inside and open at their sides, a line along the header's top and none under
+ * Notion's database tables, ruled inside and open at their sides, with no line above the header and none under
  * "New page". Notion's is the one shipped; this is the one place that chooses.
  */
 const IS_OUTLINED = false;
-// The header is the table's top band, uncolored as Notion's is, with the rows' column rules and a hairline under it
+// The header is the table's top band, uncolored as Notion's is, without column lines and with one hairline under it
 const HEADER_ROW =
-	'text-muted text-left text-xs [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
+	'text-muted text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b';
 /*
  * The outline is drawn in three parts so the selection bar above the header stays outside it: the header's band at
  * its top, the rows between its sides, and the foot, "New page" and the calculations, under them. It goes around the
  * parts that scroll sideways, so their fade leaves it whole. A full-page database's table meets the edge of the area
- * that scrolls, open and square there, as Notion's. Either way the table draws its own top edge, so the view's
- * toolbar draws no line under its tabs, see `hasTopLine`; a frame keeps a little room below the tabs.
+ * that scrolls, open and square there, as Notion's. Either way the view's toolbar draws no line under its tabs, see
+ * `hasTopLine`; a frame keeps a little room below the tabs.
  */
 const FRAME_SIDES = IS_OUTLINED
 	? 'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0'
@@ -85,16 +87,15 @@ const FRAME_TOP = IS_OUTLINED
 			FRAME_SIDES,
 			'mt-1 overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
 		)
-	: 'border-base-content/9 border-t-[0.5px]';
+	: '';
 const FRAME_END = IS_OUTLINED
 	? cn(
 			FRAME_SIDES,
 			'overflow-hidden rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
 		)
 	: '';
-// A hover fill laid over the table's fill, opaque as it is
-const BODY_ROW =
-	'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--table-fill))]';
+// A row's cells on the table's fill, opaque as it is, and without a hover fill, as Notion's
+const BODY_ROW = 'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b';
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
 // once something is under it
 const PINNED =
@@ -136,6 +137,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSelectRows,
 		hasRowBoxes,
 		onCreateIn,
+		newPage,
 		foot
 	} = props;
 	const workspace = useWorkspace();
@@ -207,13 +209,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		[page.rows, workspace.tree]
 	);
 	const settledTitle = useSettledWidth(folder, fetchedWidth, page.rows.length > 0);
-	// At least as wide as the header's icon and 13px name, so a name such as Start never cuts off
+	// At least as wide as the header's icon and 14px name with their padding, so a name such as Start never cuts off
 	const naturalWidths = React.useMemo(
 		() =>
 			columns.map((property) =>
 				Math.max(
 					columnWidth(property.type),
-					Math.min(220, Math.ceil((measureTitle(property.name) * 13) / 14) + 36)
+					Math.min(220, Math.ceil(measureTitle(property.name)) + HEADER_ROOM)
 				)
 			),
 		[columns]
@@ -407,6 +409,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				className={cn(
 					'group/grid flex flex-col outline-none',
 					TABLE_FILL,
+					TABLE_TEXT,
 					QUIET_HOVER,
 					// A range or selected rows are the table's, never the browser's text selection
 					(isRange || selected.size > 0) && 'select-none'
@@ -429,13 +432,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
 				/>
 				<div
-					className="group/head sticky top-0 z-[2] mb-10 bg-(--table-fill)"
+					className="group/head sticky top-0 z-[2] mb-11.25 bg-(--table-fill)"
 					onPointerEnter={() => setHoveredRow(null)}
 				>
 					{canTick ? (
 						<div
 							className={cn(
-								'absolute bottom-0 -left-8 flex h-8 w-8 items-center justify-center',
+								'absolute bottom-0 -left-8 flex h-9 w-8 items-center justify-center',
 								selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
 							)}
 						>
@@ -468,10 +471,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							onWheel={forwardWheel}
 							className="scroll-fade-x overflow-hidden"
 						>
-							<table
-								style={tableStyle}
-								className="table-fixed border-separate border-spacing-0 text-sm"
-							>
+							<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 								{colgroup}
 								<TableHead
 									folder={folder}
@@ -488,7 +488,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</div>
 				</div>
 				<div
-					className={cn('relative -mt-10', FRAME_SIDES)}
+					className={cn('relative -mt-11.25', FRAME_SIDES)}
 					onPointerOver={(e) => {
 						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
 						if (tr != null) {
@@ -543,10 +543,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						data-overflow-end={edges['data-overflow-end']}
 						className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
 					>
-						<table
-							style={tableStyle}
-							className="table-fixed border-separate border-spacing-0 text-sm"
-						>
+						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
 							<tbody>
 								{virtual.before > 0 ? (
@@ -581,10 +578,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										return (
 											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
 												<td colSpan={columnCount + 1} className="p-0">
-													<NewRow
-														label={`New page in ${groupLabel(item.group.value, groupName)}`}
-														onCreate={(title) => onCreateIn(item.group, title)}
-													/>
+													<div className="flex h-9 items-center px-2">
+														<NewRow
+															variant="button"
+															label={`New page in ${groupLabel(item.group.value, groupName)}`}
+															onCreate={(title) => onCreateIn(item.group, title)}
+														/>
+													</div>
 												</td>
 											</tr>
 										);
@@ -599,7 +599,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												data-index={line.index}
 												className={BODY_ROW}
 											>
-												<td colSpan={columnCount + 1} className="h-8" />
+												<td colSpan={columnCount + 1} className="h-9" />
 											</tr>
 										);
 									}
@@ -642,6 +642,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								{virtual.after > 0 ? (
 									<Spacer height={virtual.after} columns={columnCount + 1} />
 								) : null}
+								{newPage === 'first-row' ? (
+									<EmptyRows columns={columns} onCreate={(title) => onCreateIn(null, title)} />
+								) : null}
 							</tbody>
 						</table>
 					</div>
@@ -651,9 +654,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			<div
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
-				className={cn('group/grid', TABLE_FILL, FRAME_END)}
+				className={cn('group/grid', TABLE_FILL, TABLE_TEXT, FRAME_END)}
 			>
 				{foot}
+				{newPage === 'button' ? (
+					// Notion's small button in a row's height, with no line under it
+					<div className="flex h-9 items-center px-2">
+						<NewRow variant="button" onCreate={(title) => onCreateIn(null, title)} />
+					</div>
+				) : null}
 				<TableFoot
 					scrollRef={calcRef}
 					onWheel={forwardWheel}
@@ -669,10 +678,11 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 };
 
 /**
- * Notion's calculation row under "New page": under each column its Calculate, such as "Sum 42", worked out over every
- * matching row, so it holds while only the rows in view are fetched. Where the view can be changed, a column without
- * one shows "Calculate" while the pointer is over the row, which picks one, as Notion's does; elsewhere the row shows
- * only while some column calculates. It is a table of its own that follows the rows' sideways scrolling, as the
+ * Notion's calculation row under "New page": under each column its Calculate, such as "SUM 42", worked out over every
+ * matching row, so it holds while only the rows in view are fetched. Like Notion's, it shows only once some column
+ * calculates, picked from the column's menu, and then always, with a line along its top. Where the view can be
+ * changed, a column without one shows "Calculate" while the pointer is over its cell, and it and a shown calculation
+ * open the list to pick one or None. It is a table of its own that follows the rows' sideways scrolling, as the
  * header does, since "New page" sits between them.
  */
 const TableFoot: React.FC<{
@@ -686,23 +696,26 @@ const TableFoot: React.FC<{
 	views: TViews | null;
 }> = (props) => {
 	const { scrollRef, onWheel, totals, columns, colgroup, tableStyle, views } = props;
-	if (views == null && totals.length === 0) {
+	if (totals.length === 0) {
 		return null;
 	}
 	const cell = (property: TProperty | null): React.ReactNode => {
 		const name = property?.name ?? TITLE;
 		const total = totals.find((t) => t.property === (property?.name ?? null));
 		const calculation = calculationNamed(total?.function);
+		// Notion's small capitals before the value at the table's size
 		const shown =
 			total != null && calculation != null ? (
 				<>
-					<span className="text-subtle">{calculation.short}</span>
-					<span className="text-base-content tabular-nums">
+					<span className="text-faint text-2xs font-medium tracking-wider uppercase">
+						{calculation.short}
+					</span>
+					<span className="text-muted tabular-nums">
 						{calculatedText(total.function, total.value)}
 					</span>
 				</>
 			) : null;
-		const box = 'flex h-8 w-full items-center justify-end gap-1.5 px-2 text-xs whitespace-nowrap';
+		const box = 'flex h-12.5 w-full items-center justify-end gap-1.5 px-2 whitespace-nowrap';
 		if (views == null) {
 			return <span className={box}>{shown}</span>;
 		}
@@ -714,7 +727,7 @@ const TableFoot: React.FC<{
 						box,
 						'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100',
 						shown == null &&
-							'text-subtle opacity-0 group-hover/foot:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
+							'text-subtle opacity-0 hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
 					)}
 				>
 					{shown ?? (
@@ -745,11 +758,11 @@ const TableFoot: React.FC<{
 		);
 	};
 	return (
-		<div ref={scrollRef} onWheel={onWheel} className="group/foot overflow-hidden">
-			<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
+		<div ref={scrollRef} onWheel={onWheel} className="overflow-hidden">
+			<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 				{colgroup}
 				<tfoot aria-label="Calculations">
-					<tr className="[&>td]:bg-(--table-fill) [&>td]:p-0">
+					<tr className="[&>td]:border-base-content/9 [&>td]:border-t [&>td]:bg-(--table-fill) [&>td]:p-0">
 						<td className={PINNED}>{cell(null)}</td>
 						{columns.map((property) => (
 							<td key={property.name}>{cell(property)}</td>
@@ -759,6 +772,34 @@ const TableFoot: React.FC<{
 				</tfoot>
 			</table>
 		</div>
+	);
+};
+
+/**
+ * An empty table's rows, as Notion's: "New page" across the first row, which takes a title from a click anywhere on
+ * it, then two blank rows that carry the lines on, none of them a page
+ */
+const EmptyRows: React.FC<{ columns: TProperty[]; onCreate: (title: string) => Promise<void> }> = (
+	props
+) => {
+	const { columns, onCreate } = props;
+	return (
+		<>
+			<tr className={BODY_ROW}>
+				<td colSpan={columns.length + 2} className="p-0">
+					<NewRow onCreate={onCreate} className="h-9" />
+				</td>
+			</tr>
+			{[0, 1].map((blank) => (
+				<tr key={blank} aria-hidden className={BODY_ROW}>
+					<td className={cn('h-9', CELL_LINE, PINNED)} />
+					{columns.map((property) => (
+						<td key={property.name} className={CELL_LINE} />
+					))}
+					<td />
+				</tr>
+			))}
+		</>
 	);
 };
 
@@ -876,6 +917,8 @@ interface TTableHeadProps {
 
 // Notion's narrowest column
 const COLUMN_MIN = 100;
+// A header's room beside its name: its 16px icon, the gap after it and the cell's padding
+const HEADER_ROOM = 40;
 const COLUMN_MAX = 1200;
 
 /**
@@ -934,8 +977,8 @@ const ColumnResizer: React.FC<{
 	);
 };
 
-// Heights before a line is measured: a row's cells are 32px, a group header adds its top padding
-const ROW_HEIGHT = 32;
+// Heights before a line is measured: a row's cells are 36px and its line, a group header adds its top padding
+const ROW_HEIGHT = 37;
 const GROUP_HEIGHT = 44;
 
 /** Room for the rows above or below the rendered ones, so the scroll bar covers the whole table */
@@ -1022,8 +1065,13 @@ interface TTableViewProps {
 	page: RowPage;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
-	/** Adds a row named `title` in `group`, from its "New page" */
-	onCreateIn: (group: RowGroup, title: string) => Promise<void>;
+	/** Adds a row named `title` in `group`, or outside groups, from a "New page" */
+	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	/**
+	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
+	 * under its rows, `null` for none, where each group has its own or the filters hide every row
+	 */
+	newPage: 'first-row' | 'button' | null;
 	/** The shown properties, in order */
 	columns: TProperty[];
 	/** Every property, for the header menus */
@@ -1052,14 +1100,12 @@ interface TTableViewProps {
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	/** Whether rows show their checkboxes in the gutter left of the table, as on a database's own page */
 	hasRowBoxes: boolean;
-	/** What shows under the rows and above the calculations: why none match, "Load more" and "New page" */
+	/** What shows under the rows and above "New page" and the calculations: why none match and "Load more" */
 	foot: React.ReactNode;
 }
 
-// While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking
-// clicks
-const QUIET_HOVER =
-	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-(--table-fill)! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
+// While the peek moves on, rows other than the peeked one drop their Open, their cells still taking clicks
+const QUIET_HOVER = 'data-hover-quiet:[&_[data-row-open]]:opacity-0!';
 
 // The row open in the peek, tinted like Notion's
 const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--table-fill))]';
@@ -1109,8 +1155,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
-			'h-8 scroll-mt-9 p-0',
-			column > 0 && COLUMN_DIVIDER,
+			'h-9 scroll-mt-10 p-0',
+			CELL_LINE,
 			(editing?.column === column || cursorColumn === column) && SELECTED,
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
 			fillColumn === column && 'relative'
@@ -1163,7 +1209,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						<div
 							className={cn(
 								'flex items-center pr-4 pl-2',
-								wrapped.has(TITLE) ? 'min-h-8 py-1.5' : cn('h-8', FADE)
+								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
 							)}
 						>
 							<button
@@ -1195,7 +1241,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</>
 				)}
 			</td>
-			{from > 0 ? <td colSpan={from} className={COLUMN_DIVIDER} /> : null}
+			{from > 0 ? <td colSpan={from} className={CELL_LINE} /> : null}
 			{columns.slice(from, to + 1).map((property, at) => {
 				const column = from + at + 1;
 				const isEditing = editing?.column === column;
@@ -1223,7 +1269,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							onChange={(value) => onSetValue(row, property.name, value)}
 							className={cn(
 								'pl-2',
-								isWrapped && !isEditing ? 'min-h-8 py-1.5' : 'h-8',
+								isWrapped && !isEditing ? 'min-h-9 py-2' : 'h-9',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
@@ -1242,9 +1288,10 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 				);
 			})}
 			{to < columns.length - 1 ? (
-				<td colSpan={columns.length - 1 - to} className={COLUMN_DIVIDER} />
+				<td colSpan={columns.length - 1 - to} className={CELL_LINE} />
 			) : null}
-			<td className={COLUMN_DIVIDER} />
+			{/* Past the last column, only the row's line, as Notion's */}
+			<td />
 		</tr>
 	);
 });
@@ -1315,7 +1362,7 @@ const TitleEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-8 w-full bg-transparent text-sm font-medium outline-none"
+			className="text-base-content h-9 w-full bg-transparent font-medium outline-none"
 		/>
 	);
 };

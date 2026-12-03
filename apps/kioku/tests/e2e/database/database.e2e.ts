@@ -17,6 +17,8 @@ test.describe('databases', () => {
 		await page.getByRole('button', { name: 'Finished' }).click();
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect.poll(() => rowTitles(page)).toEqual(['Piranesi']);
+		// The filtered column's header has no filter icon of its own, as Notion's
+		await expect(page.getByRole('columnheader', { name: 'Status' }).locator('svg')).toHaveCount(1);
 
 		await page.getByRole('button', { name: 'All books' }).click();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
@@ -25,6 +27,14 @@ test.describe('databases', () => {
 		await expect
 			.poll(() => rowTitles(page))
 			.toEqual(['Piranesi', 'The Dispossessed', 'Four Thousand Weeks']);
+		// As Notion's, the sort shows as its chip under the tabs, not as an arrow in the column's header, whose only
+		// icon stays its type's
+		await expect(
+			page
+				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('button', { name: /Rating/ })
+		).toBeVisible();
+		await expect(page.getByRole('columnheader', { name: 'Rating' }).locator('svg')).toHaveCount(1);
 
 		// Empty values sort last either way, like Notion
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
@@ -208,7 +218,7 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should show an empty table as its header and New page, which takes a title from a click anywhere on it, as Notion does', async ({
+	test('should show an empty table as its header and New page across its first row, which takes a title from a click anywhere on it, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -226,14 +236,22 @@ test.describe('databases', () => {
 		expect(await rowTitles(page)).toEqual([]);
 		await expect(page.getByText(/No pages match/)).toHaveCount(0);
 
-		// The row's + is part of it, so a click there takes the title too
+		// New page is the table's first row, the header's row aside; the blank rows after it, which carry the lines on,
+		// are no rows to a screen reader
 		const add = page.getByRole('textbox', { name: 'New page', exact: true });
+		await expect(grid.getByRole('row')).toHaveCount(2);
+		await expect(
+			grid.getByRole('row').nth(1).getByRole('textbox', { name: 'New page' })
+		).toBeVisible();
+		// The row's + is part of it, so a click there takes the title too
 		await add.locator('..').click({ position: { x: 10, y: 16 } });
 		await expect(add).toBeFocused();
 		await page.keyboard.type('Dune');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => rowTitles(page)).toEqual(['Dune']);
 		await expect.poll(() => workspace.exists('shelf/dune.md')).toBe(true);
+		// With a row, New page is a button under the rows, out of the grid
+		await expect(grid.getByRole('textbox', { name: 'New page' })).toHaveCount(0);
 		await expect(add).toHaveValue('');
 	});
 

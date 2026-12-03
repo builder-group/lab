@@ -91,6 +91,15 @@ export function openFilterChip(
 	chips.setOpen(`filter:${at < 0 ? views.view.filters.length : at}`);
 }
 
+/**
+ * Shows the chips and opens the view's first filter, its simple ones before its advanced one, as Notion's Edit filters
+ * does where the filters hide every row
+ */
+export function openFilters(views: TViews, chips: TChipBar): void {
+	chips.setIsHidden(false);
+	chips.setOpen(views.view.filters.length > 0 ? 'filter:0' : 'advanced');
+}
+
 /** Adds an empty advanced filter, or opens the one there */
 function openAdvanced(views: TViews, chips: TChipBar, properties: TProperty[]): void {
 	if (countRules(views.view) === 0) {

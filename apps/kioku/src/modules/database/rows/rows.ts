@@ -1,4 +1,4 @@
-import { commands, type NewRowValues, type Row } from '@/environment';
+import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
@@ -127,6 +127,14 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	await workspace.content.setProperties(row.path, propertyChange(name, value), row.properties);
+}
+
+/**
+ * Whether a view's filters hide every row of a database that has some, so it offers Edit filters and New in their
+ * place, as Notion's does; a search that finds nothing says so instead
+ */
+export function isFilteredOut(page: RowPage, search: string): boolean {
+	return page.matching === 0 && page.total > 0 && search.trim() === '';
 }
 
 /** A group's name, as its header and its "New page" say it: `No Status` for the one without a value */

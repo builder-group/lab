@@ -50,7 +50,7 @@ import { useOpenRow } from './use-open-row';
  * "New template" adds one.
  */
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
-	const { folder, schema, properties, view, thisPath = null, isCompact = false, onCreated } = props;
+	const { folder, schema, properties, view, thisPath = null, variant = 'split', onCreated } = props;
 	const workspace = useWorkspace();
 	const templates = useTemplates(folder);
 	// Its own read of database.yaml, so the menu shows a new default or repeat at once, also in an embedded view
@@ -119,8 +119,21 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 
 	// MARK: - UI
 
-	// Notion's "+" in a narrow column: a page from the default template, the templates staying in the database
-	if (isCompact) {
+	// Notion's "+" in a narrow column, and its "+ New" under a view whose filters hide every row: a page from the
+	// default template, the templates staying in the database
+	if (variant === 'outline') {
+		return (
+			<Button
+				variant="outline"
+				onClick={() => void create()}
+				className="text-subtle text-(length:--content-table)"
+			>
+				<PlusIcon />
+				New
+			</Button>
+		);
+	}
+	if (variant === 'icon') {
 		return (
 			<IconButton
 				label={`New page in ${workspace.tree.titleOf(folder)}`}
@@ -264,8 +277,11 @@ interface TNewRowButtonProps {
 	view: TView;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
-	/** Notion's "+" for a narrow view, without the templates menu */
-	isCompact?: boolean;
+	/**
+	 * `split`: New with the templates menu beside it, in a view's toolbar. `icon`: Notion's "+" for a narrow view,
+	 * without the menu. `outline`: Notion's outlined "+ New" where a view's filters hide every row.
+	 */
+	variant?: 'split' | 'icon' | 'outline';
 	onCreated?: () => void;
 }
 

@@ -25,8 +25,8 @@ export interface TLayout {
 	 */
 	groups: 'optional' | 'columns';
 	/**
-	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New in each group,
-	 * of which an ungrouped view has one.
+	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New, in each group, of
+	 * which an ungrouped view has one. Where the view's filters hide every row, the foot's New takes its place.
 	 */
 	newPage: 'foot' | 'groups';
 	/**
@@ -42,8 +42,8 @@ export interface TLayout {
 	 */
 	breaksOut: boolean;
 	/**
-	 * Whether it draws its own line along its top, as a table's header does, so the view's toolbar above it draws
-	 * none under its tabs and only one line shows
+	 * Whether it starts with a band of its own, as a table's header, so the view's toolbar above it draws no line under
+	 * its tabs, as Notion's draws none over a table
 	 */
 	hasTopLine: boolean;
 }
@@ -87,7 +87,8 @@ export interface TLayoutProps {
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	/**
 	 * What shows under the rows: why none match, "Load more" and, in a `foot` layout, "New page". A layout that
-	 * fetches its groups itself has its own in each group and leaves it out.
+	 * fetches its groups itself has its own in each group and leaves it out. Where the view's filters hide every row,
+	 * it holds Edit filters and New, see `isFilteredOut`.
 	 */
 	foot: React.ReactNode;
 	/** Reads the rows again, returning the revision that read will have */
