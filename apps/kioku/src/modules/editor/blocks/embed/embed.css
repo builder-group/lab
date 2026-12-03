@@ -127,11 +127,21 @@
 	text-align: start;
 }
 
+/* A tile of one size, so every mark sits alike, wide or round, a brand's or a line icon */
 .kioku-kernel .kioku-embed-waiting-mark {
-	width: 32px;
-	height: 32px;
+	display: grid;
+	width: 40px;
+	height: 40px;
 	flex-shrink: 0;
-	color: var(--faint);
+	place-items: center;
+	border-radius: var(--radius-card);
+	background: var(--base-200);
+	color: var(--muted);
+}
+
+.kioku-kernel .kioku-embed-waiting-mark > svg {
+	width: var(--icon-lg);
+	height: var(--icon-lg);
 }
 
 .kioku-kernel .kioku-embed-waiting-text {

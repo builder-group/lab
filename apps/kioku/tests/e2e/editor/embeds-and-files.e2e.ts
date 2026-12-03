@@ -437,9 +437,10 @@ test.describe('embeds', () => {
 		await page.reload();
 		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
 
-		// Each says it loads on click, a video over its poster, and a click loads that one, a video playing at once
-		await expect(song.getByText('Loads on click')).toBeVisible();
-		await expect(film.getByText('Loads on click')).toBeVisible();
+		// Each waits, naming where it comes from, a video over its poster, and a click loads that one, a video
+		// playing at once
+		await expect(song.getByText('Spotify', { exact: true })).toBeVisible();
+		await expect(film.getByText('Vimeo', { exact: true })).toBeVisible();
 		await expect
 			.poll(() => film.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
 			.toBe(64);

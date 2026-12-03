@@ -262,9 +262,10 @@ interface TFrameProps {
 type TWaiting = 'click' | 'offline' | 'refused';
 
 /**
- * An embed that waits, in its frame's place: the site's mark beside the embed's name and why it waits, then what to
- * do about it, the same for every kind of embed. Media plays and everything else shows, each action with its icon. A
- * video shows its poster behind, kept beside the page.
+ * An embed that waits, in its frame's place: the site's mark on a tile beside the embed's name and a second line,
+ * where it comes from while it waits for a click, else why it waits; then what to do, the same for every kind of
+ * embed. Media plays and everything else shows, each action with its icon. A video shows its poster behind, kept
+ * beside the page.
  */
 const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 	const { target, name, poster, waiting, onLoad, onOpen, onSettings } = props;
@@ -276,7 +277,9 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 			{poster !== '' ? <img src={poster} alt="" draggable={false} /> : null}
 			<div className="kioku-embed-waiting-body">
 				<div className="kioku-embed-waiting-head">
-					<Mark aria-hidden className="kioku-embed-waiting-mark" />
+					<span className="kioku-embed-waiting-mark" aria-hidden>
+						<Mark />
+					</span>
 					<div className="kioku-embed-waiting-text">
 						<span className="kioku-embed-waiting-name">{name}</span>
 						<p className="kioku-embed-waiting-why">
@@ -288,7 +291,7 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 							) : waiting === 'refused' ? (
 								`Couldn't play the ${target.noun} here. It plays in the browser.`
 							) : (
-								'Loads on click'
+								target.site
 							)}
 						</p>
 					</div>

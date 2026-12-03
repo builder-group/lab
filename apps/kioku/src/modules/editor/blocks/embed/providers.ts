@@ -8,6 +8,8 @@ export interface TEmbedTarget {
 	id: string;
 	/** What the paste menu offers, such as "Embed YouTube video" */
 	label: string;
+	/** Where it comes from, as an embed that waits says it: the provider's name, or a page's host */
+	site: string;
 	/** A video plays, where anything else loads, and keeps its shape on black */
 	isVideo: boolean;
 	/** What it is, as an embed that waits names it: "video", "map", "playlist", "page" */
@@ -37,6 +39,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		const start = startSeconds(params.get('t') ?? params.get('start'));
 		return {
 			id: 'youtube',
+			site: 'YouTube',
 			label: 'Embed YouTube video',
 			isVideo: true,
 			noun: 'video',
@@ -59,6 +62,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		const hash = key != null && /^[\da-f]+$/i.test(key) ? key : null;
 		return {
 			id: 'vimeo',
+			site: 'Vimeo',
 			label: 'Embed Vimeo video',
 			isVideo: true,
 			noun: 'video',
@@ -78,6 +82,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		}
 		return {
 			id: 'loom',
+			site: 'Loom',
 			label: 'Embed Loom video',
 			isVideo: true,
 			noun: 'video',
@@ -97,6 +102,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		}
 		return {
 			id: 'spotify',
+			site: 'Spotify',
 			label: 'Embed Spotify',
 			isVideo: false,
 			noun: SPOTIFY_NOUNS[kind] ?? 'playlist',
@@ -115,6 +121,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		}
 		return {
 			id: 'maps',
+			site: 'Google Maps',
 			label: 'Embed Google Maps',
 			isVideo: false,
 			noun: 'map',
@@ -126,6 +133,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 	if (host === 'figma.com' && ['file', 'design', 'proto', 'board'].includes(parts[0] ?? '')) {
 		return {
 			id: 'figma',
+			site: 'Figma',
 			label: 'Embed Figma',
 			isVideo: false,
 			noun: 'Figma file',
@@ -150,6 +158,7 @@ export function anyEmbed(url: string): TEmbedTarget | null {
 	return {
 		id: 'web',
 		label: 'Embed',
+		site: parsed.host,
 		isVideo: false,
 		noun: 'page',
 		ratio: null,
