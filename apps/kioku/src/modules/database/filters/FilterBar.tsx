@@ -305,7 +305,7 @@ export const PropertyPicker: React.FC<{
 
 // A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-base-content/11 bg-base-100 shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-base-content/11 bg-base-100 shadow-plate flex h-(--h-control-xs) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
 	'border-base-content/11 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
@@ -412,7 +412,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -582,7 +582,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
 				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
-					<div className="flex h-7 items-center gap-1 pl-2">
+					<div className="flex h-(--h-row) items-center gap-1 pl-2">
 						<span className="text-subtle truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (
 							<span className="text-subtle text-xs">is</span>

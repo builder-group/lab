@@ -200,7 +200,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// Columns take their type's width and Name fits the titles first fetched, then keeps its width, as Notion's
 	// columns do, rather than shifting while rows scroll into view or a sort brings others. A table wider than its
 	// place, also in a page's column, scrolls sideways with every column, like Notion's inline tables.
-	const isEmbedded = controls == null;
+	const isViewBlock = controls == null;
 	const fetchedWidth = React.useMemo(
 		() =>
 			nameWidth(
@@ -542,7 +542,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
 						// covers the start. In a page the scroll bar shows on hover, like Notion's.
 						data-overflow-end={edges['data-overflow-end']}
-						className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
+						className={cn('scroll-fade-x overflow-x-auto', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
@@ -1082,7 +1082,7 @@ interface TTableViewProps {
 	groupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
-	/** `null` shows the rows without header menus, as an embedded view might */
+	/** `null` shows the rows without header menus, as a view block might */
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;

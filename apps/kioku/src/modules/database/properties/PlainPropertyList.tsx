@@ -71,7 +71,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						key={name}
 						role="listitem"
 						aria-label={name}
-						className="flex min-h-7 items-start gap-1"
+						className="flex min-h-(--h-row) items-start gap-1"
 					>
 						<PlainPropertyMenu
 							name={name}
@@ -107,7 +107,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 					trigger={
 						<button
 							type="button"
-							className="text-subtle hover:bg-base-content/5 hover:text-base-content data-popup-open:bg-base-content/5 flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
+							className="text-subtle hover:bg-base-content/5 hover:text-base-content data-popup-open:bg-base-content/5 flex h-(--h-row) w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -166,7 +166,8 @@ const PlainPropertyMenu: React.FC<{
 			<span className="truncate">{name}</span>
 		</>
 	);
-	const box = 'text-subtle flex h-7 w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
+	const box =
+		'text-subtle flex h-(--h-row) w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>
@@ -385,10 +386,10 @@ const TextInput: React.FC<{
 					done(draft === initial ? null : draft);
 				}
 			}}
-			className="text-base-content placeholder:text-faint h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
+			className="text-base-content placeholder:text-faint h-(--h-control-sm) min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);
 };
 
 const VALUE =
-	'hover:bg-base-content/5 flex min-h-7 min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';
+	'hover:bg-base-content/5 flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';

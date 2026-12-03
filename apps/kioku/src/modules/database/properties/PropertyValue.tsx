@@ -340,7 +340,7 @@ const RowChip: React.FC<{
 						e.stopPropagation();
 						onRemove();
 					}}
-					className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-4 items-center justify-center rounded-sm"
+					className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-4 items-center justify-center rounded-(--radius-inline)"
 				>
 					<XIcon className="size-(--icon-xs)" />
 				</button>

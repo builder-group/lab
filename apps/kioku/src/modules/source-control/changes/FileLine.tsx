@@ -77,7 +77,7 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 					disabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
-					className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row-sm) shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
 				>
 					Show {Math.min(more, FILES_MORE)} more
 				</button>

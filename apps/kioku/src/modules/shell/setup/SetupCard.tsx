@@ -95,7 +95,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 							<button
 								type="button"
 								onClick={() => run(step)}
-								className="group/step hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
+								className="group/step hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row-sm) w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
 							>
 								<CircleDashedIcon
 									aria-label="To do"

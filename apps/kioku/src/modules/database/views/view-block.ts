@@ -14,15 +14,15 @@ import { layoutOf } from '../layouts';
  * added and its sort, layout, grouping, columns and dragged order replacing the view's, as Rust reads the block
  * (`read_view_blocks`). See crates/kioku-markdown/SPEC.md, "View".
  */
-export type TEmbedSpec = Omit<BlockView, 'groups'> & { groups?: TFilterGroup[] | null };
+export type TViewBlockSpec = Omit<BlockView, 'groups'> & { groups?: TFilterGroup[] | null };
 
 /** A tab of a block with `tabs:`: its label and the view it shows */
-export type TEmbedTab = Omit<BlockTab, 'view'> & { view: TEmbedSpec };
+export type TViewBlockTab = Omit<BlockTab, 'view'> & { view: TViewBlockSpec };
 
 /** A view block as Rust reads it: the block as one view, and its tabs when it has `tabs:` */
 export interface TViewBlock {
-	view: TEmbedSpec;
-	tabs?: TEmbedTab[];
+	view: TViewBlockSpec;
+	tabs?: TViewBlockTab[];
 }
 
 /**
@@ -52,7 +52,7 @@ export function useViewBlocks(sources: readonly string[]): TViewBlock[] | null {
 	return read;
 }
 
-export interface TEmbedChange {
+export interface TViewBlockChange {
 	database?: string;
 	/** `null` shows all rows */
 	view?: string | null;
@@ -68,7 +68,7 @@ export interface TEmbedChange {
 	order?: string[] | null;
 	/** The block's own column widths; `null` goes back to the saved view's */
 	widths?: Record<string, number> | null;
-	/** `null` goes back to the embed's default */
+	/** `null` goes back to the view block's default */
 	limit?: number | null;
 }
 
@@ -76,10 +76,10 @@ export interface TEmbedChange {
  * A change the block's editors made, from the view it showed to the next: only what changed is written, and a
  * value that matches the saved view's goes back to it, so the block stays as short as it can
  */
-export function embedChange(current: TView, next: TView, saved: TView): TEmbedChange {
+export function viewBlockChange(current: TView, next: TView, saved: TView): TViewBlockChange {
 	const same = (a: unknown, b: unknown): boolean =>
 		JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
-	const change: TEmbedChange = {};
+	const change: TViewBlockChange = {};
 	if (!same(current.filters, next.filters) || !same(current.groups, next.groups)) {
 		change.filters = {
 			filters: next.filters,
@@ -114,7 +114,7 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
  * A block's change as Rust writes it into the block's YAML (`with_view_block`), keeping its other keys, comments and
  * formatting, in the words `database.yaml`'s views use
  */
-export function blockChange(change: TEmbedChange): ViewBlockChange {
+export function blockChange(change: TViewBlockChange): ViewBlockChange {
 	const patch: NonNullable<ViewBlockChange['patch']> = {};
 	if (change.filters !== undefined) {
 		patch.filters = change.filters.filters;

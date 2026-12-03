@@ -29,7 +29,7 @@ src/modules/editor/blocks/
 └── …
 ````
 
-A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
+A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `ViewBlockView` for a ` ```kioku-view ` block.
 
 A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colors come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
 

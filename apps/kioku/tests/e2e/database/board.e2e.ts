@@ -297,7 +297,7 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
-	test('should move cards in a board embedded in a page', async ({ page, playground }) => {
+	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',
 			'```kioku-view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
@@ -313,7 +313,7 @@ test.describe('board', () => {
 			.toContain('Stage: Building');
 		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
 
-		// The embedded view's layout switches from its tab, and the block keeps it
+		// The view block's layout switches from its tab, and the block keeps it
 		await page.getByRole('button', { name: 'All' }).click();
 		await page.getByRole('menuitemradio', { name: 'Table' }).click();
 		await expect.poll(() => playground.read('Project board.md')).not.toContain('type: board');

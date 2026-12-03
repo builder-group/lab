@@ -14,7 +14,7 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 
 		// Notion's panel: a new database, in the page or as a page, or a link to one there is
-		const picker = page.getByRole('region', { name: 'Linked view of database' });
+		const picker = page.getByRole('region', { name: 'View block' });
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.type('Pantry');
 		await page.keyboard.press('Enter');
@@ -41,7 +41,7 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/database');
 		await page.keyboard.press('Enter');
-		const picker = page.getByRole('region', { name: 'Linked view of database' });
+		const picker = page.getByRole('region', { name: 'View block' });
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.press('Enter');
 

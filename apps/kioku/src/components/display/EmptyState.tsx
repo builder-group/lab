@@ -13,7 +13,7 @@ export const EmptyState: React.FC<TEmptyStateProps> = (props) => {
 			{variant === 'boxed' ? (
 				<>
 					<p className="text-base-content text-sm font-medium">{title}</p>
-					{children != null ? <p className="text-subtle text-xs font-normal">{children}</p> : null}
+					{children != null ? <p className="text-subtle text-sm font-normal">{children}</p> : null}
 				</>
 			) : (
 				title
@@ -35,7 +35,7 @@ const emptyStateVariants = cva('', {
 			list: 'text-subtle px-2 py-3 text-sm font-normal',
 			panel: 'text-subtle px-2 py-10 text-center text-sm',
 			boxed:
-				'border-base-content/11 flex flex-col items-center gap-1 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
+				'border-base-content/11 flex flex-col items-center gap-0.5 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
 		}
 	},
 	defaultVariants: { variant: 'panel' }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW, type TView } from '../database';
 import { testSchema } from '../test-schema';
-import { blockChange, embedChange } from './embed';
+import { blockChange, viewBlockChange } from './view-block';
 
 // Note: Rust composes a block's view with its saved view (`database/view_query.rs` and its tests); these tests cover
 // how the block's editors write a change back
@@ -22,7 +22,7 @@ describe('blockChange function', () => {
 	it('should keep column widths dragged in the block over the saved view’s', () => {
 		const saved: TView = { ...DEFAULT_VIEW, name: 'Table', widths: { Name: 240, Status: 120 } };
 		const current = saved;
-		const change = embedChange(
+		const change = viewBlockChange(
 			current,
 			{ ...current, widths: { ...current.widths, Status: 180 } },
 			saved
@@ -31,7 +31,7 @@ describe('blockChange function', () => {
 	});
 });
 
-describe('embedded grouping and columns', () => {
+describe('view block grouping and columns', () => {
 	const GROUPED = testSchema(
 		[{ name: 'Status', type: 'select', options: ['Open', 'Done'] }],
 		[
@@ -49,14 +49,18 @@ describe('embedded grouping and columns', () => {
 		const saved = GROUPED.views[0] ?? DEFAULT_VIEW;
 		// The block's view as Rust composes it, with no columns of its own
 		const current: TView = { ...saved, columns: [] };
-		expect(embedChange(current, { ...current, groupBy: undefined }, saved)).toEqual({
+		expect(viewBlockChange(current, { ...current, groupBy: undefined }, saved)).toEqual({
 			groupBy: 'none'
 		});
-		expect(embedChange(current, { ...current, columns: ['Status'] }, saved)).toEqual({
+		expect(viewBlockChange(current, { ...current, columns: ['Status'] }, saved)).toEqual({
 			columns: null
 		});
 		expect(
-			embedChange(current, { ...current, sorts: [{ property: 'Status', descending: true }] }, saved)
+			viewBlockChange(
+				current,
+				{ ...current, sorts: [{ property: 'Status', descending: true }] },
+				saved
+			)
 		).toEqual({ sorts: [{ property: 'Status', descending: true }] });
 	});
 });

@@ -10,6 +10,7 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 - A search field in a menu or picker ends its placeholder in "…": "Search actions…", "Filter by…", "Search options…". A field that stays on screen doesn't: "Search", "Search pages in Trash".
 - Straight apostrophes, "Couldn't", "Page's icon". Curly quotes around a name in a sentence: Couldn't open “Notes”.
 - A failure says what didn't happen, "Couldn't move the page", and the reason after it when there is one.
+- An empty list says "No … yet", with a hint after it when there is something to do: "No pages yet", "No deleted pages yet", "No versions yet. Save one with ⌘S." A search that finds nothing says "No results", and a database whose filters hide every row "No pages match the filters", Notion's words. A state that isn't a list says what it is, such as "No changes".
 - Dates, times and numbers are written by `src/lib/wording.ts`, one style on every device whatever its region: American English names, the day before the month and a 24-hour clock, "2 Dec 2026", and a moment with its time as "30 Nov 2026 at 12:54". A recent moment is relative: "just now", "5 min ago". Numbers group thousands with commas: "1,234 pages".
 
 ## Words

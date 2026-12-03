@@ -192,7 +192,7 @@ const CardPicture: React.FC<{
 	}
 	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
 	const box = cn(
-		'bg-base-content/2.8 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
+		'bg-base-content/4 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
 		height
 	);
 	if (filesProperty != null) {

@@ -191,7 +191,7 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-sm outline-none',
+				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-(--radius-inline) outline-none',
 				tint.className
 			)}
 		>
@@ -262,7 +262,9 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
 						) : null}
 						{change.after != null ? (
-							<span className="bg-success/20 dark:bg-success/32 rounded-sm">{change.after}</span>
+							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+								{change.after}
+							</span>
 						) : null}
 					</div>
 				)

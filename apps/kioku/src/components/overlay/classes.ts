@@ -50,8 +50,8 @@ export const OVERLAY_SEARCH_BAR =
 
 /** The field in `OVERLAY_SEARCH_BAR` */
 export const OVERLAY_SEARCH_INPUT =
-	'text-base-content placeholder:text-faint h-6 min-w-16 flex-1 bg-transparent text-sm outline-none';
+	'text-base-content placeholder:text-faint h-(--h-control-xs) min-w-16 flex-1 bg-transparent text-sm outline-none';
 
 /** The 16px checkbox, also drawn inside menu rows */
 export const CHECKBOX_BOX =
-	'border-base-content/72 bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-sm) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';
+	'border-base-content/72 bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-inline) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';

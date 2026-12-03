@@ -66,7 +66,7 @@ import { PropertyIcon } from '../properties/PropertyValue';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion. A database's page and a view embedded in a page share it, the embed `compact`, under its database's
+ * like Notion. A database's page and a view block share it, the view block `compact`, under its database's
  * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
  * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
  * one View settings menu while the count and a lone view's tab go. Narrower still, `trailing` is asked for its
@@ -122,7 +122,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					className={cn(
 						'flex shrink-0 items-center gap-1',
 						isCompact &&
-							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
 					{!isCountShown ? null : (
@@ -173,7 +173,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-7 items-center gap-1 px-1">
+		<div className="flex h-(--h-row) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -362,7 +362,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+								className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 							>
 								<span className="text-faint flex">{row.icon}</span>
 								<span className="flex-1 text-left">{row.label}</span>
@@ -376,7 +376,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 						<button
 							type="button"
 							onClick={() => setSection('menu')}
-							className="text-muted hover:text-base-content flex h-8 shrink-0 items-center gap-1 px-2 text-xs"
+							className="text-muted hover:text-base-content flex h-(--h-row-lg) shrink-0 items-center gap-1 px-2 text-xs"
 						>
 							<ChevronLeftIcon className="size-(--icon-xs)" />
 							View settings
@@ -401,7 +401,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 											switchLayout(views, choice);
 											close();
 										}}
-										className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+										className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 									>
 										<choice.icon className="text-faint" />
 										<span className="flex-1 text-left">{choice.label}</span>
@@ -435,7 +435,7 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
+	/** Whether views can be added, renamed and deleted here; a view block only picks one */
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
@@ -598,7 +598,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					);
 				}
 				if (isActive && !canEdit) {
-					// An embedded view switches only its layout, which its block keeps
+					// A view block switches only its layout, which its block keeps
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
@@ -810,7 +810,7 @@ const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 			</div>
 			<label
 				className={cn(
-					'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
+					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
 					groupBy == null && 'opacity-55'
 				)}
 			>
@@ -881,7 +881,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-7 items-center gap-2 rounded px-1 text-sm';
+	const row = 'text-base-content flex h-(--h-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (

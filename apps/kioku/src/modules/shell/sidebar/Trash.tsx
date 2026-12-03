@@ -148,7 +148,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 				) : shown.length === 0 ? (
 					<EmptyState
 						variant="panel"
-						title={items.length === 0 ? 'Trash is empty' : 'No deleted pages match'}
+						title={items.length === 0 ? 'No deleted pages yet' : 'No results'}
 					/>
 				) : (
 					shown.map((item) => {

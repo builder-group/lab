@@ -22,7 +22,7 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 				'className': cn(
 					'group/row text-muted not-data-active:hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
 					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row)",
-					'data-active:bg-base-content/8 data-active:text-base-content inactive:data-active:bg-base-content/3.5 inactive:data-active:text-muted',
+					'data-active:bg-base-content/8 data-active:text-base-content inactive:data-active:bg-base-content/4 inactive:data-active:text-muted',
 					className
 				)
 			} as React.ComponentProps<'button'>,
@@ -54,7 +54,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					type="button"
 					aria-expanded={isOpen}
 					onClick={() => onToggle(!isOpen)}
-					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-6 min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
+					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-(--h-row-sm) min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
 				>
 					{heading}
 					<ChevronRightIcon
@@ -77,7 +77,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 				</div>
 			) : null}
 			{count != null && count > 0 ? (
-				<span className="text-faint flex h-6 items-center px-1 text-xs tabular-nums select-none">
+				<span className="text-faint flex h-(--h-row-sm) items-center px-1 text-xs tabular-nums select-none">
 					{count}
 				</span>
 			) : null}

@@ -110,7 +110,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-base-content/5 mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
+							className="hover:bg-base-content/5 mt-px min-h-(--h-row-lg) min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
 						/>
 					</div>
 				);

@@ -2,8 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { TProperty, TView } from '../database';
 import { chipWords } from '../filters/filter-words';
 import { testSchema } from '../test-schema';
-import { describeEmbed, describeFilter, describeSchemaChange, describeView } from './describe-view';
-import type { TEmbedSpec } from './embed';
+import {
+	describeFilter,
+	describeSchemaChange,
+	describeView,
+	describeViewBlock
+} from './describe-view';
+import type { TViewBlockSpec } from './view-block';
 
 const PROPERTIES: TProperty[] = [
 	{
@@ -60,9 +65,9 @@ describe('describeView function', () => {
 	});
 });
 
-describe('describeEmbed function', () => {
+describe('describeViewBlock function', () => {
 	it('should name the database and view, then what the block sets', () => {
-		const spec: TEmbedSpec = {
+		const spec: TViewBlockSpec = {
 			database: 'Media',
 			view: 'Upcoming',
 			type: 'list',
@@ -70,7 +75,7 @@ describe('describeEmbed function', () => {
 			isUngrouped: true,
 			columns: ['Status']
 		};
-		expect(describeEmbed(spec, PROPERTIES)).toBe(
+		expect(describeViewBlock(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
 		);
 	});
