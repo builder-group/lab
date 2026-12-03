@@ -122,7 +122,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 				aria-live="polite"
 				className="text-subtle shrink-0 px-1 text-xs whitespace-nowrap tabular-nums"
 			>
-				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No matches'}
+				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No results'}
 			</span>
 			<IconButton
 				label="Previous match"

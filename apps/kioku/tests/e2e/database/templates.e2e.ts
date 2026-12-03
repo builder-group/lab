@@ -111,9 +111,9 @@ test.describe('templates', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 		await search.fill('Hammock');
-		await expect(palette.getByText('No matches')).toBeVisible();
+		await expect(palette.getByText('No results')).toBeVisible();
 		await search.fill('quilt');
-		await expect(palette.getByText('No matches')).toBeVisible();
+		await expect(palette.getByText('No results')).toBeVisible();
 		await page.keyboard.press('Escape');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Template links' }).click();

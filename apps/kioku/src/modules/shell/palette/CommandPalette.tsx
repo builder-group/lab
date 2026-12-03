@@ -386,7 +386,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			>
 				{!items.length ? (
 					<p className="text-subtle px-2 py-10 text-center text-sm">
-						{isSearching ? 'Searching…' : 'No matches'}
+						{isSearching ? 'Searching…' : 'No results'}
 					</p>
 				) : null}
 				{groups.map((group, g) => (
