@@ -703,6 +703,60 @@ fn paragraph_text(rich: &Value) -> String {
     kioku_markdown::serialize(&edit, "").unwrap().text
 }
 
+/// `Plain` with one page the import has, `garden-plan.md` by its Notion id `…0099`
+struct OnePage;
+impl blocks::Cx for OnePage {
+    fn children(&mut self, block: &str) -> Vec<Value> {
+        Plain.children(block)
+    }
+    fn page_link(&mut self, page: &str) -> Option<String> {
+        (page == "10000000000000000000000000000099").then(|| "garden-plan".to_string())
+    }
+    fn database_title(&self, database: &str) -> Option<String> {
+        Plain.database_title(database)
+    }
+    fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String> {
+        Plain.file(key, url, name)
+    }
+    fn database_block(&mut self, database: &str) -> Option<kioku_markdown::EditBlock> {
+        Plain.database_block(database)
+    }
+    fn subpage_block(&mut self, page: &str) -> Option<kioku_markdown::EditBlock> {
+        Plain.subpage_block(page)
+    }
+    fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
+        Plain.date(text)
+    }
+    fn is_template(&self) -> bool {
+        false
+    }
+    fn left_out(&mut self, _: &str) {}
+}
+
+#[test]
+fn a_title_keeps_its_date_and_page_mentions_as_the_texts_and_drops_its_formatting() {
+    let rich = json!([
+        run("Review ", true, false, "default"),
+        { "type": "text", "text": { "content": "of" }, "plain_text": "of", "annotations": { "code": true } },
+        run(" ", false, false, "default"),
+        { "type": "mention", "plain_text": "Garden plan",
+          "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000099" } } },
+        run(" for ", false, false, "default"),
+        { "type": "mention", "plain_text": "@December 3, 2026",
+          "mention": { "type": "date", "date": { "start": "2026-12-03", "end": null } } }
+    ]);
+    let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
+    assert_eq!(written, "Review of [[garden-plan]] for @2026-12-03");
+    // A page the import doesn't have is its text, and a title that holds text alone is escaped as text
+    let rich = json!([
+        { "type": "mention", "plain_text": "Elsewhere",
+          "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000098" } } },
+        run(" *draft*", false, false, "default")
+    ]);
+    let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
+    assert_eq!(written, "Elsewhere \\*draft\\*");
+}
+
 fn run(text: &str, bold: bool, italic: bool, color: &str) -> Value {
     json!({ "type": "text", "text": { "content": text }, "plain_text": text,
             "annotations": { "bold": bold, "italic": italic, "color": color } })

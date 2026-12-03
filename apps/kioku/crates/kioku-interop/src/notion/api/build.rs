@@ -30,6 +30,7 @@ use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::title;
 use kioku_format::versions::Family;
 use kioku_format::yaml::{self, Hash, Yaml};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
@@ -190,39 +191,39 @@ impl<'a> Build<'a> {
         String::new()
     }
 
-    /// A page's title: its text, or a day for a page titled with only a mention of it
+    /// A page's title in words, which names its file: its text, with a mention of a day as the day as written,
+    /// `2026-12-03`, as Kioku names a page by its title's words (the format spec's "Titles")
     fn page_title(&self, page: &Value) -> String {
-        for property in page["properties"]
+        let words: String = Self::title_rich(page)
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|part| {
+                let date = &part["mention"]["date"];
+                let day = |key: &str| date[key].as_str().and_then(|d| d.get(..10));
+                match (day("start"), day("end")) {
+                    (Some(start), Some(end)) if end != start => format!("{start} → {end}"),
+                    (Some(start), _) => start.to_string(),
+                    _ => part["plain_text"].as_str().unwrap_or_default().to_string(),
+                }
+            })
+            .collect();
+        words.trim().to_string()
+    }
+
+    /// A page's or database's title as Notion's rich text
+    fn title_rich(object: &Value) -> Value {
+        if object["title"].is_array() {
+            return object["title"].clone();
+        }
+        object["properties"]
             .as_object()
             .into_iter()
             .flatten()
             .map(|(_, p)| p)
-        {
-            if property["type"] != "title" {
-                continue;
-            }
-            let parts: Vec<&Value> = property["title"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|r| {
-                    !r["plain_text"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .trim()
-                        .is_empty()
-                })
-                .collect();
-            if let [only] = parts.as_slice() {
-                let date = &only["mention"]["date"];
-                if date["end"].is_null() {
-                    if let Some(day) = date["start"].as_str().filter(|d| d.len() == 10) {
-                        return day.to_string();
-                    }
-                }
-            }
-        }
-        Self::title(page)
+            .find(|p| p["type"] == "title")
+            .map(|p| p["title"].clone())
+            .unwrap_or(Value::Null)
     }
 
     /// A page's path and title, by its Notion id
@@ -745,7 +746,24 @@ impl<'a> Build<'a> {
         let template_source = self.model.templates.get(page).cloned();
         let page_folder = parent(&path).to_string();
 
-        let mut frontmatter = title_line(&self.titles[page]);
+        // The title as Kioku writes it: its date mentions and links to pages as the text's, `@2026-12-03` and
+        // `[[garden-plan]]`, and Notion's @Today in a template as the day a page is made from it
+        let title = {
+            let rich = Self::title_rich(object);
+            let mut cx = PageCx {
+                build: self,
+                page: page.to_string(),
+                path: path.clone(),
+                is_template,
+                wrapped: wrapped.clone(),
+            };
+            let written = title::written_from(&blocks::rich_text(&mut cx, &rich));
+            match written.is_empty() {
+                true => title::escaped(&self.titles[page]),
+                false => written,
+            }
+        };
+        let mut frontmatter = title_line(&title);
         if wrapped.is_none() {
             for slot in ["icon", "cover"] {
                 if let Some(value) = self.icon_value(object, slot, &path, &page_folder) {
