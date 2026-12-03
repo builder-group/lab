@@ -1,98 +1,64 @@
 import React from 'react';
 
-/**
- * Where a side surface, the page panel or the side peek, sits beside the page it shares its pane with: docked, the
- * page narrowing to make room, or floating over the page's right edge, the page keeping its width under it
- */
-export type TSidePlacement = 'docked' | 'floating';
-
-/**
- * The one rule for every side surface: it docks only if the page beside it keeps at least `columnWidth`, a page's
- * normal column, once the surface's own `surfaceWidth` is taken from the `paneWidth` the two share; otherwise it
- * floats. So a surface never squashes a page's text. A full-width page has the same baseline: it narrows beside a
- * docked surface, never below a normal page's column.
- */
-export function sidePlacement(
-	paneWidth: number,
-	columnWidth: number,
-	surfaceWidth: number
-): TSidePlacement {
-	return paneWidth - surfaceWidth >= columnWidth ? 'docked' : 'floating';
-}
-
 /** The side surfaces: the page panel, which describes the page of its pane, and the side peek, another page */
 export type TSideSurfaceKind = 'panel' | 'peek';
-
-/**
- * How a side surface looks where it sits. Floating, both are the same card, below their pane's header. Docked, they
- * differ because they are different things: the panel describes its page, so it is an `inset` of that page's pane,
- * behind a separator the pane's full height; the peek is another page, so it is a `card` of its own beside the page's,
- * a pane like it.
- */
-export type TSideForm = 'floating' | 'inset' | 'card';
-
-/** A side surface's form where it sits, see `TSideForm` */
-export function sideForm(kind: TSideSurfaceKind, placement: TSidePlacement): TSideForm {
-	if (placement === 'floating') {
-		return 'floating';
-	}
-	return kind === 'panel' ? 'inset' : 'card';
-}
 
 /** The page panes, each with a page panel of its own: the tab's card and the peek */
 export type TPanelPane = 'tab' | 'peek';
 
 /**
- * Whether the page panel of `pane` shows, given whether each pane's is open and where the peek sits over the tab's
- * page, `null` while no peek is open. Two floating surfaces never share a place: a floating peek, the center peek
- * included, covers the tab's page, so the tab's panel waits under it, still open, and shows again once the peek
- * closes. A docked peek is a pane of its own beside the tab's card, so both panes show theirs.
+ * Whether the page panel of `pane` shows, given whether each pane's is open and whether a peek is open. Side surfaces
+ * always dock, as Notion's do, so the tab's panel and the peek's each keep their own pane and never cover each other.
  */
 export function isPanelShown(
 	pane: TPanelPane,
 	open: Readonly<Record<TPanelPane, boolean>>,
-	peek: TSidePlacement | null
+	isPeekOpen: boolean
 ): boolean {
-	if (!open[pane]) {
-		return false;
-	}
-	return pane === 'peek' ? peek != null : peek !== 'floating';
+	return open[pane] && (pane === 'tab' || isPeekOpen);
 }
 
-/** A floating surface's margin from its pane's right and bottom edges, and from its header */
-export const FLOATING_INSET = 8;
+/** What of the page beside a side surface stays in view at the least, so its header's actions can still be reached */
+export const PAGE_BESIDE_SURFACE = 120;
 
-/** A page's normal column, the width of a page that isn't full width: `--w-page-column`, read once */
-export function pageColumnWidth(): number {
-	if (columnWidth == null) {
-		const token = getComputedStyle(document.documentElement).getPropertyValue('--w-page-column');
-		columnWidth = Number.parseFloat(token);
-	}
-	return columnWidth;
-}
+/** What of a peek's page stays in view beside its page panel at the least: its bar, whose controls all stay in reach */
+export const PEEK_BESIDE_PANEL = 280;
 
-let columnWidth: number | null = null;
-
-/** Where a side surface sits, and how wide it shows there */
-export interface TSideFit {
-	placement: TSidePlacement;
-	width: number;
+/**
+ * How wide a side surface shows in a pane `paneWidth` wide: its own `surfaceWidth`, but never so wide that less than
+ * `reserve` is left beside it. It always docks, so a narrow window narrows the page beside it, as Notion's does.
+ */
+export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: number): number {
+	return Math.max(0, Math.min(surfaceWidth, paneWidth - reserve));
 }
 
 /**
- * Where a side surface `surfaceWidth` wide fits in `pane`, by `fit` from the pane's inner width, followed as the
- * window, the sidebar or a peek changes it. The answer is state only when it changes, so resizing the window never
- * renders the page anew.
+ * How wide the side peek shows in the room `roomWidth` wide it shares with the tab's card, `gap` apart: its page
+ * `pageWidth` and its page panel `panelWidth`, beside the tab's page and the tab's panel `tabPanelWidth`. Where the
+ * room is short, the tab's page narrows to `PAGE_BESIDE_SURFACE` and the peek's to `PEEK_BESIDE_PANEL` first, so both
+ * headers' actions stay in reach, and the two panels then share what is left.
  */
-export function useSideFit(
-	pane: HTMLElement | null,
-	surfaceWidth: number,
-	fit: (paneWidth: number, surfaceWidth: number) => TSideFit
-): TSideFit {
-	const [answer, setAnswer] = React.useState<TSideFit>({
-		placement: 'docked',
-		width: surfaceWidth
-	});
+export function sidePeekWidth(
+	roomWidth: number,
+	widths: { page: number; panel: number; tabPanel: number; gap: number }
+): number {
+	const { page, panel, tabPanel, gap } = widths;
+	const beside = gap + PAGE_BESIDE_SURFACE;
+	const share = Math.max(0, (roomWidth - beside - PEEK_BESIDE_PANEL) / 2);
+	const least = Math.min(page, PEEK_BESIDE_PANEL) + Math.min(panel, share);
+	return Math.max(
+		sideWidth(roomWidth, page + panel, beside + tabPanel),
+		sideWidth(roomWidth, least, beside)
+	);
+}
+
+/**
+ * How wide a side surface shows by `fit`, given the inner width of `pane`, followed as the window, the sidebar or a peek
+ * changes it. The answer is state only when it changes, so resizing the window never renders the page anew; `fit`
+ * keeps its identity while what it reads stays the same.
+ */
+export function useSideWidth(pane: HTMLElement | null, fit: (paneWidth: number) => number): number {
+	const [width, setWidth] = React.useState(() => fit(Number.POSITIVE_INFINITY));
 	React.useLayoutEffect(() => {
 		const element = pane;
 		if (element == null) {
@@ -103,13 +69,10 @@ export function useSideFit(
 		const observer = new ResizeObserver(() => {
 			const style = getComputedStyle(element);
 			const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
-			const next = fit(element.clientWidth - padding, surfaceWidth);
-			setAnswer((current) =>
-				current.placement === next.placement && current.width === next.width ? current : next
-			);
+			setWidth(fit(element.clientWidth - padding));
 		});
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [pane, surfaceWidth, fit]);
-	return answer;
+	}, [pane, fit]);
+	return width;
 }

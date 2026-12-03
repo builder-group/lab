@@ -159,7 +159,7 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await expect(page).toHaveScreenshot('side-peek.png', { ...WINDOW, mask: changing(page) });
 	});
 
-	test('should draw the page panel, docked beside a page and floating over a narrow database', async ({
+	test('should draw the page panel docked beside a page, and beside a database in a narrow window', async ({
 		page,
 		visual
 	}) => {
@@ -181,8 +181,7 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
 		await expect(panel.getByLabel('Path reading-list')).toBeVisible();
 		await page.setViewportSize({ width: 1000, height: 760 });
-		await expect(panel).toHaveAttribute('data-placement', 'floating');
-		await expect(page).toHaveScreenshot('page-panel-floating.png', {
+		await expect(page).toHaveScreenshot('page-panel-narrow.png', {
 			...WINDOW,
 			mask: [...changing(page), ...times]
 		});

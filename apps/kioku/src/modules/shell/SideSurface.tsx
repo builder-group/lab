@@ -1,11 +1,11 @@
 import React from 'react';
 import { ChevronsRightIcon, IconButton, ResizeRail } from '@/components';
 import { cn } from '@/lib';
-import type { TSideForm } from './side-placement';
+import type { TSideSurfaceKind } from './side-placement';
 
 /**
- * A side surface, the page panel or the side peek: its frame in the `form` it has where it sits, a rail on its left
- * edge that resizes it, and its keys. It stays open until it is closed, with the × of its `SideSurfaceBar`, Escape
+ * A side surface, the page panel or the side peek: its frame, a rail on its left edge that resizes it, and its keys. It
+ * always docks, as Notion's do: the panel as part of its page's pane, the peek as a pane of its own beside the tab's. It stays open until it is closed, with the × of its `SideSurfaceBar`, Escape
  * while the keys are in it, or its own shortcut, never by a click elsewhere, so the person can go on editing the page
  * beside it. Closing it gives the keys back to where they were before they came into it. Its width eases open from
  * nothing and shut, its content fading in from the right, so the page beside it makes room as it comes. The panel and
@@ -14,7 +14,7 @@ import type { TSideForm } from './side-placement';
 export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 	const {
 		label,
-		form,
+		kind,
 		isShown,
 		width,
 		resize,
@@ -83,10 +83,9 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 		() => ({
 			closeLabel: `Close ${label.toLowerCase()}`,
 			closeShortcut,
-			isDocked: form !== 'floating',
 			close
 		}),
-		[label, closeShortcut, form, close]
+		[label, closeShortcut, close]
 	);
 	return (
 		<SideSurfaceContext value={context}>
@@ -94,7 +93,6 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				ref={ref}
 				aria-label={label}
 				data-side-surface
-				data-placement={form === 'floating' ? 'floating' : 'docked'}
 				// Closed, it is out of reach and out of the accessibility tree
 				aria-hidden={!isShown || undefined}
 				inert={!isShown}
@@ -106,8 +104,8 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				}}
 				className={cn(
 					'bg-base-200 flex shrink-0 flex-col overflow-hidden',
-					FORMS[form],
-					form === 'card' && (isShown ? 'ml-2' : 'ml-0'),
+					FORMS[kind],
+					kind === 'peek' && (isShown ? 'ml-2' : 'ml-0'),
 					isResizing
 						? 'transition-none'
 						: 'ease-out-quint transition-[width,margin] motion-reduce:transition-none',
@@ -152,10 +150,10 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 interface TSideSurfaceProps {
 	/** Names it, such as "Page panel", and its Close */
 	label: string;
-	form: TSideForm;
+	kind: TSideSurfaceKind;
 	/** Closed, its width eases to nothing and it stays out of reach until it opens again */
 	isShown: boolean;
-	/** Its width where it sits, the one kept on the device but where it floats in a pane narrower than that */
+	/** Its width where it sits: the one kept on the device, but narrower where its pane has no room for that */
 	width: number;
 	resize: TSideResize;
 	onClose: () => void;
@@ -163,7 +161,7 @@ interface TSideSurfaceProps {
 	closeShortcut?: string;
 	/** Once it has eased shut, so what it showed can go */
 	onHidden?: () => void;
-	/** Where it sits in its pane, such as the panel's column where it docks */
+	/** Where it sits in its pane, such as the panel's column */
 	className?: string;
 	children: React.ReactNode;
 }
@@ -179,23 +177,20 @@ export interface TSideResize {
 }
 
 /**
- * Each form's frame. Floating, the same card for both, inset from the pane's right and bottom and below its 44px
- * header, never over the header's controls. Docked, the panel is part of its page's pane behind a separator, and the
- * peek a card like the page's beside it, the window's background between them.
+ * Each surface's frame: the panel is part of its page's pane behind a separator, and the peek a card like the page's
+ * beside it, the window's background between them
  */
-const FORMS: Record<TSideForm, string> = {
-	floating:
-		'border-base-content/13 shadow-overlay absolute top-13 right-2 bottom-2 z-30 rounded-(--radius-overlay) border-[0.5px]',
-	inset: 'border-base-content/9 relative border-l',
-	card: 'shadow-card relative rounded-(--radius-panel) border-[0.5px] border-(--card-edge)'
+const FORMS: Record<TSideSurfaceKind, string> = {
+	panel: 'border-base-content/9 relative border-l',
+	peek: 'shadow-card relative rounded-(--radius-panel) border-[0.5px] border-(--card-edge)'
 };
 
 // A little longer than `duration-fast`, a surface's motion out
 const HIDE_MS = 250;
 
 /**
- * The top row of a side surface, 44px as a pane's header and in line with it where the surface docks, its empty space
- * dragging the window as the header's does: Close on its left, as Notion's panels and peek have it, then the surface's
+ * The top row of a side surface, 44px as a pane's header and in line with it, its empty space dragging the window as
+ * the header's does: Close on its left, as Notion's panels and peek have it, then the surface's
  * own controls
  */
 export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) => {
@@ -205,10 +200,7 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 		throw new Error('SideSurfaceBar is only inside a SideSurface');
 	}
 	return (
-		<header
-			data-tauri-drag-region={surface.isDocked || undefined}
-			className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2"
-		>
+		<header data-tauri-drag-region className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2">
 			<IconButton
 				label={surface.closeLabel}
 				shortcut={surface.closeShortcut}
@@ -224,7 +216,6 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 interface TSideSurfaceContext {
 	closeLabel: string;
 	closeShortcut: string | undefined;
-	isDocked: boolean;
 	close: () => void;
 }
 

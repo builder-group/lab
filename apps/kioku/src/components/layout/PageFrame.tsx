@@ -16,8 +16,11 @@ export interface TPageFrameProps extends VariantProps<typeof pageFrameVariants> 
 const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
 	variants: {
 		width: {
-			// About 70 characters of body text per line
-			page: 'max-w-(--w-page-column)',
+			/*
+			 * About 70 characters of body text per line. Beside a side peek the column keeps its width and the page scrolls
+			 * sideways once its pane is narrower, as Notion's does, rather than wrapping its text to a strip.
+			 */
+			page: 'max-w-(--w-page-column) group-data-[beside-peek]/pane:min-w-(--w-page-column)',
 			// Tables need the room
 			wide: 'max-w-(--w-page-wide)',
 			/*
