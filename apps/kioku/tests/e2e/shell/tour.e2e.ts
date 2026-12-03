@@ -39,7 +39,7 @@ test.describe('tour', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		try {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
-			// A new workspace opens on the welcome page rather than today's journal page
+			// A new workspace opens on the welcome page, the sidebar's first
 			await expect(title).toHaveValue('Welcome to Kioku');
 			const welcome = await fileOf(root, 'Welcome to Kioku');
 			await expectLinksResolve(root, welcome);

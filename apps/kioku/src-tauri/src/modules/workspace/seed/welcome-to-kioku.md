@@ -26,5 +26,5 @@ Every page here is a Markdown file in a folder you own, saved as you type. Each 
 
 [[welcome-to-kioku/backup]]
 
-> [!note] Every day {icon=☀️}
-> **⌘J** opens today's page in [[journal]], made from a template you can change. **⌘K** finds any page.
+> [!note] Find anything {icon=🔎}
+> **⌘K** finds any page by its title or its text.

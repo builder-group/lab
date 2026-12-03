@@ -6,9 +6,6 @@ Kioku is a local-first notes app in the spirit of Notion, built on plain files a
 notes/
 ├── AGENTS.md                  how the workspace is organized, for agents
 ├── welcome-to-kioku.md        a page, named by its title's slug, with title: in its frontmatter
-├── journal/
-│   ├── 2026-11-27.md          one page per day, from the database's daily template
-│   └── _templates/daily.md
 └── reading-list/              a database: a folder with database.yaml
     ├── database.yaml          its title, properties, views and templates
     └── piranesi.md            a row: properties in YAML frontmatter, notes below

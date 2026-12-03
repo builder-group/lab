@@ -17,7 +17,7 @@ export const commands = {
 	 *  as `start` says, the sample without it.
 	 */
 	openWorkspace: (path: string, start: 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare" | null) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path, start })),
@@ -2092,7 +2092,7 @@ export type WorkspaceSettings = {
 
 /**  What an empty folder starts with when it is opened as a workspace */
 export type WorkspaceStart = 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare";
