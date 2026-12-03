@@ -1,7 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { clearSelection, holdSelection } from '@/lib';
-import { orderName, type TTreeNode } from '../../workspace';
+import { findHolder, orderName, type TTreeNode } from '../../workspace';
 
 /*
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can
@@ -365,19 +365,6 @@ export function childrenOf(tree: TTreeNode[], folder: string): TTreeNode[] {
 		return tree;
 	}
 	return findHolder(tree, folder)?.children ?? [];
-}
-
-/** The row whose pages are in `folder` */
-function findHolder(nodes: TTreeNode[], folder: string): TTreeNode | null {
-	for (const node of nodes) {
-		if (node.folder === folder) {
-			return node;
-		}
-		if (folder.startsWith(`${node.folder}/`)) {
-			return findHolder(node.children, folder);
-		}
-	}
-	return null;
 }
 
 function findIn(nodes: TTreeNode[], path: string): TTreeNode | null {
