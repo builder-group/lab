@@ -399,11 +399,12 @@ function useOnline(): boolean {
  * Every embed's frame: scripts and the site's own storage run, popups leave for the browser, and nothing navigates
  * the window. `allow-same-origin` keeps a site's own origin, which maps, players and Figma need for their storage;
  * with scripts it would let a frame lift its own sandbox only if it were the window's origin, which the window's
- * `frame-src` never allows, see docs/decisions/content-security-policy.md.
+ * `frame-src` never allows, see docs/decisions/content-security-policy.md. Only flags WebKit knows, which logs an
+ * error for any other, such as `allow-presentation`.
  */
 const FRAME_ATTRS = {
 	sandbox:
-		'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-presentation',
+		'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms',
 	allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write',
 	allowFullScreen: true,
 	referrerPolicy: 'strict-origin-when-cross-origin'
