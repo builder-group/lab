@@ -9,10 +9,14 @@ export interface TDateRange {
 	end: string | null;
 }
 
+/** `n` in two digits at least, as dates and times write a month, a day, an hour or a minute */
+export function twoDigits(n: number): string {
+	return String(n).padStart(2, '0');
+}
+
 /** `YYYY-MM-DD` of a local date */
 export function isoDay(date: Date): string {
-	const pad = (n: number): string => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+	return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 }
 
 /** Local midnight of a `YYYY-MM-DD` day */

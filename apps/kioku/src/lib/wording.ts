@@ -1,4 +1,4 @@
-import { addDays, isoDay, type TDateRange } from './dates';
+import { addDays, isoDay, twoDigits, type TDateRange } from './dates';
 
 /*
  * How the window writes dates, times and numbers, one style on every device whatever its region: American English
@@ -61,7 +61,7 @@ export function clock(when: TWhen): string {
 		return dayParts(when)?.time ?? '';
 	}
 	const date = new Date(when);
-	return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
 /** A moment in full, "2 Dec 2026 at 09:24": in tooltips, menus and the page panel */
@@ -150,7 +150,7 @@ function dateValueDay(
 		return value;
 	}
 	const time = day.time != null ? ` ${day.time}` : '';
-	const [month, date] = [pad(day.month + 1), pad(day.date)];
+	const [month, date] = [twoDigits(day.month + 1), twoDigits(day.date)];
 	switch (style) {
 		case 'full':
 			return `${day.date} ${FULL_MONTHS[day.month]} ${day.year}${time}`;
@@ -281,7 +281,7 @@ function dayParts(when: TWhen): TDayParts | null {
 			month: date.getMonth(),
 			date: date.getDate(),
 			weekday: date.getDay(),
-			time: `${pad(date.getHours())}:${pad(date.getMinutes())}`
+			time: `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`
 		};
 	}
 	const match = STORED_DAY.exec(when);
@@ -296,8 +296,4 @@ function dayParts(when: TWhen): TDayParts | null {
 		weekday: new Date(year, month, date).getDay(),
 		time: match[4] != null ? `${match[4]}:${match[5]}` : null
 	};
-}
-
-function pad(n: number): string {
-	return String(n).padStart(2, '0');
 }
