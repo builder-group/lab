@@ -154,7 +154,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
-A block nobody has declared stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
+A container directive nobody has declared, such as a third party's `:::acme-quiz@1`, is a frame: the `frame` spec claims every directive no other spec does, with `directive: '*'`, so its title and blocks stay editable under a label with its name, and it is written back with its name and attributes as they were (see [blocks a reader doesn't know](../crates/kioku-markdown/SPEC.md#97-blocks-a-reader-doesnt-know)). Any other block nobody has declared, such as a fence or a leaf directive, stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
 
 ## The menus
 

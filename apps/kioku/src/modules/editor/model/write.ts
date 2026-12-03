@@ -14,7 +14,13 @@ import {
 	type TMdBlock,
 	type TSpan
 } from '../markdown/ast';
-import { attrsSig, givenAttrs, nativeOf, type BlockRegistry } from '../spec/registry';
+import {
+	attrsSig,
+	directiveName,
+	givenAttrs,
+	nativeOf,
+	type BlockRegistry
+} from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { writeInlines } from './inline';
 import { isChildLine, isMetadataColor } from './read';
@@ -242,7 +248,7 @@ function writeBlock(
 	} else {
 		edit = {
 			type: 'container',
-			name: 'directive' in form ? form.directive : spec.id,
+			name: directiveName(form, attrs.form) ?? spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
 			closed: attrs.form['closed'] === false ? false : undefined,

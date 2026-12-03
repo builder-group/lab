@@ -5,7 +5,7 @@ import { tellError } from '@/components';
 import { blockAttrs } from '../model/schema';
 import { blockFromUrl, flipCheck, removeRange } from '../ops/blocks';
 import type { TBlockHost } from '../spec/host';
-import type { BlockRegistry } from '../spec/registry';
+import { directiveName, isAnyDirective, type BlockRegistry } from '../spec/registry';
 import {
 	isTable,
 	type TBlockAttrs,
@@ -122,7 +122,8 @@ export class BlockView implements NodeView {
 			isOpen,
 			hasChildren,
 			attrs.extra.length,
-			isCells
+			isCells,
+			attrs.form['name']
 		]);
 		if (shown === this.shown) {
 			return;
@@ -137,6 +138,9 @@ export class BlockView implements NodeView {
 		setData(dom, 'source', view?.source === 'popover' ? 'popover' : null);
 		setData(dom, 'align', attrs.data['align'] || null);
 		setData(dom, 'level', attrs.data['level']);
+		// The name a frame of a block from elsewhere is labeled with, such as `acme-quiz@1`
+		const isFrame = spec != null && isAnyDirective(spec);
+		setData(dom, 'directive', isFrame ? directiveName(spec.markdown, attrs.form) : null);
 		// Lists, to-dos and toggles sit closer to each other than other blocks, and a block's spacing depends on
 		// whether its nested blocks show, see block-view.css
 		const isList = lead != null && LIST_LEADS.has(lead) && attrs.data['level'] == null;

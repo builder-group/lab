@@ -12,7 +12,7 @@
 use crate::common::process::{read_all, wait_within, WaitError};
 use crate::environment::{git_config, workspace};
 use serde::Serialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -673,13 +673,25 @@ pub fn status_of(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, Stri
     if paths.is_empty() {
         return status_in(root, &[]);
     }
-    let mut entries = Vec::new();
-    // In chunks, so thousands of paths stay below the argument length limit: `status` reads no pathspec file
-    for chunk in paths.chunks(500) {
-        entries.extend(status_in(root, chunk)?);
+    if paths.len() <= STATUS_PATHS {
+        return status_in(root, paths);
     }
+    // Git matches every file of the workspace against every path it is given, and `status` reads no pathspec file, so
+    // thousands of paths, such as a property renamed across a big database, read the whole status once and keep the
+    // entries at or below them
+    let wanted: HashSet<&str> = paths.iter().map(String::as_str).collect();
+    let mut entries = status_in(root, &[])?;
+    entries.retain(|entry| {
+        return std::iter::successors(Some(entry.path.as_str()), |path| {
+            return path.rsplit_once('/').map(|(parent, _)| parent);
+        })
+        .any(|path| wanted.contains(path));
+    });
     return Ok(entries);
 }
+
+/// The most paths `status_of` gives git as pathspecs
+const STATUS_PATHS: usize = 500;
 
 fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> {
     let mut args = vec![
@@ -993,5 +1005,37 @@ mod tests {
         let paths: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
 
         assert_eq!(paths, vec!["Projects/Plan.md".to_string()]);
+    }
+
+    #[test]
+    fn status_of_more_paths_than_git_is_given_keeps_only_those_at_or_below_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::create_dir_all(root.join("Tasks")).unwrap();
+        fs::create_dir_all(root.join("Notes/Old")).unwrap();
+        let tasks: Vec<String> = (0..STATUS_PATHS + 100)
+            .map(|i| format!("Tasks/Task {i}.md"))
+            .collect();
+        for task in &tasks {
+            fs::write(root.join(task), "a\n").unwrap();
+        }
+        fs::write(root.join("Tasks/Unasked.md"), "a\n").unwrap();
+        fs::write(root.join("Notes/Old/Plan.md"), "a\n").unwrap();
+        fs::write(root.join("Notes Old.md"), "a\n").unwrap();
+        let mut asked = tasks.clone();
+        asked.push("Notes".to_string());
+
+        let mut paths: Vec<String> = status_of(root, &asked)
+            .unwrap()
+            .into_iter()
+            .map(|e| e.path)
+            .collect();
+
+        paths.sort();
+        let mut expected = tasks;
+        expected.push("Notes/Old/Plan.md".to_string());
+        expected.sort();
+        assert_eq!(paths, expected);
     }
 }
