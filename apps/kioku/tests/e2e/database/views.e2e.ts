@@ -15,7 +15,8 @@ test.describe('database views', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
-		await page.getByRole('button', { name: 'Group' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -191,7 +192,8 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: /^Wind down/ }).click();
 		await expect(page.getByRole('link', { name: 'Journal' })).toBeHidden();
 		// Showing empty groups lists every option in order
-		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('switch').click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
@@ -254,7 +256,8 @@ test.describe('database views', () => {
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		// A toolbar button has the focus last, so a closing popover must not hand the focus back to it
-		await page.getByRole('button', { name: 'Properties' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.keyboard.press('Escape');
 
 		await (await cell(page, 'Ada Example', 'Tags')).click();

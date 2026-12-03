@@ -294,22 +294,22 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					onSearch={setSearch}
 					canEditViews={false}
 					isCompact
+					open={
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+							<ArrowUpRightIcon />
+						</IconButton>
+					}
 					trailing={(isNarrow) => (
-						<>
-							{/* In a narrow column New is its "+" */}
-							<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
-								<ArrowUpRightIcon />
-							</IconButton>
-							<NewRowButton
-								folder={folder}
-								schema={schema}
-								properties={rows.properties}
-								view={view}
-								thisPath={thisPath}
-								variant={isNarrow ? 'icon' : 'split'}
-								onCreated={rows.reload}
-							/>
-						</>
+						// In a narrow column New is its "+"
+						<NewRowButton
+							folder={folder}
+							schema={schema}
+							properties={rows.properties}
+							view={view}
+							thisPath={thisPath}
+							variant={isNarrow ? 'icon' : 'split'}
+							onCreated={rows.reload}
+						/>
 					)}
 				/>
 			)}

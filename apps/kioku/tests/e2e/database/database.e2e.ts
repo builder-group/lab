@@ -9,6 +9,33 @@ test.describe('databases', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+		// The toolbar in Notion's order, every other option of the view in View settings
+		const toolbar = [
+			'Filter',
+			'Sort',
+			'Search in view',
+			'View settings',
+			'New page in Reading list'
+		];
+		await expect
+			.poll(() =>
+				page
+					.getByRole('main')
+					.getByRole('button')
+					.evaluateAll(
+						(buttons, names) =>
+							buttons
+								.map((button) => button.getAttribute('aria-label') ?? '')
+								.filter((name) => names.includes(name)),
+						toolbar
+					)
+			)
+			.toEqual(toolbar);
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await expect(
+			page.getByRole('menu', { name: 'View settings' }).getByRole('menuitem')
+		).toHaveText([/^Layout/, /^Filter/, /^Sort/, /^Group/, /^Properties/]);
+		await page.keyboard.press('Escape');
 		await expect
 			.poll(async () => (await rowTitles(page)).sort())
 			.toEqual(['Four Thousand Weeks', 'Piranesi', 'The Dispossessed']);

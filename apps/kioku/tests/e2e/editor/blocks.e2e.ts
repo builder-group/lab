@@ -243,7 +243,8 @@ test.describe('blocks', () => {
 		// The shown tab is the device's, never the file's
 		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
 
-		await clickOnHover(reading, reading.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(reading, reading.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
 		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
@@ -562,7 +563,8 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
 		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Group' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -573,7 +575,8 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		await expect.poll(() => workspace.read('Books.md')).toContain('columns: [Status]\n');
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();

@@ -59,18 +59,19 @@ import {
 	RulePicker,
 	type TChipBar
 } from '../filters/FilterBar';
-import { countRules } from '../filters/filters';
+import { countRules, isActive } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 
 /**
- * View tabs on the left; Filter, Sort, Group and Properties for the shown view on the right, like Notion, which
- * shows no count either: the rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`, under its database's
- * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
- * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
- * one View settings menu while a lone view's tab goes. Narrower still, `trailing` is asked for its
- * narrow form, and the shown view's tab names the view, as in Notion's linked views in a narrow column.
+ * View tabs on the left, and the shown view's controls on the right in Notion's order: Filter, Sort, Search, `open`
+ * (a view block's ↗), View settings, which holds every option of the view, and New. Notion shows no count either: the
+ * rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`,
+ * under its database's name, with its controls shown while the pointer is over the view. A bar never runs past its
+ * column: as it narrows, like Notion's, Filter, Sort and Search go first and a lone view's tab goes; narrower still,
+ * `trailing` is asked for its narrow form, and the shown view's tab names the view, as in Notion's linked views in a
+ * narrow column.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -81,14 +82,15 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		chips,
 		canEditViews = true,
 		isCompact = false,
+		open,
 		trailing,
 		search,
 		onSearch
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
-	// A database's own bar has its whole page: it folds the controls only in a narrow window, such as beside a side
-	// peek, so the tabs and New never run under them
+	// A database's own bar has its whole page: it drops Filter, Sort and Search only in a narrow window, such as
+	// beside a side peek, so the tabs and New never run under them
 	const isFolded = width != null && width < (isCompact ? FULL_BAR : PAGE_FOLDED_BAR);
 	const isNarrow = isCompact && width != null && width < NARROW_BAR;
 	// A folded bar in a page drops what repeats: a lone view's tab, which names nothing the database's name above
@@ -125,17 +127,18 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
-					<ViewSearch search={search} onSearch={onSearch} />
-					{isFolded ? (
-						<ViewSettings views={views} properties={properties} chips={chips} />
-					) : (
-						<FullControls
-							views={views}
-							properties={properties}
-							chips={chips}
-							canEditViews={canEditViews}
-						/>
+					{isFolded ? null : (
+						<FilterSortButtons views={views} properties={properties} chips={chips} />
 					)}
+					{/* A search being typed stays, since its words still filter the rows */}
+					{isFolded && search === '' ? null : <ViewSearch search={search} onSearch={onSearch} />}
+					{open}
+					<ViewSettings
+						views={views}
+						properties={properties}
+						chips={chips}
+						canEditViews={canEditViews}
+					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
 					) : null}
@@ -192,9 +195,9 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	);
 };
 
-// Bar widths, in px, below which a compact bar folds its view controls into View settings, and then turns narrow
+// Bar widths, in px, below which a compact bar drops Filter, Sort and Search, and then turns narrow
 const FULL_BAR = 520;
-// A database page's bar keeps its controls as icons down to this, below its count
+// A database page's bar keeps them down to this
 const PAGE_FOLDED_BAR = 400;
 const NARROW_BAR = 320;
 
@@ -215,8 +218,14 @@ function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 	return width;
 }
 
-/** Filter, Sort, Group and Properties as icons, for a bar with room for them */
-const FullControls: React.FC<{
+type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'properties';
+
+/**
+ * Notion's View settings, the one place for a view's options: one icon whose menu holds Layout, Filter, Sort, Group
+ * and Properties. Filter and Sort show the chips once the view has some, else pick a property as their icons do;
+ * Layout, Group and Properties open in place, with a way back.
+ */
+const ViewSettings: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
@@ -224,61 +233,18 @@ const FullControls: React.FC<{
 }> = (props) => {
 	const { views, properties, chips, canEditViews } = props;
 	const { view } = views;
-	return (
-		<>
-			<FilterSortButtons views={views} properties={properties} chips={chips} />
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-							intent={view.groupBy != null ? 'primary' : 'neutral'}
-						/>
-					}
-				>
-					<Rows3Icon />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-(--w-menu)">
-					<GroupEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label="Properties"
-							intent={view.columns != null && !canEditViews ? 'primary' : 'neutral'}
-						/>
-					}
-				>
-					<Settings2Icon />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-(--w-menu)">
-					<ColumnsEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-		</>
-	);
-};
-
-type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'properties';
-
-/**
- * Notion's View settings for a narrow view: one icon whose menu holds Layout, Filter, Sort, Group and Properties.
- * Filter and Sort show the chips once the view has some, else pick a property as their icons do; Layout, Group and
- * Properties open in place, with a way back.
- */
-const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TChipBar }> = (
-	props
-) => {
-	const { views, properties, chips } = props;
-	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [section, setSection] = React.useState<TSettingsSection>('menu');
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
-	const isSet = filterCount > 0 || view.sorts.length > 0 || view.groupBy != null;
+	// A view block's own columns mark it too, as they differ from its database's view
+	const isSet =
+		view.filters.some(isActive) ||
+		countRules(view) > 0 ||
+		view.sorts.length > 0 ||
+		view.groupBy != null ||
+		(view.columns != null && !canEditViews);
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
 		if (hasRules(view, kind)) {
@@ -431,7 +397,9 @@ interface TViewBarProps {
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
-	/** After the view's settings, such as the New button, in its narrow form when the bar is narrow */
+	/** Before View settings, such as a view block's way to open its database */
+	open?: React.ReactNode;
+	/** After View settings, such as the New button, in its narrow form when the bar is narrow */
 	trailing?: (isNarrow: boolean) => React.ReactNode;
 	/** The words typed in the view's search, which filters the rows shown and isn't saved */
 	search: string;
