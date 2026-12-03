@@ -295,7 +295,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							readOnly={!isMarkdownMode}
 							autoFocus={modeSwitch != null}
 							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
-							handleRef={page.textRef}
+							onReady={(text) => page.setText(text)}
 							onChange={(text) => page.saveText(text)}
 							onDone={() => setMarkdownMode(false)}
 						/>
