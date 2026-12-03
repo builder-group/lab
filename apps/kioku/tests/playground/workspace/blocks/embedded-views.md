@@ -31,7 +31,6 @@ database: property-types
 type: board
 group_by:
   property: Stage
-  show_no_value: true
 columns: []
 ```
 

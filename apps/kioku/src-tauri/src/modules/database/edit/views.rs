@@ -419,9 +419,6 @@ fn group_by_yaml(group_by: &ViewGroupBy) -> Yaml {
     if group_by.colors == Some(false) {
         out.insert(string("colors"), Yaml::Boolean(false));
     }
-    if group_by.show_no_value == Some(true) {
-        out.insert(string("show_no_value"), Yaml::Boolean(true));
-    }
     if let Some(hidden) = group_by.hidden.as_ref().filter(|h| !h.is_empty()) {
         out.insert(
             string("hidden"),

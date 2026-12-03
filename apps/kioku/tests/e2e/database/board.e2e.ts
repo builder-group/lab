@@ -41,7 +41,7 @@ async function withBoard(playground: TWorkspace): Promise<void> {
 }
 
 test.describe('board', () => {
-	test('should put the column without a value last, and leave it out while empty unless the view keeps it', async ({
+	test('should put the column without a value last, also while empty, and leave it out when the view hides empty groups, as Notion does', async ({
 		page,
 		workspace
 	}) => {
@@ -52,10 +52,11 @@ test.describe('board', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const columns = page.locator('[data-board-column]');
-		await expect(columns).toHaveCount(3);
-		expect(
-			await columns.evaluateAll((all) => all.map((c) => c.getAttribute('aria-label')))
-		).toEqual(['To read', 'Reading', 'Done']);
+		const labels = (): Promise<(string | null)[]> =>
+			columns.evaluateAll((all) => all.map((c) => c.getAttribute('aria-label')));
+		// Matches Notion: the column without a value shows last while no card is in it
+		await expect(columns).toHaveCount(4);
+		expect(await labels()).toEqual(['To read', 'Reading', 'Done', 'No Status']);
 
 		// Matches Notion: rows without a value gather in the last column
 		await workspace.write(
@@ -65,15 +66,16 @@ test.describe('board', () => {
 		await expect(columns).toHaveCount(4);
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
 
-		// Differs from Notion on purpose: an empty one shows only when the view keeps it
+		// Matches Notion: it stays once empty again, and Hide empty groups leaves it out with the other empty ones
 		await workspace.write(
 			'reading-list/unsorted.md',
 			'---\ntitle: Unsorted\nStatus: Done\nAuthor: Someone\n---\n'
 		);
-		await expect(columns).toHaveCount(3);
-		await workspace.write('shelf.md', board('\n  show_no_value: true'));
 		await expect(columns).toHaveCount(4);
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
+		await workspace.write('shelf.md', board('\n  hide_empty: true'));
+		await expect(columns.last()).not.toHaveAttribute('aria-label', 'No Status');
+		expect(await labels()).not.toContain('No Status');
 	});
 
 	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text @visual', async ({
@@ -110,10 +112,13 @@ test.describe('board', () => {
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
-		// Stage's options in order, and no column without a value while no project lacks a stage
+		// Stage's options in order, and the column without a value last also while no project lacks a stage
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('Idea');
-		await expect(column(page, 'No Stage')).toHaveCount(0);
+		await expect(board.locator('[data-board-column]').last()).toHaveAttribute(
+			'aria-label',
+			'No Stage'
+		);
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 

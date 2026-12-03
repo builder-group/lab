@@ -177,7 +177,6 @@ fn layout_view(database: &ViewDatabase, view: DatabaseView) -> DatabaseView {
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         });
     }
     if !layout.calculates() {

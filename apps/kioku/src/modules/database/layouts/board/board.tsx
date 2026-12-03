@@ -22,55 +22,30 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 	/>
 );
 
-/** A board's part of the view menu's Group: Notion's Color columns, and keeping the column without a value */
+/** A board's part of the view menu's Group: Notion's Color columns */
 const BoardGroupSettings: React.FC<TLayoutSettingsProps> = (props) => {
-	const { views, properties } = props;
+	const { views } = props;
 	const { groupBy } = views.view;
-	const isCheckbox = properties.find((p) => p.name === groupBy?.property)?.type === 'checkbox';
 	return (
-		<>
-			<label
-				className={cn(
-					'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
-					groupBy == null && 'opacity-55'
-				)}
-			>
-				<span className="flex-1">Color columns</span>
-				<Switch
-					checked={groupBy?.colors !== false}
-					disabled={groupBy == null}
-					onCheckedChange={(colors) =>
-						views.updateView((v) =>
-							v.groupBy == null
-								? v
-								: { ...v, groupBy: { ...v.groupBy, colors: colors ? null : false } }
-						)
-					}
-				/>
-			</label>
-			{/* A board leaves out its column without a value while it is empty, unless this keeps it */}
-			{groupBy != null && !isCheckbox ? (
-				<label
-					className={cn(
-						'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
-						groupBy.hideEmpty && 'opacity-55'
-					)}
-				>
-					<span className="flex-1">Show “No {groupBy.property}” when empty</span>
-					<Switch
-						checked={groupBy.showNoValue === true && !groupBy.hideEmpty}
-						disabled={groupBy.hideEmpty}
-						onCheckedChange={(isShown) =>
-							views.updateView((v) =>
-								v.groupBy == null
-									? v
-									: { ...v, groupBy: { ...v.groupBy, showNoValue: isShown ? true : null } }
-							)
-						}
-					/>
-				</label>
-			) : null}
-		</>
+		<label
+			className={cn(
+				'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
+				groupBy == null && 'opacity-55'
+			)}
+		>
+			<span className="flex-1">Color columns</span>
+			<Switch
+				checked={groupBy?.colors !== false}
+				disabled={groupBy == null}
+				onCheckedChange={(colors) =>
+					views.updateView((v) =>
+						v.groupBy == null
+							? v
+							: { ...v, groupBy: { ...v.groupBy, colors: colors ? null : false } }
+					)
+				}
+			/>
+		</label>
 	);
 };
 

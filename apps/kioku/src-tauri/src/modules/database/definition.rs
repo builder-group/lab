@@ -284,10 +284,6 @@ pub struct ViewGroupBy {
     /// `colors: false` draws a board's columns without their options' colors
     #[specta(optional)]
     pub colors: Option<bool>,
-    /// `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
-    /// leaves out
-    #[specta(optional)]
-    pub show_no_value: Option<bool>,
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -717,7 +713,6 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         }),
         Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
             let hidden = match group.get("hidden") {
@@ -734,7 +729,6 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
                     .and_then(GroupSort::parse)
                     .filter(|sort| *sort != GroupSort::Manual),
                 colors: group.get("colors").and_then(Value::as_bool),
-                show_no_value: group.get("show_no_value").and_then(Value::as_bool),
             };
         }),
         _ => None,
@@ -1243,7 +1237,6 @@ mod tests {
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
         let released = films

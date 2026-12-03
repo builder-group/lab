@@ -1017,7 +1017,8 @@ fn sql_json(value: ValueRef) -> Value {
 }
 
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
-/// option shows, also without rows.
+/// option shows, also without rows, and so does the group without a value, as Notion's "No Status", except a
+/// checkbox's, which has none.
 fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
@@ -1081,7 +1082,8 @@ fn order_groups(
             groups.reverse();
         }
     }
-    if empty > 0 {
+    let has_no_value = kind.is_some_and(|k| !matches!(k, Kind::Checkbox));
+    if empty > 0 || (!hide_empty && has_no_value) {
         groups.push(RowGroup {
             value: Value::Null,
             title: None,
@@ -1612,7 +1614,8 @@ mod tests {
                 (json!("Wake up"), 0),
                 (json!("Deep work"), 2),
                 (json!("Wind down"), 0),
-                (json!("Weekend"), 0)
+                (json!("Weekend"), 0),
+                (Value::Null, 0)
             ]
         );
 

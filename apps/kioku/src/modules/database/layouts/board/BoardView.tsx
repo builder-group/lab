@@ -57,17 +57,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// Counts the cards added with a column's New, for the keys of those not written yet
 	const newCardsRef = React.useRef(0);
 
-	const groups = React.useMemo(() => boardGroups(page, groupProperty), [page, groupProperty]);
-	// The groups the view hides, and the column of rows without a value while it is empty, unless the view keeps it
-	const hiddenByView = React.useMemo(
+	const groups = React.useMemo(() => boardGroups(page), [page]);
+	// The groups the view hides
+	const hidden = React.useMemo(
 		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
 		[view.groupBy?.hidden]
-	);
-	const isNoValueLeftOut =
-		view.groupBy?.showNoValue !== true && groups.some((g) => g.key === NO_VALUE && g.count === 0);
-	const hidden = React.useMemo(
-		() => (isNoValueLeftOut ? new Set([...hiddenByView, NO_VALUE]) : hiddenByView),
-		[hiddenByView, isNoValueLeftOut]
 	);
 	// A card with several options shows in each of their columns, like Notion's, so each column asks for the rows
 	// that have its option rather than taking its window of the rows in group order
@@ -216,12 +210,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (views == null || view.groupBy == null) {
 			return;
 		}
-		const values = groups.filter((g) => (g.key === key ? isHidden : hiddenByView.has(g.key)));
+		const values = groups.filter((g) => (g.key === key ? isHidden : hidden.has(g.key)));
 		const groupBy = { ...view.groupBy, hidden: values.map((g) => g.value) };
-		// Showing the column without a value keeps it while it is empty; hiding it lets it go again
-		if (key === NO_VALUE) {
-			groupBy.showNoValue = isHidden ? null : true;
-		}
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 
@@ -278,7 +268,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const edges = useScrollEdges(boardRef, 'x');
 	const breakOut = useBreakOut(boardRef, thisPath != null);
 	const shown = columns.filter((p) => p !== groupProperty);
-	const hiddenGroups = groups.filter((g) => hiddenByView.has(g.key));
+	const hiddenGroups = groups.filter((g) => hidden.has(g.key));
 	const carried = drag.dragging;
 	return (
 		<div
@@ -466,7 +456,6 @@ interface TBoardViewProps {
 }
 
 // The key of the column of rows without a value
-const NO_VALUE = groupKey(null);
 
 // Cards a column shows before "Load more", like Notion's load limit
 const BOARD_ROWS = 50;
@@ -497,7 +486,7 @@ interface TBoardGroup extends RowGroup {
  * The board's columns: the index's groups with where each one's rows start, and the column without a value last,
  * as Notion's "No Status" is, so the first column holds work. Without grouping, one column holds every row.
  */
-function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGroup[] {
+function boardGroups(page: RowPage): TBoardGroup[] {
 	if (page.groups == null) {
 		return [{ value: null, title: null, count: page.matching, key: 'all', offset: 0 }];
 	}
@@ -507,13 +496,10 @@ function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGrou
 		offset += g.count;
 		return group;
 	});
+	// Rows without a value last, as Notion's "No Status", also while it is empty unless the view hides empty groups
 	const empty = groups.find((g) => g.value == null);
 	const rest = groups.filter((g) => g !== empty);
-	if (empty != null) {
-		return [...rest, empty];
-	}
-	const hasEmpty = property != null && property.type !== 'checkbox';
-	return hasEmpty ? [...rest, { value: null, title: null, count: 0, key: NO_VALUE, offset }] : rest;
+	return empty != null ? [...rest, empty] : rest;
 }
 
 function hasOptions(property: TProperty): boolean {
