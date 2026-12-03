@@ -509,8 +509,6 @@ export const commands = {
 	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
-	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
-	retiredPages: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("retired_pages", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
 	parsePage: (text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("parse_page", { text })),
 	/**

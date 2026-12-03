@@ -948,66 +948,6 @@ pub fn by_edit(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String
     return Ok(out);
 }
 
-/// Pages and databases put away, which ⌘K lists after all others: below a folder whose name says archived or
-/// deprecated, such as "Archive", "_deprecated" or "Archiviert", or a page whose property says so, a checkbox such
-/// as `Archived: true` or a short value such as `Status: Deprecated`. A page's or database's own name doesn't count,
-/// so a page about deprecations is found like any other.
-pub fn retired(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String> {
-    refresh(conn, root, None)?;
-    let mut paths = Vec::new();
-    let mut statement = conn
-        .prepare("SELECT path, properties FROM pages")
-        .map_err(sql)?;
-    let rows = statement
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .map_err(sql)?;
-    for row in rows {
-        let (path, properties) = row.map_err(sql)?;
-        // Most pages say neither word, so only those that do are parsed
-        let folded = fold(&properties);
-        let may_say = RETIRED_WORDS.iter().any(|word| folded.contains(word));
-        if is_in_retired_folder(&path) || (may_say && properties_say_retired(&properties)) {
-            paths.push(path);
-        }
-    }
-    for folder in folders::databases(root)? {
-        if is_in_retired_folder(&folder) {
-            paths.push(folder);
-        }
-    }
-    paths.sort();
-    return Ok(paths);
-}
-
-// Words that start so say a page is put away, in English and the languages that share the word
-const RETIRED_WORDS: [&str; 2] = ["archiv", "deprecat"];
-
-fn says_retired(text: &str) -> bool {
-    return fold(text)
-        .split(|c: char| !c.is_alphanumeric())
-        .any(|word| RETIRED_WORDS.iter().any(|start| word.starts_with(start)));
-}
-
-fn is_in_retired_folder(path: &str) -> bool {
-    let folders = names::parent(path);
-    return folders
-        .split('/')
-        .any(|folder| !folder.is_empty() && says_retired(folder));
-}
-
-/// A checkbox named archived or deprecated that is ticked, or a value of one or two words that says so, as a
-/// select or status does. Longer text, such as a note mentioning an archive, doesn't count.
-fn properties_say_retired(json: &str) -> bool {
-    let Ok(Value::Object(properties)) = serde_json::from_str::<Value>(json) else {
-        return false;
-    };
-    return properties.iter().any(|(name, value)| match value {
-        Value::Bool(true) => says_retired(name),
-        Value::String(text) => text.split_whitespace().count() <= 2 && says_retired(text),
-        _ => false,
-    });
-}
-
 /// `text` as a full-text query of `page_text`: each word matches as a prefix, so results show while typing, and every
 /// word must match. Empty for text without words.
 pub fn match_terms(text: &str) -> String {
@@ -1227,37 +1167,6 @@ mod tests {
         write(dir.path(), "Books/Untitled.md", "No frontmatter at all\n");
         let conn = open(dir.path()).unwrap();
         return (dir, conn);
-    }
-
-    #[test]
-    fn pages_put_away_by_their_folder_or_a_property_are_retired() {
-        let (dir, mut conn) = indexed_books();
-        write(dir.path(), "Old/_deprecated/Plan.md", "Old plan\n");
-        write(dir.path(), "Archiv 2024/Trip.md", "Rome\n");
-        write(
-            dir.path(),
-            "Deprecated/Reading/database.yaml",
-            "properties: []\n",
-        );
-        write(dir.path(), "Days/Monday.md", "---\nArchived: true\n---\n");
-        write(dir.path(), "Days/Tuesday.md", "---\nArchived: false\n---\n");
-        write(dir.path(), "Ideas.md", "---\nStatus: Deprecated\n---\n");
-        write(
-            dir.path(),
-            "Mail.md",
-            "---\nNote: archive the old threads first\n---\n",
-        );
-        write(dir.path(), "Deprecations.md", "About deprecating APIs\n");
-        assert_eq!(
-            retired(&mut conn, dir.path()).unwrap(),
-            [
-                "Archiv 2024/Trip.md",
-                "Days/Monday.md",
-                "Deprecated/Reading",
-                "Ideas.md",
-                "Old/_deprecated/Plan.md"
-            ]
-        );
     }
 
     fn query(filters: Vec<Filter>, sorts: Vec<Sort>) -> RowQuery {

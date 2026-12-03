@@ -105,16 +105,22 @@ describe('rankPages', () => {
 		]);
 	});
 
-	it('should put pages put away after all others, whatever their match', () => {
-		const pages = ['Deprecated/Plan.md', 'Projects/Garden plan.md'].map((path) => ({
+	it('should rank a page in an archive folder by its match and recency, as Notion does, without guessing from names', () => {
+		const pages = ['Archive/Garden plan.md', 'Projects/Garden plan.md'].map((path) => ({
 			path,
-			title: path.split('/').pop()?.replace('.md', '') ?? path
+			title: 'Garden plan'
 		}));
-		const isRetired = (path: string): boolean => path.startsWith('Deprecated/');
+		const edited = new Map([
+			['Projects/Garden plan.md', 0],
+			['Archive/Garden plan.md', 1]
+		]);
+		const ranked = (recent: string[]): string[] =>
+			rankPages(pages, 'garden', 10, { edited, recent }).map((hit) => hit.path);
 
-		expect(rankPages(pages, 'plan', 10, { isRetired }).map((hit) => hit.path)).toEqual([
-			'Projects/Garden plan.md',
-			'Deprecated/Plan.md'
+		expect(ranked([])).toEqual(['Projects/Garden plan.md', 'Archive/Garden plan.md']);
+		expect(ranked(['Archive/Garden plan.md'])).toEqual([
+			'Archive/Garden plan.md',
+			'Projects/Garden plan.md'
 		]);
 	});
 });

@@ -129,7 +129,6 @@ commands![
     pages::commands::page_icons,
     pages::commands::page_titles,
     index::commands::pages_by_edit,
-    index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
     markdown::commands::with_blocks_appended,

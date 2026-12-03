@@ -142,7 +142,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 
 	// Pages put away as archived or deprecated, read once per opening, which rank after all others, and pages by
 	// their last edit, which rank next after the ones opened lately
-	const retired = useRetiredPages();
 	const edited = useEditOrder();
 
 	const context = React.useMemo(
@@ -216,7 +215,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 
 	const groups = React.useMemo((): TGroup[] => {
-		const isRetired = (path: string): boolean => retired.has(path);
 		if (shownQuery.trim() === '') {
 			// The mode's own kind first: settings' sections and the ones changed most, or what waits and what was saved
 			const own: TGroup[] =
@@ -263,17 +261,15 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		}
 		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT, {
 			recent,
-			edited,
-			isRetired
+			edited
 		}).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
 		const shown = new Set(matchingPages.map((item) => item.id));
-		// Pages whose text matches come last, unless their name already matched, those put away after the rest. When no
+		// Pages whose text matches come last, unless their name already matched, in Rust's order of relevance. When no
 		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
 		const textHits = hits
 			.filter(
 				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !templates.has(hit.path)
 			)
-			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
 			.map((hit): { isPartial: boolean; item: TItem } => ({
 				isPartial: hit.partial,
 				item: { ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }
@@ -320,7 +316,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		recent,
 		openPage,
 		edited,
-		retired,
 		shownQuery,
 		hits
 	]);
@@ -687,27 +682,6 @@ function useEditOrder(): ReadonlyMap<string, number> {
 		};
 	}, [workspace]);
 	return edited;
-}
-
-/** The pages and databases put away as archived or deprecated, read when the palette opens */
-function useRetiredPages(): Set<string> {
-	const workspace = useWorkspace();
-	const [retired, setRetired] = React.useState<Set<string>>(() => new Set());
-	React.useEffect(() => {
-		let isCurrent = true;
-		host
-			.retiredPages(workspace.root)
-			.then((paths) => {
-				if (isCurrent) {
-					setRetired(new Set(paths));
-				}
-			})
-			.catch((error: unknown) => console.error(error));
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace]);
-	return retired;
 }
 
 // Short enough to feel instant, long enough not to query on every key while typing fast
