@@ -25,6 +25,8 @@ test.describe('markdown mode', () => {
 			'---\ntitle: Garden plan\nstatus: draft\n---\nTomatoes along the fence.\n'
 		);
 		workspace.commit('Plan the garden');
+		// Wide enough for the panel to dock beside the page, so a click in the text leaves it open
+		await page.setViewportSize({ width: 1600, height: 900 });
 		await openPage(page, workspace, 'Garden plan');
 		await page.keyboard.press('Meta+Shift+i');
 		const properties = panel(page).getByRole('list', { name: 'Properties' });
