@@ -1,9 +1,41 @@
-import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, expectPage, sidebar, test } from '../test';
+import type { Locator, Page } from '@playwright/test';
+import {
+	box,
+	clickOnHover,
+	expect,
+	expectPage,
+	overlaps,
+	pageColumn,
+	sidebar,
+	test
+} from '../test';
 
 async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Promise<void> {
 	const row = page.getByRole('row').filter({ hasText: title });
 	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }), { modifiers });
+}
+
+/** The tab's card, whose page the side peek docks beside or floats over */
+function tabCard(page: Page): Locator {
+	return page.getByRole('main').locator('[data-slot="card"]').first();
+}
+
+/**
+ * Checks, as layout settles, that the side peek sits where the side surfaces' rule puts it: docked beside the tab's
+ * card, its page keeping at least a normal page's column, or floating over the card
+ */
+async function expectPeekPlaced(page: Page, placement: 'docked' | 'floating'): Promise<void> {
+	const peek = page.getByRole('complementary', { name: 'Side peek' });
+	const column = await pageColumn(page);
+	await expect
+		.poll(async () => {
+			const [card, peekBox] = [await box(tabCard(page)), await box(peek)];
+			if (peekBox.x >= card.x + card.width) {
+				return card.width >= column - 1 ? 'docked' : 'docked, squashing the page';
+			}
+			return overlaps(peekBox, card) ? 'floating' : 'elsewhere';
+		})
+		.toBe(placement);
 }
 
 test.describe('row peek', () => {
@@ -73,29 +105,38 @@ test.describe('row peek', () => {
 			.toContain('A house of tides.');
 	});
 
-	test('should narrow the side peek in a narrow window, keeping the page its smallest width with its toolbar', async ({
-		page,
-		workspace
-	}) => {
-		await page.setViewportSize({ width: 1000, height: 800 });
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await openRow(page, 'Piranesi');
-		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+	for (const [label, size, placement] of [
+		['a wide window, docked beside the page', { width: 1800, height: 900 }, 'docked'],
+		['a narrow window, floating over the page', { width: 1000, height: 800 }, 'floating']
+	] as const) {
+		test(`should place the side peek by the page’s column, in ${label}`, async ({
+			page,
+			workspace
+		}) => {
+			await page.setViewportSize(size);
+			await workspace.open(page);
+			await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+			const scroller = tabCard(page).locator('[data-page-scroll]').first();
+			const pageWidth = Math.round((await box(scroller)).width);
+			await openRow(page, 'Piranesi');
+			const peek = page.getByRole('complementary', { name: 'Side peek' });
+			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+			await expectPeekPlaced(page, placement);
 
-		// The page keeps its 420px, within a hairline, its toolbar's New inside it
-		const scroller = page.locator('[data-page-scroll]').first();
-		const newButton = page.getByRole('button', { name: 'New page in Reading list', exact: true });
-		await expect
-			.poll(async () => {
+			// Floating, it leaves the page as it was under it, its toolbar's New inside it
+			if (placement === 'floating') {
+				await expect.poll(async () => Math.round((await box(scroller)).width)).toBe(pageWidth);
+				const newButton = page.getByRole('button', {
+					name: 'New page in Reading list',
+					exact: true
+				});
 				const [pageBox, button] = [await box(scroller), await box(newButton)];
-				return [pageBox.width >= 419, button.x + button.width <= pageBox.x + pageBox.width];
-			})
-			.toEqual([true, true]);
-		await page.keyboard.press('Escape');
-		await expect(peek).toBeHidden();
-	});
+				expect(button.x + button.width).toBeLessThanOrEqual(pageBox.x + pageBox.width);
+			}
+			await page.keyboard.press('Escape');
+			await expect(peek).toBeHidden();
+		});
+	}
 
 	test('should open a table’s new row in the side peek, with the keys typed at once in its title and text', async ({
 		page,
@@ -240,7 +281,7 @@ test.describe('row peek', () => {
 		page,
 		workspace
 	}) => {
-		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.setViewportSize({ width: 1800, height: 900 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
@@ -249,7 +290,7 @@ test.describe('row peek', () => {
 
 		// Beside the page's panel with a gap, neither covering the other, once the peek has eased open: both measured
 		// together, since the page narrows while the peek widens
-		const panel = page.getByRole('main').locator('[data-slot="card"]').first();
+		const panel = tabCard(page);
 		await expect
 			.poll(async () => {
 				const [pageBox, peekBox] = await Promise.all([panel.boundingBox(), peek.boundingBox()]);
@@ -258,7 +299,8 @@ test.describe('row peek', () => {
 			.toBeGreaterThanOrEqual(4);
 		const besidePeek = (await panel.boundingBox())?.width ?? 0;
 
-		// The gap's handle resizes it, kept across a reload, never past the page's smallest width
+		// The gap's handle resizes it, kept across a reload; dragged so wide that the page would lose its column, it
+		// floats over the page instead of squashing it
 		const handle = page.getByRole('separator', { name: 'Resize side peek' });
 		const before = Number(await handle.getAttribute('aria-valuenow'));
 		const handleBox = await box(handle);
@@ -269,13 +311,14 @@ test.describe('row peek', () => {
 		await page.mouse.move(x - 120, y, { steps: 6 });
 		await page.mouse.up();
 		await expect(handle).toHaveAttribute('aria-valuenow', String(before + 120));
+		await expectPeekPlaced(page, 'docked');
 		await page.mouse.move(x - 120, y);
 		await page.mouse.down();
 		await page.mouse.move(0, y, { steps: 6 });
 		await page.mouse.up();
 		const widest = Number(await handle.getAttribute('aria-valuenow'));
 		expect(widest).toBe(Number(await handle.getAttribute('aria-valuemax')));
-		await expect.poll(async () => (await box(panel)).width).toBeGreaterThanOrEqual(419);
+		await expectPeekPlaced(page, 'floating');
 
 		// Another row's name swaps what it shows
 		await page

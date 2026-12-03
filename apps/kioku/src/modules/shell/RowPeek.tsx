@@ -29,6 +29,7 @@ import {
 } from '../workspace';
 import { isPanelEscape, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
+import { pageColumnWidth, sidePlacement, useSideFit, type TSideFit } from './side-placement';
 import { PageActions } from './TopBar';
 
 /**
@@ -129,9 +130,10 @@ function prefersReducedMotion(): boolean {
 
 /**
  * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
- * background between them. Dragging the gap sets its width, kept per device; the page and the peek each keep a
- * smallest width, the page's winning in a narrow window, where the peek narrows and then opens over the page. With the
- * page panel open it widens by the panel's width where the window has room, so its page keeps its width.
+ * background between them. Dragging the gap sets its width, kept per device. It docks or floats by the side surfaces'
+ * one rule, `sidePlacement`, against the tab's page behind it: docked, the page narrows beside it; floating, it
+ * covers the page's right side against the window's edge, the page keeping its width under it. The page panel inside
+ * it follows the same rule against the peek's own page.
  */
 const SidePeek: React.FC<{
 	shell: ShellCx;
@@ -142,8 +144,17 @@ const SidePeek: React.FC<{
 	onLeft: () => void;
 }> = (props) => {
 	const { shell, target, setTarget, isLeaving, onLeft } = props;
-	const [width, setWidth] = React.useState(PEEK_WIDTH.read);
+	const [width, setWidth] = React.useState(() =>
+		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
+	);
 	const [isResizing, setIsResizing] = React.useState(false);
+	// The room the tab's page and the peek share, the window's main area
+	const roomRef = React.useRef<HTMLElement | null>(null);
+	const asideRef = React.useCallback((element: HTMLElement | null) => {
+		roomRef.current = element?.parentElement ?? null;
+	}, []);
+	const fit = useSideFit(roomRef, width, peekFit);
+	const isFloating = fit.placement === 'floating';
 	// Gone after its motion, also where the width's transition doesn't run to its end
 	React.useEffect(() => {
 		if (!isLeaving) {
@@ -152,56 +163,25 @@ const SidePeek: React.FC<{
 		const timer = window.setTimeout(onLeft, LEAVE_MS);
 		return () => window.clearTimeout(timer);
 	}, [isLeaving, onLeft]);
-	const { isOpen: isPanelOpen, width: panelWidth } = useFeatureState(shell.$pagePanel);
-	// The panel's width on top of the peek's own while it is open, so the peeked page keeps its room
-	const extra = isPanelOpen ? panelWidth : 0;
-	const [space, setSpace] = React.useState<number | null>(null);
-	const ref = React.useRef<HTMLElement>(null);
 
-	// The room beside the page's smallest width, followed as the window or sidebar changes
-	React.useLayoutEffect(() => {
-		const main = ref.current?.parentElement;
-		if (main == null) {
-			return;
-		}
-		const measure = (): void => {
-			const style = getComputedStyle(main);
-			const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-			setSpace(main.clientWidth - padding - PEEK_GAP - PAGE_MIN);
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(main);
-		return () => observer.disconnect();
-	}, []);
-
-	// The page keeps its smallest width: the peek narrows to give it room, and where even its narrowest doesn't fit
-	// beside the page, it opens over the page's right edge, as the page panel does, the page keeping its width under it
-	const room = space ?? PEEK_MAX;
-	const isOver = space != null && room < PEEK_NARROWEST;
-	const max = isOver
-		? Math.max(PEEK_MIN, (space ?? 0) + PEEK_GAP + PAGE_MIN - OVER_MARGIN)
-		: Math.max(PEEK_NARROWEST, room);
-	const min = Math.min(PEEK_MIN, max);
-	const shown = Math.round(Math.min(max, Math.max(min, width + extra)));
 	return (
 		<aside
-			ref={ref}
+			ref={asideRef}
 			aria-label="Side peek"
 			// Leaving, it is out of reach and out of the accessibility tree, so the page it opened as is the only one
 			inert={isLeaving}
 			aria-hidden={isLeaving || undefined}
-			style={{ width: isLeaving ? 0 : shown }}
+			style={{ width: isLeaving ? 0 : fit.width }}
 			onTransitionEnd={(e) => {
 				if (isLeaving && e.target === e.currentTarget && e.propertyName === 'width') {
 					onLeft();
 				}
 			}}
+			data-placement={fit.placement}
 			// Its width eases open from nothing, as the page panel's does, so the page makes room as it comes in
-			data-over={isOver ? '' : undefined}
 			className={cn(
 				'flex shrink-0 starting:w-0!',
-				isOver ? 'absolute top-0 right-2 bottom-2 z-[5]' : 'relative ml-2',
+				isFloating ? 'absolute top-0 right-2 bottom-2 z-[5]' : 'relative ml-2',
 				isResizing
 					? 'transition-none'
 					: cn(
@@ -213,17 +193,17 @@ const SidePeek: React.FC<{
 			<ResizeRail
 				edge="left"
 				label="Resize side peek"
-				size={shown}
-				min={Math.min(PEEK_MIN + extra, max)}
-				max={max}
+				size={fit.width}
+				min={PEEK_WIDTH_RANGE.min}
+				max={PEEK_WIDTH_RANGE.max}
 				onResize={(next) => {
 					setIsResizing(true);
-					setWidth(next - extra);
+					setWidth(next);
 				}}
 				onResizeEnd={(next) => {
 					setIsResizing(false);
-					setWidth(next - extra);
-					PEEK_WIDTH.write(Math.round(next - extra));
+					setWidth(next);
+					PEEK_WIDTH.write(next);
 				}}
 				// The whole gap between the panels is the handle
 				className="-left-2 w-2"
@@ -233,10 +213,10 @@ const SidePeek: React.FC<{
 			<div className="-my-2 -mr-2 flex min-w-0 flex-1 overflow-hidden py-2 pr-2">
 				<Card
 					variant="panel"
-					style={{ width: shown }}
+					style={{ width: fit.width }}
 					className={cn(
 						'@container shrink-0 transition-[opacity,translate] motion-reduce:transition-none',
-						isOver && 'shadow-overlay',
+						isFloating && 'shadow-overlay',
 						isLeaving
 							? 'translate-x-4 opacity-0 duration-[120ms]'
 							: 'ease-out-quint duration-base delay-[40ms] starting:translate-x-4 starting:opacity-0'
@@ -249,16 +229,23 @@ const SidePeek: React.FC<{
 	);
 };
 
+/**
+ * The side peek's place in a room `roomWidth` wide, where its gap from the tab's page counts with its width. It shows
+ * at its own width, but floating it leaves `PAGE_BESIDE_FLOATING` of the page in view.
+ */
+function peekFit(roomWidth: number, peekWidth: number): TSideFit {
+	const width = Math.max(0, Math.min(peekWidth, roomWidth - PAGE_BESIDE_FLOATING));
+	return { placement: sidePlacement(roomWidth, pageColumnWidth(), width + PEEK_GAP), width };
+}
+
 // A little longer than `duration-fast`, the side peek's motion out
 const LEAVE_MS = 250;
-const PEEK_MIN = 360;
-const PEEK_MAX = 860;
-const PAGE_MIN = 420;
+// The widths it can be dragged to, kept on the device
+const PEEK_WIDTH_RANGE = { min: 360, max: 1200 } as const;
+// Its gap from the tab's page, `ml-2`
 const PEEK_GAP = 8;
-// The narrowest the peek gets to leave the page its smallest width, before it opens over the page instead
-const PEEK_NARROWEST = 280;
-// What of the page shows left of a peek over it, at the least
-const OVER_MARGIN = 48;
+// What of the page shows left of a floating peek, at the least
+const PAGE_BESIDE_FLOATING = 48;
 
 const PEEK_WIDTH = deviceRecord({
 	name: 'peek-width',

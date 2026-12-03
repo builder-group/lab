@@ -12,48 +12,34 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
-import { panelFit, type TPanelFit, type TPanelPlacement } from './panel-placement';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
+import {
+	pageColumnWidth,
+	sidePlacement,
+	useSideFit,
+	type TSideFit,
+	type TSidePlacement
+} from './side-placement';
 
 /**
  * A pane that shows a page, a database or anything else a tab or the peek holds: its header across the top, then
  * the page, scrolling, with the page panel on its right while `panel` shows. The tab's card and the peek are each one,
- * so the panel looks and behaves the same in both. Below the header, never over it, the pane measures its width: the
- * panel docks beside the page while the page keeps its smallest width, `panelFit`, and floats over the page's
- * right edge otherwise. The page renders the panel's body into the slot `children` gets.
+ * so the panel looks and behaves the same in both. The panel docks or floats by the side surfaces' one rule,
+ * `sidePlacement`: docked, it runs the pane's full height beside the header and the page; floating, it covers the
+ * page's right edge below the header, never the header's controls. The page renders the panel's body into the slot
+ * `children` gets.
  */
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const { shell, header, panel, scrollRef, children } = props;
 	const state = useFeatureState(shell.$pagePanel);
 	const historyFocus = useFeatureState(shell.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
-	// Where the panel fits, set only when that changes, so resizing never renders the page anew
-	const [fit, setFit] = React.useState<TPanelFit>({ placement: 'docked', width: state.width });
 	const paneRef = React.useRef<HTMLDivElement>(null);
-	const roomRef = React.useRef<HTMLDivElement>(null);
 	const pageRef = React.useRef<HTMLDivElement>(null);
+	const { placement, width } = useSideFit(paneRef, state.width, panelFit);
 	const isShown = panel != null && panel.isShown && state.isOpen;
-	const { placement, width } = fit;
 	// A database has Info alone
 	const view = panel?.views.includes(state.view) === true ? state.view : 'info';
-
-	// From the width the page and the panel share, followed as the window, the sidebar or the peek changes it
-	React.useLayoutEffect(() => {
-		const room = roomRef.current;
-		if (room == null) {
-			return;
-		}
-		const measure = (): void => {
-			const next = panelFit(room.clientWidth, state.width);
-			setFit((current) =>
-				current.placement === next.placement && current.width === next.width ? current : next
-			);
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(room);
-		return () => observer.disconnect();
-	}, [state.width]);
 
 	// A floating panel covers the page's edge, so a click in the page puts it away, as a popover's outside click does
 	React.useEffect(() => {
@@ -75,41 +61,61 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 				}
 			: null;
 	return (
-		<div ref={paneRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
-			<PanelShownContext value={isShown}>{header}</PanelShownContext>
-			<div ref={roomRef} className="relative flex min-h-0 flex-1">
-				{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
-				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
-					<div
-						ref={(element) => {
-							pageRef.current = element;
-							if (scrollRef != null) {
-								scrollRef.current = element;
-							}
-						}}
-						data-page-scroll
-						// A size container, so a database's table can run to the pane's right padding
-						className="@container relative min-h-0 flex-1 overflow-y-auto"
-					>
-						{children(slotValue)}
-					</div>
-				</FloatingBarHost>
-				{panel != null ? (
-					<PanelFrame
-						shell={shell}
-						pane={paneRef}
-						views={panel.views}
-						view={view}
-						isShown={isShown}
-						placement={placement}
-						width={width}
-						onSlot={setSlot}
-					/>
-				) : null}
+		// A grid, so the one panel moves between its places without mounting anew: the header and the page in the
+		// first column, and the panel in the second where it docks, or over the page where it floats
+		<div
+			ref={paneRef}
+			className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)]"
+		>
+			<div className="col-start-1 row-start-1 min-w-0">
+				<PanelShownContext value={isShown}>{header}</PanelShownContext>
 			</div>
+			{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
+			<FloatingBarHost className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col">
+				<div
+					ref={(element) => {
+						pageRef.current = element;
+						if (scrollRef != null) {
+							scrollRef.current = element;
+						}
+					}}
+					data-page-scroll
+					// A size container, so a database's table can run to the pane's right padding
+					className="@container relative min-h-0 flex-1 overflow-y-auto"
+				>
+					{children(slotValue)}
+				</div>
+			</FloatingBarHost>
+			{panel != null ? (
+				<PanelFrame
+					shell={shell}
+					pane={paneRef}
+					views={panel.views}
+					view={view}
+					isShown={isShown}
+					placement={placement}
+					width={width}
+					onSlot={setSlot}
+				/>
+			) : null}
 		</div>
 	);
 };
+
+/** The panel's place in a pane `paneWidth` wide, at its own width where it docks, inside the pane where it floats */
+function panelFit(paneWidth: number, panelWidth: number): TSideFit {
+	const placement = sidePlacement(paneWidth, pageColumnWidth(), panelWidth);
+	return {
+		placement,
+		width:
+			placement === 'docked'
+				? panelWidth
+				: Math.max(0, Math.min(panelWidth, paneWidth - 2 * FLOATING_INSET))
+	};
+}
+
+// A floating panel's margin from the pane's edges, Tailwind's `m-2`
+const FLOATING_INSET = 8;
 
 interface TPagePaneProps {
 	shell: ShellCx;
@@ -161,9 +167,10 @@ export function isPanelEscape(pane: Element, target: EventTarget | null): boolea
 const SHOWN_PANEL = '[data-page-panel]:not([inert])';
 
 /**
- * The panel itself on the page's right, behind a hairline where it docks and as a floating card where it doesn't,
- * its width easing open and shut, with a rail on its left edge that resizes it while it docks. The header switches
- * between its views and closes it. Escape in it closes it and gives the keys back to where they were before.
+ * The panel itself on the page's right, behind a hairline the pane's full height where it docks and as a floating card
+ * where it doesn't, its width easing open and shut, with a rail on its left edge that resizes it while it docks. Its
+ * header, in line with the pane's, switches between its views and closes it, so the pane's Page info stays clear of
+ * it. Escape in it closes it and gives the keys back to where they were before.
  */
 const PanelFrame: React.FC<TPanelFrameProps> = (props) => {
 	const { shell, pane, views, view, isShown, placement, width, onSlot } = props;
@@ -225,11 +232,12 @@ const PanelFrame: React.FC<TPanelFrameProps> = (props) => {
 			inert={!isShown}
 			style={{ width: isShown ? width : 0 }}
 			className={cn(
-				'bg-base-200 flex shrink-0 flex-col overflow-hidden',
-				// Below the pane's header, so it never covers the header's controls, `FLOATING_INSET` from its edges
+				'bg-base-200 relative flex shrink-0 flex-col overflow-hidden',
+				// Floating, over the page's right edge below the header, so it never covers the header's controls, and
+				// `FLOATING_INSET` from the page's edges; docked, the pane's full height beside the header and the page
 				isFloating
-					? 'border-base-content/13 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
-					: 'border-base-content/9 relative border-l-[0.5px]',
+					? 'border-base-content/13 shadow-overlay z-30 col-start-1 row-start-2 m-2 justify-self-end rounded-(--radius-card) border-[0.5px]'
+					: 'border-base-content/9 col-start-2 row-span-2 row-start-1 border-l-[0.5px]',
 				!isShown && 'border-0',
 				isResizing ? 'transition-none' : 'ease-out-quint duration-base transition-[width]',
 				!isShown && 'duration-fast'
@@ -264,7 +272,11 @@ const PanelFrame: React.FC<TPanelFrameProps> = (props) => {
 						: 'translate-x-4 opacity-0 duration-[120ms]'
 				)}
 			>
-				<header className="flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
+				{/* In line with the pane's header where it docks, its empty space dragging the window as the header's does */}
+				<header
+					data-tauri-drag-region={isFloating ? undefined : true}
+					className="flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-3"
+				>
 					{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
 					{VIEWS.filter((v) => views.includes(v.view)).map((v) => (
 						<Tooltip key={v.view} content={v.hint} shortcut={v.view === view ? '⇧⌘I' : undefined}>
@@ -298,7 +310,7 @@ interface TPanelFrameProps {
 	views: readonly TPagePanelView[];
 	view: TPagePanelView;
 	isShown: boolean;
-	placement: TPanelPlacement;
+	placement: TSidePlacement;
 	/** Its width, the one kept on the device but where it floats in a pane narrower than that */
 	width: number;
 	onSlot: (element: HTMLElement | null) => void;
