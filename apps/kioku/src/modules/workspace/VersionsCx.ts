@@ -81,8 +81,7 @@ export class VersionsCx {
 	private isVersioning = false;
 	// What the next version's name was last read for, see `followYours`
 	private messageKey = '';
-	/** Called after each version saved, by `SyncCx` to back it up */
-	onVersion: (() => void) | null = null;
+	private readonly versionListeners = new Set<() => void>();
 
 	/**
 	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke.
@@ -97,6 +96,12 @@ export class VersionsCx {
 		this.flush = flush;
 		this.isWatched = isWatched;
 		this.$settings = createState(readSettings(root));
+	}
+
+	/** Calls `listener` after each version saved, for `SyncCx` to back it up; returns the stop */
+	onVersion(listener: () => void): () => void {
+		this.versionListeners.add(listener);
+		return () => void this.versionListeners.delete(listener);
 	}
 
 	mount(): () => void {
@@ -267,7 +272,7 @@ export class VersionsCx {
 		await this.refresh();
 		await this.refreshSync();
 		if (options.isBackup ?? true) {
-			this.onVersion?.();
+			this.versionListeners.forEach((listener) => listener());
 		}
 		return true;
 	}
