@@ -8,8 +8,6 @@ import {
 	expect,
 	expectPage,
 	openPage,
-	overlaps,
-	pageColumn,
 	showHistory,
 	sidebar,
 	sidebarTab,
@@ -18,8 +16,8 @@ import {
 	windowTabs
 } from '../test';
 
-// Wide enough for the panel to dock beside a page, so a click in the page leaves it open; the tests of where it sits
-// set their own windows
+// Wide enough for the panel to dock beside a page; where it sits in a wide and a narrow window is the side surfaces'
+// suite's
 test.use({ viewport: { width: 1600, height: 900 } });
 
 /** The page panel, which shows for the page in front: the peek's while it shows, else the tab's */
@@ -35,45 +33,6 @@ function tabCard(page: Page): Locator {
 /** The Page info button in the header of `pane`, the tab's card or the peek */
 function pageInfo(pane: Locator): Locator {
 	return pane.getByRole('button', { name: 'Page info' }).first();
-}
-
-/** The text column of the page in `pane`, as wide as its title */
-function textColumn(pane: Locator): Locator {
-	return pane.getByRole('textbox', { name: 'Page title' }).first();
-}
-
-/**
- * Checks, as layout settles, that the panel in `pane` sits where the side surfaces' rule puts it: docked, beside the
- * page the pane's full height, its header included, the page keeping at least a normal page's column; floating, over
- * the page's right edge below the header. Either way it stays clear of the header's Page info, star and ⋯.
- */
-async function expectPanelPlaced(pane: Locator, placement: 'docked' | 'floating'): Promise<void> {
-	const shown = panel(pane);
-	const scroll = pane.locator('[data-page-scroll]').first();
-	const column = await pageColumn(pane.page());
-	await expect
-		.poll(async () => {
-			const [panelBox, pageBox, header] = [
-				await box(shown),
-				await box(scroll),
-				await box(pageInfo(pane))
-			];
-			if (panelBox.x >= pageBox.x + pageBox.width - 1) {
-				if (panelBox.y > header.y) {
-					return 'docked below the header';
-				}
-				return pageBox.width >= column - 1 ? 'docked' : 'docked, squashing the page';
-			}
-			if (overlaps(panelBox, pageBox)) {
-				return panelBox.y >= header.y + header.height ? 'floating' : 'floating over the header';
-			}
-			return 'elsewhere';
-		})
-		.toBe(placement);
-	for (const name of ['Page info', 'Page actions', /^(Add to|Remove from) Favorites$/]) {
-		const button = pane.getByRole('button', { name }).first();
-		await expect.poll(async () => overlaps(await box(shown), await box(button))).toBe(false);
-	}
 }
 
 test.describe('page panel', () => {
@@ -397,81 +356,52 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
 
-	for (const [label, size, placement] of [
-		['a wide window, docked beside the page', { width: 1800, height: 900 }, 'docked'],
-		['a narrow window, floating below the header', { width: 1000, height: 760 }, 'floating']
-	] as const) {
-		test(`should show one panel on a page, a database and in the peek, in ${label}`, async ({
-			page,
-			workspace
-		}) => {
-			await page.setViewportSize(size);
-			await openPage(page, workspace, 'Garden plan');
-			const column = Math.round((await box(textColumn(tabCard(page)))).width);
+	test('should show one panel on a page, a database and in a docked peek, pressed only where it shows', async ({
+		page,
+		workspace
+	}) => {
+		// Wide enough for the peek to dock beside the database, where it is a page pane with a panel
+		await page.setViewportSize({ width: 1800, height: 900 });
+		await openPage(page, workspace, 'Garden plan');
+		await pageInfo(tabCard(page)).click();
+		await expect(panel(page).getByLabel('Path garden-plan.md')).toBeVisible();
 
-			// A page: its toggle opens the panel, which never covers the header's buttons nor narrows the page's text
-			await tabCard(page).getByRole('button', { name: 'Page info' }).click();
-			await expect(panel(page).getByLabel('Path garden-plan.md')).toBeVisible();
-			await expectPanelPlaced(tabCard(page), placement);
-			await expect
-				.poll(async () => Math.round((await box(textColumn(tabCard(page)))).width))
-				.toBe(column);
+		// A database has the same panel, open as it was, with its Info, links and history, and no Contents
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(panel(page).getByLabel('Path reading-list')).toBeVisible();
+		await expect(panel(page).getByRole('group', { name: 'Edited' })).toBeVisible();
+		await expect(panel(page).getByRole('list', { name: 'Page history' })).toBeVisible();
+		await expect(panel(page).getByRole('button', { name: 'Contents' })).toHaveCount(0);
 
-			// A database has the same panel, open as it was, with its Info, links and history, and no Contents
-			await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
-			await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
-			await expect(panel(page).getByLabel('Path reading-list')).toBeVisible();
-			await expect(panel(page).getByRole('group', { name: 'Edited' })).toBeVisible();
-			await expect(panel(page).getByRole('list', { name: 'Page history' })).toBeVisible();
-			await expect(panel(page).getByRole('button', { name: 'Contents' })).toHaveCount(0);
-			await expectPanelPlaced(tabCard(page), placement);
+		// A peek's page is in front: the one panel shows there, for its page
+		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
+		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
+		await expect(panel(page)).toHaveCount(1);
+		// Only the peek's Page info shows as pressed, where the panel is
+		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
+		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'false');
 
-			// A floating panel goes on a click in the page it covers, as a popover does
-			if (placement === 'floating') {
-				await page.getByRole('heading', { name: 'Reading list' }).click();
-				await expect(panel(page)).toBeHidden();
-			}
+		// Escape in it closes it before the peek, and the next Escape closes the peek
+		await panel(peek)
+			.getByRole('list', { name: 'Page history' })
+			.getByRole('button')
+			.first()
+			.focus();
+		await page.keyboard.press('Escape');
+		await expect(panel(page)).toBeHidden();
+		await expect(peek).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
 
-			// A peek's page is in front: the one panel shows there, for its page, by the same rule against the peek's own
-			// page, so in a peek narrower than a page's column and the panel it floats
-			const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
-			await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
-			const peek = page.getByRole('complementary', { name: 'Side peek' });
-			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
-			// The click on the row put the floating one away; ⇧⌘I opens it again, the peek keeping the keys
-			if (placement === 'floating') {
-				await page.keyboard.press('Meta+Shift+i');
-			}
-			await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-			await expect(panel(page)).toHaveCount(1);
-			await expectPanelPlaced(peek, 'floating');
-			// Only the peek's Page info shows as pressed, where the panel is
-			await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
-			await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'false');
-
-			// Escape in it closes it before the peek, and the next Escape closes the peek
-			await panel(peek)
-				.getByRole('list', { name: 'Page history' })
-				.getByRole('button')
-				.first()
-				.focus();
-			await page.keyboard.press('Escape');
-			await expect(panel(page)).toBeHidden();
-			await expect(peek).toBeVisible();
-			await page.keyboard.press('Escape');
-			await expect(peek).toBeHidden();
-
-			// ⇧⌘I opens it again for the tab's page, and Escape there closes a floating one
-			await page.keyboard.press('Meta+Shift+i');
-			await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
-			await expectPanelPlaced(tabCard(page), placement);
-			await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
-			if (placement === 'floating') {
-				await page.keyboard.press('Escape');
-				await expect(panel(page)).toBeHidden();
-			}
-		});
-	}
+		// ⇧⌘I opens it again for the tab's page
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
+		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
+	});
 });
 
 test.describe('page contents', () => {

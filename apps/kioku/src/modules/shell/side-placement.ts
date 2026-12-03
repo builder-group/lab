@@ -20,6 +20,46 @@ export function sidePlacement(
 	return paneWidth - surfaceWidth >= columnWidth ? 'docked' : 'floating';
 }
 
+/** The side surfaces: the page panel, which describes the page of its pane, and the side peek, another page */
+export type TSideSurfaceKind = 'panel' | 'peek';
+
+/**
+ * How a side surface looks where it sits. Floating, both are the same card, below their pane's header. Docked, they
+ * differ because they are different things: the panel describes its page, so it is an `inset` of that page's pane,
+ * behind a separator the pane's full height; the peek is another page, so it is a `card` of its own beside the page's,
+ * a pane like it.
+ */
+export type TSideForm = 'floating' | 'inset' | 'card';
+
+/** A side surface's form where it sits, see `TSideForm` */
+export function sideForm(kind: TSideSurfaceKind, placement: TSidePlacement): TSideForm {
+	if (placement === 'floating') {
+		return 'floating';
+	}
+	return kind === 'panel' ? 'inset' : 'card';
+}
+
+/**
+ * Whether a page pane, the tab's or a peek's, offers the page panel: one that sits in the window docked does, and one
+ * that floats over it doesn't, since a floating surface never opens another floating one. The center peek floats.
+ * `isTriedInFloating` is the switch for the panel floating inside a floating peek, `PANEL_IN_FLOATING_PEEK`.
+ */
+export function offersPanel(
+	panePlacement: TSidePlacement,
+	isTriedInFloating: boolean = PANEL_IN_FLOATING_PEEK
+): boolean {
+	return panePlacement === 'docked' || isTriedInFloating;
+}
+
+/**
+ * The switch for a try: the page panel in a floating peek, floating below the peek's header inside it by the same rule
+ * as in any pane. Off, a floating peek offers no panel and its ↗ opens the page in full.
+ */
+export const PANEL_IN_FLOATING_PEEK = false;
+
+/** A floating surface's margin from its pane's right and bottom edges, and from its header */
+export const FLOATING_INSET = 8;
+
 /** A page's normal column, the width of a page that isn't full width: `--w-page-column`, read once */
 export function pageColumnWidth(): number {
 	if (columnWidth == null) {
@@ -43,7 +83,7 @@ export interface TSideFit {
  * renders the page anew.
  */
 export function useSideFit(
-	pane: React.RefObject<HTMLElement | null>,
+	pane: HTMLElement | null,
 	surfaceWidth: number,
 	fit: (paneWidth: number, surfaceWidth: number) => TSideFit
 ): TSideFit {
@@ -52,20 +92,20 @@ export function useSideFit(
 		width: surfaceWidth
 	});
 	React.useLayoutEffect(() => {
-		const element = pane.current;
+		const element = pane;
 		if (element == null) {
+			// Until the pane is in the document
 			return;
 		}
-		const measure = (): void => {
+		// A new observation reports the pane's size once at the start, before the next paint
+		const observer = new ResizeObserver(() => {
 			const style = getComputedStyle(element);
 			const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
 			const next = fit(element.clientWidth - padding, surfaceWidth);
 			setAnswer((current) =>
 				current.placement === next.placement && current.width === next.width ? current : next
 			);
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
+		});
 		observer.observe(element);
 		return () => observer.disconnect();
 	}, [pane, surfaceWidth, fit]);

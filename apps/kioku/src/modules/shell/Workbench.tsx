@@ -21,7 +21,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
  * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, the current tab's
- * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
+ * page, database or review in an inset panel, and a page in the side peek beside it or floating over it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onImportNew, recent, onOpen, onSwitch, onClose } = props;
@@ -35,6 +35,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
 	const peek = useFeatureState(workspace.$peek);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
+	const [room, setRoom] = React.useState<HTMLDivElement | null>(null);
 	const treeKind = useCompute(
 		workspace.tree.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -95,74 +96,75 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					onSwitch={onSwitch}
 					onClose={onClose}
 				/>
-				<main
-					className={cn('relative isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
-				>
-					<Card variant="panel" className="@container relative min-w-0 flex-1">
-						{review != null && isReview ? (
-							// A review draws its own header, with its actions on the right
-							<PageRenderContext value={PAGE_RENDER}>
-								<ReviewView key={reviewPlace(review)} target={review} />
-							</PageRenderContext>
-						) : modeView != null ? (
-							modeView
-						) : (
-							<PagePane
-								shell={shell}
-								scrollRef={scrollRef}
-								header={
-									<WindowHeader
-										className="pr-1.5 pl-4"
-										trailing={
-											shownPath != null && !isFolder ? (
-												<PageActions path={shownPath} shell={shell} />
-											) : null
-										}
-									>
-										{shownPath != null ? (
-											<>
-												<Breadcrumb path={shownPath} />
-												<LockedBadge path={shownPath} />
-											</>
-										) : null}
-									</WindowHeader>
-								}
-								panel={
-									hasPanel && shownPath != null
-										? {
-												path: shownPath,
-												views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS,
-												// The peek's page is in front while it shows
-												isShown: peek == null
+				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+					{/* The room the tab's card shares with the side peek, docked beside it or floating over it */}
+					<div ref={setRoom} className="relative flex min-w-0 flex-1">
+						<Card variant="panel" className="@container relative min-w-0 flex-1">
+							{review != null && isReview ? (
+								// A review draws its own header, with its actions on the right
+								<PageRenderContext value={PAGE_RENDER}>
+									<ReviewView key={reviewPlace(review)} target={review} />
+								</PageRenderContext>
+							) : modeView != null ? (
+								modeView
+							) : (
+								<PagePane
+									shell={shell}
+									scrollRef={scrollRef}
+									header={
+										<WindowHeader
+											className="pr-1.5 pl-4"
+											trailing={
+												shownPath != null && !isFolder ? (
+													<PageActions path={shownPath} shell={shell} />
+												) : null
 											}
-										: null
-								}
-							>
-								{(panel) =>
-									isDesignOpen && DesignGallery != null ? (
-										<React.Suspense>
-											<DesignGallery />
-										</React.Suspense>
-									) : isDatabase && openPath != null ? (
-										<DatabasePage key={openPath} folder={openPath} panel={panel} />
-									) : isFolder && openPath != null ? (
-										<FolderView key={openPath} folder={openPath} />
-									) : isPage && openPath != null ? (
-										<PageView
-											// Kept as the page's title renames it, so typing goes on in the same editor
-											key={workspace.paths.pageKey(openPath)}
-											path={openPath}
-											canEditAsMarkdown
-											panel={panel}
-										/>
-									) : (
-										<NewTab shell={shell} />
-									)
-								}
-							</PagePane>
-						)}
-					</Card>
-					{isReview || modeView != null ? null : <RowPeek shell={shell} />}
+										>
+											{shownPath != null ? (
+												<>
+													<Breadcrumb path={shownPath} />
+													<LockedBadge path={shownPath} />
+												</>
+											) : null}
+										</WindowHeader>
+									}
+									panel={
+										hasPanel && shownPath != null
+											? {
+													path: shownPath,
+													views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS,
+													// The peek's page is in front while it shows
+													isShown: peek == null
+												}
+											: null
+									}
+								>
+									{(panel) =>
+										isDesignOpen && DesignGallery != null ? (
+											<React.Suspense>
+												<DesignGallery />
+											</React.Suspense>
+										) : isDatabase && openPath != null ? (
+											<DatabasePage key={openPath} folder={openPath} panel={panel} />
+										) : isFolder && openPath != null ? (
+											<FolderView key={openPath} folder={openPath} />
+										) : isPage && openPath != null ? (
+											<PageView
+												// Kept as the page's title renames it, so typing goes on in the same editor
+												key={workspace.paths.pageKey(openPath)}
+												path={openPath}
+												canEditAsMarkdown
+												panel={panel}
+											/>
+										) : (
+											<NewTab shell={shell} />
+										)
+									}
+								</PagePane>
+							)}
+						</Card>
+						{isReview || modeView != null ? null : <RowPeek shell={shell} room={room} />}
+					</div>
 				</main>
 			</div>
 			<CommandPalette shell={shell} />

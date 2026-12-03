@@ -29,7 +29,7 @@ import {
 	type TTreeKind
 } from '../workspace';
 import { PageMenu } from './page-menu/PageMenu';
-import { usePanelShownHere } from './PagePane';
+import { usePanePanel } from './PagePane';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -216,8 +216,8 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 
 /**
  * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
- * the page panel's toggle and its menu, each acting on `path`. The toggle opens and closes the one page panel, which
- * shows for the page in front, and shows as pressed only in the pane the panel shows in.
+ * the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
+ * closes the one page panel, which shows for the page in front, and shows as pressed only in the pane it shows in.
  */
 export const PageActions: React.FC<{
 	path: string;
@@ -226,20 +226,23 @@ export const PageActions: React.FC<{
 	isPeek?: boolean;
 }> = (props) => {
 	const { path, shell, isPeek = false } = props;
-	const isPanelShown = usePanelShownHere();
+	const panel = usePanePanel();
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
-			<IconButton
-				label="Page info"
-				shortcut="⇧⌘I"
-				data-selected={isPanelShown ? '' : undefined}
-				aria-pressed={isPanelShown}
-				onClick={() => shell.togglePagePanel()}
-			>
-				<PagePanelIcon />
-			</IconButton>
+			{/* A floating peek offers no panel: its ↗ opens the page in full */}
+			{panel.isOffered ? (
+				<IconButton
+					label="Page info"
+					shortcut="⇧⌘I"
+					data-selected={panel.isShown ? '' : undefined}
+					aria-pressed={panel.isShown}
+					onClick={() => shell.togglePagePanel(isPeek ? 'peek' : 'tab')}
+				>
+					<PagePanelIcon />
+				</IconButton>
+			) : null}
 			<PageMenu path={path} shell={shell} isPeek={isPeek} />
 		</div>
 	);

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { sidePlacement, type TSidePlacement } from './side-placement';
+import {
+	offersPanel,
+	sideForm,
+	sidePlacement,
+	type TSideForm,
+	type TSidePlacement,
+	type TSideSurfaceKind
+} from './side-placement';
 
 // A page's normal column, `--w-page-column`
 const COLUMN = 804;
@@ -18,5 +25,27 @@ describe('sidePlacement', () => {
 		['the panel in a peek widened past the column and the panel', 1180, 320, 'docked']
 	])('should place it so where %s', (_, pane, surface, placement) => {
 		expect(sidePlacement(pane, COLUMN, surface)).toBe(placement);
+	});
+});
+
+describe('sideForm', () => {
+	it.each<[string, TSideSurfaceKind, TSidePlacement, TSideForm]>([
+		['the panel, docked, as part of its page’s pane', 'panel', 'docked', 'inset'],
+		['the peek, docked, as a card of its own beside the page’s', 'peek', 'docked', 'card'],
+		['the panel, floating, as the floating card', 'panel', 'floating', 'floating'],
+		['the peek, floating, as the same floating card', 'peek', 'floating', 'floating']
+	])('should draw %s', (_, kind, placement, form) => {
+		expect(sideForm(kind, placement)).toBe(form);
+	});
+});
+
+describe('offersPanel', () => {
+	it.each<[string, TSidePlacement, boolean, boolean]>([
+		['a docked pane, the tab’s or a docked peek', 'docked', false, true],
+		['no floating peek, which never opens another floating surface', 'floating', false, false],
+		['a floating peek while the try of the panel inside it is on', 'floating', true, true],
+		['a docked pane whatever the try', 'docked', true, true]
+	])('should offer the panel in %s', (_, placement, isTried, offers) => {
+		expect(offersPanel(placement, isTried)).toBe(offers);
 	});
 });

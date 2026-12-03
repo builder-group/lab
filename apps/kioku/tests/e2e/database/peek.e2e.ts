@@ -105,39 +105,6 @@ test.describe('row peek', () => {
 			.toContain('A house of tides.');
 	});
 
-	for (const [label, size, placement] of [
-		['a wide window, docked beside the page', { width: 1800, height: 900 }, 'docked'],
-		['a narrow window, floating over the page', { width: 1000, height: 800 }, 'floating']
-	] as const) {
-		test(`should place the side peek by the page’s column, in ${label}`, async ({
-			page,
-			workspace
-		}) => {
-			await page.setViewportSize(size);
-			await workspace.open(page);
-			await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-			const scroller = tabCard(page).locator('[data-page-scroll]').first();
-			const pageWidth = Math.round((await box(scroller)).width);
-			await openRow(page, 'Piranesi');
-			const peek = page.getByRole('complementary', { name: 'Side peek' });
-			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
-			await expectPeekPlaced(page, placement);
-
-			// Floating, it leaves the page as it was under it, its toolbar's New inside it
-			if (placement === 'floating') {
-				await expect.poll(async () => Math.round((await box(scroller)).width)).toBe(pageWidth);
-				const newButton = page.getByRole('button', {
-					name: 'New page in Reading list',
-					exact: true
-				});
-				const [pageBox, button] = [await box(scroller), await box(newButton)];
-				expect(button.x + button.width).toBeLessThanOrEqual(pageBox.x + pageBox.width);
-			}
-			await page.keyboard.press('Escape');
-			await expect(peek).toBeHidden();
-		});
-	}
-
 	test('should open a table’s new row in the side peek, with the keys typed at once in its title and text', async ({
 		page,
 		workspace
