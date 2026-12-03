@@ -22,7 +22,10 @@ export interface TPageEditor {
 	/** Waits until the changes typed so far are saved */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk in place, see `KernelEditorCx.receive` */
-	receive: (text: string) => Promise<'applied' | 'unchanged' | 'conflict' | 'stale'>;
+	receive: (
+		text: string,
+		written?: string | null
+	) => Promise<'applied' | 'unchanged' | 'conflict' | 'stale'>;
 	/** Focuses the editor at its start, or where the caret is for `null`, and types `typed` there */
 	focus: (at: 'start' | null, typed?: string, isCaretBefore?: boolean) => void;
 }
@@ -50,7 +53,8 @@ export interface TPageOptions {
  * - A save waits for the one before it and starts from the text that one wrote (`diskText`), so Rust merges a write
  *   that landed since, such as an agent's, and never writes over it (`save_page`).
  * - A read first writes the typing, so the file holds it and Rust has merged it with the change on disk, then hands
- *   the text to the editor, which takes it in place. One read at a time, and once more when asked during one.
+ *   the text to the editor, which takes it in place, or answers `stale` once it reported typing after the text the
+ *   file was read with, and the read starts over. One read at a time, and once more when asked during one.
  * - The text a save merges from moves on only once the editor took the new text: a save of the editor's older text
  *   keeps the older base, so it merges with the change rather than writing over it. On `conflict` the base stays
  *   too, so the next save, with the person's text in the blocks both changed, takes those lines (`replaced`).
@@ -175,6 +179,14 @@ export class PageCx {
 	 * that flushes comes after it
 	 */
 	async flush(): Promise<void> {
+		await this.writeTyped();
+	}
+
+	/**
+	 * `flush`, answering the text the editor had reported when its typing was taken, which the file holds once this
+	 * returns; while the editor is behind, the text it holds, since it reports nothing then
+	 */
+	private async writeTyped(): Promise<string | null> {
 		// The editor writes its text through the Markdown engine a moment after typing; wait for it. A flush as the
 		// page closes runs while its editor unmounts.
 		const editor = this.isEditorBehind ? null : this.editor;
@@ -194,6 +206,7 @@ export class PageCx {
 			}
 		}
 		await this.writePending();
+		return editor != null ? typed : (this.editor?.currentText() ?? null);
 	}
 
 	/**
@@ -403,8 +416,10 @@ export class PageCx {
 	private async read(): Promise<void> {
 		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
 			let text: string | null;
+			// The editor's text the file read holds: one it reports later, such as during the read, makes the read stale
+			let written: string | null;
 			do {
-				await this.flush();
+				written = await this.writeTyped();
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
 				const reading = this.workspace.read(path).catch(() => null);
@@ -453,7 +468,7 @@ export class PageCx {
 				this.$markdown.set(null);
 				return;
 			}
-			const received = await receive(parsed.body);
+			const received = await receive(parsed.body, written);
 			if (!this.isMounted || received === 'stale') {
 				continue;
 			}

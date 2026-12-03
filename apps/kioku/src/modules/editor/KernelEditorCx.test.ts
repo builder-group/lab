@@ -91,6 +91,21 @@ describe('KernelEditorCx class', () => {
 		expect(lines(view)).toEqual(['One', 'Two!']);
 	});
 
+	it('should take no outside text read before a save the editor reported before the text came', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n');
+		const written = editor.currentText();
+		type(view, 'Two', '!');
+		await editor.settle();
+
+		// Act: an agent's change, read before the typing reached the file and handed over once it was saved
+		const received = await editor.receive('One, by an agent\n\nTwo\n', written);
+
+		// Assert
+		expect(received).toBe('stale');
+		expect(lines(view)).toEqual(['One', 'Two!']);
+	});
+
 	it('should keep typing not saved yet past an outside change in another block, and undo only the typing', async () => {
 		// Prepare
 		const { editor, view } = await mount('One\n\nTwo\n\nThree\n');
