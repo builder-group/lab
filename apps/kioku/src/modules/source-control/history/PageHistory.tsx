@@ -3,7 +3,13 @@ import React from 'react';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
-import { parentPath, reviewPlace, useWorkspace, type TReviewTarget } from '../../workspace';
+import {
+	parentPath,
+	reviewPlace,
+	useWorkspace,
+	versionTarget,
+	type TReviewTarget
+} from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { authorWords, versionAuthors, versionByline, type TAuthor } from '../authors';
 import { reviewItems } from '../review-items';
@@ -299,8 +305,4 @@ function pageChange(version: Version): string {
 		return parentPath(file.from) === parentPath(file.path) ? 'Renamed' : 'Moved';
 	}
 	return 'Edited';
-}
-
-function versionTarget(version: Version, path: string): TReviewTarget {
-	return { kind: 'version', id: version.id, path, message: version.message };
 }
