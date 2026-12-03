@@ -24,7 +24,14 @@ import {
 	TextAlignStartIcon,
 	toasts
 } from '@/components';
-import { defineBlock, useBlockAction, type TBlockAction, type TBlockPartProps } from '../../spec';
+import { keysLabel } from '@/lib';
+import {
+	CAPTION_ACTION,
+	defineBlock,
+	useBlockAction,
+	type TBlockAction,
+	type TBlockPartProps
+} from '../../spec';
 import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
@@ -204,7 +211,11 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 							</Popover>
 						) : null}
 						{!readOnly ? (
-							<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={() => setIsCaptioning(true)}>
+							<ToolbarButton
+								label="Caption"
+								shortcut={keysLabel(CAPTION_ACTION.keys)}
+								onClick={() => setIsCaptioning(true)}
+							>
 								<CaptionsIcon />
 							</ToolbarButton>
 						) : null}
@@ -309,7 +320,7 @@ function mediaActions(isVideo: boolean): TBlockAction[] {
 		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
 		...(!isVideo ? [{ id: 'copy-image', label: 'Copy image', icon: ImageDownIcon }] : []),
 		{ id: 'reveal', label: 'Reveal in Finder', icon: DownloadIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		CAPTION_ACTION,
 		...(!isVideo
 			? [
 					{

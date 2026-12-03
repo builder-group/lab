@@ -8,8 +8,8 @@ import {
 	Link2Icon,
 	ReplaceIcon
 } from '@/components';
-import { fileName } from '@/lib';
-import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
+import { fileName, keysLabel } from '@/lib';
+import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { isWebLink } from '../media/file-kinds';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
@@ -101,7 +101,11 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 					{!readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 						{!readOnly ? (
-							<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={() => setIsCaptioning(true)}>
+							<ToolbarButton
+								label="Caption"
+								shortcut={keysLabel(CAPTION_ACTION.keys)}
+								onClick={() => setIsCaptioning(true)}
+							>
 								<CaptionsIcon />
 							</ToolbarButton>
 						) : null}
@@ -168,7 +172,7 @@ export const pdf = defineBlock({
 	actions: [
 		{ id: 'open', label: 'Open', icon: ExternalLinkIcon, hint: 'Space', primary: true },
 		{ id: 'reveal', label: 'Reveal in Finder', icon: FolderOpenIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		CAPTION_ACTION,
 		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
 		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
 	],

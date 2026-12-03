@@ -151,7 +151,7 @@ At the start of a line, then a space.
 - **T6** An empty toggle's triangle is muted: [editor feel › toggles › should show every toggle closed when a page opens, empty ones too, an empty one’s triangle muted [T1] [T6]](../tests/e2e/editor/editor-feel.e2e.ts)
 - **T7** ⌘Enter opens or closes the toggle at the caret: [typing on a page › should open and close the toggle at the caret with ⌘Enter, without writing it [T7]](../src/modules/editor/ops/typing.test.ts)
 - **T7** ⌘Enter checks the to-do at the caret: [typing on a page › should match Notion: ⌘Enter checks the to-do [TD15]](../src/modules/editor/ops/typing.test.ts)
-- **T7** ⌘⌥T opens every toggle, or closes them all when every one is open: **untested**
+- **T7** ⌥⌘T opens every toggle, or closes them all when every one is open: [typing on a page › should open every toggle with ⌥⌘T, and close them all once every one is open, without writing them [T7]](../src/modules/editor/ops/typing.test.ts)
 - **T10** Enter at the end of a closed toggle heading starts a text line below, as a heading does: [typing on a page › should match Notion as inferred: Enter at the end of a closed toggle heading starts text [TH1 I?]](../src/modules/editor/ops/typing.test.ts)
 - **T8** Toggle headings 1 to 3, closed on load: **untested**
 - **T9** A click on the triangle doesn't move the caret or select: **untested**

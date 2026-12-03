@@ -127,6 +127,10 @@ test.describe('settings', () => {
 		await expect(keysOf('Pages', 'Rename')).toHaveText(['⇧⌘R']);
 		await expect(keysOf('Text', 'Strikethrough')).toHaveText(['⇧⌘S']);
 		await expect(keysOf('Blocks', 'Duplicate')).toHaveText(['⌘D']);
+		await expect(keysOf('Blocks', 'Move to…')).toHaveText(['⇧⌘P']);
+		await expect(keysOf('Blocks', 'Check a to-do, open or close a toggle')).toHaveText(['⌘↵']);
+		await expect(keysOf('Blocks', 'Open or close all toggles')).toHaveText(['⌥⌘T']);
+		await expect(keysOf('Blocks', 'Caption')).toHaveText(['⌥⌘M']);
 		await expect(keysOf('Turn into', 'Heading 1')).toHaveText(['⌥⌘1', '#']);
 
 		// The keys listed are the keys that work, and the toolbar shows the same
