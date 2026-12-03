@@ -39,6 +39,26 @@ export function sideForm(kind: TSideSurfaceKind, placement: TSidePlacement): TSi
 	return kind === 'panel' ? 'inset' : 'card';
 }
 
+/** The page panes, each with a page panel of its own: the tab's card and the peek */
+export type TPanelPane = 'tab' | 'peek';
+
+/**
+ * Whether the page panel of `pane` shows, given whether each pane's is open and where the peek sits over the tab's
+ * page, `null` while no peek is open. Two floating surfaces never share a place: a floating peek, the center peek
+ * included, covers the tab's page, so the tab's panel waits under it, still open, and shows again once the peek
+ * closes. A docked peek is a pane of its own beside the tab's card, so both panes show theirs.
+ */
+export function isPanelShown(
+	pane: TPanelPane,
+	open: Readonly<Record<TPanelPane, boolean>>,
+	peek: TSidePlacement | null
+): boolean {
+	if (!open[pane]) {
+		return false;
+	}
+	return pane === 'peek' ? peek != null : peek !== 'floating';
+}
+
 /** A floating surface's margin from its pane's right and bottom edges, and from its header */
 export const FLOATING_INSET = 8;
 

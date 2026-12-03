@@ -81,9 +81,9 @@ interface TPeekProps {
 /**
  * The side peek, a side surface placed by the side surfaces' one rule, `sidePlacement`, against the tab's page: docked,
  * it is a pane of its own beside the tab's card, a temporary split view whose page narrows beside it; floating, it is the
- * floating surfaces' card over the tab's page below its header, the page keeping its width under it. Either way it is a
- * page pane with the page panel, by the same rule inside it. Its width is kept per device. Closing it
- * eases it shut, showing its last page until it is gone.
+ * floating surfaces' card over the tab's page below its header, the page keeping its width under it, and covering the
+ * tab's page panel. Either way it is a page pane with a page panel of its own, by the same rule inside it. Its width is
+ * kept per device. Closing it eases it shut, showing its last page until it is gone.
  */
 const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) => {
 	const { shell, room, target, setTarget } = props;
@@ -97,6 +97,8 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
 	);
 	const fit = useSideFit(room, width, peekFit);
+	// The shell's, for the rule that a floating peek covers the tab's page panel, see `isPanelShown`
+	React.useLayoutEffect(() => shell.$peekPlacement.set(fit.placement), [shell, fit.placement]);
 	const resize = React.useMemo<TSideResize>(
 		() => ({
 			label: 'Resize side peek',
@@ -154,8 +156,9 @@ const PEEK_WIDTH = deviceRecord({
 
 /**
  * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
- * wide. It floats, so it offers no page panel. It fades and scales in as ⌘K does, and leaves the same way faster,
- * showing its last page until it is gone; without motion, under `prefers-reduced-motion`, it goes at once.
+ * wide. It floats over the window, so it covers the tab's page panel as a floating side peek does, and has a page
+ * panel of its own. It fades and scales in as ⌘K does, and leaves the same way faster, showing its last page until it
+ * is gone; without motion, under `prefers-reduced-motion`, it goes at once.
  */
 const CenterPeek: React.FC<TPeekProps> = (props) => {
 	const { shell, target, setTarget } = props;
@@ -314,6 +317,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 		>
 			<PagePane
 				shell={shell}
+				pane="peek"
 				header={
 					isSide ? (
 						<SideSurfaceBar>{controls}</SideSurfaceBar>
@@ -321,7 +325,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
 					)
 				}
-				panel={{ path: target.path, views: PAGE_VIEWS, isShown: true }}
+				panel={{ path: target.path, views: PAGE_VIEWS }}
 			>
 				{(panel) => (
 					<PageView

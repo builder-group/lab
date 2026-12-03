@@ -33,7 +33,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
-	const peek = useFeatureState(workspace.$peek);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const [room, setRoom] = React.useState<HTMLDivElement | null>(null);
 	const treeKind = useCompute(
@@ -110,6 +109,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							) : (
 								<PagePane
 									shell={shell}
+									pane="tab"
 									scrollRef={scrollRef}
 									header={
 										<WindowHeader
@@ -130,12 +130,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 									}
 									panel={
 										hasPanel && shownPath != null
-											? {
-													path: shownPath,
-													views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS,
-													// The peek's page is in front while it shows
-													isShown: peek == null
-												}
+											? { path: shownPath, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }
 											: null
 									}
 								>
