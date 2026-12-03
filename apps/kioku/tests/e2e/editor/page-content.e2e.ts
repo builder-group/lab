@@ -170,7 +170,7 @@ test.describe('page content', () => {
 			throw new Error('No link row');
 		}
 		await page.mouse.click(box.x + box.width - 20, box.y + box.height / 2);
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should separate a row page’s properties from its text with a rule', async ({
@@ -180,7 +180,7 @@ test.describe('page content', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		const add = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.getByRole('button', { name: 'Add a property' });

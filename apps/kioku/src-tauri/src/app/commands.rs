@@ -127,6 +127,7 @@ commands![
     index::commands::search,
     pages::commands::page_icons,
     pages::commands::page_titles,
+    pages::commands::shown_title,
     index::commands::pages_by_edit,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,

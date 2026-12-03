@@ -102,7 +102,7 @@ pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
-pub use serialize::{serialize, serialize_unchecked, Change, Output, Placed};
+pub use serialize::{serialize, serialize_inline, serialize_unchecked, Change, Output, Placed};
 
 /// The README's example, run as a doc test
 #[cfg(doctest)]

@@ -112,7 +112,7 @@ test.describe('shell', () => {
 			.click();
 		// From the side peek to the full page, which the breadcrumb follows
 		await page.getByRole('button', { name: 'Open as full page' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect(breadcrumb.getByRole('button', { name: 'Piranesi' })).toHaveAttribute(
@@ -154,6 +154,6 @@ test.describe('shell', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Trips' }).click();
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await page.getByRole('list', { name: 'Pages in this folder' }).getByText('Lisbon').click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lisbon');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Lisbon');
 	});
 });

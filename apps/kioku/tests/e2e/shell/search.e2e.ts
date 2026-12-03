@@ -7,7 +7,7 @@ test.describe('command palette', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		const before = await workspace.read('garden-plan.md');
 		// Typed on without waiting for the palette, as a person does
 		await page.keyboard.press('Meta+k');
@@ -34,13 +34,13 @@ test.describe('command palette', () => {
 		await expect(palette.getByRole('button', { name: /^Garden plan/ })).toBeVisible();
 		await search.press('Enter');
 		await expect(palette).toBeHidden();
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 
 		// Only the page's text has this word, so the index finds it by full-text search
 		await page.keyboard.press('Meta+k');
 		await search.fill('marmalade');
 		await palette.getByRole('button', { name: /^Welcome.*marmalade/ }).click();
-		await expect(title).toHaveValue('Welcome');
+		await expect(title).toHaveText('Welcome');
 	});
 
 	test('should list a page once and leave out pages only their parent matches', async ({
@@ -167,7 +167,7 @@ test.describe('command palette', () => {
 			'aria-selected',
 			'true'
 		);
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should find Versions by what it shows, such as "chang"', async ({ page, workspace }) => {

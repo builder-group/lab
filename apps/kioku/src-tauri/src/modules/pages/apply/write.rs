@@ -9,10 +9,11 @@ use crate::modules::changes::agent_edits;
 use crate::modules::database::definition;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
+use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_file, database_of, is_database_file};
-use kioku_format::title;
+use kioku_format::title::{self, Days};
 use kioku_format::versions::{self, Family};
 use kioku_format::yaml;
 use std::path::Path;
@@ -311,7 +312,9 @@ pub(super) fn create(
 ) -> Result<Step, KiokuError> {
     let folder = folder.trim_matches('/');
     let path = at.unwrap_or_else(|| {
-        let name = format!("{}.md", names::file_name(title, style(root)));
+        let words = shown::words_in(root, &format!("{folder}/"), title, Days::Written)
+            .unwrap_or_else(|_| title::words_alone(title, Days::Written));
+        let name = format!("{}.md", names::file_name(&words, style(root)));
         return free_path(root, folder, &name, false);
     });
     let text = title::with_title(text, title, true)

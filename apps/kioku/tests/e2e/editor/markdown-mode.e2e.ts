@@ -58,7 +58,7 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toHaveCount(0);
 		await expect(editor(page)).toContainText('Tomatoes along the fence. And basil.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 	});
 

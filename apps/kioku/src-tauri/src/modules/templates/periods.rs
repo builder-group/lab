@@ -10,7 +10,8 @@ use serde_json::{json, Value};
 pub struct Occurrence {
     /// The day it is due, which the template's variables mean, and which a device remembers it made
     pub day: NaiveDate,
-    /// The new page's name
+    /// The new page's title: a day's mention, `@2026-11-27`, as Notion's daily @Today, or the period, `2026-W48`,
+    /// either naming it by its words
     pub title: String,
     /// For the database's first date property: the day, or the period as a `{ start, end }` range
     pub value: Value,
@@ -72,11 +73,11 @@ pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
             json!({ "start": iso(start), "end": iso(end) })
         }
     };
-    return Occurrence {
-        day,
-        title: name(repeat.every, day),
-        value,
+    let title = match repeat.every {
+        Period::Day => format!("@{}", iso(day)),
+        every => name(every, day),
     };
+    return Occurrence { day, title, value };
 }
 
 /// The page a repeat is due to have made by `now`: today's, or the current week's, month's, quarter's or year's,
@@ -202,7 +203,7 @@ mod tests {
         let now = at("2026-11-28T10:00");
         let daily = repeat(Period::Day);
         let due_today = due(&daily, now).unwrap();
-        assert_eq!(due_today.title, "2026-11-28");
+        assert_eq!(due_today.title, "@2026-11-28");
         assert_eq!(due_today.value, json!("2026-11-28"));
         let later = Repeat {
             at: Some("11:00".to_string()),
@@ -263,6 +264,6 @@ mod tests {
             at: Some("23:00".to_string()),
             ..repeat(Period::Day)
         };
-        assert_eq!(occurrence(&daily, day("2026-11-28")).title, "2026-11-28");
+        assert_eq!(occurrence(&daily, day("2026-11-28")).title, "@2026-11-28");
     }
 }

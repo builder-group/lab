@@ -1,3 +1,3 @@
 ---
-title: "@Today"
+title: "@{{date:iso}}"
 ---

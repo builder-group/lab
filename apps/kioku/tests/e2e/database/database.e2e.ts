@@ -311,7 +311,7 @@ test.describe('frontmatter', () => {
 			.click();
 		// It opens in a side peek beside the table, like Notion's
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await peek.locator('[data-property="Rating"]').click();
 		await page.keyboard.type('5');
 		await page.keyboard.press('Enter');

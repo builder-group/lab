@@ -218,7 +218,7 @@ test.describe('board', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Pine boards');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garage shelves');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garage shelves');
 		await expect
 			.poll(() => playground.read('projects/garage-shelves.md').catch(() => ''))
 			.toContain('Pine boards');
@@ -293,7 +293,7 @@ test.describe('board', () => {
 			page
 				.getByRole('complementary', { name: 'Side peek' })
 				.getByRole('textbox', { name: 'Page title' })
-		).toHaveValue('Race plan');
+		).toHaveText('Race plan');
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 

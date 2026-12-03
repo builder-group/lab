@@ -10,7 +10,7 @@ async function openToday(page: Page): Promise<void> {
 		.getByRole('group', { name: 'Pages' })
 		.getByRole('button', { name: /^Today Daily/ })
 		.click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('@Today');
 }
 
 const TODAY = 'Daily/2026-11-28.md';
@@ -219,7 +219,7 @@ test.describe('dates', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('bank');
 		await palette.getByRole('button', { name: /2026-11-05/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('2026-11-05');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-11-05');
 		await expect(editor(page).getByRole('button', { name: 'Date 5 Nov 2026' })).toBeVisible();
 	});
 

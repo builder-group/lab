@@ -20,12 +20,12 @@ use crate::modules::index;
 use crate::modules::pages::links;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::settings;
-use crate::modules::pages::{order, rename};
+use crate::modules::pages::{order, rename, shown};
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links::{resolve as resolve_link, Resolved};
 use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
-use kioku_format::title;
+use kioku_format::title::{self, Days};
 use kioku_format::versions::Family;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -538,7 +538,7 @@ fn copy_title(text: &str, original: &str, copy: &str, is_database: bool) -> Opti
     if title.source != kioku_format::title::Source::Key {
         return None;
     }
-    return title::with_title(text, &format!("{} {number}", title.text), false).ok();
+    return title::with_title(text, &format!("{} {number}", title.written), false).ok();
 }
 
 /// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
@@ -679,7 +679,7 @@ pub(super) fn new_title(
         return None;
     }
     let current = files::read(root, path).ok()?;
-    return (title::read(path, &current).text != title).then_some(title);
+    return (title::read(path, &current).written != title).then_some(title);
 }
 
 /// `Op::Retitle`: the new title and the name it gets, as one rename (`rename`), or only the title when the name
@@ -690,6 +690,11 @@ pub(super) fn retitle(
     from: String,
     title: String,
 ) -> Result<Step, KiokuError> {
+    // A database's title is plain text: the words of the title given
+    let title = match is_database(root, &from) {
+        true => title::words_alone(&title, Days::Written),
+        false => title,
+    };
     return retitle_as(root, author, from, title, true);
 }
 
@@ -727,12 +732,17 @@ fn retitle_path(root: &Path, from: &str, title: &str) -> Result<Option<String>, 
     } else {
         files::read(root, from)
             .ok()
-            .map(|text| title::read(from, &text).text)
+            .map(|text| title::read(from, &text).written)
     };
     if current.as_deref() == Some(title) {
         return Ok(None);
     }
-    let name = names::file_name(title, style(root));
+    // A page is named by its title's words with its days as written, a database by its plain title
+    let words = match is_database {
+        true => title.to_string(),
+        false => shown::words_in(root, from, title, Days::Written)?,
+    };
+    let name = names::file_name(&words, style(root));
     if names::same(&name, stem_of(from)) {
         return Ok(Some(from.to_string()));
     }

@@ -10,6 +10,7 @@ A page without `title:` takes its title from the first of these:
 2. the file name without `.md`, as it is, so Obsidian's `Garden plan.md` reads as "Garden plan"
 
 - A writer writes `title:` into such a page only when its title changes. Editing other blocks adds no frontmatter.
+- A title read from a heading or a file name is text: its words are as written, and a writer writing it into `title:` escapes what would read as a mention or a link there (format spec, section 4).
 - When a title read from a heading changes, the heading moves into `title:`, as its text without inline syntax or attributes. That is a change of the title, not of a block.
 - With `title:` present, a leading heading is an ordinary heading.
 
@@ -55,7 +56,7 @@ Other tools write a link's target by a file name alone, by the end of a path, or
 1. the page at that path from the workspace's root
 2. in a database's row, a row of the same database with that file name
 3. a page whose path ends with the target after a folder separator, where a template counts only when no other page does
-4. a page whose title, or one of whose `aliases`, is the target, where a template counts only when no other page does
+4. a page whose title's words (format spec, section 4), or one of whose `aliases`, is the target, where a template counts only when no other page does
 
 - The link is **ambiguous** when the deciding step finds more than one page, or when a path step finds one page and step 4 another, as after a title changed by another tool. A reader says so and doesn't pick one.
 - When no page matches, the same steps find a database by its folder path, its folder's name or its title, when only one database has it.

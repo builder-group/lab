@@ -162,7 +162,7 @@ test.describe('blocks', () => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
 		// The page that opened first may show the same embed until Life Hub replaces it
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Life Hub');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Life Hub');
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await expect(inbox).toBeVisible();
 		// A view above still loading its first rows grows when they come and moves Inbox down the page, so a press
@@ -589,7 +589,7 @@ test.describe('blocks', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('');
 		await expect
 			.poll(() => playground.read('daily/untitled.md'))
 			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
@@ -666,7 +666,7 @@ test.describe('blocks', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 		await editor(page).getByRole('link', { name: 'Garden plan' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 		await editor(page).getByText('for beds.').click();

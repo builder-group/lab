@@ -133,7 +133,7 @@ test.describe('undo in databases', () => {
 
 		// On another page ⌘Z has nothing on screen to take back
 		await sidebar(page).getByRole('treeitem', { name: 'Life Hub', exact: true }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Life Hub');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Life Hub');
 		await page.keyboard.press('Meta+z');
 		await settled(page);
 		expect(await playground.read(ada)).toContain('Organization: Zeta');

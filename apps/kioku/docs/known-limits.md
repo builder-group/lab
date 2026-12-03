@@ -32,7 +32,8 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
 - The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
 - Code blocks have no in-block search and no line numbers.
-- Turn into Page makes the page and leaves a link at once. The new page's title is the block's text without its formatting.
+- Turn into Page makes the page and leaves a link at once. The new page's title is the block's text without its formatting, its mentions and links included.
+- A page's title edits its date mentions and links in the page's title only. The sidebar's rename field, a table's Name cell and a card's name take text, so a title renamed there loses its mentions and links to their words. A database's title is text.
 - The icon picker has emoji and uploads but no icon set of its own, and no category bar.
 - Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 

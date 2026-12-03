@@ -30,7 +30,7 @@ import {
 	isSameReview,
 	PageIcon,
 	parentPath,
-	shownTitle,
+	titleOrUntitled,
 	useWorkspace,
 	type WorkspaceCx
 } from '../../workspace';
@@ -231,7 +231,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						)}
 					>
 						{item.baseTitle != null && item.status === 'deleted'
-							? shownTitle(item.baseTitle)
+							? titleOrUntitled(item.baseTitle)
 							: fileTitle(workspace, item.path)}
 					</span>
 				)}
@@ -298,7 +298,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 	const { from, fromTitle, to } = props;
 	const workspace = useWorkspace();
 	const titles = new Map([
-		[from, fromTitle != null ? shownTitle(fromTitle) : fileTitle(workspace, from)],
+		[from, fromTitle != null ? titleOrUntitled(fromTitle) : fileTitle(workspace, from)],
 		[to, fileTitle(workspace, to)]
 	]);
 	const isSameTitle = titles.get(from) === titles.get(to);

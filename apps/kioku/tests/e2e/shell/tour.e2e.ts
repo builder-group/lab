@@ -16,8 +16,12 @@ const TOUR = [
 
 /** The file of the page titled `title` in the workspace at `root`, as Rust lists its titles */
 async function fileOf(root: string, title: string): Promise<string> {
-	const titles = await invoke<Record<string, string>>('page_titles', { rootPath: root });
-	const file = Object.entries(titles).find(([, named]) => named === title)?.[0];
+	const titles = await invoke<{ shown: Record<string, string> }>('page_titles', {
+		rootPath: root,
+		// This machine's day, `YYYY-MM-DD`
+		today: new Date().toLocaleDateString('sv')
+	});
+	const file = Object.entries(titles.shown).find(([, named]) => named === title)?.[0];
 	if (file == null) {
 		throw new Error(`No page is titled ${title}`);
 	}
@@ -40,19 +44,19 @@ test.describe('tour', () => {
 		try {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			// A new workspace opens on the welcome page, the sidebar's first
-			await expect(title).toHaveValue('Welcome to Kioku');
+			await expect(title).toHaveText('Welcome to Kioku');
 			const welcome = await fileOf(root, 'Welcome to Kioku');
 			await expectLinksResolve(root, welcome);
 
 			for (const name of TOUR) {
 				await editor(page).getByRole('link', { name, exact: true }).click();
-				await expect(title).toHaveValue(name);
+				await expect(title).toHaveText(name);
 				await expect(editor(page)).not.toBeEmpty();
 				await expectLinksResolve(root, await fileOf(root, name));
 				await sidebar(page)
 					.getByRole('treeitem', { name: 'Welcome to Kioku', exact: true })
 					.click();
-				await expect(title).toHaveValue('Welcome to Kioku');
+				await expect(title).toHaveText('Welcome to Kioku');
 			}
 
 			// The database page's view shows the reading list's books

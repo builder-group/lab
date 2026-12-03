@@ -56,7 +56,7 @@ test.describe('relations', () => {
 		await expect.poll(() => playground.read(recipe).catch(() => '')).toContain('contains: $this');
 		await page.getByRole('grid', { name: 'Pages' }).getByText('Shakshuka').click();
 		await page.getByRole('button', { name: 'Open as full page' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Shakshuka');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Shakshuka');
 		const view = page.getByRole('region', { name: 'Ingredients · All ingredients' });
 		// None of the 14 ingredients is in this recipe yet
 		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
@@ -102,13 +102,13 @@ test.describe('relations', () => {
 		const health = page.getByRole('link', { name: 'Health' });
 		await expect(health.getByRole('button', { name: 'Meditate' })).toBeVisible();
 		await health.getByRole('button', { name: 'Workout' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Workout');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Workout');
 
 		// In a table, a relation's chip opens its page rather than the picker
 		await sidebar(page).getByRole('treeitem', { name: 'Goal Outcomes' }).click();
 		await page.getByRole('button', { name: 'Planning' }).click();
 		const squat = page.getByRole('row').filter({ hasText: 'Squat 100 kg' });
 		await squat.getByRole('button', { name: 'Health' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Health');
 	});
 });

@@ -355,7 +355,7 @@ fn resolves_relative_paths() {
 /// A daily database as the real export has it: rows titled with a mention of their day, `@Today` among them,
 /// zipped on the day of the export
 #[test]
-fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
+fn titles_daily_pages_with_a_mention_of_their_day_names_them_by_it_and_turns_mentions_into_dates() {
     let temp = tempfile::tempdir().unwrap();
     let id = |n: u32| format!("3c{n:030}");
     let files = [
@@ -396,13 +396,13 @@ fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
 
     let (_dir, root, _) = import_into(&zip_path);
     let root = root.as_path();
-    // A title is text, so one YAML 1.1 reads as a date is quoted, while the date property stays plain
+    // A title keeps its mention of the day, Kioku's as in text, and is named by the day
     assert_eq!(
         read(root, "daily-db/2023-12-30.md"),
-        "---\ntitle: \"2023-12-30\"\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
+        "---\ntitle: \"@2023-12-30\"\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
     );
     assert_eq!(
         read(root, "daily-db/2026-08-31.md"),
-        "---\ntitle: \"2026-08-31\"\nDate: 2026-08-31\n---\nAs on [[daily-db/2023-12-30]], back @2026-09-01.\n"
+        "---\ntitle: \"@2026-08-31\"\nDate: 2026-08-31\n---\nAs on [[daily-db/2023-12-30]], back @2026-09-01.\n"
     );
 }

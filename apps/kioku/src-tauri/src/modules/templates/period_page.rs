@@ -24,7 +24,7 @@ pub struct Found {
     pub is_there: bool,
 }
 
-/// The page of the database at `folder` for the period of `occurrence`, named `occurrence.title` when it is made.
+/// The page of the database at `folder` for the period of `occurrence`, named by `occurrence.title`'s words when it is made.
 /// `date_property` is the database's first date property, which a page's period is read from.
 pub fn find(
     root: &Path,
@@ -34,7 +34,9 @@ pub fn find(
     occurrence: &Occurrence,
 ) -> Found {
     let (start, _) = periods::range(every, occurrence.day);
-    let name = format!("{}.md", file_name(&occurrence.title, NameStyle::Slug));
+    let words =
+        kioku_format::title::words_alone(&occurrence.title, kioku_format::title::Days::Written);
+    let name = format!("{}.md", file_name(&words, NameStyle::Slug));
     let path = format!("{folder}/{name}");
     let starts_on = |path: &str| -> Option<bool> {
         let value = head_properties(&root.join(path)).remove(date_property?)?;

@@ -158,8 +158,8 @@ function labelOf(node: TMdInline): string {
 	}
 }
 
-/** Inline content as the edit tree writes it, nested by its marks, without origins */
-function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
+/** Inline content as the edit tree writes it, nested by its marks, without origins, as a page's title is sent too */
+export function editInlines(nodes: readonly Node[]): TEditInlineNode[] {
 	const out: TEditInlineNode[] = [];
 	let i = 0;
 	for (let node = nodes[0]; node != null; node = nodes[i]) {

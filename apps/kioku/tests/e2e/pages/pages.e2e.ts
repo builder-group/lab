@@ -62,7 +62,7 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 
 		await title.fill('Shopping list');
@@ -112,7 +112,7 @@ test.describe('pages', () => {
 		// The rename moves the file, then writes its title, so the title is polled for
 		await expectPage(workspace, file, { title: 'Trip: Lisbon / Porto?', body: '' });
 		expect(await workspace.exists('untitled.md')).toBe(false);
-		await expect(title).toHaveValue('Trip: Lisbon / Porto?');
+		await expect(title).toHaveText('Trip: Lisbon / Porto?');
 		await expect(
 			sidebar(page).getByRole('treeitem', { name: 'Trip: Lisbon / Porto?', exact: true })
 		).toBeVisible();
@@ -130,7 +130,7 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 
 		await title.fill('Allotment');
 		await title.press('Enter');
@@ -151,11 +151,11 @@ test.describe('pages', () => {
 		// The link opens the page under its new name
 		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
 		await editor(page).getByRole('link', { name: 'the plan' }).click();
-		await expect(title).toHaveValue('Allotment');
+		await expect(title).toHaveText('Allotment');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
-	test('should edit a title that is a day as text, showing it in words while it is near, as Notion does', async ({
+	test('should keep a day typed as text in a title as text, never in words', async ({
 		page,
 		workspace
 	}) => {
@@ -163,29 +163,13 @@ test.describe('pages', () => {
 		workspace.commit();
 		await page.clock.setFixedTime(new Date('2026-12-02T10:00:00'));
 		await workspace.open(page);
-		const row = sidebar(page).getByRole('treeitem', { name: 'Yesterday', exact: true });
-		await row.click();
+		// Only a date mention reads as a day in words; a title that is a day's text reads as written everywhere
+		await sidebar(page).getByRole('treeitem', { name: '2026-12-01', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Yesterday');
-
-		// A click shows the day as written, to be edited like any title
-		await title.click();
-		await expect(title).toHaveValue('2026-12-01');
-		await title.fill('2026-12-03');
-		await title.press('Enter');
-
-		// The file follows the title, and the title, the tab and the sidebar name the new day alike
-		await expect.poll(() => workspace.exists('2026-12-03.md')).toBe(true);
-		expect(await workspace.exists('2026-12-01.md')).toBe(false);
-		await expectPage(workspace, '2026-12-03.md', {
-			title: '2026-12-03',
-			body: 'Packed the van.\n'
-		});
-		await expect(title).toHaveValue('Tomorrow');
-		await expect(
-			sidebar(page).getByRole('treeitem', { name: 'Tomorrow', exact: true })
-		).toBeVisible();
-		await expect(windowTabs(page).filter({ hasText: 'Tomorrow' })).toBeVisible();
+		await expect(title).toHaveText('2026-12-01');
+		await expect(title.getByRole('button', { name: /^Date / })).toHaveCount(0);
+		await expect(windowTabs(page).filter({ hasText: '2026-12-01' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Yesterday' })).toHaveCount(0);
 	});
 
 	test('should show a leading heading from another tool as the title once, and move it into title: when retitled', async ({
@@ -199,7 +183,7 @@ test.describe('pages', () => {
 
 		// The heading is the title, so the text doesn't show it again
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Project');
+		await expect(title).toHaveText('Project');
 		await expect(editor(page)).toContainText('Install with make.');
 		await expect(editor(page).getByRole('heading', { name: 'Project' })).toHaveCount(0);
 
@@ -221,8 +205,8 @@ test.describe('pages', () => {
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		// Like Notion: no title yet, "New page" as the placeholder and as its name in the sidebar and its tab, and the
 		// caret in it
-		await expect(title).toHaveValue('');
-		await expect(title).toHaveAttribute('placeholder', 'New page');
+		await expect(title).toHaveText('');
+		await expect(title).toHaveAttribute('data-placeholder', 'New page');
 		await expect(title).toBeFocused();
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toBeVisible();
@@ -239,10 +223,13 @@ test.describe('pages', () => {
 		expect(await workspace.exists('untitled.md')).toBe(false);
 
 		// Back in the title, Enter starts a text line above the first block; an emptied title is untitled again
-		await title.fill('');
+		await title.click();
+		await page.keyboard.press('Meta+a');
+		await page.keyboard.press('Backspace');
+		await expect(title).toHaveText('');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Pack tonight');
 		await expectPage(workspace, 'untitled.md', {
@@ -272,7 +259,7 @@ test.describe('pages', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Socks and a towel');
 
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Packing list');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Packing list');
 		await expect(editor(page).locator('[data-kind="heading"]', { hasText: 'Plan' })).toBeVisible();
 		await expectPage(workspace, 'packing-list.md', {
 			title: 'Packing list',
@@ -373,7 +360,7 @@ test.describe('pages', () => {
 		// No waits, as a person types right after picking the page
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('zz');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('@Today');
 		await expect(editor(page)).not.toBeFocused();
 		// Keys that reached either page would be on disk by now
 		await settled(page);
@@ -381,28 +368,90 @@ test.describe('pages', () => {
 		expect(await workspace.read('garden-plan.md')).toBe(garden);
 	});
 
-	test('should mention a date in the title, naming the file by it and showing Today', async ({
+	test('should mention a date in the title as in the text: its chip, its picker, Backspace and the whole date on hover', async ({
 		page,
 		workspace
 	}) => {
+		await page.clock.setFixedTime(new Date('2026-12-03T10:00:00'));
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toBeFocused();
+
+		// `@` opens the text's mention menu, and the day goes in as the text's chip, the whole date on hover
 		await page.keyboard.type('Plan @tod');
 		await page
 			.getByRole('listbox', { name: 'Mention' })
 			.getByRole('option', { name: 'Today' })
 			.click();
-		const today = await page.evaluate(() => {
-			const now = new Date();
-			const pad = (n: number): string => String(n).padStart(2, '0');
-			return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-		});
-		await expect(title).toHaveValue(`Plan ${today}`);
+		const chip = title.getByRole('button', { name: 'Date Today' });
+		await expect(chip).toBeVisible();
+		await expect(chip).toHaveAttribute('title', '3 December 2026');
+		await expect(title).toHaveText(/^Plan @Today\s*$/);
+
+		// The file is named by the day as written, and the sidebar and the tab say it in words
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists(`plan-${today}.md`)).toBe(true);
-		await expect(title).toHaveValue('Plan Today');
+		await expectPage(workspace, 'plan-2026-12-03.md', { title: 'Plan @2026-12-03', body: '' });
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Plan Today', exact: true })
+		).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'Plan Today' })).toBeVisible();
+
+		// A click on the chip opens the date picker on its day, and another day renames the page
+		await chip.click();
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+		await expect(field).toHaveValue('3 Dec 2026');
+		await page.getByRole('gridcell', { name: '4 Dec 2026', exact: true }).click();
+		await expect(title.getByRole('button', { name: 'Date Tomorrow' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(field).toBeHidden();
+		await page.keyboard.press('Escape');
+		await expectPage(workspace, 'plan-2026-12-04.md', { title: 'Plan @2026-12-04', body: '' });
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Plan Tomorrow', exact: true })
+		).toBeVisible();
+
+		// Backspace right after the chip deletes the mention as one
+		await title.click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Backspace');
+		await expect(title.getByRole('button', { name: /^Date / })).toHaveCount(0);
+		await expect(title).toHaveText(/^Plan\s*$/);
+		await page.keyboard.press('Escape');
+		await expectPage(workspace, 'plan.md', { title: 'Plan', body: '' });
+	});
+
+	test('should link a page in the title, its link showing the page’s title in the title, the sidebar and the tab', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nBeds.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toBeFocused();
+		await page.keyboard.type('Review of [[gard');
+		await page
+			.getByRole('listbox', { name: 'Link to page' })
+			.getByRole('option', { name: 'Garden plan' })
+			.click();
+		await expect(title.getByRole('link', { name: 'Garden plan' })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// The link is written as the text writes one, and the page is named and shown by its words
+		await expectPage(workspace, 'review-of-garden-plan.md', {
+			title: 'Review of [[garden-plan]]',
+			body: ''
+		});
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Review of Garden plan', exact: true })
+		).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'Review of Garden plan' })).toBeVisible();
+
+		// The link opens its page, as in the text
+		await title.getByRole('link', { name: 'Garden plan' }).click();
+		await expect(title).toHaveText('Garden plan');
 	});
 
 	test('should keep the caret in the text when a click there renames the page', async ({
@@ -413,11 +462,11 @@ test.describe('pages', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		// The page shown before it may still hold the title field as the click lands
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 		await title.fill('Allotment');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await expect.poll(() => workspace.exists('allotment.md')).toBe(true);
-		await expect(title).toHaveValue('Allotment');
+		await expect(title).toHaveText('Allotment');
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
@@ -533,7 +582,7 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 		await title.click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(': spring');
@@ -542,7 +591,7 @@ test.describe('pages', () => {
 
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
-		await expect(title).toHaveValue('Garden plan');
+		await expect(title).toHaveText('Garden plan');
 		await expect(windowTabs(page).filter({ hasText: 'Garden plan' })).toHaveText('Garden plan');
 		await expect(
 			page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Garden plan', { exact: true })

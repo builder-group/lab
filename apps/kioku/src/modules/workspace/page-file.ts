@@ -1,5 +1,4 @@
 import { DATABASE_FILE, type PageFile } from '@/environment';
-import { isoDay, nearDay } from '@/lib';
 
 /**
  * A page's text as Rust splits it: its properties, its frontmatter as written and its body, see `read_page_file`.
@@ -43,17 +42,11 @@ export function joinPath(...parts: string[]): string {
 }
 
 /**
- * How a title shows wherever a page is named: "Untitled" for an empty one, and each day in it, as the title's @ menu
- * writes one, as Today, Tomorrow or Yesterday while it is one, as Notion shows a date mention, else as written. So
- * `2026-11-27` is a title like any other, edited as written.
+ * A title as it shows wherever a page is named, its words as Rust gives them (`commands.pageTitles`): "Untitled" for
+ * an empty one, as `title: ""` reads (the workspace format's "Titles")
  */
-export function shownTitle(name: string, today = isoDay(new Date())): string {
-	return name.trim() === '' ? UNTITLED : titleLabel(name, today);
-}
-
-/** A title's days as Today, Tomorrow or Yesterday while they are one and the rest as written, see `shownTitle` */
-export function titleLabel(title: string, today = isoDay(new Date())): string {
-	return title.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => nearDay(day, today) ?? day);
+export function titleOrUntitled(title: string): string {
+	return title.trim() === '' ? UNTITLED : title;
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */

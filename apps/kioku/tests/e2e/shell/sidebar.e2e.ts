@@ -122,7 +122,7 @@ test.describe('sidebar', () => {
 		await expect(page.getByRole('menu')).toBeHidden();
 		await row('Garden plan').focus();
 		await page.keyboard.press('Enter');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 	});
 
 	test('should fold Pages and Favorites from their headings, kept after a reload', async ({
@@ -195,7 +195,7 @@ test.describe('sidebar', () => {
 		// "…" lists the folded parents and opens one
 		await fold.click();
 		await page.getByRole('menuitem', { name: 'Research archive' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Research archive');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Research archive');
 	});
 
 	test('should add a row to a database from its + in the sidebar, opened with the caret in its title, as Notion does', async ({
@@ -269,7 +269,7 @@ test.describe('sidebar', () => {
 			.getByRole('treeitem', { name: 'Welcome' })
 			.click();
 		await favorites.getByRole('treeitem', { name: 'Garden plan' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 
 		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
 		await expect(favorites).toBeHidden();

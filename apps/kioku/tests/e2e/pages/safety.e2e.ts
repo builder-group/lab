@@ -237,7 +237,7 @@ test.describe('data safety', () => {
 		// A page made today, in no version yet
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('');
+		await expect(title).toHaveText('');
 		await title.fill('Shopping list');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(true);

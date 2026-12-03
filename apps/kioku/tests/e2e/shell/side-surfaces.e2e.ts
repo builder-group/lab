@@ -147,7 +147,7 @@ test.describe('side surfaces', () => {
 
 			await openRow(page, 'Piranesi');
 			const peek = sidePeek(page);
-			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 			if (placement === 'docked') {
 				// A pane of its own beside the tab's card, the page keeping its column, with the page panel as any page's
 				await expect.poll(() => placeIn(peek, card)).toBe('beside');
@@ -196,7 +196,7 @@ test.describe('side surfaces', () => {
 			await page.keyboard.press('Escape');
 			await expect(peek).toBeHidden();
 			await openRow(page, 'Piranesi');
-			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 			await peek.getByRole('button', { name: 'Close side peek' }).click();
 			await expect(peek).toBeHidden();
 		});
@@ -218,7 +218,7 @@ test.describe('side surfaces', () => {
 			const peekInfo = peek.getByRole('button', { name: 'Page info' });
 			const peekPanel = pagePanel(peek);
 			await openRow(page, 'Piranesi');
-			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
 			if (placement === 'docked') {
 				// A docked peek is a pane of its own beside the tab's card: the tab's panel stays, and the peek's opens
@@ -269,7 +269,7 @@ test.describe('side surfaces', () => {
 
 				// The tab's Page info closes a floating peek over its page to show its panel
 				await openRow(page, 'Piranesi');
-				await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+				await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 				await expect(tabPanel).toBeHidden();
 				await tabInfo.click();
 				await expect(peek).toBeHidden();

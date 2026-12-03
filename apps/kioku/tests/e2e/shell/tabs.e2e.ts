@@ -181,7 +181,7 @@ test.describe('tabs', () => {
 		// Renamed from its title while it shows
 		await windowTab(page, 'Welcome').click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Welcome');
+		await expect(title).toHaveText('Welcome');
 		await title.fill('Hello');
 		await title.press('Enter');
 		await expect(windowTab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');

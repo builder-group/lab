@@ -11,6 +11,7 @@ import {
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
+import { isoDay } from '@/lib';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
@@ -171,7 +172,16 @@ export class WorkspaceCx {
 		visit(this.tabs.$path.get());
 		const unlistenRecent = this.tabs.$path.listen(({ value }) => visit(value));
 		const unlistenPeek = this.tabs.$path.listen(() => this.$peek.set(null));
+		// Titles say a mention's day in words, Today while it is one, so they are read again when the day changes
+		let day = isoDay(new Date());
+		const dayTimer = window.setInterval(() => {
+			if (isoDay(new Date()) !== day) {
+				day = isoDay(new Date());
+				this.tree.refreshSoon();
+			}
+		}, 60_000);
 		return () => {
+			window.clearInterval(dayTimer);
 			unlistenRecent();
 			unlistenPeek();
 			unmountVersions();

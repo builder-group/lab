@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangePart, Piece } from '@/environment';
-import { shownTitle } from '../../workspace';
+import { titleOrUntitled } from '../../workspace';
 import { partIds, partsOf, partsText, propertyChanges } from './parts';
 
 describe('partsOf', () => {
@@ -50,7 +50,7 @@ describe('partsOf', () => {
 });
 
 // The titles of the pages these link: their names, as Rust reads a page without `title:`
-const title = (path: string): string => shownTitle(path.split('/').pop() ?? path);
+const title = (path: string): string => titleOrUntitled(path.split('/').pop() ?? path);
 
 describe('propertyChanges', () => {
 	it('should read both sides of a frontmatter change as property changes', () => {

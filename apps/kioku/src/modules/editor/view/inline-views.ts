@@ -293,7 +293,7 @@ interface TTypedLink {
  * The `]]` closing `[[…]]` goes in as text, and the engine reads what was typed: when it reads as one page link, the
  * text becomes that link, unless it changed meanwhile. Its place follows the edits made while the engine reads.
  */
-function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
+export function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
 	return new Plugin<TTypedLink | null>({
 		key: typedLinkKey,
 		state: {
@@ -342,10 +342,13 @@ function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
 					if (view.state.doc.textBetween(pending.from, pending.to) !== typed) {
 						return;
 					}
+					// The editor's own link node, the text's or a title's
+					const made = view.state.schema.nodes['wiki_link']?.create(link);
+					if (made == null) {
+						return;
+					}
 					view.dispatch(
-						view.state.tr
-							.replaceWith(pending.from, pending.to, nodeType('wiki_link').create(link))
-							.setMeta(typedLinkKey, null)
+						view.state.tr.replaceWith(pending.from, pending.to, made).setMeta(typedLinkKey, null)
 					);
 				});
 				return true;

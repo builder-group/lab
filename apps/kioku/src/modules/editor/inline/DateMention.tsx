@@ -5,8 +5,9 @@ import { dateText, isoDay, type TDateRange } from '@/lib';
 import type { TPortalContext } from '../view/BlockPortals';
 
 /**
- * A date mention's chip, "@Today" in muted text like Notion's. Clicking it opens the date picker; Clear removes
- * the mention. Today, Tomorrow and Yesterday follow the day as it changes.
+ * A date mention's chip, "@Today" in muted text like Notion's, with the whole date on hover. Clicking it opens the date
+ * picker; Clear removes the mention. Today, Tomorrow and Yesterday follow the day as it changes. A page's title shows
+ * its mentions through it too.
  */
 export const DateMention: React.FC<TDateMentionProps> = (props) => {
 	const { start, end, readOnly, onChange, onClose } = props;
@@ -28,7 +29,10 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				ref={anchorRef}
 				role="button"
 				aria-label={`Date ${label}`}
-				title={isTemplate ? 'The day a page is made from this template' : undefined}
+				// The whole date on hover, as Notion's mention shows it, "3 December 2026" for "Today"
+				title={
+					isTemplate ? 'The day a page is made from this template' : dateText(date, 'full', today)
+				}
 				className="kioku-date-mention-chip"
 				onMouseDown={(event) => {
 					if (!readOnly) {

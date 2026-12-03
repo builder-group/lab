@@ -38,7 +38,7 @@ test.describe('trash', () => {
 		// Restore brings the file back as it was and opens it
 		await trashRow(trash, 'Garden plan').getByRole('button', { name: 'Restore' }).click();
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 
 		// Delete forever asks first, then takes it off the list, also after a version

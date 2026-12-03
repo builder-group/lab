@@ -52,7 +52,7 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
+- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". A title holds date mentions and page links as text does, such as `title: \"Notes for @2026-12-02\"` or `title: Review of [[van/wiring]]`, and its file name is a slug of its words, the day as written and a link as its page's title. create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
 - rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
@@ -88,7 +88,7 @@ templates:
       at: '08:00' # optional: due from this time of day
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
 
 # Toggles
 
@@ -458,7 +458,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
-        "title": title::read(&path, &text).text,
+        "title": title::read(&path, &text).written,
         "base_id": base_id,
         "properties": properties,
         "text": text,
@@ -808,7 +808,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
                 ));
             }
             // Named as the app names a page for its title, with `-2` when the name is taken
-            let name = format!("{}.md", names::file_name(title, NameStyle::Slug));
+            let words = title::words_alone(title, title::Days::Written);
+            let name = format!("{}.md", names::file_name(&words, NameStyle::Slug));
             free_path(root, database, &name, false)
         }
         _ => return Err("Give a path, or a database and a title".to_string()),
@@ -2319,7 +2320,9 @@ mod tests {
         assert!(reply.starts_with(&format!("Made {path}.")), "{reply}");
         assert_eq!(
             fs_read(root, &path),
-            format!("---\ntitle: \"{today}\"\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
+            format!(
+                "---\ntitle: \"@{today}\"\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n"
+            )
         );
         let by = agent_edits::attribution(root)
             .unwrap()

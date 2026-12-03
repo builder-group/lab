@@ -79,7 +79,7 @@ export async function openPage(
 	}
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
-	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
+	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText(title);
 	await expect(editor(page)).toBeVisible();
 }
 

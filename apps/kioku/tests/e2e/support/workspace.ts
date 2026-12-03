@@ -95,10 +95,13 @@ export async function createWorkspace(
 				() => false
 			),
 		pathOf: async (title) => {
-			const titles = await invoke<Record<string, string>>('page_titles', {
-				rootPath: await opened()
+			// Titles in words, as the window shows them
+			const titles = await invoke<{ shown: Record<string, string> }>('page_titles', {
+				rootPath: await opened(),
+				// This machine's day, `YYYY-MM-DD`, as the window passes its own
+				today: new Date().toLocaleDateString('sv')
 			});
-			return Object.entries(titles).find(([, named]) => named === title)?.[0] ?? null;
+			return Object.entries(titles.shown).find(([, named]) => named === title)?.[0] ?? null;
 		},
 		commit: (message = 'Set up test') => {
 			git('add', '-A');
