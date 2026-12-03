@@ -55,7 +55,7 @@ test.describe('data safety', () => {
 			]);
 		} finally {
 			await page.close();
-			await fs.rm(root, { recursive: true, force: true });
+			await fs.rm(root, { recursive: true, force: true, maxRetries: 5 });
 		}
 	});
 
