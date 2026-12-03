@@ -229,11 +229,11 @@
 	--shadow-row-open: var(--sh-row-open);
 	--shadow-composer: var(--sh-composer);
 	/*
-	 * A property value's text, `text-value`: the app's 13px in lists, cards and a page's properties, and in a table's
-	 * cells the table's 14px, which the table sets as `--value-text`
+	 * A property value's text, `text-value`: the app's 13px in lists and a page's properties, in a table's cells the
+	 * table's 14px and on a card the card's 12px, which they set as `--value-text` and `--value-line`
 	 */
 	--text-value: var(--value-text, var(--text-sm));
-	--text-value--line-height: 1.25;
+	--text-value--line-height: var(--value-line, 1.25);
 	--text-value--letter-spacing: -0.01em;
 }
 
@@ -263,6 +263,11 @@
 	--content-caption-line: 20px;
 	--content-meta: 12px;
 	--content-meta-line: 16px;
+	/* A board's or gallery's card: its title, and its values in the text's color, Notion's */
+	--content-card-title: 15px;
+	--content-card-title-line: 22.5px;
+	--content-card: 12px;
+	--content-card-line: 18px;
 	/* A property row under a page's title, and its name column, Notion's */
 	--content-property-row: 34px;
 	--content-property-name: 154px;
