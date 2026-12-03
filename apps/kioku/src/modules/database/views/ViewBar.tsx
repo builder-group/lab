@@ -83,6 +83,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		chips,
 		canEditViews = true,
 		isCompact = false,
+		title,
 		open,
 		trailing,
 		search,
@@ -97,21 +98,28 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	// A folded bar in a page drops what repeats: a lone view's tab, which names nothing the database's name above
 	// doesn't. A narrow one shows the view's tab, which is what names it there.
 	const hasTabs = isNarrow || !(isFolded && isCompact && views.views.length === 1);
+	// A view block whose database has one view puts its name on the bar's row, with no tabs row under it, as Notion's
+	// does, which saves a row per view on a dashboard. A folded one keeps the name above, where it has its whole
+	// width rather than ending in an ellipsis beside the controls, and a narrow one's tab names the view.
+	const isTitleRow = title != null && views.views.length === 1 && !isFolded;
 
 	return (
 		<>
+			{isTitleRow ? null : title}
 			<div
 				ref={barRef}
 				className={cn(
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
 					!views.layout.hasTopLine && 'border-base-content/11 border-b-[0.5px]',
-					isCompact ? 'h-9' : 'h-10',
+					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
 				)}
 			>
-				{hasTabs ? (
+				{isTitleRow ? (
+					<div className="flex min-w-0 flex-1 items-center">{title}</div>
+				) : hasTabs ? (
 					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
 				) : (
 					<span className="flex-1" />
@@ -398,6 +406,10 @@ interface TViewBarProps {
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
+	/**
+	 * A view block's database name, over the bar, or on its row in place of the tab while the database has one view
+	 */
+	title?: React.ReactNode;
 	/** Before View settings, such as a view block's way to open its database */
 	open?: React.ReactNode;
 	/** After View settings, such as the New button, in its narrow form when the bar is narrow */

@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { box, clickOnHover, editor, expect, sidebar, test } from '../test';
 
 test.describe('new databases', () => {
@@ -67,6 +68,21 @@ test.describe('new databases', () => {
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
 		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+		// With one view, no tab names it, and its toolbar sits on the title's row, as Notion's does
+		await expect(view.getByRole('button', { name: /^Table/ })).toHaveCount(0);
+		await view.hover();
+		const middle = async (locator: Locator): Promise<number> => {
+			const { y, height } = await box(locator);
+			return Math.round(y + height / 2);
+		};
+		await expect
+			.poll(async () =>
+				Math.abs(
+					(await middle(view.getByRole('button', { name: 'View settings' }))) -
+						(await middle(view.getByRole('textbox', { name: 'Database title' })))
+				)
+			)
+			.toBeLessThanOrEqual(2);
 	});
 
 	test('should keep a column width dragged in a database view in the page, in its block', async ({
