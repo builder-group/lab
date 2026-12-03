@@ -12,13 +12,12 @@ Imported from Notion's API on DATE.
 | Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
 | Embedded views | 4 |
 | Files | 7 |
-| Files that couldn't be downloaded | 0 |
+| Files that couldn't be downloaded | 1 |
 | Pages and databases the integration couldn't read | 1 |
 
 ## Left out or changed
 
 - Buttons, whose label and actions Notion's API doesn't give: 1
-- Files that couldn't be downloaded: 1
 - Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
@@ -36,6 +35,12 @@ Notion's API doesn't say which templates repeat, so none of the imported ones do
 - `life-hub/projects`: Median is kept as its values, since Kioku's rollups have no `median`
 - `life-hub/tasks`: Click is left out, since buttons have no value
 - `life-hub/tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
+
+## Files that couldn't be downloaded
+
+Notion still has these on its pages, and importing again into a new folder tries them again.
+
+- lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403
 
 ## Not shared with the integration
 

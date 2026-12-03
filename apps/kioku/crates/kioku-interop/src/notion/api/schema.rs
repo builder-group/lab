@@ -479,8 +479,8 @@ pub enum Stored {
     Yaml(String),
     /// Page ids a relation links
     Links(Vec<String>),
-    /// Files to copy, by their key, URL and name
-    Files(Vec<(String, String, String)>),
+    /// Files by their key, URL and name; a file elsewhere, linked rather than held by Notion, has no key
+    Files(Vec<(Option<String>, String, String)>),
     None,
 }
 
@@ -572,7 +572,8 @@ pub fn value(
                 .enumerate()
                 .filter_map(|(n, file)| {
                     let url = super::fetch::file_url(file)?;
-                    let key = super::fetch::file_key(page, &format!("{}-{n}", prop.id));
+                    let key = (file["type"] == "file")
+                        .then(|| super::fetch::file_key(page, &format!("{}-{n}", prop.id)));
                     let name = file["name"]
                         .as_str()
                         .map(str::to_string)

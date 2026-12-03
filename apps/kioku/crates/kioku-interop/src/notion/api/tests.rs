@@ -211,6 +211,8 @@ struct Fake {
     answered: AtomicUsize,
     stop_after: Option<usize>,
     stop: Arc<AtomicBool>,
+    /// A file name whose download is refused
+    refused: Option<&'static str>,
 }
 
 impl Transport for Fake {
@@ -229,7 +231,15 @@ impl Transport for Fake {
     }
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
-        Ok(format!("file {}", blocks::file_name_of(url)).into_bytes())
+        let name = blocks::file_name_of(url);
+        if self.refused == Some(name.as_str()) {
+            return Err(ApiError::Status {
+                status: 403,
+                code: "download_failed".to_string(),
+                message: "the file answered 403".to_string(),
+            });
+        }
+        Ok(format!("file {name}").into_bytes())
     }
 }
 
@@ -246,6 +256,14 @@ impl Transport for Counted {
 }
 
 fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
+    fake_refusing(stop_after, stop, None)
+}
+
+fn fake_refusing(
+    stop_after: Option<usize>,
+    stop: Arc<AtomicBool>,
+    refused: Option<&'static str>,
+) -> Arc<Fake> {
     let recorded = recording();
     let store = Store::open(recorded.path()).unwrap();
     // The store has read exchanges.json; the folder can go
@@ -256,7 +274,38 @@ fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
         answered: AtomicUsize::new(0),
         stop_after,
         stop,
+        refused,
     })
+}
+
+#[test]
+fn lists_each_file_that_couldnt_be_downloaded_with_why_also_after_a_resume() {
+    let one_thread = || Options {
+        threads: 1,
+        ..utc()
+    };
+    let workspace = Workspace::new();
+    let stop = no_stop();
+    // Stopped once the root page's blocks, naming `lost.png`, are recorded
+    let first = fake_refusing(Some(12), stop.clone(), Some("lost.png"));
+    let source = Source::Live(Box::new(Counted(first)));
+    assert!(workspace.import(source, one_thread(), stop).is_none());
+
+    // The resumed run reuses the answer naming the file, so it doesn't download it again
+    let second = fake(None, no_stop());
+    let source = Source::Live(Box::new(Counted(second)));
+    workspace.import(source, one_thread(), no_stop()).unwrap();
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    assert!(
+        report.contains("| Files that couldn't be downloaded | 1 |"),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "- lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403\n"
+        ),
+        "{report}"
+    );
 }
 
 #[test]

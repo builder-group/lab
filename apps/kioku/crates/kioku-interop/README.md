@@ -46,7 +46,7 @@ Both Notion imports write the format, and choose among its forms by these rules:
 - **Repeats.** Notion's API answers a template's name and whether it is the database's default, never whether it repeats, so the import sets no `repeat:`; the report says so where it imported templates. A template's relation presets stay the links Notion's template had.
 - **Files, bookmarks and embeds.** The API's import writes a PDF, audio or uploaded video as a media block when Kioku shows its extension, and other files as a file block. A bookmark or link preview becomes a bookmark and an embed an embed, each with `url` and `caption` only, since the import fetches nothing beyond Notion. A video from YouTube, Vimeo or another site is an embed.
 - **Option colors** aren't in the export, so its options get colors picked from their names.
-- **The report**, `imported-from-notion.md` at the root, titled "Imported from Notion", lists counts, each database's inferred types, left-out properties and links that couldn't be resolved, and that templates don't repeat until one is set to.
+- **The report**, `imported-from-notion.md` at the root, titled "Imported from Notion", lists counts, each database's inferred types, left-out properties and links that couldn't be resolved, the files the API's import couldn't download with their page and why, and that templates don't repeat until one is set to.
 
 ## How an import runs
 
