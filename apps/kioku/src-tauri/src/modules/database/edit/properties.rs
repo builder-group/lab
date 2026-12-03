@@ -372,9 +372,6 @@ fn repeat_yaml(template: &str, repeat: &Repeat) -> Yaml {
     if let Some(at) = &repeat.at {
         out.insert(string("at"), string(at));
     }
-    if let Some(title) = &repeat.title {
-        out.insert(string("title"), string(title));
-    }
     return Yaml::Hash(out);
 }
 

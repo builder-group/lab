@@ -159,8 +159,6 @@ struct Repeat {
     /// The time of day it is due from, `HH:MM`
     #[schemars(regex(pattern = r"^[0-9]{2}:[0-9]{2}$"))]
     at: Option<String>,
-    /// The page's title, with template variables
-    title: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]

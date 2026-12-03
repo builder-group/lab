@@ -3,11 +3,10 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use crate::modules::database::definition::Repeat;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats::{self, RepeatsRun};
-use crate::modules::templates::{self, periods, render, FromTemplate, Made, Template};
+use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use serde::Deserialize;
 
@@ -31,7 +30,7 @@ pub struct StartFromTemplate {
     pub path: String,
     /// The page's text, its frontmatter if any
     pub text: String,
-    /// The day the template's variables mean, `YYYY-MM-DD`
+    /// The day the template's `{{date:iso}}` means, `YYYY-MM-DD`
     pub at: String,
 }
 
@@ -51,8 +50,7 @@ pub fn start_from_template(
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
-    let vars = templates::template_vars(&schemas, &folder, &args.template, day(&args.at)?, title)?;
-    return render::start(&args.text, &source, &vars).map_err(KiokuError::invalid);
+    return render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid);
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`
@@ -73,13 +71,6 @@ pub fn database_templates(
         &root(&root_path)?,
         database.trim_matches('/'),
     ));
-}
-
-/// The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings
-#[tauri::command(async)]
-#[specta::specta]
-pub fn repeat_title(repeat: Repeat, at: String) -> Result<String, KiokuError> {
-    return Ok(periods::occurrence(&repeat, day(&at)?).title);
 }
 
 fn moment(now: &str) -> Result<NaiveDateTime, KiokuError> {

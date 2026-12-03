@@ -232,13 +232,6 @@
         "template": {
           "description": "The template, by its file name in the database's `_templates/`",
           "type": "string"
-        },
-        "title": {
-          "description": "The page's title, with template variables",
-          "type": [
-            "string",
-            "null"
-          ]
         }
       },
       "additionalProperties": false,

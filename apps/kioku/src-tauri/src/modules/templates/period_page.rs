@@ -1,8 +1,8 @@
 //! A repeat's page for a period, found by its date rather than its name.
 //!
 //! A period's page is the row whose date property starts on the period's first day: the day for a day, Monday for
-//! a week. Names can't tell, since a title like "01.12 - 07.12" comes back every few years and the person may rename
-//! a page, such as "30.11 - 06.12 <<" while its review is open. A page at the period's name without a date counts
+//! a week. Names can't tell, since the person may rename a page, such as "30.11 - 06.12 <<" while its review is
+//! open. A page at the period's name without a date counts
 //! too, such as one synced from another device before its properties were filled in.
 
 use crate::modules::database::dates;
@@ -116,7 +116,7 @@ mod tests {
 
     #[test]
     fn a_periods_page_is_found_by_its_date_before_its_name() {
-        // Prepare: last week's page renamed while open, and a page of this week's name from six years ago
+        // Prepare: last week's page renamed while open, and a page at this week's name dated another week
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
         crate::modules::testing::opened(dir.path());
@@ -131,7 +131,7 @@ mod tests {
             "---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
         );
         write(
-            "Weeks/30-11-06-12.md",
+            "Weeks/2026-w49.md",
             "---\nSpan: { start: 2020-11-30, end: 2020-12-06 }\n---\n",
         );
         write("Weeks/Undated.md", "Long notes\n");
@@ -141,7 +141,6 @@ mod tests {
             weekdays: None,
             day: None,
             at: None,
-            title: Some("{{start:DD.MM}} - {{end:DD.MM}}".to_string()),
         };
         let find_on = |text: &str| {
             let occurrence = periods::occurrence(&repeat, day(text));
@@ -163,7 +162,7 @@ mod tests {
         assert_eq!(
             this_week,
             Found {
-                path: "Weeks/30-11-06-12-2.md".to_string(),
+                path: "Weeks/2026-w49-2.md".to_string(),
                 is_there: false
             }
         );

@@ -499,8 +499,6 @@ export const commands = {
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
 	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
-	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
-	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `pages::shown` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
@@ -1585,8 +1583,6 @@ export type Repeat = {
 	day?: number | null,
 	/**  `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out */
 	at?: string | null,
-	/**  `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out */
-	title?: string | null,
 };
 
 /**  What a run of the repeats did, for the window */
@@ -1754,7 +1750,7 @@ export type StartFromTemplate = {
 	path: string,
 	/**  The page's text, its frontmatter if any */
 	text: string,
-	/**  The day the template's variables mean, `YYYY-MM-DD` */
+	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
 	at: string,
 };
 

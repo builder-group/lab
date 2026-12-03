@@ -53,20 +53,13 @@ impl DatabaseRepeat {
     }
 
     /// The occurrence's page made at `path`
-    fn write(
-        &self,
-        root: &Path,
-        schemas: &Schemas,
-        occurrence: &Occurrence,
-        path: &str,
-    ) -> Result<(), KiokuError> {
+    fn write(&self, root: &Path, occurrence: &Occurrence, path: &str) -> Result<(), KiokuError> {
         let mut set = Map::new();
         if let Some(property) = &self.date_property {
             set.insert(property.clone(), occurrence.value.clone());
         }
         let text = templates::made_text(
             root,
-            schemas,
             &self.folder,
             &self.repeat.template,
             occurrence.day,
@@ -90,8 +83,7 @@ pub struct Due {
 /// The repeats' pages due at `now`, local time, that this device hasn't made
 #[cfg(test)]
 pub fn due_repeats(root: &Path, now: NaiveDateTime) -> Result<Vec<Due>, KiokuError> {
-    let (_, entries) = repeats(root)?;
-    return due_of(root, &entries, now);
+    return due_of(root, &repeats(root)?, now);
 }
 
 fn due_of(
@@ -122,11 +114,11 @@ fn due_of(
 /// made into one, such as one with frontmatter that doesn't read, is tried again next time.
 pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuError> {
     let mut made = Vec::new();
-    let (schemas, entries) = repeats(root)?;
+    let entries = repeats(root)?;
     for due in due_of(root, &entries, now)? {
         let id = due.entry.id();
         if !due.is_there {
-            match due.entry.write(root, &schemas, &due.occurrence, &due.path) {
+            match due.entry.write(root, &due.occurrence, &due.path) {
                 Ok(()) => made.push(due.path.clone()),
                 // Made meanwhile by another process, such as the app while `kioku mcp` runs
                 Err(e) if e.kind == ErrorKind::CreatedMeanwhile => {}
@@ -147,7 +139,7 @@ pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuE
 }
 
 /// Every database's repeats whose template is there, by database folder and in the order `templates:` lists them
-fn repeats(root: &Path) -> Result<(Schemas, Vec<DatabaseRepeat>), KiokuError> {
+fn repeats(root: &Path) -> Result<Vec<DatabaseRepeat>, KiokuError> {
     let schemas = Schemas::load(root)?;
     let mut entries = Vec::new();
     for folder in schemas.folders() {
@@ -169,7 +161,7 @@ fn repeats(root: &Path) -> Result<(Schemas, Vec<DatabaseRepeat>), KiokuError> {
             }
         }
     }
-    return Ok((schemas, entries));
+    return Ok(entries);
 }
 
 // MARK: - What this device made
@@ -221,7 +213,7 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\nArchived: false\n---\n## {{date}}\n",
+            "---\nArchived: false\n---\n## Plan for @{{date:iso}}\n",
         );
         write(
             "Reviews/database.yaml",
@@ -254,7 +246,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
+            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## Plan for @2026-11-28\n"
         );
         assert_eq!(run.next_due.as_deref(), Some("2026-11-29T08:00"));
 

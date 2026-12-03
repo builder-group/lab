@@ -3,8 +3,7 @@
 //! A database's templates are pages in the database's `_templates/`, and `templates:` in its `database.yaml` names
 //! the default and the ones that repeat (`database::definition`). Here a template becomes a page:
 //!
-//! - `render`: variables filled in for a day and a title, the template's frontmatter as presets and its body as the
-//!   page's body
+//! - `render`: the day filled in, the template's frontmatter as presets and its body as the page's body
 //! - `periods`: when a repeat is due, its page's name and the date property's value, the day or the period
 //! - `period_page`: a repeat's page for a period, found by its date
 //! - `create_from_template`: a new row from a template through `pages::apply`, for New in the window and agents
@@ -176,7 +175,7 @@ pub fn create_from_template(
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
     }
-    let text = made_text(root, &schemas, &folder, &template, day, &title, &set)?;
+    let text = made_text(root, &folder, &template, day, &title, &set)?;
     let links = args.links.unwrap_or_default();
     let linked = links.iter().map(|l| l.target.clone()).collect();
     write_new(root, author, &path, text, links)?;
@@ -191,7 +190,6 @@ pub fn create_from_template(
 /// `title:` first
 pub fn made_text(
     root: &Path,
-    schemas: &Schemas,
     folder: &str,
     template: &str,
     day: NaiveDate,
@@ -200,39 +198,13 @@ pub fn made_text(
 ) -> Result<String, KiokuError> {
     let text = files::read(root, &template_path(folder, template))
         .map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
-    let vars = template_vars(schemas, folder, template, day, title)?;
-    let made = render::instantiate(&text, &vars).map_err(KiokuError::invalid)?;
+    let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
     let made = frontmatter::set(&made, set, &[])
         .and_then(|made| title::with_title(&made, title, true))
         .map_err(|refusal| {
             KiokuError::invalid(crate::common::format_words::refusal(refusal, template))
         })?;
     return Ok(made);
-}
-
-/// What the variables of `template` of the database at `folder` mean for a page titled `title` made for `day`: the
-/// period of the template's repeat
-pub fn template_vars(
-    schemas: &Schemas,
-    folder: &str,
-    template: &str,
-    day: NaiveDate,
-    title: &str,
-) -> Result<render::Vars, KiokuError> {
-    let Some(definition) = schemas.definition(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
-    };
-    let span = definition
-        .repeats
-        .iter()
-        .find(|r| r.template == template)
-        .map(|r| periods::range(r.every, day))
-        .unwrap_or((day, day));
-    return Ok(render::Vars {
-        day,
-        span,
-        title: title.to_string(),
-    });
 }
 
 /// Writes a page made from a template at `path` as `author`, with the `links` of its row in the same op,
@@ -380,12 +352,12 @@ mod tests {
         );
         write(
             "Journal/_templates/Daily.md",
-            "---\nMood: Calm\n---\n## {{date}}\n\nStarted @{{date:iso}}.\n",
+            "---\nMood: Calm\n---\n## Plan\n\nStarted @{{date:iso}}.\n",
         );
-        write("Journal/_templates/Weekly.md", "## Week {{week}}\n");
+        write("Journal/_templates/Weekly.md", "## Wins\n");
         write(
             "Journal/_templates/Idea.md",
-            "---\nMood: \"{{title}}\"\n---\nAn idea\n",
+            "---\nMood: \"Curious\"\n---\nAn idea\n",
         );
         return (dir, root);
     }
@@ -442,7 +414,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: \"2026-11-28\"\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
+            "---\ntitle: \"2026-11-28\"\nMood: Calm\nDate: 2026-11-28\n---\n## Plan\n\nStarted @2026-11-28.\n"
         );
         // There already, it stays as it is
         let again =
@@ -458,7 +430,7 @@ mod tests {
         assert_eq!(made.path, "Journal/2026-w53.md");
         assert_eq!(
             read(&dir, "Journal/2026-w53.md"),
-            "---\ntitle: 2026-W53\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
+            "---\ntitle: 2026-W53\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Wins\n"
         );
     }
 
@@ -553,7 +525,7 @@ mod tests {
         assert_eq!(first.unwrap().path, "Journal/plan.md");
         assert_eq!(
             read(&dir, "Journal/plan.md"),
-            "---\ntitle: Plan\nMood: \"Plan\"\n---\nAn idea\n"
+            "---\ntitle: Plan\nMood: \"Curious\"\n---\nAn idea\n"
         );
         let mood = Map::from_iter([("Mood".to_string(), Value::from("Happy"))]);
         let second = create_from_template(

@@ -10,7 +10,7 @@ import { shownViews, viewRequest } from '../views/view-query';
  * filters ask for and its group's value, the same in every layout, and a filter on a reverse side links it from the
  * row it names, such as the page showing the view (`newRowValues`). The row starts from a template in the database's
  * `_templates/`: `template` by name, or the database's default when it is `undefined`, or none when `null` or when
- * its file is gone. Rust makes it from the template, its variables filled in for `date` and the row's title and its
+ * its file is gone. Rust makes it from the template, its @Today filled in for `date` and its
  * presets set, which the view's values override, with its links in the same write; see
  * `templates::create_from_template` in src-tauri. A `null` title lets the template name the row, as a repeat's or an
  * @Today template's day, else "Untitled". The row and its links are one step for ⌘Z
@@ -111,7 +111,7 @@ export interface TCreateRowOptions {
 	open?: (path: string) => void;
 	/** A template's name, `null` for an empty page; the database's default when left out */
 	template?: string | null;
-	/** The day `{{date}}` and the other variables mean */
+	/** The day a template's `{{date:iso}}`, its @Today, means */
 	date?: Date;
 }
 

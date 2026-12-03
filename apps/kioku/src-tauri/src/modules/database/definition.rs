@@ -305,9 +305,6 @@ pub struct Repeat {
     /// `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out
     #[specta(optional)]
     pub at: Option<String>,
-    /// `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out
-    #[specta(optional)]
-    pub title: Option<String>,
 }
 
 /// Something reading `database.yaml` found
@@ -886,7 +883,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
         weekdays: None,
         day: None,
         at: None,
-        title: None,
     };
     let on = &item["on"];
     if every == Period::Week {
@@ -921,10 +917,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
             repeat.at = Some(format!("{at:0>5}"));
         }
     }
-    repeat.title = item["title"]
-        .as_str()
-        .filter(|t| !t.trim().is_empty())
-        .map(str::to_string);
     return Ok(repeat);
 }
 

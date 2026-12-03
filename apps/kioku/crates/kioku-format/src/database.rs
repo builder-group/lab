@@ -307,7 +307,7 @@ pub const VIEW_KEYS: &[&str] = &[
 pub const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 
 /// A repeat's keys, in the order a writer puts them
-pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
+pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at"];
 
 // MARK: - Title
 

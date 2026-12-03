@@ -124,7 +124,6 @@ commands![
     templates::commands::start_from_template,
     templates::commands::run_repeats,
     templates::commands::database_templates,
-    templates::commands::repeat_title,
     index::commands::search,
     pages::commands::page_icons,
     pages::commands::page_titles,
