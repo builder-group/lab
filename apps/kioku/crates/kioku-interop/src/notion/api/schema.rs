@@ -85,11 +85,10 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) 
         .map(|m| m.iter().collect())
         .unwrap_or_default();
     entries.sort_by_key(|(name, _)| name.to_lowercase());
-    let columns: Vec<String> = entries.iter().map(|(n, _)| n.to_string()).collect();
     let mut props: Vec<Prop> = Vec::new();
     for (source_name, def) in entries {
         let kind_name = def["type"].as_str().unwrap_or_default();
-        let name = crate::notion::property_name(source_name, &columns);
+        let name = crate::notion::property_name(source_name);
         let kind = match kind_name {
             "title" => Kind::Title,
             "rich_text" | "unique_id" | "place" | "created_by" | "last_edited_by" => {

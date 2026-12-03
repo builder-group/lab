@@ -3,7 +3,7 @@
 //! - **Pages** keep the export's hierarchy and their titles, named by their slugs. A page with children is
 //!   `name.md` with its children, and its attachments, in the folder `name/` beside it.
 //! - **Databases** become folders with a `database.yaml`. Each `… (DB) <id>_all.csv` and its folder of
-//!   row pages is one database, named without " (DB)". When a page holds nothing but one database, as
+//!   row pages is one database, named as in Notion. When a page holds nothing but one database, as
 //!   wrapper pages in a PPV setup do, the database takes the page's place and name, and the page's text
 //!   stays as `name.md` beside the folder, like a page with children. A database page's own text does the
 //!   same.
@@ -168,7 +168,7 @@ struct Database {
     title_column: Option<String>,
     /// Folder in the workspace
     folder: String,
-    /// Its title, its page's without " (DB)", or the title of the page whose place it took
+    /// Its title, its page's, or the title of the page whose place it took
     title: String,
     properties: Vec<Prop>,
     views: Vec<ViewNote>,
@@ -546,7 +546,6 @@ impl<'a> Import<'a> {
                     Some(page) => self.pages[page].title.clone(),
                     None => self.databases[database].base.clone(),
                 };
-                let title = title.strip_suffix(" (DB)").unwrap_or(&title).to_string();
                 let claimed = self.names.claim_page(out, &title);
                 self.place_database(database, join(out, &claimed), title);
             }
@@ -684,7 +683,7 @@ impl<'a> Import<'a> {
                 })
                 .collect();
             let kind = self.infer_property(&values, &source);
-            let name = property_name(&source, &order);
+            let name = property_name(&source);
             props.push(Prop { name, source, kind });
         }
         self.databases[d].properties = props;
