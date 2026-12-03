@@ -36,8 +36,6 @@ pub struct DatabaseFile {
     #[serde(default)]
     views: Vec<View>,
     templates: Option<Templates>,
-    /// The default template by an older name, read as `templates: default`
-    default_template: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]

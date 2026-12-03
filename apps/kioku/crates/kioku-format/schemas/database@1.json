@@ -29,13 +29,6 @@
       "maximum": 1.0,
       "minimum": 0.0
     },
-    "default_template": {
-      "description": "The default template by an older name, read as `templates: default`",
-      "type": [
-        "string",
-        "null"
-      ]
-    },
     "icon": {
       "description": "An emoji, or an image's path relative to the database's folder",
       "type": [

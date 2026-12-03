@@ -840,7 +840,7 @@ fn read_templates(doc: &Yaml, out: &mut Definition) {
             .map(|name| name.trim().to_string())
             .filter(|name| !name.is_empty());
     };
-    out.default_template = name(&section["default"]).or_else(|| name(&doc["default_template"]));
+    out.default_template = name(&section["default"]);
     match section {
         Yaml::Hash(hash) => unknown_keys(hash, TEMPLATE_KEYS, "templates:", &mut out.diagnostics),
         Yaml::BadValue | Yaml::Null => return,

@@ -315,9 +315,8 @@ fn set_options(item: &mut Hash, kind: PropertyType, options: &[PropertyOption]) 
 
 // MARK: - Templates
 
-/// Sets the template New starts from, moving an old `default_template:` into `templates:`
+/// Sets the template New starts from
 pub fn set_default_template(doc: &mut Hash, template: Option<&str>) {
-    doc.remove(&string("default_template"));
     let mut section = section(doc);
     set_key(&mut section, "default", template.map(string), TEMPLATE_KEYS);
     put_section(doc, section);

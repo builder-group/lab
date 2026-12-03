@@ -287,7 +287,6 @@ pub const TOP_KEYS: &[&str] = &[
     "properties",
     "views",
     "templates",
-    "default_template",
 ];
 
 /// A property's keys, in the order a writer puts them
