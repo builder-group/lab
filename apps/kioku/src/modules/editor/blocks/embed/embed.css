@@ -106,40 +106,48 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 4px;
+	gap: 10px;
 	max-width: min(100%, 420px);
-	text-align: center;
 }
 
 .kioku-kernel .kioku-embed-waiting[data-poster] .kioku-embed-waiting-body {
-	padding: 12px 16px;
+	padding: 14px 16px;
 	border-radius: var(--radius-card);
 	background: color-mix(in oklab, var(--base-100) 90%, transparent);
 	box-shadow: var(--sh-overlay);
 	backdrop-filter: blur(12px);
 }
 
-.kioku-kernel .kioku-embed-waiting-name {
+/* The site's mark beside the name and why it waits, as one lockup */
+.kioku-kernel .kioku-embed-waiting-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 12px;
 	max-width: 100%;
+	text-align: start;
+}
+
+.kioku-kernel .kioku-embed-waiting-mark {
+	width: 32px;
+	height: 32px;
+	flex-shrink: 0;
+	color: var(--faint);
+}
+
+.kioku-kernel .kioku-embed-waiting-text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.kioku-kernel .kioku-embed-waiting-name {
+	overflow: hidden;
 	color: var(--base-content);
 	font-size: var(--content-caption);
 	font-weight: 500;
-}
-
-.kioku-kernel .kioku-embed-waiting-name > span {
-	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-}
-
-.kioku-kernel .kioku-embed-waiting-name > svg {
-	width: var(--icon-lg);
-	height: var(--icon-lg);
-	flex-shrink: 0;
-	color: var(--faint);
 }
 
 .kioku-kernel .kioku-embed-waiting-why {
@@ -162,5 +170,4 @@
 	flex-wrap: wrap;
 	justify-content: center;
 	gap: 4px;
-	margin-top: 6px;
 }

@@ -5,6 +5,7 @@ import {
 	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
+	EyeIcon,
 	FrameIcon,
 	GlobeIcon,
 	Link2Icon,
@@ -261,33 +262,37 @@ interface TFrameProps {
 type TWaiting = 'click' | 'offline' | 'refused';
 
 /**
- * An embed that waits, in its frame's place: the site's mark and the embed's name, why it waits in one line, and
- * what to do about it, the same for every kind of embed. A video shows its poster behind, kept beside the page.
+ * An embed that waits, in its frame's place: the site's mark beside the embed's name and why it waits, then what to
+ * do about it, the same for every kind of embed. Media plays and everything else shows, each action with its icon. A
+ * video shows its poster behind, kept beside the page.
  */
 const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 	const { target, name, poster, waiting, onLoad, onOpen, onSettings } = props;
 	const Mark = MARKS[target.id] ?? GlobeIcon;
-	const plays = target.isVideo ? 'plays' : 'loads';
+	const isMedia = target.isVideo || target.id === 'spotify';
+	const plays = isMedia ? 'plays' : 'loads';
 	return (
 		<div className="kioku-embed-waiting" data-poster={poster !== '' ? '' : undefined}>
 			{poster !== '' ? <img src={poster} alt="" draggable={false} /> : null}
 			<div className="kioku-embed-waiting-body">
-				<span className="kioku-embed-waiting-name">
-					<Mark aria-hidden />
-					<span>{name}</span>
-				</span>
-				<p className="kioku-embed-waiting-why">
-					{waiting === 'offline' ? (
-						<>
-							<WifiOffIcon aria-hidden />
-							You're offline. The {target.noun} {plays} when you're back online.
-						</>
-					) : waiting === 'refused' ? (
-						`Couldn't play the ${target.noun} here. It plays in the browser.`
-					) : (
-						'Loads on click'
-					)}
-				</p>
+				<div className="kioku-embed-waiting-head">
+					<Mark aria-hidden className="kioku-embed-waiting-mark" />
+					<div className="kioku-embed-waiting-text">
+						<span className="kioku-embed-waiting-name">{name}</span>
+						<p className="kioku-embed-waiting-why">
+							{waiting === 'offline' ? (
+								<>
+									<WifiOffIcon aria-hidden />
+									You're offline. The {target.noun} {plays} when you're back online.
+								</>
+							) : waiting === 'refused' ? (
+								`Couldn't play the ${target.noun} here. It plays in the browser.`
+							) : (
+								'Loads on click'
+							)}
+						</p>
+					</div>
+				</div>
 				{waiting === 'offline' ? null : (
 					<div className="kioku-embed-waiting-actions">
 						{waiting === 'refused' ? (
@@ -297,8 +302,8 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 							</Button>
 						) : (
 							<Button size="sm" onClick={onLoad}>
-								{target.isVideo ? <PlayIcon /> : null}
-								{target.isVideo ? 'Play' : 'Load'} {target.noun}
+								{isMedia ? <PlayIcon /> : <EyeIcon />}
+								{isMedia ? 'Play' : 'Show'} {target.noun}
 							</Button>
 						)}
 						{waiting === 'click' && onSettings != null ? (

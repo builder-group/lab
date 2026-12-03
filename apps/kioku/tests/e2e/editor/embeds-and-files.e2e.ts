@@ -444,7 +444,7 @@ test.describe('embeds', () => {
 			.poll(() => film.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
 			.toBe(64);
 		await expect(song.locator('iframe')).toHaveCount(0);
-		await song.getByRole('button', { name: 'Load song' }).click();
+		await song.getByRole('button', { name: 'Play song' }).click();
 		await expect(song.locator('iframe')).toBeVisible();
 		await expect(film.locator('iframe')).toHaveCount(0);
 		await film.getByRole('button', { name: 'Play video' }).click();
