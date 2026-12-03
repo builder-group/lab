@@ -275,7 +275,6 @@ const PeekBody: React.FC<{
 	const { shell, target, setTarget } = props;
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	const isPanelOpen = useFeatureState(shell.$pagePanel).isOpen;
 	const at = target.rows.indexOf(target.path);
 	// A row of a view, rather than a page peeked on its own with ⌥-click
 	const isRow = target.rows.length > 1 || target.setMode != null;
@@ -385,7 +384,7 @@ const PeekBody: React.FC<{
 						) : null}
 						{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
 						<div className="ml-auto flex min-w-0 items-center">
-							<PageActions path={target.path} shell={shell} isPanelOpen={isPanelOpen} isPeek />
+							<PageActions path={target.path} shell={shell} isPeek />
 						</div>
 					</div>
 				}

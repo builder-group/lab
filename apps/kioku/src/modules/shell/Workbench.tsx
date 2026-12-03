@@ -83,7 +83,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		shownPath == null ? null : workspace.paths.pageKey(shownPath)
 	);
 	const hasPanel = shownPath != null && !isFolder;
-	const isPanelOpen = useFeatureState(shell.$pagePanel).isOpen;
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -116,7 +115,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 										className="pr-1.5 pl-4"
 										trailing={
 											shownPath != null && !isFolder ? (
-												<PageActions path={shownPath} shell={shell} isPanelOpen={isPanelOpen} />
+												<PageActions path={shownPath} shell={shell} />
 											) : null
 										}
 									>

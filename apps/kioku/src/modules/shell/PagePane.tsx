@@ -76,7 +76,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			: null;
 	return (
 		<div ref={paneRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
-			{header}
+			<PanelShownContext value={isShown}>{header}</PanelShownContext>
 			<div ref={roomRef} className="relative flex min-h-0 flex-1">
 				{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
 				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
@@ -129,6 +129,17 @@ export interface TPanePanel {
 	views: readonly TPagePanelView[];
 	/** Whether the pane is in front and shows the panel while it is open, the peek's page over the tab's */
 	isShown: boolean;
+}
+
+// Whether the page panel shows in the pane whose header this is
+const PanelShownContext = React.createContext(false);
+
+/**
+ * Whether the page panel shows in the pane around a header's control, so the tab's Page info shows as pressed only
+ * while the panel is there, not while it shows in the peek
+ */
+export function usePanelShownHere(): boolean {
+	return React.use(PanelShownContext);
 }
 
 export const PAGE_VIEWS: readonly TPagePanelView[] = ['info', 'contents'];
