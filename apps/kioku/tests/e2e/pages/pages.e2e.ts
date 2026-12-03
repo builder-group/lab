@@ -6,14 +6,12 @@ import {
 	editor,
 	expect,
 	expectPage,
-	invoke,
 	png,
 	settled,
 	showChanges,
 	sidebar,
 	sidebarTab,
 	test,
-	toasts,
 	windowTabs
 } from '../test';
 
@@ -214,43 +212,6 @@ test.describe('pages', () => {
 		await expect(editor(page)).toContainText('Install with make.');
 	});
 
-	test('should save today’s page opened with ⌘J when its repeat makes it before the first edit', async ({
-		page,
-		workspace
-	}) => {
-		// No fixed clock: the editor's change events are debounced by the time
-		const now = new Date();
-		const pad = (n: number): string => String(n).padStart(2, '0');
-		const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-		const today = `journal/${day}.md`;
-		// Due only from a minute before midnight, so ⌘J opens it before it is made
-		await fs.mkdir(path.join(workspace.root, 'journal', '_templates'), { recursive: true });
-		await workspace.write(
-			'journal/database.yaml',
-			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: daily\n      every: day\n      at: "23:59"\n'
-		);
-		await workspace.write('journal/_templates/daily.md', '## What happened\n');
-		workspace.commit();
-		await workspace.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await page.keyboard.press('Meta+j');
-		await editor(page).getByText('What happened').click();
-		await page.keyboard.press('End');
-		expect(await workspace.exists(today)).toBe(false);
-
-		// The repeat comes due while the page waits in memory, as at its time, through `kioku mcp` or a pull
-		await invoke('run_repeats', { rootPath: workspace.root, now: `${day}T23:59` });
-		await expect.poll(() => workspace.exists(today)).toBe(true);
-		await page.keyboard.type('Slept well');
-
-		await expect.poll(() => workspace.read(today)).toContain('Slept well');
-		expect(await workspace.read(today)).toMatch(
-			/^---\ntitle: "\d{4}-\d{2}-\d{2}"\nDate: \d{4}-\d{2}-\d{2}\n---\n## What happened/
-		);
-		// Saved without a word of trouble
-		await expect(toasts(page)).toHaveCount(0);
-	});
-
 	test('should start a new page with its title empty and focused, and Enter going on in its text', async ({
 		page,
 		workspace
@@ -379,7 +340,7 @@ test.describe('pages', () => {
 		expect(errors).toEqual([]);
 	});
 
-	test('should open today’s page with ⌘J without a caret, so keys typed at once reach no page', async ({
+	test('should open a page from search without a caret, so keys typed at once reach no page', async ({
 		page,
 		workspace
 	}) => {
@@ -405,8 +366,12 @@ test.describe('pages', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 
-		// No waits, as a person types right after ⌘J
-		await page.keyboard.press('Meta+j');
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
+		await expect(palette.getByRole('group', { name: 'Pages' })).toContainText('Today');
+		// No waits, as a person types right after picking the page
+		await page.keyboard.press('Enter');
 		await page.keyboard.type('zz');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 		await expect(editor(page)).not.toBeFocused();

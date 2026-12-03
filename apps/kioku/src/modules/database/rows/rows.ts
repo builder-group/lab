@@ -28,7 +28,7 @@ export async function createRow(
 	const { open, date = new Date() } = options;
 	if (open != null && title !== null) {
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title.
-		// A row its template names, such as by its day, opens without the caret in its title, as ⌘J's day does.
+		// A row its template names, such as by its day, opens without the caret in its title, as a page opened does.
 		workspace.newPageHold.hold();
 	}
 	const { properties, links }: NewRowValues =

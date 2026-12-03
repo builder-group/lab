@@ -16,7 +16,6 @@ import {
 	SaveIcon,
 	SettingsIcon,
 	SquarePlusIcon,
-	SunIcon,
 	SunMediumIcon,
 	Table2Icon,
 	TableOfContentsIcon,
@@ -36,14 +35,6 @@ import type { ShellCx } from '../ShellCx';
  * `ShellCx.run`, as its shortcut does, and shows the shortcut the menu gives it, so the two never drift apart.
  */
 export const APP_COMMANDS: TAppCommand[] = [
-	{
-		id: 'today',
-		icon: SunIcon,
-		label: "Open today's page",
-		menu: 'open_today',
-		keywords: ['daily', 'journal'],
-		isAvailable: ({ hasDaily }) => hasDaily
-	},
 	{ id: 'new', icon: FilePlusIcon, label: 'New page', menu: 'new_page' },
 	{
 		id: 'new-database',
@@ -197,8 +188,6 @@ export interface TCommandContext {
 	/** What the page panel is for: the peek's page, or the tab's page or database; `null` for anything else */
 	inFront: 'page' | 'database' | null;
 	isPanelOpen: boolean;
-	/** Whether a template repeats daily, so today's page can open */
-	hasDaily: boolean;
 }
 
 /** Runs a command, through the app menu's own path when it is a menu item */

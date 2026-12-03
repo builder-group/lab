@@ -64,7 +64,7 @@ pub fn range(every: Period, day: NaiveDate) -> (NaiveDate, NaiveDate) {
     };
 }
 
-/// The repeat's page for the day `day`, due or not, as ⌘J opens it ahead of its time
+/// The repeat's page for the day `day`, due or not
 pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
     let title = repeat
         .title

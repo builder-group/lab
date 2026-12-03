@@ -26,8 +26,7 @@ export class FileContent {
 	async write(path: string, content: string, base: string | null): Promise<void> {
 		const { root } = this.workspace;
 		await this.writes.run({
-			send: () =>
-				this.writes.sendText(path, base, (from) => commands.writeText(root, path, content, from)),
+			send: () => commands.writeText(root, path, content, base),
 			refresh: { paths: [path] },
 			// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
 			undo:
@@ -57,10 +56,7 @@ export class FileContent {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
 		const target = await paths.pathAfterMoves(page.path);
 		const wrote = await this.writes.run({
-			send: () =>
-				this.writes.sendText(target, base, (from) =>
-					commands.savePage(root, target, content, from)
-				),
+			send: () => commands.savePage(root, target, content, base),
 			refresh: { paths: [target], isTyping: true, by: page }
 		});
 		// Such as an icon or an order the sidebar shows
@@ -94,7 +90,6 @@ export class FileContent {
 		const run = this.writes.run({
 			after: (this.updates.get(path) ?? Promise.resolve()).catch(() => {}),
 			flush: [path],
-			drafts: [path],
 			send: () => commands.setProperties(this.workspace.root, path, changes, seen),
 			refresh: { paths: [path], by },
 			undo: isUndoable ? () => this.propertiesUndo(path, changes, shown, seen) : undefined
@@ -145,7 +140,6 @@ export class FileContent {
 	): Promise<void> {
 		await this.writes.run({
 			flush: [path, target],
-			drafts: [path, target],
 			send: () =>
 				commands.linkRow(this.workspace.root, {
 					database: folder,

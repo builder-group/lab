@@ -247,26 +247,7 @@ test.describe('templates', () => {
 		);
 	});
 
-	test('should open today’s page with ⌘J and have no Today row', async ({ page, playground }) => {
-		await page.clock.setFixedTime(NOW);
-		await playground.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Today', exact: true })).toBeHidden();
-
-		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
-		await page.keyboard.press('Meta+j');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
-
-		await page.keyboard.press('Meta+k');
-		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('today');
-		await expect(
-			page
-				.getByRole('dialog', { name: 'Search' })
-				.getByRole('button', { name: /Open today's page/ })
-		).toBeVisible();
-	});
-
-	test('should start the day from a repeating @Today template, with ⌘J and New', async ({
+	test('should name and date a page from an @Today template by its day, made by its repeat or by New', async ({
 		page,
 		workspace
 	}) => {
@@ -289,9 +270,8 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await workspace.open(page);
 
-		// ⌘J opens the day's page, named and dated by the day
-		await page.keyboard.press('Meta+j');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
+		// The repeat makes the day's page, named and dated by the day
+		await expect.poll(() => workspace.exists('Journal/2026-11-28.md')).toBe(true);
 		await expectPage(workspace, 'Journal/2026-11-28.md', {
 			title: '2026-11-28',
 			properties: { icon: '☀️', Date: '2026-11-28' },
@@ -344,15 +324,5 @@ test.describe('templates', () => {
 		// Its title edits as text, a click showing the day as written
 		await title.click();
 		await expect(title).toHaveValue('2026-11-29');
-	});
-
-	test('should say how to make a daily template when nothing repeats daily', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await page.keyboard.press('Meta+j');
-		await expect(page.getByText('No template repeats daily')).toBeVisible();
-		expect(await workspace.exists('kioku.yaml')).toBe(false);
 	});
 });

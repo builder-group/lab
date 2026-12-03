@@ -87,7 +87,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
 
-	// Opening a page, from a tab, a link or ⌘J, scrolls its row under Pages into view once its parents expand
+	// Opening a page, from a tab, a link or ⌘K, scrolls its row under Pages into view once its parents expand
 	React.useEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current

@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { copyText, toasts, tryOrTell } from '@/components';
+import { copyText, toasts } from '@/components';
 import {
 	commands,
 	deviceRecord,
@@ -11,7 +11,6 @@ import {
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
-import { blurActive } from '@/lib';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
@@ -43,7 +42,7 @@ import { WriteGateway } from './WriteGateway';
  * (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup and repeats. Every
  * write goes through one of its write groups, grouped by what they write (`settings`, `maker`, `content`,
  * `databases`, `pages`, `changes`), and each through its `WriteGateway`; see "Calling Rust" in
- * docs/architecture/window.md. It also opens pages, today's and those links name, and the peek.
+ * docs/architecture/window.md. It also opens the pages links name, and the peek.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
@@ -147,9 +146,7 @@ export class WorkspaceCx {
 		if (made === 0) {
 			await cx.refreshFiles();
 		}
-		// A workspace just set up opens on its first page, the example's welcome, rather than today's
-		const today = info.isNew ? null : cx.repeats.$today.get();
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage());
 		return cx;
 	}
 
@@ -243,35 +240,26 @@ export class WorkspaceCx {
 
 	// Once a read's file list is applied, before its icons, titles and settings
 	private afterListed(read: number): void {
-		this.writes.dropListedDrafts();
 		this.paths.forgetListed(read);
 		this.links.filesListed();
 	}
 
 	/**
-	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
-	 * that isn't there, which would show as an empty editor.
+	 * The page to show when no saved tab is left: the first page in the sidebar. Never a page that isn't there, which
+	 * would show as an empty editor.
 	 */
-	private firstPage(today: string | null): string | null {
-		if (today != null && this.exists(today)) {
-			return today;
-		}
+	private firstPage(): string | null {
 		const first = this.tree.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
 	}
 
-	/**
-	 * Whether a file or folder is there, today's page waits unwritten, see `WriteGateway.keepDraft`, or a page just
-	 * made opens
-	 */
+	/** Whether a file or folder is there, or a page just made opens */
 	exists(path: string): boolean {
-		return (
-			this.writes.draftOf(path) != null || this.maker.madeKind(path) != null || this.isOnDisk(path)
-		);
+		return this.maker.madeKind(path) != null || this.isOnDisk(path);
 	}
 
 	/**
-	 * Whether `path` is a page, as Rust listed it, or as it waits in memory or was just made: what opens in the editor
+	 * Whether `path` is a page, as Rust listed it, or as it was just made: what opens in the editor
 	 * with a page panel, rather than a database, a folder or another file
 	 */
 	isPage(path: string | null | undefined): boolean {
@@ -280,7 +268,7 @@ export class WorkspaceCx {
 		}
 		const kind =
 			this.tree.entry(path)?.kind ?? this.maker.madeKind(path) ?? this.kindBeforeMoves(path);
-		return kind === 'page' || this.writes.draftOf(path) != null;
+		return kind === 'page';
 	}
 
 	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
@@ -325,52 +313,12 @@ export class WorkspaceCx {
 	}
 
 	read(path: string): Promise<string> {
-		const draft = this.writes.draftOf(path);
-		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
-	}
-
-	/**
-	 * Opens today's page of the template that repeats daily. Like a page opened from search or the sidebar, and like
-	 * Notion's, it opens without a caret, so keys typed before a click go nowhere rather than to a place out of sight.
-	 * One its repeat hasn't made yet starts from the template and waits in memory until its first edit. A template
-	 * whose frontmatter can't be read is told rather than starting the page without its properties.
-	 */
-	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		// The page left gives up the caret at once, so keys typed while today's page is read don't reach it
-		const isShown = target === 'current-tab' && this.tabs.$path.get() === this.repeats.$today.get();
-		if (!isShown && target !== 'background-tab') {
-			blurActive();
-		}
-		const isStill = this.whileOnTab(target);
-		await tryOrTell("Couldn't open today's page", async () => {
-			const page = await this.repeats.todayPage();
-			if (page == null) {
-				toasts.add({
-					title: 'No template repeats daily',
-					description:
-						"In a database, open the menu next to New, then a template's ⋯ › Repeat › Daily."
-				});
-				return;
-			}
-			const { path, text: content } = page;
-			if (!this.exists(path)) {
-				this.tree.knowTitle(path, page.title);
-				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
-				if (page.isWrittenAtOnce) {
-					await this.content.write(path, content, null);
-				} else {
-					this.writes.keepDraft(path, content);
-				}
-			}
-			if (isStill()) {
-				this.tabs.open(path, target);
-			}
-		});
+		return commands.readText(this.root, path);
 	}
 
 	/**
 	 * For an open that waits on Rust: whether the person is still where they asked for it. One into the current tab
-	 * that answers after they went elsewhere, such as a click in the sidebar during a slow ⌘J, would take them back.
+	 * that answers after they went elsewhere, such as a click in the sidebar during a slow link, would take them back.
 	 */
 	private whileOnTab(target: TOpenTarget): () => boolean {
 		if (target !== 'current-tab') {

@@ -61,7 +61,14 @@ test.describe('settings', () => {
 		await weekStart.click();
 		await sidebarTab(page, 'Home').click();
 
-		await page.keyboard.press('Meta+j');
+		// Today's daily, which its repeating template made
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
+		await palette
+			.getByRole('group', { name: 'Pages' })
+			.getByRole('button', { name: /^Today Daily/ })
+			.click();
 		await page.locator('[data-property="Date"]').click();
 
 		const days = page.getByRole('grid', { name: 'Nov 2026' }).getByRole('columnheader');

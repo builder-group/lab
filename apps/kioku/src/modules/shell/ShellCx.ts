@@ -322,9 +322,6 @@ export class ShellCx {
 					this.$isPaletteOpen.set(isOpening);
 				}
 				break;
-			case 'open_today':
-				void this.workspace.openToday();
-				break;
 			case 'new_page':
 				void this.workspace.maker.createPage('');
 				break;

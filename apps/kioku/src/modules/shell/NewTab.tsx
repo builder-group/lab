@@ -1,20 +1,12 @@
-import { useCompute, useFeatureState } from 'feature-react/state';
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import {
-	Button,
-	FilePlusIcon,
-	Kbd,
-	PageFrame,
-	SearchIcon,
-	SunIcon,
-	type TIcon
-} from '@/components';
+import { Button, FilePlusIcon, Kbd, PageFrame, SearchIcon, type TIcon } from '@/components';
 import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
  * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab. It
- * creates nothing until the person picks New page or today's page.
+ * creates nothing until the person picks New page.
  */
 export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -23,7 +15,6 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const files = useFeatureState(workspace.tree.$files);
 	// The breadcrumbs under each page follow the tree
 	useFeatureState(workspace.tree.$tree);
-	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const pages = React.useMemo(() => {
 		const exists = new Set(files.map((f) => f.path));
 		return recent.filter((path) => exists.has(path)).slice(0, RECENT_COUNT);
@@ -36,16 +27,6 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 			shortcut: '⌘N',
 			run: () => void workspace.maker.createPage('')
 		},
-		...(hasDaily
-			? [
-					{
-						icon: SunIcon,
-						label: "Today's page",
-						shortcut: '⌘J',
-						run: () => void workspace.openToday()
-					}
-				]
-			: []),
 		{ icon: SearchIcon, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
 	];
 

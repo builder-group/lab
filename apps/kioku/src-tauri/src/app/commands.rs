@@ -123,7 +123,6 @@ commands![
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,
-    templates::commands::today_page,
     templates::commands::database_templates,
     templates::commands::repeat_title,
     index::commands::search,

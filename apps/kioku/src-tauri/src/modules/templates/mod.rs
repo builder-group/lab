@@ -30,7 +30,6 @@ use chrono::NaiveDate;
 use kioku_format::frontmatter;
 use kioku_format::names::{self, file_name, NameStyle};
 use kioku_format::title;
-use kioku_format::views::THIS_PAGE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -84,7 +83,7 @@ pub struct Made {
     pub linked: Vec<String>,
 }
 
-/// A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it
+/// A page made from a template, not written yet
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct NewPage {
@@ -358,33 +357,6 @@ pub fn list(root: &Path, database: &str) -> Vec<Template> {
             };
         })
         .collect();
-}
-
-/// Whether a ` ```kioku-view ` block of the page's `text`, also in a tab, filters on `$this`, the page showing it,
-/// as a day's tracking does: such a view finds its rows only once the page is a file. A comment or a value that only
-/// contains the word doesn't count.
-pub fn shows_this_page(text: &str) -> bool {
-    fn names_this(value: &Value) -> bool {
-        return match value {
-            Value::String(text) => text.trim() == THIS_PAGE,
-            Value::Array(items) => items.iter().any(names_this),
-            Value::Object(map) => map.values().any(names_this),
-            _ => false,
-        };
-    }
-    let document = kioku_markdown::parse(text);
-    return kioku_markdown::walk(&document.blocks).any(|block| match &block.kind {
-        kioku_markdown::BlockKind::FencedBlock { name, text, .. } if name == "view" => {
-            let Ok(view) = kioku_format::yaml::to_json(text) else {
-                return false;
-            };
-            let tabs = view["tabs"].as_array().cloned().unwrap_or_default();
-            return std::iter::once(&view)
-                .chain(&tabs)
-                .any(|view| names_this(&view["filter"]));
-        }
-        _ => false,
-    });
 }
 
 /// The database's templates by name, sorted: the pages directly in its template folder
@@ -729,24 +701,5 @@ mod tests {
             ]
         );
         assert_eq!(listed[3].path, "Journal/_templates/day.md");
-    }
-
-    #[test]
-    fn a_page_shows_itself_where_a_view_block_or_a_tab_filters_on_this() {
-        let view = |yaml: &str| {
-            format!(
-                "Notes\n\n> ```kioku-view\n> {}\n> ```\n",
-                yaml.replace('\n', "\n> ")
-            )
-        };
-        assert!(shows_this_page(&view(
-            "database: Habits\nfilter:\n  - { property: Day, contains: $this }"
-        )));
-        assert!(shows_this_page(&view(
-            "database: Habits\ntabs:\n  - filter: [{ any: [{ property: Day, is: \"$this\" }] }]"
-        )));
-        assert!(!shows_this_page(&view(
-            "database: Habits # $this\nfilter:\n  - { property: Day, contains: $this page }"
-        )));
     }
 }

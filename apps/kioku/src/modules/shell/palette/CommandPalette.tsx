@@ -99,7 +99,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	// Rows name pages by the tree's titles
 	useFeatureState(workspace.tree.$tree);
 	const recent = useFeatureState(workspace.$recent);
-	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
 		workspace.isPage(path) ? path : null
 	);
@@ -153,10 +152,9 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			setTheme,
 			openPage,
 			inFront,
-			isPanelOpen,
-			hasDaily
+			isPanelOpen
 		}),
-		[shell, workspace, setTheme, openPage, inFront, isPanelOpen, hasDaily]
+		[shell, workspace, setTheme, openPage, inFront, isPanelOpen]
 	);
 	const commands = React.useMemo(
 		(): TItem[] =>

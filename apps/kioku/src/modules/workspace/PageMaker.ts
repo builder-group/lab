@@ -128,9 +128,9 @@ export class PageMaker {
 	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Made> {
 		const { newPageHold } = this.workspace;
 		const links = row.links.length > 0 ? row.links : null;
-		// The rows the links go in write their typing first, and their file when they only wait in memory
+		// The rows the links go in write their typing first
 		if (links != null) {
-			await this.writes.prepare(links.map((link) => link.target));
+			await this.writes.flush(links.map((link) => link.target));
 		}
 		if (row.template != null) {
 			return this.makeFromTemplate(

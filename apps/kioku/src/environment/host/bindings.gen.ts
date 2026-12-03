@@ -498,18 +498,6 @@ export const commands = {
 	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
-	/**  Today's page of the template that repeats daily, as it starts, see `repeats::today_page` */
-	todayPage: (rootPath: string, now: string) => typedError<{
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
-} | null, KiokuError>(__TAURI_INVOKE("today_page", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
 	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
 	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
@@ -607,7 +595,7 @@ export const IMPORT_REPORT = "imported-from-notion.md" as const;
 
 export const LOCKED_KEY = "locked" as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
@@ -672,7 +660,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {
@@ -1612,8 +1600,6 @@ export type RepeatsRun = {
 	made: string[],
 	/**  The next moment a repeat is due, local `YYYY-MM-DDTHH:MM`, `None` without repeats */
 	nextDue?: string | null,
-	/**  Where today's page of the first template that repeats every day is, made or not, which ⌘J opens */
-	today?: string | null,
 };
 
 /**  How resolving conflicts ended: the sync's result, and where Keep both put the other device's copies */
@@ -1835,19 +1821,6 @@ export type Template = {
 	title: string,
 	/**  It is titled @Today, so a page made from it is named and dated by its day */
 	isToday: boolean,
-};
-
-/**  Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it */
-export type TodayPage = {
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
 };
 
 /**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
