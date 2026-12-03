@@ -4,7 +4,7 @@ import { ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
+import { isSameReview, useWorkspace, versionTarget } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { versionActivity, versionAuthors, versionByline, type TAuthor } from '../authors';
 import { FileLine, VersionFileList } from '../changes/FileLine';
@@ -357,7 +357,3 @@ const ROW =
 	'hover:bg-base-content/7 focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
-
-function versionTarget(version: Version, path: string | null): TReviewTarget {
-	return { kind: 'version', id: version.id, path, message: version.message };
-}
