@@ -29,6 +29,7 @@ import { keysLabel, modKeys } from '@/lib';
 import { LAYOUTS } from '../../database';
 import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
+import type { TPanelPane } from '../side-placement';
 
 /**
  * The commands ⌘K runs, in one list, like Notion's and VS Code's. One that is also an app menu item runs through
@@ -66,7 +67,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		keywords: ['page panel', 'properties', 'backlinks', 'linked from', 'history', 'words'],
 		isSearchOnly: true,
 		isAvailable: ({ inFront }) => inFront != null,
-		run: ({ shell }) => shell.showPagePanel('info')
+		run: ({ shell, pane }) => shell.showPagePanel('info', pane)
 	},
 	{
 		id: 'page-contents',
@@ -75,7 +76,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		keywords: ['page panel', 'outline', 'headings', 'table of contents'],
 		isSearchOnly: true,
 		isAvailable: ({ inFront }) => inFront === 'page',
-		run: ({ shell }) => shell.showPagePanel('contents')
+		run: ({ shell, pane }) => shell.showPagePanel('contents', pane)
 	},
 	{
 		id: 'page-panel-hide',
@@ -83,8 +84,8 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Hide page panel',
 		menu: 'toggle_page_panel',
 		isSearchOnly: true,
-		isAvailable: ({ inFront, isPanelOpen }) => inFront != null && isPanelOpen,
-		run: ({ shell }) => shell.hidePagePanel()
+		isAvailable: ({ inFront, isPanelShown }) => inFront != null && isPanelShown,
+		run: ({ shell, pane }) => shell.hidePagePanel(pane)
 	},
 	{
 		id: 'markdown',
@@ -185,9 +186,12 @@ export interface TCommandContext {
 	setTheme: (theme: TTheme) => void;
 	/** The page the current tab shows, `null` for a database, a review or an empty tab */
 	openPage: string | null;
-	/** What the page panel is for: the peek's page, or the tab's page or database; `null` for anything else */
+	/** The pane that had the keys, whose page panel the panel's commands open and close */
+	pane: TPanelPane;
+	/** What that pane's page panel is for: the peek's page, or the tab's page or database; `null` for anything else */
 	inFront: 'page' | 'database' | null;
-	isPanelOpen: boolean;
+	/** Whether that pane's page panel shows */
+	isPanelShown: boolean;
 }
 
 /** Runs a command, through the app menu's own path when it is a menu item */

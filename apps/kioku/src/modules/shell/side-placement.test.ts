@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+	isPanelShown,
 	sideForm,
 	sidePlacement,
+	type TPanelPane,
 	type TSideForm,
 	type TSidePlacement,
 	type TSideSurfaceKind
@@ -35,5 +37,21 @@ describe('sideForm', () => {
 		['the peek, floating, as the same floating card', 'peek', 'floating', 'floating']
 	])('should draw %s', (_, kind, placement, form) => {
 		expect(sideForm(kind, placement)).toBe(form);
+	});
+});
+
+describe('isPanelShown', () => {
+	const BOTH = { tab: true, peek: true };
+	it.each<[string, TPanelPane, Record<TPanelPane, boolean>, TSidePlacement | null, boolean]>([
+		['the tab’s, open with no peek', 'tab', { tab: true, peek: false }, null, true],
+		['no tab’s, closed', 'tab', { tab: false, peek: true }, null, false],
+		['the tab’s beside a docked peek, a pane of its own', 'tab', BOTH, 'docked', true],
+		['the peek’s, docked beside the tab’s', 'peek', BOTH, 'docked', true],
+		['no tab’s under a floating peek, which covers its page', 'tab', BOTH, 'floating', false],
+		['the floating peek’s, inside the peek', 'peek', BOTH, 'floating', true],
+		['no peek’s with no peek open, though open', 'peek', BOTH, null, false],
+		['no peek’s, closed, beside the tab’s', 'peek', { tab: true, peek: false }, 'docked', false]
+	])('should show %s', (_, pane, open, peek, isShown) => {
+		expect(isPanelShown(pane, open, peek)).toBe(isShown);
 	});
 });

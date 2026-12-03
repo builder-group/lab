@@ -217,7 +217,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 /**
  * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
  * the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
- * closes the one page panel, which shows for the page in front, and shows as pressed only in the pane it shows in.
+ * closes its own pane's page panel, and shows as pressed while that one shows.
  */
 export const PageActions: React.FC<{
 	path: string;
@@ -237,7 +237,7 @@ export const PageActions: React.FC<{
 					shortcut="⇧⌘I"
 					data-selected={panel.isShown ? '' : undefined}
 					aria-pressed={panel.isShown}
-					onClick={() => shell.togglePagePanel(isPeek ? 'peek' : 'tab')}
+					onClick={() => shell.togglePagePanel(panel.pane)}
 				>
 					<PagePanelIcon />
 				</IconButton>

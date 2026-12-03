@@ -102,10 +102,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
 		workspace.isPage(path) ? path : null
 	);
-	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
-	const isPeekOpen = useCompute(workspace.$peek, (peek) => peek != null);
+	// The pane that had the keys as ⌘K opened, whose page panel its commands are for, read before the field takes them
+	const [pane] = React.useState(() => shell.panelPane());
+	const isPanelShown = useCompute(shell.$pagePanel, () => shell.showsPanel(pane), [pane]);
 	const inFront =
-		isPeekOpen || openPage != null
+		pane === 'peek' || openPage != null
 			? 'page'
 			: hasPagePanel(workspace, workspace.tabs.$path.get())
 				? 'database'
@@ -150,10 +151,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			workspace,
 			setTheme,
 			openPage,
+			pane,
 			inFront,
-			isPanelOpen
+			isPanelShown
 		}),
-		[shell, workspace, setTheme, openPage, inFront, isPanelOpen]
+		[shell, workspace, setTheme, openPage, pane, inFront, isPanelShown]
 	);
 	const commands = React.useMemo(
 		(): TItem[] =>

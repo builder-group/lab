@@ -20,7 +20,7 @@ import {
 // suite's
 test.use({ viewport: { width: 1600, height: 900 } });
 
-/** The page panel, which shows for the page in front: the peek's while it shows, else the tab's */
+/** The page panel in `scope`; the tab's card and the peek each have their own */
 function panel(scope: Page | Locator): Locator {
 	return scope.getByRole('complementary', { name: 'Page panel' });
 }
@@ -356,11 +356,11 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
 
-	test('should show one panel on a page, a database and in a docked peek, pressed only where it shows', async ({
+	test('should show the panel on a page, a database and in a docked peek, each pane’s its own', async ({
 		page,
 		workspace
 	}) => {
-		// Wide enough for the peek to dock beside the database, where it is a page pane with a panel
+		// Wide enough for the peek to dock beside the database, a page pane of its own with its own panel
 		await page.setViewportSize({ width: 1800, height: 900 });
 		await openPage(page, workspace, 'Garden plan');
 		await pageInfo(tabCard(page)).click();
@@ -374,33 +374,36 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByRole('list', { name: 'Page history' })).toBeVisible();
 		await expect(panel(page).getByRole('button', { name: 'Contents' })).toHaveCount(0);
 
-		// A peek's page is in front: the one panel shows there, for its page
+		// A docked peek has its own, for its page, opened from its own Page info, while the tab's stays
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		await expect(panel(peek)).toBeHidden();
+		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'false');
+		await pageInfo(peek).click();
 		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-		await expect(panel(page)).toHaveCount(1);
-		// Only the peek's Page info shows as pressed, where the panel is
+		await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
-		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'false');
+		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
 
-		// Escape in it closes it before the peek, and the next Escape closes the peek
+		// ⇧⌘I acts on the pane with the keys, the peek's here, as Escape in it closes it before the peek
+		await peek.locator('[data-peek]').focus();
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(panel(peek)).toBeHidden();
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(panel(peek)).toBeVisible();
 		await panel(peek)
 			.getByRole('list', { name: 'Page history' })
 			.getByRole('button')
 			.first()
 			.focus();
 		await page.keyboard.press('Escape');
-		await expect(panel(page)).toBeHidden();
+		await expect(panel(peek)).toBeHidden();
 		await expect(peek).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
-
-		// ⇧⌘I opens it again for the tab's page
-		await page.keyboard.press('Meta+Shift+i');
 		await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
-		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
 	});
 });
 

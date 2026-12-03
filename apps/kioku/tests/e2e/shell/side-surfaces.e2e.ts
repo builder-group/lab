@@ -199,14 +199,82 @@ test.describe('side surfaces', () => {
 			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
 			await peek.getByRole('button', { name: 'Close side peek' }).click();
 			await expect(peek).toBeHidden();
+		});
 
-			// A floating peek gives way when the page behind it asks for its panel
-			if (placement === 'floating') {
+		test(`should give the tab and the peek a page panel each, closing only where floating surfaces would collide, in ${label}`, async ({
+			page,
+			workspace
+		}) => {
+			await page.setViewportSize(size);
+			await workspace.open(page);
+			await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+			const card = tabCard(page);
+			const tabInfo = card.getByRole('button', { name: 'Page info' }).first();
+			const tabPanel = pagePanel(card);
+			await tabInfo.click();
+			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
+
+			const peek = sidePeek(page);
+			const peekInfo = peek.getByRole('button', { name: 'Page info' });
+			const peekPanel = pagePanel(peek);
+			await openRow(page, 'Piranesi');
+			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+
+			if (placement === 'docked') {
+				// A docked peek is a pane of its own beside the tab's card: the tab's panel stays, and the peek's opens
+				// beside it in the peek, each in its own pane by the usual rule, each pressed in its own header
+				await expect.poll(() => placeIn(peek, card)).toBe('beside');
+				await expect(tabPanel).toBeVisible();
+				await expect(peekPanel).toBeHidden();
+				await peekInfo.click();
+				await expect(peekPanel.getByLabel('Path reading-list/piranesi.md')).toBeVisible();
+				await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
+				await expect.poll(() => placeIn(tabPanel, card)).toMatch(/header$/);
+				await expect.poll(() => placeIn(peekPanel, peek)).toMatch(/header$/);
+				await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
+				await expect(peekInfo).toHaveAttribute('aria-pressed', 'true');
+
+				// Each header's Page info closes and opens only its own pane's
+				await tabInfo.click();
+				await expect(tabPanel).toBeHidden();
+				await expect(peekPanel).toBeVisible();
+				await tabInfo.click();
+				await expect(tabPanel).toBeVisible();
+				await peekInfo.click();
+				await expect(peekPanel).toBeHidden();
+				await expect(tabPanel).toBeVisible();
+				await peekInfo.click();
+				await expect(peekPanel).toBeVisible();
+
+				// Escape closes the panel the keys are in, and only that one
+				await historyRow(tabPanel).focus();
+				await page.keyboard.press('Escape');
+				await expect(tabPanel).toBeHidden();
+				await expect(peekPanel).toBeVisible();
+				await tabInfo.click();
+				await historyRow(peekPanel).focus();
+				await page.keyboard.press('Escape');
+				await expect(peekPanel).toBeHidden();
+				await expect(peek).toBeVisible();
+				await expect(tabPanel).toBeVisible();
+			} else {
+				// A floating peek covers the tab's page: the tab's panel waits under it, still open, and shows again once
+				// the peek closes
+				await expect.poll(() => placeIn(peek, card)).toBe('below the header');
+				await expect(tabPanel).toBeHidden();
+				await expect(tabInfo).toHaveAttribute('aria-pressed', 'false');
+				await peek.getByRole('button', { name: 'Close side peek' }).click();
+				await expect(peek).toBeHidden();
+				await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
+
+				// The tab's Page info closes a floating peek over its page to show its panel
 				await openRow(page, 'Piranesi');
 				await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
-				await card.getByRole('button', { name: 'Page info' }).click();
+				await expect(tabPanel).toBeHidden();
+				await tabInfo.click();
 				await expect(peek).toBeHidden();
-				await expect(pagePanel(card).getByLabel('Path reading-list')).toBeVisible();
+				await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
+				await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
 			}
 		});
 	}
