@@ -19,8 +19,8 @@ src/modules/editor/blocks/
 ├── pdf/                a PDF in the window's viewer, its height dragged
 ├── file/               a file beside the page, Notion's row with an icon by kind, its name, size and caption
 ├── bookmark/           a web bookmark, Notion's card, from a ` ```kioku-bookmark ` fence
-├── embed/              another site's frame from a ` ```kioku-embed `: a video's poster until a click, live content
-│                       as it comes into view, and `providers.ts`, the sites it knows
+├── embed/              another site's frame from a ` ```kioku-embed `, loaded as it comes into view or on a click,
+│                       saying why while it waits, and `providers.ts`, the sites it knows
 ├── table/              a spec only: a table's cells, handles and source preview are the kernel's
 ├── columns/            `columns` and `column`, Notion's columns as directives
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,

@@ -2,8 +2,8 @@ import React from 'react';
 import type { TIconProps } from './types';
 
 /*
- * Marks of the products an author can be: agents connected through `kioku mcp`, and Notion for an import. Each names
- * where its artwork comes from. They identify the product and nothing more; their trademarks need checking against
+ * Marks of the products an author can be, agents connected through `kioku mcp` and Notion for an import, and of the
+ * sites an embed shows. Each names where its artwork comes from. They identify the product and nothing more; their trademarks need checking against
  * each brand's guidelines before Kioku is published, see docs/decisions/icons.md.
  */
 
@@ -90,6 +90,36 @@ export const NotionIcon: React.FC<TIconProps> = (props) => {
 				fill="#000"
 				d="M164.09.608 16.092 11.538C4.155 12.573 0 20.374 0 29.726v162.245c0 7.284 2.585 13.516 8.826 21.843l34.789 45.237c5.715 7.284 10.912 8.844 21.825 8.327l171.864-10.404c14.532-1.035 18.696-7.801 18.696-19.24V55.207c0-5.911-2.336-7.614-9.21-12.66l-1.185-.856L198.37 8.409C186.94.1 182.27-.952 164.09.608ZM69.327 52.22c-14.033.945-17.216 1.159-25.186-5.323L23.876 30.778c-2.06-2.086-1.026-4.69 4.163-5.207l142.274-10.395c11.947-1.043 18.17 3.12 22.842 6.758l24.401 17.68c1.043.525 3.638 3.637.517 3.637L71.146 52.095l-1.819.125Zm-16.36 183.954V81.222c0-6.767 2.077-9.887 8.3-10.413L230.02 60.93c5.724-.517 8.31 3.12 8.31 9.879v153.917c0 6.767-1.044 12.49-10.387 13.008l-161.487 9.361c-9.343.517-13.489-2.594-13.489-10.921ZM212.377 89.53c1.034 4.681 0 9.362-4.681 9.897l-7.783 1.542v114.404c-6.758 3.637-12.981 5.715-18.18 5.715-8.308 0-10.386-2.604-16.609-10.396l-50.898-80.079v77.476l16.1 3.646s0 9.362-12.989 9.362l-35.814 2.077c-1.043-2.086 0-7.284 3.63-8.318l9.351-2.595V109.823l-12.98-1.052c-1.044-4.68 1.55-11.439 8.826-11.965l38.426-2.585 52.958 81.113v-71.76l-13.498-1.552c-1.043-5.733 3.111-9.896 8.3-10.404l35.84-2.087Z"
 			/>
+		</svg>
+	);
+};
+
+/**
+ * YouTube's play button in YouTube's red, #FF0033, with its white triangle, which keeps its colors in both themes as
+ * YouTube's own does. Source: `YouTubeIcon` of Saku-v3, an app by Kioku's authors, with its triangle filled.
+ */
+export const YouTubeIcon: React.FC<TIconProps> = (props) => {
+	const { size = 24, absoluteStrokeWidth: _, ...rest } = props;
+	return (
+		<svg width={size} height={size} viewBox="1 4 22 17" aria-hidden {...rest}>
+			<path fill="#FFF" d="M9.72695 15.5547V8.80937L15.6695 12.1937Z" />
+			<path
+				fill="#FF0033"
+				d="M22.7809 7.64219C22.7809 7.64219 22.566 5.9875 21.9043 5.26094C21.0664 4.30469 20.1297 4.3 19.7 4.24375C16.6234 4 12.0043 4 12.0043 4H11.9957C11.9957 4 7.37656 4 4.3 4.24375C3.87031 4.3 2.93359 4.30469 2.0957 5.26094C1.43398 5.9875 1.22344 7.64219 1.22344 7.64219C1.22344 7.64219 1 9.5875 1 11.5281V13.3469C1 15.2875 1.21914 17.2328 1.21914 17.2328C1.21914 17.2328 1.43398 18.8875 2.09141 19.6141C2.9293 20.5703 4.0293 20.5375 4.51914 20.6406C6.28086 20.8234 12 20.8797 12 20.8797C12 20.8797 16.6234 20.8703 19.7 20.6313C20.1297 20.575 21.0664 20.5703 21.9043 19.6141C22.566 18.8875 22.7809 17.2328 22.7809 17.2328C22.7809 17.2328 23 15.2922 23 13.3469V11.5281C23 9.5875 22.7809 7.64219 22.7809 7.64219ZM9.72695 15.5547V8.80937L15.6695 12.1937L9.72695 15.5547Z"
+			/>
+		</svg>
+	);
+};
+
+/**
+ * Spotify's mark in Spotify's green, #1ED760, its sound waves cut out so they show what it sits on. Source:
+ * `SpotifyIcon` of Saku-v3, an app by Kioku's authors, its view box fitted to the circle.
+ */
+export const SpotifyIcon: React.FC<TIconProps> = (props) => {
+	const { size = 24, absoluteStrokeWidth: _, ...rest } = props;
+	return (
+		<svg width={size} height={size} viewBox="0 0 22 22" fill="#1ED760" aria-hidden {...rest}>
+			<path d="M11 0C4.925 0 0 4.925 0 11s4.925 11 11 11c6.076 0 11-4.925 11-11S17.076 0 11 0Zm5.044 15.865a.685.685 0 0 1-.943.227c-2.582-1.577-5.834-1.935-9.663-1.06a.686.686 0 0 1-.305-1.337c4.19-.958 7.785-.545 10.684 1.227.323.198.426.62.227.943Zm1.347-2.996a.857.857 0 0 1-1.18.283c-2.956-1.817-7.464-2.344-10.96-1.282a.859.859 0 0 1-1.071-.571.859.859 0 0 1 .572-1.07c3.995-1.212 8.96-.625 12.356 1.462a.856.856 0 0 1 .283 1.178Zm.115-3.118c-3.545-2.106-9.394-2.3-12.779-1.273A1.029 1.029 0 1 1 4.13 6.51c3.885-1.18 10.345-.951 14.426 1.472a1.028 1.028 0 1 1-1.05 1.77Z" />
 		</svg>
 	);
 };

@@ -60,8 +60,8 @@ pub fn origin() -> Option<String> {
     return ORIGIN.get().cloned();
 }
 
-/// The page and its headers for a request's path, `/youtube?v=<id>&t=<seconds>`; `None` for anything else, such as an
-/// id that isn't one
+/// The page and its headers for a request's path, `/youtube?v=<id>&t=<seconds>&play=1`, playing at once with `play=1`
+/// and else waiting for YouTube's own play button; `None` for anything else, such as an id that isn't one
 fn answer(url: &str, ancestors: &[String]) -> Option<(String, Vec<(&'static str, String)>)> {
     let query = url.strip_prefix("/youtube?")?;
     let value = |key: &str| {
@@ -75,10 +75,15 @@ fn answer(url: &str, ancestors: &[String]) -> Option<(String, Vec<(&'static str,
         None => 0,
         Some(t) => t.parse::<u32>().ok()?,
     };
+    let autoplay = match value("play") {
+        None => 0,
+        Some("1") => 1,
+        Some(_) => return None,
+    };
     // Named as YouTube asks of apps, by the app's identifier, which this Referer can't carry
     let identity = format!("https%3A%2F%2F{}", crate::environment::configs::app::APP_ID);
     let src = format!(
-        "https://www.youtube.com/embed/{id}?autoplay=1&playsinline=1&rel=0&start={start}&widget_referrer={identity}"
+        "https://www.youtube.com/embed/{id}?autoplay={autoplay}&playsinline=1&rel=0&start={start}&widget_referrer={identity}"
     );
     let html = format!(
         "<!doctype html><html><head><meta charset=\"utf-8\"><title>YouTube</title>\
@@ -116,7 +121,7 @@ mod tests {
     #[test]
     fn builds_the_player_from_a_checked_id_for_the_apps_window_only() {
         let (html, headers) = answer("/youtube?v=QEcGImetsBc&t=42", &ancestors()).unwrap();
-        assert!(html.contains("src=\"https://www.youtube.com/embed/QEcGImetsBc?autoplay=1&playsinline=1&rel=0&start=42&widget_referrer=https%3A%2F%2Fcom.buildergroup.kioku\""));
+        assert!(html.contains("src=\"https://www.youtube.com/embed/QEcGImetsBc?autoplay=0&playsinline=1&rel=0&start=42&widget_referrer=https%3A%2F%2Fcom.buildergroup.kioku\""));
         let policy = &headers
             .iter()
             .find(|(name, _)| *name == "Content-Security-Policy")
@@ -128,6 +133,11 @@ mod tests {
             .unwrap()
             .0
             .contains("start=0&"));
+        // A click that asked for the video plays it at once
+        assert!(answer("/youtube?v=QEcGImetsBc&play=1", &ancestors())
+            .unwrap()
+            .0
+            .contains("autoplay=1&"));
     }
 
     #[test]
@@ -138,6 +148,7 @@ mod tests {
             "/youtube?v=short",
             "/youtube?v=QEcGImetsBc&t=1;alert(1)",
             "/youtube?v=QEcGImetsBc&t=-1",
+            "/youtube?v=QEcGImetsBc&play=yes",
             "/youtube",
             "/other?v=QEcGImetsBc",
             "/",

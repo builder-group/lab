@@ -178,7 +178,7 @@ const PreferencesSection: React.FC = () => {
 				<SettingRow
 					id="load-embeds"
 					label="Load embeds"
-					description="Maps, playlists and other pages load as they come into view, or on a click"
+					description="Videos, maps, playlists and other pages load as they come into view, or each on a click"
 				>
 					<SegmentedControl<TEmbedLoading>
 						value={embedLoading}

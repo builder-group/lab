@@ -1,12 +1,12 @@
 # One Icon Module, Lucide and Kioku's Own
 
 Date: 2026-11-30
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-03
 Status: accepted
 
 ## Context
 
-The window imported Lucide's icons straight from `lucide-react` in about ninety files, and the few icons Lucide lacks lived where they were needed: the toggle heading icons in the toggle block, an outside change as Lucide's FilePen. Authors in Versions needed marks Lucide doesn't have and never will, since it carries no brand marks: Claude, OpenAI for Codex, Cursor, GitHub and Notion for an import.
+The window imported Lucide's icons straight from `lucide-react` in about ninety files, and the few icons Lucide lacks lived where they were needed: the toggle heading icons in the toggle block, an outside change as Lucide's FilePen. Authors in Versions needed marks Lucide doesn't have and never will, since it carries no brand marks: Claude, OpenAI for Codex, Cursor, GitHub and Notion for an import; so do embeds, for the sites they show.
 
 Kioku needs:
 
@@ -35,7 +35,7 @@ This is the current fit.
 Icons come from `@/components`, which re-exports `components/display/icons/`:
 
 - **Lucide** for every general icon, each under its `…Icon` name, such as `CheckIcon`, so none clashes with a component such as `Calendar`. The index lists the ones the window uses; a new one is added there.
-- **Kioku's own** in two files. `brands.tsx` holds product marks: `ClaudeIcon` in Claude's orange, `OpenAIIcon`, `CursorIcon`, `GithubIcon` and `NotionIcon`, each with a comment naming its source and license. `glyphs.tsx` holds glyphs Kioku draws on Lucide's 24px grid and 2px stroke, such as `OutsideEditIcon` for a change made outside Kioku.
+- **Kioku's own** in two files. `brands.tsx` holds product marks: `ClaudeIcon` in Claude's orange, `OpenAIIcon`, `CursorIcon`, `GithubIcon` and `NotionIcon` for authors, `YouTubeIcon` and `SpotifyIcon` for embeds, each with a comment naming its source and license. A site without a mark shows a Lucide icon for its kind, such as a map. `glyphs.tsx` holds glyphs Kioku draws on Lucide's 24px grid and 2px stroke, such as `OutsideEditIcon` for a change made outside Kioku.
 - **Types.** Every icon takes `TIconProps`, Lucide's props: `size`, `strokeWidth` and SVG attributes. A prop that takes an icon is typed `TIcon`, so Lucide's and Kioku's are interchangeable.
 - **Sizes** come from where an icon sits, not from the icon: 14px inside controls, chips and breadcrumbs (`--icon-sm`), 16px in rows and menus (`--icon-base`, `--icon-row`), 20px where an icon stands for a whole thing (`--icon-lg`), and 12px only for marks such as chevrons and a chip's remove × (`--icon-xs`). Places have their own names, `--icon-row`, `-crumb`, `-link`, `-title` and `-header`, set with `size-(--icon-row)` and the like. A button sizes its icon by its own size, and a menu row sizes the icons in it to 16px.
 - **Authors** show through source-control's `ActorMark`, which picks the mark: a person's initials, an agent's product mark or its two letters, Notion's logo for an import, `OutsideEditIcon` for an outside change. See [versions and sync](../versions-and-sync.md).

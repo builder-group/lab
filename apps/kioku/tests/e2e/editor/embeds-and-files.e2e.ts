@@ -22,7 +22,8 @@ import {
 
 /*
  * Files, bookmarks and embeds: what a drop or a paste of files makes, file rows with their size, the paste menu of a
- * web address, bookmarks fetched once and kept beside the page, and embeds that wait for a click. Web pages come
+ * web address, bookmarks fetched once and kept beside the page, and embeds that load as they come into view or wait
+ * for a click. Web pages come
  * from a site the test serves on this Mac; requests to the real video and music sites are refused, so nothing here
  * needs the internet.
  */
@@ -336,7 +337,7 @@ test.describe('paste menu and bookmarks', () => {
 });
 
 test.describe('embeds', () => {
-	test('should offer an embed for a YouTube address, and play a video’s poster through the app’s player page', async ({
+	test('should offer an embed for a YouTube address, and load its player at once through the app’s player page', async ({
 		page,
 		workspace
 	}) => {
@@ -371,18 +372,15 @@ test.describe('embeds', () => {
 		]);
 		await page.keyboard.press('Escape');
 
-		// The poster shows until a click, then the player loads through the app's page on 127.0.0.1
+		// Automatically by default: YouTube's own player loads without a click, through the app's page on 127.0.0.1,
+		// and waits for its own play button, as Notion's does
 		const video = block(page, 'embed');
-		await expect(video.locator('iframe')).toHaveCount(0);
-		await expect
-			.poll(() => video.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
-			.toBe(64);
-		await video.getByRole('button', { name: 'Play “A talk about painting”' }).click();
 		const frame = video.locator('iframe');
 		await expect(frame).toHaveAttribute(
 			'src',
 			/^http:\/\/127\.0\.0\.1:\d+\/youtube\?v=QEcGImetsBc&t=42$/
 		);
+		await expect(video.locator('img')).toHaveCount(0);
 		await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
 		// Only the app's window may frame the player page
 		const src = (await frame.getAttribute('src')) ?? '';
@@ -396,10 +394,12 @@ test.describe('embeds', () => {
 		);
 	});
 
-	test('should load live embeds on a click when Preferences say so, and say when a video can’t play offline', async ({
+	test('should wait for a click when Preferences say so, saying so, and load each embed as asked', async ({
 		page,
 		workspace
 	}) => {
+		await fs.mkdir(path.join(workspace.root, 'content'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'content/vimeo.com 22439234.png'), png(64, 36));
 		await openTitledPage(
 			page,
 			workspace,
@@ -413,40 +413,103 @@ test.describe('embeds', () => {
 				'```kioku-embed',
 				'url: https://vimeo.com/22439234',
 				'title: A short film',
+				'image: content/vimeo.com 22439234.png',
 				'```',
 				''
 			].join('\n')
 		);
 		const song = block(page, 'embed').filter({ hasText: 'A song' });
-		// Automatically by default, as it scrolls into view
+		const film = block(page, 'embed').filter({ hasText: 'A short film' });
+		// Automatically by default: every embed as it comes into view, a video without its poster
 		await expect(song.locator('iframe')).toHaveAttribute(
 			'src',
 			'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'
 		);
+		await expect(film.locator('iframe')).toHaveAttribute(
+			'src',
+			'https://player.vimeo.com/video/22439234'
+		);
 
 		await page.keyboard.press('Meta+Comma');
 		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		await expect(settings.getByText(/^Videos, maps, playlists and other pages/)).toBeVisible();
 		await settings.getByRole('button', { name: 'On click' }).click();
 		await page.reload();
-		await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
-		await expect(song.locator('iframe')).toHaveCount(0);
-		await song.getByRole('button', { name: 'Load embed' }).click();
-		await expect(song.locator('iframe')).toBeVisible();
+		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
 
-		// Offline, a video keeps its poster and says so
-		await page.evaluate(() => {
+		// Each says it loads on click, a video over its poster, and a click loads that one, a video playing at once
+		await expect(song.getByText('Loads on click')).toBeVisible();
+		await expect(film.getByText('Loads on click')).toBeVisible();
+		await expect
+			.poll(() => film.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBe(64);
+		await expect(song.locator('iframe')).toHaveCount(0);
+		await song.getByRole('button', { name: 'Load song' }).click();
+		await expect(song.locator('iframe')).toBeVisible();
+		await expect(film.locator('iframe')).toHaveCount(0);
+		await film.getByRole('button', { name: 'Play video' }).click();
+		await expect(film.locator('iframe')).toHaveAttribute(
+			'src',
+			'https://player.vimeo.com/video/22439234?autoplay=1'
+		);
+
+		// Its link goes to the setting
+		await page.reload();
+		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
+		await song.getByRole('button', { name: 'Change in Settings' }).click();
+		await expect(settings.getByRole('button', { name: 'On click' })).toBeVisible();
+	});
+
+	test('should say an embed loads once back online, and load it then', async ({
+		page,
+		workspace
+	}) => {
+		// Offline from the start; the window's own server stays reachable, as only `navigator.onLine` says otherwise
+		await page.addInitScript(() => {
 			Object.defineProperty(Navigator.prototype, 'onLine', {
 				get: () => false,
 				configurable: true
 			});
-			window.dispatchEvent(new Event('offline'));
 		});
-		const film = block(page, 'embed').filter({ hasText: 'A short film' });
-		await film.getByRole('button', { name: 'Play “A short film”' }).click();
-		await expect(film.getByRole('status')).toHaveText(
-			"You're offline. The video plays when you're back online."
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				'```kioku-embed',
+				'url: https://vimeo.com/22439234',
+				'title: A short film',
+				'```',
+				'',
+				'```kioku-embed@1 {height=300}',
+				'url: https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z',
+				'title: Kyoto Station',
+				'```',
+				''
+			].join('\n')
 		);
+		const film = block(page, 'embed').filter({ hasText: 'A short film' });
+		const map = block(page, 'embed').filter({ hasText: 'Kyoto Station' });
+		await expect(
+			film.getByText("You're offline. The video plays when you're back online.")
+		).toBeVisible();
+		await expect(
+			map.getByText("You're offline. The map loads when you're back online.")
+		).toBeVisible();
 		await expect(film.locator('iframe')).toHaveCount(0);
+
+		await page.evaluate(() => {
+			Object.defineProperty(Navigator.prototype, 'onLine', {
+				get: () => true,
+				configurable: true
+			});
+			window.dispatchEvent(new Event('online'));
+		});
+		await expect(film.locator('iframe')).toHaveAttribute(
+			'src',
+			'https://player.vimeo.com/video/22439234'
+		);
+		await expect(map.locator('iframe')).toBeVisible();
 	});
 });
 

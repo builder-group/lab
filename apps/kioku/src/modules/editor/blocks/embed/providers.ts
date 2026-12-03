@@ -1,6 +1,6 @@
 /**
- * The sites an embed shows, by the link a person pastes: how each is framed, its shape, and whether it is a video,
- * which shows its poster until a click plays it. The file keeps the link as pasted, so a change here changes every
+ * The sites an embed shows, by the link a person pastes: how each is framed, its shape, and what it is, a video or a
+ * map, for the words of an embed that waits. The file keeps the link as pasted, so a change here changes every
  * embed of the site at once. A site not listed can still be framed through `/embed`, as a generic page.
  */
 export interface TEmbedTarget {
@@ -8,17 +8,19 @@ export interface TEmbedTarget {
 	id: string;
 	/** What the paste menu offers, such as "Embed YouTube video" */
 	label: string;
-	/** A video shows its poster and plays on a click; anything else is live content that loads in its frame */
+	/** A video plays, where anything else loads, and keeps its shape on black */
 	isVideo: boolean;
+	/** What it is, as an embed that waits names it: "video", "map", "playlist", "page" */
+	noun: string;
 	/** Width over height for a frame that keeps its shape, `null` for one with a height of its own */
 	ratio: number | null;
 	/** The height of a frame without a ratio, until the person drags it */
 	height: number;
 	/**
-	 * The frame's address. YouTube's needs the app's player page (`TBlockHost.videoPlayer`), and is `null` without
-	 * one, so the video opens in the browser instead.
+	 * The frame's address, a video's playing at once with `autoplay`. YouTube's needs the app's player page
+	 * (`TBlockHost.videoPlayer`) as `player`, and is `null` without one, so the video plays in the browser instead.
 	 */
-	frame: (player: string | null) => string | null;
+	frame: (options: { player: string | null; autoplay: boolean }) => string | null;
 }
 
 /** The embed for a link to a site Kioku knows, `null` for any other */
@@ -37,11 +39,12 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			id: 'youtube',
 			label: 'Embed YouTube video',
 			isVideo: true,
+			noun: 'video',
 			ratio: parts[0] === 'shorts' ? 9 / 16 : 16 / 9,
 			height: 0,
-			frame: (player) =>
+			frame: ({ player, autoplay }) =>
 				player != null
-					? `${player}/youtube?v=${youtube}${start != null ? `&t=${String(start)}` : ''}`
+					? `${player}/youtube?v=${youtube}${start != null ? `&t=${String(start)}` : ''}${autoplay ? '&play=1' : ''}`
 					: null
 		};
 	}
@@ -53,14 +56,19 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 		}
 		// An unlisted video's key, as `vimeo.com/<id>/<key>` or `?h=<key>`
 		const key = params.get('h') ?? (host === 'vimeo.com' ? parts[1] : undefined);
-		const hash = key != null && /^[\da-f]+$/i.test(key) ? `&h=${key}` : '';
+		const hash = key != null && /^[\da-f]+$/i.test(key) ? key : null;
 		return {
 			id: 'vimeo',
 			label: 'Embed Vimeo video',
 			isVideo: true,
+			noun: 'video',
 			ratio: 16 / 9,
 			height: 0,
-			frame: () => `https://player.vimeo.com/video/${id}?autoplay=1${hash}`
+			frame: ({ autoplay }) =>
+				withQuery(`https://player.vimeo.com/video/${id}`, {
+					autoplay: autoplay ? '1' : null,
+					h: hash
+				})
 		};
 	}
 	if (host === 'loom.com' && (parts[0] === 'share' || parts[0] === 'embed')) {
@@ -72,9 +80,11 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			id: 'loom',
 			label: 'Embed Loom video',
 			isVideo: true,
+			noun: 'video',
 			ratio: 16 / 9,
 			height: 0,
-			frame: () => `https://www.loom.com/embed/${id}?autoplay=1`
+			frame: ({ autoplay }) =>
+				withQuery(`https://www.loom.com/embed/${id}`, { autoplay: autoplay ? '1' : null })
 		};
 	}
 	if (host === 'open.spotify.com') {
@@ -89,6 +99,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			id: 'spotify',
 			label: 'Embed Spotify',
 			isVideo: false,
+			noun: SPOTIFY_NOUNS[kind] ?? 'playlist',
 			ratio: null,
 			height: kind === 'track' || kind === 'episode' ? 152 : 352,
 			frame: () => `https://open.spotify.com/embed/${kind}/${id}`
@@ -106,6 +117,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			id: 'maps',
 			label: 'Embed Google Maps',
 			isVideo: false,
+			noun: 'map',
 			ratio: null,
 			height: 400,
 			frame: () => `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`
@@ -116,6 +128,7 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			id: 'figma',
 			label: 'Embed Figma',
 			isVideo: false,
+			noun: 'Figma file',
 			ratio: null,
 			height: 450,
 			frame: () => `https://www.figma.com/embed?embed_host=kioku&url=${encodeURIComponent(url)}`
@@ -138,10 +151,30 @@ export function anyEmbed(url: string): TEmbedTarget | null {
 		id: 'web',
 		label: 'Embed',
 		isVideo: false,
+		noun: 'page',
 		ratio: null,
 		height: 320,
 		frame: () => url
 	};
+}
+
+/** What a Spotify link shows, by the kind of thing it links */
+const SPOTIFY_NOUNS: Record<string, string> = {
+	track: 'song',
+	album: 'album',
+	playlist: 'playlist',
+	episode: 'episode',
+	show: 'podcast',
+	artist: 'artist'
+};
+
+/** `base` with the parameters of `params` that have a value */
+function withQuery(base: string, params: Record<string, string | null>): string {
+	const query = Object.entries(params)
+		.filter((entry): entry is [string, string] => entry[1] != null)
+		.map(([key, value]) => `${key}=${value}`)
+		.join('&');
+	return query !== '' ? `${base}?${query}` : base;
 }
 
 /** The host a card names for `url`, without `www.` */

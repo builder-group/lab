@@ -56,6 +56,8 @@ export interface TBlockHost {
 	 * running, so a video opens in the browser instead
 	 */
 	videoPlayer?: () => Promise<string | null>;
+	/** Opens Settings at Load embeds, which an embed waiting for a click links; left out, it links nothing */
+	openEmbedSettings?: () => void;
 }
 
 /** A file a page links, as a file block shows it */
