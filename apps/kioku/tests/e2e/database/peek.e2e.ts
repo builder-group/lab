@@ -15,27 +15,26 @@ async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Pro
 	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }), { modifiers });
 }
 
-/** The tab's card, whose page the side peek docks beside or floats over */
+/** The tab's card, whose page the side peek docks beside */
 function tabCard(page: Page): Locator {
 	return page.getByRole('main').locator('[data-slot="card"]').first();
 }
 
 /**
- * Checks, as layout settles, that the side peek sits where the side surfaces' rule puts it: docked beside the tab's
- * card, its page keeping at least a normal page's column, or floating over the card
+ * Checks, as layout settles, that the side peek docks beside the tab's card, never over it, and leaves the card at
+ * least `least` wide
  */
-async function expectPeekPlaced(page: Page, placement: 'docked' | 'floating'): Promise<void> {
+async function expectPeekDocked(page: Page, least: number): Promise<void> {
 	const peek = page.getByRole('complementary', { name: 'Side peek' });
-	const column = await pageColumn(page);
 	await expect
 		.poll(async () => {
 			const [card, peekBox] = [await box(tabCard(page)), await box(peek)];
-			if (peekBox.x >= card.x + card.width) {
-				return card.width >= column - 1 ? 'docked' : 'docked, squashing the page';
+			if (overlaps(peekBox, card)) {
+				return 'over the card';
 			}
-			return overlaps(peekBox, card) ? 'floating' : 'elsewhere';
+			return card.width >= least - 1 ? 'docked' : 'docked, squashing the card';
 		})
-		.toBe(placement);
+		.toBe('docked');
 }
 
 test.describe('row peek', () => {
@@ -266,8 +265,8 @@ test.describe('row peek', () => {
 			.toBeGreaterThanOrEqual(4);
 		const besidePeek = (await panel.boundingBox())?.width ?? 0;
 
-		// The gap's handle resizes it, kept across a reload; dragged so wide that the page would lose its column, it
-		// floats over the page instead of squashing it
+		// The gap's handle resizes it, kept across a reload; dragged as wide as it goes, it stays docked, the page
+		// narrowing beside it, as Notion's does
 		const handle = page.getByRole('separator', { name: 'Resize side peek' });
 		const before = Number(await handle.getAttribute('aria-valuenow'));
 		const handleBox = await box(handle);
@@ -278,14 +277,14 @@ test.describe('row peek', () => {
 		await page.mouse.move(x - 120, y, { steps: 6 });
 		await page.mouse.up();
 		await expect(handle).toHaveAttribute('aria-valuenow', String(before + 120));
-		await expectPeekPlaced(page, 'docked');
+		await expectPeekDocked(page, await pageColumn(page));
 		await page.mouse.move(x - 120, y);
 		await page.mouse.down();
 		await page.mouse.move(0, y, { steps: 6 });
 		await page.mouse.up();
 		const widest = Number(await handle.getAttribute('aria-valuenow'));
 		expect(widest).toBe(Number(await handle.getAttribute('aria-valuemax')));
-		await expectPeekPlaced(page, 'floating');
+		await expectPeekDocked(page, 120);
 
 		// Another row's name swaps what it shows
 		await page

@@ -5,39 +5,41 @@ import type { TPagePanelSlot, TPagePanelView } from '../page';
 import { useWorkspace } from '../workspace';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
 import {
-	FLOATING_INSET,
-	pageColumnWidth,
-	sideForm,
-	sidePlacement,
-	useSideFit,
-	type TPanelPane,
-	type TSideFit
+	PAGE_BESIDE_SURFACE,
+	PEEK_BESIDE_PANEL,
+	sideWidth,
+	useSideWidth,
+	type TPanelPane
 } from './side-placement';
 import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 
 /**
  * A pane that shows a page, a database or anything else a tab or a peek holds: its header across the top, then the
  * page, scrolling, with its own page panel on its right while it shows, see `ShellCx.showsPanel`. The tab's card and a
- * peek are each one, so the panel looks and behaves the same in both. The panel is a side surface, placed by the side
- * surfaces' one rule, `sidePlacement`, against the pane's own page: docked, it is part of the pane behind a separator,
- * the pane's full height beside the header and the page; floating, it is a card over the page's right edge below the
- * header, never over the header's controls. The page renders the panel's body into the slot `children` gets.
+ * peek are each one, so the panel looks and behaves the same in both. The panel is a side surface, docked as part of the
+ * pane behind a separator, the pane's full height beside the header and the page, which narrows beside it, as Notion's
+ * does. The page renders the panel's body into the slot `children` gets. Beside a side peek, the tab's page keeps its
+ * column and scrolls sideways once its card is narrower, as Notion's does, rather than wrapping its text to a strip.
  */
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const { shell, pane, header, panel, scrollRef, children } = props;
 	const workspace = useWorkspace();
 	const state = useFeatureState(shell.$pagePanel);
-	// What `showsPanel` reads besides the panel's state: whether a peek is open, and where it sits
-	useFeatureState(workspace.$peek);
-	useFeatureState(shell.$peekPlacement);
+	// What `showsPanel` reads besides the panel's state: whether a peek is open
+	const peek = useFeatureState(workspace.$peek);
 	const historyFocus = useFeatureState(shell.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 	const [frame, setFrame] = React.useState<HTMLDivElement | null>(null);
-	const { placement, width } = useSideFit(frame, state.width, panelFit);
+	// Beside the panel, a tab's page keeps its header's actions in view, and a peek's its bar's controls
+	const reserve = pane === 'peek' ? PEEK_BESIDE_PANEL : PAGE_BESIDE_SURFACE;
+	const fit = React.useCallback(
+		(paneWidth: number) => sideWidth(paneWidth, state.width, reserve),
+		[state.width, reserve]
+	);
+	const width = useSideWidth(frame, fit);
 	const isShown = panel != null && shell.showsPanel(pane);
 	// A database has Info alone
 	const view = panel?.views.includes(state.view) === true ? state.view : 'info';
-	const form = sideForm('panel', placement);
 	const resize = React.useMemo(() => panelResize(shell), [shell]);
 	const paneState = React.useMemo<TPanePanelState>(
 		() => ({ pane, isOffered: panel != null, isShown }),
@@ -53,11 +55,11 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 				}
 			: null;
 	return (
-		// A grid, so the one panel moves between its places without mounting anew: the header and the page in the
-		// first column, and the panel in the second where it docks, or over the page where it floats
+		// A grid: the header and the page in the first column, and the panel in the second
 		<div
 			ref={setFrame}
-			className="relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)]"
+			data-beside-peek={pane === 'tab' && peek?.mode === 'side_peek' ? '' : undefined}
+			className="group/pane relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)]"
 		>
 			<div className="col-start-1 row-start-1 min-w-0">
 				<PanePanelContext value={paneState}>{header}</PanePanelContext>
@@ -76,14 +78,14 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			{panel != null ? (
 				<SideSurface
 					label="Page panel"
-					form={form}
+					kind="panel"
 					isShown={isShown}
 					width={width}
 					resize={resize}
 					onClose={() => shell.hidePagePanel(pane)}
 					closeShortcut="⇧⌘I"
-					// Docked, its own column the pane's full height; floating, over the pane by its frame
-					className={form === 'inset' ? 'col-start-2 row-span-2 row-start-1' : undefined}
+					// Its own column, the pane's full height
+					className="col-start-2 row-span-2 row-start-1"
 				>
 					<SideSurfaceBar>
 						{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
@@ -109,18 +111,6 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 		</div>
 	);
 };
-
-/** The panel's place in a pane `paneWidth` wide, at its own width where it docks, inside the pane where it floats */
-function panelFit(paneWidth: number, panelWidth: number): TSideFit {
-	const placement = sidePlacement(paneWidth, pageColumnWidth(), panelWidth);
-	return {
-		placement,
-		width:
-			placement === 'docked'
-				? panelWidth
-				: Math.max(0, Math.min(panelWidth, paneWidth - 2 * FLOATING_INSET))
-	};
-}
 
 /** The panel's edge resizes the one width kept on the device, which every pane's panel shares */
 function panelResize(shell: ShellCx): TSideResize {
