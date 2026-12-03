@@ -19,6 +19,7 @@ import {
 	moveToTrash,
 	nodeOf,
 	openMode,
+	PageIcon,
 	ShownTitle,
 	useWorkspace,
 	type TOpenMode,
@@ -1048,7 +1049,7 @@ function useSettledWidth(key: string, width: number, isMeasured: boolean): numbe
 
 let titleContext: CanvasRenderingContext2D | null = null;
 
-/** A row title's width in px, in the medium 14px weight the Name column shows it in */
+/** A row title's width in px, in the medium 14px weight the Name column shows it in, after the row's icon and gap */
 function measureTitle(text: string): number {
 	if (titleContext == null) {
 		titleContext = document.createElement('canvas').getContext('2d');
@@ -1056,7 +1057,7 @@ function measureTitle(text: string): number {
 			titleContext.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
 		}
 	}
-	return titleContext?.measureText(text).width ?? text.length * 8;
+	return (titleContext?.measureText(text).width ?? text.length * 8) + 22;
 }
 
 interface TTableViewProps {
@@ -1222,6 +1223,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
+								<PageIcon path={row.path} className="shrink-0" />
 								<ShownTitle path={row.path} />
 							</button>
 						</div>

@@ -83,7 +83,7 @@ export interface TLinkPreview {
  * a database without one.
  */
 export type TLinkIcon =
-	{ emoji: string } | { image: string } | { ambiguous: number } | { none: true };
+	{ emoji: string } | { image: string } | { ambiguous: number } | { database: true };
 
 /** What a database view block's view gets: its settings as written, and the page it is on */
 export interface TDatabaseViewProps {

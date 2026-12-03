@@ -255,6 +255,29 @@ test.describe('databases', () => {
 		await expect(add).toHaveValue('');
 	});
 
+	test('should keep a row added with New page at the table’s end, where it was typed, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		const before = await rowTitles(page);
+
+		// Its title sorts first, but the view has no sort, so it stays last
+		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('A new book');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toMatch(/order:[\s\S]*A new book/);
+
+		// And there when the table is read again from its files
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
+	});
+
 	test('should give two options of a property different colors', async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();

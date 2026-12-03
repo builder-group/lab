@@ -21,7 +21,7 @@ import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
  * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and "in" the page or folder
- * it is in. Enter picks the highlighted row.
+ * it is in, and last a new page by the typed title. Enter picks the highlighted row.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search } = props;
@@ -45,8 +45,9 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		[query, pages, isTemplate, workspace.tree]
 	);
 	const active = Math.min(highlight, Math.max(0, options.length - 1));
-	// A mention menu that finds nothing once a space is typed was likely just an @ in text, so it steps aside
-	const isHidden = query?.trigger === '@' && !options.length && needle.includes(' ');
+	// A mention menu that finds no day or page once a space is typed was likely just an @ in text, so it steps aside
+	const isHidden =
+		query?.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
 
 	const pick = (option: TOption): void => {
 		if (option.kind === 'date') {
@@ -298,24 +299,25 @@ function searchOptions(
 		path,
 		group: 'Link to page'
 	}));
+	// Both end in a new page by the typed title while no page has it, as Notion's @ menu does
+	const hasExact = matches.some((path) => foldText(baseName(path)) === needle);
+	const create: TOption[] =
+		needle !== '' && !hasExact
+			? [
+					{
+						kind: 'new',
+						value: typed,
+						label: typed,
+						name: `New page ${typed}`,
+						detail: '',
+						group: 'Link to page'
+					}
+				]
+			: [];
 	if (query.trigger === '[[') {
-		const hasExact = matches.some((path) => foldText(baseName(path)) === needle);
-		const create: TOption[] =
-			needle !== '' && !hasExact
-				? [
-						{
-							kind: 'new',
-							value: typed,
-							label: typed,
-							name: `New page ${typed}`,
-							detail: '',
-							group: 'Link to page'
-						}
-					]
-				: [];
 		return [...pageOptions, ...create];
 	}
-	return [...dateOptions(needle, isTemplate), ...pageOptions];
+	return [...dateOptions(needle, isTemplate), ...pageOptions, ...create];
 }
 
 /** Today, Tomorrow and Yesterday while their names match, then the day the text means when it is another */

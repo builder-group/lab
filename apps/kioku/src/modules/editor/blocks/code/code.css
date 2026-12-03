@@ -6,7 +6,7 @@
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	margin: 2px 0;
 	padding-block: 0;
-	border-radius: var(--radius-card);
+	border-radius: var(--radius-content-box);
 	background: var(--content-code-block-bg);
 	font-size: var(--text-sm);
 	letter-spacing: 0;

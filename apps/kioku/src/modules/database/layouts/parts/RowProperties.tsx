@@ -29,8 +29,11 @@ export const RowProperties: React.FC<{
 		<span
 			className={cn(
 				'flex min-w-0 gap-x-3 gap-y-1.5',
-				// On a card each value keeps to the card's width, a long text ending in an ellipsis, as Notion's do
-				isStacked ? 'flex-col items-start self-stretch' : 'items-center overflow-hidden',
+				// On a card each value keeps to the card's width, a long text ending in an ellipsis, and is 12px under the
+				// title, as Notion's are
+				isStacked
+					? 'flex-col items-start self-stretch [--value-text:var(--text-xs)]'
+					: 'items-center overflow-hidden',
 				className
 			)}
 		>
@@ -52,7 +55,7 @@ export const RowProperties: React.FC<{
 						// Cards have room for a second line of related pages
 						isWrapped={isStacked}
 						onOpenRow={(path) => workspace.tabs.open(path)}
-						className={cn('min-w-0', !isStacked && 'text-muted shrink')}
+						className={cn('text-muted min-w-0', !isStacked && 'shrink')}
 					/>
 				</span>
 			))}
