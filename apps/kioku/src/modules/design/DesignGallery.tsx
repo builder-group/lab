@@ -307,7 +307,7 @@ const Badges: React.FC = () => (
 		<Row label="Kbd">
 			<Kbd>⇧⌘O</Kbd>
 			<Kbd variant="chip">⌘K</Kbd>
-			<span className="bg-primary text-primary-content inline-flex h-7 items-center rounded px-2">
+			<span className="bg-primary text-primary-content inline-flex h-(--h-control-sm) items-center rounded px-2">
 				<Kbd variant="onFill">⌘S</Kbd>
 			</span>
 		</Row>

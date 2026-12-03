@@ -117,12 +117,12 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 			aria-label="All chosen"
 			className="border-base-content/11 mx-auto mt-12 flex max-w-md flex-col items-center gap-3 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center"
 		>
-			<div className="flex flex-col items-center gap-1">
+			<div className="flex flex-col items-center gap-0.5">
 				<p className="text-base-content flex items-center gap-1.5 text-sm font-medium">
 					<CheckIcon className="text-success size-(--icon-sm)" />
 					All chosen · Saved
 				</p>
-				<p className="text-subtle text-xs">Both devices have the same pages now.</p>
+				<p className="text-subtle text-sm">Both devices have the same pages now.</p>
 			</div>
 			{copies.map((copy) => {
 				const folder = parentPath(copy);

@@ -62,7 +62,7 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						onClick={() => editor?.reveal(heading.pos)}
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
 						className={cn(
-							'focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
+							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
 							heading.pos === current
 								? 'bg-base-content/5 text-base-content'
 								: 'text-muted hover:bg-base-content/5 hover:text-base-content'

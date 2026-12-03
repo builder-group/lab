@@ -147,7 +147,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 				</span>
 			</div>
 			{view != null ? (
-				<div className="flex flex-col gap-1">
+				<div className="flex flex-col gap-0.5">
 					<p
 						className={cn('text-sm font-medium', isNeeded ? 'text-error-ink' : 'text-base-content')}
 					>

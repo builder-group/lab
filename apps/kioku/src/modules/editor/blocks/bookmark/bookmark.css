@@ -41,7 +41,7 @@
 .kioku-kernel .kioku-bookmark-title {
 	overflow: hidden;
 	font-size: var(--content-caption);
-	line-height: 20px;
+	line-height: var(--content-caption-line);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }

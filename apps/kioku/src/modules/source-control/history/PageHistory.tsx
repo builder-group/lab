@@ -125,7 +125,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				<button
 					type="button"
 					onClick={showAll}
-					className="text-subtle hover:text-base-content text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+					className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
 				>
 					Show all
 				</button>
@@ -188,7 +188,7 @@ const HistoryRow: React.FC<{
 				onClick={onOpen}
 				className={cn(
 					'focus-visible:outline-ring-inset flex w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
-					version != null ? 'h-10' : 'h-7',
+					version != null ? 'h-10' : 'h-(--h-row)',
 					isSelected
 						? 'bg-base-content/5 text-base-content'
 						: 'text-muted hover:bg-base-content/5 hover:text-base-content'

@@ -14,7 +14,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 	return (
 		<div
 			role="status"
-			className="mt-3 flex min-h-10 items-center gap-3 rounded-lg bg-[color:color-mix(in_oklch,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
+			className="mt-3 flex min-h-10 items-center gap-3 rounded-(--radius-card) bg-[color:color-mix(in_oklch,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
 		>
 			<p className="text-base-content min-w-0 flex-1">
 				You're editing a template in{' '}
@@ -100,7 +100,7 @@ const PickerRow: React.FC<{
 			type="button"
 			onClick={onClick}
 			className={cn(
-				'hover:bg-base-content/5 focus-visible:outline-ring-inset -mx-1.5 flex h-8 w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
+				'hover:bg-base-content/5 focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
 				isMuted ? 'text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>

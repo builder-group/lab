@@ -85,7 +85,7 @@ const ToastList: React.FC = () => {
 				</div>
 				<ToastPrimitive.Close
 					aria-label="Dismiss"
-					className="text-faint hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
+					className="text-faint hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
 				>
 					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>

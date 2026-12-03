@@ -154,7 +154,9 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						<ArrowRightIcon aria-label="becomes" className="text-subtle size-3 self-center" />
 					) : null}
 					{detail.after != null ? (
-						<span className="bg-success/20 dark:bg-success/32 rounded-sm">{detail.after}</span>
+						<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+							{detail.after}
+						</span>
 					) : null}
 				</p>
 			))}
@@ -208,7 +210,10 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 					<p className="text-base-content text-sm font-medium">{change.label}</p>
 					{change.added?.map((title) => (
 						<p key={`added:${title}`} className="text-base-content pl-3 text-sm">
-							Added <span className="bg-success/20 dark:bg-success/32 rounded-sm">{title}</span>
+							Added{' '}
+							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+								{title}
+							</span>
 						</p>
 					))}
 					{change.removed?.map((title) => (
@@ -303,7 +308,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			{before != null ? (
 				<p
 					className={cn(
-						'w-fit rounded-sm',
+						'w-fit rounded-(--radius-inline)',
 						after == null
 							? 'text-error-ink decoration-error-ink/70 line-through'
 							: 'text-muted line-through'
@@ -317,7 +322,9 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-success/20 dark:bg-success/32 rounded-sm">{after}</span>
+					<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+						{after}
+					</span>
 				</p>
 			) : null}
 		</div>

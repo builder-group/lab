@@ -385,8 +385,9 @@ const REMOVED_LINE =
 	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
 
 // Like a suggestion in a shared document: new words highlighted, removed words small and struck through
-const INSERTED = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline box-decoration-clone';
-const INSERTED_BLOCK = 'outline-success/60 rounded-sm outline-2 outline-offset-2';
+const INSERTED =
+	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
+const INSERTED_BLOCK = 'outline-success/60 rounded-(--radius-inline) outline-2 outline-offset-2';
 const REMOVED_WORDS =
 	'text-error-ink decoration-error-ink/70 mr-[0.3em] text-[0.8em] line-through select-none';
 
@@ -438,5 +439,5 @@ export function removedLabel(count: number): string {
 
 // A slim marker in the removal color, quiet until hovered
 export const REMOVED_MARKER =
-	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-sm text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
+	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-(--radius-inline) text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
 export const REMOVED_BLOCKS = 'text-muted decoration-error-ink/60 mt-1 line-through opacity-80';

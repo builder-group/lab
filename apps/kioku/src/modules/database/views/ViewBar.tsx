@@ -173,7 +173,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-7 items-center gap-1 px-1">
+		<div className="flex h-(--h-row) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -362,7 +362,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+								className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 							>
 								<span className="text-faint flex">{row.icon}</span>
 								<span className="flex-1 text-left">{row.label}</span>
@@ -376,7 +376,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 						<button
 							type="button"
 							onClick={() => setSection('menu')}
-							className="text-muted hover:text-base-content flex h-8 shrink-0 items-center gap-1 px-2 text-xs"
+							className="text-muted hover:text-base-content flex h-(--h-row-lg) shrink-0 items-center gap-1 px-2 text-xs"
 						>
 							<ChevronLeftIcon className="size-(--icon-xs)" />
 							View settings
@@ -401,7 +401,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 											switchLayout(views, choice);
 											close();
 										}}
-										className="hover:bg-base-content/4 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+										className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 									>
 										<choice.icon className="text-faint" />
 										<span className="flex-1 text-left">{choice.label}</span>
@@ -810,7 +810,7 @@ const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 			</div>
 			<label
 				className={cn(
-					'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
+					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
 					groupBy == null && 'opacity-55'
 				)}
 			>
@@ -881,7 +881,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-7 items-center gap-2 rounded px-1 text-sm';
+	const row = 'text-base-content flex h-(--h-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (

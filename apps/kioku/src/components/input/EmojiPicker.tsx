@@ -75,7 +75,9 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			</div>
 			{query === '' && recent.length > 0 ? (
 				<div role="group" aria-label="Recent" className="shrink-0">
-					<div className="text-subtle flex h-7 items-center px-2.5 text-xs font-medium">Recent</div>
+					<div className="text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-medium">
+						Recent
+					</div>
 					<div className="flex px-1.5">
 						{recent.map((emoji) => (
 							<button
@@ -188,7 +190,7 @@ const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
-			className="bg-overlay text-subtle flex h-7 items-center px-2.5 text-xs font-medium"
+			className="bg-overlay text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-medium"
 			{...rest}
 		>
 			{category.label}

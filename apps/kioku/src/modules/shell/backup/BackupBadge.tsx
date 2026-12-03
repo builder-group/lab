@@ -53,7 +53,7 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					'text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
+					'text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
 					className
 				)}
 			>

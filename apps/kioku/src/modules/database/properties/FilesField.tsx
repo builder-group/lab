@@ -123,7 +123,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 	return (
 		<div className="flex flex-col gap-1 p-1">
 			{files.map((file) => (
-				<div key={file} className="flex h-7 items-center gap-1.5 px-1.5 text-sm">
+				<div key={file} className="flex h-(--h-row) items-center gap-1.5 px-1.5 text-sm">
 					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
 					<span className="flex-1 truncate" title={file}>
 						{fileName(file)}
@@ -156,7 +156,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				}}
 				placeholder="Paste a link…"
 				aria-label="Paste a link"
-				className="text-base-content placeholder:text-faint h-7 bg-transparent px-1.5 text-sm outline-none"
+				className="text-base-content placeholder:text-faint h-(--h-control-sm) bg-transparent px-1.5 text-sm outline-none"
 			/>
 			{isNative ? null : (
 				<input

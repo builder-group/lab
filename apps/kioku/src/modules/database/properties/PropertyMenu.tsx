@@ -215,7 +215,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				<div
 					aria-hidden
 					style={carriedStyle(drag.carried)}
-					className={cn(trigger, 'bg-overlay text-muted rounded shadow-md')}
+					className={cn(trigger, 'bg-overlay text-muted shadow-overlay rounded')}
 				>
 					{label}
 				</div>
@@ -1011,7 +1011,7 @@ export const OptionMenu: React.FC<{
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-base-content/11 size-4 shrink-0 rounded-sm border-[0.5px] bg-(--option-bg)"
+						className="border-base-content/11 size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}

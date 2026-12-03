@@ -304,7 +304,7 @@ const GAP = 8;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const TEXT_BUTTON =
-	'text-base-content hover:bg-base-content/5 data-popup-open:bg-base-content/5 flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
+	'text-base-content hover:bg-base-content/5 data-popup-open:bg-base-content/5 flex h-(--h-row) items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
 const ROW_HOVER = 'hover:bg-base-content/4';
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {

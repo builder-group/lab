@@ -76,7 +76,7 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 		>
 			{/* The sidebar's color behind the band, so rows scrolling under it don't show through */}
 			<div aria-hidden className="bg-base-300 sticky top-0 z-10 pb-0.5 select-none">
-				<div className="bg-base-content/4 text-muted flex h-7 items-center justify-between gap-2 rounded px-2 text-xs font-medium">
+				<div className="bg-base-content/4 text-muted flex h-(--h-row) items-center justify-between gap-2 rounded px-2 text-xs font-medium">
 					<span className="truncate">{day.label}</span>
 					<span className="text-faint shrink-0 font-normal tabular-nums">{day.count}</span>
 				</div>
@@ -96,7 +96,7 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className={cn(ROW, 'text-subtle hover:text-base-content h-7 text-xs')}
+					className={cn(ROW, 'text-subtle hover:text-base-content h-(--h-row) text-xs')}
 				>
 					Show {hidden} more
 				</button>

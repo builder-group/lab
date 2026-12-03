@@ -553,7 +553,7 @@ const RuleList: React.FC<{
 				// Rules have no identity beyond their place in the list
 				// eslint-disable-next-line @eslint-react/no-array-index-key
 				<div key={i} className="flex items-start gap-1">
-					<div className="text-subtle flex h-7 w-16 shrink-0 items-center text-sm">
+					<div className="text-subtle flex h-(--h-row) w-16 shrink-0 items-center text-sm">
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
@@ -572,7 +572,7 @@ const RuleList: React.FC<{
 					{isCondition(node) ? (
 						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
-						<div className="bg-base-content/4.2 border-base-content/8 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
+						<div className="bg-base-content/4 border-base-content/8 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}
@@ -602,7 +602,7 @@ const RuleList: React.FC<{
 							</Button>
 						</div>
 					) : (
-						<p className="text-muted flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
+						<p className="text-muted flex h-(--h-row) min-w-0 flex-1 items-center truncate px-2 text-sm">
 							{groupOf(node).items.length} rules
 						</p>
 					)}

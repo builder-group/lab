@@ -230,7 +230,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								aria-hidden
 								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
 								// shows, its icon and title, faded like Notion's
-								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
@@ -331,7 +331,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			type="button"
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-base-100 text-subtle hover:text-base-content border-base-content/11 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			className="bg-base-100 text-subtle hover:text-base-content border-base-content/11 focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
@@ -377,7 +377,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		<div
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="ml-auto flex h-7 shrink-0 items-center justify-end gap-0.5 overflow-hidden"
+			className="ml-auto flex h-(--h-row) shrink-0 items-center justify-end gap-0.5 overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
 			{shown.map((item) => {
@@ -1219,7 +1219,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-base-content bg-base-100 shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-xs) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };

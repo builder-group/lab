@@ -396,7 +396,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 						aria-label={group.label}
 						className="flex flex-col gap-px"
 					>
-						<p className="text-subtle flex min-h-7 items-center px-2.5 text-xs font-medium">
+						<p className="text-subtle flex min-h-(--h-row) items-center px-2.5 text-xs font-medium">
 							{group.label}
 						</p>
 						{group.items.map((item, i) => {
