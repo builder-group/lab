@@ -1211,7 +1211,7 @@ export type FromTemplate = {
 	properties?: { [key in string]: unknown },
 	/**
 	 *  Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
-	 *  in the same `pages::apply` as the row
+	 *  in the same op as the row, all or nothing (`Op::Create`)
 	 */
 	links?: RowLink[] | null,
 };
