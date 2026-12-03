@@ -147,7 +147,6 @@
 .kioku-kernel .kioku-embed-waiting-text {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
 	min-width: 0;
 }
 
@@ -156,6 +155,7 @@
 	color: var(--base-content);
 	font-size: var(--content-caption);
 	font-weight: 500;
+	line-height: 1.35;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
