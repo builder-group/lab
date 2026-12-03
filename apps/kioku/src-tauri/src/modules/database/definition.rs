@@ -835,12 +835,9 @@ fn read_filter(value: &Value) -> Option<ViewFilterNode> {
 
 fn read_templates(doc: &Yaml, out: &mut Definition) {
     let section = &doc["templates"];
-    let name = |value: &Yaml| {
-        return scalar_text(value)
-            .map(|name| name.trim().to_string())
-            .filter(|name| !name.is_empty());
-    };
-    out.default_template = name(&section["default"]);
+    out.default_template = scalar_text(&section["default"])
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty());
     match section {
         Yaml::Hash(hash) => unknown_keys(hash, TEMPLATE_KEYS, "templates:", &mut out.diagnostics),
         Yaml::BadValue | Yaml::Null => return,
