@@ -30,7 +30,17 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		id: 'load-embeds',
 		label: 'Load embeds',
 		section: 'preferences',
-		keywords: ['embed', 'iframe', 'maps', 'spotify', 'privacy', 'click', 'network']
+		keywords: [
+			'embed',
+			'iframe',
+			'video',
+			'youtube',
+			'maps',
+			'spotify',
+			'privacy',
+			'click',
+			'network'
+		]
 	},
 	{
 		id: 'open-on-start',

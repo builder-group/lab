@@ -69,6 +69,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		fileInfo,
 		linkPreview,
 		videoPlayer,
+		openEmbedSettings,
 		isTemplate = false,
 		hasTitleKey = false,
 		viewStateKey,
@@ -147,7 +148,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			linkPreview != null
 				? (url, purpose, replacing) => handleLinkPreview(url, purpose, replacing)
 				: undefined,
-		videoPlayer
+		videoPlayer,
+		openEmbedSettings
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -384,6 +386,8 @@ export interface TKernelEditorProps {
 	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
 	/** See `TBlockHost.videoPlayer` */
 	videoPlayer?: () => Promise<string | null>;
+	/** See `TBlockHost.openEmbedSettings` */
+	openEmbedSettings?: () => void;
 	/** See `TKernelEditorOptions.linkForUrl` */
 	linkForUrl?: (url: string) => string | null;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */

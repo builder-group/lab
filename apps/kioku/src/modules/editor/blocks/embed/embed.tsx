@@ -1,15 +1,23 @@
 import React from 'react';
 import {
 	AppWindowIcon,
+	Button,
 	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
+	FrameIcon,
+	GlobeIcon,
 	Link2Icon,
+	MapIcon,
 	PencilIcon,
 	PlayIcon,
 	RefreshCwIcon,
+	SpotifyIcon,
+	SquarePlayIcon,
 	toasts,
-	WifiOffIcon
+	WifiOffIcon,
+	YouTubeIcon,
+	type TIcon
 } from '@/components';
 import { keysLabel } from '@/lib';
 import {
@@ -28,12 +36,11 @@ import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
 import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
 
 /**
- * Another site's page in this one, as Notion's embeds. A video, YouTube, Vimeo or Loom, shows its poster, kept beside
- * the page, and loads its player on a click; YouTube plays through the app's own page on `127.0.0.1`, which gives it
- * the Referer it asks for, and opens in the browser when that page isn't there. Anything else, a map, a playlist or
- * a page made with `/embed`, is live content: it loads as it scrolls into view, or on a click when Preferences say
- * so, in a sandboxed frame whose height the bar under it drags. The pills on its sides drag its width, centered, as an
- * image's do. Offline, the block keeps its poster and says so.
+ * Another site's page in this one, as Notion's embeds: a video, a map, a playlist or any page made with `/embed`, in
+ * a sandboxed frame that loads as it comes into view, or on a click when Preferences say so. A video, YouTube, Vimeo
+ * or Loom, keeps its shape and is the site's own player; YouTube plays through the app's own page on `127.0.0.1`,
+ * which gives it the Referer it asks for. Anything else has a height the bar under it drags. The pills on its sides
+ * drag its width, centered, as an image's do. An embed that waits says why, see `EmbedWaiting`.
  */
 const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, readOnly, isNew, imageUrl, openMenu, select, attrs, setAttrs } = props;
@@ -123,25 +130,13 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						<span className="kioku-embed-card-title">{hostOf(url)}</span>
 						<span className="kioku-embed-note">Opens in the browser</span>
 					</button>
-				) : target.isVideo ? (
-					<VideoFrame
+				) : (
+					<EmbedFrame
 						key={url}
 						target={target}
 						url={url}
 						title={text('title')}
 						poster={text('image') !== '' ? imageUrl(text('image')) : ''}
-						host={host}
-						readOnly={readOnly}
-						openMenu={openMenu}
-						onCaption={() => setIsCaptioning(true)}
-						handles={handles}
-					/>
-				) : (
-					<LiveFrame
-						key={url}
-						target={target}
-						url={url}
-						title={text('title')}
 						height={typeof attrs['height'] === 'number' ? attrs['height'] : null}
 						host={host}
 						readOnly={readOnly}
@@ -168,112 +163,71 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	);
 };
 
-/** A video's poster with a play button, which loads the player in its place */
-const VideoFrame: React.FC<TFrameProps & { poster: string }> = (props) => {
-	const { target, url, title, poster, host, readOnly, openMenu, onCaption, handles } = props;
-	const isOnline = useOnline();
-	const [frame, setFrame] = React.useState<string | null>(null);
-	const [isOfflineNoted, setIsOfflineNoted] = React.useState(false);
-	const name = title !== '' ? title : hostOf(url);
-
-	const play = async (): Promise<void> => {
-		if (!navigator.onLine) {
-			setIsOfflineNoted(true);
-			return;
-		}
-		const player = target.id === 'youtube' ? ((await host.videoPlayer?.()) ?? null) : null;
-		const src = target.frame(player);
-		if (src == null) {
-			host.openUrl(url);
-			return;
-		}
-		setFrame(src);
-	};
-
-	return (
-		<>
-			<div
-				className="kioku-media-frame kioku-embed-frame"
-				data-video=""
-				style={{ aspectRatio: String(target.ratio ?? 16 / 9) }}
-			>
-				{frame != null ? (
-					<iframe src={frame} title={name} {...FRAME_ATTRS} />
-				) : (
-					<button
-						type="button"
-						className="kioku-embed-poster"
-						aria-label={`Play “${name}”`}
-						onClick={() => void play()}
-					>
-						{poster !== '' ? (
-							<img src={poster} alt="" draggable={false} />
-						) : (
-							<span className="kioku-embed-card-title">{name}</span>
-						)}
-						<span className="kioku-embed-play">
-							<PlayIcon aria-hidden />
-						</span>
-					</button>
-				)}
-				{handles}
-				<Toolbar
-					url={url}
-					host={host}
-					readOnly={readOnly}
-					openMenu={openMenu}
-					onCaption={onCaption}
-				/>
-			</div>
-			{isOfflineNoted && !isOnline && frame == null ? (
-				<p className="kioku-embed-note" role="status">
-					<WifiOffIcon aria-hidden />
-					You're offline. The video plays when you're back online.
-				</p>
-			) : null}
-		</>
-	);
-};
-
-/** Live content in a frame of its own height: as it scrolls into view, or once asked when Preferences say so */
-const LiveFrame: React.FC<
-	TFrameProps & { height: number | null; onHeight: (height: number | undefined) => void }
-> = (props) => {
-	const { target, url, title, height, host, readOnly, openMenu, onCaption, onHeight, handles } =
-		props;
+/**
+ * An embed's frame at its shape: the site's page once the setting, the network and the site let it load, and from
+ * then on whatever they do; before that `EmbedWaiting`, or nothing for the moment YouTube's player page is asked for
+ */
+const EmbedFrame: React.FC<TFrameProps> = (props) => {
+	const {
+		target,
+		url,
+		title,
+		poster,
+		height,
+		host,
+		readOnly,
+		openMenu,
+		onCaption,
+		onHeight,
+		handles
+	} = props;
 	const loading = useEmbedLoading();
 	const isOnline = useOnline();
+	const player = usePlayer(target, host);
 	const [isAsked, setIsAsked] = React.useState(false);
+	const [hasLoaded, setHasLoaded] = React.useState(false);
 	const drag = useHeightDrag(height ?? target.height, target.height, onHeight);
 	const name = title !== '' ? title : hostOf(url);
-	const src = target.frame(null);
-	const isShown = src != null && isOnline && (loading === 'auto' || isAsked);
+	// A click plays a video at once; one that loads as it comes into view waits for its own play button
+	const src = player === undefined ? undefined : target.frame({ player, autoplay: isAsked });
+	const waiting: TWaiting | null =
+		src === undefined
+			? null
+			: src === null
+				? 'refused'
+				: !isOnline
+					? 'offline'
+					: loading === 'click' && !isAsked
+						? 'click'
+						: null;
+	// Once loaded, a frame stays, whatever the network or the setting does next
+	if (src != null && waiting == null && !hasLoaded) {
+		setHasLoaded(true);
+	}
+	const isShown = src != null && (waiting == null || hasLoaded);
+	const hasShape = target.ratio != null;
 
 	return (
 		<div
 			className="kioku-media-frame kioku-embed-frame"
+			data-video={target.isVideo && isShown ? '' : undefined}
 			data-resizing={drag.isDragging ? '' : undefined}
-			style={{ height: drag.height }}
+			style={hasShape ? { aspectRatio: String(target.ratio) } : { height: drag.height }}
 		>
 			{isShown ? (
 				<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />
-			) : (
-				<div className="kioku-embed-card" data-centered="">
-					<AppWindowIcon aria-hidden />
-					<span className="kioku-embed-card-title">{name}</span>
-					{!isOnline ? (
-						<span className="kioku-embed-note">
-							<WifiOffIcon aria-hidden />
-							You're offline. It loads when you're back online.
-						</span>
-					) : (
-						<button type="button" className="kioku-embed-load" onClick={() => setIsAsked(true)}>
-							Load embed
-						</button>
-					)}
-				</div>
-			)}
-			{!readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
+			) : waiting != null ? (
+				<EmbedWaiting
+					target={target}
+					name={name}
+					poster={poster}
+					waiting={waiting}
+					onLoad={() => setIsAsked(true)}
+					onOpen={() => host.openUrl(url)}
+					onSettings={host.openEmbedSettings}
+				/>
+			) : null}
+			{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
 			{handles}
 			<Toolbar
 				url={url}
@@ -290,12 +244,118 @@ interface TFrameProps {
 	target: TEmbedTarget;
 	url: string;
 	title: string;
+	/** A video's poster as the window loads it, `''` without one */
+	poster: string;
+	/** The height the person dragged a frame without a shape to, `null` for the site's */
+	height: number | null;
 	host: TBlockPartProps['host'];
 	readOnly: boolean;
 	openMenu: (anchor: HTMLElement) => void;
 	onCaption: () => void;
+	onHeight: (height: number | undefined) => void;
 	/** The pills that drag the embed's width */
 	handles: React.ReactNode;
+}
+
+/** Why an embed hasn't loaded: Preferences say on click, this Mac is offline, or the site can't play here */
+type TWaiting = 'click' | 'offline' | 'refused';
+
+/**
+ * An embed that waits, in its frame's place: the site's mark and the embed's name, why it waits in one line, and
+ * what to do about it, the same for every kind of embed. A video shows its poster behind, kept beside the page.
+ */
+const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
+	const { target, name, poster, waiting, onLoad, onOpen, onSettings } = props;
+	const Mark = MARKS[target.id] ?? GlobeIcon;
+	const plays = target.isVideo ? 'plays' : 'loads';
+	return (
+		<div className="kioku-embed-waiting" data-poster={poster !== '' ? '' : undefined}>
+			{poster !== '' ? <img src={poster} alt="" draggable={false} /> : null}
+			<div className="kioku-embed-waiting-body">
+				<span className="kioku-embed-waiting-name">
+					<Mark aria-hidden />
+					<span>{name}</span>
+				</span>
+				<p className="kioku-embed-waiting-why">
+					{waiting === 'offline' ? (
+						<>
+							<WifiOffIcon aria-hidden />
+							You're offline. The {target.noun} {plays} when you're back online.
+						</>
+					) : waiting === 'refused' ? (
+						`Couldn't play the ${target.noun} here. It plays in the browser.`
+					) : (
+						'Loads on click'
+					)}
+				</p>
+				{waiting === 'offline' ? null : (
+					<div className="kioku-embed-waiting-actions">
+						{waiting === 'refused' ? (
+							<Button size="sm" onClick={onOpen}>
+								<ExternalLinkIcon />
+								Open in browser
+							</Button>
+						) : (
+							<Button size="sm" onClick={onLoad}>
+								{target.isVideo ? <PlayIcon /> : null}
+								{target.isVideo ? 'Play' : 'Load'} {target.noun}
+							</Button>
+						)}
+						{waiting === 'click' && onSettings != null ? (
+							<Button variant="ghost" size="sm" onClick={onSettings}>
+								Change in Settings
+							</Button>
+						) : null}
+					</div>
+				)}
+			</div>
+		</div>
+	);
+};
+
+interface TEmbedWaitingProps {
+	target: TEmbedTarget;
+	name: string;
+	poster: string;
+	waiting: TWaiting;
+	onLoad: () => void;
+	onOpen: () => void;
+	/** Opens Settings at Load embeds; left out, no link to it shows */
+	onSettings?: () => void;
+}
+
+/** Each site's mark where Kioku has one, else a mark for its kind; a page without either shows a globe */
+const MARKS: Record<string, TIcon> = {
+	youtube: YouTubeIcon,
+	spotify: SpotifyIcon,
+	vimeo: SquarePlayIcon,
+	loom: SquarePlayIcon,
+	maps: MapIcon,
+	figma: FrameIcon
+};
+
+/**
+ * Where YouTube's player page is, as `TEmbedTarget.frame` takes it: `undefined` while asked for, `null` for a site
+ * that needs none or when the page isn't there
+ */
+function usePlayer(target: TEmbedTarget, host: TBlockPartProps['host']): string | null | undefined {
+	const needs = target.id === 'youtube';
+	const [player, setPlayer] = React.useState<string | null | undefined>(needs ? undefined : null);
+	React.useEffect(() => {
+		if (!needs) {
+			return;
+		}
+		let isLive = true;
+		void (host.videoPlayer?.() ?? Promise.resolve(null)).then((origin) => {
+			if (isLive) {
+				setPlayer(origin);
+			}
+		});
+		return () => {
+			isLive = false;
+		};
+	}, [needs, host]);
+	return player;
 }
 
 const Toolbar: React.FC<
