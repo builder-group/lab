@@ -144,6 +144,8 @@ test.describe('property menu', () => {
 		for (const shown of [/^Empty/, /^Count/]) {
 			await foot.getByRole('button', { name: shown }).click();
 			await page.getByRole('menuitemradio', { name: 'None' }).click();
+			// The menu closes before the next opens
+			await expect(page.getByRole('menu')).toHaveCount(0);
 		}
 		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('calculate:');
 		await expect(foot).toHaveCount(0);
