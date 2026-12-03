@@ -134,10 +134,7 @@ interface TPagePaneProps {
 	shell: ShellCx;
 	/** The 44px bar on top: the tab's breadcrumb and actions, or the peek's */
 	header: React.ReactNode;
-	/**
-	 * The page or database the pane's panel is for, `null` where the pane offers none: a folder, a new tab, or a peek
-	 * that floats, see `offersPanel`
-	 */
+	/** The page or database the pane's panel is for, `null` where the pane shows neither, such as a folder or a new tab */
 	panel: TPanePanel | null;
 	/** The page's scroll area, for a tab to keep how far each page is scrolled */
 	scrollRef?: React.RefObject<HTMLDivElement | null>;

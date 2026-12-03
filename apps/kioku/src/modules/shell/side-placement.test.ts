@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	offersPanel,
 	sideForm,
 	sidePlacement,
 	type TSideForm,
@@ -36,16 +35,5 @@ describe('sideForm', () => {
 		['the peek, floating, as the same floating card', 'peek', 'floating', 'floating']
 	])('should draw %s', (_, kind, placement, form) => {
 		expect(sideForm(kind, placement)).toBe(form);
-	});
-});
-
-describe('offersPanel', () => {
-	it.each<[string, TSidePlacement, boolean, boolean]>([
-		['a docked pane, the tab’s or a docked peek', 'docked', false, true],
-		['no floating peek, which never opens another floating surface', 'floating', false, false],
-		['a floating peek while the try of the panel inside it is on', 'floating', true, true],
-		['a docked pane whatever the try', 'docked', true, true]
-	])('should offer the panel in %s', (_, placement, isTried, offers) => {
-		expect(offersPanel(placement, isTried)).toBe(offers);
 	});
 });

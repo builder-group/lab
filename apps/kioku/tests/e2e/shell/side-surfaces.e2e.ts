@@ -160,7 +160,7 @@ test.describe('side surfaces', () => {
 				await expect.poll(() => placeIn(pagePanel(peek), peek)).not.toBe('elsewhere');
 			} else {
 				// The same card as the floating panel, below the tab's header, the page keeping its width under it and its
-				// toolbar's New inside it; it offers no panel, and ↗ opens the page in full
+				// toolbar's New inside it, with its own page panel floating inside it below its bar
 				await expect.poll(() => placeIn(peek, card)).toBe('below the header');
 				expect(await frameOf(peek)).toEqual(panelFrame);
 				await expect.poll(async () => Math.round((await box(scroll)).width)).toBe(pageWidth);
@@ -171,7 +171,14 @@ test.describe('side surfaces', () => {
 				const [pageBox, button] = [await box(scroll), await box(newButton)];
 				expect(button.x + button.width).toBeLessThanOrEqual(pageBox.x + pageBox.width);
 				await expect(peek.getByRole('button', { name: 'Open as full page' })).toBeVisible();
-				await expect(peek.getByRole('button', { name: 'Page info' })).toHaveCount(0);
+				await peek.getByRole('button', { name: 'Page info' }).click();
+				await expect(pagePanel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
+				await expect.poll(() => placeIn(pagePanel(peek), peek)).toBe('below the header');
+				// Escape with the keys in the panel closes the panel first, leaving the peek
+				await historyRow(pagePanel(peek)).focus();
+				await page.keyboard.press('Escape');
+				await expect(pagePanel(peek)).toBeHidden();
+				await expect(peek).toBeVisible();
 			}
 
 			// It stays open on a click in the page behind it

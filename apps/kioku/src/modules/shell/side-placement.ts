@@ -39,24 +39,6 @@ export function sideForm(kind: TSideSurfaceKind, placement: TSidePlacement): TSi
 	return kind === 'panel' ? 'inset' : 'card';
 }
 
-/**
- * Whether a page pane, the tab's or a peek's, offers the page panel: one that sits in the window docked does, and one
- * that floats over it doesn't, since a floating surface never opens another floating one. The center peek floats.
- * `isTriedInFloating` is the switch for the panel floating inside a floating peek, `PANEL_IN_FLOATING_PEEK`.
- */
-export function offersPanel(
-	panePlacement: TSidePlacement,
-	isTriedInFloating: boolean = PANEL_IN_FLOATING_PEEK
-): boolean {
-	return panePlacement === 'docked' || isTriedInFloating;
-}
-
-/**
- * The switch for a try: the page panel in a floating peek, floating below the peek's header inside it by the same rule
- * as in any pane. Off, a floating peek offers no panel and its ↗ opens the page in full.
- */
-export const PANEL_IN_FLOATING_PEEK = false;
-
 /** A floating surface's margin from its pane's right and bottom edges, and from its header */
 export const FLOATING_INSET = 8;
 

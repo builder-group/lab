@@ -28,7 +28,6 @@ import { PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
 import {
 	FLOATING_INSET,
-	offersPanel,
 	pageColumnWidth,
 	sideForm,
 	sidePlacement,
@@ -81,9 +80,9 @@ interface TPeekProps {
 
 /**
  * The side peek, a side surface placed by the side surfaces' one rule, `sidePlacement`, against the tab's page: docked,
- * it is a pane of its own beside the tab's card, a temporary split view whose page narrows beside it, and offers the
- * page panel as any page pane does; floating, it is the floating surfaces' card over the tab's page below its header,
- * the page keeping its width under it, and offers no panel, see `offersPanel`. Its width is kept per device. Closing it
+ * it is a pane of its own beside the tab's card, a temporary split view whose page narrows beside it; floating, it is the
+ * floating surfaces' card over the tab's page below its header, the page keeping its width under it. Either way it is a
+ * page pane with the page panel, by the same rule inside it. Its width is kept per device. Closing it
  * eases it shut, showing its last page until it is gone.
  */
 const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) => {
@@ -98,7 +97,6 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
 	);
 	const fit = useSideFit(room, width, peekFit);
-	React.useLayoutEffect(() => shell.$peekPlacement.set(fit.placement), [shell, fit.placement]);
 	const resize = React.useMemo<TSideResize>(
 		() => ({
 			label: 'Resize side peek',
@@ -125,13 +123,7 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 			onHidden={onHidden}
 		>
 			{shown != null ? (
-				<PeekBody
-					shell={shell}
-					target={shown}
-					setTarget={setTarget}
-					isSide
-					hasPanel={offersPanel(fit.placement)}
-				/>
+				<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide />
 			) : null}
 		</SideSurface>
 	);
@@ -196,13 +188,7 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 							POPUP_MOTION
 						)}
 					>
-						<PeekBody
-							shell={shell}
-							target={shown}
-							setTarget={setTarget}
-							isSide={false}
-							hasPanel={offersPanel('floating')}
-						/>
+						<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide={false} />
 					</DialogPrimitive.Popup>
 				</DialogPrimitive.Viewport>
 			</DialogPrimitive.Portal>
@@ -221,13 +207,11 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * What a peek shows: a page pane with the peek's bar on top and the page under it, with the page panel where the peek
- * offers it. The side peek's bar is its side surface's, with Close on its left; the center peek closes as a dialog.
+ * What a peek shows: a page pane with the peek's bar on top and the page under it, with the page panel as in any page
+ * pane. The side peek's bar is its side surface's, with Close on its left; the center peek closes as a dialog.
  */
-const PeekBody: React.FC<
-	TPeekProps & { target: TPeekTarget; isSide: boolean; hasPanel: boolean }
-> = (props) => {
-	const { shell, target, setTarget, isSide, hasPanel } = props;
+const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> = (props) => {
+	const { shell, target, setTarget, isSide } = props;
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const at = target.rows.indexOf(target.path);
@@ -337,7 +321,7 @@ const PeekBody: React.FC<
 						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
 					)
 				}
-				panel={hasPanel ? { path: target.path, views: PAGE_VIEWS, isShown: true } : null}
+				panel={{ path: target.path, views: PAGE_VIEWS, isShown: true }}
 			>
 				{(panel) => (
 					<PageView

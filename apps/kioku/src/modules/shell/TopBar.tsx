@@ -231,7 +231,6 @@ export const PageActions: React.FC<{
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
-			{/* A floating peek offers no panel: its ↗ opens the page in full */}
 			{panel.isOffered ? (
 				<IconButton
 					label="Page info"
