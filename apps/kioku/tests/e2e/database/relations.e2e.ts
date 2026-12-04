@@ -95,7 +95,10 @@ test.describe('relations', () => {
 		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
 	});
 
-	test('should show related pages as chips that open the page', async ({ page, playground }) => {
+	test('should show related pages as chips, a click in a table opening the picker and ⌘-click the page, as Notion does', async ({
+		page,
+		playground
+	}) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Life Hub', exact: true }).click();
 		// The pillar cards roll up their habits by name, as pages
@@ -104,11 +107,24 @@ test.describe('relations', () => {
 		await health.getByRole('button', { name: 'Workout' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Workout');
 
-		// In a table, a relation's chip opens its page rather than the picker
+		// Matches Notion: in a table, a click on a relation's chip opens the picker, the table staying
 		await sidebar(page).getByRole('treeitem', { name: 'Goal Outcomes' }).click();
 		await page.getByRole('button', { name: 'Planning' }).click();
 		const squat = page.getByRole('row').filter({ hasText: 'Squat 100 kg' });
-		await squat.getByRole('button', { name: 'Health' }).click();
+		const chip = squat.locator('[data-slot="chip"]', { hasText: 'Health' });
+		await chip.click();
+		const open = page.getByRole('button', { name: 'Open Health' });
+		await expect(open).toBeVisible();
+		await expect(squat).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(open).toBeHidden();
+
+		// ⌘-click opens the page in a tab behind, and the picker's Open in place
+		await chip.click({ modifiers: ['Meta'] });
+		await expect(page.getByRole('tab', { name: 'Health' })).toBeVisible();
+		await expect(squat).toBeVisible();
+		await chip.click();
+		await page.getByRole('button', { name: 'Open Health' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Health');
 	});
 });

@@ -16,7 +16,7 @@ import {
 } from '@/components';
 import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
-import { baseName, PageIcon, useWorkspace } from '../../workspace';
+import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
 	parseInput,
@@ -74,7 +74,11 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			isWrapped={variant === 'property' || isWrapped}
 			isClipped={variant !== 'cell' ? false : !isWrapped}
 			isFullLink={variant === 'property'}
-			onOpenRow={(path) => workspace.tabs.open(path)}
+			onOpenRow={(path, event) =>
+				workspace.tabs.open(path, event == null ? 'current-tab' : openTargetOf(event))
+			}
+			// A click on a relation's chip in a cell opens its picker, as Notion's does; ⌘-click opens the page
+			isChipOpenedByModifier={variant === 'cell'}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
 		/>

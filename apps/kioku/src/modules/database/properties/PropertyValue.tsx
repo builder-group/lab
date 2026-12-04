@@ -53,6 +53,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		isClipped = true,
 		isFullLink = false,
 		onOpenRow,
+		isChipOpenedByModifier = false,
 		onToggle,
 		rowPath,
 		className
@@ -114,9 +115,14 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			return (
 				<span className={cn('flex min-w-0 items-center gap-1', wrap, className)}>
 					{links.map((link, i) => (
-						// Links have no identity beyond their place; two can name the same page
-						// eslint-disable-next-line @eslint-react/no-array-index-key
-						<RowChip key={`${link.title}:${i}`} link={link} onOpen={onOpenRow} />
+						<RowChip
+							// Links have no identity beyond their place; two can name the same page
+							// eslint-disable-next-line @eslint-react/no-array-index-key
+							key={`${link.title}:${i}`}
+							link={link}
+							onOpen={onOpenRow}
+							isOpenedByModifier={isChipOpenedByModifier}
+						/>
 					))}
 				</span>
 			);
@@ -188,6 +194,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 						isWrapped={isWrapped}
 						isClipped={isClipped}
 						onOpenRow={onOpenRow}
+						isChipOpenedByModifier={isChipOpenedByModifier}
 						className={className}
 					/>
 				);
@@ -230,8 +237,10 @@ interface TPropertyValueProps {
 	isClipped?: boolean;
 	/** Shows a link's whole address; otherwise its site, with the address on hover */
 	isFullLink?: boolean;
-	/** Makes related pages open on click */
-	onOpenRow?: (path: string) => void;
+	/** Makes related pages open on click, or with `isChipOpenedByModifier` on ⌘-click */
+	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** A table cell's chips, which leave a click to the cell and open only on ⌘-click or a middle click */
+	isChipOpenedByModifier?: boolean;
 	/** Makes a checkbox toggle in place */
 	onToggle?: (checked: boolean) => void;
 	className?: string;
@@ -284,24 +293,56 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 	);
 };
 
-/** A related page as a chip: its icon and title, which opens it when the value allows */
-const RowChip: React.FC<{ link: TLinkedRow; onOpen?: (path: string) => void }> = (props) => {
-	const { link, onOpen } = props;
+/**
+ * A related page as a chip: its icon and title, which opens it when the value allows. In a table's cell a click is
+ * the cell's, which opens the relation's picker as Notion's does, and only ⌘-click or a middle click opens the page,
+ * in a tab behind, so a click meant for the cell never leaves the table.
+ */
+const RowChip: React.FC<{
+	link: TLinkedRow;
+	onOpen?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	isOpenedByModifier: boolean;
+}> = (props) => {
+	const { link, onOpen, isOpenedByModifier } = props;
 	const workspace = useWorkspace();
 	const { path } = link;
 	// A day's page reads as the day, also through a link to none
 	const title = workspace.tree.pageTitle(path ?? link.title);
+	const icon =
+		path == null ? (
+			<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
+		) : (
+			<PageIcon path={path} size="link" />
+		);
+	if (isOpenedByModifier && onOpen != null && path != null) {
+		const openFrom = (event: React.MouseEvent): void => {
+			event.stopPropagation();
+			event.preventDefault();
+			onOpen(path, { metaKey: true, shiftKey: event.shiftKey });
+		};
+		return (
+			<span
+				className="inline-flex min-w-0 shrink-0"
+				onClick={(event) => {
+					if (event.metaKey || event.ctrlKey) {
+						openFrom(event);
+					}
+				}}
+				onAuxClick={(event) => {
+					if (event.button === 1) {
+						openFrom(event);
+					}
+				}}
+			>
+				<Chip title={title} icon={icon} />
+			</span>
+		);
+	}
 	return (
 		<Chip
 			title={title}
 			isMuted={path == null}
-			icon={
-				path == null ? (
-					<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
-				) : (
-					<PageIcon path={path} size="link" />
-				)
-			}
+			icon={icon}
 			onOpen={onOpen != null && path != null ? () => onOpen(path) : undefined}
 		/>
 	);
