@@ -1090,8 +1090,8 @@ fn is_in_group(value: &Value, group: &Value) -> bool {
 }
 
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
-/// option shows, also without rows, and so does the group without a value, as Notion's "No Status", except a
-/// checkbox's, which has none.
+/// option shows, also without rows, and so does the group without a value, as Notion's "No Select", except a
+/// checkbox's, which has none, and a status's while every row has one.
 fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
@@ -1150,7 +1150,9 @@ fn order_groups(
             groups.reverse();
         }
     }
-    let has_no_value = kind.is_some_and(|k| !matches!(k, Kind::Checkbox));
+    // A checkbox is never without a value, and a status shows its group without one only while a row has none, as
+    // Notion's status always starts with a value
+    let has_no_value = kind.is_some_and(|k| !matches!(k, Kind::Checkbox | Kind::Status(_)));
     if empty > 0 || (!hide_empty && has_no_value) {
         groups.push(RowGroup {
             value: Value::Null,
@@ -1703,6 +1705,30 @@ mod tests {
         );
         let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
         assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn a_status_shows_its_group_without_a_value_only_while_a_row_has_none_as_notion_does() {
+        let (dir, mut conn) = read_only_playground();
+        let mut stages = query("projects", json!([]));
+        stages.group_by = Some(GroupBy {
+            property: Some("Stage".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        // Every project has a stage, so no empty "No Stage", while a select keeps its empty "No Bundle"
+        let page = run(&mut conn, dir.path(), &stages);
+        let groups = page.groups.unwrap();
+        assert_eq!(groups.len(), 9);
+        assert!(groups.iter().all(|g| !g.value.is_null()));
+        let mut habits = query("habits", json!([]));
+        habits.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &habits);
+        assert!(page.groups.unwrap().last().unwrap().value.is_null());
     }
 
     #[test]

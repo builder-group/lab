@@ -145,13 +145,14 @@ test.describe('board', () => {
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
-		// Stage's options in order, and the column without a value last also while no project lacks a stage
+		// Stage's options in order. Matches Notion: a status, which every project has, shows no empty "No Stage"
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('Idea');
 		await expect(board.locator('[data-board-column]').last()).toHaveAttribute(
 			'aria-label',
-			'No Stage'
+			'Archived'
 		);
+		await expect(column(page, 'No Stage')).toHaveCount(0);
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 
