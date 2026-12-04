@@ -10,6 +10,9 @@
 //!
 //! The ref keeps every blob the record names, so a write naming no blob beyond those the ref was last pointed at by
 //! this process, while the record is still the text this process wrote then, leaves the ref as it is, see `Kept`.
+//! A write naming new blobs points the ref at a tree of only those and the tree before, so a write costs as much as
+//! what it adds rather than every blob the record names. Once that chain is `CHAIN` trees deep, the next write makes
+//! one tree of the record's blobs again, which also lets go of blobs the record no longer names.
 //!
 //! A record that doesn't read, such as one a disk error damaged, is never saved over. Read under the workspace's
 //! lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and the call fails, so the next change starts
@@ -72,15 +75,17 @@ pub fn write<T: Serialize>(
     let kept = workspace::get(root).state::<Kept>();
     let mut kept = kept.0.lock().unwrap_or_else(|e| e.into_inner());
     let on_disk = fs::read(&path).ok().map(|text| digest(&text));
-    let blobs = match kept.remove(name) {
+    let held = kept
+        .remove(name)
+        .filter(|held| Some(&held.written) == on_disk.as_ref());
+    let held = match held {
         // The ref still points at a tree of those blobs, which keeps these too
-        Some((written, held)) if Some(&written) == on_disk.as_ref() && blobs.is_subset(&held) => {
-            held
-        }
-        _ => {
-            keep_blobs(root, name, &blobs)?;
-            blobs
-        }
+        Some(held) if blobs.is_subset(&held.blobs) => held,
+        Some(held) if held.depth < CHAIN => match keep_more(root, name, &held, &blobs)? {
+            Some(more) => more,
+            None => keep_blobs(root, name, blobs)?,
+        },
+        _ => keep_blobs(root, name, blobs)?,
     };
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -94,15 +99,34 @@ pub fn write<T: Serialize>(
         return fs::rename(&step, &path);
     })();
     written.map_err(|e| e.to_string())?;
-    kept.insert(name.to_string(), (digest(json.as_bytes()), blobs));
+    kept.insert(
+        name.to_string(),
+        Held {
+            written: digest(json.as_bytes()),
+            ..held
+        },
+    );
     return Ok(());
 }
 
-/// What this process last kept for each record of a workspace: the digest of the text it wrote and the blobs the
-/// record's ref then kept. Another process writing the record changes its text, which makes the next write here keep
-/// its blobs again.
+/// How many trees of added blobs a record's ref may chain before a write makes one tree of its blobs again
+const CHAIN: usize = 64;
+
+/// What this process last kept for each record of a workspace. Another process writing the record changes its text,
+/// which makes the next write here keep its blobs again.
 #[derive(Default)]
-struct Kept(Mutex<HashMap<String, (String, BTreeSet<String>)>>);
+struct Kept(Mutex<HashMap<String, Held>>);
+
+struct Held {
+    /// The digest of the record's text this process wrote
+    written: String,
+    /// The blobs the record's ref keeps
+    blobs: BTreeSet<String>,
+    /// The tree the ref points at
+    tree: String,
+    /// How many trees of added blobs that tree chains, 0 for one of every blob
+    depth: usize,
+}
 
 fn digest(bytes: &[u8]) -> String {
     let mut hash = sha1_smol::Sha1::new();
@@ -130,23 +154,57 @@ fn ref_name(root: &Path, name: &str) -> Result<String, String> {
     });
 }
 
-fn keep_blobs(root: &Path, name: &str, blobs: &BTreeSet<String>) -> Result<(), String> {
-    let tree = match make_tree(root, blobs)? {
+/// Points the record's ref at one tree of `blobs`
+fn keep_blobs(root: &Path, name: &str, blobs: BTreeSet<String>) -> Result<Held, String> {
+    let tree = match make_tree(root, &blobs, None)? {
         Some(tree) => tree,
         // Git checks that every blob is there, and one pruned before it was kept can't be any more
-        None => make_tree(root, &existing(root, blobs)?)?
+        None => make_tree(root, &existing(root, &blobs)?, None)?
             .ok_or("Git couldn't keep the blobs of Kioku's records")?,
     };
     git::run_ok(root, &["update-ref", &ref_name(root, name)?, &tree])?;
-    return Ok(());
+    return Ok(Held {
+        written: String::new(),
+        blobs,
+        tree,
+        depth: 0,
+    });
 }
 
-/// A tree with each of `blobs` under its own id, `None` when one isn't in git
-fn make_tree(root: &Path, blobs: &BTreeSet<String>) -> Result<Option<String>, String> {
-    let entries: String = blobs
+/// Points the record's ref at a tree of the blobs of `blobs` that `held` doesn't keep and the tree it points at,
+/// `None` when one of them isn't in git
+fn keep_more(
+    root: &Path,
+    name: &str,
+    held: &Held,
+    blobs: &BTreeSet<String>,
+) -> Result<Option<Held>, String> {
+    let added: BTreeSet<String> = blobs.difference(&held.blobs).cloned().collect();
+    let Some(tree) = make_tree(root, &added, Some(&held.tree))? else {
+        return Ok(None);
+    };
+    git::run_ok(root, &["update-ref", &ref_name(root, name)?, &tree])?;
+    return Ok(Some(Held {
+        written: String::new(),
+        blobs: held.blobs.union(&added).cloned().collect(),
+        tree,
+        depth: held.depth + 1,
+    }));
+}
+
+/// A tree with each of `blobs` under its own id, and `before` as `kept`; `None` when one isn't in git
+fn make_tree(
+    root: &Path,
+    blobs: &BTreeSet<String>,
+    before: Option<&str>,
+) -> Result<Option<String>, String> {
+    let mut entries: String = blobs
         .iter()
         .map(|id| format!("100644 blob {id}\t{id}\n"))
         .collect();
+    if let Some(tree) = before {
+        entries.push_str(&format!("040000 tree {tree}\tkept\n"));
+    }
     let output = git::run_with_input(root, &["mktree"], Some(entries.as_bytes()))?;
     return Ok(output.ok.then(|| output.stdout.trim().to_string()));
 }
@@ -188,6 +246,47 @@ mod tests {
 
         discard_change(root.clone(), "Plan.md".into(), seen(&root, "Plan.md")).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
+    }
+
+    #[test]
+    fn blobs_added_write_by_write_stay_kept_past_gc_until_one_tree_holds_them_again() {
+        let (dir, _root) = workspace();
+        let root = dir.path();
+        let mut blobs = std::collections::BTreeSet::new();
+        for i in 0..=super::CHAIN + 1 {
+            let text = format!("Text {i}\n");
+            let blob = git::run_with_input(
+                root,
+                &["hash-object", "-w", "--stdin"],
+                Some(text.as_bytes()),
+            )
+            .unwrap()
+            .stdout
+            .trim()
+            .to_string();
+            blobs.insert(blob);
+            super::write(root, "kept-test", &i, blobs.clone()).unwrap();
+            if i == super::CHAIN {
+                git::run_ok(root, &["gc", "-q", "--prune=now"]).unwrap();
+                for id in &blobs {
+                    git::run_ok(root, &["cat-file", "-e", id]).unwrap();
+                }
+                let chained = git::run_ok(
+                    root,
+                    &["ls-tree", &super::ref_name(root, "kept-test").unwrap()],
+                )
+                .unwrap();
+                assert_eq!(chained.lines().count(), 2, "{chained}");
+            }
+        }
+
+        let tree = git::run_ok(
+            root,
+            &["ls-tree", &super::ref_name(root, "kept-test").unwrap()],
+        )
+        .unwrap();
+        assert_eq!(tree.lines().count(), blobs.len());
+        assert!(!tree.contains("\tkept"), "{tree}");
     }
 
     #[test]
