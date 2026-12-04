@@ -566,6 +566,30 @@ pub fn move_blocks(
     return written_blocks(&root_path, op);
 }
 
+/// Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, with a view
+/// of it in the table's place, as Notion's Turn into database, and answers the database's folder; see
+/// `Op::TableToDatabase`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn table_to_database(
+    root_path: String,
+    path: String,
+    block: BlockSpan,
+    base: String,
+    folder: String,
+) -> Result<String, KiokuError> {
+    let op = Op::TableToDatabase {
+        path,
+        block: block.into(),
+        base: Base::Text(base),
+        folder,
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Added(database) => Ok(database),
+        _ => Err(KiokuError::from("The database wasn't made")),
+    };
+}
+
 fn anchored(root_path: &str, op: Op) -> Result<String, KiokuError> {
     return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
         Done::Anchored(id) => Ok(id),

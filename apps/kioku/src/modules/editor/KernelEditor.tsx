@@ -43,6 +43,7 @@ import {
 	type TReferencesCapability
 } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
+import type { TBlockPlaces } from './spec/types';
 import { $codeWrap } from './state/code-wrap';
 import { EMBED_LOADING } from './state/embed-loading';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
@@ -92,6 +93,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		LinkPicker = NoLinkPicker,
 		createSubPage,
 		createPageFrom,
+		turnIntoDatabase,
 		onEscapeOut
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
@@ -127,6 +129,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleCreatePageFrom = useEventCallback(
 		(title: string, markdown: string): Promise<TMadePage> =>
 			createPageFrom?.(title, markdown) ?? Promise.reject(new Error('No pages here'))
+	);
+	const handleTurnIntoDatabase = useEventCallback(
+		(place: TBlockPlaces): Promise<TPageChange> =>
+			turnIntoDatabase?.(place) ?? Promise.reject(new Error('No databases here'))
 	);
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string | null> =>
@@ -213,6 +219,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						createPageFrom != null
 							? (title, markdown) => handleCreatePageFrom(title, markdown)
 							: undefined,
+					turnIntoDatabase:
+						turnIntoDatabase != null ? (place) => handleTurnIntoDatabase(place) : undefined,
 					onEscapeOut: () => handleEscapeOut()
 				},
 				registry,
@@ -475,6 +483,8 @@ export interface TKernelEditorProps {
 	createSubPage?: TBlockChromeHost['createSubPage'];
 	/** See `TBlockChromeHost.createPageFrom`; left out, Turn into has no Page */
 	createPageFrom?: TBlockChromeHost['createPageFrom'];
+	/** See `TBlockChromeHost.turnIntoDatabase`; left out, a table's menu has no Turn into database */
+	turnIntoDatabase?: TBlockChromeHost['turnIntoDatabase'];
 	/** See `TBlockChromeHost.onEscapeOut` */
 	onEscapeOut?: () => void;
 }

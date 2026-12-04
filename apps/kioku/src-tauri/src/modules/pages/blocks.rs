@@ -435,7 +435,7 @@ mod tests {
     use crate::modules::pages::apply::{self, Author, Base, Done, Op};
     use crate::modules::pages::commands::{
         anchor_block, delete_original, move_blocks, read_embed as read_embed_command, rename_path,
-        shown_in as shown_in_command, sync_blocks, unsync_block,
+        shown_in as shown_in_command, sync_blocks, table_to_database, unsync_block,
     };
     use crate::modules::testing::{agent, credits_of, read, write_text};
 
@@ -490,6 +490,55 @@ mod tests {
             path: path.into(),
             anchor: anchor.map(str::to_string),
         };
+    }
+
+    #[test]
+    fn a_table_turns_into_a_database_of_its_rows_with_a_view_in_its_place() {
+        let (dir, root) = workspace();
+        let page = "---\ntitle: Garden\n---\nBeds:\n\n| Bed | Crop | | crop |\n| --- | --- | --- | --- |\n| North | **Carrots** | 4 | |\n| South | Beans | | x |\n\nAfter\n";
+        write_text(root.clone(), "garden.md".into(), page.into()).unwrap();
+
+        let database = table_to_database(
+            root.clone(),
+            "garden.md".into(),
+            block_from(page, "| Bed"),
+            page.into(),
+            "garden".into(),
+        )
+        .unwrap();
+
+        assert_eq!(database, "garden/untitled");
+        assert_eq!(
+            read(&dir, "garden.md"),
+            "---\ntitle: Garden\n---\nBeds:\n\n```kioku-view@1\ndatabase: garden/untitled\n```\n\nAfter\n"
+        );
+        // The first column is the Name, the others text properties by the header, an empty or taken name made unique,
+        // and the rows keep the table's order
+        assert_eq!(
+            read(&dir, "garden/untitled/database.yaml"),
+            "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\n  - name: Column 3\n    type: text\n  - name: crop 2\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+        );
+        assert_eq!(
+            read(&dir, "garden/untitled/north.md"),
+            "---\ntitle: North\nCrop: Carrots\nColumn 3: \"4\"\n---\n"
+        );
+        assert_eq!(
+            read(&dir, "garden/untitled/south.md"),
+            "---\ntitle: South\nCrop: Beans\ncrop 2: x\n---\n"
+        );
+
+        // A page changed since, or a block that isn't a table, changes nothing
+        let other = "Text\n";
+        write_text(root.clone(), "other.md".into(), other.into()).unwrap();
+        assert!(table_to_database(
+            root.clone(),
+            "other.md".into(),
+            block_from(other, "Text"),
+            other.into(),
+            "other".into(),
+        )
+        .is_err());
+        assert!(!dir.path().join("other").exists());
     }
 
     #[test]

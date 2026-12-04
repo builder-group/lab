@@ -90,6 +90,12 @@ export const commands = {
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
+	 *  Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, with a view
+	 *  of it in the table's place, as Notion's Turn into database, and answers the database's folder; see
+	 *  `Op::TableToDatabase`
+	 */
+	tableToDatabase: (rootPath: string, path: string, block: BlockSpan, base: string, folder: string) => typedError<string, KiokuError>(__TAURI_INVOKE("table_to_database", { rootPath, path, block, base, folder })),
+	/**
 	 *  Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 	 *  and returns the copy's path, see `Op::Duplicate`
 	 */

@@ -54,6 +54,7 @@ commands![
     link_previews::commands::video_player_origin,
     link_previews::commands::refuses_frames,
     pages::commands::create_database,
+    pages::commands::table_to_database,
     pages::commands::duplicate_path,
     pages::commands::remove_path,
     pages::commands::retitle_page,

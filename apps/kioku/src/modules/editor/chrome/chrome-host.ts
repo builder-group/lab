@@ -36,6 +36,12 @@ export interface TBlockChromeHost {
 	 */
 	createPageFrom?: (title: string, markdown: string) => Promise<TMadePage>;
 	/**
+	 * Turns the simple table at `place` into a database inside this page with a view of it in the table's place, as
+	 * Notion's Turn into database, written by the app; resolves to the change, which the editor takes as one step of
+	 * its history. Left out, a table's menu has no Turn into database.
+	 */
+	turnIntoDatabase?: (place: TBlockPlaces) => Promise<TPageChange>;
+	/**
 	 * Called when Escape lets go of selected blocks, for what holds the page to go too, such as the side peek, which
 	 * closes on it as Notion's peek closes on a second Escape. Left out, Escape only lets go of them.
 	 */

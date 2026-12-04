@@ -420,6 +420,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									workspace.maker.createSubPage(path, place, kind)
 								)
 							}
+							turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
 							createPageFrom={(title, markdown) =>
 								workspace.maker.createPageFrom(path, title, markdown)
 							}

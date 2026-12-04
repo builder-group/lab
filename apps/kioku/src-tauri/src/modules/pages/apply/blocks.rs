@@ -1,19 +1,22 @@
-//! The ops of blocks that refer to blocks: `Anchor`, `Sync`, `Unsync`, `DeleteOriginal`, `MoveBlocks` and
-//! `EditEmbeddedView`. Their
+//! The ops of blocks that refer to blocks or become more than a block: `Anchor`, `Sync`, `Unsync`,
+//! `DeleteOriginal`, `MoveBlocks`, `EditEmbeddedView` and `TableToDatabase`. Their
 //! new texts come from `pages::blocks`; every page an op changes is planned with its checks and merge before the
 //! first is written, so a refusal changes nothing.
 
-use super::write::plan_write;
-use super::{Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
+use super::write::{create, plan_write, write};
+use super::{style, Author, Base, Done, Failed, Merge, Step, Touched, Wrote};
 use crate::common::KiokuError;
 use crate::environment::git;
 use crate::modules::database::edit::{in_page, ViewBlockChange};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
+use crate::modules::files::names::free_path;
 use crate::modules::index;
 use crate::modules::pages::blocks::{self, EmbedTarget, Shown};
 use crate::modules::pages::resolve::IndexPages;
-use kioku_markdown::{block_at, embed_of, Span};
+use kioku_format::{database, frontmatter, names};
+use kioku_markdown::{block_at, embed_of, plain_text, BlockKind, Span};
+use serde_json::{Map, Value};
 use std::path::Path;
 
 pub(super) fn anchor(
@@ -185,6 +188,111 @@ pub(super) fn move_blocks(
     })?;
     let pages = writes.iter().map(|(p, _, _)| p.clone()).collect();
     return write_all(root, author, writes, Done::Blocks(pages));
+}
+
+pub(super) fn table_to_database(
+    root: &Path,
+    author: &Author,
+    path: String,
+    block: Span,
+    base: Base,
+    folder: &str,
+) -> Result<Step, Failed> {
+    let text = base_text(root, &path, &base)?;
+    let document = kioku_markdown::parse(&text);
+    let found = block_at(&document.blocks, block).ok_or_else(changed)?;
+    let BlockKind::Table { rows, .. } = &found.kind else {
+        return Err(Failed::from(KiokuError::invalid(
+            "Only a table turns into a database",
+        )));
+    };
+    let cells = |index: usize| -> Vec<String> {
+        return rows.get(index).map_or_else(Vec::new, |row| {
+            row.cells
+                .iter()
+                .map(|cell| plain_text(&cell.content).trim().to_string())
+                .collect()
+        });
+    };
+    let properties = column_names(&cells(0));
+    let body: Vec<Vec<String>> = (1..rows.len()).map(cells).collect();
+    let order: Vec<String> = body
+        .iter()
+        .map(|row| row.first().cloned().unwrap_or_default())
+        .collect();
+
+    let folder = folder.trim_matches('/');
+    let database = free_path(root, folder, &names::file_name("", style(root)), true);
+    let page = kioku_markdown::replaced_by(&text, block, &database::view_block(&database))
+        .map_err(|e| KiokuError::invalid(e.to_string()))?;
+    // The page is checked first, so a page changed meanwhile writes nothing
+    let planned = plan_write(root, author, &path, page, base, Merge::Refuse)?;
+
+    let mut touched = Vec::new();
+    let made = (|| -> Result<(), KiokuError> {
+        let yaml = database::new_file_with("", &properties, &order);
+        let file = names::database_file(&database);
+        touched.extend(write(root, author, file, yaml, Base::New, Merge::Refuse)?.touched);
+        for row in &body {
+            // One key at a time, so they follow the table's columns
+            let mut text = String::new();
+            for (name, value) in properties.iter().zip(row.iter().skip(1)) {
+                if value.is_empty() {
+                    continue;
+                }
+                let mut values = Map::new();
+                values.insert(name.clone(), Value::String(value.clone()));
+                text = frontmatter::set(&text, &values, &[])
+                    .map_err(|_| KiokuError::invalid("A row's values couldn't be written"))?;
+            }
+            let title = kioku_format::title::escaped(row.first().map_or("", String::as_str));
+            touched.extend(create(root, author, &database, &title, &text, None)?.touched);
+        }
+        if let Some(content) = &planned.content {
+            files::write_bytes(root, &path, content)?;
+            touched.push(Touched {
+                path: path.clone(),
+                found: planned.found.clone(),
+                record: true,
+                kept: None,
+                written: Some(content.clone()),
+            });
+        }
+        return Ok(());
+    })();
+    if let Err(error) = made {
+        // Nothing half made stays: the database goes again, and the page wasn't written
+        let _ = files::remove(root, &database);
+        touched.retain(|t| !t.path.starts_with(&format!("{database}/")));
+        return Err(Failed { error, touched });
+    }
+    return Ok(Step {
+        done: Done::Added(database),
+        touched,
+    });
+}
+
+/// The properties a table's header names after its first column, which is the rows' Name: each cell's words, a
+/// column without any as "Column 2" and the like, and a name taken before or by the title with " 2" and on added
+fn column_names(header: &[String]) -> Vec<String> {
+    let mut taken: Vec<String> = vec!["name".to_string(), "title".to_string()];
+    let mut names = Vec::new();
+    for (index, cell) in header.iter().enumerate().skip(1) {
+        let wanted = if cell.is_empty() {
+            format!("Column {}", index + 1)
+        } else {
+            cell.clone()
+        };
+        let mut name = wanted.clone();
+        let mut next = 2;
+        while taken.contains(&name.to_lowercase()) {
+            name = format!("{wanted} {next}");
+            next += 1;
+        }
+        taken.push(name.to_lowercase());
+        names.push(name);
+    }
+    return names;
 }
 
 /// The writes that stop syncing the anchored block at `block` of the page `path`, `text` as read: the page as `own`

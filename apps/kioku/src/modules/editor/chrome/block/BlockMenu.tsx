@@ -99,7 +99,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			options: chrome.actions.optionsOf(range),
 			// `null` when none of the blocks takes a color, such as code
 			color: chrome.actions.colorOf(range),
-			canCopyLink: chrome.actions.canCopyLink(range)
+			canCopyLink: chrome.actions.canCopyLink(range),
+			canTurnIntoDatabase: chrome.actions.canTurnIntoDatabase(range)
 		};
 	});
 	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
@@ -232,6 +233,16 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				run: () => openSubmenu(submenu)
 			};
 		}),
+		...(info.canTurnIntoDatabase
+			? [
+					{
+						id: 'turn-database',
+						label: 'Turn into database',
+						icon: Repeat2Icon,
+						run: () => run(() => void chrome.actions.turnIntoDatabase(range))
+					}
+				]
+			: []),
 		...(info.targets.length > 0
 			? [
 					{

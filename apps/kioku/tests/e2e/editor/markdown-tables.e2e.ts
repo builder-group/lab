@@ -121,6 +121,41 @@ test.describe('markdown tables', () => {
 		await expect.poll(() => workspace.read('Trip.md')).not.toContain('Tent');
 	});
 
+	test('should turn a table into a database of its rows with a view in its place, as Notion does, and undo it as one step', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		await clickOnHover(
+			cell(page, 'Tent'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await page.getByRole('option', { name: 'Turn into database' }).click();
+		await expect
+			.poll(() => workspace.read('Trip.md'))
+			.toBe(
+				PAGE.replace(
+					/\| Item[^]*\| Stove {2}\| {3}2 \|\n/,
+					'```kioku-view@1\ndatabase: Trip/untitled\n```\n'
+				)
+			);
+		// The first column is the rows' Name and the others text properties, the rows in the table's order
+		expect(await workspace.read('Trip/untitled/tent.md')).toBe('---\ntitle: Tent\nQty: "1"\n---\n');
+		expect(await workspace.read('Trip/untitled/database.yaml')).toContain(
+			'properties:\n  - name: Qty\n    type: text\n'
+		);
+		await expect(editor(page).getByText('Stove')).toBeVisible();
+		await expect(
+			page.getByRole('dialog').filter({ hasText: 'Turned into a database' })
+		).toBeVisible();
+
+		await page.keyboard.press('Meta+z');
+		await expect(cell(page, 'Tent')).toBeVisible();
+		await expect.poll(() => workspace.read('Trip.md')).not.toContain('kioku-view');
+		expect(await workspace.read('Trip.md')).toMatch(/\| Tent +\| +1 \|/);
+		await expect.poll(() => workspace.exists('Trip/untitled')).toBe(false);
+	});
+
 	test('should format text in a cell and keep the other rows’ bytes', async ({
 		page,
 		workspace
