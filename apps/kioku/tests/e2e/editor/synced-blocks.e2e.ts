@@ -76,6 +76,9 @@ test.describe('synced blocks', () => {
 			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 		await expect(block(page, 'callout')).toContainText('Read my commitment');
 		expect(await workspace.read('Commitment.md')).toBe(ORIGINAL);
+		// ⌘Z once the page holds the unsync: the copy shows the original's callout too, and Rust writes the file
+		// before the editor takes the step
+		await expect(block(page, 'embedded')).toHaveCount(0);
 
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => workspace.read('Daily.md')).toBe(`Morning\n\n${COPY}\n`);
@@ -307,16 +310,22 @@ async function blockMenu(page: Page, target: Locator): Promise<Locator> {
 /** Opens the block menu of the page's synced block from its handle, at its frame's top edge above its blocks */
 async function syncedMenu(page: Page): Promise<Locator> {
 	const synced = block(page, 'synced');
+	const menu = page.getByRole('listbox', { name: 'Block actions' });
+	// The handle is the hovered block's, so a pointer the page moved under while it settled opens the menu of a block
+	// inside; that menu is closed and the frame's edge hovered again
 	await expect(async () => {
+		if (await menu.isVisible()) {
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden({ timeout: 2000 });
+		}
 		await page.mouse.move(0, 0);
 		await synced.hover({ position: { x: 24, y: 2 } });
 		// eslint-disable-next-line no-restricted-syntax -- clickOnHover hovers a block's middle, its blocks' place
 		await page
 			.getByRole('button', { name: 'Drag to move, click for block actions' })
 			.click({ timeout: 2000 });
+		await expect(menu.getByText('Synced block', { exact: true })).toBeVisible({ timeout: 2000 });
 	}).toPass();
-	const menu = page.getByRole('listbox', { name: 'Block actions' });
-	await expect(menu.getByText('Synced block', { exact: true })).toBeVisible();
 	return menu;
 }
 
