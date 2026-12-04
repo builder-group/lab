@@ -21,7 +21,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
  * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, the current tab's
- * page, database or review in an inset panel, and a page in the side peek beside it or floating over it
+ * page, database or review in an inset panel, and a page in the side peek docked beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onImportNew, recent, onOpen, onSwitch, onClose } = props;
@@ -96,7 +96,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					onClose={onClose}
 				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
-					{/* The room the tab's card shares with the side peek, docked beside it or floating over it */}
+					{/* The room the tab's card shares with the side peek, docked beside it */}
 					<div ref={setRoom} className="relative flex min-w-0 flex-1">
 						<Card variant="panel" className="@container relative min-w-0 flex-1">
 							{review != null && isReview ? (

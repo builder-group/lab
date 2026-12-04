@@ -5,6 +5,7 @@ import {
 	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
 	OVERLAY_ROW,
+	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
@@ -128,7 +129,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 				{groups.length > 0
 					? groups.map((group, groupIndex) => (
 							<div key={group.label} role="group" aria-label={group.label}>
-								{groupIndex > 0 ? <div className="bg-base-content/8 -mx-1 my-1 h-px" /> : null}
+								{groupIndex > 0 ? <div className={OVERLAY_SEPARATOR} /> : null}
 								<div className={cn(OVERLAY_LABEL, 'h-(--h-row-sm)')}>{group.label}</div>
 								{group.items.map((row, offset) => (
 									<SlashRow
@@ -243,7 +244,7 @@ const SlashRow: React.FC<{
 			data-highlighted={isActive ? '' : undefined}
 			onPointerMove={onHover}
 			onClick={onPick}
-			className={cn(OVERLAY_ROW, 'h-(--h-row-lg)')}
+			className={OVERLAY_ROW}
 		>
 			<Icon className="size-(--icon-base)" strokeWidth={1.75} />
 			<span className="min-w-0 flex-1 truncate">

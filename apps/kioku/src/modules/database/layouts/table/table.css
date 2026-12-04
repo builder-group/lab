@@ -1,0 +1,23 @@
+/*
+ * The row open in the peek, as Notion's: a faint tint and a 1.5px ring in the accent around the whole row, drawn by
+ * its cells, the first and last closing it at the sides. Among the utilities, so a selected row's tint still wins.
+ */
+@layer utilities {
+	tr[data-peeked] > td {
+		--peeked-edges: inset 0 1.5px 0 var(--primary), inset 0 -1.5px 0 var(--primary);
+		background-color: color-mix(in oklch, var(--primary) 3%, var(--table-fill));
+		box-shadow: var(--peeked-edges);
+	}
+
+	tr[data-peeked] > td:first-child {
+		box-shadow:
+			inset 1.5px 0 0 var(--primary),
+			var(--peeked-edges);
+	}
+
+	tr[data-peeked] > td:last-child {
+		box-shadow:
+			inset -1.5px 0 0 var(--primary),
+			var(--peeked-edges);
+	}
+}

@@ -152,7 +152,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	/*
 	 * A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
 	 * board's column's New gives it. Like a board's card, a row added at the foot of a view without a sort stays where
-	 * it was typed, last in the view's order after the rows it shows, as Notion's does.
+	 * it was typed, last in the view's order after the rows it shows, as Notion's does. The order is written whole only
+	 * when every row is fetched: the rows of a window, such as a scrolled table's, would come first and jump. Then a
+	 * view with an order takes the row at its end, and one without leaves it to the title order.
 	 */
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
 		const place = {
@@ -163,15 +165,20 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
+		const isEveryRowFetched = page.offset === 0 && page.rows.length >= page.matching;
 		if (isCreated && group == null && view.sorts.length === 0 && views != null) {
-			const titles = [
-				...(page?.rows ?? []).map((row) => row.title).filter((t) => t !== title),
-				title
-			];
-			views.updateView((v) => ({
-				...v,
-				order: [...(v.order ?? []).filter((t) => !titles.includes(t)), ...titles]
-			}));
+			if (isEveryRowFetched) {
+				const titles = [...page.rows.map((row) => row.title).filter((t) => t !== title), title];
+				views.updateView((v) => ({
+					...v,
+					order: [...(v.order ?? []).filter((t) => !titles.includes(t)), ...titles]
+				}));
+			} else if (view.order != null) {
+				views.updateView((v) => ({
+					...v,
+					order: [...(v.order ?? []).filter((t) => t !== title), title]
+				}));
+			}
 		}
 		reload();
 	};

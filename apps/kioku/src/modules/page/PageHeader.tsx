@@ -74,7 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				disabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
-					'hover:bg-base-content/5 -ml-1 flex shrink-0 items-center justify-center rounded-(--radius-button) p-1 transition-colors duration-100 disabled:hover:bg-transparent'
+					'hover:bg-base-content/5 -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
 				)}
 			>
 				<IconGlyph icon={icon} owner={owner} size={isInline ? 'title' : 'header'} />

@@ -22,6 +22,9 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
+	OVERLAY_BUTTON_ROW,
+	OVERLAY_ROW,
+	OVERLAY_SEPARATOR,
 	PencilIcon,
 	PlusIcon,
 	Popover,
@@ -332,10 +335,10 @@ const ViewSettings: React.FC<{
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+								className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
 							>
-								<span className="text-faint flex">{row.icon}</span>
-								<span className="flex-1 text-left">{row.label}</span>
+								{row.icon}
+								<span className="flex-1">{row.label}</span>
 								<span className="text-subtle truncate text-xs">{row.value}</span>
 								<ChevronRightIcon className="text-faint" />
 							</button>
@@ -371,17 +374,17 @@ const ViewSettings: React.FC<{
 											switchLayout(views, choice);
 											close();
 										}}
-										className="hover:bg-base-content/4 text-base-content flex h-(--h-row-lg) items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+										className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
 									>
 										<choice.icon className="text-faint" />
-										<span className="flex-1 text-left">{choice.label}</span>
+										<span className="flex-1">{choice.label}</span>
 										{choice === layout ? <CheckIcon className="text-faint" /> : null}
 									</button>
 								))}
 								{titleSwitch != null ? (
 									<>
-										<div role="separator" className="bg-base-content/8 mx-1 my-1 h-px" />
-										<label className="text-base-content flex h-(--h-row-lg) items-center gap-2 px-2 text-sm">
+										<div role="separator" className={OVERLAY_SEPARATOR} />
+										<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
 											<span className="flex-1">Show database title</span>
 											<Switch
 												checked={titleSwitch.isShown}
