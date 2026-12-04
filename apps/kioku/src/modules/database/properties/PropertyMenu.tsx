@@ -927,7 +927,11 @@ const OptionRows: React.FC<{
 	);
 };
 
-/** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
+/**
+ * One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors. A board's column menu shows
+ * it as its own, `asColumn`: the column's actions in place of the way back and Delete, as Notion's column menu has
+ * them above its colors.
+ */
 export const OptionMenu: React.FC<{
 	folder: string;
 	property: TProperty;
@@ -936,8 +940,10 @@ export const OptionMenu: React.FC<{
 	reload: TDatabaseControls['reload'];
 	onBack: () => void;
 	onRenamed: (option: string) => void;
+	/** The column's actions, such as Hide group, for a board's column menu */
+	asColumn?: React.ReactNode;
 }> = (props) => {
-	const { folder, property, option, editSchema, reload, onBack, onRenamed } = props;
+	const { folder, property, option, editSchema, reload, onBack, onRenamed, asColumn } = props;
 	const workspace = useWorkspace();
 	const options = optionsOf(property);
 	const current = options.find((o) => o.name === option);
@@ -966,11 +972,11 @@ export const OptionMenu: React.FC<{
 
 	return (
 		<div className="flex flex-col">
-			<BackRow label={property.name} onBack={onBack} />
+			{asColumn == null ? <BackRow label={property.name} onBack={onBack} /> : null}
 			<div className="p-1">
 				<Input
 					size="sm"
-					autoFocus
+					autoFocus={asColumn == null}
 					defaultValue={option}
 					aria-label="Option name"
 					onBlur={(e) => void rename(e.currentTarget.value)}
@@ -996,17 +1002,19 @@ export const OptionMenu: React.FC<{
 					/>
 				</div>
 			) : null}
-			<PopoverItem
-				intent="error"
-				onClick={async () => {
-					if (await renameOption(null)) {
-						onBack();
-					}
-				}}
-			>
-				<Trash2Icon />
-				Delete
-			</PopoverItem>
+			{asColumn ?? (
+				<PopoverItem
+					intent="error"
+					onClick={async () => {
+						if (await renameOption(null)) {
+							onBack();
+						}
+					}}
+				>
+					<Trash2Icon />
+					Delete
+				</PopoverItem>
+			)}
 			<PopoverSeparator />
 			<PopoverLabel>Colors</PopoverLabel>
 			{OPTION_COLORS.map((c) => (

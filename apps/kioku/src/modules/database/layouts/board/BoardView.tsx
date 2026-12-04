@@ -1,13 +1,25 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { Button, EyeIcon, EyeOffIcon, IconButton, PlusIcon, tryOrTell } from '@/components';
-import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import {
+	Button,
+	EllipsisIcon,
+	EyeIcon,
+	EyeOffIcon,
+	IconButton,
+	PlusIcon,
+	Popover,
+	PopoverContent,
+	PopoverItem,
+	PopoverTrigger,
+	tryOrTell
+} from '@/components';
+import type { DatabaseEdited, OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
-import type { TViews } from '../../properties/PropertyMenu';
+import { OptionMenu, optionsOf, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import { addRowIn, groupLabel, setRowValues } from '../../rows/rows';
@@ -379,14 +391,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				<span className="text-subtle text-xs tabular-nums">{count}</span>
 				<span className="flex-1" />
 				{views != null && page.groups != null ? (
-					<IconButton
-						label="Hide group"
-						size="2xs"
-						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-						onClick={() => setHidden(group.key, true)}
-					>
-						<EyeOffIcon />
-					</IconButton>
+					<ColumnMenu
+						folder={folder}
+						property={groupProperty}
+						group={group}
+						onHide={() => setHidden(group.key, true)}
+					/>
 				) : null}
 				<IconButton
 					label={`New page in ${columnLabel(group, groupName)}`}
@@ -762,6 +772,76 @@ function dropAt(x: number, y: number): { key: string; index: number } | null {
 	});
 	return { key, index: index < 0 ? cards.length : index };
 }
+
+/**
+ * Notion's ⋯ on a column's header: Hide group, and for an option's column its name, which renames it in every row,
+ * and its color, from the option menu Edit property has. A status's column also sets the option's group.
+ */
+const ColumnMenu: React.FC<{
+	folder: string;
+	property: TProperty | undefined;
+	group: TBoardGroup;
+	onHide: () => void;
+}> = (props) => {
+	const { folder, property, group, onHide } = props;
+	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const option = typeof group.value === 'string' ? group.value : null;
+	const isOption =
+		property != null &&
+		option != null &&
+		hasOptions(property) &&
+		optionsOf(property).some((o) => o.name === option);
+	const hide = (
+		<PopoverItem
+			onClick={() => {
+				setIsOpen(false);
+				onHide();
+			}}
+		>
+			<EyeOffIcon />
+			Hide group
+		</PopoverItem>
+	);
+	return (
+		<Popover open={isOpen} onOpenChange={setIsOpen}>
+			<PopoverTrigger
+				render={
+					<IconButton
+						label="Group actions"
+						size="2xs"
+						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+					/>
+				}
+			>
+				<EllipsisIcon />
+			</PopoverTrigger>
+			<PopoverContent align="start" className="flex w-(--w-menu) flex-col p-0">
+				{isOption && property != null && option != null ? (
+					<OptionMenu
+						folder={folder}
+						property={property}
+						option={option}
+						editSchema={async (edit) => {
+							let edited: DatabaseEdited | null = null;
+							await tryOrTell(`Couldn't change ${property.name}`, async () => {
+								edited = await workspace.databases.edit(folder, edit);
+							});
+							return edited;
+						}}
+						// The board reads database.yaml again once it is written
+						reload={() => Promise.resolve()}
+						onBack={() => setIsOpen(false)}
+						onRenamed={() => setIsOpen(false)}
+						asColumn={hide}
+					/>
+				) : (
+					<div className="p-1">{hide}</div>
+				)}
+			</PopoverContent>
+		</Popover>
+	);
+};
 
 /**
  * Where a carried card lands: a space of its height in the column under the pointer, so the column grows to hold it

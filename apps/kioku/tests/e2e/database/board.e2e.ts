@@ -216,18 +216,35 @@ test.describe('board', () => {
 			column(page, 'Planned').getByRole('link', { name: 'Garage shelves' })
 		).toBeVisible();
 
-		// A hidden group moves to the drawer at the end, and shows again from there
+		// Notion's ⋯ on a column renames its option in every row, keeping the color it showed, and recolors it
 		await clickOnHover(
 			column(page, 'Idea'),
-			column(page, 'Idea').getByRole('button', { name: 'Hide group' })
+			column(page, 'Idea').getByRole('button', { name: 'Group actions' })
 		);
-		await expect(column(page, 'Idea')).toBeHidden();
+		await page.getByRole('textbox', { name: 'Option name' }).fill('Ideas');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toContain('{ name: Ideas, group: todo, color: gray }');
+		await expect(column(page, 'Ideas')).toBeVisible();
+		await clickOnHover(
+			column(page, 'Ideas'),
+			column(page, 'Ideas').getByRole('button', { name: 'Group actions' })
+		);
+		await page.getByRole('button', { name: 'Blue' }).click();
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toContain('{ name: Ideas, group: todo, color: blue }');
+
+		// A hidden group moves to the drawer at the end, and shows again from there
+		await page.getByRole('button', { name: 'Hide group' }).click();
+		await expect(column(page, 'Ideas')).toBeHidden();
 		const drawer = page.getByRole('region', { name: 'Hidden groups' });
-		await expect(drawer).toContainText('Idea');
+		await expect(drawer).toContainText('Ideas');
 		// Written into the list as the file has it, `[…]` here
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
+			.toMatch(/hidden: \[.*\bIdeas\b.*\]/);
 		await clickOnHover(
 			drawer.getByText('Researching'),
 			drawer.getByRole('button', { name: 'Show Researching' })
