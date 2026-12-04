@@ -65,6 +65,7 @@ import { countRules, isActive } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
+import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
 
 /**
  * View tabs on the left, and the shown view's controls on the right in Notion's order: Filter, Sort, Search, `open`
@@ -87,6 +88,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		isCompact = false,
 		title,
 		titleSwitch,
+		loadLimit,
 		open,
 		trailing,
 		search,
@@ -151,6 +153,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						chips={chips}
 						canEditViews={canEditViews}
 						titleSwitch={titleSwitch}
+						loadLimit={loadLimit}
 					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
@@ -244,8 +247,9 @@ const ViewSettings: React.FC<{
 	chips: TChipBar;
 	canEditViews: boolean;
 	titleSwitch: TTitleSwitch | undefined;
+	loadLimit: TLoadLimit | undefined;
 }> = (props) => {
-	const { views, properties, chips, canEditViews, titleSwitch } = props;
+	const { views, properties, chips, canEditViews, titleSwitch, loadLimit } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [section, setSection] = React.useState<TSettingsSection>('menu');
@@ -400,6 +404,24 @@ const ViewSettings: React.FC<{
 										</label>
 									</>
 								) : null}
+								{loadLimit != null ? (
+									// Notion's Load limit: how many rows the view in a page shows before Load more
+									<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
+										<span className="flex-1">Load limit</span>
+										<Select
+											label="Load limit"
+											variant="ghost"
+											size="xs"
+											value={String(loadLimit.value)}
+											options={VIEW_BLOCK_LIMITS.map((n) => ({
+												value: String(n),
+												label: String(n)
+											}))}
+											onValueChange={(next) => loadLimit.onChange(Number(next))}
+											className="text-muted"
+										/>
+									</div>
+								) : null}
 							</div>
 						) : (
 							<div className="p-2 pt-0">
@@ -441,6 +463,8 @@ interface TViewBarProps {
 	title?: React.ReactNode;
 	/** View settings › Layout's switch for showing `title`, as Notion's "Show data source titles" */
 	titleSwitch?: TTitleSwitch;
+	/** View settings › Layout's Load limit, Notion's, for a view in a page */
+	loadLimit?: TLoadLimit;
 	/** Before View settings, such as a view block's way to open its database */
 	open?: React.ReactNode;
 	/** After View settings, such as the New button, in its narrow form when the bar is narrow */

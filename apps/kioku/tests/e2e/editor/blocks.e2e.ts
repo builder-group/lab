@@ -298,12 +298,17 @@ test.describe('blocks', () => {
 		await days.getByRole('button', { name: 'Load more' }).click();
 		await expect(shownRows).toHaveCount(20);
 
-		// Notion's "Show on first load" beside Load more
-		await days.getByRole('button', { name: 'Load limit' }).click();
-		await page.getByRole('menuitemradio', { name: '25 pages' }).click();
+		// Matches Notion: View settings › Layout › Load limit
+		await days.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('combobox', { name: 'Load limit' }).click();
+		await page.getByRole('option', { name: '25' }).click();
 		await expect
 			.poll(() => playground.read('Days.md'))
 			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
+		// Its foot in view, so the table draws its last rows
+		await page.keyboard.press('Escape');
+		await days.getByRole('button', { name: 'Load more' }).scrollIntoViewIfNeeded();
 		await expect(shownRows).toHaveCount(25);
 	});
 

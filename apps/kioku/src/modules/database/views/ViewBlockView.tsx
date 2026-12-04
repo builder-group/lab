@@ -332,6 +332,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						isShown: !isTitleHidden,
 						onChange: (isShown) => change({ isTitleHidden: !isShown })
 					}}
+					loadLimit={{
+						value: limit,
+						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
+					}}
 					open={
 						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<ArrowUpRightIcon />
@@ -363,14 +367,6 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}
-				loadLimit={
-					readOnly
-						? null
-						: {
-								value: limit,
-								onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
-							}
-				}
 			/>
 		</section>
 	);

@@ -1,21 +1,6 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import {
-	ArrowDownIcon,
-	Button,
-	EllipsisIcon,
-	IconButton,
-	ListFilterIcon,
-	Menu,
-	MenuContent,
-	MenuGroup,
-	MenuLabel,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuTrigger,
-	TriangleAlertIcon,
-	tryOrTell
-} from '@/components';
+import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
@@ -30,7 +15,6 @@ import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
-import { VIEW_BLOCK_LIMITS } from './use-database';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -48,7 +32,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		thisPath = null,
 		controls = null,
 		views = null,
-		loadLimit = null,
 		search = '',
 		onClearSearch,
 		isInPage = false
@@ -200,7 +183,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 						<ArrowDownIcon />
 						Load more
 					</Button>
-					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
 				</div>
 			) : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
@@ -276,8 +258,6 @@ interface TDatabaseContentProps {
 	controls?: TDatabaseControls | null;
 	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
 	views?: TViews | null;
-	/** The rows a view in a page shows before "Load more", which its menu beside "Load more" sets */
-	loadLimit?: TLoadLimit | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
@@ -321,38 +301,6 @@ const FilteredOut: React.FC<{ onEditFilters?: () => void; newPage: React.ReactNo
 			) : null}
 			{newPage}
 		</div>
-	);
-};
-
-interface TLoadLimit {
-	value: number;
-	onChange: (limit: number) => void;
-}
-
-/** Notion's "Show on first load" beside "Load more": how many rows a view in a page shows at first */
-const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
-	const { value, onChange } = props;
-	return (
-		<Menu>
-			<MenuTrigger render={<IconButton label="Load limit" size="xs" />}>
-				<EllipsisIcon />
-			</MenuTrigger>
-			<MenuContent>
-				<MenuGroup>
-					<MenuLabel>Show on first load</MenuLabel>
-					<MenuRadioGroup
-						value={String(value)}
-						onValueChange={(next: string) => onChange(Number(next))}
-					>
-						{VIEW_BLOCK_LIMITS.map((limit) => (
-							<MenuRadioItem key={limit} value={String(limit)} closeOnClick>
-								{limit} pages
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuGroup>
-			</MenuContent>
-		</Menu>
 	);
 };
 
