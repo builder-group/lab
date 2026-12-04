@@ -71,7 +71,7 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 | Role                             | For                                                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `base-100`                       | cards, inputs and buttons on the page                                                                                                |
-| `base-200`                       | the page's panel                                                                                                                     |
+| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                            |
 | `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                              |
 | `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
 | `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
@@ -93,6 +93,7 @@ A `-content` role is the text on its fill. An `-ink` role or `link` exists where
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
 - An arbitrary color value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
 - Component props name colors by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
+- Page content reads as Notion's paper and the chrome as Capy's desktop scale: the page's panel, `base-200`, is white beside the chrome's off-white, and content text weighs 400, `--content-weight`, in a page's text, a database's table and the like, where the chrome keeps 450. The selection keeps Kioku's indigo on both.
 - Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/properties/option-colors.css` for database options.
 
 ## Content colors

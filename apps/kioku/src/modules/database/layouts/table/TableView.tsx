@@ -82,7 +82,8 @@ const CELL_LINE = 'border-base-content/9 border-r';
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
 // The table's text is page content at Notion's 14px, its values too, which are the app's 13px elsewhere
-const TABLE_TEXT = 'text-(length:--content-table) [--value-text:var(--content-table)]';
+const TABLE_TEXT =
+	'text-(length:--content-table) [font-weight:var(--content-weight)] [--value-text:var(--content-table)]';
 /*
  * Whether a database's table has an outline: the Markdown table's rounded hairline frame around it, or none, as
  * Notion's database tables, ruled inside and open at their sides, with no line above the header and none under
