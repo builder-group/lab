@@ -20,29 +20,36 @@
 	background: transparent;
 }
 
-/* The / menu's query as a gray pill, with "Type to search" after the slash until something is typed */
+/*
+ * The / menu's query on Notion's faint chip, 5.5px around the text without moving it, with "Type to search" after
+ * the slash until something is typed
+ */
 .kioku-kernel .ProseMirror .kioku-slash-pill {
-	padding: 2px 0 2px 2px;
-	border-radius: var(--radius-handle);
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	margin: 0 -5.5px;
+	padding: 5.5px;
+	border-radius: var(--radius-button);
+	background: color-mix(in oklab, var(--base-content) 3%, transparent);
 }
 
 .kioku-kernel .ProseMirror .kioku-slash-pill-open {
-	border-radius: var(--radius-handle) 0 0 var(--radius-handle);
+	margin-right: 0;
+	padding-right: 0;
+	border-radius: var(--radius-button) 0 0 var(--radius-button);
 }
 
 .kioku-kernel .ProseMirror .kioku-slash-hint {
-	padding: 2px 6px 2px 0;
-	border-radius: 0 var(--radius-handle) var(--radius-handle) 0;
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	padding: 5.5px 5.5px 5.5px 0;
+	border-radius: 0 var(--radius-button) var(--radius-button) 0;
+	background: color-mix(in oklab, var(--base-content) 3%, transparent);
 	color: var(--faint);
 	pointer-events: none;
 	user-select: none;
 }
 
 .kioku-kernel .ProseMirror .kioku-slash-hint-alone {
-	padding-left: 4px;
-	border-radius: var(--radius-handle);
+	margin-left: -5.5px;
+	padding-left: 5.5px;
+	border-radius: var(--radius-button);
 }
 
 body.kioku-block-dragging,
