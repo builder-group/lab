@@ -286,4 +286,71 @@ test.describe('side surfaces', () => {
 			.poll(() => scroll.evaluate((element) => element.scrollWidth > element.clientWidth))
 			.toBe(false);
 	});
+
+	test('should collapse the sidebar for a side peek in a window too narrow for both, and bring it back when the peek closes, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const card = tabCard(page);
+		const peek = sidePeek(page);
+		const show = page.getByRole('button', { name: 'Show sidebar' });
+		const hide = page.getByRole('button', { name: 'Hide sidebar' });
+		await expect(hide).toBeVisible();
+
+		// The peek keeps its width, and the sidebar gives way to it, so the page beside it keeps more than a strip
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await expect(show).toBeVisible();
+		await expect.poll(async () => Math.round((await box(peek)).width)).toBe(560);
+		await expect.poll(async () => (await box(card)).width).toBeGreaterThan(300);
+
+		// Closed, the sidebar comes back
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+		await expect(hide).toBeVisible();
+
+		// Shown again by the person beside the peek, it stays
+		await openRow(page, 'Piranesi');
+		await expect(show).toBeVisible();
+		await show.click();
+		await expect(hide).toBeVisible();
+		await page.mouse.move(0, 0);
+		await expect(peek).toBeVisible();
+		await expect(hide).toBeVisible();
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+
+		// Collapsed by the person, it stays collapsed once the peek closes
+		await hide.click();
+		await expect(show).toBeVisible();
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await peek.getByRole('button', { name: 'Close side peek' }).click();
+		await expect(peek).toBeHidden();
+		await expect(show).toBeVisible();
+	});
+
+	test('should keep the page beside a side peek at a strip in the narrowest window, narrowing the peek below it', async ({
+		page,
+		workspace
+	}) => {
+		// The app's least width, where the peek keeps its width beside the page's strip
+		await page.setViewportSize({ width: 840, height: 700 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const card = tabCard(page);
+		const peek = sidePeek(page);
+		await openRow(page, 'Piranesi');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await expect.poll(async () => Math.round((await box(peek)).width)).toBe(560);
+		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
+
+		// Narrower still, only in a browser, the peek narrows so the page keeps its strip
+		await page.setViewportSize({ width: 700, height: 700 });
+		await expect.poll(async () => Math.round((await box(peek)).width)).toBeLessThan(560);
+		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
+	});
 });

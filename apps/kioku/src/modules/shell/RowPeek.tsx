@@ -26,7 +26,7 @@ import {
 } from '../workspace';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
-import { sidePeekWidth, useSideWidth } from './side-placement';
+import { sidebarGivesWay, sidePeekWidth, useSideWidth } from './side-placement';
 import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
@@ -73,7 +73,8 @@ interface TPeekProps {
 
 /**
  * The side peek, a side surface that always docks, as Notion's does: a pane of its own beside the tab's card, a
- * temporary split view whose page narrows beside it, down to `PAGE_BESIDE_SURFACE` in a narrow window. It is a page pane
+ * temporary split view that keeps its width in a narrow window, where the sidebar gives way to it first and then the
+ * tab's page narrows, down to `PAGE_BESIDE_PEEK`. It is a page pane
  * with a page panel of its own, docked inside it, and it widens by the panel while that shows, so its page keeps its
  * width, as Notion's peek does. Its width is kept per device. Closing it eases it shut, showing its last page until it
  * is gone.
@@ -105,6 +106,7 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 		[width, panelWidth, tabPanelWidth]
 	);
 	const shownWidth = useSideWidth(room, fit);
+	useSidebarForPeek(shell, target != null ? width + panelWidth : null, tabPanelWidth);
 	// Its edge sizes the peek's page, the panel keeping its own width beside it
 	const resize = React.useMemo<TSideResize>(
 		() => ({
@@ -137,6 +139,32 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 		</SideSurface>
 	);
 };
+
+/**
+ * Collapses the sidebar while the side peek, `peekWidth` wide with its panel or `null` while closed, needs its room in
+ * the window, and brings it back once it doesn't, see `sidebarGivesWay`. It follows the window's width, telling the
+ * shell only when the answer changes.
+ */
+function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWidth: number): void {
+	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
+	React.useEffect(() => {
+		const fit = (): void =>
+			shell.fitSidebarToPeek(
+				peekWidth != null &&
+					sidebarGivesWay(window.innerWidth, {
+						sidebar: sidebarWidth,
+						peek: peekWidth,
+						tabPanel: tabPanelWidth,
+						gap: PEEK_GAP
+					})
+			);
+		fit();
+		window.addEventListener('resize', fit);
+		return () => window.removeEventListener('resize', fit);
+	}, [shell, peekWidth, tabPanelWidth, sidebarWidth]);
+	// Gone with the peek, such as for Settings, the sidebar comes back
+	React.useEffect(() => () => shell.fitSidebarToPeek(false), [shell]);
+}
 
 // The widths it can be dragged to, kept on the device
 const PEEK_WIDTH_RANGE = { min: 360, max: 1200 } as const;

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	isPanelShown,
+	PAGE_BESIDE_PEEK,
 	PAGE_BESIDE_SURFACE,
 	PEEK_BESIDE_PANEL,
+	sidebarGivesWay,
 	sidePeekWidth,
 	sideWidth,
 	type TPanelPane
@@ -26,7 +28,7 @@ describe('sideWidth', () => {
 
 describe('sidePeekWidth', () => {
 	const GAP = 8;
-	const BESIDE = GAP + PAGE_BESIDE_SURFACE;
+	const BESIDE = GAP + PAGE_BESIDE_PEEK;
 	it.each<[string, number, number, number, number, number]>([
 		[
 			'a wide window has room for the peek and both panels at their own widths',
@@ -37,32 +39,61 @@ describe('sidePeekWidth', () => {
 			800
 		],
 		[
+			'a narrow window keeps the peek at its width while the tab’s page narrows to its strip',
+			824,
+			560,
+			0,
+			0,
+			560
+		],
+		[
+			'a room too short for the strip beside the peek narrows the peek',
+			700,
+			560,
+			0,
+			0,
+			700 - BESIDE
+		],
+		[
 			'a narrow window keeps the tab’s panel and narrows the peek’s page',
-			752,
+			852,
 			360,
 			0,
 			320,
-			752 - BESIDE - 320
+			852 - BESIDE - 320
 		],
 		[
 			'a narrow window keeps the peek’s panel and narrows the tab’s page',
-			752,
+			852,
 			360,
 			320,
 			0,
-			752 - BESIDE
+			852 - BESIDE
 		],
 		[
 			'a narrow window narrows both pages to their least, then the panels share what is left',
-			752,
+			852,
 			360,
 			320,
 			320,
-			PEEK_BESIDE_PANEL + (752 - BESIDE - PEEK_BESIDE_PANEL) / 2
+			PEEK_BESIDE_PANEL + (852 - BESIDE - PEEK_BESIDE_PANEL) / 2
 		],
 		['a room narrower than the tab’s strip shows nothing of it', 100, 360, 320, 320, 0]
 	])('should size it so where %s', (_, room, page, panel, tabPanel, width) => {
 		expect(sidePeekWidth(room, { page, panel, tabPanel, gap: GAP })).toBe(width);
+	});
+});
+
+describe('sidebarGivesWay', () => {
+	const WIDTHS = { sidebar: 240, peek: 560, tabPanel: 0, gap: 8 };
+	it.each<[string, number, Partial<typeof WIDTHS>, boolean]>([
+		['a wide window keeps the sidebar beside the peek', 1800, {}, false],
+		['a laptop window keeps it while the page keeps its room', 1280, {}, false],
+		['a narrow window gives its room to the peek', 1000, {}, true],
+		['a wider peek takes it sooner', 1280, { peek: 800 }, true],
+		['the tab’s panel takes room too', 1280, { tabPanel: 320 }, true]
+	])('should answer whether %s', (_, window, widths, gives) => {
+		expect(sidebarGivesWay(window, { ...WIDTHS, ...widths })).toBe(gives);
 	});
 });
 

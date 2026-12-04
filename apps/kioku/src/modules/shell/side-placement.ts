@@ -25,6 +25,19 @@ export const PAGE_BESIDE_SURFACE = 120;
 export const PEEK_BESIDE_PANEL = 280;
 
 /**
+ * What of the tab's page stays in view beside the side peek at the least, Notion's strip: the window's least width,
+ * `min_inner_size` in Rust's `app/window.rs`, keeps it beside a peek at its first width, and a wider peek narrows to
+ * keep it
+ */
+export const PAGE_BESIDE_PEEK = 240;
+
+/** What of the tab's page stays in view beside the side peek while the sidebar shows; with less, the sidebar gives way */
+export const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
+
+/** The main area's inset around the room the tab's card and the side peek share, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
+export const ROOM_INSET = 8;
+
+/**
  * How wide a side surface shows in a pane `paneWidth` wide: its own `surfaceWidth`, but never so wide that less than
  * `reserve` is left beside it. It always docks, so a narrow window narrows the page beside it, as Notion's does.
  */
@@ -34,22 +47,38 @@ export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: numb
 
 /**
  * How wide the side peek shows in the room `roomWidth` wide it shares with the tab's card, `gap` apart: its page
- * `pageWidth` and its page panel `panelWidth`, beside the tab's page and the tab's panel `tabPanelWidth`. Where the
- * room is short, the tab's page narrows to `PAGE_BESIDE_SURFACE` and the peek's to `PEEK_BESIDE_PANEL` first, so both
- * headers' actions stay in reach, and the two panels then share what is left.
+ * `pageWidth` and its page panel `panelWidth`, beside the tab's page and the tab's panel `tabPanelWidth`. The peek
+ * keeps its width, as Notion's does, while the tab's page narrows to its strip, `PAGE_BESIDE_PEEK`. Where the room is
+ * shorter still, the peek's page narrows to `PEEK_BESIDE_PANEL`, so both headers' actions stay in reach, and the two
+ * panels then share what is left.
  */
 export function sidePeekWidth(
 	roomWidth: number,
 	widths: { page: number; panel: number; tabPanel: number; gap: number }
 ): number {
 	const { page, panel, tabPanel, gap } = widths;
-	const beside = gap + PAGE_BESIDE_SURFACE;
+	const beside = gap + PAGE_BESIDE_PEEK;
 	const share = Math.max(0, (roomWidth - beside - PEEK_BESIDE_PANEL) / 2);
 	const least = Math.min(page, PEEK_BESIDE_PANEL) + Math.min(panel, share);
 	return Math.max(
 		sideWidth(roomWidth, page + panel, beside + tabPanel),
 		sideWidth(roomWidth, least, beside)
 	);
+}
+
+/**
+ * Whether the sidebar gives way to the side peek in a window `windowWidth` wide, as Notion's does: while it shows at
+ * `sidebar` wide, the tab's page and its panel `tabPanel` beside the peek, `peek` wide with its panel and `gap` apart,
+ * would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after it,
+ * see `sidePeekWidth`; `ShellCx.fitSidebarToPeek` collapses it and brings it back.
+ */
+export function sidebarGivesWay(
+	windowWidth: number,
+	widths: { sidebar: number; peek: number; tabPanel: number; gap: number }
+): boolean {
+	const { sidebar, peek, tabPanel, gap } = widths;
+	const room = windowWidth - sidebar - ROOM_INSET;
+	return room - gap - peek - tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
 }
 
 /**

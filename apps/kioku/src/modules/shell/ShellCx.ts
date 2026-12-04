@@ -130,6 +130,10 @@ export class ShellCx {
 	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;
+	/** Whether the side peek needs the sidebar's room, see `fitSidebarToPeek` */
+	private peekNeedsRoom = false;
+	/** Whether the sidebar is collapsed for the side peek, rather than by the person, so it comes back once the peek is done */
+	private isSidebarCollapsedForPeek = false;
 	/** Keys typed after ⌘K opened search, before its field shows to take them */
 	private paletteKeys: KeyHold | null = null;
 	private paletteTyped = '';
@@ -414,10 +418,32 @@ export class ShellCx {
 		}
 	}
 
+	/** Shows or hides the sidebar for the person, which is theirs from then on, also while the side peek needs its room */
 	toggleSidebar(): void {
 		const next = !this.$isSidebarOpen.get();
+		this.isSidebarCollapsedForPeek = false;
 		SIDEBAR_OPEN.write(next);
 		this.$isSidebarOpen.set(next);
+	}
+
+	/**
+	 * Collapses the sidebar while the side peek needs its room, `needsRoom` by `sidebarGivesWay`, as Notion's does, and
+	 * brings it back once the peek closes or has room again, only if it collapsed it: a sidebar the person collapsed
+	 * stays collapsed, and one they showed beside the peek stays until the peek needs the room anew. Kept off the device,
+	 * so the sidebar opens as the person left it.
+	 */
+	fitSidebarToPeek(needsRoom: boolean): void {
+		if (needsRoom === this.peekNeedsRoom) {
+			return;
+		}
+		this.peekNeedsRoom = needsRoom;
+		if (needsRoom && this.$isSidebarOpen.get()) {
+			this.isSidebarCollapsedForPeek = true;
+			this.$isSidebarOpen.set(false);
+		} else if (!needsRoom && this.isSidebarCollapsedForPeek) {
+			this.isSidebarCollapsedForPeek = false;
+			this.$isSidebarOpen.set(true);
+		}
 	}
 
 	/** Opens Trash beside the sidebar's foot, which shows in every mode */
