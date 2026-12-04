@@ -236,7 +236,12 @@ test.describe('side surfaces', () => {
 			await expect(peekPanel).toBeVisible();
 			await tabInfo.click();
 			await expect(tabPanel).toBeVisible();
+			// Also with a tooltip shown under the pointer, which the Escape hides without keeping it from the panel
 			await historyRow(peekPanel).focus();
+			// From off the button the last click left the pointer on, whose tooltip shows again only once it was left
+			await page.mouse.move(0, 0);
+			await tabInfo.hover();
+			await expect(page.locator('[data-slot="tooltip"]')).toBeVisible();
 			await expect(historyRow(peekPanel)).toBeFocused();
 			await page.keyboard.press('Escape');
 			await expect(peekPanel).toBeHidden();
