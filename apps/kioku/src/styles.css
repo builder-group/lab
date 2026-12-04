@@ -122,11 +122,6 @@
 	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
 	--sh-overlay:
 		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
-	--sh-sheet:
-		0 9px 48px oklch(0% 0 0 / 0.08), 0 6px 24px oklch(0% 0 0 / 0.1), 0 1px 1px oklch(0% 0 0 / 0.04);
-	--sh-row-open: inset 0 0 0 1px oklch(0% 0 0 / 0.08);
-	--sh-composer:
-		0 4px 12px oklch(0% 0 0 / 0.025), 0 2px 6px oklch(0% 0 0 / 0.03), 0 1px 1px oklch(0% 0 0 / 0.04);
 	--sh-highlight: transparent;
 	--card-edge: transparent;
 
@@ -177,10 +172,6 @@
 	/* Deeper than light's, so menus and popovers lift off a dark page */
 	--sh-overlay:
 		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
-	--sh-sheet: var(--sh-overlay);
-	--sh-row-open: none;
-	--sh-composer:
-		0 3px 8px oklch(0% 0 0 / 0.09), 0 2px 5px oklch(0% 0 0 / 0.09), 0 1px 1px oklch(0% 0 0 / 0.1);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
 	--card-edge: color-mix(in oklab, var(--base-content) 8%, transparent);
 
@@ -259,9 +250,6 @@
 	--shadow-card: var(--sh-card);
 	--shadow-plate: var(--sh-plate);
 	--shadow-overlay: var(--sh-overlay);
-	--shadow-sheet: var(--sh-sheet);
-	--shadow-row-open: var(--sh-row-open);
-	--shadow-composer: var(--sh-composer);
 	/*
 	 * A property value's text, `text-value`: the app's 13px in lists and a page's properties, in a table's cells the
 	 * table's 14px and on a card the card's 12px, which they set as `--value-text` and `--value-line`
@@ -331,7 +319,6 @@
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
 	--duration-slow: 0.3s;
-	--duration-slower: 0.5s;
 	--h-control-xs: 24px;
 	--h-control-sm: 28px;
 	--h-control-base: 32px;
@@ -381,9 +368,8 @@
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
 	--h-picker: 340px;
-	/* ⌘K and Move to, then the wide window of Settings and a center peek */
+	/* ⌘K and Move to */
 	--w-dialog: 720px;
-	--w-dialog-wide: 960px;
 	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */
@@ -415,13 +401,11 @@
 	--sidebar-section-gap: 12px;
 	--sidebar-section-header: 28px;
 	/*
-	 * The window's layers, lowest first: the top bar, the sidebar, dialogs and the center peek, Base UI's popovers,
+	 * The window's layers, lowest first: dialogs and the center peek, Base UI's popovers,
 	 * menus and selects, the editor's popups placed by hand over them (the `/` menu, page search, Paste as), toasts,
 	 * what the pointer carries (a dragged block, page or card, and the marquee), then tooltips. Stacking inside one
 	 * part, such as a gutter over its block, uses Tailwind's small `z-*` steps instead.
 	 */
-	--z-top-bar: 10;
-	--z-sidebar: 50;
 	--z-dialog: 500;
 	--z-overlay-content: 550;
 	--z-popup: 560;
@@ -456,10 +440,6 @@
 	--text-2xl: 26px;
 	--text-2xl--line-height: 1.2;
 	--text-2xl--letter-spacing: -0.025em;
-	/* Longer UI text, such as reasons and notes in the review panels */
-	--text-markdown: 13px;
-	--text-markdown--line-height: 1.5;
-	--text-markdown--letter-spacing: -0.01em;
 	--text-code-block: 0.8125rem;
 	--text-code-block--letter-spacing: -0.01em;
 	--text-count-chip: 11px;

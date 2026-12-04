@@ -12,7 +12,7 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
-/** A dialog: centered, for the command palette 15% from the top so results grow downwards, or wide for Settings */
+/** A dialog: centered, or for the command palette 15% from the top so results grow downwards */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { size = 'base', finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
@@ -45,8 +45,7 @@ const dialogViewportVariants = cva(
 		variants: {
 			size: {
 				base: 'items-center justify-center py-4',
-				palette: 'flex-col items-center pt-[15dvh] pb-4',
-				wide: 'items-center justify-center py-8'
+				palette: 'flex-col items-center pt-[15dvh] pb-4'
 			}
 		},
 		defaultVariants: { size: 'base' }
@@ -59,9 +58,7 @@ const dialogVariants = cva(
 		variants: {
 			size: {
 				base: 'max-w-lg overflow-y-auto',
-				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden',
-				// Notion's settings: a large window of its own, with a list of sections beside the one shown
-				wide: 'h-[min(680px,100%)] max-w-(--w-dialog-wide) overflow-hidden'
+				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
 			}
 		},
 		defaultVariants: { size: 'base' }

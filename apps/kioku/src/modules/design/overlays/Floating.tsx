@@ -86,10 +86,9 @@ export const Floating: React.FC = () => (
 		>
 			<Row
 				label="Sizes"
-				rule="base for a question, wide for a window of its own such as Import; ⌘K is the palette size"
+				rule="base for a question or a flow such as Import; ⌘K is the palette size"
 			>
-				<DialogExample size="base" />
-				<DialogExample size="wide" />
+				<DialogExample />
 			</Row>
 		</Section>
 		<Section title="Tooltip" doc="A short label, and its shortcut, on hover or keyboard focus">
@@ -159,15 +158,14 @@ export const Floating: React.FC = () => (
 	</>
 );
 
-const DialogExample: React.FC<{ size: 'base' | 'wide' }> = (props) => {
-	const { size } = props;
+const DialogExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(false);
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			<Button variant="outline" onClick={() => setIsOpen(true)}>
-				{size === 'base' ? 'Base' : 'Wide'}
+				Base
 			</Button>
-			<DialogContent size={size}>
+			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Delete “Field notes” forever?</DialogTitle>
 					<DialogDescription>It leaves Trash and can't be restored.</DialogDescription>
