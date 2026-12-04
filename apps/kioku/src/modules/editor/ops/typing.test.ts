@@ -94,7 +94,7 @@ const KEY_CASES: TKeyCase[] = [
 
 	// MARK: Code
 	{ id: 'CD1', does: 'Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Enter'], expect: '```\ncode\nX\n```\n' },
-	{ id: 'CD3', does: 'Shift+Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Shift-Enter'], expect: '```\ncode\nX\n```\n' },
+	{ id: 'CD3', does: 'Shift+Enter in code leaves it for a line below', md: CODE, at: { line: 'code' }, keys: ['Shift-Enter'], expect: '```\ncode\n```\n\nX\n' },
 	{ id: 'CD5', does: 'Backspace at the start of code does nothing', md: `One\n\n${CODE}`, at: { line: 'code', offset: 0 }, keys: ['Backspace'], expect: 'One\n\n```\nXcode\n```\n' },
 	{ id: 'CD7', does: 'Shift+Tab in code outdents the line', md: '```\n\tcode\n```\n', at: { line: '\tcode' }, keys: ['Shift-Tab'], expect: '```\ncodeX\n```\n' }
 ];
