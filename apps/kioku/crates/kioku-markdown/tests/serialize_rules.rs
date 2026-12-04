@@ -412,6 +412,113 @@ fn a_new_tables_rows_have_no_padding_and_place_their_cells() {
 }
 
 #[test]
+fn a_line_break_in_a_cell_is_written_as_br_and_reads_back() {
+    let line_break = || inline(EditInlineKind::LineBreak);
+    let cell = |content| EditCell {
+        span: None,
+        content,
+    };
+    let row = |cells| EditRow::Row { span: None, cells };
+    let (written, document) = write(vec![node(EditKind::Table {
+        align: vec![Align::None, Align::None],
+        rows: vec![
+            row(vec![cell(vec![text("Plan")]), cell(vec![text("<br>")])]),
+            row(vec![
+                cell(vec![text("a "), line_break(), text(" b")]),
+                cell(vec![text("c\\"), line_break(), line_break()]),
+            ]),
+        ],
+    })]);
+    assert_eq!(
+        written,
+        "| Plan | \\<br> |\n| --- | --- |\n| a <br> b | c\\\\<br><br> |\n"
+    );
+    let BlockKind::Table { rows, .. } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let kinds = |k: usize, c: usize| -> Vec<InlineKind> {
+        rows[k].cells[c]
+            .content
+            .iter()
+            .map(|n| n.kind.clone())
+            .collect()
+    };
+    let text_kind = |s: &str| InlineKind::Text { text: s.into() };
+    assert_eq!(
+        kioku_markdown::plain_text(&rows[0].cells[1].content),
+        "<br>"
+    );
+    assert_eq!(
+        kinds(1, 0),
+        vec![text_kind("a "), InlineKind::LineBreak, text_kind(" b")]
+    );
+    assert_eq!(
+        kinds(1, 1),
+        vec![
+            text_kind("c\\"),
+            InlineKind::LineBreak,
+            InlineKind::LineBreak
+        ]
+    );
+}
+
+#[test]
+fn an_edited_cell_keeps_the_form_of_a_break_it_didnt_touch() {
+    let original = "| Plan |\n| --- |\n| Pack<BR/>Leave |\n";
+    let document = parse(original);
+    let BlockKind::Table { align, rows } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let cell = &rows[1].cells[0];
+    let [_, line_break, after] = cell.content.as_slice() else {
+        panic!("text, a break and text: {:?}", cell.content);
+    };
+    assert_eq!(line_break.kind, InlineKind::LineBreak);
+    let edited = EditRow::Row {
+        span: Some(rows[1].span),
+        cells: vec![EditCell {
+            span: Some(cell.span),
+            content: vec![
+                text("Pack the car"),
+                EditInline::Keep(Keep {
+                    span: line_break.span,
+                }),
+                EditInline::Keep(Keep { span: after.span }),
+            ],
+        }],
+    };
+    let edit = page(vec![EditBlock::Node(Box::new(EditNode {
+        span: Some(document.blocks[0].span),
+        kind: EditKind::Table {
+            align: align.clone(),
+            rows: vec![EditRow::Keep(Keep { span: rows[0].span }), edited],
+        },
+    }))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "| Plan |\n| --- |\n| Pack the car<BR/>Leave |\n"
+    );
+    support::placed_match(&output).expect("rows and cells match the parse");
+}
+
+#[test]
+fn a_break_outside_a_cell_stays_written_as_a_line_ending() {
+    let (written, document) = write(vec![paragraph(vec![
+        text("Pack"),
+        inline(EditInlineKind::LineBreak),
+        text("Leave"),
+    ])]);
+    assert_eq!(written, "Pack\\\nLeave\n");
+    assert_eq!(first_text(&document), "Pack Leave");
+    let document = parse("Pack<br>Leave\n");
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    assert!(matches!(content[1].kind, InlineKind::Html { .. }));
+}
+
+#[test]
 fn kiokus_forms_are_written_canonically() {
     let attrs = |entries: Vec<Attr>| EditAttrs {
         span: None,

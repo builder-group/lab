@@ -93,7 +93,7 @@ const CASES: TCase[] = [
 	{ id: 'CD12', does: "↓ from the last line of the page's last code block adds a line below", own: true, md: CODE, at: { line: 'code' }, keys: ['ArrowDown'], expect: `${CODE}\nX\n` },
 	{ id: 'TB9', does: "↓ from the last row of the page's last table adds a line below", own: true, md: TABLE, at: { line: 'c' }, keys: ['ArrowDown'], expect: `${TABLE}\nX\n` },
 	{ id: 'TB2', does: 'Enter in the last row adds a row below', own: true, md: TABLE, at: { line: 'd' }, keys: ['Enter'], expect: `${TABLE}|  | X |\n` },
-	{ id: 'TB3', does: 'Shift+Enter in a cell does nothing', own: true, md: TABLE, at: { line: 'c' }, keys: ['Shift+Enter'], expect: '| a | b |\n| - | - |\n| cX | d |\n' },
+	{ id: 'TB3', does: 'Shift+Enter in a cell breaks the line', md: TABLE, at: { line: 'c' }, keys: ['Shift+Enter'], expect: '| a | b |\n| - | - |\n| c<br>X | d |\n' },
 	{ id: 'TB8', does: 'Esc selects the cell, so typing replaces its text', md: TABLE, at: { line: 'c' }, keys: ['Escape'], expect: '| a | b |\n| - | - |\n| X | d |\n' },
 	{ id: 'TB8', does: 'Esc on a selected cell selects its row, and Backspace removes it', md: ROWS, at: { line: 'c' }, keys: ['Escape', 'Escape', 'Backspace'], expect: '| a | b |\n| - | - |\n| eX | f |\n' },
 	{ id: 'TB8 I?', does: 'Esc on a selected row selects the table', md: TABLE, at: { line: 'c' }, keys: ['Escape', 'Escape', 'Escape'], selected: 'table' },

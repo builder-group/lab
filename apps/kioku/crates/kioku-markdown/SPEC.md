@@ -68,7 +68,7 @@ The canonical forms:
 - **Dividers:** `---`, or `***` when it is the first block of a page without frontmatter, since `---` there would start frontmatter.
 - **Code:** a fence of backticks (section 4.3).
 - **Links:** `[text](url "title")`. A web address that GFM reads back as the same link is written as itself, else `<url>`.
-- **Tables:** GFM's rows with one space around each cell, `| a | b |`, and a delimiter row `| --- | :-: |`, without padding.
+- **Tables:** GFM's rows with one space around each cell, `| a | b |`, and a delimiter row `| --- | :-: |`, without padding. A line break in a cell is `<br>` (section 7.4).
 
 <a id="ex-base"></a>
 
@@ -312,7 +312,7 @@ Mostly plain, with a [red word]{color=red}, a [blue one]{background=blue} and [[
 
 ### 7.3 Underline
 
-`<u>text</u>` underlines its text, which may hold other formatting. A `<u>` and the next `</u>` in the same run of text pair up. A tag without its pair, or a pair crossing other formatting such as `<u>**a</u>b**`, is HTML, which COMPATIBILITY covers. It is the only HTML a writer writes.
+`<u>text</u>` underlines its text, which may hold other formatting. A `<u>` and the next `</u>` in the same run of text pair up. A tag without its pair, or a pair crossing other formatting such as `<u>**a</u>b**`, is HTML, which COMPATIBILITY covers. It and `<br>` in a table cell (section 7.4) are the only HTML a writer writes.
 
 <a id="ex-underline"></a>
 
@@ -321,6 +321,28 @@ Read the <u>small print</u> first.
 ```
 
 **Elsewhere.** GitHub drops the tags and keeps the text. Obsidian underlines in its reading view.
+
+### 7.4 Line breaks in table cells
+
+A GFM table's cell is one line, so a line break inside a cell is written `<br>`, which may stand anywhere in the cell's text and inside its formatting. A reader reads `<br>` in a cell as a line break, and COMPATIBILITY adds the other ways of writing the tag. A writer writes `<br>` in a table cell and nowhere else; outside a cell, `<br>` is HTML, kept as written.
+
+<a id="ex-cell-break"></a>
+
+```md
+| Day | Plan |
+| --- | --- |
+| Monday | Pack the car<br>Leave at **9<br>sharp** |
+```
+
+<a id="read-break-outside-cell"></a>
+
+```md
+Pack the car<br>Leave at 9
+```
+
+Tree: `paragraph [text, html, text]`
+
+**Elsewhere.** GitHub and Obsidian render it as a line break.
 
 ## 8. Attributes
 
@@ -866,6 +888,7 @@ A writer escapes a character with `\` only where the text would otherwise read a
 | `[` that would open a page link or a span | `\[` |
 | a space and braces ending a lead text, or braces that are all of it, that would read as attributes | ` \{…}`, `\{…}` |
 | `<u>` or `</u>` typed as text | `\<u>`, `\</u>` |
+| `<br>` typed as text in a table cell | `\<br>` |
 | a `^` that would read as a block anchor | `\^` |
 | text that would read as a reserved form of COMPATIBILITY, such as `%%` or `[^` | `\%%`, `\[^` |
 

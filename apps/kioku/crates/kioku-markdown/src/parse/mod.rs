@@ -941,7 +941,7 @@ impl<'t> Ctx<'t> {
             .children()
             .map(|cell| {
                 let raw = self.span(cell.data.borrow().sourcepos);
-                let content = self.inlines(cell);
+                let content = inline::cell_breaks(self.inlines(cell));
                 let source = &self.text[raw.start..raw.end];
                 let start =
                     raw.start + (source.len() - source.trim_start_matches([' ', '\t']).len());
