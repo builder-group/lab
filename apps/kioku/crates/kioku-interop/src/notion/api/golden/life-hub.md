@@ -168,3 +168,34 @@ Tab two
 Shared commitment
 
 :::
+
+:::synced ^inbox
+
+```kioku-view@1
+database: life-hub/tasks
+tabs:
+  - name: Inbox
+    type: list
+```
+
+Below the view
+
+:::
+
+:::::synced ^packing-list-for
+::::columns
+:::column
+
+---
+
+Packing list for the trip
+
+:::
+
+:::column
+
+Second column
+
+:::
+::::
+:::::

@@ -187,11 +187,26 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
         );
     }
 
-    // Pages whose frontmatter reads back as YAML
+    // Pages whose frontmatter reads back as YAML, and whose synced originals have the anchors the app makes from
+    // their blocks, a view's name or the words in its columns among them
     for (name, bytes) in &written {
         if name.ends_with(".md") {
             let text = String::from_utf8(bytes.clone()).unwrap();
             let document = kioku_markdown::parse(&text);
+            let mut taken = Vec::new();
+            for block in kioku_markdown::walk(&document.blocks) {
+                let Some(anchor) = kioku_markdown::anchor_of(block) else {
+                    continue;
+                };
+                let is_synced = matches!(&block.kind,
+                    kioku_markdown::BlockKind::Container { name: kind, .. } if kind == blocks::SYNCED);
+                if is_synced {
+                    let (words, _) = kioku_format::anchors::words_of(block);
+                    let made = kioku_format::anchors::new_id(&words, blocks::SYNCED, &taken);
+                    assert_eq!(anchor.id, made, "{name}'s synced block");
+                }
+                taken.push(anchor.id.clone());
+            }
             if text.starts_with("---\n") {
                 let span = document.frontmatter.as_ref().expect(name).yaml;
                 let yaml = &text[span.start..span.end];

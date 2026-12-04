@@ -322,7 +322,7 @@ pub fn synced_text(text: &str, first: Span, last: Span) -> Result<(String, Strin
             return Ok((anchor.id.clone(), text.to_string()));
         }
     }
-    let (words, _) = kioku_markdown::anchor_words(found);
+    let (words, _) = anchors::words_of(found);
     let id = anchors::new_id(&words, SYNCED, &kioku_markdown::anchor_ids(&document));
     let written =
         kioku_markdown::wrapped_in(text, first, last, SYNCED, &id).map_err(|e| e.to_string())?;

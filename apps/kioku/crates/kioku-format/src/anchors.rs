@@ -14,6 +14,7 @@
 //! assert_eq!(of_link("van/wiring#Fuses"), None);
 //! ```
 
+use crate::versions::Family;
 use kioku_markdown::{anchor_ids, anchor_words, is_anchor_id, Block, Document};
 use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
@@ -94,8 +95,27 @@ pub fn free(id: &str, taken: &[String]) -> String {
 /// The id a new anchor of `block` gets in `document`, the page holding it
 #[must_use]
 pub fn new_id_of(block: &Block, document: &Document) -> String {
-    let (words, kind) = anchor_words(block);
+    let (words, kind) = words_of(block);
     new_id(&words, &kind, &anchor_ids(document))
+}
+
+/// What a new anchor of `block` is made from, its words and its kind, by `kioku_markdown::anchor_words`, with a
+/// view's words its first tab's name or the saved view it names
+#[must_use]
+pub fn words_of(block: &Block) -> (String, String) {
+    anchor_words(block, &settings_words)
+}
+
+/// The words of a fenced block's settings: a view's first tab's `name`, or its `view`
+fn settings_words(family: &str, yaml: &str) -> Option<String> {
+    if Family::of_fence(family) != Some(Family::View) {
+        return None;
+    }
+    let settings = crate::yaml::to_json(yaml).ok()?;
+    settings["tabs"][0]["name"]
+        .as_str()
+        .or_else(|| settings["view"].as_str())
+        .map(str::to_string)
 }
 
 /// Whether two ids are the same, which compares them without case
@@ -140,5 +160,16 @@ mod tests {
         let document = kioku_markdown::parse("Fuses ^fuses\n\nFuses\n");
         assert_eq!(new_id_of(&document.blocks[1], &document), "fuses-2");
         assert_eq!(new_id_of(&document.blocks[0], &document), "fuses-2");
+    }
+
+    #[test]
+    fn a_view_s_words_are_its_first_tab_s_name_or_its_saved_view() {
+        let words = |text: &str| words_of(&kioku_markdown::parse(text).blocks[0]);
+        let tabs = ":::synced\n\n```kioku-view@1\ndatabase: notes\ntabs:\n  - name: \"Inbox: new\"\n  - name: Pinned\n```\n\n:::\n";
+        assert_eq!(words(tabs), ("Inbox: new".into(), "synced".into()));
+        let saved = "```kioku-view@1\ndatabase: notes\nview: Active\n```\n";
+        assert_eq!(words(saved), ("Active".into(), "view".into()));
+        let bare = "```kioku-view@1\ndatabase: notes\n```\n";
+        assert_eq!(words(bare), (String::new(), "view".into()));
     }
 }
