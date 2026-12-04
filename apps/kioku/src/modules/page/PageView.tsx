@@ -57,6 +57,7 @@ import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
+import { PagePreview } from './PagePreview';
 import { usePageReferences } from './references';
 
 /**
@@ -410,6 +411,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							DatabaseView={PageDatabaseView}
 							references={references}
 							LinkSearchPopup={LinkSearchPopup}
+							PagePreview={PagePreview}
 							PagePicker={PagePicker}
 							LinkPicker={LinkPicker}
 							createSubPage={(place, kind) =>
@@ -504,6 +506,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			imageUrl={(src) => workspace.media.url(path, src) ?? src}
 			DatabaseView={PageDatabaseView}
 			references={references}
+			PagePreview={PagePreview}
 			lastEdit={async () => null}
 			moveTo={async () => {
 				throw new Error("Blocks can't move while a page shows its changes");

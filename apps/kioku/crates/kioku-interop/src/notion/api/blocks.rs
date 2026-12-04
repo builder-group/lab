@@ -462,10 +462,13 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
     };
     let mut children = Vec::new();
     let line = rich_text(cx, &content["rich_text"]);
-    if !line.is_empty() {
+    let is_line_empty = line.is_empty();
+    if !is_line_empty {
         children.push(paragraph(line, None));
     }
     children.extend(children_of(cx, block));
+    // A callout without text of its own keeps its line empty above its blocks, as Notion shows it
+    let title = (is_line_empty && !children.is_empty()).then(Vec::new);
     let attrs = color_attrs(color, &extra);
     let attrs = match attrs {
         // Notion's gray callout is Kioku's own
@@ -480,7 +483,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         kind: kind.to_string(),
         metadata: None,
         fold: None,
-        title: None,
+        title,
         attrs,
         children,
         anchor: None,

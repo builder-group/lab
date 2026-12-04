@@ -122,35 +122,25 @@ export class PageMaker {
 	}
 
 	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Made> {
-		const { newPageHold } = this.workspace;
 		const links = row.links.length > 0 ? row.links : null;
 		// The rows the links go in write their typing first
 		if (links != null) {
 			await this.writes.flush(links.map((link) => link.target));
 		}
-		if (row.template != null) {
-			return this.makeFromTemplate(
-				{
-					database: row.folder,
-					template: row.template,
-					title: row.title ?? undefined,
-					properties: row.properties,
-					at: row.at,
-					// New always makes a page, as Notion's does, also once a repeat made the day's
-					alwaysNew: true,
-					...(links != null ? { links } : {})
-				},
-				open
-			);
-		}
-		if (open !== false) {
-			newPageHold.hold();
-		}
-		const text = await newPageHold.dropOnError(
-			commands.withProperties('', { set: row.properties, remove: [] })
+		// Rust makes every row the same way, from its template or empty, its values in the database's order
+		return this.makeFromTemplate(
+			{
+				database: row.folder,
+				...(row.template != null ? { template: row.template } : { empty: true }),
+				title: row.title ?? undefined,
+				properties: row.properties,
+				at: row.at,
+				// New always makes a page, as Notion's does, also once a repeat made the day's
+				alwaysNew: true,
+				...(links != null ? { links } : {})
+			},
+			open
 		);
-		const created = await this.makePage(row.folder, row.title ?? '', text, open, undefined, links);
-		return { path: created.path, isNew: true, linked: created.linked };
 	}
 
 	/**
@@ -285,11 +275,10 @@ export class PageMaker {
 		title: string,
 		content: string,
 		open: TOpenMade,
-		onMade?: (created: Created) => void,
-		links: RowLink[] | null = null
+		onMade?: (created: Created) => void
 	): Promise<Created> {
 		const make = (shown: string[]): Promise<Created> =>
-			commands.createPage(this.workspace.root, folder, title, content, shown, links);
+			commands.createPage(this.workspace.root, folder, title, content, shown, null);
 		return this.makeIn('page', folder, title, open, make, onMade);
 	}
 

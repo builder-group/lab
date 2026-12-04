@@ -32,8 +32,12 @@ test.describe('database views', () => {
 		await add.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
-			.toContain('Status: Done');
+			.toBe('---\ntitle: Gideon the Ninth\nStatus: Done\n---\n');
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+		// It stays where it was typed, last in its group although its title sorts first, as a board's card does
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toMatch(/order:[^]*The Dispossessed[^]*Gideon the Ninth/);
 	});
 
 	test('should fold the view tabs to the shown one once they don’t all fit, its menu listing the others, as Notion’s do', async ({

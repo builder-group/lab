@@ -122,6 +122,48 @@ test.describe('templates', () => {
 			.toContain('Week:\n  - "[[weekly-reviews/2026-w45]]"\n');
 	});
 
+	test('should preset a relation from its other side in a template, linking a new row from the rows it names, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setFixedTime(NOW);
+		await playground.open(page);
+		await sidebar(page)
+			.getByRole('treeitem', { name: 'Weekly reviews', exact: true })
+			.first()
+			.click();
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
+		await page.getByRole('menuitem', { name: 'Edit' }).click();
+
+		// Days is the reverse side of Daily's Week, which the template holds itself
+		const days = page.locator('.kioku-properties [data-property="Days"]');
+		await days.click();
+		await page.getByRole('textbox', { name: 'Link a page from Daily' }).fill('2026-09-08');
+		await page.getByRole('option', { name: '2026-09-08' }).click();
+		await expect
+			.poll(() => playground.read('weekly-reviews/_templates/weekly-review.md'))
+			.toContain('Days:\n  - "[[daily/2026-09-08]]"\n');
+		await page.keyboard.press('Escape');
+		await expect(days).toContainText('2026-09-08');
+		expect(await playground.read('daily/2026-09-08.md')).not.toContain('_templates');
+
+		await page
+			.getByRole('status')
+			.filter({ hasText: 'editing a template' })
+			.getByRole('button', { name: 'Back' })
+			.click();
+		await page.getByRole('button', { name: 'New page in Weekly reviews' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type('Retreat');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('daily/2026-09-08.md'))
+			.toContain('"[[weekly-reviews/retreat]]"');
+		await expect(days).toContainText('2026-09-08');
+		expect(await playground.read('weekly-reviews/retreat.md')).not.toContain('Days:');
+	});
+
 	test('should keep templates out of the sidebar and search, and open them from links', async ({
 		page,
 		playground

@@ -24,6 +24,7 @@ import {
 } from '../editor';
 import { PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
 import { linkIcon, linkTitle } from './link-icon';
+import { PagePreview } from './PagePreview';
 
 /**
  * The references the blocks of the page at `path` use: anchors and synced blocks, written through the workspace's
@@ -359,6 +360,7 @@ const EmbeddedText: React.FC<{
 			imageUrl={(src) => workspace.media.url(path, src) ?? src}
 			DatabaseView={DatabaseView}
 			references={references}
+			PagePreview={PagePreview}
 			lastEdit={async () => null}
 			moveTo={async () => {
 				throw new Error("A synced block's copy moves its line, not the original's blocks");

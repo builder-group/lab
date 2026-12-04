@@ -1,14 +1,6 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import {
-	Button,
-	EyeIcon,
-	EyeOffIcon,
-	IconButton,
-	PlusIcon,
-	tellError,
-	tryOrTell
-} from '@/components';
+import { Button, EyeIcon, EyeOffIcon, IconButton, PlusIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
@@ -17,8 +9,8 @@ import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
 import { groupKey, GroupLabel } from '../../rows/GroupHeader';
-import { isMovableGroup, movedValue, orderAfterDrop } from '../../rows/row-order';
-import { createRow, groupLabel, setRowValue } from '../../rows/rows';
+import { isMovableGroup, movedValue } from '../../rows/row-order';
+import { addRowIn, groupLabel, setRowValue } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
@@ -240,25 +232,15 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	};
 
 	/*
-	 * Like Notion's, a card added with a column's New stays where it was typed, at the column's end, rather than
-	 * moving to its title's place: it shows there at once, and on a board without a sort, whose order is the person's,
-	 * the view's `order` gets it last among the column's cards, as a drag would put it
+	 * A card added with a column's New is added as every layout adds a row (`addRowIn`): it shows at once at the
+	 * column's end, where it was typed, and stays there in the view's order on a board without a sort
 	 */
 	const create = async (group: TBoardGroup, title: string): Promise<void> => {
 		const column = (cards.get(group.key) ?? []).map((row) => row.title);
-		const placeLast = (name: string): void => {
-			if (canOrder && views != null) {
-				const titles = column.filter((t) => t !== name);
-				const run = {
-					titles,
-					isFromStart: true,
-					isToEnd: titles.length >= (counts.get(group.key) ?? group.count)
-				};
-				views.updateView((v) => ({
-					...v,
-					order: orderAfterDrop(v.order ?? [], run, [name], titles.length) ?? v.order
-				}));
-			}
+		const run = {
+			titles: column,
+			isFromStart: true,
+			isToEnd: column.length >= (counts.get(group.key) ?? group.count)
 		};
 		// The card shows as soon as its values are known, before its file is written
 		const shown: { move: TMove | null } = { move: null };
@@ -272,16 +254,18 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			};
 			shown.move = move;
 			setMoves((list) => [...list, move]);
-			placeLast(title);
 		};
-		const place = { view, group: { property: groupName, value: group.value }, thisPath };
-		const full = { ...schema, properties };
-		const path = await createRow(workspace, folder, full, title, place, { onValues: show }).catch(
-			(error: unknown) => {
-				tellError("Couldn't add the page", error);
-				return null;
-			}
-		);
+		const at = {
+			folder,
+			schema: { ...schema, properties },
+			view,
+			views: canOrder ? views : null,
+			group: { property: groupName, value: group.value },
+			run,
+			thisPath,
+			onShown: show
+		};
+		const path = await addRowIn(workspace, at, title);
 		const until = reload();
 		setMoves((list) =>
 			list.flatMap((m) =>

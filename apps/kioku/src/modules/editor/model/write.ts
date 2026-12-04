@@ -226,7 +226,10 @@ function writeBlock(
 		edit = { type: 'quote', attrs: blockAttrsEdit, children: parts.children };
 		plannedLine = parts.line;
 	} else if (native === 'callout') {
-		const isTitle = attrs.lineFrom === 'title';
+		// An empty line before blocks is an empty title, which the crate writes as a blank line after the first, so
+		// the first block isn't read back as the line (the body spec's callouts)
+		const isLineEmpty = line.content.size === 0 && children.length > 0;
+		const isTitle = attrs.lineFrom === 'title' || isLineEmpty;
 		const lineAttrsEdit = attrs.form['lineAttrs'] as TMdAttrs | undefined;
 		const parts = isTitle
 			? { children, line: linePlan('title') }
@@ -240,7 +243,7 @@ function writeBlock(
 			kind: String(data['kind'] ?? 'note'),
 			metadata: isColorForm ? (background !== 'default' ? background : undefined) : metadata,
 			fold: attrs.form['fold'] as string | undefined,
-			title: isTitle && line.content.size > 0 ? pieces() : undefined,
+			title: isLineEmpty ? [] : isTitle && line.content.size > 0 ? pieces() : undefined,
 			attrs: isColorForm ? withoutEntry(blockAttrsEdit, 'background') : blockAttrsEdit,
 			children: parts.children
 		};

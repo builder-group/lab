@@ -173,6 +173,13 @@ function enter(
 		const $block = tr.doc.resolve(block.pos);
 		const isLastNested = parent != null && $block.index() === $block.parent.childCount - 1;
 		const text = { spec: registry.defaultBlock, attrs: {} as TBlockAttrs };
+		if (!isEmpty && $from.parentOffset === 0 && nativeOf(spec) === 'callout') {
+			// Like Notion, a callout's line moves into its first nested line, with the caret, leaving its own line empty
+			const made = newBlock(text.spec, text.attrs, tr.doc.slice($from.pos, end).content);
+			tr.delete($from.pos, end);
+			const range = insertInto(tr, block.pos, [made], true);
+			return tr.setSelection(TextSelection.create(tr.doc, range.from + 2)).scrollIntoView();
+		}
 		if (!isEmpty && $from.parentOffset === 0) {
 			// At the line's start the block moves down unchanged, below an empty block like it
 			const above =

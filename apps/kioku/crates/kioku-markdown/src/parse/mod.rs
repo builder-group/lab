@@ -921,6 +921,17 @@ impl<'t> Ctx<'t> {
         // The callout's first line is its title's
         let span = self.block_span(node.data.borrow().sourcepos);
         let children = self.blocks(node, chain, self.region(span, 1));
+        // A blank line between the first line and the first block says the callout's own line is empty
+        if let (None, Some(first)) = (&title, children.first()) {
+            let line_end = layout::line_end(self.text, span.start);
+            let between = &self.text[line_end.min(first.span.start)..first.span.start];
+            if between.matches('\n').count() >= 2 {
+                title = Some(Line {
+                    span: Span::new(line_end, line_end),
+                    content: Vec::new(),
+                });
+            }
+        }
         BlockKind::Callout {
             kind,
             metadata,

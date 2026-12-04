@@ -53,6 +53,64 @@ fn first_text(document: &kioku_markdown::Document) -> String {
 }
 
 #[test]
+fn a_callouts_empty_own_line_before_its_blocks_is_a_blank_line_after_its_first() {
+    let callout = |title: Option<Vec<EditInline>>, children: Vec<EditBlock>, span: Option<Span>| {
+        EditBlock::Node(Box::new(EditNode {
+            span,
+            kind: EditKind::Callout {
+                kind: "note".into(),
+                metadata: None,
+                fold: None,
+                title,
+                attrs: None,
+                anchor: None,
+                children,
+            },
+        }))
+    };
+    let title_of = |document: &kioku_markdown::Document| match &document.blocks[0].kind {
+        BlockKind::Callout { title, .. } => title.as_ref().map(|t| t.content.len()),
+        other => panic!("not a callout: {other:?}"),
+    };
+
+    // Prepare: a callout whose first paragraph is its own line, as GitHub's alerts are written
+    let original = "> [!note]\n> Body\n";
+    let read = parse(original);
+    let BlockKind::Callout { children, .. } = &read.blocks[0].kind else {
+        panic!("not a callout");
+    };
+    let body = EditBlock::Keep(Keep {
+        span: children[0].span,
+    });
+
+    // Act: the own line empties and its text becomes its first block, as Enter at the line's start does
+    let moved = save(
+        &page(vec![callout(
+            Some(Vec::new()),
+            vec![body],
+            Some(read.blocks[0].span),
+        )]),
+        original,
+    )
+    .expect("saves")
+    .text;
+
+    // Assert: the blank line says the own line is empty, and reads back so
+    assert_eq!(moved, "> [!note]\n>\n> Body\n");
+    assert_eq!(title_of(&parse(&moved)), Some(0));
+    assert_eq!(title_of(&parse(original)), None);
+    // A title typed into the empty line takes the blank line's place, and an empty one alone writes none
+    let (titled, _) = write(vec![callout(
+        Some(vec![text("Budget")]),
+        vec![paragraph(vec![text("Body")])],
+        None,
+    )]);
+    assert_eq!(titled, "> [!note] Budget\n> Body\n");
+    let (alone, document) = write(vec![callout(Some(Vec::new()), Vec::new(), None)]);
+    assert_eq!((alone.as_str(), title_of(&document)), ("> [!note]\n", None));
+}
+
+#[test]
 fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
     let fence = |version: Option<u32>| {
         node(EditKind::FencedBlock {

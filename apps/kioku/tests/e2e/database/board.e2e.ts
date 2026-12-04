@@ -78,6 +78,39 @@ test.describe('board', () => {
 		expect(await labels()).not.toContain('No Status');
 	});
 
+	test('should add a card in the column without a value with the filters’ values, where it was typed, as a table adds a row and Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\nfilter:\n  - property: Rating\n    is: 5\n```\n'
+		);
+		await workspace.write('reading-list/unsorted.md', '---\ntitle: Zebra notes\nRating: 5\n---\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const none = column(page, 'No Status');
+		await expect(none).toContainText('Zebra notes');
+
+		await none.getByRole('button', { name: 'New', exact: true }).click();
+		await page.keyboard.type('Atlas');
+		await page.keyboard.press('Enter');
+
+		// No Status keeps it, under the card typed above it although its title sorts first, with the filter's value
+		await expect
+			.poll(() => workspace.read('reading-list/atlas.md').catch(() => ''))
+			.toBe('---\ntitle: Atlas\nRating: 5\n---\n');
+		await expect(none.locator('[data-row-path]').last()).toContainText('Atlas');
+		await expect
+			.poll(() => workspace.read('shelf.md'))
+			.toContain('order:\n  - Zebra notes\n  - Atlas\n');
+		await page.reload();
+		await expect(column(page, 'No Status').locator('[data-row-path]').last()).toContainText(
+			'Atlas'
+		);
+	});
+
 	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text @visual', async ({
 		page,
 		playground

@@ -452,6 +452,19 @@ pub fn read_embed(
     )?);
 }
 
+/// What the hover card of the page link `link`, its text between `[[` and `]]`, in the page `host` shows: the page or
+/// database it names and the first lines of the page or of the block it links to, `None` while it names no one page.
+/// See `pages::blocks::glimpse`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_glimpse(
+    root_path: String,
+    host: String,
+    link: String,
+) -> Result<Option<blocks::PageGlimpse>, KiokuError> {
+    return Ok(blocks::glimpse(&root(&root_path)?, &host, &link)?);
+}
+
 /// The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
 /// for "Shown in N pages" and before deleting an original
 #[tauri::command(async)]

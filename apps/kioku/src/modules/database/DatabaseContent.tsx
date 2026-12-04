@@ -24,10 +24,9 @@ import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
 import { NewRowButton } from './rows/NewRowButton';
-import { orderAfterDrop } from './rows/row-order';
 import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { createRow, isFilteredOut, setRowValue } from './rows/rows';
+import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
@@ -150,36 +149,21 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	/*
-	 * A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
-	 * board's column's New gives it. Like a board's card, a row added at the foot of a view without a sort stays where
-	 * it was typed, last in the view's order after the rows it shows, as Notion's does: a drop at the end, placed by
-	 * `orderAfterDrop` from the rows fetched, so a scrolled table's window never jumps to the top. Where those rows don't
-	 * reach the last, a view with an order takes the row at its end, and one without leaves it to the title order.
-	 */
+	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
-		const place = {
-			view,
-			group: group == null ? null : { property: groupName, value: group.value },
-			thisPath
-		};
-		const isCreated = await tryOrTell("Couldn't add the page", () =>
-			createRow(workspace, folder, { ...schema, properties }, title, place)
+		await addRowIn(
+			workspace,
+			{
+				folder,
+				schema: { ...schema, properties },
+				view,
+				views,
+				group: group == null ? null : { property: groupName, value: group.value },
+				run: groupRun(page, group),
+				thisPath
+			},
+			title
 		);
-		if (isCreated && group == null && view.sorts.length === 0 && views != null) {
-			const run = {
-				titles: page.rows.map((row) => row.title).filter((t) => t !== title),
-				isFromStart: page.offset === 0,
-				isToEnd: page.offset + page.rows.length >= page.matching
-			};
-			views.updateView((v) => {
-				const placed = run.isToEnd
-					? orderAfterDrop(v.order ?? [], run, [title], run.titles.length)
-					: null;
-				const order = placed ?? v.order?.filter((t) => t !== title).concat(title);
-				return order == null ? v : { ...v, order };
-			});
-		}
 		reload();
 	};
 	const isHiddenByFilters = isFilteredOut(page, search);

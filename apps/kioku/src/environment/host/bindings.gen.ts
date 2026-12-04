@@ -131,6 +131,17 @@ export const commands = {
 	 */
 	readEmbed: (rootPath: string, host: string, link: string, around: Shown[]) => typedError<EmbedTarget, KiokuError>(__TAURI_INVOKE("read_embed", { rootPath, host, link, around })),
 	/**
+	 *  What the hover card of the page link `link`, its text between `[[` and `]]`, in the page `host` shows: the page or
+	 *  database it names and the first lines of the page or of the block it links to, `None` while it names no one page.
+	 *  See `pages::blocks::glimpse`.
+	 */
+	pageGlimpse: (rootPath: string, host: string, link: string) => typedError<{
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
+} | null, KiokuError>(__TAURI_INVOKE("page_glimpse", { rootPath, host, link })),
+	/**
 	 *  The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
 	 *  for "Shown in N pages" and before deleting an original
 	 */
@@ -542,9 +553,10 @@ export const commands = {
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save,
+	 *  then the links its template presets from the other side (`templates::reverse_presets`).
 	 */
-	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
+	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<Started, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
@@ -1277,6 +1289,8 @@ export type FromTemplate = {
 	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
 	 */
 	alwaysNew?: boolean | null,
+	/**  An empty row without a template, as New's Empty page, whatever `template` and the default say */
+	empty?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
 	/**
@@ -1526,6 +1540,18 @@ export type PageFile = {
 	 *  page's title edits (`kioku_format::title::parts`); `None` without the key
 	 */
 	title: string | null,
+};
+
+/**
+ *  What a page link's hover card shows of the page or block it names, as Notion's preview of a page: the page, the
+ *  block's anchor as the page writes it for a link to a block, and the first lines of its text without Markdown's
+ *  marks, the block's own and its blocks' for a link to a block
+ */
+export type PageGlimpse = {
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */
@@ -1863,6 +1889,13 @@ export type StartFromTemplate = {
 	text: string,
 	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
 	at: string,
+};
+
+/**  A page started from a template, see `start_from_template` */
+export type Started = {
+	text: string,
+	/**  The links to the page its template presets from the other side, for the window to write into the rows they name */
+	links: RowLink[],
 };
 
 /**  A status option's `group:` */
