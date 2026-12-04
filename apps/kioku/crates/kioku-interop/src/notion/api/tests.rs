@@ -226,8 +226,8 @@ struct Fake {
     answered: AtomicUsize,
     stop_after: Option<usize>,
     stop: Arc<AtomicBool>,
-    /// A file name whose download is refused
-    refused: Option<&'static str>,
+    /// File names whose download fails, and why
+    refused: Vec<(&'static str, ApiError)>,
 }
 
 impl Transport for Fake {
@@ -247,12 +247,8 @@ impl Transport for Fake {
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
         let name = blocks::file_name_of(url);
-        if self.refused == Some(name.as_str()) {
-            return Err(ApiError::Status {
-                status: 403,
-                code: "download_failed".to_string(),
-                message: "the file answered 403".to_string(),
-            });
+        if let Some((_, error)) = self.refused.iter().find(|(n, _)| *n == name) {
+            return Err(error.clone());
         }
         Ok(format!("file {name}").into_bytes())
     }
@@ -271,13 +267,22 @@ impl Transport for Counted {
 }
 
 fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
-    fake_refusing(stop_after, stop, None)
+    fake_refusing(stop_after, stop, Vec::new())
+}
+
+/// Notion's answer for a file it holds that won't download
+fn forbidden() -> ApiError {
+    ApiError::Status {
+        status: 403,
+        code: "download_failed".to_string(),
+        message: "the file answered 403".to_string(),
+    }
 }
 
 fn fake_refusing(
     stop_after: Option<usize>,
     stop: Arc<AtomicBool>,
-    refused: Option<&'static str>,
+    refused: Vec<(&'static str, ApiError)>,
 ) -> Arc<Fake> {
     let recorded = recording();
     let store = Store::open(recorded.path()).unwrap();
@@ -302,7 +307,7 @@ fn lists_each_file_that_couldnt_be_downloaded_with_why_also_after_a_resume() {
     let workspace = Workspace::new();
     let stop = no_stop();
     // Stopped once the root page's blocks, naming `lost.png`, are recorded
-    let first = fake_refusing(Some(12), stop.clone(), Some("lost.png"));
+    let first = fake_refusing(Some(12), stop.clone(), vec![("lost.png", forbidden())]);
     let source = Source::Live(Box::new(Counted(first)));
     assert!(workspace.import(source, one_thread(), stop).is_none());
 
@@ -320,6 +325,72 @@ fn lists_each_file_that_couldnt_be_downloaded_with_why_also_after_a_resume() {
             "- lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403\n"
         ),
         "{report}"
+    );
+}
+
+#[test]
+fn says_why_a_file_from_another_site_couldnt_be_downloaded_and_notion_s_own_as_notion_s() {
+    let refused = vec![
+        ("lost.png", ApiError::Unreached(Unreached::Timeout)),
+        ("leaf.png", ApiError::Unreached(Unreached::Refused)),
+    ];
+    let workspace = Workspace::new();
+    let fake = fake_refusing(None, no_stop(), refused);
+    workspace
+        .import(Source::Live(Box::new(Counted(fake))), utc(), no_stop())
+        .unwrap();
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    assert!(
+        report.contains(
+            "- lost.png in `life-hub`: Couldn't reach Notion: it didn't answer in time\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "- cover in `life-hub/weekly-review`: images.example.com refused the connection\n"
+        ),
+        "{report}"
+    );
+
+    let site = "files.example.com";
+    let answered = ApiError::Status {
+        status: 404,
+        code: "download_failed".to_string(),
+        message: "the file answered 404".to_string(),
+    };
+    assert_eq!(answered.at_site(site), "files.example.com answered 404");
+    let not_found = ApiError::Unreached(Unreached::NotFound);
+    assert_eq!(not_found.at_site(site), "files.example.com wasn't found");
+    let late = ApiError::Unreached(Unreached::Timeout);
+    assert_eq!(
+        late.at_site(site),
+        "files.example.com didn't answer in time"
+    );
+}
+
+#[test]
+fn tells_a_refused_connection_from_a_host_without_an_address() {
+    // A port nothing listens on, once the server that held it is gone
+    let port = {
+        let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        server.server_addr().to_ip().unwrap().port()
+    };
+    let http = Http::new(
+        Secret::new("secret_download_test"),
+        "http://127.0.0.1:1",
+        50.0,
+        no_stop(),
+    );
+    let refused = http
+        .download(&format!("http://127.0.0.1:{port}/a.png"))
+        .unwrap_err();
+    assert_eq!(refused, ApiError::Unreached(Unreached::Refused));
+    let unknown = http.download("http://nowhere.invalid/a.png").unwrap_err();
+    assert_eq!(unknown, ApiError::Unreached(Unreached::NotFound));
+    assert_eq!(
+        unknown.to_string(),
+        "Couldn't reach Notion: its address wasn't found"
     );
 }
 
@@ -513,6 +584,10 @@ fn notion_server() -> (String, Seen) {
                 .replace(
                     "https://www.notion.so/images/",
                     &format!("{files_base}/images/"),
+                )
+                .replace(
+                    "https://images.example.com/",
+                    &format!("{files_base}/elsewhere/"),
                 );
             let _ =
                 request.respond(tiny_http::Response::from_string(body).with_status_code(status));

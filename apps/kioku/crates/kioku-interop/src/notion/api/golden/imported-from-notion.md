@@ -12,7 +12,7 @@ Imported from Notion's API on DATE.
 | Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
 | View blocks | 5 |
 | Files | 7 |
-| Files that couldn't be downloaded | 1 |
+| Files that couldn't be downloaded | 2 |
 | Pages and databases the integration couldn't read | 2 |
 
 ## Left out or changed
@@ -41,6 +41,7 @@ Notion's API doesn't say which templates repeat, so none of the imported ones do
 Notion still has these on its pages, and importing again into a new folder tries them again.
 
 - lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403
+- cover in `life-hub/weekly-review`: images.example.com refused the connection
 
 ## Not shared with the integration
 

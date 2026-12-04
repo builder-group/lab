@@ -616,6 +616,19 @@ pub fn file_key(owner: &str, slot: &str) -> String {
     format!("{}-{slot}", id(owner))
 }
 
+/// The host a URL names, without its port: `example.com` for `https://example.com:8443/a.png`
+fn site_of(url: &str) -> String {
+    let rest = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let host = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
+    match host.strip_prefix('[') {
+        Some(v6) => format!("[{}]", v6.split(']').next().unwrap_or_default()),
+        None => host.split(':').next().unwrap_or_default().to_string(),
+    }
+}
+
 /// The URL of a Notion file object, an icon or a cover; native icons come from Notion's site
 pub fn file_url(file: &Value) -> Option<String> {
     match file["type"].as_str()? {
@@ -639,9 +652,11 @@ fn page_files(object: &Value) -> Vec<FileRef> {
     };
     for slot in ["icon", "cover"] {
         if let Some(url) = file_url(&object[slot]) {
+            let site = (object[slot]["type"] == "external").then(|| site_of(&url));
             out.push(FileRef {
                 key: file_key(owner, slot),
                 url,
+                site,
             });
         }
     }
@@ -661,6 +676,7 @@ fn page_files(object: &Value) -> Vec<FileRef> {
                     out.push(FileRef {
                         key: file_key(owner, &format!("{property_id}-{n}")),
                         url,
+                        site: None,
                     });
                 }
             }
@@ -691,6 +707,7 @@ fn list_files(answer: &Value) -> Vec<FileRef> {
                 out.push(FileRef {
                     key: file_key(block, "file"),
                     url,
+                    site: None,
                 });
             }
         }

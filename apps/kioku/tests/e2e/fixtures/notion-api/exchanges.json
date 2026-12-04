@@ -16,7 +16,12 @@
      "color": "blue"
     }
    },
-   "cover": null,
+   "cover": {
+    "type": "external",
+    "external": {
+     "url": "https://images.example.com/leaf.png"
+    }
+   },
    "in_trash": false,
    "is_locked": true,
    "created_time": "2026-01-01T10:00:00.000Z",
@@ -4600,7 +4605,12 @@
        "color": "blue"
       }
      },
-     "cover": null,
+     "cover": {
+      "type": "external",
+      "external": {
+       "url": "https://images.example.com/leaf.png"
+      }
+     },
      "in_trash": false,
      "is_locked": true,
      "created_time": "2026-01-01T10:00:00.000Z",
