@@ -1,5 +1,7 @@
 //! What a web page says about itself in its `<head>`: Open Graph and Twitter tags, `<title>`, the description and
-//! icons. A small reader of tags and attributes rather than an HTML parser, since only the head's flat tags matter.
+//! icons, and for a page whose head has no description, such as Wikipedia's, its first paragraph, as Notion's
+//! bookmark shows it. A small reader of tags and attributes rather than an HTML parser, since only the head's flat
+//! tags and one paragraph matter.
 
 /// A page's metadata as written, each value decoded and trimmed, links still as written
 #[derive(Debug, Default, PartialEq)]
@@ -12,7 +14,7 @@ pub struct PageMeta {
     pub site: Option<String>,
 }
 
-/// Reads the metadata of `html`, looking no further than the end of its head
+/// Reads the metadata of `html`, looking no further than the end of its head but for a missing description
 pub fn page_meta(html: &str) -> PageMeta {
     let head = head_of(html);
     let mut og = Tags::default();
@@ -101,7 +103,8 @@ pub fn page_meta(html: &str) -> PageMeta {
     };
     return PageMeta {
         title: pick(og.title, twitter.title, title),
-        description: pick(og.description, twitter.description, description),
+        description: pick(og.description, twitter.description, description)
+            .or_else(|| first_paragraph(&html[head.len()..])),
         image: pick(og.image, twitter.image, None),
         icons: icons.into_iter().map(|(_, href)| href).collect(),
         site: og.site.filter(|site| !site.is_empty()),
@@ -114,6 +117,62 @@ struct Tags {
     description: Option<String>,
     image: Option<String>,
     site: Option<String>,
+}
+
+/// The text of the body's first paragraph long enough to say what the page is, skipping empty ones and short notes
+/// such as a hatnote, footnote marks (`<sup>`) left out
+fn first_paragraph(body: &str) -> Option<String> {
+    let lower = body.to_ascii_lowercase();
+    let mut at = 0;
+    for _ in 0..MAX_PARAGRAPHS {
+        let open = lower[at..].find("<p").map(|i| at + i)?;
+        at = open + 2;
+        // `<p>` or `<p class=…>`, not `<pre>` or `<param>`
+        if !lower[at..].starts_with(|c: char| c == '>' || c.is_whitespace()) {
+            continue;
+        }
+        let start = at + tag_end(&body[at..])? + 1;
+        let end = lower[start..]
+            .find("</p")
+            .map_or(lower.len(), |i| start + i);
+        at = end;
+        let paragraph = text(&without_tags(&body[start..end]));
+        if paragraph.chars().count() >= MIN_PARAGRAPH {
+            return Some(paragraph);
+        }
+    }
+    return None;
+}
+
+// A body's paragraphs looked at for a description, and the length that says what a page is, not a caption
+const MAX_PARAGRAPHS: usize = 40;
+const MIN_PARAGRAPH: usize = 60;
+
+/// `html`'s text without its tags, and without what `<sup>`, `<script>` and `<style>` hold
+fn without_tags(html: &str) -> String {
+    let lower = html.to_ascii_lowercase();
+    let mut out = String::with_capacity(html.len());
+    let mut at = 0;
+    while let Some(open) = lower[at..].find('<').map(|i| at + i) {
+        out.push_str(&html[at..open]);
+        let Some(close) = tag_end(&html[open + 1..]).map(|i| open + 1 + i) else {
+            return out;
+        };
+        at = close + 1;
+        let name = lower[open + 1..close]
+            .split(|c: char| c.is_whitespace() || c == '/')
+            .next()
+            .unwrap_or_default();
+        if matches!(name, "sup" | "script" | "style") {
+            at = lower[at..]
+                .find(&format!("</{name}"))
+                .map_or(lower.len(), |i| at + i);
+        }
+        // A tag reads as a break between words where it was one, such as `<br>`
+        out.push(' ');
+    }
+    out.push_str(&html[at..]);
+    return out;
 }
 
 /// The part of `html` before `</head>` or `<body`, or all of it
@@ -340,6 +399,24 @@ mod tests {
         assert_eq!(meta.description.as_deref(), Some("short"));
         assert_eq!(meta.image, None);
         assert!(meta.icons.is_empty());
+    }
+
+    #[test]
+    fn falls_back_to_the_first_paragraph_without_a_description() {
+        let html = r#"<html><head><title>Garden - Wikipedia</title></head><body>
+            <pre>A garden is code, not a paragraph, however long this preformatted text goes on and on.</pre>
+            <p class="mw-empty-elt"></p>
+            <p><i>For other uses, see</i> <a href="/g">Garden (disambiguation)</a>.</p>
+            <p>A <b>garden</b> is a planned space, usually outdoors,<sup class="reference">[1]</sup> set aside
+            for the cultivation, display, and enjoyment of plants &amp; other forms of nature.</p>
+            <p>Gardens often have design features.</p></body></html>"#;
+        assert_eq!(
+            page_meta(html).description.as_deref(),
+            Some("A garden is a planned space, usually outdoors, set aside for the cultivation, display, and enjoyment of plants & other forms of nature.")
+        );
+        // A description in the head wins
+        let described = html.replace("</title>", "</title><meta name=description content=Short>");
+        assert_eq!(page_meta(&described).description.as_deref(), Some("Short"));
     }
 
     #[test]
