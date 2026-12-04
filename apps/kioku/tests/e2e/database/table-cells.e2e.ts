@@ -155,6 +155,31 @@ test.describe('table cells', () => {
 		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(true);
 	});
 
+	test('should select a cell’s row with Escape and move it to Trash with Backspace, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Bo Sample', 'Email');
+		await page.keyboard.press('Escape');
+		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
+		await expect(bar).toContainText('1 selected');
+		await expect(page.getByRole('row', { selected: true })).toContainText('Bo Sample');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(false);
+		await page.getByRole('grid', { name: 'Pages' }).focus();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(true);
+
+		// Escape again lets go of the row
+		await selectCell(page, 'Ada Example', 'Email');
+		await page.keyboard.press('Escape');
+		await expect(bar).toContainText('1 selected');
+		await page.keyboard.press('Escape');
+		await expect(bar).toBeHidden();
+	});
+
 	test('should tick a row from the checkbox left of it once hovered, as Notion does, and span cells with Shift-click', async ({
 		page,
 		playground

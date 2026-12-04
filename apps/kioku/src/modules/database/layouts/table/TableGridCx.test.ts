@@ -162,6 +162,17 @@ describe('TableGridCx class', () => {
 			expect(input.selected.size).toBe(0);
 		});
 
+		it('should turn a selected cell into its row selected on Escape, then let go of it', () => {
+			const { grid, input } = gridOver();
+			grid.select({ path: 'Tasks/B.md', column: 2 }, false);
+
+			grid.key(key('Escape'));
+			expect([...input.selected]).toEqual(['Tasks/B.md']);
+
+			grid.key(key('Escape'));
+			expect(input.selected.size).toBe(0);
+		});
+
 		it('should move selected rows to Trash on Backspace', () => {
 			const onTrash = vi.fn();
 			const { grid, input } = gridOver(ROWS, { onTrash, selected: new Set(['Tasks/C.md']) });
