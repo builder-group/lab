@@ -56,9 +56,14 @@
 	position: static;
 }
 
-/* Notion's card: 36px above and below the code, which leaves room for the toolbar over the first line's end */
+/*
+ * Notion's card: 36px above and below the code, which leaves room for the toolbar over the first line's end. Long
+ * lines scroll with a thin bar under them while the pointer is over the card, as a wide view's does, so a cut line
+ * says it goes on.
+ */
 .kioku-kernel .ProseMirror .kioku-code pre {
 	padding: 36px 22px 36px;
+	@apply scrollbar-x;
 }
 
 /*
