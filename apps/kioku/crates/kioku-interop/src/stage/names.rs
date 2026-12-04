@@ -56,16 +56,16 @@ impl<'a> Names<'a> {
     }
 }
 
-/// What is in `folder` on disk by the key names clash by (`names::name_key`), hidden files included. Empty for a
-/// folder that isn't there. The app names its own files against it too.
-pub fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
+/// What is in `folder` on disk, hidden files included, see `names::taken`. Empty for a folder that isn't there.
+fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
     let Ok(entries) = std::fs::read_dir(root.join(folder)) else {
         return HashSet::new();
     };
-    entries
-        .flatten()
-        .map(|entry| names::name_key(&entry.file_name().to_string_lossy()))
-        .collect()
+    names::taken(
+        entries
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned()),
+    )
 }
 
 /// A title as the target of a link to a page the import doesn't have, which may name a page with that title later:

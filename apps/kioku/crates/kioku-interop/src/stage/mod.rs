@@ -12,7 +12,6 @@
 
 pub(crate) mod names;
 
-pub use names::taken_in;
 pub(crate) use names::Names;
 
 use crate::error::{ImportError, Phase};
