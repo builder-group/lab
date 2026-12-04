@@ -43,8 +43,11 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 	const viewRef = React.useRef<EditorView | null>(null);
 	// The state and focus of a view taken down, for the one made after it
 	const keptRef = React.useRef<{ state: EditorState; hasFocus: boolean } | null>(null);
-	// The title as last read, which an edit is compared to, so leaving it unchanged renames nothing
+	// The title as last read or left, which an edit is compared to, so leaving it unchanged renames nothing. Leaving
+	// it commits the title typed, which the file holds from then on, also before its new reading arrives.
 	const readRef = React.useRef<string | null>(null);
+	// The title as read before it was left changed, which a refused rename shows again (`reset`)
+	const committedFromRef = React.useRef<string | null>(null);
 	const handleChange = useEventCallback(props.onChange);
 	const handleCommit = useEventCallback(props.onCommit);
 	const handleEnter = useEventCallback(props.onEnter);
@@ -149,6 +152,11 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			handleDOMEvents: {
 				blur: () => {
 					linkSearch.close();
+					const content = titleContent(view.state.doc);
+					if (content !== readRef.current) {
+						committedFromRef.current = readRef.current;
+						readRef.current = content;
+					}
 					handleCommit();
 					return false;
 				}
@@ -185,10 +193,17 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 		const doc = titleSchema.node('doc', null, parts != null ? titleNodes(parts) : textNodes(text));
 		const content = titleContent(doc);
 		const isTyping = view.hasFocus() && titleContent(view.state.doc) !== readRef.current;
-		if (content === readRef.current || isTyping) {
+		// The title as left: its rename landed
+		if (content === readRef.current) {
+			committedFromRef.current = null;
+			return;
+		}
+		// A reading of the title as it was before it was left is the file before its rename, which reads again after
+		if (content === committedFromRef.current || isTyping) {
 			return;
 		}
 		readRef.current = content;
+		committedFromRef.current = null;
 		view.updateState(EditorState.create({ doc, plugins }));
 		showPlaceholder(view);
 	}, [parts, text, plugins]);
@@ -223,10 +238,13 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			},
 			reset: () => {
 				const view = viewRef.current;
-				if (view == null || readRef.current == null) {
+				const before = committedFromRef.current ?? readRef.current;
+				if (view == null || before == null) {
 					return;
 				}
-				const read = JSON.parse(readRef.current) as TEditTitleNode[];
+				readRef.current = before;
+				committedFromRef.current = null;
+				const read = JSON.parse(before) as TEditTitleNode[];
 				view.updateState(EditorState.create({ doc: docOfEdit(read), plugins }));
 				showPlaceholder(view);
 			}
