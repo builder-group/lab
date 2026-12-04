@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	ArrowDownIcon,
+	ArrowDownUpIcon,
 	ArrowLeftToLineIcon,
 	ArrowRightToLineIcon,
 	ArrowUpIcon,
@@ -249,7 +250,7 @@ export interface TColumnDrag {
 	line: 'left' | 'right' | null;
 }
 
-type TPanel = 'main' | 'edit' | 'type' | 'calculate' | { option: string };
+type TPanel = 'main' | 'edit' | 'type' | 'sort' | 'calculate' | { option: string };
 
 /**
  * Notion's property menu: the name, Edit property with its options and settings, Change type, then what the view
@@ -278,6 +279,8 @@ const PropertyMenu: React.FC<
 
 	const sortBy = (descending: boolean): void => {
 		views?.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
+		// The menu opens on its first panel next time, as it stays drawn while the table changes under it
+		setPanel('main');
 		onDone();
 	};
 	const rename = async (to: string): Promise<void> => {
@@ -381,6 +384,29 @@ const PropertyMenu: React.FC<
 			/>
 		);
 	}
+	// Notion's Sort, its two directions in a panel of their own, with the view's sort on this column checked
+	if (panel === 'sort' && views != null) {
+		const current = views.view.sorts?.find((s) => s.property === name);
+		return (
+			<div className="flex flex-col">
+				<BackRow label="Sort" onBack={() => setPanel('main')} />
+				<PopoverItem onClick={() => sortBy(false)}>
+					<ArrowUpIcon />
+					Sort ascending
+					{current?.descending === false ? (
+						<CheckIcon className="text-base-content! ml-auto" />
+					) : null}
+				</PopoverItem>
+				<PopoverItem onClick={() => sortBy(true)}>
+					<ArrowDownIcon />
+					Sort descending
+					{current?.descending === true ? (
+						<CheckIcon className="text-base-content! ml-auto" />
+					) : null}
+				</PopoverItem>
+			</div>
+		);
+	}
 	if (panel === 'calculate' && views != null) {
 		const current = views.view.calculate?.[name] ?? null;
 		const pick = (fn: TCalculationFunction | null): void => {
@@ -470,13 +496,10 @@ const PropertyMenu: React.FC<
 						<ListFilterIcon />
 						Filter
 					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(false)}>
-						<ArrowUpIcon />
-						Sort ascending
-					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(true)}>
-						<ArrowDownIcon />
-						Sort descending
+					<PopoverItem onClick={() => setPanel('sort')}>
+						<ArrowDownUpIcon />
+						Sort
+						<ChevronRightIcon className="text-faint ml-auto" />
 					</PopoverItem>
 					{property != null && isGroupableType(property.type) ? (
 						<PopoverItem

@@ -56,6 +56,7 @@ test.describe('database schemas', () => {
 		// A sort and a filter on a saved view
 		await page.getByRole('button', { name: 'Finished', exact: true }).click();
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('order: descending');
 

@@ -50,6 +50,7 @@ test.describe('databases', () => {
 		await page.getByRole('button', { name: 'All books' }).click();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 		await expect
 			.poll(() => rowTitles(page))
@@ -65,6 +66,7 @@ test.describe('databases', () => {
 
 		// Empty values sort last either way, like Notion
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort ascending' }).click();
 		await expect
 			.poll(() => rowTitles(page))

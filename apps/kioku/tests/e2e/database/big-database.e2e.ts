@@ -113,6 +113,7 @@ test.describe('big databases', () => {
 		// Sorting and filtering run in the index, over every row
 		await scrollPage(grid, 'top');
 		await grid.getByRole('columnheader', { name: 'Steps' }).getByRole('button').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0700');
 		// The sort's chip row has "+ Filter", which asks for the property first
