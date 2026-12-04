@@ -358,6 +358,9 @@ const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
 export const image = defineBlock({
 	id: 'image',
 	label: 'Image',
+	description:
+		'An image, a file beside the page or a web link, with its caption as its title, its width and where it is aligned.',
+	examples: ['![A sunrise](Trip/sunrise.png "From the hill") {width=320 align=left}\n'],
 	icon: ImageIcon,
 	markdown: { native: 'image' },
 	content: 'none',
@@ -380,6 +383,8 @@ export const image = defineBlock({
 export const video = defineBlock({
 	id: 'video',
 	label: 'Video',
+	description: 'A video file in a player, written as an image whose file is a video.',
+	examples: ['![Clip](Trip/clip.mp4)\n'],
 	icon: SquarePlayIcon,
 	markdown: { native: 'image', extensions: VIDEO_EXTENSIONS },
 	content: 'none',

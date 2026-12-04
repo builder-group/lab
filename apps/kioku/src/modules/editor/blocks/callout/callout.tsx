@@ -22,6 +22,9 @@ const CalloutIconPart: React.FC<TBlockPartProps> = (props) => {
 export const callout = defineBlock({
 	id: 'callout',
 	label: 'Callout',
+	description:
+		"A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
+	examples: ['> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n'],
 	icon: MessageSquareTextIcon,
 	markdown: { native: 'callout' },
 	content: { line: 'richText', holds: 'blocks' },

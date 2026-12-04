@@ -439,6 +439,11 @@ const EMBED_KIND: TMediaKind = {
 export const embed = defineBlock({
 	id: 'embed',
 	label: 'Embed',
+	description:
+		"Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
+	examples: [
+		'```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n'
+	],
 	icon: AppWindowIcon,
 	markdown: { fence: 'embed' },
 	content: 'none',

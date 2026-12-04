@@ -27,6 +27,8 @@ const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
 export const code = defineBlock({
 	id: 'code',
 	label: 'Code',
+	description: 'Code in any language, highlighted as that language reads.',
+	examples: ['```ts\nconst total = 1 + 2;\n```\n'],
 	icon: CodeIcon,
 	markdown: { code: '*' },
 	content: { code: true },

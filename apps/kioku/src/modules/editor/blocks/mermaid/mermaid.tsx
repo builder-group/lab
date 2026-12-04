@@ -15,6 +15,8 @@ const MermaidPreview: React.FC<TBlockPartProps> = (props) => (
 export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',
+	description: 'A Mermaid diagram, drawn from its source.',
+	examples: ['```mermaid\ngraph TD\n  Seed --> Sprout\n```\n'],
 	icon: WorkflowIcon,
 	markdown: { code: 'mermaid' },
 	content: { code: true },

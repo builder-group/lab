@@ -14,6 +14,8 @@ import { openEditor } from '../testing/test-editor';
 const box = defineBlock({
 	id: 'box',
 	label: 'Box',
+	description: 'A box of blocks with a tone.',
+	examples: [':::acme-box@1 Plan {tone=warm}\n\nInside\n\n:::\n'],
 	icon: SquareIcon,
 	markdown: { directive: 'box', owner: 'acme', version: 1 },
 	content: { line: 'richText', holds: 'blocks' },
@@ -26,6 +28,8 @@ const box = defineBlock({
 const chart = defineBlock({
 	id: 'chart',
 	label: 'Chart',
+	description: 'A chart drawn from its settings.',
+	examples: ['```acme-chart@1\ntype: bar\n```\n'],
 	icon: ChartBarIcon,
 	markdown: { fence: 'chart', owner: 'acme', version: 1 },
 	content: 'none',

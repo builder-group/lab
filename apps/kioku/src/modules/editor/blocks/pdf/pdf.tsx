@@ -158,6 +158,9 @@ const PDF_KIND: TMediaKind = {
 export const pdf = defineBlock({
 	id: 'pdf',
 	label: 'PDF',
+	description:
+		'A PDF shown in the page at the height it was dragged to, written as an image whose file is a PDF.',
+	examples: ['![Lease](Flat/lease.pdf) {height=600}\n'],
 	icon: FileTextIcon,
 	markdown: { native: 'image', extensions: ['pdf'] },
 	content: 'none',

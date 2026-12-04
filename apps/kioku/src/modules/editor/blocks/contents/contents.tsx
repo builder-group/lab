@@ -52,6 +52,9 @@ function isSameOutline(a: TOutlineHeading[], b: TOutlineHeading[]): boolean {
 export const contents = defineBlock({
 	id: 'contents',
 	label: 'Table of contents',
+	description:
+		"The page's headings and toggle headings as links, kept up to date as the page changes.",
+	examples: ['```kioku-contents@1\n```\n'],
 	icon: TableOfContentsIcon,
 	markdown: { fence: 'contents' },
 	content: 'none',

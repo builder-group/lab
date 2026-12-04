@@ -4,6 +4,8 @@ import { defineBlock } from '../../spec';
 export const divider = defineBlock({
 	id: 'divider',
 	label: 'Divider',
+	description: 'A line across the page between blocks.',
+	examples: ['Above\n\n---\n\nBelow\n'],
 	icon: MinusIcon,
 	markdown: { native: 'rule' },
 	content: 'none',

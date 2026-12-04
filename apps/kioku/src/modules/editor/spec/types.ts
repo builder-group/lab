@@ -16,6 +16,13 @@ export interface TBlockDefinition {
 	id: string;
 	/** The name menus show */
 	label: string;
+	/** What the block is for, in a sentence, for `kioku mcp`'s guide and a later Blocks page */
+	description: string;
+	/**
+	 * Markdown pages holding the block as Kioku writes it, each ending with a line ending, which `blocks.test.ts` reads
+	 * and writes back byte for byte and `kioku mcp`'s guide teaches agents
+	 */
+	examples: readonly string[];
 	icon: TIcon;
 	markdown: TBlockMarkdown;
 	content: TBlockContent;

@@ -4,6 +4,8 @@ import { defineBlock } from '../../spec';
 export const quote = defineBlock({
 	id: 'quote',
 	label: 'Quote',
+	description: 'A quote, which holds the blocks nested under it.',
+	examples: ['> Measure twice, cut once.\n'],
 	icon: QuoteIcon,
 	markdown: { native: 'quote' },
 	content: { line: 'richText', holds: 'blocks' },

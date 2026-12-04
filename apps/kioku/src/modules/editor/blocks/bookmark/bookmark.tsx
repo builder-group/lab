@@ -168,6 +168,10 @@ const BOOKMARK_KIND: TMediaKind = {
 export const bookmark = defineBlock({
 	id: 'bookmark',
 	label: 'Web bookmark',
+	description: 'A web link shown as a card with what its page says about itself, fetched once.',
+	examples: [
+		'```kioku-bookmark@1\nurl: https://www.gov.uk/council-tax\ntitle: Council Tax - GOV.UK\ncaption: For the new flat\n```\n'
+	],
 	icon: BookmarkIcon,
 	markdown: { fence: 'bookmark' },
 	content: 'none',

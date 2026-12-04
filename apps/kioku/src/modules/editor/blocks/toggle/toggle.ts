@@ -6,6 +6,12 @@ import { ToggleHeading1, ToggleHeading2, ToggleHeading3 } from './icons';
 export const toggle = defineBlock({
 	id: 'toggle',
 	label: 'Toggle list',
+	description:
+		'A toggle that opens and closes, holding blocks under its title; with a level it is a toggle heading, which the outline lists.',
+	examples: [
+		':::toggle Questions for the landlord {color=purple}\n\n- Who services the boiler?\n- Is there a bike shed?\n\n:::\n',
+		':::toggle Week 49 {level=2}\n\nNothing planned yet.\n\n:::\n'
+	],
 	icon: ListCollapseIcon,
 	markdown: { directive: 'toggle' },
 	content: { line: 'richText', holds: 'blocks' },

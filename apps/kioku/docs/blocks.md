@@ -81,6 +81,7 @@ export const toggle = defineBlock({
 
 ### The fields
 
+- **`description`** and **`examples`**: what the block is for, in a sentence, and Markdown pages holding it as Kioku writes it. `blocks.test.ts` reads each example as the block and writes it back byte for byte. `spec/data.ts` turns the registry into plain data, each block's name, form, identity, description, examples and options, which `blocks/registry-data.test.ts` writes to `src-tauri/src/modules/agents/blocks.gen.json` as `export_bindings` writes the bindings: it writes the file again when it is stale and fails once, so commit it. `kioku mcp`'s guide teaches agents every block from that file.
 - **`markdown`**, which node of the Markdown tree the block is:
   - `{ native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' }` or `{ native: 'item', list: 'bullet' | 'ordered' | 'todo' }` for CommonMark and GFM forms and `$$` math
   - `{ native: 'file' }` for a paragraph holding only a relative link to a file that isn't a page, `[name](src)`

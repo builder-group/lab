@@ -9,6 +9,9 @@ import { defineBlock } from '../../spec';
 export const frame = defineBlock({
 	id: 'frame',
 	label: 'Block from elsewhere',
+	description:
+		"A container no block here claims, such as another app's block this device doesn't have, kept as written with its title and Markdown editable.",
+	examples: [':::acme-quiz@1 Capitals\n\nWhich is the capital of **France**?\n\n:::\n'],
 	icon: SquareDashedIcon,
 	markdown: { directive: '*' },
 	content: { line: 'richText', holds: 'blocks' },

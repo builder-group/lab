@@ -5,6 +5,9 @@ import { defineBlock } from '../../spec';
 export const text = defineBlock({
 	id: 'text',
 	label: 'Text',
+	description:
+		'Plain text, which Enter and a new line make, with bold, italic, links, page links, date mentions and colors.',
+	examples: ['Water the **tomatoes** early, see [[Garden plan]] and @2026-12-02.\n'],
 	icon: TypeIcon,
 	markdown: { native: 'paragraph' },
 	content: { line: 'richText' },

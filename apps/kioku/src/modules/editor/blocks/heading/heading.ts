@@ -5,6 +5,8 @@ import { defineBlock } from '../../spec';
 export const heading = defineBlock({
 	id: 'heading',
 	label: 'Heading',
+	description: "A heading of the page, level 1 to 3, which the page's outline lists.",
+	examples: ['## Plans {background=gray}\n'],
 	icon: Heading1Icon,
 	markdown: { native: 'heading' },
 	content: { line: 'richText' },

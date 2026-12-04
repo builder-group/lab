@@ -15,6 +15,8 @@ import { keysPlugin } from './keys';
 const box = defineBlock({
 	id: 'box',
 	label: 'Box',
+	description: 'A box of blocks that folds.',
+	examples: [':::box Plan\n\nInside\n\n:::\n'],
 	icon: SquareIcon,
 	markdown: { directive: 'box' },
 	content: { line: 'richText', holds: 'blocks' },

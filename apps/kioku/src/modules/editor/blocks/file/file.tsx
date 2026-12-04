@@ -152,6 +152,8 @@ const FILE_KIND: TMediaKind = {
 export const file = defineBlock({
 	id: 'file',
 	label: 'File',
+	description: 'A file beside the page, shown as a row with its name, kind and size.',
+	examples: ['[report.pdf](Work/report.pdf)\n'],
 	icon: FileIcon,
 	markdown: { native: 'file' },
 	content: 'none',

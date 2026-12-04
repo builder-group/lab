@@ -12,6 +12,8 @@ import { defineBlock } from '../../spec';
 export const table = defineBlock({
 	id: 'table',
 	label: 'Table',
+	description: 'A table of rich text cells under a header row.',
+	examples: ['| Day | Plan |\n| --- | --- |\n| Mon | Rest |\n'],
 	icon: TableIcon,
 	markdown: { native: 'table' },
 	content: { table: { columns: 3, rows: 3 } },

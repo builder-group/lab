@@ -24,6 +24,11 @@ const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 export const databaseView = defineBlock({
 	id: 'view',
 	label: 'Database view',
+	description:
+		"A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
+	examples: [
+		'```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
+	],
 	icon: Table2Icon,
 	markdown: { fence: 'view' },
 	content: 'none',

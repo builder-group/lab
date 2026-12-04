@@ -145,6 +145,8 @@ const AUDIO_KIND: TMediaKind = {
 export const audio = defineBlock({
 	id: 'audio',
 	label: 'Audio',
+	description: 'An audio file in a player, written as an image whose file is audio.',
+	examples: ['![Birdsong](Trip/birdsong.mp3)\n'],
 	icon: AudioLinesIcon,
 	markdown: { native: 'image', extensions: AUDIO_EXTENSIONS },
 	content: 'none',

@@ -1,0 +1,420 @@
+[
+	{
+		"id": "text",
+		"label": "Text",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "paragraph"
+		},
+		"identity": null,
+		"description": "Plain text, which Enter and a new line make, with bold, italic, links, page links, date mentions and colors.",
+		"examples": [
+			"Water the **tomatoes** early, see [[Garden plan]] and @2026-12-02.\n"
+		],
+		"options": []
+	},
+	{
+		"id": "heading",
+		"label": "Heading",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "heading"
+		},
+		"identity": null,
+		"description": "A heading of the page, level 1 to 3, which the page's outline lists.",
+		"examples": [
+			"## Plans {background=gray}\n"
+		],
+		"options": []
+	},
+	{
+		"id": "bullet",
+		"label": "Bulleted list",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "item",
+			"list": "bullet"
+		},
+		"identity": null,
+		"description": "An item of a bulleted list, which holds the blocks nested under it.",
+		"examples": [
+			"- Milk\n- Bread\n  - Rye\n"
+		],
+		"options": []
+	},
+	{
+		"id": "numbered",
+		"label": "Numbered list",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "item",
+			"list": "ordered"
+		},
+		"identity": null,
+		"description": "An item of a numbered list, counted from the first item's number.",
+		"examples": [
+			"1. Preheat the oven\n2. Knead the dough\n"
+		],
+		"options": []
+	},
+	{
+		"id": "todo",
+		"label": "To-do list",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "item",
+			"list": "todo"
+		},
+		"identity": null,
+		"description": "A to-do with a checkbox, which holds the blocks nested under it.",
+		"examples": [
+			"- [ ] Water the plants\n- [x] Buy seeds\n"
+		],
+		"options": []
+	},
+	{
+		"id": "toggle",
+		"label": "Toggle list",
+		"group": "Basic blocks",
+		"markdown": {
+			"directive": "toggle"
+		},
+		"identity": "toggle",
+		"description": "A toggle that opens and closes, holding blocks under its title; with a level it is a toggle heading, which the outline lists.",
+		"examples": [
+			":::toggle Questions for the landlord {color=purple}\n\n- Who services the boiler?\n- Is there a bike shed?\n\n:::\n",
+			":::toggle Week 49 {level=2}\n\nNothing planned yet.\n\n:::\n"
+		],
+		"options": []
+	},
+	{
+		"id": "code",
+		"label": "Code",
+		"group": "Basic blocks",
+		"markdown": {
+			"code": "*"
+		},
+		"identity": null,
+		"description": "Code in any language, highlighted as that language reads.",
+		"examples": [
+			"```ts\nconst total = 1 + 2;\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "math",
+		"label": "Block equation",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "math"
+		},
+		"identity": null,
+		"description": "A block equation in LaTeX, rendered as math.",
+		"examples": [
+			"$$\nE = mc^2\n$$\n"
+		],
+		"options": []
+	},
+	{
+		"id": "quote",
+		"label": "Quote",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "quote"
+		},
+		"identity": null,
+		"description": "A quote, which holds the blocks nested under it.",
+		"examples": [
+			"> Measure twice, cut once.\n"
+		],
+		"options": []
+	},
+	{
+		"id": "callout",
+		"label": "Callout",
+		"group": "Kioku",
+		"markdown": {
+			"native": "callout"
+		},
+		"identity": null,
+		"description": "A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
+		"examples": [
+			"> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n"
+		],
+		"options": []
+	},
+	{
+		"id": "divider",
+		"label": "Divider",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "rule"
+		},
+		"identity": null,
+		"description": "A line across the page between blocks.",
+		"examples": [
+			"Above\n\n---\n\nBelow\n"
+		],
+		"options": []
+	},
+	{
+		"id": "table",
+		"label": "Table",
+		"group": "Basic blocks",
+		"markdown": {
+			"native": "table"
+		},
+		"identity": null,
+		"description": "A table of rich text cells under a header row.",
+		"examples": [
+			"| Day | Plan |\n| --- | --- |\n| Mon | Rest |\n"
+		],
+		"options": []
+	},
+	{
+		"id": "image",
+		"label": "Image",
+		"group": "Media",
+		"markdown": {
+			"native": "image"
+		},
+		"identity": null,
+		"description": "An image, a file beside the page or a web link, with its caption as its title, its width and where it is aligned.",
+		"examples": [
+			"![A sunrise](Trip/sunrise.png \"From the hill\") {width=320 align=left}\n"
+		],
+		"options": [
+			{
+				"key": "align",
+				"label": "Align",
+				"type": "choice",
+				"choices": [
+					{
+						"value": "left",
+						"label": "Align left"
+					},
+					{
+						"value": "center",
+						"label": "Align center"
+					},
+					{
+						"value": "right",
+						"label": "Align right"
+					}
+				],
+				"default": "center",
+				"stored": "attribute"
+			}
+		]
+	},
+	{
+		"id": "video",
+		"label": "Video",
+		"group": "Media",
+		"markdown": {
+			"native": "image",
+			"extensions": [
+				"mp4",
+				"m4v",
+				"mov",
+				"webm",
+				"ogv"
+			]
+		},
+		"identity": null,
+		"description": "A video file in a player, written as an image whose file is a video.",
+		"examples": [
+			"![Clip](Trip/clip.mp4)\n"
+		],
+		"options": [
+			{
+				"key": "align",
+				"label": "Align",
+				"type": "choice",
+				"choices": [
+					{
+						"value": "left",
+						"label": "Align left"
+					},
+					{
+						"value": "center",
+						"label": "Align center"
+					},
+					{
+						"value": "right",
+						"label": "Align right"
+					}
+				],
+				"default": "center",
+				"stored": "attribute"
+			}
+		]
+	},
+	{
+		"id": "audio",
+		"label": "Audio",
+		"group": "Media",
+		"markdown": {
+			"native": "image",
+			"extensions": [
+				"mp3",
+				"m4a",
+				"aac",
+				"wav",
+				"ogg",
+				"oga",
+				"opus",
+				"flac"
+			]
+		},
+		"identity": null,
+		"description": "An audio file in a player, written as an image whose file is audio.",
+		"examples": [
+			"![Birdsong](Trip/birdsong.mp3)\n"
+		],
+		"options": []
+	},
+	{
+		"id": "pdf",
+		"label": "PDF",
+		"group": "Media",
+		"markdown": {
+			"native": "image",
+			"extensions": [
+				"pdf"
+			]
+		},
+		"identity": null,
+		"description": "A PDF shown in the page at the height it was dragged to, written as an image whose file is a PDF.",
+		"examples": [
+			"![Lease](Flat/lease.pdf) {height=600}\n"
+		],
+		"options": []
+	},
+	{
+		"id": "file",
+		"label": "File",
+		"group": "Media",
+		"markdown": {
+			"native": "file"
+		},
+		"identity": null,
+		"description": "A file beside the page, shown as a row with its name, kind and size.",
+		"examples": [
+			"[report.pdf](Work/report.pdf)\n"
+		],
+		"options": []
+	},
+	{
+		"id": "bookmark",
+		"label": "Web bookmark",
+		"group": "Media",
+		"markdown": {
+			"fence": "bookmark"
+		},
+		"identity": "kioku-bookmark@1",
+		"description": "A web link shown as a card with what its page says about itself, fetched once.",
+		"examples": [
+			"```kioku-bookmark@1\nurl: https://www.gov.uk/council-tax\ntitle: Council Tax - GOV.UK\ncaption: For the new flat\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "embed",
+		"label": "Embed",
+		"group": "Media",
+		"markdown": {
+			"fence": "embed"
+		},
+		"identity": "kioku-embed@1",
+		"description": "Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
+		"examples": [
+			"```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "mermaid",
+		"label": "Mermaid diagram",
+		"group": "Media",
+		"markdown": {
+			"code": "mermaid"
+		},
+		"identity": null,
+		"description": "A Mermaid diagram, drawn from its source.",
+		"examples": [
+			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "view",
+		"label": "Database view",
+		"group": "Kioku",
+		"markdown": {
+			"fence": "view"
+		},
+		"identity": "kioku-view@1",
+		"description": "A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
+		"examples": [
+			"```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "contents",
+		"label": "Table of contents",
+		"group": "Basic blocks",
+		"markdown": {
+			"fence": "contents"
+		},
+		"identity": "kioku-contents@1",
+		"description": "The page's headings and toggle headings as links, kept up to date as the page changes.",
+		"examples": [
+			"```kioku-contents@1\n```\n"
+		],
+		"options": []
+	},
+	{
+		"id": "columns",
+		"label": "Columns",
+		"group": "Basic blocks",
+		"markdown": {
+			"directive": "columns"
+		},
+		"identity": "columns",
+		"description": "Columns side by side, each holding blocks.",
+		"examples": [
+			"::::columns\n:::column {ratio=2}\n\nThe wide column.\n\n:::\n\n:::column\n\nThe narrow one.\n\n:::\n::::\n"
+		],
+		"options": []
+	},
+	{
+		"id": "column",
+		"label": "Column",
+		"group": "Basic blocks",
+		"markdown": {
+			"directive": "column"
+		},
+		"identity": "column",
+		"description": "One column of a row of columns; its ratio is its share of the row.",
+		"examples": [
+			"::::columns\n:::column {ratio=2}\n\nThe wide column.\n\n:::\n\n:::column\n\nThe narrow one.\n\n:::\n::::\n"
+		],
+		"options": []
+	},
+	{
+		"id": "frame",
+		"label": "Block from elsewhere",
+		"group": "Basic blocks",
+		"markdown": {
+			"directive": "*"
+		},
+		"identity": null,
+		"description": "A container no block here claims, such as another app's block this device doesn't have, kept as written with its title and Markdown editable.",
+		"examples": [
+			":::acme-quiz@1 Capitals\n\nWhich is the capital of **France**?\n\n:::\n"
+		],
+		"options": []
+	}
+]

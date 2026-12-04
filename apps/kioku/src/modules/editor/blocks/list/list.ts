@@ -9,6 +9,8 @@ import { defineBlock } from '../../spec';
 export const bulleted = defineBlock({
 	id: 'bullet',
 	label: 'Bulleted list',
+	description: 'An item of a bulleted list, which holds the blocks nested under it.',
+	examples: ['- Milk\n- Bread\n  - Rye\n'],
 	icon: ListIcon,
 	markdown: { native: 'item', list: 'bullet' },
 	content: { line: 'richText', holds: 'blocks' },
@@ -25,6 +27,8 @@ export const bulleted = defineBlock({
 export const numbered = defineBlock({
 	id: 'numbered',
 	label: 'Numbered list',
+	description: "An item of a numbered list, counted from the first item's number.",
+	examples: ['1. Preheat the oven\n2. Knead the dough\n'],
 	icon: ListOrderedIcon,
 	markdown: { native: 'item', list: 'ordered' },
 	content: { line: 'richText', holds: 'blocks' },
@@ -40,6 +44,8 @@ export const numbered = defineBlock({
 export const todo = defineBlock({
 	id: 'todo',
 	label: 'To-do list',
+	description: 'A to-do with a checkbox, which holds the blocks nested under it.',
+	examples: ['- [ ] Water the plants\n- [x] Buy seeds\n'],
 	icon: ListTodoIcon,
 	markdown: { native: 'item', list: 'todo' },
 	content: { line: 'richText', holds: 'blocks' },

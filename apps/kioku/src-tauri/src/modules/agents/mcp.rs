@@ -90,9 +90,11 @@ templates:
 
 Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
 
-# Toggles
+# Blocks
 
-A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and a toggle holding a line of colons, as in a code sample, takes more colons than that line. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
+Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence such as ```kioku-view@1 holds YAML; keep its `@1`. A block written by a newer Kioku, with a higher `@N`, is kept as it is: never rewrite one.
+
+{blocks}
 
 # Colors and attributes
 
@@ -374,8 +376,38 @@ fn page_path(root: &Path, path: &str) -> Result<String, String> {
     return Ok(path);
 }
 
+/// The window's blocks as its registry describes them, written by `src/modules/editor/blocks/registry-data.test.ts`
+/// as the bindings are, so the guide teaches each block as the editor reads it
+const BLOCKS: &str = include_str!("blocks.gen.json");
+
+/// What the guide takes of a block of `BLOCKS`
+#[derive(Deserialize)]
+struct GuideBlock {
+    label: String,
+    description: String,
+    /// Markdown as a page holds it, each ending with a line ending
+    examples: Vec<String>,
+}
+
+/// The blocks of `BLOCKS` as the guide's section: each block's name, what it is for and its examples
+fn guide_blocks() -> String {
+    let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).unwrap_or_default();
+    let mut out = String::new();
+    for block in blocks {
+        out.push_str(&format!("## {}\n\n{}\n\n", block.label, block.description));
+        for example in &block.examples {
+            // A fence longer than any run of backticks inside, so an example holding a fence stays whole
+            let longest = example.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+            let fence = "`".repeat((longest + 1).max(3));
+            out.push_str(&format!("{fence}md\n{example}{fence}\n\n"));
+        }
+    }
+    return out.trim_end().to_string();
+}
+
 /// `RULES` with Rust's own lists filled in, so what the guide teaches is what the reader takes: the layouts
-/// (`ViewType`), the filter operators, relative days and windows, the status groups and the attributes' colors
+/// (`ViewType`), the filter operators, relative days and windows, the status groups, the attributes' colors and the
+/// window's blocks
 fn guide_rules() -> String {
     use crate::modules::database::dates::{RELATIVE_DAYS, WINDOWS};
     use kioku_format::database::StatusGroup;
@@ -394,7 +426,8 @@ fn guide_rules() -> String {
         .replace(
             "{colors}",
             &format_words::listed(kioku_markdown::COLORS, "or"),
-        );
+        )
+        .replace("{blocks}", &guide_blocks());
 }
 
 pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
@@ -1381,6 +1414,19 @@ mod tests {
             assert!(guide.contains(&format!(" {word}")), "{word}");
         }
         assert!(!guide.contains("{colors}") && !guide.contains("{operators}"));
+        // Every block the window has, with its examples, from the registry's data
+        let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).expect("blocks.gen.json reads");
+        assert!(blocks.len() > 10);
+        for block in blocks {
+            assert!(
+                guide.contains(&format!("## {}\n", block.label)),
+                "{}",
+                block.label
+            );
+            for example in block.examples {
+                assert!(guide.contains(&example), "{example}");
+            }
+        }
     }
 
     #[test]

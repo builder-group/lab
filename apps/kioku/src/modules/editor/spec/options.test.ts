@@ -49,6 +49,8 @@ describe('block options', () => {
 		const block = {
 			id: 'box',
 			label: 'Box',
+			description: 'A box of blocks.',
+			examples: [],
 			icon: SquareIcon,
 			markdown: { directive: 'box', owner: 'acme', version: 1 },
 			content: { line: 'richText', holds: 'blocks' },

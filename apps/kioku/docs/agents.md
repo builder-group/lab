@@ -18,7 +18,7 @@ To try it by hand:
 
 ## Tools
 
-- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, toggles, colors and attributes, and the workspace's `AGENTS.md`
+- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, colors and attributes, every block with its description and examples from the editor's registry (`blocks.gen.json`, see [blocks](blocks.md#the-fields)), and the workspace's `AGENTS.md`
 - `list_pages`, `read_page` (text, properties and `base_id`), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text with `allow_removing` when it removes most of the page, or `properties` to set
 - `create_page`: a path, or a database and title
