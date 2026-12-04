@@ -118,7 +118,7 @@ Synced text
 
 | Item | Qty |
 | --- | --- |
-| **Tent** | 1 |
+| **Tent** | 1<br>spare |
 
 [[life-hub/weekly-review]]
 

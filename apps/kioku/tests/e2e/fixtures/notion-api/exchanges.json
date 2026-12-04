@@ -495,7 +495,7 @@
         {
          "type": "text",
          "text": {
-          "content": "1",
+          "content": "1\nspare",
           "link": null
          },
          "annotations": {
@@ -506,7 +506,7 @@
           "code": false,
           "color": "default"
          },
-         "plain_text": "1",
+         "plain_text": "1\nspare",
          "href": null
         }
        ]

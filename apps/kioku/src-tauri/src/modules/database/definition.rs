@@ -1105,6 +1105,12 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
                 n + 1
             ));
         };
+        if tab.contains_key("show_title") {
+            return Err(format!(
+                "Tab {} of a ```kioku-view block takes no `show_title:`, which is the block's own",
+                n + 1
+            ));
+        }
         let mut view = tab.clone();
         if let Some(name) = view.remove("name") {
             if !name.is_string() {

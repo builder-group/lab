@@ -344,6 +344,11 @@ mod tests {
             "database: Reading list\nshow_title: off please\n"
         )
         .is_err());
+        assert!(definition::check_block(
+            &schemas,
+            "database: Reading list\ntabs:\n  - name: All\n    show_title: false\n"
+        )
+        .is_err());
         assert!(read(hidden).is_title_hidden);
         assert!(read("database: Books\nshow_title: false\ntabs:\n  - name: All\n").is_title_hidden);
         assert!(!read("database: Books\nshow_title: true\n").is_title_hidden);

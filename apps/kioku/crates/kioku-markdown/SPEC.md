@@ -707,6 +707,7 @@ version        = ? a digit from 1 to 9 ? , { digit } ;
 
 - A backtick fence whose first word has the form of an identity, `kioku`, `kioku-…` or `<owner>-<name>@N`, is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code.
 - A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block as its source.
+- An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
 **Elsewhere,** for every Kioku block:
 
