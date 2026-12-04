@@ -178,12 +178,14 @@ pub fn restore_from_trash(
     } else {
         let mut files = Vec::new();
         for (file, target) in group.files.iter().zip(&targets) {
-            let bytes = git::read_blob_bytes(&root, &file.blob)?.ok_or_else(|| {
-                KiokuError::from(format!(
-                    "Can't find {} as it was deleted, so nothing was restored",
-                    file.path
-                ))
-            })?;
+            let bytes = git::read_blob_bytes(&root, &file.blob)
+                .map_err(KiokuError::git)?
+                .ok_or_else(|| {
+                    KiokuError::from(format!(
+                        "Can't find {} as it was deleted, so nothing was restored",
+                        file.path
+                    ))
+                })?;
             files.push((target.clone(), bytes));
         }
         vec![Op::Restore { files }]
@@ -347,6 +349,17 @@ mod tests {
         );
         assert_eq!(read(&dir, "Plan.md"), PLAN);
         assert!(!paths(&root).contains(&"Plan.md".to_string()));
+    }
+
+    #[test]
+    fn git_failing_to_read_a_deleted_version_is_a_git_error() {
+        let (_dir, root) = saved_plan();
+        remove_path(root.clone(), "Plan.md".into()).unwrap();
+        make_version(root.clone(), None).unwrap();
+        let version = item(&root, "Plan.md").version;
+        let _failing = git::faults::fail(&["cat-file", "blob"]);
+        let refused = restore_from_trash(root.clone(), "Plan.md".into(), version).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Git);
     }
 
     #[test]

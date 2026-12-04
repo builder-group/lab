@@ -19,7 +19,7 @@ pub mod repeats;
 
 use crate::common::{ErrorKind, KiokuError};
 use crate::modules::database::dates;
-use crate::modules::database::definition::{Definition, PropertyType};
+use crate::modules::database::definition::{Definition, Period, PropertyType};
 use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
@@ -149,6 +149,7 @@ pub fn create_from_template(
                 &folder,
                 property.as_deref(),
                 repeat.every,
+                repeats_daily(&definition),
                 &occurrence,
             );
             if found.is_there {
@@ -306,6 +307,11 @@ pub fn date_property(definition: &Definition) -> Option<String> {
         .iter()
         .find(|p| p.kind == PropertyType::Date)
         .map(|p| p.name.clone());
+}
+
+/// Whether the database has a daily repeat, whose pages a period's page must not be taken for, see `period_page::find`
+pub fn repeats_daily(definition: &Definition) -> bool {
+    return definition.repeats.iter().any(|r| r.every == Period::Day);
 }
 
 fn listed(folder: &str, names: &[String]) -> String {

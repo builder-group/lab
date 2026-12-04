@@ -25,7 +25,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			controls={controls}
 			wrapped={wrapped}
 			widths={view.widths}
-			// Only a database's own page keeps widths; an embedded view's block has no place for them yet
+			// Only a database's own page keeps widths; a view block's block has no place for them yet
 			onResizeColumn={
 				controls == null || views == null
 					? null
@@ -40,7 +40,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			onRename={props.onRename}
 			selected={props.selected}
 			onSelectRows={props.onSelectRows}
-			// Only a database's own page has room left of its table; an embedded view's is the page's block handles
+			// Only a database's own page has room left of its table; a view block's is the page's block handles
 			hasRowBoxes={controls != null && !isInPage}
 			onCreateIn={props.onCreateIn}
 			newPage={

@@ -53,7 +53,9 @@ test.describe('big databases', () => {
 		await expect(page.getByRole('heading', { name: 'Big' })).toBeVisible();
 		await expect(page.getByLabel(`${ROWS} pages`, { exact: true })).toBeVisible();
 		const grid = page.getByRole('grid', { name: 'Pages' });
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
+		await expect(
+			grid.locator('[data-row-title]').getByText('Row 0001', { exact: true })
+		).toBeVisible();
 		// Only the rows near the visible part render
 		expect((await rowTitles(page)).length).toBeLessThan(150);
 
@@ -64,7 +66,9 @@ test.describe('big databases', () => {
 		const width = (await name.boundingBox())?.width ?? Number.NaN;
 		await grid.hover();
 		await page.mouse.wheel(0, 2400);
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
+		await expect(
+			grid.locator('[data-row-title]').getByText('Row 0001', { exact: true })
+		).not.toBeInViewport();
 		// Stuck at the top of the page's scrolling area, above the title's old place
 		await expect.poll(async () => (await box(header)).y).toBeLessThan(top);
 		await expect(header).toBeInViewport();
@@ -117,5 +121,30 @@ test.describe('big databases', () => {
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('Entry 1234');
 		await expect(page.getByLabel(`1 of ${ROWS} pages`, { exact: true })).toBeVisible();
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
+	});
+
+	test('should add a row at the end of a scrolled table without writing the rows in view as its order', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		const definition = await workspace.read('Big/database.yaml');
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const last = page.getByRole('row').filter({ hasText: `Row ${ROWS}` });
+		await expect(async () => {
+			await scrollPage(grid, 'end');
+			await expect(last).toBeVisible({ timeout: 1000 });
+		}).toPass();
+
+		// Only the rows near the end are fetched, so the view's order isn't written from them
+		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Row 1501');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Big/row-1501.md')).toBe(true);
+		expect(await workspace.read('Big/database.yaml')).toBe(definition);
+		await scrollPage(grid, 'top');
+		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0001');
 	});
 });

@@ -318,7 +318,7 @@ fn resolve_and_push(
     let root = root.to_path_buf();
     let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let resolved = workspace::locked(&root, || {
-        let head = git::run_ok(&root, &["rev-parse", "HEAD"])?;
+        let head = git::run_ok(&root, &["rev-parse", "HEAD"]).map_err(KiokuError::git)?;
         if head.trim() != ours {
             return Err(KiokuError::invalid(
                 "This Mac saved a version while you chose. Look at the pages again.",

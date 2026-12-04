@@ -17,6 +17,7 @@ import { mentionText, titleSchema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
+import { titleKey, TitleReading } from './title-reading';
 
 /**
  * A page's title on the editor's own inline nodes, limited to one line: text, date mentions and page links, which
@@ -43,8 +44,7 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 	const viewRef = React.useRef<EditorView | null>(null);
 	// The state and focus of a view taken down, for the one made after it
 	const keptRef = React.useRef<{ state: EditorState; hasFocus: boolean } | null>(null);
-	// The title as last read, which an edit is compared to, so leaving it unchanged renames nothing
-	const readRef = React.useRef<string | null>(null);
+	const [reading] = React.useState(() => new TitleReading());
 	const handleChange = useEventCallback(props.onChange);
 	const handleCommit = useEventCallback(props.onCommit);
 	const handleEnter = useEventCallback(props.onEnter);
@@ -138,17 +138,28 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 				view.updateState(view.state.apply(tr));
 				showPlaceholder(view);
 				if (tr.docChanged) {
-					const content = titleContent(view.state.doc);
 					handleChange({
-						content,
+						content: titleContent(view.state.doc),
 						text: isAllText(view.state.doc) ? view.state.doc.textContent : null,
-						isChanged: content !== readRef.current
+						isChanged: reading.isChanged(titleKey(view.state.doc))
 					});
 				}
 			},
 			handleDOMEvents: {
 				blur: () => {
 					linkSearch.close();
+					// The title as the file will hold it, without the spaces at its ends, such as the one after a mention
+					const { doc } = view.state;
+					const first = doc.firstChild?.text ?? '';
+					const last = doc.lastChild?.text ?? '';
+					const end = last.length - last.trimEnd().length;
+					const tr = view.state.tr.delete(doc.content.size - end, doc.content.size);
+					const start = first.length - first.trimStart().length;
+					tr.delete(0, Math.min(start, tr.doc.content.size));
+					if (tr.docChanged) {
+						view.dispatch(tr);
+					}
+					reading.leave(titleKey(view.state.doc));
 					handleCommit();
 					return false;
 				}
@@ -183,15 +194,13 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			return;
 		}
 		const doc = titleSchema.node('doc', null, parts != null ? titleNodes(parts) : textNodes(text));
-		const content = titleContent(doc);
-		const isTyping = view.hasFocus() && titleContent(view.state.doc) !== readRef.current;
-		if (content === readRef.current || isTyping) {
+		const isTyping = view.hasFocus() && reading.isChanged(titleKey(view.state.doc));
+		if (!reading.receive(titleKey(doc), isTyping)) {
 			return;
 		}
-		readRef.current = content;
 		view.updateState(EditorState.create({ doc, plugins }));
 		showPlaceholder(view);
-	}, [parts, text, plugins]);
+	}, [parts, text, plugins, reading]);
 
 	React.useEffect(() => {
 		const view = viewRef.current;
@@ -223,15 +232,16 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			},
 			reset: () => {
 				const view = viewRef.current;
-				if (view == null || readRef.current == null) {
+				const before = view == null ? null : reading.reset();
+				if (view == null || before == null) {
 					return;
 				}
-				const read = JSON.parse(readRef.current) as TEditTitleNode[];
+				const read = JSON.parse(before) as TEditTitleNode[];
 				view.updateState(EditorState.create({ doc: docOfEdit(read), plugins }));
 				showPlaceholder(view);
 			}
 		}),
-		[plugins]
+		[plugins, reading]
 	);
 
 	return (

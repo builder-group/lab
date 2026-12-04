@@ -24,7 +24,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 			{gutter != null && drag == null && marquee == null ? (
 				<div
 					data-block-chrome=""
-					className="absolute z-10 flex items-center gap-0.5"
+					className="absolute z-10 flex items-center"
 					style={{ top: gutter.top, left: gutter.left, height: GUTTER_HEIGHT }}
 				>
 					<Tooltip
@@ -40,7 +40,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 						<button
 							type="button"
 							aria-label="Add a block below"
-							className={GUTTER_BUTTON}
+							className={cn(GUTTER_BUTTON, 'w-6')}
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
@@ -60,7 +60,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 						<button
 							type="button"
 							aria-label="Drag to move, click for block actions"
-							className={cn(GUTTER_BUTTON, 'cursor-grab')}
+							className={cn(GUTTER_BUTTON, HANDLE_WIDTH, 'cursor-grab')}
 							onMouseDown={(e) => e.preventDefault()}
 							onPointerDown={(e) => chrome.pressHandle(e.nativeEvent, e.currentTarget)}
 							onContextMenu={(e) => {
@@ -117,9 +117,11 @@ interface TBlockGutterProps {
 	chrome: BlockChromeCx;
 }
 
+// Notion's 24px +, then its 18px drag handle, 10px left of the block, see `GUTTER_WIDTH`
 const GUTTER_BUTTON =
-	// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
-	'text-faint hover:bg-base-content/7 hover:text-muted flex h-6 w-[18px] items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-base-content/5 hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
+// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
+const HANDLE_WIDTH = 'w-[18px]';
 
 /** Notion's two-line tooltip, each line a bold verb and what it does */
 const Hint: React.FC<{ lines: [string, string][] }> = (props) => {

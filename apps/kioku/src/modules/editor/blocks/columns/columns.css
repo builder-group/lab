@@ -6,10 +6,14 @@
  */
 .kioku-kernel .kk-columns {
 	--column-gap: 46px;
+}
+
+/* Over a block holding blocks, which ends 1px under its last one */
+.kioku-kernel .kk-block.kk-columns:is(*, [data-nested]) {
 	padding-block: 0;
 }
 
-.kioku-kernel .kk-column {
+.kioku-kernel .kk-block.kk-column:is(*, [data-nested]) {
 	padding-block: 12px;
 }
 

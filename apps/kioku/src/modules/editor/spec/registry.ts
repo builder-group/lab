@@ -106,6 +106,9 @@ export class BlockRegistry {
 			(block.type === 'code'
 				? this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*')
 				: null) ??
+			(block.type === 'container'
+				? this.specs.find((spec) => 'directive' in spec.markdown && spec.markdown.directive === '*')
+				: null) ??
 			null
 		);
 	}
@@ -344,6 +347,28 @@ export function colorAttrs(
 		color,
 		background: background === spec.defaultBackground ? undefined : (background ?? 'default')
 	};
+}
+
+/** Whether the spec claims every directive no other spec does, as the frame of a block from elsewhere */
+export function isAnyDirective(spec: TBlockDefinition): boolean {
+	return 'directive' in spec.markdown && spec.markdown.directive === '*';
+}
+
+/**
+ * The name a directive block is written with: its spec's, or for a spec claiming every directive the one it was read
+ * with, kept in its `form`; `null` for a block of another form or a new one without a name
+ */
+export function directiveName(
+	markdown: TBlockDefinition['markdown'],
+	form: Record<string, unknown>
+): string | null {
+	if (!('directive' in markdown)) {
+		return null;
+	}
+	if (markdown.directive !== '*') {
+		return markdown.directive;
+	}
+	return typeof form['name'] === 'string' ? form['name'] : null;
 }
 
 /** The native form's name, or the envelope's, such as `item`, `directive` or `code` */

@@ -16,7 +16,7 @@ import {
 } from '../test';
 
 test.describe('blocks', () => {
-	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
+	test('should show the dashboard view blocks with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
 		const before = await playground.read('life-hub.md');
 		await playground.open(page);
@@ -243,7 +243,8 @@ test.describe('blocks', () => {
 		// The shown tab is the device's, never the file's
 		expect(await workspace.read('Books.md')).toBe(`Shelf:\n\n${block}\n`);
 
-		await clickOnHover(reading, reading.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(reading, reading.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		const hidden = block.replace(/```$/, '    columns:\n      - Status\n      - Rating\n```');
 		await expect.poll(() => workspace.read('Books.md')).toBe(`Shelf:\n\n${hidden}\n`);
@@ -413,14 +414,18 @@ test.describe('blocks', () => {
 		await page.setViewportSize({ width: 1280, height: 900 });
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Boxed views', exact: true }).click();
-		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		const views = page.getByRole('region', { name: /^Projects · / });
-		await expect(views).toHaveCount(3);
 		const rightOf = async (locator: Locator): Promise<number> => {
 			const { x, width } = await box(locator);
 			return x + width;
 		};
 		const tableOf = (view: Locator): Locator => view.locator('[data-slot="table-scroll"]');
+		// The views above the toggle grow once their rows load, which would move it from under a click meanwhile
+		await expect(views).toHaveCount(2);
+		await expect(tableOf(views.nth(0))).toBeVisible();
+		await expect(tableOf(views.nth(1))).toBeVisible();
+		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
+		await expect(views).toHaveCount(3);
 
 		// The page's own view runs past the text, so it is wider than the callout
 		const callout = editor(page).locator('.kioku-callout');
@@ -481,7 +486,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
-	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
+	test('should give a view’s name its room in a narrow column, a lone tab going first', async ({
 		page,
 		workspace
 	}) => {
@@ -510,7 +515,6 @@ test.describe('blocks', () => {
 				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByLabel(/^\d+ pages?$/)).toHaveCount(0);
 		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
 
 		// The layout the tab switched is in View settings, as in Notion's
@@ -518,6 +522,38 @@ test.describe('blocks', () => {
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
 		await page.getByRole('menuitemradio', { name: 'List' }).click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+	});
+
+	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const block = '```kioku-view\ndatabase: Reading list\n```';
+		await workspace.write('Shelf.md', `${block}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
+		const title = embed.getByRole('textbox', { name: 'Database title' });
+		await expect(title).toBeVisible();
+
+		const setTitleShown = async (): Promise<void> => {
+			await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			await page.getByRole('switch', { name: 'Show database title' }).click();
+			await page.keyboard.press('Escape');
+		};
+		await setTitleShown();
+		await expect
+			.poll(() => workspace.read('Shelf.md'))
+			.toBe('```kioku-view\ndatabase: Reading list\nshow_title: false\n```\n');
+		await expect(title).toHaveCount(0);
+		await expect(embed.getByRole('button', { name: /^All books/ })).toBeVisible();
+		await expect(embed.getByRole('button', { name: 'Finished' })).toBeVisible();
+
+		await setTitleShown();
+		await expect.poll(() => workspace.read('Shelf.md')).toBe(`${block}\n`);
+		await expect(title).toBeVisible();
 	});
 
 	test('should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked', async ({
@@ -563,7 +599,8 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
 		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Group' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -574,7 +611,8 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
-		await clickOnHover(embed, embed.getByRole('button', { name: 'Properties' }));
+		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.getByRole('button', { name: 'Hide Author' }).click();
 		await expect.poll(() => workspace.read('Books.md')).toContain('columns: [Status]\n');
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();
@@ -700,7 +738,7 @@ test.describe('blocks', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
-	test('should show a link to a database with its icon, or with none, never the page glyph, and no second emoji', async ({
+	test('should show a link to a database with its icon, or the table glyph without one, never the page glyph, and no second emoji', async ({
 		page,
 		workspace
 	}) => {
@@ -727,15 +765,34 @@ test.describe('blocks', () => {
 		const icon = (name: string) =>
 			editor(page).getByRole('link', { name }).locator('.kioku-wikilink-icon');
 		await expect(icon('Library')).toHaveText('📚');
-		await expect(icon('Jottings')).toBeHidden();
-		// A page without an icon keeps Notion's page glyph
+		// A database without an icon shows the table glyph and a page without one the page glyph, as Notion's do
+		await expect(icon('Jottings').locator('svg rect')).toBeVisible();
 		await expect(icon('Garden plan').locator('svg')).toBeVisible();
+		await expect(icon('Garden plan').locator('svg rect')).toHaveCount(0);
 		// A link whose text brings an emoji, in its label or right before it, shows no second one, as Notion's
 		// "⭕ Today" doesn't
 		await expect(icon('👋 Welcome')).toBeHidden();
 		await expect(icon('🌱 Start here')).toBeHidden();
 		await expect(icon('Today')).toBeHidden();
 		await expect(icon('the welcome')).toHaveText('👋');
+	});
+
+	test('should end the @ menu in a new page by the typed title, as Notion’s does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Seeds.md', 'Sow in March.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Seeds' }).click();
+		await editor(page).getByText('Sow in March.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' @Zinnia');
+		const menu = page.getByRole('listbox', { name: 'Mention' });
+		await expect(menu.getByRole('option').last()).toHaveAccessibleName('New page Zinnia');
+		await page.keyboard.press('Enter');
+		await expect(menu).toBeHidden();
+		await expect.poll(() => workspace.read('Seeds.md')).toContain('Sow in March. [[Zinnia]]');
 	});
 });
 

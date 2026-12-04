@@ -69,11 +69,11 @@ export class SyncCx {
 
 	mount(): () => void {
 		let isMounted = true;
-		this.versions.onVersion = () => {
+		const stopBackup = this.versions.onVersion(() => {
 			if (this.versions.$settings.get().isBackupAfterVersion) {
 				void this.sync();
 			}
-		};
+		});
 		void this.versions.refreshSync().then(() => {
 			if (isMounted) {
 				void this.sync();
@@ -96,7 +96,7 @@ export class SyncCx {
 		return () => {
 			isMounted = false;
 			stopProgress();
-			this.versions.onVersion = null;
+			stopBackup();
 			window.clearInterval(interval);
 			window.clearTimeout(this.retryTimer);
 			window.removeEventListener('focus', onFocus);

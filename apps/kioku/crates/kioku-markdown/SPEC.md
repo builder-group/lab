@@ -68,7 +68,7 @@ The canonical forms:
 - **Dividers:** `---`, or `***` when it is the first block of a page without frontmatter, since `---` there would start frontmatter.
 - **Code:** a fence of backticks (section 4.3).
 - **Links:** `[text](url "title")`. A web address that GFM reads back as the same link is written as itself, else `<url>`.
-- **Tables:** GFM's rows with one space around each cell, `| a | b |`, and a delimiter row `| --- | :-: |`, without padding.
+- **Tables:** GFM's rows with one space around each cell, `| a | b |`, and a delimiter row `| --- | :-: |`, without padding. A line break in a cell is `<br>` (section 7.4).
 
 <a id="ex-base"></a>
 
@@ -312,7 +312,7 @@ Mostly plain, with a [red word]{color=red}, a [blue one]{background=blue} and [[
 
 ### 7.3 Underline
 
-`<u>text</u>` underlines its text, which may hold other formatting. A `<u>` and the next `</u>` in the same run of text pair up. A tag without its pair, or a pair crossing other formatting such as `<u>**a</u>b**`, is HTML, which COMPATIBILITY covers. It is the only HTML a writer writes.
+`<u>text</u>` underlines its text, which may hold other formatting. A `<u>` and the next `</u>` in the same run of text pair up. A tag without its pair, or a pair crossing other formatting such as `<u>**a</u>b**`, is HTML, which COMPATIBILITY covers. It and `<br>` in a table cell (section 7.4) are the only HTML a writer writes.
 
 <a id="ex-underline"></a>
 
@@ -321,6 +321,28 @@ Read the <u>small print</u> first.
 ```
 
 **Elsewhere.** GitHub drops the tags and keeps the text. Obsidian underlines in its reading view.
+
+### 7.4 Line breaks in table cells
+
+A GFM table's cell is one line, so a line break inside a cell is written `<br>`, which may stand anywhere in the cell's text and inside its formatting. A reader reads `<br>` in a cell as a line break, and COMPATIBILITY adds the other ways of writing the tag. A writer writes `<br>` in a table cell and nowhere else; outside a cell, `<br>` is HTML, kept as written.
+
+<a id="ex-cell-break"></a>
+
+```md
+| Day | Plan |
+| --- | --- |
+| Monday | Pack the car<br>Leave at **9<br>sharp** |
+```
+
+<a id="read-break-outside-cell"></a>
+
+```md
+Pack the car<br>Leave at 9
+```
+
+Tree: `paragraph [text, html, text]`
+
+**Elsewhere.** GitHub and Obsidian render it as a line break.
 
 ## 8. Attributes
 
@@ -685,6 +707,7 @@ version        = ? a digit from 1 to 9 ? , { digit } ;
 
 - A backtick fence whose first word has the form of an identity, `kioku`, `kioku-…` or `<owner>-<name>@N`, is a block, whether a reader knows it or not. Any other first word is a language, and the fence is code.
 - A reader keeps a block it doesn't know byte for byte. It shows an unknown container as a frame labeled with its identity and title, its body rendered as Markdown, and an unknown fenced block as its source.
+- An unknown container's title and body can be edited as any Markdown. A writer then keeps its identity, attributes and anchor as written, and every line the edit didn't touch.
 
 **Elsewhere,** for every Kioku block:
 
@@ -764,8 +787,9 @@ Rows of a database shown in a page, as Notion's linked view. It takes no attribu
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
 - The keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views), for this block only: `filter` adds to the saved view's filter, and the others replace the saved view's. `group_by: none` turns grouping off, and `columns: []` hides every property.
 - `limit`: how many rows show before "Load more". 10 without it.
-- `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database` and `tabs` apply to no tab, and a writer writes none.
-- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `columns`, `wrap`, `open`, `widths`, `calculate`, `order`, `preview`, `card_size`, `limit`, `tabs`. In a tab, `name` comes first.
+- `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying, as Notion's "Show data source titles" turned off. The block's own, also with `tabs`. A writer writes it only as `false`.
+- `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
+- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `columns`, `wrap`, `open`, `widths`, `calculate`, `order`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
 - In a filter, the value `$this` is the page holding the block. A relation to this page is `contains: $this`. The word `this` is only a word.
 
 <a id="ex-view"></a>
@@ -865,6 +889,7 @@ A writer escapes a character with `\` only where the text would otherwise read a
 | `[` that would open a page link or a span | `\[` |
 | a space and braces ending a lead text, or braces that are all of it, that would read as attributes | ` \{…}`, `\{…}` |
 | `<u>` or `</u>` typed as text | `\<u>`, `\</u>` |
+| `<br>` typed as text in a table cell | `\<br>` |
 | a `^` that would read as a block anchor | `\^` |
 | text that would read as a reserved form of COMPATIBILITY, such as `%%` or `[^` | `\%%`, `\[^` |
 

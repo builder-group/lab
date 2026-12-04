@@ -214,7 +214,7 @@ pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Resu
     if pending.is_empty() {
         return Ok(());
     }
-    let result = if pending.all || pending.paths.contains("") {
+    let result = if pending.all || pending.paths.contains("") || pending.paths.len() > MANY_PATHS {
         refresh_by_stamps(conn, root, None)
     } else {
         refresh_paths(conn, root, &pending.paths)
@@ -224,6 +224,10 @@ pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Resu
     }
     return result;
 }
+
+/// More paths than this, such as a property renamed across a big database, are refreshed by stamps instead, which reads
+/// the changed files in batches on another thread while it writes
+const MANY_PATHS: usize = READ_BATCH;
 
 /// Re-reads the pages at or below `paths`, the files and folders a watcher named
 fn refresh_paths(
@@ -284,10 +288,13 @@ fn refresh_paths(
 
 fn indexed_below(conn: &Connection, prefix: &str) -> Result<Vec<String>, String> {
     let mut statement = conn
-        .prepare_cached("SELECT path FROM pages WHERE substr(path, 1, ?2) = ?1")
+        .prepare_cached("SELECT path FROM pages WHERE path >= ?1 AND path < ?2")
         .map_err(sql)?;
+    // The paths that start with `prefix`, a folder's ending in `/`, sort before it with `0`, the byte after `/`, so
+    // the lookup goes by the path's index rather than reading every page
+    let end = format!("{}0", prefix.trim_end_matches('/'));
     let rows = statement
-        .query_map(params![prefix, prefix.chars().count() as i64], |r| r.get(0))
+        .query_map(params![prefix, end], |r| r.get(0))
         .map_err(sql)?;
     return rows.collect::<Result<Vec<String>, _>>().map_err(sql);
 }
@@ -1209,6 +1216,36 @@ mod tests {
         assert_eq!(paths.len(), 3, "{paths:?}");
         assert_eq!(paths[2], "Panel mounts.md");
         assert!(!paths.contains(&"Groceries.md"));
+    }
+
+    #[test]
+    fn a_watcher_naming_more_pages_than_a_batch_reads_each_of_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::modules::testing::opened(root);
+        let pages: Vec<String> = (0..MANY_PATHS + 10)
+            .map(|i| format!("Tasks/Task {i}.md"))
+            .collect();
+        for page in &pages {
+            write(root, page, "Beans\n");
+        }
+        let found = |text: &str| -> usize {
+            return with_index(root, |conn| search(conn, root, text, 1000))
+                .unwrap()
+                .len();
+        };
+        assert_eq!(found("beans"), pages.len());
+        fresh::watch_started(root);
+        found("beans");
+
+        for page in &pages[1..] {
+            write(root, page, "Lentils\n");
+        }
+        fs::remove_file(root.join(&pages[0])).unwrap();
+        fresh::changed(root, &pages);
+
+        assert_eq!(found("lentils"), pages.len() - 1);
+        assert_eq!(found("beans"), 0);
     }
 
     #[test]

@@ -1,5 +1,5 @@
 import { commands } from '@/environment';
-import { isoDay } from '@/lib';
+import { isoDay, twoDigits } from '@/lib';
 // Note: a type only, the workspace owns this like its versions and tabs
 import type { WorkspaceCx } from './WorkspaceCx';
 
@@ -77,6 +77,5 @@ export class RepeatsCx {
 
 /** A local date and time as Rust's repeats read it, `YYYY-MM-DDTHH:MM` */
 function localMoment(date: Date): string {
-	const pad = (n: number): string => String(n).padStart(2, '0');
-	return `${isoDay(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+	return `${isoDay(date)}T${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }

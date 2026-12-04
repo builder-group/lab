@@ -65,7 +65,7 @@ describe('blocks declared beside the built-in ones', () => {
 		const output = await host.serialize(source.write(doc).edit, PAGE);
 
 		// Assert
-		expect(kinds(doc)).toEqual(['text', 'box', 'chart', 'source']);
+		expect(kinds(doc)).toEqual(['text', 'box', 'chart', 'frame']);
 		expect(blockAttrs(find(doc, 'box').node).data['tone']).toBe('warm');
 		expect(output.text).toBe(PAGE);
 	});
@@ -141,6 +141,121 @@ describe('blocks declared beside the built-in ones', () => {
 		);
 	});
 });
+
+// A third party's blocks, `<owner>-<name>@N`, as a device without them reads them
+const PARTY = [
+	'Intro',
+	'',
+	':::acme-quiz@1 Capitals {acme-shuffle=true}',
+	'Which is the capital of **France**?',
+	'',
+	'- Paris',
+	'- Lyon',
+	':::',
+	'',
+	'```acme-chart@1',
+	'type: bar',
+	'```',
+	''
+].join('\n');
+
+describe('blocks from a third party this device doesn’t have', () => {
+	it('should show a container as a frame of its blocks and a fence as its source, and write both as they were', async () => {
+		// Prepare
+		const { source, doc } = await open(PARTY);
+
+		// Act
+		const output = await host.serialize(source.write(doc).edit, PARTY);
+
+		// Assert
+		expect(kinds(doc)).toEqual(['text', 'frame', 'source']);
+		expect(blockAttrs(find(doc, 'frame').node).form['name']).toBe('acme-quiz@1');
+		expect(output.text).toBe(PARTY);
+	});
+
+	it('should write an edit to a frame’s title and blocks with its identity and attributes kept', async () => {
+		// Prepare
+		const page = await openEditor(PARTY, { host, registry });
+
+		// Act
+		page.caret('Capitals');
+		page.type(' of Europe');
+		page.caret('Lyon');
+		page.type(' and Nice');
+
+		// Assert
+		expect(await page.saved()).toBe(
+			PARTY.replace('Capitals {', 'Capitals of Europe {').replace('- Lyon', '- Lyon and Nice')
+		);
+	});
+});
+
+// Containers no block declares, in the places and forms section 9.3 of the body spec allows
+describe('a container no block declares', () => {
+	it.each([
+		['inside another', '::::outer Plans\n\n:::inner\n\nKept\n\n:::\n\n::::\n'],
+		['inside a toggle', '::::toggle Plans\n\n:::unknown\n\nKept\n\n:::\n\n::::\n'],
+		[
+			'inside a column',
+			':::::columns\n\n::::column\n\n:::unknown\n\nKept\n\n:::\n\n::::\n\n::::column\n\nBeside\n\n::::\n\n:::::\n'
+		],
+		['in a list item', '- Item\n\n  :::unknown\n\n  Kept\n\n  :::\n'],
+		['in a quote', '> :::unknown\n>\n> Kept\n>\n> :::\n'],
+		['unclosed', 'Intro\n\n:::unknown\n\nKept\n'],
+		['with more colons than it needs', ':::::unknown\n\nKept\n\n:::::\n'],
+		['named in another case than a block', ':::Toggle Plans\n\nKept\n\n:::\n'],
+		['named without an identity’s form', ':::toggle_x Plans\n\nKept\n\n:::\n'],
+		[
+			'with a class, an id, a key and an anchor',
+			':::unknown Plans {.wide #plans tone=warm} ^plans\n\nKept\n\n:::\n'
+		],
+		['without blank lines inside', ':::unknown\nKept\n:::\n']
+	])('should read one %s as a frame and write it as it was', async (_, text) => {
+		// Prepare
+		const { source, doc } = await open(text);
+
+		// Act
+		const output = await host.serialize(source.write(doc).edit, text);
+
+		// Assert
+		expect(framesIn(doc)).toBeGreaterThan(0);
+		expect(output.text).toBe(text);
+	});
+
+	it.each([
+		['inside another', '::::outer Plans\n\n:::inner\n\nKept\n\n:::\n\n::::\n'],
+		['in a list item', '- Item\n\n  :::unknown\n\n  Kept\n\n  :::\n'],
+		['in a quote', '> :::unknown\n>\n> Kept\n>\n> :::\n'],
+		['with more colons than it needs', ':::::unknown\n\nKept\n\n:::::\n'],
+		['named without an identity’s form', ':::toggle_x Plans\n\nKept\n\n:::\n'],
+		[
+			'with a class, an id, a key and an anchor',
+			':::unknown Plans {.wide #plans tone=warm} ^plans\n\nKept\n\n:::\n'
+		],
+		['without blank lines inside', ':::unknown\nKept\n:::\n']
+	])('should write an edit inside one %s with its lines around kept', async (_, text) => {
+		// Prepare
+		const page = await openEditor(text, { host, registry });
+
+		// Act
+		page.caret('Kept');
+		page.type(' safe');
+
+		// Assert
+		expect(await page.saved()).toBe(text.replace('Kept', 'Kept safe'));
+	});
+});
+
+/** How many frames `doc` holds, at any depth */
+function framesIn(doc: Node): number {
+	let count = 0;
+	doc.descendants((node) => {
+		if (blockAttrs(node).kind === 'frame') {
+			count += 1;
+		}
+	});
+	return count;
+}
 
 async function open(text: string): Promise<{ source: PageSource; doc: Node }> {
 	const source = new PageSource(registry);

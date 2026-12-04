@@ -54,7 +54,7 @@ A page tab can show its whole file as text instead of its editor, in CodeMirror 
 
 ## Tables
 
-Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. A cell holds one line. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
+Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
 
 ## Review
 

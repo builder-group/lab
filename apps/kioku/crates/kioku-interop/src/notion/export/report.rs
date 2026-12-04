@@ -32,7 +32,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
                 summary.page_links, summary.unresolved_page_links
             ),
         ),
-        ("Embedded views", summary.views.to_string()),
+        ("View blocks", summary.views.to_string()),
         (
             "Linked views of databases not in the export, left out",
             summary.missing_views.to_string(),
@@ -198,7 +198,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
     out.push_str("## Good to know\n\n");
     out.push_str("- A page keeps its title as `title:` and is named by it in lower case with `-` between words: a page with subpages is `name.md`, with its subpages and attachments in the folder `name/` beside it. A page that held only a database became that database, with its text in `name.md` beside the folder.\n");
     out.push_str("- Two-way relations are stored on the side with fewer links per row; the other side is computed with `reverse:`.\n");
-    out.push_str("- Embedded views (` ```kioku-view ` blocks) show the database Notion's linked view showed. Notion's export names the properties a view filtered by, but not how, so a filter is only added when it is a relation to the page showing the view.\n");
+    out.push_str("- View blocks (` ```kioku-view ` blocks) show the database Notion's linked view showed. Notion's export names the properties a view filtered by, but not how, so a filter is only added when it is a relation to the page showing the view.\n");
     out.push_str(
         "- Formulas and rollups that exported as plain values were imported as those values.\n",
     );

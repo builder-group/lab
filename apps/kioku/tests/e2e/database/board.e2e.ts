@@ -297,7 +297,7 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
-	test('should move cards in a board embedded in a page', async ({ page, playground }) => {
+	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',
 			'```kioku-view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
@@ -313,7 +313,7 @@ test.describe('board', () => {
 			.toContain('Stage: Building');
 		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
 
-		// The embedded view's layout switches from its tab, and the block keeps it
+		// The view block's layout switches from its tab, and the block keeps it
 		await page.getByRole('button', { name: 'All' }).click();
 		await page.getByRole('menuitemradio', { name: 'Table' }).click();
 		await expect.poll(() => playground.read('Project board.md')).not.toContain('type: board');
@@ -378,7 +378,8 @@ test.describe('board', () => {
 		await expect(column(page, 'Writing').getByRole('link', { name: 'Newsletter' })).toBeHidden();
 
 		// The Group menu sorts the columns by name and turns their colors off
-		await page.getByRole('button', { name: 'Grouped by Category' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Sort groups' }).click();
 		await page.getByRole('option', { name: 'Reverse alphabetical' }).click();
 		await expect(
@@ -419,5 +420,15 @@ test.describe('board', () => {
 				return Math.max(...rights) - edge;
 			});
 		await expect.poll(overflow).toBeLessThanOrEqual(0);
+
+		// The title at Notion's card size, and the value at 12px over 18 in the text's color, never the muted one
+		const style = (text: string | RegExp): Promise<string[]> =>
+			card.getByText(text, { exact: true }).evaluate((element) => {
+				const { fontSize, lineHeight, fontWeight, color } = getComputedStyle(element);
+				return [fontSize, lineHeight, fontWeight, color];
+			});
+		const [titleSize, titleLine, titleWeight, titleColor] = await style(/^piranesi$/i);
+		expect([titleSize, titleLine, titleWeight]).toEqual(['15px', '22.5px', '500']);
+		expect(await style(author)).toEqual(['12px', '18px', expect.any(String), titleColor]);
 	});
 });

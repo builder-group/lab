@@ -207,6 +207,110 @@ pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
 /// a crash, a power loss or another process reading at any moment finds the file whole, as it was or as it is now,
 /// never cut off. The folder isn't synced: after a power loss the rename may be lost, which leaves the old file.
 pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String> {
+    return prepare(root, rel, content, fs::File::sync_all)?.rename();
+}
+
+/// `write_bytes` of many files, for an op that changes many at once, such as a property renamed across a big
+/// database. Each file's bytes go to its hidden file and are pushed to the disk, then one full sync empties the disk's
+/// own cache for all of them before any is renamed over its file. So each file is whole as `write_bytes` keeps it,
+/// for one full sync rather than one per file, which takes milliseconds each on a Mac. Fails with how many files were
+/// renamed over theirs by then, for the caller to put back; a failure before the first rename leaves every file as it
+/// was.
+pub fn write_many(root: &Path, files: &[(&str, &[u8])]) -> Result<(), (usize, String)> {
+    let mut prepared = Vec::with_capacity(files.len());
+    for (rel, content) in files {
+        match prepare(root, rel, content, push) {
+            Ok(step) => prepared.push(step),
+            Err(error) => {
+                prepared.into_iter().for_each(Prepared::discard);
+                return Err((0, error));
+            }
+        }
+    }
+    if let Some(last) = prepared.last() {
+        if let Err(e) = fs::File::open(&last.step).and_then(|file| file.sync_all()) {
+            let error = format!("Can't write {}: {e}", last.rel);
+            prepared.into_iter().for_each(Prepared::discard);
+            return Err((0, error));
+        }
+    }
+    let mut steps = prepared.into_iter();
+    let mut renamed = 0;
+    while let Some(step) = steps.next() {
+        if let Err(error) = step.rename() {
+            steps.for_each(Prepared::discard);
+            return Err((renamed, error));
+        }
+        renamed += 1;
+    }
+    return Ok(());
+}
+
+/// Removes the hidden files of writes whose process ended before it renamed them over their files, such as in a
+/// crash, from every folder below `root`. A write's file names its process, so one of a process still running, such
+/// as another window's or `kioku mcp`'s, stays.
+pub fn remove_stale_writes(root: &Path) {
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        let Ok(read) = fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in read.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            // Links aren't followed, as in `list`
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() && !name.starts_with('.') {
+                folders.push(entry.path());
+            } else if kind.is_file() && writer_of(&name).is_some_and(|pid| !is_running(pid)) {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+}
+
+/// The process a write's hidden file is of, `.kioku-write-<pid>-<n>`
+fn writer_of(name: &str) -> Option<i32> {
+    let (pid, _) = name.strip_prefix(git::WRITING_PREFIX)?.split_once('-')?;
+    return pid.parse().ok();
+}
+
+fn is_running(pid: i32) -> bool {
+    // SAFETY: signal 0 sends nothing; it only asks whether the process is there
+    if unsafe { libc::kill(pid, 0) } == 0 {
+        return true;
+    }
+    // There, but another user's
+    return std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM);
+}
+
+/// A file's new bytes in its hidden file, synced by `sync`, waiting to be renamed over it
+struct Prepared {
+    rel: String,
+    step: PathBuf,
+    target: PathBuf,
+}
+
+impl Prepared {
+    fn rename(self) -> Result<(), String> {
+        return fs::rename(&self.step, &self.target).map_err(|e| {
+            let _ = fs::remove_file(&self.step);
+            return format!("Can't write {}: {e}", self.rel);
+        });
+    }
+
+    fn discard(self) {
+        let _ = fs::remove_file(&self.step);
+    }
+}
+
+fn prepare(
+    root: &Path,
+    rel: &str,
+    content: &[u8],
+    sync: impl Fn(&fs::File) -> std::io::Result<()>,
+) -> Result<Prepared, String> {
     let path = resolve(root, rel)?;
     let folder = path.parent().unwrap_or(root);
     fs::create_dir_all(folder).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
@@ -234,12 +338,25 @@ pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String>
         if let Some(meta) = &existing {
             file.set_permissions(meta.permissions())?;
         }
-        file.sync_all()?;
-        return fs::rename(&step, &target);
+        return sync(&file);
     })();
     if let Err(e) = written {
         let _ = fs::remove_file(&step);
         return Err(format!("Can't write {rel}: {e}"));
+    }
+    return Ok(Prepared {
+        rel: rel.to_string(),
+        step,
+        target,
+    });
+}
+
+/// Pushes a file's bytes to the disk without the full sync that also empties the disk's own cache, see `write_many`
+fn push(file: &fs::File) -> std::io::Result<()> {
+    use std::os::fd::AsRawFd;
+    // SAFETY: the descriptor is the open file's own
+    if unsafe { libc::fsync(file.as_raw_fd()) } != 0 {
+        return Err(std::io::Error::last_os_error());
     }
     return Ok(());
 }
@@ -304,6 +421,71 @@ fn unlisted_in(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn write_many_writes_every_file_or_leaves_them_all_as_they_were() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for name in ["A.md", "B.md", "C.md"] {
+            fs::write(root.join(name), "before\n").unwrap();
+        }
+        let mut readonly = fs::metadata(root.join("B.md")).unwrap().permissions();
+        readonly.set_readonly(true);
+        fs::set_permissions(root.join("B.md"), readonly).unwrap();
+        let files: Vec<(&str, &[u8])> = vec![
+            ("A.md", b"after\n"),
+            ("B.md", b"after\n"),
+            ("C.md", b"after\n"),
+        ];
+
+        let (renamed, error) = write_many(root, &files).unwrap_err();
+
+        assert_eq!(renamed, 0);
+        assert!(error.contains("B.md"), "{error}");
+        let mut names: Vec<String> = fs::read_dir(root)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["A.md", "B.md", "C.md"]);
+        for name in ["A.md", "B.md", "C.md"] {
+            assert_eq!(fs::read_to_string(root.join(name)).unwrap(), "before\n");
+        }
+
+        write_many(root, &[("A.md", b"after\n"), ("New/D.md", b"new\n")]).unwrap();
+        assert_eq!(fs::read_to_string(root.join("A.md")).unwrap(), "after\n");
+        assert_eq!(fs::read_to_string(root.join("New/D.md")).unwrap(), "new\n");
+    }
+
+    #[test]
+    fn a_write_left_by_a_process_that_ended_is_removed_and_a_running_ones_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut ended = std::process::Command::new("true").spawn().unwrap();
+        ended.wait().unwrap();
+        let ended = ended.id();
+        let own = std::process::id();
+        fs::create_dir_all(root.join("Trip/Days")).unwrap();
+        for path in [
+            format!(".kioku-write-{ended}-0"),
+            format!("Trip/Days/.kioku-write-{ended}-7"),
+            format!("Trip/.kioku-write-{own}-3"),
+            "Trip/.kioku-write-notes".to_string(),
+            "Trip/Plan.md".to_string(),
+        ] {
+            fs::write(root.join(path), "x").unwrap();
+        }
+
+        remove_stale_writes(root);
+
+        assert!(!root.join(format!(".kioku-write-{ended}-0")).exists());
+        assert!(!root
+            .join(format!("Trip/Days/.kioku-write-{ended}-7"))
+            .exists());
+        assert!(root.join(format!("Trip/.kioku-write-{own}-3")).exists());
+        assert!(root.join("Trip/.kioku-write-notes").exists());
+        assert!(root.join("Trip/Plan.md").exists());
+    }
 
     #[test]
     fn an_entry_names_its_link_and_the_database_a_template_is_of() {

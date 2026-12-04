@@ -1270,7 +1270,7 @@ export type InlineKind_Deserialize =
 text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never; value?: never } | 
 /**  A line ending within a paragraph */
 ({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  Two spaces or a backslash at the end of a line */
+/**  Two spaces or a backslash at the end of a line, or `<br>` in a table cell */
 ({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
 /**  A code span, `` `code` `` */
 ({ type: "code"; 
@@ -1368,7 +1368,7 @@ export type InlineKind_Serialize =
 text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never; value?: never } | 
 /**  A line ending within a paragraph */
 ({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  Two spaces or a backslash at the end of a line */
+/**  Two spaces or a backslash at the end of a line, or `<br>` in a table cell */
 ({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
 /**  A code span, `` `code` `` */
 ({ type: "code"; 

@@ -3,6 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 import { CheckIcon, XIcon } from '../display/icons';
 import {
+	OVERLAY_BUTTON_ROW,
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
 	OVERLAY_SEARCH_BAR,
@@ -87,7 +88,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								<button
 									type="button"
 									onClick={clear}
-									className={cn(OVERLAY_ROW, 'text-muted hover:bg-base-content/6')}
+									className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
 								>
 									<XIcon />
 									Clear

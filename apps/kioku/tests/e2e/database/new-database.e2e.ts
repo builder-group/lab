@@ -1,4 +1,5 @@
-import { box, clickOnHover, editor, expect, sidebar, test } from '../test';
+import type { Locator } from '@playwright/test';
+import { box, clickOnHover, editor, expect, openRow, sidebar, test } from '../test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -14,7 +15,7 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 
 		// Notion's panel: a new database, in the page or as a page, or a link to one there is
-		const picker = page.getByRole('region', { name: 'Linked view of database' });
+		const picker = page.getByRole('region', { name: 'View block' });
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.type('Pantry');
 		await page.keyboard.press('Enter');
@@ -41,7 +42,7 @@ test.describe('new databases', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/database');
 		await page.keyboard.press('Enter');
-		const picker = page.getByRole('region', { name: 'Linked view of database' });
+		const picker = page.getByRole('region', { name: 'View block' });
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.press('Enter');
 
@@ -67,6 +68,21 @@ test.describe('new databases', () => {
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
 		await expect(view.getByRole('button', { name: 'All', exact: true })).toHaveCount(0);
+		// With one view, no tab names it, and its toolbar sits on the title's row, as Notion's does
+		await expect(view.getByRole('button', { name: /^Table/ })).toHaveCount(0);
+		await view.hover();
+		const middle = async (locator: Locator): Promise<number> => {
+			const { y, height } = await box(locator);
+			return Math.round(y + height / 2);
+		};
+		await expect
+			.poll(async () =>
+				Math.abs(
+					(await middle(view.getByRole('button', { name: 'View settings' }))) -
+						(await middle(view.getByRole('textbox', { name: 'Database title' })))
+				)
+			)
+			.toBeLessThanOrEqual(2);
 	});
 
 	test('should keep a column width dragged in a database view in the page, in its block', async ({
@@ -130,7 +146,7 @@ test.describe('new databases', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page.getByRole('grid', { name: 'Pages' }).getByText('Piranesi').click();
+		await openRow(page, 'Piranesi');
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await editor(page).getByText('Notes').click();
 		await page.keyboard.press('End');

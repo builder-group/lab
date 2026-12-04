@@ -29,7 +29,7 @@ src/modules/editor/blocks/
 └── …
 ````
 
-A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
+A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `ViewBlockView` for a ` ```kioku-view ` block.
 
 A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colors come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
 
@@ -154,7 +154,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
-A block nobody has declared stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
+A container directive nobody has declared, such as a third party's `:::acme-quiz@1`, is a frame: the `frame` spec claims every directive no other spec does, with `directive: '*'`, so its title and blocks stay editable under a label with its name, and it is written back with its name and attributes as they were (see [blocks a reader doesn't know](../crates/kioku-markdown/SPEC.md#97-blocks-a-reader-doesnt-know)). Any other block nobody has declared, such as a fence or a leaf directive, stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
 
 ## The menus
 

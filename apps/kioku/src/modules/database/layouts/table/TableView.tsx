@@ -19,6 +19,7 @@ import {
 	moveToTrash,
 	nodeOf,
 	openMode,
+	PageIcon,
 	ShownTitle,
 	useWorkspace,
 	type TOpenMode,
@@ -183,7 +184,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValues: setValues,
 		onRename,
 		onSelectRows,
-		onTrash: trash
+		onTrash: trash,
+		onOpen: (path) => onOpenRow(path)
 	});
 	const cursor = useFeatureState(grid.$cursor);
 	const editing = useFeatureState(grid.$editing);
@@ -199,7 +201,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	// Columns take their type's width and Name fits the titles first fetched, then keeps its width, as Notion's
 	// columns do, rather than shifting while rows scroll into view or a sort brings others. A table wider than its
 	// place, also in a page's column, scrolls sideways with every column, like Notion's inline tables.
-	const isEmbedded = controls == null;
+	const isViewBlock = controls == null;
 	const fetchedWidth = React.useMemo(
 		() =>
 			nameWidth(
@@ -541,7 +543,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
 						// covers the start. In a page the scroll bar shows on hover, like Notion's.
 						data-overflow-end={edges['data-overflow-end']}
-						className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
+						className={cn('scroll-fade-x overflow-x-auto', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
@@ -568,7 +570,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														name={groupName}
 														isCollapsed={item.isCollapsed}
 														onToggle={() => onToggleGroup(item.key)}
-														className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
+														className="bg-base-content/4 hover:bg-base-content/8 mb-0.5 w-full rounded-(--radius-card)"
 													/>
 												</th>
 											</tr>
@@ -725,7 +727,7 @@ const TableFoot: React.FC<{
 					aria-label={shown == null ? `Calculate ${name}` : undefined}
 					className={cn(
 						box,
-						'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100',
+						'hover:bg-base-content/5 data-popup-open:bg-base-content/5 transition-colors duration-100',
 						shown == null &&
 							'text-subtle opacity-0 hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
 					)}
@@ -1047,16 +1049,27 @@ function useSettledWidth(key: string, width: number, isMeasured: boolean): numbe
 }
 
 let titleContext: CanvasRenderingContext2D | null = null;
+// The room before a row's title: its icon, `--icon-row`, and the `gap-1.5` after it
+let titleLead = 0;
 
-/** A row title's width in px, in the medium 14px weight the Name column shows it in */
+/** A row title's width in px, in the medium 14px weight the Name column shows it in, after the row's icon and gap */
 function measureTitle(text: string): number {
 	if (titleContext == null) {
+		const root = getComputedStyle(document.documentElement);
+		titleLead = tokenPx(root, '--icon-row') + 1.5 * tokenPx(root, '--spacing');
 		titleContext = document.createElement('canvas').getContext('2d');
 		if (titleContext != null) {
 			titleContext.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
 		}
 	}
-	return titleContext?.measureText(text).width ?? text.length * 8;
+	return (titleContext?.measureText(text).width ?? text.length * 8) + titleLead;
+}
+
+/** A length token of the root in px, written in px or rem */
+function tokenPx(root: CSSStyleDeclaration, name: string): number {
+	const value = root.getPropertyValue(name).trim();
+	const length = Number.parseFloat(value) || 0;
+	return value.endsWith('rem') ? length * Number.parseFloat(root.fontSize) : length;
 }
 
 interface TTableViewProps {
@@ -1081,7 +1094,7 @@ interface TTableViewProps {
 	groupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
-	/** `null` shows the rows without header menus, as an embedded view might */
+	/** `null` shows the rows without header menus, as a view block might */
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;
@@ -1106,9 +1119,6 @@ interface TTableViewProps {
 
 // While the peek moves on, rows other than the peeked one drop their Open, their cells still taking clicks
 const QUIET_HOVER = 'data-hover-quiet:[&_[data-row-open]]:opacity-0!';
-
-// The row open in the peek, tinted like Notion's
-const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--table-fill))]';
 
 // Cells in a range and rows selected, tinted like Notion's
 const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
@@ -1183,7 +1193,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			data-row-path={row.path}
 			data-peeked={isPeeked ? '' : undefined}
 			aria-selected={isSelected}
-			className={cn(BODY_ROW, isPeeked && PEEKED, isSelected && ROW_SELECTED)}
+			className={cn(BODY_ROW, isSelected && ROW_SELECTED)}
 		>
 			<td
 				data-cell={`${row.path}:0`}
@@ -1206,24 +1216,41 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</div>
 				) : (
 					<>
+						{/*
+						 * A click renames the row in place, as Notion's title cell does; ⌘-click and a middle click open it in a
+						 * tab behind, and Open, ⌘Enter and the row's menu open it
+						 */}
 						<div
+							onClick={(e) =>
+								e.metaKey || e.ctrlKey
+									? onOpen(row.path, e)
+									: onStartEditing({ path: row.path, column: 0 }, null)
+							}
+							onMouseDown={(e) => {
+								if (e.button === 1) {
+									e.preventDefault();
+								}
+							}}
+							onMouseUp={(e) => {
+								if (e.button === 1) {
+									onOpen(row.path, { metaKey: true, shiftKey: false });
+								}
+							}}
 							className={cn(
-								'flex items-center pr-4 pl-2',
+								'flex cursor-text items-center pr-4 pl-2',
 								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
 							)}
 						>
-							<button
-								type="button"
-								tabIndex={-1}
+							<span
 								data-row-title=""
-								onClick={(e) => onOpen(row.path, e)}
 								className={cn(
 									'text-base-content flex items-center gap-1.5 text-left font-medium',
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
+								<PageIcon path={row.path} className="shrink-0" />
 								<ShownTitle path={row.path} />
-							</button>
+							</span>
 						</div>
 						{/* Notion's Open on the hovered row's title */}
 						<Button
@@ -1350,10 +1377,10 @@ const TitleEditor: React.FC<{
 			value={draft}
 			aria-label="Page title"
 			onChange={(e) => setDraft(e.target.value)}
+			// The caret after the text, as Notion's editors open, so a click and a key add to the value
 			onFocus={(e) => {
-				if (initialText == null) {
-					e.currentTarget.select();
-				}
+				const end = e.currentTarget.value.length;
+				e.currentTarget.setSelectionRange(end, end);
 			}}
 			onBlur={commit}
 			onKeyDown={(e) => {

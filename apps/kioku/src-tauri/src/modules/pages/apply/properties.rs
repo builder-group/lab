@@ -21,6 +21,7 @@ use kioku_format::links::{self as format_links, Resolved};
 use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
 use kioku_format::template;
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 use std::path::Path;
 
 /// `set` with the dates it was handed, `{ start, end }`, as the format writes them (`kioku_format::dates::written`):
@@ -272,7 +273,9 @@ pub(super) fn rename_property(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     };
     let title = &schema.title;
     if schema.property(from).is_none() {
@@ -364,14 +367,16 @@ fn write_whole(
             written: Some(file.after.clone()),
         });
     }
-    for (i, file) in texts.iter().enumerate() {
-        if let Err(error) = files::write_bytes(root, &file.path, &file.after) {
-            let undone = texts[..i]
-                .iter()
-                .rev()
-                .try_for_each(|done| files::write(root, &done.path, &done.before));
-            return Err(KiokuError::from(rename::after_undo(error, undone)));
-        }
+    let writes: Vec<(&str, &[u8])> = texts
+        .iter()
+        .map(|file| (file.path.as_str(), file.after.as_slice()))
+        .collect();
+    if let Err((renamed, error)) = files::write_many(root, &writes) {
+        let undone = texts[..renamed]
+            .iter()
+            .rev()
+            .try_for_each(|done| files::write(root, &done.path, &done.before));
+        return Err(KiokuError::from(rename::after_undo(error, undone)));
     }
     return Ok(Step { done, touched });
 }
@@ -390,7 +395,9 @@ fn in_rows(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     if !is_database(root, database) {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     }
     let mut changed = Vec::new();
     let templates = rows(root, &template_folder(database)).unwrap_or_default();
@@ -464,7 +471,9 @@ pub(super) fn rename_option(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     };
     let title = &schema.title;
     let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
@@ -532,11 +541,16 @@ fn in_view_blocks(
     mut pages: Vec<NewText>,
     change: impl Fn(&str) -> Result<Option<String>, String>,
 ) -> Result<Vec<NewText>, KiokuError> {
+    let mut index: HashMap<String, usize> = pages
+        .iter()
+        .enumerate()
+        .map(|(i, page)| (page.path.clone(), i))
+        .collect();
     for entry in files::list(root)? {
         if entry.is_dir || !is_page(&entry.path) {
             continue;
         }
-        let at = pages.iter().position(|page| page.path == entry.path);
+        let at = index.get(&entry.path).copied();
         let text = match at {
             Some(at) => String::from_utf8_lossy(&pages[at].after).to_string(),
             None => match std::fs::read_to_string(root.join(&entry.path)) {
@@ -553,6 +567,7 @@ fn in_view_blocks(
         match at {
             Some(at) => pages[at].after = next.into_bytes(),
             None => {
+                index.insert(entry.path.clone(), pages.len());
                 pages.push(NewText {
                     path: entry.path,
                     before: text,
@@ -578,7 +593,9 @@ pub(super) fn edit_database(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     if schemas.get(database).is_none() {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     }
     let path = database_file(database);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;

@@ -30,8 +30,8 @@ const TRAILING_EMOJI = /\p{Extended_Pictographic}\uFE0F?\s*$/u;
 
 /**
  * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
- * doesn't load, or nothing for `{ none }`, such as a database without an icon, or when the link's text brings its
- * own, see `hasWrittenIcon`. A link that more than one page fits gets a muted chip after its label, `2 pages`, and
+ * doesn't load, the table glyph for `{ database }`, a database without an icon, as Notion's links always show one, or
+ * nothing when the link's text brings its own, see `hasWrittenIcon`. A link that more than one page fits gets a muted chip after its label, `2 pages`, and
  * `data-ambiguous` on the link, which the page reads to ask which one is meant.
  */
 export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null, isWritten = false): void {
@@ -48,14 +48,14 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null, isWritt
 	} else if (link != null) {
 		delete link.dataset['ambiguous'];
 	}
-	if ((next != null && 'none' in next) || isWritten) {
+	if (isWritten) {
 		icon.replaceChildren();
 		icon.hidden = true;
 		return;
 	}
 	icon.hidden = false;
-	if (next == null || 'ambiguous' in next) {
-		icon.innerHTML = PAGE_GLYPH;
+	if (next == null || 'ambiguous' in next || 'database' in next) {
+		icon.innerHTML = next != null && 'database' in next ? TABLE_GLYPH : PAGE_GLYPH;
 		icon.dataset['glyph'] = '';
 	} else if ('image' in next) {
 		const image = document.createElement('img');
@@ -80,3 +80,7 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null, isWritt
 // Lucide's file-text, the page glyph Notion shows for a page without an emoji
 const PAGE_GLYPH =
 	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>';
+
+// Lucide's table-2, the sidebar's glyph for a database, which Notion's links show for a database without an icon
+const TABLE_GLYPH =
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18"/><path d="M9 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>';

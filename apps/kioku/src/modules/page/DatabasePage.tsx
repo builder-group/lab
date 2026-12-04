@@ -47,13 +47,14 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					onSet={setKey}
 				/>
 			) : null}
-			<PageFrame width="full" className={schema.cover != null ? 'pt-0' : 'pt-4'}>
+			<PageFrame width="full" className="pt-0">
 				<PageHeader
 					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
 					readOnly={false}
 					layout="inline"
+					isTight
 					onSet={setKey}
 					onSetIcon={setIcon}
 				>
@@ -128,7 +129,9 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	};
 
 	if (readOnly) {
-		return <h1 className={PAGE_TITLE}>{title === '' ? 'New database' : title}</h1>;
+		return (
+			<h1 className={cn(PAGE_TITLE, DATABASE_TITLE)}>{title === '' ? 'New database' : title}</h1>
+		);
 	}
 	// The heading names the database for screen readers, as a page's title does
 	return (
@@ -151,7 +154,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 				aria-label="Database title"
 				aria-invalid={refusal != null}
 				aria-describedby={refusal != null ? 'database-title-refusal' : undefined}
-				className={cn(PAGE_TITLE, 'w-full')}
+				className={cn(PAGE_TITLE, DATABASE_TITLE)}
 			/>
 			{refusal != null ? (
 				<span
@@ -165,6 +168,9 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 		</h1>
 	);
 };
+
+// Notion's full-page database title, 32px against a page's 40px, so its views come up sooner
+const DATABASE_TITLE = 'text-(length:--content-title-sm)';
 
 interface TDatabaseTitleProps {
 	folder: string;

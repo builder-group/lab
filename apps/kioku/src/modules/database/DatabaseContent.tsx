@@ -30,7 +30,7 @@ import { createRow, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
-import { EMBED_LIMITS } from './use-database';
+import { VIEW_BLOCK_LIMITS } from './use-database';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -80,7 +80,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const openRow = useOpenRow(
 		view,
 		() => page?.rows.map((row) => row.path) ?? [],
-		// Only a database's own page keeps the view's setting; an embedded view's block has no place for it
+		// Only a database's own page keeps the view's setting; a view block's block has no place for it
 		controls == null || views == null
 			? undefined
 			: (open) => views.updateView((v) => ({ ...v, open }))
@@ -149,17 +149,37 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
-	// board's column's New gives it
+	/*
+	 * A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
+	 * board's column's New gives it. Like a board's card, a row added at the foot of a view without a sort stays where
+	 * it was typed, last in the view's order after the rows it shows, as Notion's does. The order is written whole only
+	 * when every row is fetched: the rows of a window, such as a scrolled table's, would come first and jump. Then a
+	 * view with an order takes the row at its end, and one without leaves it to the title order.
+	 */
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
 		const place = {
 			view,
 			group: group == null ? null : { property: groupName, value: group.value },
 			thisPath
 		};
-		await tryOrTell("Couldn't add the page", () =>
+		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
+		const isEveryRowFetched = page.offset === 0 && page.rows.length >= page.matching;
+		if (isCreated && group == null && view.sorts.length === 0 && views != null) {
+			if (isEveryRowFetched) {
+				const titles = [...page.rows.map((row) => row.title).filter((t) => t !== title), title];
+				views.updateView((v) => ({
+					...v,
+					order: [...(v.order ?? []).filter((t) => !titles.includes(t)), ...titles]
+				}));
+			} else if (view.order != null) {
+				views.updateView((v) => ({
+					...v,
+					order: [...(v.order ?? []).filter((t) => t !== title), title]
+				}));
+			}
+		}
 		reload();
 	};
 	const isHiddenByFilters = isFilteredOut(page, search);
@@ -184,7 +204,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
 			{page.matching > count ? (
-				<div className="flex h-8 items-center gap-0.5 px-1">
+				<div className="flex h-(--h-row-lg) items-center gap-0.5 px-1">
 					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
 						<ArrowDownIcon />
 						Load more
@@ -268,7 +288,7 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
-	/** A view embedded in a page, whose left is the page's block handles rather than room for row checkboxes */
+	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
 
@@ -276,7 +296,7 @@ interface TDatabaseContentProps {
 const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (props) => {
 	const { search, onClearSearch } = props;
 	return (
-		<div className="flex min-h-8 flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
+		<div className="flex min-h-(--h-row-lg) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
 			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
 			{onClearSearch != null ? (
 				<Button variant="ghost" size="xs" onClick={onClearSearch} className="text-muted">
@@ -330,7 +350,7 @@ const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
 						value={String(value)}
 						onValueChange={(next: string) => onChange(Number(next))}
 					>
-						{EMBED_LIMITS.map((limit) => (
+						{VIEW_BLOCK_LIMITS.map((limit) => (
 							<MenuRadioItem key={limit} value={String(limit)} closeOnClick>
 								{limit} pages
 							</MenuRadioItem>

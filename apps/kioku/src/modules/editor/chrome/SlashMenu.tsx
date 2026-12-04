@@ -5,6 +5,7 @@ import {
 	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
 	OVERLAY_ROW,
+	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
@@ -128,8 +129,8 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 				{groups.length > 0
 					? groups.map((group, groupIndex) => (
 							<div key={group.label} role="group" aria-label={group.label}>
-								{groupIndex > 0 ? <div className="bg-base-content/9 -mx-1 my-1 h-px" /> : null}
-								<div className={cn(OVERLAY_LABEL, 'h-6')}>{group.label}</div>
+								{groupIndex > 0 ? <div className={OVERLAY_SEPARATOR} /> : null}
+								<div className={cn(OVERLAY_LABEL, 'h-(--h-row-sm)')}>{group.label}</div>
 								{group.items.map((row, offset) => (
 									<SlashRow
 										key={`${row.block.id}${row.isTurnInto ? ':turn' : ''}`}
@@ -143,7 +144,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 						))
 					: null}
 			</div>
-			<div className="border-base-content/9 border-t p-1">
+			<div className="border-base-content/8 border-t p-1">
 				<button
 					type="button"
 					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
@@ -243,7 +244,7 @@ const SlashRow: React.FC<{
 			data-highlighted={isActive ? '' : undefined}
 			onPointerMove={onHover}
 			onClick={onPick}
-			className={cn(OVERLAY_ROW, 'h-(--h-row-lg)')}
+			className={OVERLAY_ROW}
 		>
 			<Icon className="size-(--icon-base)" strokeWidth={1.75} />
 			<span className="min-w-0 flex-1 truncate">

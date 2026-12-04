@@ -26,7 +26,7 @@ export class ScreenPlaces {
 	) {}
 
 	/**
-	 * Counts the database at `folder` as on screen while a view of it shows, such as one embedded in the open page,
+	 * Counts the database at `folder` as on screen while a view of it shows, such as a view block in the open page,
 	 * so ⌘Z there takes back its changes. Answers how to stop counting it.
 	 */
 	showDatabase(folder: string): () => void {

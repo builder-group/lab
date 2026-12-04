@@ -85,7 +85,7 @@ pub fn check_database(
     let schemas = Schemas::load_with(&root, &texts)?;
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::invalid(format!("{folder} isn't a database folder")))?;
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 
@@ -411,6 +411,48 @@ mod tests {
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::make_version;
     use crate::modules::testing::*;
+
+    #[test]
+    fn a_folder_that_isnt_a_database_is_not_found_by_each_database_command() {
+        let (_dir, root) = workspace();
+        write_text(root.clone(), "Notes/Plan.md".into(), "Soil first\n".into()).unwrap();
+        let kinds = [
+            read_database(root.clone(), "Notes".into()).map(|_| ()),
+            edit_database(
+                root.clone(),
+                "Notes".into(),
+                DatabaseEdit::SetIcon {
+                    icon: Some("📚".into()),
+                },
+            )
+            .map(|_| ()),
+            rename_property(
+                root.clone(),
+                "Notes".into(),
+                "Status".into(),
+                "Stage".into(),
+            )
+            .map(|_| ()),
+            rename_option(
+                root.clone(),
+                "Notes".into(),
+                "Status".into(),
+                "Done".into(),
+                Some("Finished".into()),
+            )
+            .map(|_| ()),
+        ]
+        .map(|result| result.map_err(|e| (e.kind, e.message)));
+        for kind in kinds {
+            assert_eq!(
+                kind,
+                Err((
+                    crate::common::ErrorKind::NotFound,
+                    "Notes isn't a database".to_string()
+                ))
+            );
+        }
+    }
 
     #[test]
     fn linking_from_the_reverse_side_writes_the_other_row() {

@@ -29,8 +29,11 @@ export const RowProperties: React.FC<{
 		<span
 			className={cn(
 				'flex min-w-0 gap-x-3 gap-y-1.5',
-				// On a card each value keeps to the card's width, a long text ending in an ellipsis, as Notion's do
-				isStacked ? 'flex-col items-start self-stretch' : 'items-center overflow-hidden',
+				// On a card each value keeps to the card's width, a long text ending in an ellipsis, and is the card's 12px
+				// over 18 in the text's color under the title, as Notion's are
+				isStacked
+					? 'flex-col items-start self-stretch [--value-line:var(--content-card-line)] [--value-text:var(--content-card)]'
+					: 'items-center overflow-hidden',
 				className
 			)}
 		>

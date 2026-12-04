@@ -114,7 +114,7 @@ export interface TDatabaseSchemaState {
 }
 
 /**
- * Every database in the workspace by folder, as Rust reads them, for relation targets and embedded views. Read
+ * Every database in the workspace by folder, as Rust reads them, for relation targets and view blocks. Read
  * again when databases come or go, and when a database.yaml changes.
  */
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
@@ -252,7 +252,7 @@ function isDatabaseFile(path: string): boolean {
 }
 
 // The last read of every database by workspace, shared by the views showing at once, such as a dashboard's
-// embedded ones, so a change reads them once rather than once per view
+// view blocks, so a change reads them once rather than once per view
 const schemaReads = new WeakMap<
 	WorkspaceCx,
 	{ cause: TSchemaReadCause; list: Promise<TDatabaseSchema[]> }
@@ -442,12 +442,12 @@ interface TDatabaseRowsState {
 // Rows a gallery shows at first, and "Load more" adds, on a database's page
 export const PAGE_SIZE = 100;
 
-// Rows a view embedded in a page shows before "Load more" while its block sets no `limit`, Notion's load limit, so
+// Rows a view block shows before "Load more" while its block sets no `limit`, Notion's load limit, so
 // a page with several big views opens fast
-export const EMBED_ROWS = 10;
+export const VIEW_BLOCK_ROWS = 10;
 
 // The load limits Notion offers for a view in a page, "Show on first load"
-export const EMBED_LIMITS = [10, 25, 50, 100] as const;
+export const VIEW_BLOCK_LIMITS = [10, 25, 50, 100] as const;
 
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;

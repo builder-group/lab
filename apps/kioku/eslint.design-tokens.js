@@ -7,6 +7,9 @@
  *   as `border-[0.5px]`, are fine.
  * - `design/no-raw-z-index`: a layer by number, `z-[600]` or `zIndex: 600`. The window's layers are the `--z-*`
  *   scale, `z-(--z-popup)`; small steps up to 5, `z-[2]`, stack things inside one part.
+ * - `design/valid-css-value`: a Tailwind arbitrary value with a CSS function, such as `bg-[color:color-mix(...)]`,
+ *   whose parentheses don't close or whose `var()` names no variable, `var(--14%)`. The browser drops such a
+ *   declaration without a word, so the class silently does nothing.
  * - `design/css-tokens`: the same in the CSS files: a `font-size` or `border-radius` in pixels and a `z-index` above
  *   5. A token's own definition, `--text-base: 14px`, is where the value belongs. Spacing and the geometry of one
  *   block, such as Notion's room above a heading, have no scale and stay in pixels.
@@ -99,6 +102,54 @@ const noRawZIndex = {
 	}
 };
 
+// A class's arbitrary value, the part in brackets, when it holds a CSS function such as `var(` or `color-mix(`
+const ARBITRARY_FUNCTION = /\[[^\s[\]]*?(?:var|calc|color-mix|light-dark|min|max|clamp)\([^\s]*\]/g;
+// `var(--` followed by something other than a variable's name; a template's `${` counts as a name
+const NAMELESS_VAR = /var\(--(?![A-Za-z_]|\$|$)/;
+
+const validCssValue = {
+	meta: {
+		type: 'problem',
+		docs: {
+			description:
+				'Catch a Tailwind arbitrary value whose CSS the browser would drop, such as unclosed parentheses'
+		},
+		messages: {
+			invalid: 'The CSS in `{{ match }}` is invalid: {{ reason }}, so the class does nothing.'
+		},
+		schema: []
+	},
+	create(context) {
+		const check = (node, text) => {
+			for (const [match] of text.matchAll(ARBITRARY_FUNCTION)) {
+				let depth = 0;
+				for (const char of match) {
+					depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+				}
+				const reason =
+					depth !== 0
+						? "its parentheses don't close"
+						: NAMELESS_VAR.test(match)
+							? '`var()` names no variable'
+							: null;
+				if (reason != null) {
+					context.report({ node, messageId: 'invalid', data: { match, reason } });
+				}
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			}
+		};
+	}
+};
+
 // A length in pixels of 2 or more; a hairline, `0.5px`, and `1px` are fine
 const CSS_PX = /(?<![\w.-])(?:[2-9]|\d{2,})(?:\.\d+)?px\b/;
 const CSS_RADIUS = /^border(?:-[a-z]+)*-radius$/;
@@ -142,5 +193,10 @@ const cssTokens = {
 };
 
 export const designPlugin = {
-	rules: { 'no-raw-px': noRawPx, 'no-raw-z-index': noRawZIndex, 'css-tokens': cssTokens }
+	rules: {
+		'no-raw-px': noRawPx,
+		'no-raw-z-index': noRawZIndex,
+		'valid-css-value': validCssValue,
+		'css-tokens': cssTokens
+	}
 };

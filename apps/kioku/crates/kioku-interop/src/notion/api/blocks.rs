@@ -624,7 +624,8 @@ fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
             let cells = (0..width)
                 .map(|n| EditCell {
                     span: None,
-                    content: one_line(rich_text(cx, cells.get(n).unwrap_or(&Value::Null))),
+                    // A line break stays one, which the cell writes as `<br>`
+                    content: rich_text(cx, cells.get(n).unwrap_or(&Value::Null)),
                 })
                 .collect();
             EditRow::Row { span: None, cells }
@@ -634,19 +635,6 @@ fn table(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
         align: vec![Align::None; width],
         rows,
     })]
-}
-
-/// Inline content without line breaks, for a table cell
-fn one_line(content: Vec<EditInline>) -> Vec<EditInline> {
-    content
-        .into_iter()
-        .map(|inline| match inline {
-            EditInline::Node(node) if matches!(node.kind, EditInlineKind::LineBreak) => {
-                text_node(" ")
-            }
-            other => other,
-        })
-        .collect()
 }
 
 /// Notion's code languages as fence names

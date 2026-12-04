@@ -61,5 +61,5 @@ Every action that can be taken back is one recorded step, in one of two historie
 - A tied editor step's toast offers Undo only while the step is the editor's latest: once the person types on or leaves the page, ⌘Z in the page is the way back.
 - A view's change is saved 400 ms after the last edit, so ⌘Z within that moment takes back the change before it.
 - A deleted option's values are gone from the rows, so deleting an option is not undone; renaming one is.
-- Changes made from the page editor, such as an embedded view's settings in its block, are the editor's text and undo there.
+- Changes made from the page editor, such as a view block's settings in its block, are the editor's text and undo there.
 - Steps name paths, so an undo after the page moved outside the window is refused rather than applied elsewhere.

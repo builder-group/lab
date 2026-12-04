@@ -37,6 +37,7 @@ import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } 
 import { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
+import { holdScroll } from './view/hold-scroll';
 
 /**
  * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.
@@ -261,13 +262,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				})
 		});
 		link.attach(editor);
-		const mounted = editor.mount(root, initial);
+		const unmount = editor.mount(root, initial);
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
-			receive: (text) => editor.receive(text),
+			receive: (text, written) => editor.receive(text, written),
 			outline: () => editor.outline(),
 			words: () => editor.words(),
 			onDocChange: (listener) => editor.onDocChange(listener),
@@ -275,9 +276,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			reveal: (pos) => editor.reveal(pos)
 		};
 		let isCurrent = true;
-		void mounted.ready.then(() => {
+		let release = (): void => {};
+		void editor.ready().then(() => {
 			if (!isCurrent) {
 				return;
+			}
+			if (!isPart && before == null) {
+				release = holdScroll(root);
 			}
 			// The page may have read newer text while the editor was being made
 			void editor.receive(initialRef.current);
@@ -289,11 +294,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		});
 		return () => {
 			isCurrent = false;
+			release();
 			if (handleRef != null && handleRef.current === handle) {
 				handleRef.current = null;
 			}
 			handleReady(null);
-			mounted.unmount();
+			unmount();
 			portals.destroy();
 			link.detach(editor);
 		};
@@ -423,7 +429,7 @@ export interface TKernelEditorHandle {
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
-	receive: (text: string) => Promise<TReceived>;
+	receive: (text: string, written?: string | null) => Promise<TReceived>;
 	/** The page's headings as typed, see `KernelEditorCx.outline` */
 	outline: () => THeadingEntry[];
 	/** How many words the page has as typed */

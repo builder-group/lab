@@ -38,6 +38,8 @@ struct DatabaseRepeat {
     repeat: Repeat,
     /// The database's first date property, set to the day or the period
     date_property: Option<String>,
+    /// The database has a daily repeat, see `period_page::find`
+    repeats_daily: bool,
 }
 
 impl DatabaseRepeat {
@@ -48,8 +50,14 @@ impl DatabaseRepeat {
 
     /// The occurrence's page, there already or where it is made, see `period_page::find`
     fn find(&self, root: &Path, occurrence: &Occurrence) -> period_page::Found {
-        let property = self.date_property.as_deref();
-        return period_page::find(root, &self.folder, property, self.repeat.every, occurrence);
+        return period_page::find(
+            root,
+            &self.folder,
+            self.date_property.as_deref(),
+            self.repeat.every,
+            self.repeats_daily,
+            occurrence,
+        );
     }
 
     /// The occurrence's page made at `path`
@@ -151,12 +159,14 @@ fn repeats(root: &Path) -> Result<Vec<DatabaseRepeat>, KiokuError> {
         }
         let names = templates::names(root, &folder);
         let date_property = templates::date_property(&definition);
+        let repeats_daily = templates::repeats_daily(&definition);
         for repeat in &definition.repeats {
             if names.contains(&repeat.template) {
                 entries.push(DatabaseRepeat {
                     folder: folder.clone(),
                     repeat: repeat.clone(),
                     date_property: date_property.clone(),
+                    repeats_daily,
                 });
             }
         }

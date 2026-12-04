@@ -47,7 +47,8 @@ export async function openEditor(
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
-	await editor.mount(root, text).ready;
+	editor.mount(root, text);
+	await editor.ready();
 	const view = (editor as unknown as { view: EditorView }).view;
 	// Parts reach the portals a microtask after their block is drawn
 	const parts = async (): Promise<TPart[]> => {
