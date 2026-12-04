@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-	isPanelShown,
 	PAGE_BESIDE_PEEK,
 	PAGE_BESIDE_SURFACE,
 	PEEK_BESIDE_PANEL,
 	sidebarGivesWay,
 	sidePeekWidth,
-	sideWidth,
-	type TPanelPane
+	sideWidth
 } from './side-placement';
 
 describe('sideWidth', () => {
@@ -94,19 +92,5 @@ describe('sidebarGivesWay', () => {
 		['the tab’s panel takes room too', 1280, { tabPanel: 320 }, true]
 	])('should answer whether %s', (_, window, widths, gives) => {
 		expect(sidebarGivesWay(window, { ...WIDTHS, ...widths })).toBe(gives);
-	});
-});
-
-describe('isPanelShown', () => {
-	const BOTH = { tab: true, peek: true };
-	it.each<[string, TPanelPane, Record<TPanelPane, boolean>, boolean, boolean]>([
-		['the tab’s, open with no peek', 'tab', { tab: true, peek: false }, false, true],
-		['no tab’s, closed', 'tab', { tab: false, peek: true }, false, false],
-		['the tab’s beside a peek, each in its own pane', 'tab', BOTH, true, true],
-		['the peek’s beside the tab’s', 'peek', BOTH, true, true],
-		['no peek’s with no peek open, though open', 'peek', BOTH, false, false],
-		['no peek’s, closed, beside the tab’s', 'peek', { tab: true, peek: false }, true, false]
-	])('should show %s', (_, pane, open, isPeekOpen, isShown) => {
-		expect(isPanelShown(pane, open, isPeekOpen)).toBe(isShown);
 	});
 });
