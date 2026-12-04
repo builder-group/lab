@@ -38,6 +38,7 @@ export {
 	CircleCheckIcon,
 	CircleDashedIcon,
 	CircleDotIcon,
+	CircleXIcon,
 	ClockIcon,
 	CloudAlertIcon,
 	CloudCheckIcon,

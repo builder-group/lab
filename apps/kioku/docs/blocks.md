@@ -26,7 +26,8 @@ src/modules/editor/blocks/
 │                       `embedded`, a copy or any other `![[page#^id]]`, drawn by the host's references
 ├── columns/            `columns` and `column`, Notion's columns as directives
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
-│                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `MediaCaption`, a file's
+│                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `FrameWaiting`, a frame that
+│                       waits or that its site refuses, `MediaCaption`, a file's
 │                       kind and size, the width and height handles, a fence's YAML settings and a link's preview
 └── …
 ````
@@ -149,7 +150,7 @@ A part is a React component taking `TBlockPartProps`: the block's attributes and
 - `links`: `openPage` opens the page a `[[link]]` names, `openUrl` a web link in the browser, and `watchIcon` follows a link's page icon and title
 - `settings`: a fenced block's YAML, read and changed line by line by the format's writer in Rust, never by the window
 - `files`: `add` saves an uploaded file beside the page, `reveal` shows a linked one in Finder, `open` opens it in its app and `info` reads its size and whether it can go to the backup, each left out where the place can't
-- `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, and where the app serves the page YouTube plays through
+- `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, where the app serves the page YouTube plays through, and whether a site refuses frames
 - `database`: `View`, the database module's view a ` ```kioku-view ` block shows
 - `references`: what refers to a block by its anchor, written by Rust: `anchor`, `sync`, `unsync` and `deleteOriginal` of blocks by their places, each change beyond an anchor one step of the editor's history, `copyLink` of a link to a block or a copy of it, `shownIn`, the pages showing a block, and two parts of the page module, `Embed`, what an embed shows, read from its original as it is now, and `ShownIn`, the label over a synced block listing the pages showing it
 
@@ -196,7 +197,7 @@ A block in a newer version than its spec knows is never claimed by that spec, so
 
 ## The menus
 
-The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables, and Synced block wraps the run rather than turning each block. Every block's menu has Copy link to block after Color, in Notion's order, which the chrome carries out through the host's references: the block gets an anchor and `[[page#^id]]` is copied. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables, and Synced block wraps the run rather than turning each block. Every block's menu has Copy link to block after Color, in Notion's order, which the chrome carries out through the host's references: the block gets an anchor and `[[page#^id]]` is copied. A table's has Turn into database, which the chrome asks of its host, `turnIntoDatabase`, and Rust's `TableToDatabase` writes. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
 
 ## Media and their controls
 

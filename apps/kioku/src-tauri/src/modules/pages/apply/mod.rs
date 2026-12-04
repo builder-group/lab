@@ -275,6 +275,18 @@ pub enum Op {
         base: Base,
         to: String,
     },
+    /// Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, as
+    /// Notion's Turn into database: an untitled database whose Name is the table's first column and whose other
+    /// columns are text properties named by the header, a row page for each row below the header, in the table
+    /// view's `order:` as the table had them, and a view block of it in the table's place (`Done::Added`, the
+    /// database's folder). The page is checked before anything is written, and a write that fails takes the
+    /// database away again.
+    TableToDatabase {
+        path: String,
+        block: Span,
+        base: Base,
+        folder: String,
+    },
     /// Changes the `view`th view block, in page order, of the block anchored `anchor` in the page `path`, or of the
     /// whole page without one, as `database::edit::in_block` does, for a view an embed shows: the original's fence
     /// holds its settings. Made on the page as it is now, so an edit since stays.
@@ -642,6 +654,12 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             base,
             to,
         } => blocks::move_blocks(root, author, path, &runs, base, to),
+        Op::TableToDatabase {
+            path,
+            block,
+            base,
+            folder,
+        } => blocks::table_to_database(root, author, path, block, base, &folder),
 
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -804,6 +822,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::DeleteOriginal { path, .. }
         | Op::EditEmbeddedView { path, .. } => vec![path],
         Op::MoveBlocks { path, to, .. } => vec![path, to],
+        Op::TableToDatabase { path, folder, .. } => vec![path, folder],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::CreateDatabase { folder, .. } => vec![folder],
         Op::Create {

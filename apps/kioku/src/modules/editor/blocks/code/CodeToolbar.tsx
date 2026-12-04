@@ -98,7 +98,10 @@ interface TCodeToolbarProps extends TPortalContext {
 
 function languageLabel(language: string): string | null {
 	const lower = language.toLowerCase();
-	return CODE_LANGUAGES.find((option) => option.id === lower)?.label ?? null;
+	return (
+		CODE_LANGUAGES.find((option) => option.id === lower || option.aliases?.includes(lower) === true)
+			?.label ?? null
+	);
 }
 
 function languageId(label: string): string {

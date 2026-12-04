@@ -4,6 +4,8 @@ import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
 	ArrowUpIcon,
+	CircleXIcon,
+	CopyIcon,
 	GripHorizontalIcon,
 	GripVerticalIcon,
 	Menu,
@@ -23,8 +25,10 @@ import type { TPortalContext } from './BlockPortals';
 
 /**
  * A table's hover handles, as Notion's simple table has them: a grip above the hovered column and left of the hovered
- * row, each opening its menu, and `+` bars below the table and right of it that add a row and a column. The table view
- * owns the operations; these only point at a row or column.
+ * row, each opening its menu, Notion's Insert, Duplicate, Clear contents and Delete, with Align for a column, and `+`
+ * bars right against the table's right edge and under it that add a column and a row. Notion's Color is left out, as
+ * a Markdown table has no place for a row's or a column's color. The table view owns the operations; these only point
+ * at a row or column.
  */
 export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 	const { frame, align, act, readOnly } = props;
@@ -97,6 +101,14 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								<ArrowRightIcon size={14} />
 								Insert right
 							</MenuItem>
+							<MenuItem onClick={() => run({ type: 'duplicateColumn', at: shown.column })}>
+								<CopyIcon size={14} />
+								Duplicate
+							</MenuItem>
+							<MenuItem onClick={() => run({ type: 'clearColumn', at: shown.column })}>
+								<CircleXIcon size={14} />
+								Clear contents
+							</MenuItem>
 							<MenuSeparator />
 							<MenuRadioGroup
 								value={align[shown.column] ?? 'none'}
@@ -123,7 +135,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								onClick={() => run({ type: 'removeColumn', at: shown.column })}
 							>
 								<Trash2Icon size={14} />
-								Delete column
+								Delete
 							</MenuItem>
 						</MenuContent>
 					</Menu>
@@ -148,10 +160,18 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								<ArrowDownIcon size={14} />
 								Insert below
 							</MenuItem>
+							<MenuItem onClick={() => run({ type: 'duplicateRow', at: shown.row })}>
+								<CopyIcon size={14} />
+								Duplicate
+							</MenuItem>
+							<MenuItem onClick={() => run({ type: 'clearRow', at: shown.row })}>
+								<CircleXIcon size={14} />
+								Clear contents
+							</MenuItem>
 							<MenuSeparator />
 							<MenuItem intent="error" onClick={() => run({ type: 'removeRow', at: shown.row })}>
 								<Trash2Icon size={14} />
-								Delete row
+								Delete
 							</MenuItem>
 						</MenuContent>
 					</Menu>
@@ -190,7 +210,18 @@ export interface TTableHandlesProps extends TPortalContext {
 
 /** What a handle asks of its table; `at` past the end adds after the last row or column */
 export type TTableCommand =
-	| { type: 'addRow' | 'removeRow' | 'addColumn' | 'removeColumn'; at: number }
+	| {
+			type:
+				| 'addRow'
+				| 'duplicateRow'
+				| 'clearRow'
+				| 'removeRow'
+				| 'addColumn'
+				| 'duplicateColumn'
+				| 'clearColumn'
+				| 'removeColumn';
+			at: number;
+	  }
 	| { type: 'align'; column: number; value: string };
 
 interface THover {

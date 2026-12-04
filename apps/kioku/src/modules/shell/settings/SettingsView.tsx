@@ -97,7 +97,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 	// A section listed no more, such as Components once Developer tools is off, shows Preferences
 	const section = sections.some((s) => s.id === props.section) ? props.section : 'preferences';
 	const label = SETTINGS_SECTIONS.find((s) => s.id === section)?.label ?? 'Settings';
-	const focus = useFeatureState(shell.$settingsFocus);
+	const focus = useFeatureState(workspace.tabs.$settingsFocus);
 	return (
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -623,7 +623,7 @@ interface TTextSettingProps {
 	onCommit: (value: string) => Promise<boolean>;
 }
 
-/** The setting ⌘K landed on, see `ShellCx.$settingsFocus` */
+/** The setting a link landed on, see `TabsCx.$settingsFocus` */
 const SettingsFocusContext = React.createContext<{ id: string; at: number } | null>(null);
 
 /**

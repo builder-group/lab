@@ -82,6 +82,12 @@ export class BlockActions {
 		return this.env.references != null && this.onlyBlock(range) != null;
 	}
 
+	/** Whether the range is one simple table edited by cell, which Turn into database makes a database of */
+	canTurnIntoDatabase(range: TBlockRange): boolean {
+		const only = this.onlyBlock(range);
+		return this.host.turnIntoDatabase != null && only?.node.firstChild?.type.name === 'table';
+	}
+
 	/** The block's options the block menu shows, those placed there, when the range is one block */
 	optionsOf(range: TBlockRange): TBlockOption[] {
 		const only = this.onlyBlock(range);
@@ -528,6 +534,32 @@ export class BlockActions {
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't turn it into a page",
+				description: errorMessage(error),
+				type: 'error'
+			});
+		}
+	}
+
+	/**
+	 * Notion's Turn into database: the app makes a database inside the page of the table's rows, its first column
+	 * their Name and the others text properties, and puts a view of it in the table's place, as one step of the
+	 * editor's history, whose undo, by ⌘Z or the toast, deletes the database and puts the table back
+	 */
+	async turnIntoDatabase(range: TBlockRange): Promise<void> {
+		const turn = this.host.turnIntoDatabase;
+		const block = this.onlyBlock(range);
+		if (turn == null || block == null) {
+			return;
+		}
+		try {
+			const change = await turn(this.env.places([block]));
+			await this.history.take(change, {
+				title: 'Turned into a database',
+				what: 'turning it into a database'
+			});
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't turn the table into a database",
 				description: errorMessage(error),
 				type: 'error'
 			});

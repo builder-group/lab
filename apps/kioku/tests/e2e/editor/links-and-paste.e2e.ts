@@ -45,7 +45,7 @@ test.describe('web links', () => {
 		await expect(card.getByRole('button', { name: 'Edit' })).toBeVisible();
 	});
 
-	test('should link selected text to a pasted address, and edit or remove the link from its card', async ({
+	test('should link selected text to a pasted address, and edit, retitle or remove the link from its card', async ({
 		page,
 		workspace
 	}) => {
@@ -73,14 +73,27 @@ test.describe('web links', () => {
 			.poll(() => workspace.read('links.md'))
 			.toBe(titled('Links', 'Read the [docs](https://example.org/guide) today\n'));
 
+		// Link title, as Notion's, renames the linked text and keeps its address
 		await clickOnHover(
 			editor(page).getByRole('link', { name: 'docs' }),
+			card.getByRole('button', { name: 'Edit' })
+		);
+		const title = page.getByRole('textbox', { name: 'Link title' });
+		await expect(title).toHaveValue('docs');
+		await title.fill('the guide');
+		await title.press('Enter');
+		await expect
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Read the [the guide](https://example.org/guide) today\n'));
+
+		await clickOnHover(
+			editor(page).getByRole('link', { name: 'the guide' }),
 			card.getByRole('button', { name: 'Edit' })
 		);
 		await page.getByRole('option', { name: 'Remove link' }).click();
 		await expect
 			.poll(() => workspace.read('links.md'))
-			.toBe(titled('Links', 'Read the docs today\n'));
+			.toBe(titled('Links', 'Read the the guide today\n'));
 	});
 
 	test('should paste an address alone as a link, written as the address', async ({

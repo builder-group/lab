@@ -84,6 +84,39 @@ export class BlockReferences {
 	}
 
 	/**
+	 * Turns the simple table at `at` of the page `path` into a database in the page's folder of subpages with a view of
+	 * it in the table's place, as Notion's Turn into database, see `commands::table_to_database`. The step's undo
+	 * deletes the database, wherever it went since, and its redo brings it back.
+	 */
+	async tableToDatabase(path: string, at: TPlaces): Promise<TPageChange> {
+		const { base, spans } = await this.based(path, at);
+		const [block] = spans as [BlockSpan];
+		const { root, tree, paths, pages } = this.workspace;
+		const folder = tree.entry(path)?.companion ?? path;
+		const database = await this.writes.run({
+			send: () => commands.tableToDatabase(root, path, block, base, folder),
+			refresh: (made) => ({ paths: [path, made], reload: [], isTreeChanged: true })
+		});
+		const { body } = await commands.readPageFile(await this.workspace.read(path));
+		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
+		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
+		return {
+			text: body,
+			elsewhere: {
+				undo: async () => {
+					removing = paths.pathAfterMoves(database).then((now) => pages.removeWhole(now));
+					await removing;
+				},
+				redo: async () => {
+					const back = await removing;
+					removing = Promise.resolve(null);
+					await back?.();
+				}
+			}
+		};
+	}
+
+	/**
 	 * Changes the `view`th view block of the page `path`, inside its block anchored `anchor` or the whole page without
 	 * one, as an embed showing it changes a view: in the original, which every page showing it shows
 	 */

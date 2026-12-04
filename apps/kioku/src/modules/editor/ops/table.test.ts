@@ -8,7 +8,17 @@ import { markType } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
 import { crateHost } from '../testing/crate-host';
 import { newBlock } from './blocks';
-import { addColumn, addRow, cellRange, removeRow, tableKeysPlugin } from './table';
+import {
+	addColumn,
+	addRow,
+	cellRange,
+	clearColumn,
+	clearRow,
+	duplicateColumn,
+	duplicateRow,
+	removeRow,
+	tableKeysPlugin
+} from './table';
 
 const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
@@ -101,6 +111,44 @@ describe('tables', () => {
 
 		// Assert
 		expect(output.text).toBe(PAGE.replace('| Tent   |   1 | **big** |\n', ''));
+	});
+
+	it('should duplicate a row below it and a column right of it, with its alignment, as Notion’s menus do', async () => {
+		// Prepare
+		const page = await open(PAGE);
+
+		// Act
+		const rowOutput = await page.save(page.edit((tr) => duplicateRow(tr, tablePos(tr.doc), 1)));
+		const columnOutput = await page.save(
+			page.edit((tr) => duplicateColumn(tr, tablePos(tr.doc), 1))
+		);
+
+		// Assert
+		expect(rowOutput.text).toBe(
+			PAGE.replace(
+				'| Tent   |   1 | **big** |\n',
+				'| Tent   |   1 | **big** |\n| Tent   |   1 | **big** |\n'
+			)
+		);
+		// The row the first edit made is copied too, and the column keeps its alignment
+		expect(columnOutput.text).toContain(
+			'| Item   | Qty | Qty | Note |\n| :-- | --: | --: | --- |\n'
+		);
+		expect(columnOutput.text).toContain('| Stove  |   2 | 2 | gas \\| petrol |\n');
+	});
+
+	it('should clear a row’s and a column’s cells, keeping the cells, as Notion’s Clear contents does', async () => {
+		// Prepare
+		const page = await open(PAGE);
+
+		// Act
+		const rowOutput = await page.save(page.edit((tr) => clearRow(tr, tablePos(tr.doc), 1)));
+		const columnOutput = await page.save(page.edit((tr) => clearColumn(tr, tablePos(tr.doc), 2)));
+
+		// Assert
+		expect(rowOutput.text).toBe(PAGE.replace('| Tent   |   1 | **big** |', '|    |    |  |'));
+		expect(columnOutput.text).toContain('| Item   | Qty |  |\n| :----- | --: | ---- |\n');
+		expect(columnOutput.text).toContain('| Stove  |   2 |  |\n');
 	});
 
 	it('should give a row a cut left short its empty cells back', async () => {

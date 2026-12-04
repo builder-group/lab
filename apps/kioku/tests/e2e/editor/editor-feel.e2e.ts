@@ -559,7 +559,9 @@ test.describe('editor feel', () => {
 				['# ', 'Heading 1'],
 				['- ', 'List'],
 				['[ ] ', 'To-do'],
-				['/toggle', 'Toggle']
+				['/toggle', 'Toggle'],
+				// An empty callout's line says what to do, as Notion's does
+				['/callout', 'Press / to insert blocks']
 			];
 			for (const [keys, expected] of blocks) {
 				await page.keyboard.type(keys);

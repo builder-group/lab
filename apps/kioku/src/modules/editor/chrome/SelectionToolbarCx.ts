@@ -1,6 +1,12 @@
 import { createState } from 'feature-state';
 import type { MarkType } from 'prosemirror-model';
-import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
+import {
+	Plugin,
+	PluginKey,
+	TextSelection,
+	type EditorState,
+	type Transaction
+} from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { blockAttrs, isTextLine, linkTo, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
@@ -74,29 +80,36 @@ export class SelectionToolbarCx {
 		this.editor?.focus();
 	}
 
-	/** Links the selected text to a web address */
-	setLink(href: string): void {
+	/**
+	 * Links the selected text to a web address, as one step; `title`, from the link field's Link title, replaces the
+	 * text first, keeping its marks, and stays selected
+	 */
+	setLink(href: string, title?: string): void {
 		const view = this.editor;
 		if (view == null) {
 			return;
 		}
 		const type = markType('link');
 		const { from, to } = view.state.selection;
-		view.dispatch(
-			view.state.tr.removeMark(from, to, type).addMark(from, to, type.create({ url: href.trim() }))
-		);
+		const tr = view.state.tr;
+		const end = retitle(tr, from, to, title);
+		tr.removeMark(from, end, type).addMark(from, end, type.create({ url: href.trim() }));
+		if (end !== to) {
+			tr.setSelection(TextSelection.create(tr.doc, from, end));
+		}
+		view.dispatch(tr);
 		this.closeLink();
 	}
 
-	/** Links the selected text to a page, as `[[Page|selected text]]` */
-	linkPage(value: string): void {
+	/** Links the selected text to a page, as `[[Page|selected text]]`, or `[[Page|title]]` given Link title */
+	linkPage(value: string, title?: string): void {
 		const view = this.editor;
 		const link = linkTo(value);
 		if (view == null || link == null) {
 			return;
 		}
 		const { from, to } = view.state.selection;
-		const label = view.state.doc.textBetween(from, to, ' ').trim();
+		const label = (title ?? view.state.doc.textBetween(from, to, ' ')).trim();
 		const node = nodeType('wiki_link').create({ ...link, label: label !== '' ? label : null });
 		view.dispatch(view.state.tr.replaceWith(from, to, node));
 		this.closeLink();
@@ -254,6 +267,7 @@ export class SelectionToolbarCx {
 			bounds: contentBounds(view.dom),
 			marks,
 			link: String(firstMark(state, markType('link'))?.['url'] ?? ''),
+			text: state.doc.textBetween(from, to, ' '),
 			color:
 				color != null
 					? {
@@ -279,6 +293,8 @@ export interface TSelectionToolbar {
 	marks: Record<TToolbarMark, boolean>;
 	/** The selected text's link, empty without one */
 	link: string;
+	/** The selected text, which the link field's Link title shows */
+	text: string;
 	color: TColorAttrs | null;
 	/** The block the selection starts in */
 	block: TMenuEntry | null;
@@ -326,6 +342,19 @@ function firstMark(state: EditorState, type: MarkType): Record<string, unknown> 
 		return attrs == null;
 	});
 	return attrs;
+}
+
+/**
+ * Replaces the text from `from` to `to` with `title`, keeping the marks across it, when `title` says something else;
+ * returns where the text ends now
+ */
+function retitle(tr: Transaction, from: number, to: number, title: string | undefined): number {
+	const text = title?.trim() ?? '';
+	if (text === '' || text === tr.doc.textBetween(from, to, ' ')) {
+		return to;
+	}
+	tr.insertText(text, from, to);
+	return from + text.length;
 }
 
 function isInToolbar(target: EventTarget | null): boolean {

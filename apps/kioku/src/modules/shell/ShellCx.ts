@@ -100,8 +100,6 @@ export class ShellCx {
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
-	/** The setting ⌘K landed on, which Settings brings into view and highlights */
-	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
 	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
@@ -288,11 +286,7 @@ export class ShellCx {
 	 */
 	openSettings(section: TSettingsSection, at?: { focus?: string; part?: string }): void {
 		this.openSidebar();
-		this.workspace.tabs.openSettings(section, at?.part);
-		const focus = at?.focus;
-		if (focus != null) {
-			this.$settingsFocus.set({ id: focus, at: Date.now() });
-		}
+		this.workspace.tabs.openSettings(section, at);
 	}
 
 	run(command: TShellCommand): void {

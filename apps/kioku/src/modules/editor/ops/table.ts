@@ -175,6 +175,98 @@ export function removeColumn(tr: Transaction, tablePos: number, at: number): Tra
 	return caretInto(tr, tablePos, 0, Math.min(at, columns - 2), 'end');
 }
 
+/** Adds a copy of row `at` below it, its cells as new lines, with the caret in the copy's cell `column` */
+export function duplicateRow(
+	tr: Transaction,
+	tablePos: number,
+	at: number,
+	column = 0
+): Transaction {
+	const table = tr.doc.nodeAt(tablePos);
+	const range = table?.type.name === 'table' ? cellRange(table, tablePos, at, 0) : null;
+	if (table == null || range == null) {
+		return tr;
+	}
+	const row = table.child(at);
+	const copy = row.type.create(
+		row.attrs,
+		copiedCells(row, () => true)
+	);
+	tr.insert(range.from - 2 + row.nodeSize, copy);
+	return caretInto(tr, tablePos, at + 1, column, 'end');
+}
+
+/** Adds a copy of column `at` right of it, with its alignment, and the caret in the copy's cell of `row` */
+export function duplicateColumn(
+	tr: Transaction,
+	tablePos: number,
+	at: number,
+	row = 0
+): Transaction {
+	const table = tr.doc.nodeAt(tablePos);
+	if (table?.type.name !== 'table' || at >= columnsOf(table)) {
+		return tr;
+	}
+	// From the last row up, so the positions of the rows above stay
+	for (let r = table.childCount - 1; r >= 0; r--) {
+		const range = cellRange(table, tablePos, r, at);
+		const cell = table.child(r).maybeChild(at);
+		if (range != null && cell != null) {
+			tr.insert(range.to + 1, copiedCell(cell));
+		}
+	}
+	const align = [...(table.attrs['align'] as string[])];
+	align.splice(at + 1, 0, align[at] ?? 'none');
+	tr.setNodeMarkup(tablePos, undefined, { align });
+	return caretInto(tr, tablePos, row, at + 1, 'end');
+}
+
+/** Empties every cell of row `at`, Notion's Clear contents, with the caret in its cell `column` */
+export function clearRow(tr: Transaction, tablePos: number, at: number, column = 0): Transaction {
+	const table = tr.doc.nodeAt(tablePos);
+	if (table?.type.name !== 'table' || at >= table.childCount) {
+		return tr;
+	}
+	const columns = table.child(at).childCount;
+	for (let c = columns - 1; c >= 0; c--) {
+		const range = cellRange(table, tablePos, at, c);
+		if (range != null && range.from < range.to) {
+			tr.delete(range.from, range.to);
+		}
+	}
+	return caretInto(tr, tablePos, at, Math.min(column, columns - 1), 'start');
+}
+
+/** Empties every cell of column `at`, Notion's Clear contents, with the caret in its cell of `row` */
+export function clearColumn(tr: Transaction, tablePos: number, at: number, row = 0): Transaction {
+	const table = tr.doc.nodeAt(tablePos);
+	if (table?.type.name !== 'table' || at >= columnsOf(table)) {
+		return tr;
+	}
+	for (let r = table.childCount - 1; r >= 0; r--) {
+		const range = cellRange(table, tablePos, r, at);
+		if (range != null && range.from < range.to) {
+			tr.delete(range.from, range.to);
+		}
+	}
+	return caretInto(tr, tablePos, Math.min(row, table.childCount - 1), at, 'start');
+}
+
+/** The cells of `row` that `keep` takes, copied as new lines, so each keeps its own identity */
+function copiedCells(row: Node, keep: (index: number) => boolean): Node[] {
+	const cells: Node[] = [];
+	row.forEach((cell, _offset, index) => {
+		if (keep(index)) {
+			cells.push(copiedCell(cell));
+		}
+	});
+	return cells;
+}
+
+function copiedCell(cell: Node): Node {
+	return cell.type.create({ ...cell.attrs, key: newLineKey() }, cell.content, cell.marks);
+}
+
 /** Sets a column's alignment, `none`, `left`, `center` or `right` */
 export function alignColumn(
 	tr: Transaction,

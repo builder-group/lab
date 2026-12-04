@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Button,
 	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
@@ -11,6 +12,7 @@ import { fileName, keysLabel } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar } from '../media/BlockToolbar';
 import { isWebLink } from '../media/file-kinds';
+import { FrameWaiting, useFrameRefusal } from '../media/FrameWaiting';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
@@ -18,7 +20,8 @@ import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 /**
  * A PDF shown in the page, as Notion's PDF block: the window's own PDF viewer in a framed box that scrolls through
  * the pages, as tall as its `height`, which the bar under it drags. On hover, the toolbar has Caption, Open in its
- * default app, and Reveal in Finder. Empty, the bar that asks for a PDF.
+ * default app, and Reveal in Finder. Empty, the bar that asks for a PDF. A PDF on the web whose site refuses to be
+ * framed says so in its place, with Open in browser, rather than showing blank.
  */
 const PdfPart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, readOnly, isNew, imageUrl, openMenu, select } = props;
@@ -33,6 +36,7 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 	const url = src !== '' ? imageUrl(src) : '';
 	const isRemote = isWebLink(src);
 	const name = alt !== '' ? alt : fileName(src);
+	const refusal = useFrameRefusal(host, isRemote ? src : null);
 
 	const open = (): boolean => {
 		if (isRemote) {
@@ -96,7 +100,27 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 				data-resizing={drag.isDragging ? '' : undefined}
 			>
 				<div className="kioku-media-frame kioku-pdf-frame">
-					<iframe src={url} title={name} style={{ height: drag.height }} />
+					{refusal === true ? (
+						<div style={{ height: drag.height }}>
+							<FrameWaiting
+								mark={FileTextIcon}
+								name={name}
+								why="The site doesn't let other apps show this PDF. It opens in the browser."
+							>
+								<Button size="sm" onClick={open}>
+									<ExternalLinkIcon />
+									Open in browser
+								</Button>
+							</FrameWaiting>
+						</div>
+					) : (
+						// Drawn once the site is known to allow it, so a refused frame never shows blank first
+						<iframe
+							src={refusal === false ? url : undefined}
+							title={name}
+							style={{ height: drag.height }}
+						/>
+					)}
 					{!readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 						{!readOnly ? (

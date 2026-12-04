@@ -224,3 +224,50 @@ fn a_preview_for_a_page_outside_the_workspace_or_hidden_is_refused() {
         assert!(refused.is_err(), "{page}");
     }
 }
+
+#[test]
+fn says_a_page_refuses_frames_by_its_frame_ancestors_or_x_frame_options() {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let origin = format!("http://{}", server.server_addr().to_ip().unwrap());
+    std::thread::spawn(move || {
+        for request in server.incoming_requests() {
+            let header: Option<(&str, &str)> = match request.url() {
+                "/none" => Some((
+                    "Content-Security-Policy",
+                    "default-src 'self'; frame-ancestors 'none'",
+                )),
+                "/self" => Some((
+                    "Content-Security-Policy",
+                    "frame-ancestors 'self' https://w3.org",
+                )),
+                "/any" => Some(("Content-Security-Policy", "frame-ancestors *")),
+                "/any-over-deny" => Some(("Content-Security-Policy", "frame-ancestors *")),
+                "/deny" => Some(("X-Frame-Options", "DENY")),
+                "/same" => Some(("X-Frame-Options", "sameorigin")),
+                _ => None,
+            };
+            let mut response = tiny_http::Response::from_data(b"%PDF-1.4".to_vec());
+            if let Some((name, value)) = header {
+                response =
+                    response.with_header(tiny_http::Header::from_bytes(name, value).unwrap());
+            }
+            if request.url() == "/any-over-deny" {
+                response = response
+                    .with_header(tiny_http::Header::from_bytes("X-Frame-Options", "DENY").unwrap());
+            }
+            let _ = request.respond(response);
+        }
+    });
+    let refuses = |path: &str| refuses_frames(&format!("{origin}{path}")).unwrap();
+    assert!(refuses("/none"));
+    assert!(refuses("/self"));
+    assert!(refuses("/deny"));
+    assert!(refuses("/same"));
+    assert!(!refuses("/any"));
+    // frame-ancestors overrides X-Frame-Options
+    assert!(!refuses("/any-over-deny"));
+    assert!(!refuses("/open"));
+    // A page that can't be reached doesn't refuse, and only web links are asked about
+    assert!(!refuses_frames("http://127.0.0.1:9/gone.pdf").unwrap());
+    assert!(refuses_frames("file:///etc/hosts").is_err());
+}

@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
-import { commands, isNative, videoPlayerOrigin } from '@/environment';
+import { commands, isNative, refusesFrames, videoPlayerOrigin } from '@/environment';
 import { cn, errorMessage, isoDay } from '@/lib';
 import {
 	PropertyList,
@@ -397,7 +397,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								workspace.media.linkPreview(path, url, purpose, replacing)
 							}
 							playerOrigin={videoPlayerOrigin}
-							openFrameSettings={() => workspace.tabs.openSettings('preferences')}
+							refusesFrames={refusesFrames}
+							openFrameSettings={() =>
+								workspace.tabs.openSettings('preferences', { focus: 'load-embeds' })
+							}
 							revealFile={
 								isNative
 									? (src) =>
@@ -419,6 +422,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									workspace.maker.createSubPage(path, place, kind)
 								)
 							}
+							turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
 							createPageFrom={(title, markdown) =>
 								workspace.maker.createPageFrom(path, title, markdown)
 							}

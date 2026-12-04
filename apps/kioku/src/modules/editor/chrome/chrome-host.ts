@@ -36,6 +36,12 @@ export interface TBlockChromeHost {
 	 */
 	createPageFrom?: (title: string, markdown: string) => Promise<TMadePage>;
 	/**
+	 * Turns the simple table at `place` into a database inside this page with a view of it in the table's place, as
+	 * Notion's Turn into database, written by the app; resolves to the change, which the editor takes as one step of
+	 * its history. Left out, a table's menu has no Turn into database.
+	 */
+	turnIntoDatabase?: (place: TBlockPlaces) => Promise<TPageChange>;
+	/**
 	 * Called when Escape lets go of selected blocks, for what holds the page to go too, such as the side peek, which
 	 * closes on it as Notion's peek closes on a second Escape. Left out, Escape only lets go of them.
 	 */
@@ -100,14 +106,17 @@ export interface TPagePickerProps {
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted, or a page
- * found by its title
+ * found by its title. Editing a link, Notion's Link title field under it renames the linked text.
  */
 export interface TLinkPickerProps {
 	/** The text's web address, which the field starts with; empty for text without a link */
 	current: string;
-	onPickUrl: (url: string) => void;
-	/** A page, as a link to it is written between `[[` and `]]` */
-	onPickPage: (value: string) => void;
+	/** The linked text, which Link title shows while the text has a link; `null` without one */
+	title: string | null;
+	/** A web address, with the text's new title when Link title changed it */
+	onPickUrl: (url: string, title?: string) => void;
+	/** A page, as a link to it is written between `[[` and `]]`, with the text's new title as for a web address */
+	onPickPage: (value: string, title?: string) => void;
 	/** Offered as Remove link while the text has one */
 	onRemove: (() => void) | null;
 	/** Escape: the text stays as it was */

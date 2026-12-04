@@ -92,6 +92,12 @@ export interface TFramesCapability {
 	 * `http://127.0.0.1:<port>`, or `null` when it isn't running, so such a site opens in the browser instead
 	 */
 	playerOrigin: () => Promise<string | null>;
+	/**
+	 * Whether the page at `url` refuses to be shown in a frame, as its answer's headers say, asked as a frame of it
+	 * would load, so a block shows a placeholder that opens it in the browser rather than a blank frame; left out,
+	 * frames load as they are
+	 */
+	refuses?: (url: string) => Promise<boolean>;
 	/** Opens the setting of when frames load, which a frame waiting for a click links; left out, it links nothing */
 	openSettings?: () => void;
 }
