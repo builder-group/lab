@@ -133,6 +133,7 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 - A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. The kind sets the callout's emoji. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
 - The title is optional. A callout without a title but with attributes is `> [!note] {background=red}`. The title and attributes are split as a container's are (section 9.3).
 - A callout takes `color`, `background` and `icon`. Without a `background` it is gray, as Notion's callouts are, and `background=default` gives it none, Notion's callout without a color.
+- **Its own line.** A callout's own line, Notion's callout text beside its emoji, is its title, or without a title its first paragraph. A callout whose own line is empty while it holds blocks is written with a blank line, `>` alone, between its first line and its first block, so that block isn't read as its line. A writer writes that blank line only then, and a reader reads a callout without a title whose first block follows a blank line as one whose own line is empty.
 
 <a id="ex-callout"></a>
 
@@ -150,6 +151,16 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 > Never in the dishwasher.
 ```
 
+A callout whose own line is empty, holding a paragraph:
+
+<a id="ex-callout-empty-line"></a>
+
+```md
+> [!note]
+>
+> Never in the dishwasher.
+```
+
 <a id="read-quote-not-callout"></a>
 
 ```md
@@ -158,7 +169,7 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 
 Tree: `quote [paragraph]`
 
-**Elsewhere.** GitHub shows a callout of one of the five kinds as an alert only when `[!kind]` is alone on its line. With a title or attributes, it shows a plain quote starting with "[!tip] Budget". Obsidian shows callouts of every kind with their titles, and attributes as text in the title.
+**Elsewhere.** GitHub shows a callout of one of the five kinds as an alert only when `[!kind]` is alone on its line. With a title or attributes, it shows a plain quote starting with "[!tip] Budget". Obsidian shows callouts of every kind with their titles, and attributes as text in the title. Both show a callout whose own line is empty as the same callout without the blank line.
 
 ### 5.2 Math
 

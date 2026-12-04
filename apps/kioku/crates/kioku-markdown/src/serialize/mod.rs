@@ -1394,6 +1394,8 @@ impl<'d> Writer<'d> {
             attrs: attrs.clone(),
             anchor: anchor.clone().or(tail.anchor.map(|a| a.id.clone())),
         };
+        // An empty own line before blocks is written as a blank line after the first, so they aren't read as it
+        let is_line_empty = title.as_ref().is_some_and(Vec::is_empty) && !children.is_empty();
         let title = title.as_deref().unwrap_or(&[]);
         let open = if title.is_empty() && lead.is_empty() {
             canonical
@@ -1410,10 +1412,14 @@ impl<'d> Writer<'d> {
         };
         let mut first_lead = 0;
         let mut copied = false;
+        // The bytes between are copied only while they still say whether the own line is empty
+        let was_line_empty =
+            matches!(orig, Some((_, _, _, _, Some(t), ..)) if t.content.is_empty());
         if let (Some((span, ..)), Some(orig), Some((first_span, info))) =
             (orig, orig_children, &first)
         {
-            if orig.first().map(|b| b.span) == Some(*first_span) {
+            if orig.first().map(|b| b.span) == Some(*first_span) && was_line_empty == is_line_empty
+            {
                 let from = self.orig_inner(ctx, Seg::Quote);
                 self.copy_moved(
                     Span::new(line_end(span.start), first_span.start),
@@ -1427,6 +1433,11 @@ impl<'d> Writer<'d> {
         if !copied && !children.is_empty() {
             let nl = self.nl();
             self.push(nl);
+            if is_line_empty {
+                let blank = chain.render_blank();
+                self.push(&blank);
+                self.push(nl);
+            }
             let prefix = chain.render();
             self.push(&prefix);
         }

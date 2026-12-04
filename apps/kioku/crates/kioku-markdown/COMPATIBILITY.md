@@ -69,7 +69,7 @@ Tree: `toggle "Plan" [html, paragraph]`
 
 ## 3. GitHub
 
-- **Alerts** such as `> [!NOTE]`: a reader reads a callout's kind without case and keeps it as written.
+- **Alerts** such as `> [!NOTE]`: a reader reads a callout's kind without case and keeps it as written. An alert written with a blank line after `[!NOTE]`, which GitHub shows as the alert without it, reads as a callout whose own line is empty (body spec, section 5.1).
 - **Footnotes,** reserved: a reference, `[^1]`, and a definition, a line starting `[^1]: ` with the lines after it indented four spaces, as GFM reads them.
 - **`<details>` and `<summary>`,** reserved: the tags are HTML, and the Markdown between them is read (section 2).
 
