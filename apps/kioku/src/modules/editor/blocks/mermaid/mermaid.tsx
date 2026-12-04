@@ -1,5 +1,4 @@
 import type React from 'react';
-import { WorkflowIcon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { MermaidDiagram, MermaidHeader } from './MermaidDiagram';
 
@@ -17,7 +16,7 @@ export const mermaid = defineBlock({
 	label: 'Mermaid diagram',
 	description: 'A Mermaid diagram, drawn from its source.',
 	examples: ['```mermaid\ngraph TD\n  Seed --> Sprout\n```\n'],
-	icon: WorkflowIcon,
+	icon: 'workflow',
 	markdown: { code: 'mermaid' },
 	content: { code: true },
 	attrs: { info: { type: 'string', default: 'mermaid' } },

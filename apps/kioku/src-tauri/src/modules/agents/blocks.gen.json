@@ -2,6 +2,7 @@
 	{
 		"id": "text",
 		"label": "Text",
+		"icon": "type",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "paragraph"
@@ -16,6 +17,7 @@
 	{
 		"id": "heading",
 		"label": "Heading",
+		"icon": "heading-1",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "heading"
@@ -30,6 +32,7 @@
 	{
 		"id": "bullet",
 		"label": "Bulleted list",
+		"icon": "list",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "item",
@@ -45,6 +48,7 @@
 	{
 		"id": "numbered",
 		"label": "Numbered list",
+		"icon": "list-ordered",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "item",
@@ -60,6 +64,7 @@
 	{
 		"id": "todo",
 		"label": "To-do list",
+		"icon": "list-todo",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "item",
@@ -75,6 +80,7 @@
 	{
 		"id": "toggle",
 		"label": "Toggle list",
+		"icon": "list-collapse",
 		"group": "Basic blocks",
 		"markdown": {
 			"directive": "toggle"
@@ -90,6 +96,7 @@
 	{
 		"id": "code",
 		"label": "Code",
+		"icon": "code",
 		"group": "Basic blocks",
 		"markdown": {
 			"code": "*"
@@ -104,6 +111,7 @@
 	{
 		"id": "math",
 		"label": "Block equation",
+		"icon": "sigma",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "math"
@@ -118,6 +126,7 @@
 	{
 		"id": "quote",
 		"label": "Quote",
+		"icon": "quote",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "quote"
@@ -132,6 +141,7 @@
 	{
 		"id": "callout",
 		"label": "Callout",
+		"icon": "message-square-text",
 		"group": "Kioku",
 		"markdown": {
 			"native": "callout"
@@ -146,6 +156,7 @@
 	{
 		"id": "divider",
 		"label": "Divider",
+		"icon": "minus",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "rule"
@@ -160,6 +171,7 @@
 	{
 		"id": "table",
 		"label": "Table",
+		"icon": "table",
 		"group": "Basic blocks",
 		"markdown": {
 			"native": "table"
@@ -174,6 +186,7 @@
 	{
 		"id": "image",
 		"label": "Image",
+		"icon": "image",
 		"group": "Media",
 		"markdown": {
 			"native": "image"
@@ -210,6 +223,7 @@
 	{
 		"id": "video",
 		"label": "Video",
+		"icon": "square-play",
 		"group": "Media",
 		"markdown": {
 			"native": "image",
@@ -253,6 +267,7 @@
 	{
 		"id": "audio",
 		"label": "Audio",
+		"icon": "audio-lines",
 		"group": "Media",
 		"markdown": {
 			"native": "image",
@@ -277,6 +292,7 @@
 	{
 		"id": "pdf",
 		"label": "PDF",
+		"icon": "file-text",
 		"group": "Media",
 		"markdown": {
 			"native": "image",
@@ -294,6 +310,7 @@
 	{
 		"id": "file",
 		"label": "File",
+		"icon": "file",
 		"group": "Media",
 		"markdown": {
 			"native": "file"
@@ -308,6 +325,7 @@
 	{
 		"id": "bookmark",
 		"label": "Web bookmark",
+		"icon": "bookmark",
 		"group": "Media",
 		"markdown": {
 			"fence": "bookmark"
@@ -322,6 +340,7 @@
 	{
 		"id": "embed",
 		"label": "Embed",
+		"icon": "app-window",
 		"group": "Media",
 		"markdown": {
 			"fence": "embed"
@@ -336,6 +355,7 @@
 	{
 		"id": "mermaid",
 		"label": "Mermaid diagram",
+		"icon": "workflow",
 		"group": "Media",
 		"markdown": {
 			"code": "mermaid"
@@ -350,6 +370,7 @@
 	{
 		"id": "view",
 		"label": "Database view",
+		"icon": "table-2",
 		"group": "Kioku",
 		"markdown": {
 			"fence": "view"
@@ -364,6 +385,7 @@
 	{
 		"id": "contents",
 		"label": "Table of contents",
+		"icon": "table-of-contents",
 		"group": "Basic blocks",
 		"markdown": {
 			"fence": "contents"
@@ -378,6 +400,7 @@
 	{
 		"id": "columns",
 		"label": "Columns",
+		"icon": "columns-2",
 		"group": "Basic blocks",
 		"markdown": {
 			"directive": "columns"
@@ -392,6 +415,7 @@
 	{
 		"id": "column",
 		"label": "Column",
+		"icon": "rectangle-vertical",
 		"group": "Basic blocks",
 		"markdown": {
 			"directive": "column"
@@ -406,6 +430,7 @@
 	{
 		"id": "frame",
 		"label": "Block from elsewhere",
+		"icon": "square-dashed",
 		"group": "Basic blocks",
 		"markdown": {
 			"directive": "*"

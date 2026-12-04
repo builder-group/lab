@@ -381,8 +381,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							linkPreview={(url, purpose, replacing) =>
 								workspace.media.linkPreview(path, url, purpose, replacing)
 							}
-							videoPlayer={videoPlayerOrigin}
-							openEmbedSettings={() => workspace.tabs.openSettings('preferences')}
+							playerOrigin={videoPlayerOrigin}
+							openFrameSettings={() => workspace.tabs.openSettings('preferences')}
 							revealFile={
 								isNative
 									? (src) =>

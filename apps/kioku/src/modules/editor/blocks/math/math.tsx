@@ -56,7 +56,7 @@ export const math = defineBlock({
 	label: 'Block equation',
 	description: 'A block equation in LaTeX, rendered as math.',
 	examples: ['$$\nE = mc^2\n$$\n'],
-	icon: SigmaIcon,
+	icon: 'sigma',
 	markdown: { native: 'math' },
 	content: { code: true },
 	slash: [

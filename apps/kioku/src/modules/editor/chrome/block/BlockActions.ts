@@ -93,7 +93,7 @@ export class BlockActions {
 		}
 		const { data } = blockAttrs(only.node);
 		const settings = options.some((option) => option.stored === 'setting')
-			? await this.env.settings.blockSettings(settingsText(only.node))
+			? await this.env.settings.read(settingsText(only.node))
 			: null;
 		return Object.fromEntries(
 			options.map((option) => [option.key, optionValue(option, data, settings)])
@@ -224,7 +224,7 @@ export class BlockActions {
 			return;
 		}
 		this.env.settings
-			.withBlockSettings(fence.name, settingsText(only.node), settingChange(option, value))
+			.write(fence.name, settingsText(only.node), settingChange(option, value))
 			.then((text) => {
 				const view = this.attached.view;
 				if (view?.state.doc.nodeAt(only.pos) === only.node) {

@@ -1,5 +1,4 @@
 import React from 'react';
-import { TableOfContentsIcon } from '@/components';
 import { defineBlock, type TBlockPartProps, type TOutlineHeading } from '../../spec';
 
 /**
@@ -55,7 +54,7 @@ export const contents = defineBlock({
 	description:
 		"The page's headings and toggle headings as links, kept up to date as the page changes.",
 	examples: ['```kioku-contents@1\n```\n'],
-	icon: TableOfContentsIcon,
+	icon: 'table-of-contents',
 	markdown: { fence: 'contents' },
 	content: 'none',
 	slash: [

@@ -26,6 +26,7 @@ import {
 import { cn, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
+import { BlockIcon, blockIcon } from '../../spec/icons';
 import type { TOptionValue } from '../../spec/options';
 import type { TBlockOption } from '../../spec/types';
 import type { TMenuEntry } from '../catalog';
@@ -152,7 +153,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			? option.choices.map((choice) => ({
 					id: `${option.key}-${choice.value}`,
 					label: choice.label,
-					icon: choice.icon != null ? <choice.icon /> : null,
+					icon: choice.icon != null ? <BlockIcon name={choice.icon} /> : null,
 					isCurrent: values?.[option.key] === choice.value,
 					run: () => run(() => chrome.actions.setOption(range, option, choice.value))
 				}))
@@ -210,7 +211,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		...info.own.map((action) => ({
 			id: `block-${action.id}`,
 			label: action.label,
-			icon: action.icon,
+			icon: blockIcon(action.icon),
 			shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
 			run: () => run(() => chrome.actions.runAction(range, action.id))
 		})),
@@ -220,7 +221,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				return {
 					id: `option-${option.key}`,
 					label: option.label,
-					icon: option.icon,
+					icon: blockIcon(option.icon),
 					isOn,
 					run: () => run(() => chrome.actions.setOption(range, option, !isOn))
 				};
@@ -229,7 +230,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			return {
 				id: `option-${option.key}`,
 				label: option.label,
-				icon: option.icon,
+				icon: blockIcon(option.icon),
 				submenu,
 				run: () => openSubmenu(submenu)
 			};

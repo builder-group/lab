@@ -15,13 +15,7 @@ export {
 	type TMarkdownTextHandle,
 	type TMarkdownTextProps
 } from './markdown-text/MarkdownText';
-export type {
-	TDatabaseViewProps,
-	TFileInfo,
-	TLinkIcon,
-	TLinkPreview,
-	TPreviewFor
-} from './spec/host';
+export type { TDatabaseViewProps, TFileInfo, TLinkIcon, TLinkPreview } from './spec/host';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';
 export { useSmartQuotes } from './state/smart-quotes';

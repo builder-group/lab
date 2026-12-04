@@ -1,6 +1,7 @@
 import type { TIcon } from '@/components';
 import { foldText, rankMatch } from '@/lib';
 import { APP_BLOCK_GROUP, type TBlockGroup } from '../spec/host';
+import { blockIcon } from '../spec/icons';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -125,7 +126,7 @@ function menuEntry(
 		kind: 'block',
 		id: entry.id,
 		label: entry.label,
-		icon: entry.icon ?? spec.icon,
+		icon: blockIcon(entry.icon ?? spec.icon),
 		group: spec.group ?? 'Basic blocks',
 		hint: entry.hint,
 		keywords: entry.keywords,

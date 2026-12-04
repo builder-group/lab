@@ -321,7 +321,7 @@ export class BlockView implements NodeView {
 		}
 		// In place of the block as it is once its settings are written, unless it went meanwhile
 		const node = this.node;
-		void blockFromUrl(spec, url, host).then(
+		void blockFromUrl(spec, url, host.settings).then(
 			(block) => {
 				const at = this.getPos();
 				if (at == null || this.node !== node || !this.view.editable) {

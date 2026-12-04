@@ -1,4 +1,3 @@
-import { QuoteIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 export const quote = defineBlock({
@@ -6,7 +5,7 @@ export const quote = defineBlock({
 	label: 'Quote',
 	description: 'A quote, which holds the blocks nested under it.',
 	examples: ['> Measure twice, cut once.\n'],
-	icon: QuoteIcon,
+	icon: 'quote',
 	markdown: { native: 'quote' },
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,

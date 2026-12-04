@@ -1,4 +1,3 @@
-import { TypeIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 /** Text: a paragraph. A line holding only a page link reads as Notion's link to page, see `view/decorations.ts`. */
@@ -8,7 +7,7 @@ export const text = defineBlock({
 	description:
 		'Plain text, which Enter and a new line make, with bold, italic, links, page links, date mentions and colors.',
 	examples: ['Water the **tomatoes** early, see [[Garden plan]] and @2026-12-02.\n'],
-	icon: TypeIcon,
+	icon: 'type',
 	markdown: { native: 'paragraph' },
 	content: { line: 'richText' },
 	colors: true,

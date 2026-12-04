@@ -1,5 +1,4 @@
 import type React from 'react';
-import { MessageSquareTextIcon, SmileIcon } from '@/components';
 import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
 import { calloutIcon } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
@@ -25,7 +24,7 @@ export const callout = defineBlock({
 	description:
 		"A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
 	examples: ['> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n'],
-	icon: MessageSquareTextIcon,
+	icon: 'message-square-text',
 	markdown: { native: 'callout' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { kind: { type: 'string', default: 'note' }, icon: { type: 'string' } },
@@ -41,7 +40,7 @@ export const callout = defineBlock({
 			suggested: 2
 		}
 	],
-	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: SmileIcon }],
+	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: 'smile' }],
 	view: {
 		className: 'kk-callout kioku-callout',
 		leadPart: CalloutIconPart,

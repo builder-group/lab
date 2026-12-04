@@ -44,7 +44,7 @@ export interface TBlockChromeEnv {
 	/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
 	acceptsFiles: () => boolean;
 	/** A fence's settings as the format reads and changes them, for the block menu's options stored there */
-	settings: Pick<TBlockHost, 'blockSettings' | 'withBlockSettings'>;
+	settings: TBlockHost['settings'];
 }
 
 /**

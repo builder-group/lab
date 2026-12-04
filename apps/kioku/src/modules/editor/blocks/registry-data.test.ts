@@ -12,6 +12,13 @@ const DATA_FILE = path.join(
 );
 
 describe('the blocks’ data', () => {
+	// Icons by name and labels as text: only a block's views and its link check are code
+	it('should keep every built-in spec but its views and `fromUrl` as plain JSON', () => {
+		for (const { view: _view, fromUrl: _fromUrl, ...data } of BUILT_IN_REGISTRY.specs) {
+			expect(JSON.parse(JSON.stringify(data)), data.id).toEqual(data);
+		}
+	});
+
 	// Written like the bindings: compared first, so the file is touched only when it changes
 	it('should match blocks.gen.json, which this test writes again when it is stale', () => {
 		const fresh = `${JSON.stringify(registryData(BUILT_IN_REGISTRY), null, '\t')}\n`;

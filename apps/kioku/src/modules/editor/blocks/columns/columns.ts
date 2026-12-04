@@ -1,4 +1,3 @@
-import { Columns2Icon, RectangleVerticalIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 // A row of two columns, the wider taking two thirds, which both blocks' examples are
@@ -15,7 +14,7 @@ export const columns = defineBlock({
 	label: 'Columns',
 	description: 'Columns side by side, each holding blocks.',
 	examples: [ROW],
-	icon: Columns2Icon,
+	icon: 'columns-2',
 	markdown: { directive: 'columns' },
 	content: { line: 'richText', holds: 'blocks' },
 	slash: [2, 3, 4].map((count) => ({
@@ -33,7 +32,7 @@ export const column = defineBlock({
 	label: 'Column',
 	description: 'One column of a row of columns; its ratio is its share of the row.',
 	examples: [ROW],
-	icon: RectangleVerticalIcon,
+	icon: 'rectangle-vertical',
 	markdown: { directive: 'column' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { ratio: { type: 'number' } },

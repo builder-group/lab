@@ -1,3 +1,4 @@
+import type { TBlockIcon } from './icons';
 import { KIOKU_OWNER, specIdentity } from './identity';
 import type { BlockRegistry } from './registry';
 import type { TBlockDefinition, TBlockMarkdown, TBlockOption } from './types';
@@ -9,6 +10,8 @@ import type { TBlockDefinition, TBlockMarkdown, TBlockOption } from './types';
 export interface TBlockData {
 	id: string;
 	label: string;
+	/** Its icon's name in the editor's set, `spec/icons.ts` */
+	icon: TBlockIcon;
 	group: string;
 	markdown: TBlockMarkdown;
 	/** How a directive or a fence names itself in a file, such as `kioku-view@1`, `toggle` or `acme-quiz@1` */
@@ -36,6 +39,7 @@ function blockData(spec: TBlockDefinition): TBlockData {
 	return {
 		id: spec.id,
 		label: spec.label,
+		icon: spec.icon,
 		group: spec.group ?? 'Basic blocks',
 		markdown: spec.markdown,
 		identity: writtenIdentity(spec),

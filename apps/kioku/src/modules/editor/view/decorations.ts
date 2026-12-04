@@ -10,7 +10,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { emptyBlock } from '../model/read';
 import { blockAttrs } from '../model/schema';
 import { insertInto } from '../ops/blocks';
-import type { BlockRegistry } from '../spec/registry';
+import { placeholderOf, type BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { isOpen, OPEN_KEY } from '../state/view-state';
 import { viewOf } from './block-view';
@@ -104,8 +104,7 @@ function documentDecorations(
 			line?.type.name === 'line' &&
 			line.content.size === 0
 		) {
-			const text =
-				typeof spec.placeholder === 'function' ? spec.placeholder(attrs.data) : spec.placeholder;
+			const text = placeholderOf(spec, attrs.data);
 			if (text != null) {
 				items.push(Decoration.node(pos + 1, pos + 1 + line.nodeSize, { 'data-placeholder': text }));
 			}
@@ -172,8 +171,8 @@ function caretDecorations(state: EditorState, registry: BlockRegistry): Decorati
 	if (selection.empty && line.type.name === 'line' && line.content.size === 0 && head.depth >= 2) {
 		const block = head.node(head.depth - 1);
 		const spec = registry.get(blockAttrs(block).kind);
-		const text = spec?.isPlaceholderAtCaret === true ? spec.placeholder : null;
-		const said = typeof text === 'function' ? text(blockAttrs(block).data) : text;
+		const said =
+			spec?.isPlaceholderAtCaret === true ? placeholderOf(spec, blockAttrs(block).data) : null;
 		if (said != null) {
 			const pos = head.before(head.depth);
 			items.push(

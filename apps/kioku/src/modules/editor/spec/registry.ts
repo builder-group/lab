@@ -461,6 +461,17 @@ export function nativeOf(spec: TBlockDefinition): string {
 	return 'directive' in form ? 'directive' : 'fence' in form ? 'fence' : 'code';
 }
 
+/**
+ * What an empty line of a block of `spec` with attributes `data` says: its `placeholderWhen` of the first attribute set,
+ * else its placeholder, with each `{key}` the attribute's value; `null` for a block that says nothing
+ */
+export function placeholderOf(spec: TBlockDefinition, data: TBlockAttrs): string | null {
+	const values = withDefaults(spec, data);
+	const when = Object.entries(spec.placeholderWhen ?? {}).find(([key]) => values[key] != null);
+	const text = when?.[1] ?? spec.placeholder;
+	return text?.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? '')) ?? null;
+}
+
 /** The spec's attributes with their defaults, then `attrs` over them */
 export function withDefaults(spec: TBlockDefinition, attrs: TBlockAttrs = {}): TBlockAttrs {
 	const out: TBlockAttrs = {};

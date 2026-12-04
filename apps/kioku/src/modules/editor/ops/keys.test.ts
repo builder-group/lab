@@ -2,7 +2,6 @@ import { Fragment } from 'prosemirror-model';
 import { EditorState, TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
-import { SquareIcon } from '@/components';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { blockAttrs, schema } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
@@ -17,7 +16,7 @@ const box = defineBlock({
 	label: 'Box',
 	description: 'A box of blocks that folds.',
 	examples: [':::box Plan\n\nInside\n\n:::\n'],
-	icon: SquareIcon,
+	icon: 'square-dashed',
 	markdown: { directive: 'box' },
 	content: { line: 'richText', holds: 'blocks' },
 	traits: { open: { whenNew: true }, exitsWhenEmpty: true }

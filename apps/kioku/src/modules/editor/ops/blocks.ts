@@ -180,13 +180,13 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 export async function blockFromUrl(
 	spec: TBlockDefinition,
 	url: string,
-	host: Pick<TBlockHost, 'withBlockSettings'>
+	settings: TBlockHost['settings']
 ): Promise<Node> {
 	const fence = fenceWritten(spec, null);
 	if (fence == null) {
 		throw new Error(`A ${spec.id} isn't made from a link`);
 	}
-	const body = await host.withBlockSettings(fence.name, '', { url });
+	const body = await settings.write(fence.name, '', { url });
 	const made = newBlock(spec);
 	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }

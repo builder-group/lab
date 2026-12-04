@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 import type { Node } from 'prosemirror-model';
 import { afterAll, describe, expect, it } from 'vitest';
-import { ChartBarIcon, SquareIcon } from '@/components';
 import { BUILT_IN_BLOCKS } from '.';
 import { PageSource } from '../model/page-source';
 import { blockAttrs } from '../model/schema';
@@ -16,7 +15,7 @@ const box = defineBlock({
 	label: 'Box',
 	description: 'A box of blocks with a tone.',
 	examples: [':::acme-box@1 Plan {tone=warm}\n\nInside\n\n:::\n'],
-	icon: SquareIcon,
+	icon: 'square-dashed',
 	markdown: { directive: 'box', owner: 'acme', version: 1 },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { tone: { type: 'string', default: 'plain' } },
@@ -30,7 +29,7 @@ const chart = defineBlock({
 	label: 'Chart',
 	description: 'A chart drawn from its settings.',
 	examples: ['```acme-chart@1\ntype: bar\n```\n'],
-	icon: ChartBarIcon,
+	icon: 'workflow',
 	markdown: { fence: 'chart', owner: 'acme', version: 1 },
 	content: 'none',
 	slash: [{ id: 'chart', label: 'Chart' }],

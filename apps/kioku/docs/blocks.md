@@ -29,13 +29,13 @@ src/modules/editor/blocks/
 └── …
 ````
 
-A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `ViewBlockView` for a ` ```kioku-view ` block.
+A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), see [the host](#the-host).
 
 A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colors come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
 
 ## What a block may import
 
-A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and `TBlockHost`, `useBlockAction`, and `useCodeWrap`, the wrap setting every code block shares. Besides the core, a file in a block's folder imports only:
+A block builds only on the block core, `spec/index.ts`: `defineBlock` and the spec's types, `TBlockPartProps` and the host's capabilities, `useBlockAction`, `optionValue`, `BlockIcon` for an icon its spec names, and `useCodeWrap`, the kernel's wrap setting that code blocks show. Besides the core, a file in a block's folder imports only:
 
 - its own folder
 - `blocks/media`, the parts media blocks share
@@ -54,14 +54,15 @@ Some of what built-ins show is the kernel's, so no block folder holds kernel cod
 A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behavior the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror.
 
 ```ts
-import { ListCollapseIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
 export const toggle = defineBlock({
   id: 'toggle',
   label: 'Toggle list',
-  icon: ListCollapseIcon,
+  description: 'A toggle that opens and closes, holding blocks under its title.',
+  examples: [':::toggle Questions\n\nNone yet.\n\n:::\n'],
+  icon: 'list-collapse',
   markdown: { directive: 'toggle' },
   content: { line: 'richText', holds: 'blocks' },
   attrs: { level: { type: 'number' } },
@@ -71,13 +72,15 @@ export const toggle = defineBlock({
     { id: 'toggle-h1', label: 'Toggle heading 1', attrs: { level: 1 } }
   ],
   shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
-  placeholder: (attrs) =>
-    attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle',
+  placeholder: 'Toggle',
+  placeholderWhen: { level: 'Toggle heading {level}' },
   emptyHint: 'Empty toggle. Click or drop blocks inside.',
-  traits: { open: { whenNew: true }, exitsWhenEmpty: true },
+  traits: { open: { whenNew: true }, exitsWhenEmpty: true, heading: 'level' },
   view: { lead: 'triangle', className: 'kioku-toggle' }
 });
 ```
+
+Everything but `view` and `fromUrl` is plain data: icons by name from the set in `spec/icons.ts`, labels and placeholders as text. `registry-data.test.ts` holds that, so a reader without the window, such as `kioku mcp`, and a later Blocks page or a custom block's manifest, can take a block as JSON.
 
 ### The fields
 
@@ -97,7 +100,8 @@ export const toggle = defineBlock({
 - **`shortcuts`**: each `typed` and `keys` with the attributes it presets.
   - `typed` is text that ends with a space, such as `# `, typed at the start of a line of text, a heading or an item, which turns the line into the block. Text without a space at its end, such as the divider's `---` or code's three backticks, works as it is typed and only as a whole line of text. A block without a line, such as a divider, takes the line's place with an empty line below.
   - `keys` turns the caret's block, or the selected blocks, into it, such as ⌘⌥1 for Heading 1.
-- **`placeholder`**: what an empty line of the block says. **`isPlaceholderAtCaret`** says it only where the caret is, as text and to-dos do, like Notion's; a heading or a bullet says it on every empty line.
+- **`icon`**: the name of its icon in `spec/icons.ts`, such as `list-collapse`; a `/` row, an action, an option and a choice name theirs the same way. A block from outside the app picks from that set and never brings an icon.
+- **`placeholder`**: what an empty line of the block says, `{key}` standing for an attribute's value, as `Heading {level}`, and **`placeholderWhen`** what it says instead while an attribute is set, as a toggle with a level says `Toggle heading {level}`. **`isPlaceholderAtCaret`** says it only where the caret is, as text and to-dos do, like Notion's; a heading or a bullet says it on every empty line.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
 - **`traits`**: the behavior the kernel's keys, menus and drops give the block. The kernel reads them rather than block ids, so a new block gets this behavior by declaring it. Its one default is the block claiming a paragraph, text, which Enter, Backspace and new lines make (`registry.defaultBlock`).
   - `open`: it opens and closes like a toggle, as view state the editor keeps outside the file (`state/view-state.ts`). ⌘Enter and a `triangle` lead open and close it, ⌘⌥T opens or closes every one on the page, Tab into a closed one opens it, and arrows and Delete pass by its nested blocks while it is closed. `whenNew` opens a new one.
@@ -107,7 +111,7 @@ export const toggle = defineBlock({
   - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks. Turn into skips it, blocks dropped beside a column join its row, a column's `width` is its share of the row, and the `/` menu makes a row of `count` columns.
 - **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block and shows beside it in the menu, such as ⌥⌘M for Caption, `CAPTION_ACTION`, which every block with a caption shares, and Space and ⌘Enter run the `primary` one, the image's Full screen. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
 - **`options`**: the settings a person changes, as data: a `choice` of values, each with its label and icon, or a `boolean` switch, with the `default` that is written as nothing, `stored` as one of the block's `attrs` or as a key of a fence's YAML, which the format's writer changes. The block menu draws them for every block alike, after the block's own rows, a choice as a submenu of its values and a switch with a check (`BlockMenu`, through `BlockActions.setOption`). A part may offer an option too, reading it with the core's `optionValue`, as the image's toolbar has Align. `defineBlock` throws for an option its block can't store.
-- **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, and `attrsFor` gives the block's attributes for the saved file's `src`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, a PDF a PDF and audio audio, and the file block accepts the rest. A file the host refuses, such as one too large for the backup, makes no block.
+- **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, the saved file's path is its `src`, and `nameAs` names the attribute its file name goes in, as a file block's `name` or a PDF's `alt`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, a PDF a PDF and audio audio, and the file block accepts the rest. A file the host refuses, such as one too large for the backup, makes no block.
 - **`fromUrl`**: a row of the paste menu a web address pasted alone on an empty line opens, after Mention and URL: `label` for the address, `null` when the block can't show it, and a block made from it starts with the address as its `url:` setting, written by Rust. The bookmark offers every address, the embed the sites it knows.
 - **`view`**: how the block shows.
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox` or `triangle`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there in place of a lead, such as the callout's emoji with its picker. Blocks with a `number` lead next to each other count as one run, from the first one's `number`.
@@ -131,7 +135,19 @@ Each Markdown form holds one kind of `content`, the one the reader makes and the
 
 ### Parts
 
-A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them with `watch` and `reveal`, which the table of contents lists, and the portal context, `host`, `pagePath` and `readOnly`. Through `host`, `addFile` saves an uploaded file beside the page, `revealFile` shows a linked one in Finder, `openFile` opens it in its app, `fileInfo` reads its size, `openUrl` opens a web link in the browser, `linkPreview` fetches what a link's page says once, keeping its image beside the page, and `videoPlayer` is where the app serves the page YouTube plays through. `setSource` takes `{ isUndone: false }` for what completes the change that made the block, such as a fetched preview, so Undo takes both back together. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them with `watch` and `reveal`, which the table of contents lists, and the portal context, `host`, `pagePath` and `readOnly`. Through `host` it reaches the app, see [the host](#the-host). `setSource` takes `{ isUndone: false }` for what completes the change that made the block, such as a fetched preview, so Undo takes both back together. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+
+### The host
+
+`TBlockHost` (`spec/host.ts`) is the app as blocks see it, in capabilities named for what they do for any block, never for the block that asks. A place that can't give one leaves it out, as a review's read-only part has no files, and a block shows what it can without it.
+
+- `links`: `openPage` opens the page a `[[link]]` names, `openUrl` a web link in the browser, and `watchIcon` follows a link's page icon and title
+- `settings`: a fenced block's YAML, read and changed line by line by the format's writer in Rust, never by the window
+- `files`: `add` saves an uploaded file beside the page, `reveal` shows a linked one in Finder, `open` opens it in its app and `info` reads its size and whether it can go to the backup, each left out where the place can't
+- `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, and where the app serves the page YouTube plays through
+- `database`: `View`, the database module's view a ` ```kioku-view ` block shows
+
+A block that needs something new gets a capability, or a member of one, named for what it does, rather than a member for itself. A custom block will be granted the capabilities it declares.
 
 A block's kind follows its data as a reload would read it: `setAttrs` with a code block's `info` or an image's `src` makes it the block claiming that language or file, so picking Mermaid in the code header turns it into a diagram, and linking an image to `clip.mp4` makes it a video. `setAttrs` leaves the focus where the part has it. A lead part gets new props as the block changes, like the header and preview.
 

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { SquareIcon } from '@/components';
 import { optionValue, settingChange, withOption } from './options';
 import { defineBlock, type TBlockOption } from './types';
 
 const ALIGN: TBlockOption = {
 	key: 'align',
 	label: 'Align',
-	icon: SquareIcon,
+	icon: 'square-dashed',
 	type: 'choice',
 	choices: [
 		{ value: 'left', label: 'Left' },
@@ -19,7 +18,7 @@ const KIND: TBlockOption = { ...ALIGN, key: 'kind', stored: 'setting' };
 const WIDE: TBlockOption = {
 	key: 'wide',
 	label: 'Wide',
-	icon: SquareIcon,
+	icon: 'square-dashed',
 	type: 'boolean',
 	default: false,
 	stored: 'attribute'
@@ -51,7 +50,7 @@ describe('block options', () => {
 			label: 'Box',
 			description: 'A box of blocks.',
 			examples: [],
-			icon: SquareIcon,
+			icon: 'square-dashed',
 			markdown: { directive: 'box', owner: 'acme', version: 1 },
 			content: { line: 'richText', holds: 'blocks' },
 			attrs: { align: { type: 'string' }, wide: { type: 'number' } }

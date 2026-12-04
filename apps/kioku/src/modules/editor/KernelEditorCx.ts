@@ -10,7 +10,7 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
-import { scrollParent, TYPING_SAVE_MS } from '@/lib';
+import { fileName, scrollParent, TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
@@ -38,7 +38,7 @@ import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockDefinition } from './spec/types';
+import type { TBlockAttrs, TBlockDefinition } from './spec/types';
 import {
 	isClosed,
 	keepOpenByKey,
@@ -157,8 +157,8 @@ export class KernelEditorCx {
 				...(views != null
 					? [
 							linkClicks(
-								(target) => views.host.openLink(target),
-								(url) => views.host.openUrl(url)
+								(target) => views.host.links.openPage(target),
+								(url) => views.host.links.openUrl(url)
 							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })
 						]
@@ -704,7 +704,7 @@ export class KernelEditorCx {
 				);
 			}
 			const src = result?.status === 'fulfilled' ? result.value : null;
-			return src != null ? [newBlock(spec, spec.files?.attrsFor(src) ?? {})] : [];
+			return src != null ? [newBlock(spec, fileAttrs(spec, src))] : [];
 		});
 		if (blocks.length === 0) {
 			return;
@@ -1209,4 +1209,10 @@ function textPos(doc: Node, text: string, offset: number): number | null {
 		return true;
 	});
 	return found;
+}
+
+/** The attributes of a block `spec` makes for a file saved as `src`: its path, and its name where the spec puts it */
+function fileAttrs(spec: TBlockDefinition, src: string): TBlockAttrs {
+	const nameAs = spec.files?.nameAs;
+	return nameAs != null ? { src, [nameAs]: fileName(src) } : { src };
 }

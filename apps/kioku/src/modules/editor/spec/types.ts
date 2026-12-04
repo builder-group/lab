@@ -3,6 +3,7 @@ import type { TIcon } from '@/components';
 import type { TSubPageKind } from '../chrome/chrome-host';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
+import type { TBlockIcon } from './icons';
 import { checkBlock } from './registry';
 
 /**
@@ -23,7 +24,7 @@ export interface TBlockDefinition {
 	 * and writes back byte for byte and `kioku mcp`'s guide teaches agents
 	 */
 	examples: readonly string[];
-	icon: TIcon;
+	icon: TBlockIcon;
 	markdown: TBlockMarkdown;
 	content: TBlockContent;
 	/**
@@ -46,8 +47,13 @@ export interface TBlockDefinition {
 	group?: TBlockGroup;
 	/** Typed at the start of a line, then a space; and keys that turn the caret's block into it */
 	shortcuts?: TShortcut[];
-	/** What an empty line of this block says */
-	placeholder?: string | ((attrs: TBlockAttrs) => string);
+	/** What an empty line of this block says, `{key}` standing for an attribute's value, as `Heading {level}` */
+	placeholder?: string;
+	/**
+	 * What an empty line says instead while an attribute is set, by its key, as a toggle with a level says
+	 * `Toggle heading {level}`
+	 */
+	placeholderWhen?: Record<string, string>;
 	/** Says the placeholder only while the line has the caret, as Notion's text and to-dos do */
 	isPlaceholderAtCaret?: boolean;
 	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
@@ -85,8 +91,11 @@ export interface TBlockFromUrl {
 export interface TBlockFiles {
 	/** An `<input>`'s `accept`: MIME types such as `image/*`, extensions such as `.pdf`, or `*` for any file */
 	accept: string;
-	/** The block's attributes for a file saved as `src` */
-	attrsFor: (src: string) => TBlockAttrs;
+	/**
+	 * The attribute the file's name goes in, such as a file block's `name` or a PDF's `alt`; the saved file's path is
+	 * always `src`
+	 */
+	nameAs?: string;
 }
 
 /**
@@ -150,7 +159,7 @@ export interface TSlashEntry {
 	hint?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
-	icon?: TIcon;
+	icon?: TBlockIcon;
 	/**
 	 * Its place among the `/` menu's Suggested, which the blocks used last on the device fill first, for a block people
 	 * reach for most after text
@@ -235,7 +244,7 @@ export interface TBlockAction {
 	/** What `useBlockAction` hears, such as `caption` */
 	id: string;
 	label: string;
-	icon: TIcon;
+	icon: TBlockIcon;
 	/** Shown on the right of one without `keys`, such as Space for a primary one */
 	hint?: string;
 	/** A key, in ProseMirror's notation, that runs it on the selected block, shown on the right in its menu */
@@ -255,7 +264,7 @@ interface TOptionBase {
 	key: string;
 	/** Its row in the block menu, such as Align */
 	label: string;
-	icon: TIcon;
+	icon: TBlockIcon;
 }
 
 export interface TChoiceOption extends TOptionBase {
@@ -279,7 +288,7 @@ export interface TOptionChoice {
 	value: string;
 	/** Its row, such as Align left */
 	label: string;
-	icon?: TIcon;
+	icon?: TBlockIcon;
 }
 
 /** What a block's React parts get: its attributes and source, and the changes they may make */
