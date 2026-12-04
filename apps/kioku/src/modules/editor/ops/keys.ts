@@ -337,7 +337,12 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 		if ($from.parent.type.name !== 'line') {
 			return false;
 		}
-		if (kind !== 'text') {
+		// A callout holding nothing else joins the line above in one key, as Notion's does
+		const joinsAsText =
+			kind === 'callout' &&
+			groupOf(block) == null &&
+			lineAbove(state, block, registry)?.node.firstChild?.type.name === 'line';
+		if (kind !== 'text' && !joinsAsText) {
 			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
@@ -345,7 +350,7 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 		const parent = parentBlock(state.doc, block.pos);
 		const $block = state.doc.resolve(block.pos);
 		const isLastChild = $block.index() === $block.parent.childCount - 1;
-		if (parent != null && isLastChild && $block.index() > 0) {
+		if (!joinsAsText && parent != null && isLastChild && $block.index() > 0) {
 			const moved = outdent(tr, blockRange(block));
 			if (moved != null) {
 				dispatch?.(tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)));
