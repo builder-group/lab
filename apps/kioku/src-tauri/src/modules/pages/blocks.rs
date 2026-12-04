@@ -120,16 +120,9 @@ pub fn read_embed(
     if around.len() >= MAX_DEPTH {
         return Ok(EmbedTarget::TooDeep);
     }
-    let schemas = Schemas::load(root)?;
     let wanted = target(link).to_string();
     let anchor = anchors::of_link(link).map(str::to_string);
-    let resolved = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
-        let pages = IndexPages::new(conn, &schemas);
-        let resolved = resolve(&pages, host, &wanted);
-        return pages.checked(resolved);
-    })?;
-    let path = match resolved {
+    let path = match resolve_link(root, host, &wanted)? {
         Resolved::Page(path) => path,
         Resolved::Ambiguous(paths) => return Ok(EmbedTarget::Ambiguous { paths }),
         _ => return Ok(EmbedTarget::Missing { target: wanted }),
@@ -179,6 +172,90 @@ pub fn read_embed(
         text,
     });
 }
+
+/// What a page link's target, `wanted`, names from the page `host`, as every link names a page, on a fresh index
+fn resolve_link(root: &Path, host: &str, wanted: &str) -> Result<Resolved, String> {
+    let schemas = Schemas::load(root)?;
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let resolved = resolve(&pages, host, wanted);
+        return pages.checked(resolved);
+    });
+}
+
+/// What a page link's hover card shows of the page or block it names, as Notion's preview of a page: the page, the
+/// block's anchor as the page writes it for a link to a block, and the first lines of its text without Markdown's
+/// marks, the block's own and its blocks' for a link to a block
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct PageGlimpse {
+    /// The page, or the database's folder for a link to a database, which shows no lines
+    pub path: String,
+    pub anchor: Option<String>,
+    pub lines: Vec<String>,
+}
+
+/// The glimpse of what the page link `link`, its text between `[[` and `]]`, in the page `host` names, `None` when it
+/// names no one page or database. A link to a block the page doesn't hold shows the page.
+pub fn glimpse(root: &Path, host: &str, link: &str) -> Result<Option<PageGlimpse>, String> {
+    let path = match resolve_link(root, host, target(link))? {
+        Resolved::Page(path) => path,
+        Resolved::Database(folder) => {
+            return Ok(Some(PageGlimpse {
+                path: folder,
+                anchor: None,
+                lines: Vec::new(),
+            }))
+        }
+        _ => return Ok(None),
+    };
+    let text = files::read(root, &path)?;
+    let document = kioku_markdown::parse(&text);
+    let block = anchors::of_link(link).and_then(|id| anchored(&document.blocks, id));
+    let (anchor, blocks) = match block {
+        Some(block) => (
+            kioku_markdown::anchor_of(block).map(|a| a.id.clone()),
+            std::slice::from_ref(block),
+        ),
+        // A page's leading heading is its title while it has no `title:`, which the card shows already
+        None => {
+            let is_title = document.leading_heading.is_some()
+                && !kioku_format::frontmatter::parse(&text)
+                    .0
+                    .contains_key("title");
+            (None, &document.blocks[usize::from(is_title)..])
+        }
+    };
+    return Ok(Some(PageGlimpse {
+        path,
+        anchor,
+        lines: glimpse_lines(blocks),
+    }));
+}
+
+/// The first lines of `blocks` as plain text, as much as a card shows
+fn glimpse_lines(blocks: &[kioku_markdown::Block]) -> Vec<String> {
+    let first = Document {
+        frontmatter: None,
+        leading_heading: None,
+        blocks: blocks.iter().take(GLIMPSE_LINES).cloned().collect(),
+    };
+    let mut chars = 0;
+    return kioku_markdown::search_text(&first)
+        .lines()
+        .take(GLIMPSE_LINES)
+        .take_while(|line| {
+            let fits = chars < GLIMPSE_CHARS;
+            chars += line.chars().count();
+            return fits;
+        })
+        .map(str::to_string)
+        .collect();
+}
+
+// About what a card's glimpse shows of a page
+const GLIMPSE_LINES: usize = 8;
+const GLIMPSE_CHARS: usize = 480;
 
 fn is_synced(kind: &BlockKind) -> bool {
     return matches!(kind, BlockKind::Container { name, .. } if name == SYNCED);
@@ -525,6 +602,41 @@ mod tests {
                 target: "nowhere".into()
             }
         );
+    }
+
+    #[test]
+    fn a_link_glimpses_its_pages_first_lines_or_its_block() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "notes.md".into(),
+            "# Notes\n\nFirst **line**.\n\n```kioku-view\ndatabase: x\n```\n".into(),
+        )
+        .unwrap();
+        let glimpse = |link: &str| {
+            return glimpse(Path::new(&root), "daily/monday.md", link)
+                .unwrap()
+                .map(|g| (g.path, g.anchor, g.lines));
+        };
+
+        assert_eq!(
+            glimpse("Life#^FUSES"),
+            Some((
+                "life.md".into(),
+                Some("fuses".into()),
+                vec!["The fuse list.".into()]
+            ))
+        );
+        // The leading heading is the title of a page without `title:`, so only its text shows
+        assert_eq!(
+            glimpse("notes"),
+            Some(("notes.md".into(), None, vec!["First line.".into()]))
+        );
+        assert_eq!(
+            glimpse("life#^nowhere").map(|(path, anchor, _)| (path, anchor)),
+            Some(("life.md".into(), None))
+        );
+        assert_eq!(glimpse("nowhere"), None);
     }
 
     #[test]

@@ -63,6 +63,7 @@ commands![
     pages::commands::backlinks,
     pages::commands::with_link_pointed,
     pages::commands::read_embed,
+    pages::commands::page_glimpse,
     pages::commands::shown_in,
     pages::commands::anchor_block,
     pages::commands::sync_blocks,

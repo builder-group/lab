@@ -7,6 +7,7 @@ export {
 	type TLinkSearch
 } from './chrome/link-query';
 export { contentBounds, placeAtLine } from './chrome/placement';
+export type { PagePreviewCx, TPagePreviewAt, TPagePreviewProps } from './chrome/PagePreviewCx';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';
 export { isNestedInBlock } from './view/block-view';

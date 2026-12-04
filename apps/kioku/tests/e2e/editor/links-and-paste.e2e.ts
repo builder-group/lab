@@ -320,6 +320,43 @@ test.describe('copy', () => {
 	});
 });
 
+test.describe('page previews', () => {
+	test('should preview the page or block a link names while the pointer rests on it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'trip/packing.md',
+			titled('Packing', 'Tent and stove.\n\nFuses for the van. ^fuses\n')
+		);
+		await openTitledPage(
+			page,
+			workspace,
+			'Plans',
+			'See [[trip/packing]] first.\n\n[[trip/packing#^fuses|the fuses]]\n'
+		);
+		const card = page.getByRole('dialog', { name: 'Page preview' });
+
+		// A link in text: the page's icon, where it is, its title and its first lines
+		await editor(page).getByRole('link', { name: 'Packing' }).hover();
+		await expect(card).toContainText('trip');
+		await expect(card).toContainText('Packing');
+		await expect(card).toContainText('Tent and stove.');
+		await expect(card).toContainText('Fuses for the van.');
+
+		// A link to a block shows that block, also from anywhere on its link row, and the card's click opens it
+		await editor(page).getByText('See').hover();
+		await expect(card).toBeHidden();
+		await editor(page)
+			.locator('.kioku-link-row')
+			.hover({ position: { x: 300, y: 8 } });
+		await expect(card).toContainText('Fuses for the van.');
+		await expect(card).not.toContainText('Tent and stove.');
+		await card.click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Packing');
+	});
+});
+
 test.describe('sub-pages', () => {
 	test('should make a page inside this one with /page, link it and nest it in the sidebar', async ({
 		page,

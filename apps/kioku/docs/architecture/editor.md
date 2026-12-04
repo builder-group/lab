@@ -77,7 +77,7 @@ Which toggles are open is kept by key, per page, by workspace and path, on the d
 The chrome is the editor's own UI around blocks, each part a ProseMirror plugin with state its React popup reads:
 
 - **The `/` menu** and **the selection toolbar** list the block specs through one catalog, one entry per menu id, and run a picked entry through the spec it came from.
-- **Page search** is what `[[` and `@` open, listing pages and dates; **the link card** shows under a web link the pointer rests on; and **Paste as** offers a mention, the address, or a block whose spec reads a URL, such as a bookmark or an embed.
+- **Page search** is what `[[` and `@` open, listing pages and dates; **the link card** shows under a web link the pointer rests on; **the page preview** says which page link the pointer rests on, for the page module's card, which Rust's glimpse of the page fills; and **Paste as** offers a mention, the address, or a block whose spec reads a URL, such as a bookmark or an embed.
 - The popups place themselves inside the content area, so they never cover the blocks they act on, the title, the sidebar or the top bar. What they need from the page module, such as its page search and link picker, comes through `TBlockChromeHost`, so the editor imports no module.
 
 **The block chrome** in `chrome/block/` is put together by `BlockChromeCx`, which wires its parts, each with one job. Each takes the context they share, `TBlockContext`, with the editor and its frame, the blocks' specs, the selection, the history and the page around the editor, and besides it only the parts it hands work to:

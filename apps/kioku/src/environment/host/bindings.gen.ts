@@ -131,6 +131,17 @@ export const commands = {
 	 */
 	readEmbed: (rootPath: string, host: string, link: string, around: Shown[]) => typedError<EmbedTarget, KiokuError>(__TAURI_INVOKE("read_embed", { rootPath, host, link, around })),
 	/**
+	 *  What the hover card of the page link `link`, its text between `[[` and `]]`, in the page `host` shows: the page or
+	 *  database it names and the first lines of the page or of the block it links to, `None` while it names no one page.
+	 *  See `pages::blocks::glimpse`.
+	 */
+	pageGlimpse: (rootPath: string, host: string, link: string) => typedError<{
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
+} | null, KiokuError>(__TAURI_INVOKE("page_glimpse", { rootPath, host, link })),
+	/**
 	 *  The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
 	 *  for "Shown in N pages" and before deleting an original
 	 */
@@ -1526,6 +1537,18 @@ export type PageFile = {
 	 *  page's title edits (`kioku_format::title::parts`); `None` without the key
 	 */
 	title: string | null,
+};
+
+/**
+ *  What a page link's hover card shows of the page or block it names, as Notion's preview of a page: the page, the
+ *  block's anchor as the page writes it for a link to a block, and the first lines of its text without Markdown's
+ *  marks, the block's own and its blocks' for a link to a block
+ */
+export type PageGlimpse = {
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */

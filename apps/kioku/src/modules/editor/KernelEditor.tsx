@@ -22,6 +22,7 @@ import { type TLinkSearch } from './chrome/link-query';
 import { LinkCard } from './chrome/LinkCard';
 import { LinkCardCx } from './chrome/LinkCardCx';
 import { LinkSearch } from './chrome/LinkSearch';
+import { PagePreviewCx, type TPagePreviewProps } from './chrome/PagePreviewCx';
 import { PasteMenu } from './chrome/PasteMenu';
 import { PasteMenuCx } from './chrome/PasteMenuCx';
 import { SelectionToolbar } from './chrome/SelectionToolbar';
@@ -87,6 +88,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		DatabaseView,
 		references,
 		LinkSearchPopup = NoLinkSearchPopup,
+		PagePreview,
 		PagePicker = NoPagePicker,
 		LinkPicker = NoLinkPicker,
 		createSubPage,
@@ -249,6 +251,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			)
 	);
 	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
+	const [pagePreview] = React.useState(() => new PagePreviewCx((value) => handleOpenLink(value)));
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -293,7 +296,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				pasteMenu.plugin(),
 				chrome.plugin(),
 				toolbar.plugin(),
-				linkCard.plugin()
+				linkCard.plugin(),
+				...(PagePreview != null ? [pagePreview.plugin()] : [])
 			],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
@@ -383,6 +387,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			<LinkCard card={linkCard} onOpenUrl={(url) => openLink('url', url)} />
 			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
 			<LinkSearchPopup search={linkSearch} isTemplate={isTemplate} />
+			{PagePreview != null ? <PagePreview preview={pagePreview} pagePath={path} /> : null}
 		</>
 	);
 };
@@ -464,6 +469,8 @@ export interface TKernelEditorProps {
 	references?: TReferencesCapability;
 	/** The page search `[[` and `@` open */
 	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
+	/** The card previewing the page a link names while the pointer rests on it; left out, links show none */
+	PagePreview?: React.FC<TPagePreviewProps>;
 	PagePicker?: React.FC<TPagePickerProps>;
 	/** The link field of selected text, which searches pages and takes a web address */
 	LinkPicker?: React.FC<TLinkPickerProps>;
