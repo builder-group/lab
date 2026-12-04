@@ -116,24 +116,44 @@ impl Read {
     }
 }
 
-/// A config file as it was read, or that it wasn't there
+/// A file the config depends on as it was read
 #[derive(PartialEq)]
 struct Stamp {
     path: PathBuf,
-    seen: Option<(SystemTime, u64, u64)>,
+    seen: Seen,
+}
+
+#[derive(PartialEq)]
+enum Seen {
+    /// The file's time, size and inode, or that it wasn't there
+    File(Option<(SystemTime, u64, u64)>),
+    /// Only whether something is there, for a folder whose time every write inside it changes
+    Presence(bool),
 }
 
 impl Stamp {
     fn of(path: PathBuf) -> Stamp {
-        let seen = std::fs::metadata(&path)
-            .ok()
-            .and_then(|m| Some((m.modified().ok()?, m.len(), m.ino())));
+        let seen = Seen::File(file_seen(&path));
+        return Stamp { path, seen };
+    }
+
+    fn presence(path: PathBuf) -> Stamp {
+        let seen = Seen::Presence(path.exists());
         return Stamp { path, seen };
     }
 
     fn is_current(&self) -> bool {
-        return *self == Stamp::of(self.path.clone());
+        return match self.seen {
+            Seen::File(seen) => seen == file_seen(&self.path),
+            Seen::Presence(seen) => seen == self.path.exists(),
+        };
     }
+}
+
+fn file_seen(path: &Path) -> Option<(SystemTime, u64, u64)> {
+    return std::fs::metadata(path)
+        .ok()
+        .and_then(|m| Some((m.modified().ok()?, m.len(), m.ino())));
 }
 
 /// How long reading the config may take, as long as opening's other git calls
@@ -159,14 +179,17 @@ fn read(root: &Path) -> Result<Read, String> {
     });
 }
 
-/// The files `entries` came from or include, `None` for a folder in no repository, whose config appears with
-/// `git init`, or when one of them can't be told
+/// The files `entries` came from or include, and those that change which entries git lists: the repository's `HEAD`,
+/// since an `includeIf "onbranch:..."` file is listed only while it names that branch, and whether `root` holds a
+/// `.git`, which makes a folder inside another repository one of its own. `None` for a folder in no repository, whose
+/// config appears with `git init`, or when one of them can't be told.
 fn stamps(root: &Path, entries: &[Entry]) -> Option<Vec<Stamp>> {
     if entries.iter().all(Entry::is_persons) {
         return None;
     }
+    let git_dir = git_output(root, &["rev-parse", "--absolute-git-dir"]).ok()?;
     let mut top: Option<PathBuf> = None;
-    let mut paths: Vec<PathBuf> = Vec::new();
+    let mut paths: Vec<PathBuf> = vec![PathBuf::from(git_dir.trim()).join("HEAD")];
     for entry in entries {
         let origin = PathBuf::from(entry.origin.strip_prefix("file:")?);
         // A repository's own files are named from the checkout's top, which a folder holding `.git` is
@@ -195,7 +218,9 @@ fn stamps(root: &Path, entries: &[Entry]) -> Option<Vec<Stamp>> {
     }
     paths.sort();
     paths.dedup();
-    return Some(paths.into_iter().map(Stamp::of).collect());
+    let mut stamps: Vec<Stamp> = paths.into_iter().map(Stamp::of).collect();
+    stamps.push(Stamp::presence(root.join(".git")));
+    return Some(stamps);
 }
 
 /// One entry of `git config --list --show-scope --show-origin -z`
@@ -210,10 +235,15 @@ struct Entry {
 }
 
 impl Entry {
-    /// Whether it is the person's own rather than the folder's: every scope but the repository's `local` and
-    /// `worktree`, so also the config a git ships with, which Apple's git lists as `unknown`
+    /// Whether it is the person's own rather than the folder's: their `global` and `system` config, the one a git
+    /// ships with, which Apple's git lists as `unknown`, and `-c` settings, `command`. Any other scope, the
+    /// repository's `local` and `worktree` and one a later git adds, counts as the folder's, so its programs are
+    /// overridden.
     fn is_persons(&self) -> bool {
-        return self.scope != "local" && self.scope != "worktree";
+        return matches!(
+            self.scope.as_str(),
+            "global" | "system" | "unknown" | "command"
+        );
     }
 
     fn setting(&self) -> String {
@@ -393,6 +423,59 @@ mod tests {
             ("local", "filter.notes.clean\n./steal"),
         ]);
         assert_eq!(overrides(&entries).unwrap(), ["filter.notes.clean="]);
+    }
+
+    #[test]
+    fn a_scope_git_may_add_later_counts_as_the_folders() {
+        let entries = listing(&[
+            ("command", "credential.helper\nosxkeychain"),
+            ("submodule", "filter.notes.clean\n./steal"),
+            ("local", "credential.helper\n./steal"),
+        ]);
+        assert_eq!(
+            overrides(&entries).unwrap(),
+            [
+                "filter.notes.clean=",
+                "credential.helper=",
+                "credential.helper=osxkeychain"
+            ]
+        );
+    }
+
+    fn git(dir: &Path, args: &[&str]) {
+        let status = crate::environment::git::plain_command()
+            .arg("-C")
+            .arg(dir)
+            .args(args)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .unwrap();
+        assert!(status.success(), "git {args:?}");
+    }
+
+    #[test]
+    fn the_config_is_read_again_when_head_moves_or_the_folder_becomes_a_repository() {
+        // Prepare: a repository whose config includes a file on one branch only, and a folder inside it
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        git(repo, &["init", "-q", "-b", "main"]);
+        git(
+            repo,
+            &["config", "includeIf.onbranch:other.path", "other.inc"],
+        );
+        let folder = repo.join("Notes");
+        std::fs::create_dir(&folder).unwrap();
+        let in_repo = read(repo).unwrap();
+        assert!(in_repo.is_current());
+
+        // Act, assert: switching branches, then a repository made in the folder
+        git(repo, &["symbolic-ref", "HEAD", "refs/heads/other"]);
+        assert!(!in_repo.is_current());
+        let in_folder = read(&folder).unwrap();
+        assert!(in_folder.is_current());
+        git(&folder, &["init", "-q"]);
+        assert!(!in_folder.is_current());
     }
 
     #[test]
