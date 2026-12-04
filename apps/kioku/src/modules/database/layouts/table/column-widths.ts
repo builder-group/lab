@@ -43,3 +43,6 @@ const NAME_MAX = 320;
 
 /** The header's last cell, which holds Add a property, at its narrowest */
 export const END_CELL = 40;
+
+/** Notion's narrowest column; a type narrower than that, such as a checkbox, goes down to its own width */
+export const COLUMN_MIN = 100;
