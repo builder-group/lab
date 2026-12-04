@@ -1352,10 +1352,10 @@ const TitleEditor: React.FC<{
 			value={draft}
 			aria-label="Page title"
 			onChange={(e) => setDraft(e.target.value)}
+			// The caret after the text, as Notion's editors open, so a click and a key add to the value
 			onFocus={(e) => {
-				if (initialText == null) {
-					e.currentTarget.select();
-				}
+				const end = e.currentTarget.value.length;
+				e.currentTarget.setSelectionRange(end, end);
 			}}
 			onBlur={commit}
 			onKeyDown={(e) => {

@@ -341,6 +341,7 @@ test.describe('frontmatter', () => {
 
 		const row = page.getByRole('row').filter({ hasText: 'The Dispossessed' });
 		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Le Guin');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(ROW)).toContain('Author: "Le Guin"\n');
@@ -363,6 +364,7 @@ test.describe('frontmatter', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await peek.locator('[data-property="Rating"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('5');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(ROW)).toContain('Rating: 5 # out of 5\n');
