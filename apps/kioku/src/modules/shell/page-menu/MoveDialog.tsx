@@ -41,12 +41,16 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const own = workspace.tree.entry(path)?.companion ?? path;
 	// Each place's title by its folder, for the folders above a place and the toast
 	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
-	// A row's folder of subpages is named by the row, which the sidebar doesn't list
-	const placeTitle = (folder: string): string =>
-		titles.get(folder) ??
-		(workspace.tree.has(`${folder}.md`)
-			? workspace.tree.pageTitle(`${folder}.md`)
-			: (folder.split('/').pop() ?? folder));
+	// A row's folder of subpages is named by its page beside it, as Rust lists it, which the sidebar doesn't list
+	const placeTitle = (folder: string): string => {
+		const page = workspace.tree.entry(folder)?.companion;
+		return (
+			titles.get(folder) ??
+			(page != null && workspace.tree.has(page)
+				? workspace.tree.pageTitle(page)
+				: (folder.split('/').pop() ?? folder))
+		);
+	};
 	const above = (folder: string): string => {
 		const parts = parentPath(folder).split('/');
 		return parts.map((_, i) => placeTitle(parts.slice(0, i + 1).join('/'))).join(' / ');
