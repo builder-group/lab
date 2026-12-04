@@ -1,4 +1,4 @@
-import { box, expect, rowTitles, sidebar, test } from '../test';
+import { box, expect, openRow, rowTitles, sidebar, test } from '../test';
 
 test.describe('databases', () => {
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -356,10 +356,7 @@ test.describe('frontmatter', () => {
 		}
 
 		// The row's page writes its properties the same way
-		await page
-			.getByRole('grid', { name: 'Pages' })
-			.getByRole('button', { name: 'The Dispossessed' })
-			.click();
+		await openRow(page, 'The Dispossessed');
 		// It opens in a side peek beside the table, like Notion's
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');

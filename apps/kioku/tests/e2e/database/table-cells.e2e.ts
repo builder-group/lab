@@ -1,5 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, cell, clickOnHover, expect, expectPage, openDatabase, test } from '../test';
+import {
+	box,
+	cell,
+	clickOnHover,
+	expect,
+	expectPage,
+	openDatabase,
+	openRow,
+	test,
+	windowTab
+} from '../test';
 
 /** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
 async function selectCell(page: Page, title: string, column: string): Promise<void> {
@@ -243,6 +253,48 @@ test.describe('table cells', () => {
 			.poll(() => workspace.read('reading-list/four-thousand-weeks.md'))
 			.toContain('Author: Oliver Burkeman zz\n');
 		await expect(peek).toBeVisible();
+	});
+
+	test('should rename a row from a click on its title, and open it from Open, ⌘Enter, ⌘-click and a middle click, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+
+		// A click on the title edits it in the cell, and opens nothing
+		await grid.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		await expect(grid.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type(' II');
+		await page.keyboard.press('Enter');
+		await expect(grid.locator('[data-row-title]', { hasText: 'Piranesi II' })).toBeVisible();
+		await expect(peek).toBeHidden();
+
+		// Open on the hovered row opens it in the side peek
+		await openRow(page, 'Piranesi II');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi II');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// ⌘Enter on a selected cell opens its row
+		await selectCell(page, 'The Dispossessed', 'Author');
+		await page.keyboard.press('Meta+Enter');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// ⌘-click and a middle click on a title open it in a tab behind
+		await grid
+			.locator('[data-row-title]', { hasText: 'Piranesi II' })
+			.click({ modifiers: ['Meta'] });
+		await expect(windowTab(page, 'Piranesi II')).toBeVisible();
+		await grid
+			.locator('[data-row-title]', { hasText: 'The Dispossessed' })
+			.click({ button: 'middle' });
+		await expect(windowTab(page, 'The Dispossessed')).toBeVisible();
+		await expect(grid).toBeVisible();
 	});
 
 	test('should open a cell and a row’s title with the caret after the text, so typing adds to it, as Notion does', async ({

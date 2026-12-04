@@ -180,6 +180,11 @@ export class TableGridCx {
 			this.host.focusPaste();
 			return false;
 		}
+		// ⌘Enter opens the selected cell's row, as Notion's does, where Enter edits the cell
+		if (isCommand && event.key === 'Enter' && cursor != null && isOnRow) {
+			this.input.onOpen(cursor.path);
+			return true;
+		}
 		if (event.key === 'Backspace' || event.key === 'Delete') {
 			// Never the browser's Back, and on selected rows the selection bar's Move to Trash
 			if (selected.size > 0) {
@@ -561,6 +566,8 @@ export interface TTableGridInput {
 	onRename: (row: Row, title: string) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onTrash: (paths: string[]) => void;
+	/** Opens a row as a click on its Open does */
+	onOpen: (path: string) => void;
 }
 
 const EMPTY_INPUT: TTableGridInput = {
@@ -582,7 +589,8 @@ const EMPTY_INPUT: TTableGridInput = {
 	onSetValues: () => undefined,
 	onRename: () => undefined,
 	onSelectRows: () => undefined,
-	onTrash: () => undefined
+	onTrash: () => undefined,
+	onOpen: () => undefined
 };
 
 const NO_HOST: TTableGridHost = {

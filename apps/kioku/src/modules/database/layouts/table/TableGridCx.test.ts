@@ -50,6 +50,7 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 			grid.sync(input);
 		},
 		onTrash: vi.fn(),
+		onOpen: vi.fn(),
 		...overrides
 	};
 	grid.sync(input);
@@ -171,6 +172,19 @@ describe('TableGridCx class', () => {
 
 			grid.key(key('Escape'));
 			expect(input.selected.size).toBe(0);
+		});
+
+		it('should open the selected cell’s row on ⌘Enter, and edit the cell on Enter', () => {
+			const onOpen = vi.fn();
+			const { grid } = gridOver(ROWS, { onOpen });
+			grid.select({ path: 'Tasks/B.md', column: 0 }, false);
+
+			grid.key(key('Enter', { metaKey: true }));
+			expect(onOpen).toHaveBeenCalledWith('Tasks/B.md');
+			expect(grid.$editing.get()).toBeNull();
+
+			grid.key(key('Enter'));
+			expect(grid.$editing.get()).toEqual({ path: 'Tasks/B.md', column: 0, initialText: null });
 		});
 
 		it('should move selected rows to Trash on Backspace', () => {

@@ -9,6 +9,7 @@ import {
 	expect,
 	expectPage,
 	moveToTrash,
+	openRow,
 	openTrash,
 	settled,
 	showChanges,
@@ -68,10 +69,7 @@ test.describe('data safety', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page
-			.getByRole('grid', { name: 'Pages' })
-			.getByRole('button', { name: 'Piranesi' })
-			.click();
+		await openRow(page, 'Piranesi');
 
 		// The row opens in the side peek
 		const peek = page.getByRole('complementary', { name: 'Side peek' });

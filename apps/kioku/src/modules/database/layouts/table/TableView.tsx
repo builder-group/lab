@@ -184,7 +184,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValues: setValues,
 		onRename,
 		onSelectRows,
-		onTrash: trash
+		onTrash: trash,
+		onOpen: (path) => onOpenRow(path)
 	});
 	const cursor = useFeatureState(grid.$cursor);
 	const editing = useFeatureState(grid.$editing);
@@ -1207,17 +1208,33 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</div>
 				) : (
 					<>
+						{/*
+						 * A click renames the row in place, as Notion's title cell does; ⌘-click and a middle click open it in a
+						 * tab behind, and Open, ⌘Enter and the row's menu open it
+						 */}
 						<div
+							onClick={(e) =>
+								e.metaKey || e.ctrlKey
+									? onOpen(row.path, e)
+									: onStartEditing({ path: row.path, column: 0 }, null)
+							}
+							onMouseDown={(e) => {
+								if (e.button === 1) {
+									e.preventDefault();
+								}
+							}}
+							onMouseUp={(e) => {
+								if (e.button === 1) {
+									onOpen(row.path, { metaKey: true, shiftKey: false });
+								}
+							}}
 							className={cn(
-								'flex items-center pr-4 pl-2',
+								'flex cursor-text items-center pr-4 pl-2',
 								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
 							)}
 						>
-							<button
-								type="button"
-								tabIndex={-1}
+							<span
 								data-row-title=""
-								onClick={(e) => onOpen(row.path, e)}
 								className={cn(
 									'text-base-content flex items-center gap-1.5 text-left font-medium',
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
@@ -1225,7 +1242,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							>
 								<PageIcon path={row.path} className="shrink-0" />
 								<ShownTitle path={row.path} />
-							</button>
+							</span>
 						</div>
 						{/* Notion's Open on the hovered row's title */}
 						<Button

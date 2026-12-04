@@ -286,12 +286,8 @@ test.describe('row peek', () => {
 		expect(widest).toBe(Number(await handle.getAttribute('aria-valuemax')));
 		await expectPeekDocked(page, 120);
 
-		// Another row's name swaps what it shows
-		await page
-			.getByRole('row')
-			.filter({ hasText: 'The Dispossessed' })
-			.locator('[data-row-title]')
-			.click();
+		// Another row's Open swaps what it shows
+		await openRow(page, 'The Dispossessed');
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await page.reload();
 		await openRow(page, 'Piranesi');
