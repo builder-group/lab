@@ -851,6 +851,33 @@ test.describe('blocks', () => {
 		await expect(menu).toBeHidden();
 		await expect.poll(() => workspace.read('Seeds.md')).toContain('Sow in March. [[Zinnia]]');
 	});
+
+	test('should show where each page is under its title in the @ and [[ menus, as Notion’s do', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nname: Allotment\n');
+		await workspace.write('Seeds.md', 'Sow in March.\n');
+		await workspace.write('Beds.md', '# Beds\n');
+		await workspace.write('Beds/Raised beds.md', 'Two by four.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Seeds' }).click();
+		await editor(page).getByText('Sow in March.').click();
+		await page.keyboard.press('End');
+
+		await page.keyboard.type(' @Raised');
+		const mention = page.getByRole('listbox', { name: 'Mention' });
+		await expect(mention.getByRole('option', { name: 'Raised beds' })).toContainText('Beds');
+		await page.keyboard.press('Escape');
+
+		await page.keyboard.type(' [[Beds');
+		const link = page.getByRole('listbox', { name: 'Link to page' });
+		// A page at the top level is in the workspace, by its name
+		await expect(link.getByRole('option', { name: 'Beds', exact: true })).toContainText(
+			'Allotment'
+		);
+	});
 });
 
 test.describe('block chrome', () => {
