@@ -73,7 +73,7 @@ pub struct Restored {
 /// what Delete forever took off on this device.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
+pub fn trash_items(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
     let root = root(&root_path)?;
     let record = record::read(&root)?;
     let (changes, attribution) = workspace::locked(&root, || {
@@ -311,7 +311,7 @@ mod tests {
     use crate::modules::testing::{agent, agent_write, read, saved_plan, write_text, Edit, PLAN};
 
     fn paths(root: &str) -> Vec<String> {
-        return list_trash(root.to_string())
+        return trash_items(root.to_string())
             .unwrap()
             .into_iter()
             .map(|item| item.path)
@@ -319,7 +319,7 @@ mod tests {
     }
 
     fn item(root: &str, path: &str) -> TrashItem {
-        return list_trash(root.to_string())
+        return trash_items(root.to_string())
             .unwrap()
             .into_iter()
             .find(|item| item.path == path)

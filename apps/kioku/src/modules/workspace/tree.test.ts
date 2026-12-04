@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@/environment';
 import { buildTree } from './tree';
 
-// Paths as Rust lists them, in the sidebar's order (`list_files`): a name without a dot is a folder, a database when it holds a database.yaml
+// Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when it holds a database.yaml
 const entries = (paths: string[]): FileEntry[] =>
 	paths.map((path) => {
 		const isDir = !path.includes('.');

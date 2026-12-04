@@ -595,7 +595,7 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
     use crate::modules::changes::commands::{bring_back, changes};
     use crate::modules::pages::commands::remove_path;
     use crate::modules::testing::{agent, agent_write, Edit};
-    use crate::modules::trash::commands::{delete_forever, list_trash, restore_from_trash};
+    use crate::modules::trash::commands::{delete_forever, restore_from_trash, trash_items};
     let d = two_devices();
     let here = Path::new(&d.here);
     let agents = "Today, with an agent's draft\r\n";
@@ -615,7 +615,7 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
     let listed = changes(d.here.clone()).unwrap();
     let today = listed.iter().find(|c| c.change.path == "Today.md").unwrap();
     assert_eq!(today.agents.len(), 1);
-    let trash: Vec<String> = list_trash(d.here.clone())
+    let trash: Vec<String> = trash_items(d.here.clone())
         .unwrap()
         .into_iter()
         .map(|item| item.path)
@@ -638,7 +638,7 @@ fn deletions_of_pages_never_in_a_version_survive_syncs_versions_and_gc() {
     remove_path(d.here.clone(), "Morning.md".into()).unwrap();
     delete_forever(d.here.clone(), "Morning.md".into(), None).unwrap();
     make_version(d.here.clone(), None).unwrap();
-    assert!(list_trash(d.here.clone()).unwrap().is_empty());
+    assert!(trash_items(d.here.clone()).unwrap().is_empty());
     assert!(bring_back(d.here.clone(), vec!["Morning.md".into()])
         .unwrap()
         .is_empty());

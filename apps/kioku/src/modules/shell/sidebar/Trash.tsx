@@ -60,7 +60,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 	const load = React.useCallback(
 		() =>
-			commands.listTrash(workspace.root).then(setItems, (error: unknown) => {
+			commands.trashItems(workspace.root).then(setItems, (error: unknown) => {
 				setItems([]);
 				tellError("Couldn't read Trash", error);
 			}),

@@ -27,7 +27,7 @@ export const commands = {
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
 	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
-	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
+	fileEntries: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("file_entries", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
 	/**
@@ -312,7 +312,7 @@ export const commands = {
 	 *  whose page or database wasn't added again since, at most the newest thousand. Leaves out what is there now and
 	 *  what Delete forever took off on this device.
 	 */
-	listTrash: (rootPath: string) => typedError<TrashItem[], KiokuError>(__TAURI_INVOKE("list_trash", { rootPath })),
+	trashItems: (rootPath: string) => typedError<TrashItem[], KiokuError>(__TAURI_INVOKE("trash_items", { rootPath })),
 	/**
 	 *  Brings back a page or database from Trash with what went with it, as it was deleted: by the version that deleted
 	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
@@ -615,7 +615,7 @@ export const commands = {
 	 *  Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version. Reports
 	 *  how far it is as `import-progress` events.
 	 */
-	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
+	notionExportImport: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("notion_export_import", { rootPath, sourcePath })),
 	/**
 	 *  Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
 	 *  the person allowing it.
