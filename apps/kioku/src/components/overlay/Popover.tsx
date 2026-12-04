@@ -10,6 +10,7 @@ import {
 	OVERLAY_SURFACE
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { usePortalContainer } from './portal-container';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
@@ -42,7 +43,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	} = props;
 	const focusReturn = useFocusReturn();
 	return (
-		<PopoverPrimitive.Portal>
+		<PopoverPrimitive.Portal container={usePortalContainer()}>
 			<PopoverPrimitive.Positioner
 				side={side}
 				align={align}

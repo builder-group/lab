@@ -21,6 +21,12 @@ export const Input: React.FC<TInputProps> = (props) => {
 
 export type TInputProps = Omit<InputPrimitive.Props, 'size'> & VariantProps<typeof inputVariants>;
 
+// The axes, which Settings › Components shows each of
+export const INPUT_VARIANTS = ['default', 'blank', 'ghost', 'cell'] as const;
+export const INPUT_SIZES = ['xs', 'sm', 'base'] as const;
+export const INPUT_FONTS = ['sans', 'mono', 'numeric'] as const;
+export type TInputVariant = (typeof INPUT_VARIANTS)[number];
+
 export const inputVariants = cva(
 	'text-base-content placeholder:text-faint selection:bg-primary/20 aria-invalid:border-error w-full min-w-0 rounded text-sm font-normal outline-none disabled:cursor-not-allowed disabled:opacity-55',
 	{
@@ -31,17 +37,17 @@ export const inputVariants = cva(
 				ghost:
 					'duration-fast hover:border-base-content/11 hover:bg-base-100 focus:border-base-content/11 focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border-[0.5px] border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
 				cell: 'hover:bg-base-content/5 focus:bg-base-content/5 bg-transparent transition-colors'
-			},
+			} satisfies Record<TInputVariant, string>,
 			size: {
 				xs: 'h-(--h-control-xs) px-1.5 text-xs',
 				sm: 'h-(--h-control-sm) px-2',
 				base: 'h-(--h-control-base) px-2.5'
-			},
+			} satisfies Record<(typeof INPUT_SIZES)[number], string>,
 			font: {
 				sans: '',
 				mono: 'font-mono text-xs',
 				numeric: 'tabular-nums'
-			}
+			} satisfies Record<(typeof INPUT_FONTS)[number], string>
 		},
 		defaultVariants: { variant: 'default', size: 'base', font: 'sans' }
 	}

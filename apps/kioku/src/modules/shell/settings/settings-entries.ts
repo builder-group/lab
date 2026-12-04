@@ -48,6 +48,12 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		section: 'preferences',
 		keywords: ['startup', 'launch', 'last workspace']
 	},
+	{
+		id: 'developer-tools',
+		label: 'Developer tools',
+		section: 'preferences',
+		keywords: ['components', 'design system', 'developer', 'debug']
+	},
 	{ id: 'workspace-name', label: 'Workspace name', section: 'workspace', keywords: ['rename'] },
 	{ id: 'folder', label: 'Folder', section: 'workspace', keywords: ['finder', 'path', 'reveal'] },
 	{

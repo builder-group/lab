@@ -24,7 +24,7 @@ The window, React under `src/`:
 
 - `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust's commands and events, and the host they run through
 - `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
-- `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
+- `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (Settings › Components, the UI library in its states)
 
 `tests/` holds the tests of the app as a whole: `e2e/`, the suites that drive the real app in WebKit against the real Rust commands, and `playground/`, the developers' workspace with one of everything, which the suites and Rust's query tests share. Unit tests sit beside their code, and Rust's tests in their crates and modules. The window's module boundaries are enforced by `pnpm lint`, and Rust's layers by a test; [architecture](docs/architecture.md) explains each part and how they talk.
 

@@ -13,6 +13,9 @@ export interface TPageFrameProps extends VariantProps<typeof pageFrameVariants> 
 	children: React.ReactNode;
 }
 
+// The widths, which Settings › Components shows each of
+export const PAGE_FRAME_WIDTHS = ['page', 'wide', 'full'] as const;
+
 const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
 	variants: {
 		width: {
@@ -28,7 +31,7 @@ const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
 			 * narrow panel. The scroll area around the frame is the size container.
 			 */
 			full: 'px-[clamp(48px,8cqw,96px)]'
-		}
+		} satisfies Record<(typeof PAGE_FRAME_WIDTHS)[number], string>
 	},
 	defaultVariants: { width: 'page' }
 });

@@ -18,6 +18,7 @@ import {
 import {
 	isModePlace,
 	modeOf,
+	parseSettingsPart,
 	parseSettingsPlace,
 	settingsPlace,
 	VERSIONS_PLACE,
@@ -45,6 +46,8 @@ export class TabsCx {
 	readonly $review = createComputed(this.$current, (tab) => parseReviewPlace(tab.path));
 	/** The section the current tab shows while it is Settings */
 	readonly $settingsSection = createComputed(this.$current, (tab) => parseSettingsPlace(tab.path));
+	/** The part of that section it shows, such as a category of Components */
+	readonly $settingsPart = createComputed(this.$current, (tab) => parseSettingsPart(tab.path));
 
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab
 	private closed: TClosedTab[] = [];
@@ -128,9 +131,9 @@ export class TabsCx {
 		this.show(reviewPlace(review));
 	}
 
-	/** Shows `section` in the Settings tab, see `show` */
-	openSettings(section: TSettingsSection): void {
-		this.show(settingsPlace(section));
+	/** Shows `section` in the Settings tab, on `part` of it when given, see `show` */
+	openSettings(section: TSettingsSection, part?: string): void {
+		this.show(settingsPlace(section, part));
 	}
 
 	/**

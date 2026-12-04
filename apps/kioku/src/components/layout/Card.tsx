@@ -13,6 +13,9 @@ export const Card: React.FC<TCardProps> = (props) => {
 
 export type TCardProps = React.ComponentProps<'div'> & VariantProps<typeof cardVariants>;
 
+// The looks, which Settings › Components shows each of
+export const CARD_VARIANTS = ['default', 'panel', 'ghost', 'rows'] as const;
+
 export const cardVariants = cva('flex flex-col overflow-clip', {
 	variants: {
 		variant: {
@@ -21,7 +24,7 @@ export const cardVariants = cva('flex flex-col overflow-clip', {
 			panel: 'bg-base-200 shadow-card rounded-(--radius-panel) border-[0.5px] border-(--card-edge)',
 			ghost: 'rounded-(--radius-card) bg-transparent',
 			rows: 'bg-base-100 shadow-card divide-base-content/8 divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-edge)'
-		}
+		} satisfies Record<(typeof CARD_VARIANTS)[number], string>
 	},
 	defaultVariants: { variant: 'default' }
 });

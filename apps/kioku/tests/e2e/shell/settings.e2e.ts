@@ -196,4 +196,45 @@ test.describe('settings', () => {
 			'Search settings'
 		);
 	});
+
+	test('should list Components while Developer tools is on, by category from the sidebar and ⌘K, in both themes', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Components: Inputs');
+		await palette.getByRole('button', { name: /^Components: Inputs/ }).click();
+		const main = page.getByRole('main', { name: 'Settings: Components' });
+		await expect(main.getByRole('heading', { name: 'Inputs', exact: true })).toBeVisible();
+		// Light and dark side by side, whatever the window's theme
+		await expect(main.getByRole('region', { name: 'Light' })).toBeVisible();
+		await expect(main.getByRole('region', { name: 'Dark' })).toBeVisible();
+
+		// The categories show under Components, and a pinned menu opens inside its half, in that half's theme
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		await nav.getByRole('button', { name: 'Overlays and menus' }).click();
+		const pinnedMenu = (theme: string): Locator =>
+			main.getByRole('region', { name: theme }).getByRole('menu').first();
+		await expect(pinnedMenu('Dark')).toBeVisible();
+		const fill = (theme: string): Promise<string> =>
+			pinnedMenu(theme).evaluate((element) => getComputedStyle(element).backgroundColor);
+		expect(await fill('Dark')).not.toBe(await fill('Light'));
+
+		// Off, Settings lists no Components and ⌘K finds none
+		await nav.getByRole('button', { name: 'Preferences' }).click();
+		await page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('switch', { name: 'Developer tools' })
+			.click();
+		await expect(nav.getByRole('button', { name: 'Components' })).toBeHidden();
+		await page.keyboard.press('Meta+k');
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Components: Inputs');
+		await expect(palette.getByRole('button', { name: /^Components: Inputs/ })).toBeHidden();
+	});
 });

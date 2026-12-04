@@ -2,6 +2,7 @@ import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import React from 'react';
 import { cn } from '@/lib';
 import { Kbd } from '../display/Kbd';
+import { usePortalContainer } from './portal-container';
 
 /**
  * A short label, and optionally its shortcut, shown when hovering or focusing the child. A light popover
@@ -29,7 +30,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 			}}
 		>
 			<TooltipPrimitive.Trigger ref={triggerRef} render={children} />
-			<TooltipPrimitive.Portal>
+			<TooltipPrimitive.Portal container={usePortalContainer()}>
 				<TooltipPrimitive.Positioner
 					side={side}
 					sideOffset={4}

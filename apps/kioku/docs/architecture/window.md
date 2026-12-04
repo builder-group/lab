@@ -26,7 +26,7 @@ editor ← database, source-control, page
 - **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
 - **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.
 - **`shell`** is the frame: the app, tabs, sidebar, top bar, ⌘K, settings, dialogs and the peek.
-- **`design`**, in a development build, shows every shared component in its states under "Design system" in ⌘K. Only the shell loads it.
+- **`design`** is Settings › Components, the UI library in its states with the rule each follows, listed while Developer tools is on in Preferences. Only the shell loads it, and each of its categories loads when it first shows.
 
 ## The open workspace
 

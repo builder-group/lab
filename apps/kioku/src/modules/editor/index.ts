@@ -28,3 +28,4 @@ export {
 	type TTitleEditorProps
 } from './title/TitleEditor';
 export type { TMdInline } from './markdown/ast';
+export { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch } from './chrome/ColorSwatch';

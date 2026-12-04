@@ -18,6 +18,7 @@ import {
 import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
+import { DESIGN_CATEGORIES } from '../../design';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
@@ -29,8 +30,9 @@ import {
 	type TPageIcon,
 	type TTabMode
 } from '../../workspace';
+import { useDeveloperTools } from '../settings/developer-tools';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
-import { SETTINGS_SECTIONS } from '../settings/SettingsView';
+import { SETTINGS_SECTIONS, useSettingsSections } from '../settings/SettingsView';
 import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
@@ -171,9 +173,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		[context]
 	);
 
+	const isDeveloper = useDeveloperTools().isOn;
+	const sections = useSettingsSections();
 	const settings = React.useMemo(
-		(): TItem[] =>
-			SETTINGS_ENTRIES.map((entry) => {
+		(): TItem[] => [
+			...SETTINGS_ENTRIES.map((entry) => {
 				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
 				return {
 					id: `setting:${entry.id}`,
@@ -182,10 +186,22 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					trail: `Settings / ${section?.label ?? ''}`,
 					keywords: entry.keywords,
 					isCommon: entry.isCommon,
-					run: () => shell.openSettings(entry.section, entry.id)
+					run: () => shell.openSettings(entry.section, { focus: entry.id })
 				};
 			}),
-		[shell]
+			// Each category of Components, while Developer tools lists it
+			...(isDeveloper
+				? DESIGN_CATEGORIES.map((category) => ({
+						id: `components:${category.id}`,
+						icon: category.icon,
+						label: `Components: ${category.label}`,
+						trail: 'Settings / Components',
+						keywords: ['design system', 'components', 'library'],
+						run: () => shell.openSettings('components', { part: category.id })
+					}))
+				: [])
+		],
+		[shell, isDeveloper]
 	);
 	const changes = React.useMemo(
 		(): TItem[] =>
@@ -224,7 +240,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					? [
 							{
 								label: 'Settings',
-								items: SETTINGS_SECTIONS.map((section): TItem => ({
+								items: sections.map((section): TItem => ({
 									id: `section:${section.id}`,
 									icon: section.icon,
 									label: section.label,
@@ -314,6 +330,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		changes,
 		versionItems,
 		mode,
+		sections,
 		shell,
 		recent,
 		openPage,

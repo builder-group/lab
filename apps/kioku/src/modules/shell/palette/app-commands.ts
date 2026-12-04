@@ -11,7 +11,6 @@ import {
 	MonitorIcon,
 	MoonIcon,
 	PagePanelIcon,
-	PaletteIcon,
 	PanelLeftIcon,
 	SaveIcon,
 	SettingsIcon,
@@ -152,16 +151,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		keywords: ['theme', 'dark mode', 'light mode', 'appearance'],
 		isSearchOnly: true,
 		run: ({ setTheme }) => setTheme(theme)
-	})),
-	// The component gallery, for comparing with the reference's in a development build
-	{
-		id: 'design',
-		icon: PaletteIcon,
-		label: 'Design system',
-		isSearchOnly: true,
-		isAvailable: () => import.meta.env.DEV,
-		run: ({ shell }) => shell.$isDesignOpen.set(true)
-	}
+	}))
 ];
 
 /** A command ⌘K runs */

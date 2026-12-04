@@ -29,6 +29,9 @@ export type TEmptyStateProps = VariantProps<typeof emptyStateVariants> & {
 	className?: string;
 };
 
+// The looks, which Settings › Components shows each of
+export const EMPTY_STATE_VARIANTS = ['list', 'panel', 'boxed'] as const;
+
 const emptyStateVariants = cva('', {
 	variants: {
 		variant: {
@@ -36,7 +39,7 @@ const emptyStateVariants = cva('', {
 			panel: 'text-subtle px-2 py-10 text-center text-sm',
 			boxed:
 				'border-base-content/11 flex flex-col items-center gap-0.5 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
-		}
+		} satisfies Record<(typeof EMPTY_STATE_VARIANTS)[number], string>
 	},
 	defaultVariants: { variant: 'panel' }
 });
