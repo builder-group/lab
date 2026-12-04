@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, formatValue, readDate, readLinks, urlHost } from './format';
+import { formatNumber, formatValue, isNumberRollup, readDate, readLinks, urlHost } from './format';
 
 describe('formatting', () => {
 	it('should write a date property in its Date format', () => {
@@ -55,5 +55,15 @@ describe('formatting', () => {
 		expect(urlHost('https://example.com/newsletter')).toBe('example.com');
 		expect(urlHost('not a link')).toBe('not a link');
 		expect(urlHost('mailto:ada@example.com')).toBe('mailto:ada@example.com');
+	});
+
+	it('should give a rollup a number format only where its result is a number, as Notion does', () => {
+		expect(isNumberRollup('sum', 'number')).toBe(true);
+		expect(isNumberRollup('count', 'text')).toBe(true);
+		expect(isNumberRollup('percent_checked', 'checkbox')).toBe(true);
+		expect(isNumberRollup('show', 'number')).toBe(true);
+		expect(isNumberRollup('show', 'text')).toBe(false);
+		expect(isNumberRollup('max', 'date')).toBe(false);
+		expect(isNumberRollup(null, 'number')).toBe(false);
 	});
 });

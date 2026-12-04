@@ -61,7 +61,7 @@ import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
-import { DATE_FORMATS } from './format';
+import { DATE_FORMATS, isNumberRollup } from './format';
 import { optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
@@ -687,12 +687,11 @@ const PropertySettings: React.FC<{
 		const relations = properties.filter((p) => p.type === 'relation');
 		const relation = relations.find((p) => p.name === property.relation);
 		const targetFolder = relation?.databaseFolder ?? null;
-		const targetProperties = [
-			TITLE,
-			...((targetFolder != null ? schemas.get(targetFolder)?.properties : undefined) ?? []).map(
-				(p) => p.name
-			)
-		];
+		const targetSchema = targetFolder != null ? schemas.get(targetFolder) : undefined;
+		const targetProperties = [TITLE, ...(targetSchema?.properties ?? []).map((p) => p.name)];
+		// The type of the property the rollup reads, `null` for the title or one not known
+		const shownType =
+			targetSchema?.properties.find((p) => p.name === property.property)?.type ?? null;
 		return (
 			<>
 				<div className={row}>
@@ -725,7 +724,10 @@ const PropertySettings: React.FC<{
 						className="min-w-0 flex-1"
 					/>
 				</div>
-				<NumberFormat property={property} set={set} />
+				{/* As Notion's, a format only where the rollup's result is a number */}
+				{isNumberRollup(property.function ?? null, shownType) ? (
+					<NumberFormat property={property} set={set} />
+				) : null}
 			</>
 		);
 	}
