@@ -67,6 +67,14 @@ export function toasts(page: Page): Locator {
 	return page.getByRole('region', { name: 'Notifications' }).getByRole('dialog');
 }
 
+/** The table row titled `title` */
+export function tableRow(page: Page, title: string): Locator {
+	return page
+		.getByRole('grid', { name: 'Pages' })
+		.locator('tr[data-row-path]')
+		.filter({ has: page.locator('[data-row-title]').getByText(title, { exact: true }) });
+}
+
 /** Titles of the database rows in the table, top to bottom */
 export async function rowTitles(page: Page): Promise<string[]> {
 	const firstCells = page

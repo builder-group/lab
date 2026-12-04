@@ -110,3 +110,69 @@ export function rowIndex(page: RowPage, path: string): number {
 	const found = page.rows.findIndex((row) => row.path === path);
 	return found < 0 ? -1 : found + page.offset;
 }
+
+/**
+ * Where rows dropped before line `line` of `items` land: their group, `null` without grouping, its rows' range among
+ * all matching rows, and the index of the row they go before; `null` above the first group
+ */
+export function rowDropAt(
+	items: readonly TRowItem[],
+	groups: readonly RowGroup[] | null | undefined,
+	matching: number,
+	line: number
+): TRowDropAt | null {
+	let range: Omit<TRowDropAt, 'before'> = { group: null, key: null, start: 0, end: matching };
+	if (groups != null) {
+		const header = items.slice(0, line).findLast((item) => item.kind === 'group');
+		if (header?.kind !== 'group') {
+			return null;
+		}
+		let start = 0;
+		for (const group of groups) {
+			if (group === header.group) {
+				range = { group, key: header.key, start, end: start + group.count };
+			}
+			start += group.count;
+		}
+	}
+	const next = items[line];
+	const previous = items[line - 1];
+	const before =
+		next?.kind === 'row'
+			? next.index
+			: previous?.kind === 'row'
+				? previous.index + 1
+				: previous?.kind === 'new'
+					? range.end
+					: range.start;
+	return { ...range, before };
+}
+
+export interface TRowDropAt {
+	group: RowGroup | null;
+	/** The group's key, `null` without grouping */
+	key: string | null;
+	/** Where the group's rows start and end among all matching rows, `end` exclusive */
+	start: number;
+	end: number;
+	/** The index among all matching rows of the row the dropped rows go before */
+	before: number;
+}
+
+/** The key of the group holding the row at `index` among all matching rows, `null` without grouping */
+export function groupKeyAt(
+	groups: readonly RowGroup[] | null | undefined,
+	index: number
+): string | null {
+	if (groups == null) {
+		return null;
+	}
+	let start = 0;
+	for (const group of groups) {
+		start += group.count;
+		if (index < start) {
+			return groupKey(group.value);
+		}
+	}
+	return null;
+}

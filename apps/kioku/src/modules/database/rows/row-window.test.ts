@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { RowPage } from '@/environment';
 import { groupKey } from './GroupHeader';
-import { ROW_MARGIN, rowAt, rowIndex, rowItems, rowWindow, withEdits } from './row-window';
+import {
+	groupKeyAt,
+	ROW_MARGIN,
+	rowAt,
+	rowDropAt,
+	rowIndex,
+	rowItems,
+	rowWindow,
+	withEdits
+} from './row-window';
 
 function page(offset: number, titles: string[]): RowPage {
 	return {
@@ -100,5 +109,43 @@ describe('withEdits function', () => {
 		expect(edited.rows[0]?.properties).toEqual({ Rating: 5 });
 		expect(edited.rows[1]).toBe(window.rows[1]);
 		expect(withEdits(window, [])).toBe(window);
+	});
+});
+
+describe('rowDropAt function', () => {
+	const groups = [
+		{ value: 'Todo', title: null, count: 2 },
+		{ value: 'Done', title: null, count: 3 }
+	];
+	// Todo, 0, 1, New, Done, 2, 3, 4, New
+	const items = rowItems(groups, 5, new Set());
+
+	it('should place a drop before the row below it, without groups', () => {
+		const flat = rowItems(null, 3, new Set());
+		expect(rowDropAt(flat, null, 3, 0)).toMatchObject({ key: null, start: 0, end: 3, before: 0 });
+		expect(rowDropAt(flat, null, 3, 3)).toMatchObject({ before: 3 });
+	});
+
+	it('should place a drop in the group whose rows it is between, at its top under the header and at its end above New', () => {
+		expect(rowDropAt(items, groups, 5, 1)).toMatchObject({ key: groupKey('Todo'), before: 0 });
+		expect(rowDropAt(items, groups, 5, 3)).toMatchObject({ key: groupKey('Todo'), before: 2 });
+		expect(rowDropAt(items, groups, 5, 5)).toMatchObject({
+			key: groupKey('Done'),
+			start: 2,
+			end: 5,
+			before: 2
+		});
+		expect(rowDropAt(items, groups, 5, 9)).toMatchObject({ key: groupKey('Done'), before: 5 });
+	});
+
+	it('should take a drop between a group’s New and the next header as the group’s end, and none above the first', () => {
+		expect(rowDropAt(items, groups, 5, 4)).toMatchObject({ key: groupKey('Todo'), before: 2 });
+		expect(rowDropAt(items, groups, 5, 0)).toBeNull();
+	});
+
+	it('should name the group of a row by its index', () => {
+		expect(groupKeyAt(groups, 1)).toBe(groupKey('Todo'));
+		expect(groupKeyAt(groups, 2)).toBe(groupKey('Done'));
+		expect(groupKeyAt(null, 2)).toBeNull();
 	});
 });

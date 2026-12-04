@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { box, expect, rowTitles, sidebar, test, type TWorkspace } from '../test';
+import { box, dragRow, expect, rowTitles, sidebar, tableRow, test, type TWorkspace } from '../test';
 
 const ROWS = 1500;
 
@@ -27,18 +27,21 @@ async function writeBigDatabase(workspace: TWorkspace): Promise<void> {
 	workspace.commit();
 }
 
-/** Scrolls the page holding `inside` to its top or its end, the box that scrolls above it */
-async function scrollPage(inside: Locator, to: 'top' | 'end'): Promise<void> {
-	await inside.evaluate((element, end) => {
-		let box = element.parentElement;
-		while (
-			box != null &&
-			!(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)
-		) {
-			box = box.parentElement;
-		}
-		box?.scrollTo({ top: end ? box.scrollHeight : 0 });
-	}, to === 'end');
+/** Scrolls the page holding `inside` to its top, its end or a height, the box that scrolls above it */
+async function scrollPage(inside: Locator, to: 'top' | 'end' | number): Promise<void> {
+	await inside.evaluate(
+		(element, top) => {
+			let box = element.parentElement;
+			while (
+				box != null &&
+				!(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)
+			) {
+				box = box.parentElement;
+			}
+			box?.scrollTo({ top: top ?? box.scrollHeight });
+		},
+		to === 'top' ? 0 : to === 'end' ? null : to
+	);
 }
 
 test.describe('big databases', () => {
@@ -146,5 +149,47 @@ test.describe('big databases', () => {
 		expect(await workspace.read('Big/database.yaml')).toBe(definition);
 		await scrollPage(grid, 'top');
 		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0001');
+	});
+
+	test('should drag a row in a scrolled table to where it shows, reading the rows above the window', async ({
+		page,
+		workspace
+	}) => {
+		test.slow();
+		await writeBigDatabase(workspace);
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const target = tableRow(page, 'Row 0702');
+		// Rows measured on the way can move it, so it scrolls until the row stays in view
+		await expect(async () => {
+			await scrollPage(grid, 700 * 37);
+			await target.scrollIntoViewIfNeeded({ timeout: 1000 });
+			await expect(tableRow(page, 'Row 0705')).toBeInViewport({ timeout: 1000 });
+		}).toPass();
+
+		// The table holds only its window, so the order names every row from the first through the drop, as the rows
+		// above it showed, and none jumps to the top
+		await dragRow(page, 'Row 0705', 'Row 0702');
+		const shown = async (): Promise<string[]> =>
+			(await rowTitles(page)).filter((title) => title >= 'Row 0700' && title <= 'Row 0706');
+		await expect
+			.poll(shown)
+			.toEqual([
+				'Row 0700',
+				'Row 0701',
+				'Row 0705',
+				'Row 0702',
+				'Row 0703',
+				'Row 0704',
+				'Row 0706'
+			]);
+		await expect
+			.poll(() => workspace.read('Big/database.yaml'))
+			.toMatch(/order:\n\s+- Row 0001\n\s+- Row 0002\n[^]*- Row 0701\n\s+- Row 0705\n(?!\s+- )/);
+		await scrollPage(grid, 'top');
+		await expect
+			.poll(async () => (await rowTitles(page)).slice(0, 2))
+			.toEqual(['Row 0001', 'Row 0002']);
 	});
 });

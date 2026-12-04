@@ -1,0 +1,63 @@
+import React from 'react';
+import { cn } from '@/lib';
+import { GripVerticalIcon } from '../display/icons';
+import { Tooltip } from '../overlay/Tooltip';
+
+/**
+ * Notion's ⋮⋮ handle, 18 by 24 px, that drags what it sits beside and opens its menu on a click, as a block's and a
+ * table row's do, with Notion's two-line tooltip
+ */
+export const DragHandle: React.FC<TDragHandleProps> = (props) => {
+	const { label = 'Drag to move, click to open menu', menuKeys = null, className, ...rest } = props;
+	return (
+		<Tooltip
+			content={
+				<GutterHint
+					lines={[
+						['Drag', 'to move'],
+						['Click', menuKeys == null ? 'to open menu' : `or ${menuKeys} to open menu`]
+					]}
+				/>
+			}
+		>
+			<button
+				type="button"
+				aria-label={label}
+				className={cn(GUTTER_BUTTON, HANDLE_WIDTH, 'cursor-grab touch-none', className)}
+				{...rest}
+			>
+				<GripVerticalIcon className="size-(--icon-base)" strokeWidth={1.75} />
+			</button>
+		</Tooltip>
+	);
+};
+
+export type TDragHandleProps = React.ComponentProps<'button'> & {
+	/** Its name for screen readers, Notion's "Drag to move, click to open menu" unless given */
+	label?: string;
+	/** The keys that also open the menu, such as a block's ⌘/ */
+	menuKeys?: string | null;
+};
+
+// Notion's gutter buttons: faint until hovered, a row's height, on its 4px corners
+export const GUTTER_BUTTON =
+	'text-faint hover:bg-base-content/5 hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
+// Where a dragged block or row lands, Notion's blue line between them
+export const DROP_LINE = 'bg-primary/40 pointer-events-none h-(--w-indicator) rounded-full';
+// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
+const HANDLE_WIDTH = 'w-[18px]';
+
+/** Notion's two-line tooltip of a gutter button, each line a bold verb and what it does */
+export const GutterHint: React.FC<{ lines: [string, string][] }> = (props) => {
+	const { lines } = props;
+	return (
+		<span className="block text-center leading-[1.4]">
+			{lines.map(([verb, rest]) => (
+				<span key={verb} className="block">
+					<span className="font-semibold">{verb}</span>
+					<span className="text-subtle"> {rest}</span>
+				</span>
+			))}
+		</span>
+	);
+};
