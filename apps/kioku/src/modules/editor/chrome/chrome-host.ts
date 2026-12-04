@@ -100,14 +100,17 @@ export interface TPagePickerProps {
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted, or a page
- * found by its title
+ * found by its title. Editing a link, Notion's Link title field under it renames the linked text.
  */
 export interface TLinkPickerProps {
 	/** The text's web address, which the field starts with; empty for text without a link */
 	current: string;
-	onPickUrl: (url: string) => void;
-	/** A page, as a link to it is written between `[[` and `]]` */
-	onPickPage: (value: string) => void;
+	/** The linked text, which Link title shows while the text has a link; `null` without one */
+	title: string | null;
+	/** A web address, with the text's new title when Link title changed it */
+	onPickUrl: (url: string, title?: string) => void;
+	/** A page, as a link to it is written between `[[` and `]]`, with the text's new title as for a web address */
+	onPickPage: (value: string, title?: string) => void;
 	/** Offered as Remove link while the text has one */
 	onRemove: (() => void) | null;
 	/** Escape: the text stays as it was */

@@ -2,6 +2,7 @@ import { useCompute, useEventCallback, useFeatureState } from 'feature-react/sta
 import React from 'react';
 import {
 	CalendarDaysIcon,
+	EllipsisIcon,
 	ListRow,
 	matchEmoji,
 	PlusIcon,
@@ -11,6 +12,8 @@ import {
 } from '@/components';
 import {
 	addDays,
+	cn,
+	counted,
 	foldText,
 	fullDay,
 	isoDay,
@@ -26,7 +29,8 @@ import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
  * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and "in" the page or folder
- * it is in, and last a new page by the typed title. Enter picks the highlighted row.
+ * it is in, "N more results" when more pages match than show, and last a new page by the typed title. Enter picks the
+ * highlighted row; on "N more results" it shows the next pages in its place.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search } = props;
@@ -41,9 +45,12 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const needle = foldText(query?.query.trim() ?? '');
+	// How many more pages "N more results" showed for this search
+	const [more, setMore] = React.useState({ needle, count: 0 });
+	const moreCount = more.needle === needle ? more.count : 0;
 	const options = React.useMemo(
-		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree)),
-		[query, pages, isTemplate, workspace.tree]
+		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree, moreCount)),
+		[query, pages, isTemplate, workspace.tree, moreCount]
 	);
 	// The highlight goes back to the first row whenever the search changes
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -53,7 +60,9 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		query?.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
 
 	const pick = (option: TOption): void => {
-		if (option.kind === 'date') {
+		if (option.kind === 'more') {
+			setMore({ needle, count: moreCount + MORE_PAGES });
+		} else if (option.kind === 'date') {
 			search.pick('date_mention', option.isTemplateDay === true ? null : option.value);
 		} else {
 			search.pick('wiki_link', option.value);
@@ -124,6 +133,8 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
+						) : option.kind === 'more' ? (
+							<EllipsisIcon className="text-faint" />
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
@@ -134,7 +145,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 								}
 							/>
 						)}
-						<span className="min-w-0 flex-1 truncate">
+						<span className={cn('min-w-0 flex-1 truncate', option.kind === 'more' && 'text-muted')}>
 							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
 						</span>
 						{option.detail !== '' ? (
@@ -263,8 +274,11 @@ export interface TLinkSearchPopupProps {
 	isTemplate: boolean;
 }
 
+// How many more pages each pick of "N more results" shows
+const MORE_PAGES = 20;
+
 interface TOption {
-	kind: 'page' | 'new' | 'date';
+	kind: 'page' | 'new' | 'date' | 'more';
 	/** A page link's target, or a date mention's day */
 	value: string;
 	/** A template's Today, which mentions the day a page is made from it */
@@ -279,17 +293,36 @@ interface TOption {
 	group: string;
 }
 
-/** The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page */
+/**
+ * The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page. Pages show `more`
+ * past the first few, and a row says how many more match.
+ */
 function searchOptions(
 	query: TLinkQuery,
 	pages: string[],
 	isTemplate: boolean,
-	tree: TLinkTree
+	tree: TLinkTree,
+	more: number
 ): TOption[] {
 	const title = (path: string): string => tree.pageTitle(path);
 	const typed = query.query.trim();
 	const needle = foldText(typed);
-	const matches = matchPages(pages, needle, title, query.trigger === '@' ? 6 : 8);
+	const found = matchPages(pages, needle, title, Infinity);
+	const matches = found.slice(0, (query.trigger === '@' ? 6 : 8) + more);
+	const hidden = found.length - matches.length;
+	const moreOption: TOption[] =
+		hidden > 0
+			? [
+					{
+						kind: 'more',
+						value: '',
+						label: counted(hidden, 'more result', 'more results'),
+						name: 'More results',
+						detail: '',
+						group: 'Link to page'
+					}
+				]
+			: [];
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
 		value: linkOf(tree, path),
@@ -300,7 +333,7 @@ function searchOptions(
 		group: 'Link to page'
 	}));
 	// Both end in a new page by the typed title while no page has it, as Notion's @ menu does
-	const hasExact = matches.some((path) => foldText(baseName(path)) === needle);
+	const hasExact = found.some((path) => foldText(baseName(path)) === needle);
 	const create: TOption[] =
 		needle !== '' && !hasExact
 			? [
@@ -315,9 +348,9 @@ function searchOptions(
 				]
 			: [];
 	if (query.trigger === '[[') {
-		return [...pageOptions, ...create];
+		return [...pageOptions, ...moreOption, ...create];
 	}
-	return [...dateOptions(needle, isTemplate), ...pageOptions, ...create];
+	return [...dateOptions(needle, isTemplate), ...pageOptions, ...moreOption, ...create];
 }
 
 /** Today, Tomorrow and Yesterday while their names match, then the day the text means when it is another */

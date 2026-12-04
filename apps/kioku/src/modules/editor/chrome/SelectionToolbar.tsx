@@ -137,8 +137,9 @@ const ToolbarPopup: React.FC<{
 			{isLinkOpen ? (
 				<LinkPicker
 					current={state.link}
-					onPickUrl={(url) => toolbar.setLink(url)}
-					onPickPage={(value) => toolbar.linkPage(value)}
+					title={state.link !== '' ? state.text : null}
+					onPickUrl={(url, title) => toolbar.setLink(url, title)}
+					onPickPage={(value, title) => toolbar.linkPage(value, title)}
 					onRemove={state.link !== '' ? () => toolbar.removeLink() : null}
 					onClose={() => toolbar.closeLink()}
 				/>

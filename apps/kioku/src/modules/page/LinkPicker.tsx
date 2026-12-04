@@ -1,6 +1,13 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { GlobeIcon, SearchList, Trash2Icon, type TSearchListItem } from '@/components';
+import {
+	GlobeIcon,
+	Input,
+	PopoverLabel,
+	SearchList,
+	Trash2Icon,
+	type TSearchListItem
+} from '@/components';
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
 import { PageIcon, parentPath, useWorkspace } from '../workspace';
@@ -9,13 +16,17 @@ import { linkOf, linkTargets, matchPages } from './page-search';
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
  * it, first in the list, and pages match by title as the `[[` search finds them. Remove link follows while the text
- * has one.
+ * has one, and Notion's Link title under the field renames the linked text, on Enter there or with a pick.
  */
 export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
-	const { current, onPickUrl, onPickPage, onRemove, onClose } = props;
+	const { current, title, onPickUrl, onPickPage, onRemove, onClose } = props;
 	const workspace = useWorkspace();
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const [query, setQuery] = React.useState(current);
+	const [newTitle, setNewTitle] = React.useState(title ?? '');
+	// The title a pick takes along, only once Link title changed it
+	const titleChange =
+		title != null && newTitle.trim() !== '' && newTitle !== title ? newTitle : undefined;
 	const items = React.useMemo((): TSearchListItem<string>[] => {
 		const url = webUrl(query);
 		const urlItems: TSearchListItem<string>[] =
@@ -95,11 +106,31 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					if (value === 'remove') {
 						onRemove?.();
 					} else if (value.startsWith('url:')) {
-						onPickUrl(value.slice('url:'.length));
+						onPickUrl(value.slice('url:'.length), titleChange);
 					} else {
-						onPickPage(value.slice('page:'.length));
+						onPickPage(value.slice('page:'.length), titleChange);
 					}
 				}}
+				below={
+					title != null ? (
+						<div className="border-base-content/8 border-b-[0.5px] px-2 pt-1 pb-2">
+							<PopoverLabel className="px-0">Link title</PopoverLabel>
+							<Input
+								size="sm"
+								value={newTitle}
+								aria-label="Link title"
+								onChange={(event) => setNewTitle(event.target.value)}
+								onKeyDown={(event) => {
+									const url = webUrl(query) ?? current;
+									if (event.key === 'Enter' && url !== '') {
+										event.preventDefault();
+										onPickUrl(url, titleChange);
+									}
+								}}
+							/>
+						</div>
+					) : null
+				}
 				isFiltered
 				placeholder="Paste link or search pages…"
 				emptyText="Type a page's name or a web address"

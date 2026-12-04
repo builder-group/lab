@@ -27,6 +27,7 @@ export const SearchList = <GValue extends string>(
 		onBackspace,
 		onItemMenu,
 		header,
+		below,
 		placeholder = 'Search',
 		emptyText = 'No results',
 		isFiltered = false,
@@ -95,6 +96,7 @@ export const SearchList = <GValue extends string>(
 					className={OVERLAY_SEARCH_INPUT}
 				/>
 			</div>
+			{below}
 			<div
 				ref={listRef}
 				role="listbox"
@@ -170,6 +172,8 @@ export interface TSearchListProps<GValue extends string> {
 	onItemMenu?: (value: GValue) => void;
 	/** Shown before the field, such as chips of chosen values */
 	header?: React.ReactNode;
+	/** Shown under the field, over the list, such as a link's title */
+	below?: React.ReactNode;
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;

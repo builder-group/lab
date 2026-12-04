@@ -748,6 +748,29 @@ test.describe('blocks', () => {
 			.toBe('See [[Garden plan]] for beds. Also [[welcome]] \n');
 	});
 
+	test('should say how many more pages match the [[ search than show, and show them on a click, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Links.md', 'Read\n');
+		for (let n = 1; n <= 12; n++) {
+			await workspace.write(`Zeppelin ${String(n)}.md`, 'A trip.\n');
+		}
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
+		await editor(page).getByText('Read').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' [[Zeppelin');
+		const search = page.getByRole('listbox', { name: 'Link to page' });
+		const trips = search.getByRole('option', { name: /^Zeppelin \d+$/ });
+		await expect(trips).toHaveCount(8);
+		await expect(search.getByText('4 more results')).toBeVisible();
+		await search.getByRole('option', { name: 'More results' }).click();
+		await expect(trips).toHaveCount(12);
+		await expect(search.getByRole('option', { name: 'More results' })).toBeHidden();
+	});
+
 	test('should offer a database in the [[ search, as Notion does, and link it by its folder', async ({
 		page,
 		workspace
