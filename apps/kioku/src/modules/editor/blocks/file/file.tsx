@@ -1,8 +1,14 @@
 import React from 'react';
-import { copyText, ExternalLinkIcon, FileUpIcon, FolderOpenIcon } from '@/components';
+import {
+	copyText,
+	ExternalLinkIcon,
+	FileUpIcon,
+	FolderOpenIcon,
+	ToolbarButton
+} from '@/components';
 import { fileName } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
-import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
+import { BlockToolbar } from '../media/BlockToolbar';
 import { fileKind, isWebLink } from '../media/file-kinds';
 import { FileFacts, FileKindIcon, useFileInfo } from '../media/FileFacts';
 import { MediaCaption } from '../media/MediaCaption';

@@ -14,7 +14,8 @@
  * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
  */
 
-:root {
+:root,
+[data-theme-preview] {
 	/* Body text and headings */
 	--content-text: var(--base-content);
 	/* Inline code's pill, and a code block's fill */
@@ -50,7 +51,8 @@
 	--content-red-bg: oklch(95% 0.0244 24.8);
 }
 
-:root.dark {
+:root.dark,
+[data-theme-preview='dark'] {
 	--content-gray: oklch(70% 0.0084 80.7);
 	--content-gray-bg: oklch(34% 0.003 106.6);
 	--content-gray-callout: oklch(27.75% 0.003 80.7);

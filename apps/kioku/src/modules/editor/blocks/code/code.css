@@ -81,7 +81,13 @@
 	text-decoration: var(--shiki-light-text-decoration);
 }
 
-.dark .kioku-kernel .ProseMirror .kioku-code code span {
+/* Dark's colors in a dark window and in a dark theme preview, see `data-theme-preview` in styles.css */
+:where(.dark, [data-theme-preview='dark'])
+	.kioku-kernel:not(:where([data-theme-preview='light'] *))
+	.ProseMirror
+	.kioku-code
+	code
+	span {
 	color: var(--shiki-dark);
 	font-style: var(--shiki-dark-font-style);
 	font-weight: var(--shiki-dark-font-weight);

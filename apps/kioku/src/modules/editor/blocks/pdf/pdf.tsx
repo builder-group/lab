@@ -4,11 +4,12 @@ import {
 	copyText,
 	ExternalLinkIcon,
 	FileTextIcon,
-	FolderOpenIcon
+	FolderOpenIcon,
+	ToolbarButton
 } from '@/components';
 import { fileName, keysLabel } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
-import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
+import { BlockToolbar } from '../media/BlockToolbar';
 import { isWebLink } from '../media/file-kinds';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { MediaCaption } from '../media/MediaCaption';

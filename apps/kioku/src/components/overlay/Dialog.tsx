@@ -5,6 +5,7 @@ import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { usePortalContainer } from './portal-container';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
 export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
@@ -17,7 +18,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	return (
-		<DialogPrimitive.Portal>
+		<DialogPrimitive.Portal container={usePortalContainer()}>
 			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
 			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />

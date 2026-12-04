@@ -11,6 +11,7 @@ import {
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
 } from './classes';
+import { usePortalContainer } from './portal-container';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
@@ -48,7 +49,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 			disabled={disabled}
 		>
 			<ComboboxPrimitive.Trigger render={trigger} />
-			<ComboboxPrimitive.Portal>
+			<ComboboxPrimitive.Portal container={usePortalContainer()}>
 				<ComboboxPrimitive.Positioner
 					align="start"
 					sideOffset={4}

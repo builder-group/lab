@@ -111,8 +111,6 @@ export class ShellCx {
 	 * text selected, see `runPageKey`
 	 */
 	readonly $renamingPath = createState<string | null>(null);
-	/** The component gallery, in development builds only */
-	readonly $isDesignOpen = createState(false);
 	/**
 	 * The page panel of each page pane, the tab's and the peek's: whether each is open, and the view and width they
 	 * share, the person's preference rather than a page's; kept per device. Where each shows is `isPanelShown`'s.
@@ -285,11 +283,13 @@ export class ShellCx {
 
 	/**
 	 * Opens Settings at `section`, such as Sync from the workspace menu's Back up, with the row of setting `focus` in view
-	 * and highlighted for a moment, as ⌘K does for a setting it found
+	 * and highlighted for a moment, as ⌘K does for a setting it found, or at `part` of the section, such as a category of
+	 * Components
 	 */
-	openSettings(section: TSettingsSection, focus?: string): void {
+	openSettings(section: TSettingsSection, at?: { focus?: string; part?: string }): void {
 		this.openSidebar();
-		this.workspace.tabs.openSettings(section);
+		this.workspace.tabs.openSettings(section, at?.part);
+		const focus = at?.focus;
 		if (focus != null) {
 			this.$settingsFocus.set({ id: focus, at: Date.now() });
 		}

@@ -9,7 +9,7 @@ import {
 } from 'frimousse';
 import React from 'react';
 import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
-import { capitalize, cn } from '@/lib';
+import { capitalize, cn, focusOnMount } from '@/lib';
 import { ShuffleIcon } from '../display/icons';
 import { Tooltip } from '../overlay';
 import { Button } from './Button';
@@ -48,7 +48,8 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			<Picker.SkinTone>{({ skinTone: tone }) => <RememberSkinTone tone={tone} />}</Picker.SkinTone>
 			<div className="flex items-center gap-1 p-1.5 pb-1">
 				<Picker.Search
-					autoFocus
+					// Focused without scrolling, so a picker drawn in a page, as on Settings › Components, doesn't move it
+					ref={focusOnMount}
 					placeholder="Filter…"
 					aria-label="Filter emoji"
 					onInput={(event) => setQuery(event.currentTarget.value)}

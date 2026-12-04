@@ -18,6 +18,7 @@ import {
 	OVERLAY_TRAILING
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { usePortalContainer } from './portal-container';
 
 /**
  * A dropdown menu. Compose it as
@@ -39,6 +40,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		side = 'bottom',
 		align = 'start',
 		sideOffset = 4,
+		collisionAvoidance,
 		finalFocus,
 		className,
 		children,
@@ -47,11 +49,12 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	return (
-		<MenuPrimitive.Portal>
+		<MenuPrimitive.Portal container={usePortalContainer()}>
 			<MenuPrimitive.Positioner
 				side={side}
 				align={align}
 				sideOffset={sideOffset}
+				collisionAvoidance={collisionAvoidance}
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
@@ -72,7 +75,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 };
 
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
-	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset'>;
+	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'collisionAvoidance'>;
 
 const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
@@ -230,7 +233,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 				}
 			}}
 		>
-			<MenuPrimitive.Portal>
+			<MenuPrimitive.Portal container={usePortalContainer()}>
 				<MenuPrimitive.Positioner
 					anchor={anchor}
 					side="bottom"
@@ -270,7 +273,7 @@ export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<ContextMenuPrimitive.Portal>
+		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"

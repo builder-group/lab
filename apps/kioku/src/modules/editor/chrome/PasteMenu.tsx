@@ -1,8 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
-import { cn } from '@/lib';
+import { ListRow, PopoverLabel, PopupSurface } from '@/components';
 import type { PasteMenuCx } from './PasteMenuCx';
 import { placeAtLine } from './placement';
 
@@ -41,37 +39,32 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 		? { left: place.left, bottom: window.innerHeight - place.edge }
 		: { left: place.left, top: place.edge };
 
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			data-block-chrome=""
 			data-paste-menu=""
-			className={cn(
-				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-popup) flex flex-col p-1',
-				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
-			)}
+			className="flex flex-col p-1"
 			style={{ ...position, width: WIDTH }}
-			onPointerDown={(event) => event.preventDefault()}
 		>
-			<div className={cn(OVERLAY_LABEL, 'h-(--h-row-sm)')}>Paste as</div>
+			<PopoverLabel className="h-(--h-row-sm)">Paste as</PopoverLabel>
 			<div role="listbox" aria-label="Paste as">
 				{menu.rows.map((row, index) => (
-					<div
+					<ListRow
 						key={row.id}
-						role="option"
 						aria-selected={index === menu.index}
 						data-highlighted={index === menu.index ? '' : undefined}
-						className={cn(OVERLAY_ROW, 'h-(--h-row)')}
 						onPointerMove={() => cx.highlight(index)}
 						onClick={() => cx.pick(index)}
 					>
 						<row.icon className="size-(--icon-base)" strokeWidth={1.75} />
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-					</div>
+					</ListRow>
 				))}
 			</div>
-		</div>,
-		document.body
+		</PopupSurface>
 	);
 };
 

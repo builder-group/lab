@@ -1,6 +1,7 @@
 /* A database option's tag fill and text, by the color it stores, as Notion has them; see option-colors.ts */
 
-:root {
+:root,
+[data-theme-preview] {
 	--option-default-bg: oklch(0% 0 0 / 0.06);
 	--option-default-fg: #32302c;
 	--option-gray-bg: #e3e2e0;
@@ -28,7 +29,8 @@
  * is a white wash instead, as in light a black one, so it stands out on a menu as on the page: Notion's #373737
  * disappeared on the lighter overlay.
  */
-:root.dark {
+:root.dark,
+[data-theme-preview='dark'] {
 	--option-default-bg: oklch(100% 0 0 / 0.12);
 	--option-gray-bg: #5a5a5a;
 	--option-brown-bg: #603b2c;

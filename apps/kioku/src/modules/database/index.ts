@@ -14,3 +14,9 @@ export * from './rows/rows';
 export * from './templates/TemplateParts';
 export * from './use-database';
 export * from './rows/use-view-rows';
+export {
+	OptionBadge,
+	PropertyIcon,
+	PropertyValue,
+	PROPERTY_TYPES
+} from './properties/PropertyValue';

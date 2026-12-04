@@ -7,21 +7,12 @@
 	padding-block: 8px;
 }
 
-/* Notion's hover toolbar: a pill 4px inside the block's top-right corner, on the overlay surface */
+/* Notion's hover toolbar, the library's `Toolbar`, 4px inside the block's top-right corner */
 .kioku-kernel .kioku-block-toolbar {
 	position: absolute;
 	top: 4px;
 	right: 4px;
 	z-index: 2;
-	display: flex;
-	align-items: center;
-	gap: 1px;
-	height: var(--h-control-sm);
-	padding: 2px;
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
-	border-radius: var(--radius-button);
-	background: var(--overlay);
-	box-shadow: var(--sh-overlay);
 	color: var(--subtle);
 	opacity: 0;
 	transition: opacity 120ms;

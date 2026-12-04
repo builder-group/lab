@@ -22,14 +22,13 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
-	OVERLAY_BUTTON_ROW,
-	OVERLAY_ROW,
-	OVERLAY_SEPARATOR,
 	PencilIcon,
 	PlusIcon,
 	Popover,
 	PopoverContent,
+	PopoverItem,
 	PopoverLabel,
+	PopoverSeparator,
 	PopoverTrigger,
 	Rows3Icon,
 	SearchIcon,
@@ -326,34 +325,33 @@ const ViewSettings: React.FC<{
 				{section === 'menu' ? (
 					<div role="menu" aria-label="View settings" className="flex flex-col p-1">
 						{rows.map((row) => (
-							<button
+							<PopoverItem
 								key={row.section}
-								type="button"
 								role="menuitem"
 								onClick={() =>
 									row.section === 'filter' || row.section === 'sort'
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
 							>
 								{row.icon}
 								<span className="flex-1">{row.label}</span>
 								<span className="text-subtle truncate text-xs">{row.value}</span>
 								<ChevronRightIcon className="text-faint" />
-							</button>
+							</PopoverItem>
 						))}
 					</div>
 				) : (
 					<>
-						<button
-							type="button"
+						<Button
+							variant="bare"
+							size="auto-xs"
 							onClick={() => setSection('menu')}
-							className="text-muted hover:text-base-content flex h-(--h-row-lg) shrink-0 items-center gap-1 px-2 text-xs"
+							className="h-(--h-row-lg) justify-start px-2 font-normal"
 						>
 							<ChevronLeftIcon className="size-(--icon-xs)" />
 							View settings
-						</button>
+						</Button>
 						{section === 'filter' || section === 'sort' ? (
 							<RulePicker
 								kind={section}
@@ -365,25 +363,23 @@ const ViewSettings: React.FC<{
 						) : section === 'layout' ? (
 							<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
 								{LAYOUTS.map((choice) => (
-									<button
+									<PopoverItem
 										key={choice.type}
-										type="button"
 										role="menuitemradio"
 										aria-checked={choice === layout}
 										onClick={() => {
 											switchLayout(views, choice);
 											close();
 										}}
-										className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
 									>
 										<choice.icon className="text-faint" />
 										<span className="flex-1">{choice.label}</span>
 										{choice === layout ? <CheckIcon className="text-faint" /> : null}
-									</button>
+									</PopoverItem>
 								))}
 								{titleSwitch != null ? (
 									<>
-										<div role="separator" className={OVERLAY_SEPARATOR} />
+										<PopoverSeparator />
 										<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
 											<span className="flex-1">Show database title</span>
 											<Switch

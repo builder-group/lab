@@ -205,3 +205,74 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await expect(page).toHaveScreenshot('versions.png', { ...WINDOW, mask: changing(page) });
 	});
 });
+
+/*
+ * Settings › Components, each category whole, light and dark side by side, so a change to a token or a component shows
+ * in the rulebook as well as where it is used. Inputs and Overlays hover a control and Tab to one, since their
+ * pinned states leave hover and focus to the pointer and the keys.
+ */
+test.describe('visual components', { tag: '@visual' }, () => {
+	const CATEGORIES = [
+		'Foundations',
+		'Inputs',
+		'Overlays and menus',
+		'Display',
+		'Layout and shell',
+		'Editor surfaces',
+		'Database surfaces'
+	];
+
+	for (const category of CATEGORIES) {
+		test(`should draw Settings › Components: ${category}`, async ({ page, visual }) => {
+			// One day, so the calendars show the same month
+			await page.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
+			await visual.open(page);
+			await page.keyboard.press('Meta+k');
+			const palette = page.getByRole('dialog', { name: 'Search' });
+			await palette
+				.getByRole('textbox', { name: 'Search pages or type a command' })
+				.fill(`Components: ${category}`);
+			await palette.getByRole('button', { name: new RegExp(`^Components: ${category}`) }).click();
+			const main = page.getByRole('main', { name: 'Settings: Components' });
+			await expect(main.getByRole('heading', { name: category, exact: true })).toBeVisible();
+			await expect(main.getByRole('region', { name: 'Dark' })).toBeVisible();
+			await page.evaluate(() => document.fonts.ready);
+			await drawn(page, category);
+
+			// The window as tall as the category, so the shot holds all of it
+			const height = await main.evaluate((element) => element.scrollHeight);
+			await page.setViewportSize({ width: 1440, height: Math.min(height + 120, 9000) });
+			const hovered = HOVERED[category];
+			if (hovered != null) {
+				await main
+					.getByRole('region', { name: 'Light' })
+					.getByRole('button', hovered)
+					.first()
+					.hover();
+				await page.keyboard.press('Tab');
+			}
+			await expect(main).toHaveScreenshot(`components-${slug(category)}.png`, SURFACE);
+		});
+	}
+});
+
+// The control each category hovers before Tab moves focus on from where it is
+const HOVERED: Record<string, { name: string; exact: true }> = {
+	'Inputs': { name: 'Ghost', exact: true },
+	'Overlays and menus': { name: 'Open menu', exact: true }
+};
+
+/** Waits for what a category loads after it shows: the emoji, a code block's colors */
+async function drawn(page: Page, category: string): Promise<void> {
+	const main = page.getByRole('main', { name: 'Settings: Components' });
+	if (category === 'Inputs') {
+		await expect(main.locator('[frimousse-emoji]:visible').first()).toBeVisible();
+	}
+	if (category === 'Editor surfaces') {
+		await expect(main.locator('.kk-code-text span[style]').first()).toBeAttached();
+	}
+}
+
+function slug(category: string): string {
+	return category.toLowerCase().replaceAll(' ', '-');
+}

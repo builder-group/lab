@@ -1,11 +1,12 @@
 import React from 'react';
 import {
 	EllipsisIcon,
-	IconButton,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-	type TIconButtonProps
+	Toolbar,
+	ToolbarButton,
+	ToolbarSeparator
 } from '@/components';
 import { cn } from '@/lib';
 import {
@@ -17,15 +18,14 @@ import {
 } from '../../spec';
 
 /**
- * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it, on the overlay surface:
- * 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
+ * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`
+ * of 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
  * and stays while a popover it opened is open, see `media.css`.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 	const { onMore, className, children } = props;
 	return (
-		<div
-			role="toolbar"
+		<Toolbar
 			aria-label="Block tools"
 			data-block-chrome=""
 			className={cn('kioku-block-toolbar', className)}
@@ -39,7 +39,7 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 					</ToolbarButton>
 				</>
 			) : null}
-		</div>
+		</Toolbar>
 	);
 };
 
@@ -49,16 +49,6 @@ interface TBlockToolbarProps {
 	className?: string;
 	children?: React.ReactNode;
 }
-
-/** A 24px icon button of the toolbar, its label as the tooltip */
-export const ToolbarButton: React.FC<TIconButtonProps> = (props) => {
-	const { className, ...rest } = props;
-	return <IconButton size="xs" className={cn('rounded-(--radius-handle)', className)} {...rest} />;
-};
-
-export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden className="bg-base-content/11 mx-1 h-4 w-px shrink-0" />
-);
 
 /**
  * A choice option placed in the toolbar, drawn from the option alone: a button with the current choice's icon, opening

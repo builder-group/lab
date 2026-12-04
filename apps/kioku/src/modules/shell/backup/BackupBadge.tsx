@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Chip,
 	CloudAlertIcon,
 	CloudCheckIcon,
 	CloudOffIcon,
@@ -93,11 +94,8 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 	const { branch } = props;
 	return (
 		<Tooltip content="Versions are saved on this branch" side="top">
-			<span
-				aria-label={`Branch ${branch}`}
-				className="bg-base-content/5 text-muted border-base-content/11 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
-			>
-				{branch}
+			<span aria-label={`Branch ${branch}`} className="flex max-w-24">
+				<Chip title={branch} isMuted className="max-w-full" />
 			</span>
 		</Tooltip>
 	);

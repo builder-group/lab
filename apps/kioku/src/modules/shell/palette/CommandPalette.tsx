@@ -12,12 +12,14 @@ import {
 	Spinner,
 	Table2Icon,
 	useFocusReturn,
+	useListNavigation,
 	useTheme,
 	type TIcon
 } from '@/components';
 import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
+import { DESIGN_CATEGORIES } from '../../design';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
@@ -29,8 +31,9 @@ import {
 	type TPageIcon,
 	type TTabMode
 } from '../../workspace';
+import { useDeveloperTools } from '../settings/developer-tools';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
-import { SETTINGS_SECTIONS } from '../settings/SettingsView';
+import { SETTINGS_SECTIONS, useSettingsSections } from '../settings/SettingsView';
 import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
@@ -115,7 +118,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const [query, setQuery] = React.useState(() => shell.takePaletteKeys());
 	// The field shows each key at once, and the results follow when React has time
 	const shownQuery = React.useDeferredValue(query);
-	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const { hits, isSearching } = useTextSearch(query);
 	const pages = React.useMemo(
@@ -171,9 +173,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		[context]
 	);
 
+	const isDeveloper = useDeveloperTools().isOn;
+	const sections = useSettingsSections();
 	const settings = React.useMemo(
-		(): TItem[] =>
-			SETTINGS_ENTRIES.map((entry) => {
+		(): TItem[] => [
+			...SETTINGS_ENTRIES.map((entry) => {
 				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
 				return {
 					id: `setting:${entry.id}`,
@@ -182,10 +186,22 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					trail: `Settings / ${section?.label ?? ''}`,
 					keywords: entry.keywords,
 					isCommon: entry.isCommon,
-					run: () => shell.openSettings(entry.section, entry.id)
+					run: () => shell.openSettings(entry.section, { focus: entry.id })
 				};
 			}),
-		[shell]
+			// Each category of Components, while Developer tools lists it
+			...(isDeveloper
+				? DESIGN_CATEGORIES.map((category) => ({
+						id: `components:${category.id}`,
+						icon: category.icon,
+						label: `Components: ${category.label}`,
+						trail: 'Settings / Components',
+						keywords: ['design system', 'components', 'library'],
+						run: () => shell.openSettings('components', { part: category.id })
+					}))
+				: [])
+		],
+		[shell, isDeveloper]
 	);
 	const changes = React.useMemo(
 		(): TItem[] =>
@@ -224,7 +240,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					? [
 							{
 								label: 'Settings',
-								items: SETTINGS_SECTIONS.map((section): TItem => ({
+								items: sections.map((section): TItem => ({
 									id: `section:${section.id}`,
 									icon: section.icon,
 									label: section.label,
@@ -314,6 +330,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		changes,
 		versionItems,
 		mode,
+		sections,
 		shell,
 		recent,
 		openPage,
@@ -323,6 +340,14 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
+	// The first result is highlighted as the query changes, and the keys stop at the list's ends
+	const navigation = useListNavigation({
+		count: items.length,
+		resetKey: query,
+		isLooping: false,
+		listRef
+	});
+	const index = navigation.active;
 
 	// MARK: - Actions
 
@@ -342,12 +367,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		}
 	};
 
-	const move = (step: number): void => {
-		const next = Math.max(0, Math.min(items.length - 1, index + step));
-		setIndex(next);
-		listRef.current?.querySelector(`[data-index="${next}"]`)?.scrollIntoView({ block: 'nearest' });
-	};
-
 	// MARK: - UI
 
 	const starts = groups.map((_group, i) =>
@@ -360,14 +379,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				<input
 					autoFocus
 					value={query}
-					onChange={(e) => {
-						setQuery(e.target.value);
-						setIndex(0);
-					}}
+					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 							e.preventDefault();
-							move(e.key === 'ArrowDown' ? 1 : -1);
+							navigation.move(e.key === 'ArrowDown' ? 1 : -1);
 						}
 						if (e.key === 'Enter') {
 							e.preventDefault();
@@ -407,7 +423,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 									item={item}
 									index={itemIndex}
 									isActive={itemIndex === index}
-									onHover={setIndex}
+									onHover={(next) => navigation.setActive(next)}
 									onRun={run}
 								/>
 							);
@@ -443,12 +459,13 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 		<button
 			type="button"
 			data-index={index}
+			data-highlighted={isActive ? '' : undefined}
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
-				isActive && 'bg-(color:--menu-row-highlight)'
+				'data-highlighted:bg-(color:--menu-row-highlight)'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (

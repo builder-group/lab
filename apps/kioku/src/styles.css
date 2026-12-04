@@ -14,8 +14,11 @@
 /* A table view's rows */
 @import './modules/database/layouts/table/table.css';
 
-/* `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider */
-@custom-variant dark (&:where(.dark, .dark *));
+/*
+ * `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider. A box marked
+ * `data-theme-preview` shows its inside in the other theme, such as Settings › Components' Both, see `ThemeIsland`.
+ */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme-preview='dark'], [data-theme-preview='dark'] *):not(:where([data-theme-preview='light'], [data-theme-preview='light'] *)));
 /* While the window is in the background, see ShellCx */
 @custom-variant inactive (&:where([data-window-inactive], [data-window-inactive] *));
 
@@ -61,7 +64,9 @@
 
 /* MARK: - Light theme */
 
-:root {
+/* Also every theme preview, so a dark one starts from light's values and the derived roles below follow its own */
+:root,
+[data-theme-preview] {
 	color-scheme: light;
 
 	/*
@@ -136,7 +141,8 @@
 /* MARK: - Dark theme */
 
 /* The surfaces sit a few steps above black, so the window reads as a dark gray layer under the page */
-:root.dark {
+:root.dark,
+[data-theme-preview='dark'] {
 	color-scheme: dark;
 
 	--base-100: var(--gray-800);
@@ -187,9 +193,10 @@
 /*
  * Quieter text, worked out from the roles the same way in every theme, so a theme never sets it: base-content mixed
  * toward the window for secondary text, then hints and meta, then icons, placeholders and the faintest marks. Unlike
- * `text-base-content/60`, each stays one color on any surface.
+ * `text-base-content/60`, each stays one color on any surface. A theme preview works them out again from its own roles.
  */
-:root {
+:root,
+[data-theme-preview] {
 	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
 	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
 	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
@@ -199,7 +206,8 @@
  * Notion's blue on selected blocks, and on a table's selected row: primary at a strength per scheme, stronger in dark
  * where a light tint disappears, so it is a role of its own rather than an opacity modifier
  */
-:root {
+:root,
+[data-theme-preview] {
 	--block-selected: light-dark(
 		color-mix(in oklab, var(--primary) 14%, transparent),
 		color-mix(in oklab, var(--primary) 20%, transparent)
@@ -210,7 +218,8 @@
  * A menu row's highlight under the pointer or keyboard, Capy's `base-content` at 4%, doubled in dark where it
  * disappears. A danger row sets its own.
  */
-:root {
+:root,
+[data-theme-preview] {
 	--menu-row-highlight: light-dark(
 		color-mix(in oklab, var(--base-content) 4%, transparent),
 		color-mix(in oklab, var(--base-content) 8%, transparent)
@@ -378,6 +387,8 @@
 	--w-page-wide: 1096px;
 	/* Settings' column, 720px of rows inside 40px of padding on each side, Capy's */
 	--w-settings-column: 800px;
+	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
+	--w-setting-label: 240px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*
@@ -694,7 +705,8 @@
  * hue, set as `--agent-hue` on the element like its avatar's, and faint for you, another person or a change made
  * outside Kioku
  */
-:root {
+:root,
+[data-theme-preview] {
 	--author-color: var(--secondary);
 }
 
@@ -800,7 +812,7 @@
 		scrollbar-color: color-mix(in oklch, var(--neutral) 50%, transparent) transparent;
 	}
 
-	.dark * {
+	:where(.dark, [data-theme-preview='dark']) * {
 		scrollbar-color: color-mix(in oklch, var(--subtle) 30%, transparent) transparent;
 	}
 }

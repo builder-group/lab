@@ -26,7 +26,7 @@ editor ← database, source-control, page
 - **`source-control`** is Changes, History and review, see [source control](source-control.md). It can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, which the shell fills.
 - **`page`** owns what a tab shows for a path: a page or a database's page, each with its cover, icon and title.
 - **`shell`** is the frame: the app, tabs, sidebar, top bar, ⌘K, settings, dialogs and the peek.
-- **`design`**, in a development build, shows every shared component in its states under "Design system" in ⌘K. Only the shell loads it.
+- **`design`** is Settings › Components, the UI library in its states with the rule each follows, listed while Developer tools is on in Preferences. Only the shell loads it, and each of its categories loads when it first shows.
 
 ## The open workspace
 
@@ -62,7 +62,7 @@ Every value the window keeps on this device, settings and view state alike, is a
 
 ## Components
 
-`src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in `src/styles.css`, see [writing the UI](../writing-ui.md#color). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
+`src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in `src/styles.css`, see [writing the UI](../writing-ui.md#color); what it holds and the rule that modules build from it are [components](../components.md). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
 
 Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. A page's text is split into its properties, frontmatter and body by Rust (`read_page_file`), which also writes frontmatter. The window reads and writes no YAML: a fenced block's settings, such as a bookmark's or a view block's, are read and changed by Rust, which answers the block's new text for the editor to write as typing.
 

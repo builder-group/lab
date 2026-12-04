@@ -32,7 +32,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
-	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const [room, setRoom] = React.useState<HTMLDivElement | null>(null);
 	const treeKind = useCompute(
@@ -57,25 +56,17 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			onImportShown();
 		}
 	}, [shell, isImportPending, onImportShown]);
-	// Opening a page leaves the gallery
-	React.useEffect(
-		() => workspace.tabs.$path.listen(() => shell.$isDesignOpen.set(false)),
-		[workspace, shell]
-	);
-
-	const isReview = review != null && !isDesignOpen;
+	const isReview = review != null;
 	// Versions and Settings fill the card with their own header, as a review does
-	const modeView =
-		isDesignOpen || isReview ? null : mode === 'settings' && settingsSection != null ? (
-			<SettingsView shell={shell} section={settingsSection} />
-		) : mode === 'versions' ? (
-			<VersionsHome />
-		) : null;
+	const modeView = isReview ? null : mode === 'settings' && settingsSection != null ? (
+		<SettingsView shell={shell} section={settingsSection} />
+	) : mode === 'versions' ? (
+		<VersionsHome />
+	) : null;
 	const isDatabase = openKind === 'database';
 	const isPage = openKind === 'page' || workspace.isPage(openPath);
 	const isFolder = openKind === 'folder';
-	const shownPath =
-		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
+	const shownPath = review == null && (isPage || isDatabase || isFolder) ? openPath : null;
 	// By who the page is, which a rename keeps, so renaming it never scrolls it
 	useReturnScroll(
 		scrollRef,
@@ -99,7 +90,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					{/* The room the tab's card shares with the side peek, docked beside it */}
 					<div ref={setRoom} className="relative flex min-w-0 flex-1">
 						<Card variant="panel" className="@container relative min-w-0 flex-1">
-							{review != null && isReview ? (
+							{review != null ? (
 								// A review draws its own header, with its actions on the right
 								<PageRenderContext value={PAGE_RENDER}>
 									<ReviewView key={reviewPlace(review)} target={review} />
@@ -135,11 +126,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 									}
 								>
 									{(panel) =>
-										isDesignOpen && DesignGallery != null ? (
-											<React.Suspense>
-												<DesignGallery />
-											</React.Suspense>
-										) : isDatabase && openPath != null ? (
+										isDatabase && openPath != null ? (
 											<DatabasePage key={openPath} folder={openPath} panel={panel} />
 										) : isFolder && openPath != null ? (
 											<FolderView key={openPath} folder={openPath} />
@@ -257,8 +244,3 @@ const VersionsHome: React.FC = () => {
 		</div>
 	);
 };
-
-// Loaded on demand and left out of release builds
-const DesignGallery = import.meta.env.DEV
-	? React.lazy(() => import('../design').then((m) => ({ default: m.DesignGallery })))
-	: null;

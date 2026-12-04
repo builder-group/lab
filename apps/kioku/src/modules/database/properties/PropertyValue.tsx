@@ -6,11 +6,13 @@ import {
 	CalendarIcon,
 	Checkbox,
 	CheckSquareIcon,
+	Chip,
 	CircleAlertIcon,
 	CircleDotIcon,
 	ClockIcon,
 	FileTextIcon,
 	HashIcon,
+	IconButton,
 	LinkIcon,
 	ListIcon,
 	MailIcon,
@@ -20,8 +22,7 @@ import {
 	SquareFunctionIcon,
 	TagsIcon,
 	Tooltip,
-	TypeIcon,
-	XIcon
+	TypeIcon
 } from '@/components';
 import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
@@ -153,17 +154,18 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 							{label}
 						</Tooltip>
 					)}
-					<button
-						type="button"
-						aria-label={`Open ${text}`}
+					<IconButton
+						label={`Open ${text}`}
+						size="2xs"
 						onClick={(e) => {
 							e.stopPropagation();
 							openLink(type, text);
 						}}
-						className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
+						// Shown while its cell is hovered or it has the keys
+						className="text-faint opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
-						<ArrowUpRightIcon className="size-(--icon-sm)" />
-					</button>
+						<ArrowUpRightIcon />
+					</IconButton>
 				</span>
 			);
 		}
@@ -282,89 +284,26 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 	);
 };
 
-/** A related page; opens it when `onOpen` is given and the link names a row */
-const RowChip: React.FC<{
-	link: TLinkedRow;
-	onOpen?: (path: string) => void;
-	onRemove?: () => void;
-}> = (props) => {
-	const { link, onOpen, onRemove } = props;
+/** A related page as a chip: its icon and title, which opens it when the value allows */
+const RowChip: React.FC<{ link: TLinkedRow; onOpen?: (path: string) => void }> = (props) => {
+	const { link, onOpen } = props;
 	const workspace = useWorkspace();
 	const { path } = link;
 	// A day's page reads as the day, also through a link to none
 	const title = workspace.tree.pageTitle(path ?? link.title);
-	const content = (
-		<>
-			{path == null ? (
-				<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
-			) : (
-				<PageIcon path={path} size="link" />
-			)}
-			<ChipTitle title={title} />
-		</>
-	);
-	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
-	const chip = cn(
-		'bg-base-content/5 text-value inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5',
-		path == null ? 'text-subtle' : 'text-base-content'
-	);
 	return (
-		// Chips keep their width and a full cell clips the last one, like Notion, rather than squeezing every
-		// chip down to its icon
-		<span className="inline-flex max-w-56 shrink-0 items-center">
-			{onOpen != null && path != null ? (
-				<button
-					type="button"
-					onClick={(e) => {
-						e.stopPropagation();
-						onOpen(path);
-					}}
-					title={title}
-					className={cn(
-						chip,
-						'hover:bg-base-content/8 decoration-base-content/17 underline-offset-2 transition-colors duration-100 hover:underline'
-					)}
-				>
-					{content}
-				</button>
-			) : (
-				<span title={title} className={chip}>
-					{content}
-				</span>
-			)}
-			{onRemove != null ? (
-				<button
-					type="button"
-					aria-label={`Remove ${link.title}`}
-					onClick={(e) => {
-						e.stopPropagation();
-						onRemove();
-					}}
-					className="text-faint hover:text-base-content hover:bg-base-content/5 flex size-4 items-center justify-center rounded-(--radius-inline)"
-				>
-					<XIcon className="size-(--icon-xs)" />
-				</button>
-			) : null}
-		</span>
-	);
-};
-
-/**
- * A chip's title, cut at its end like every chip's, except that a last part in brackets stays whole, so Keep both's
- * "2026-11-30 (other device)" reads apart from the day it copies. The whole title shows on hover.
- */
-const ChipTitle: React.FC<{ title: string }> = (props) => {
-	const { title } = props;
-	const parts = /^(.+?) (\([^()]+\))$/.exec(title);
-	if (parts == null) {
-		return <span className="truncate">{title}</span>;
-	}
-	return (
-		<span className="flex min-w-0">
-			<span className="truncate">{parts[1]}</span>
-			{/* A space's width that stays after the ellipsis, which a trailing space wouldn't */}
-			<span className="ml-[0.25em] shrink-0">{parts[2]}</span>
-		</span>
+		<Chip
+			title={title}
+			isMuted={path == null}
+			icon={
+				path == null ? (
+					<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
+				) : (
+					<PageIcon path={path} size="link" />
+				)
+			}
+			onOpen={onOpen != null && path != null ? () => onOpen(path) : undefined}
+		/>
 	);
 };
 

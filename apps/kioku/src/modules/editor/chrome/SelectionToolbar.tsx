@@ -1,25 +1,22 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
 import {
 	BoldIcon,
-	CheckIcon,
-	ChevronDownIcon,
 	CodeIcon,
-	IconButton,
 	ItalicIcon,
 	LinkIcon,
+	MenuTrailing,
+	PopoverItem,
+	PopoverLabel,
+	PopupSurface,
 	RemoveFormattingIcon,
 	StrikethroughIcon,
+	Toolbar,
+	ToolbarButton,
+	ToolbarMenuButton,
+	ToolbarSeparator,
 	UnderlineIcon
 } from '@/components';
-import {
-	OVERLAY_BUTTON_ROW,
-	OVERLAY_LABEL,
-	OVERLAY_ROW,
-	OVERLAY_SURFACE,
-	OVERLAY_TRAILING
-} from '@/components/overlay';
 import { cn, keysLabel } from '@/lib';
 import { LAST_COLOR_KEYS, MARK_KEYS } from '../ops/marks';
 import type { TLinkPickerProps } from './chrome-host';
@@ -39,7 +36,7 @@ import {
 } from './SelectionToolbarCx';
 
 /**
- * Notion's toolbar over selected text, on the overlay surface: Turn into, then bold, italic, underline,
+ * Notion's toolbar over selected text, the library's `Toolbar`: Turn into, then bold, italic, underline,
  * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
  * backgrounds. It sits above the selection, or below it when
  * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
@@ -52,15 +49,14 @@ export const SelectionToolbar: React.FC<TSelectionToolbarProps> = (props) => {
 	if (state == null) {
 		return null;
 	}
-	return createPortal(
+	return (
 		<ToolbarPopup
 			key={state.key}
 			toolbar={toolbar}
 			state={state}
 			isLinkOpen={isLinkOpen}
 			LinkPicker={LinkPicker}
-		/>,
-		document.body
+		/>
 	);
 };
 
@@ -115,8 +111,11 @@ const ToolbarPopup: React.FC<{
 	);
 
 	return (
-		<div
+		<Toolbar
 			ref={ref}
+			placement="fixed"
+			layer="overlay"
+			size="base"
 			role="toolbar"
 			aria-label="Format text"
 			data-selection-toolbar=""
@@ -130,10 +129,9 @@ const ToolbarPopup: React.FC<{
 					event.preventDefault();
 				}
 			}}
+			// The link field takes the toolbar's place as a column
 			className={cn(
-				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-overlay-content)',
-				isLinkOpen ? 'flex max-h-80 w-(--w-menu-xl) flex-col' : 'flex h-9 items-center gap-0.5 px-1'
+				isLinkOpen && 'h-auto max-h-80 w-(--w-menu-xl) flex-col items-stretch gap-0 p-0'
 			)}
 		>
 			{isLinkOpen ? (
@@ -146,21 +144,19 @@ const ToolbarPopup: React.FC<{
 				/>
 			) : (
 				<>
-					<button
-						type="button"
+					<ToolbarMenuButton
 						aria-label="Turn into"
 						aria-expanded={open === 'turn'}
 						data-popup-open={open === 'turn' ? '' : undefined}
 						onClick={() => toggle('turn')}
-						className={TEXT_BUTTON}
 					>
 						{state.block?.label ?? 'Text'}
-						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
-					</button>
-					<Divider />
+					</ToolbarMenuButton>
+					<ToolbarSeparator />
 					{MARK_BUTTONS.map((button) => (
-						<IconButton
+						<ToolbarButton
 							key={button.mark}
+							size="sm"
 							label={button.label}
 							shortcut={button.shortcut}
 							aria-pressed={state.marks[button.mark]}
@@ -169,9 +165,10 @@ const ToolbarPopup: React.FC<{
 							className="text-base-content"
 						>
 							<button.icon />
-						</IconButton>
+						</ToolbarButton>
 					))}
-					<IconButton
+					<ToolbarButton
+						size="sm"
 						label={state.link !== '' ? 'Edit link' : 'Link'}
 						shortcut={keysLabel(LINK_KEYS)}
 						data-selected={state.link !== '' ? '' : undefined}
@@ -179,44 +176,41 @@ const ToolbarPopup: React.FC<{
 						className="text-base-content"
 					>
 						<LinkIcon />
-					</IconButton>
-					<IconButton
+					</ToolbarButton>
+					<ToolbarButton
+						size="sm"
 						label="Clear formatting"
 						onClick={() => toolbar.clearFormatting()}
 						className="text-base-content"
 					>
 						<RemoveFormattingIcon />
-					</IconButton>
-					<Divider />
-					<button
-						type="button"
+					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarMenuButton
 						aria-label="Color"
 						aria-expanded={open === 'color'}
 						data-popup-open={open === 'color' ? '' : undefined}
 						onClick={() => toggle('color')}
-						className={TEXT_BUTTON}
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
-						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
-					</button>
+					</ToolbarMenuButton>
 				</>
 			)}
 			{open === 'turn' ? (
 				<Dropdown label="Turn into">
 					{state.targets.map((spec) => (
-						<button
+						<PopoverItem
 							key={spec.id}
-							type="button"
 							role="option"
 							aria-selected={spec.id === state.block?.id}
 							aria-label={spec.label}
 							onClick={() => toolbar.turnInto(spec)}
-							className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
+							isChecked={spec.id === state.block?.id}
+							className="pr-7"
 						>
 							<spec.icon />
 							<span className="min-w-0 flex-1 truncate">{spec.label}</span>
-							{spec.id === state.block?.id ? <CheckIcon className="absolute right-2" /> : null}
-						</button>
+						</PopoverItem>
 					))}
 				</Dropdown>
 			) : null}
@@ -224,7 +218,7 @@ const ToolbarPopup: React.FC<{
 				<Dropdown label="Color" isEnd>
 					{lastColor != null ? (
 						<>
-							<div className={OVERLAY_LABEL}>Last used</div>
+							<PopoverLabel>Last used</PopoverLabel>
 							<ColorOption
 								row={lastColor}
 								name={`Last used: ${lastColor.label}`}
@@ -237,7 +231,7 @@ const ToolbarPopup: React.FC<{
 					{COLOR_ROWS.map((row, index) => (
 						<React.Fragment key={`${row.key}-${row.color}`}>
 							{COLOR_ROWS[index - 1]?.key !== row.key ? (
-								<div className={OVERLAY_LABEL}>{COLOR_SECTIONS[row.key]}</div>
+								<PopoverLabel>{COLOR_SECTIONS[row.key]}</PopoverLabel>
 							) : null}
 							<ColorOption
 								row={row}
@@ -248,7 +242,7 @@ const ToolbarPopup: React.FC<{
 					))}
 				</Dropdown>
 			) : null}
-		</div>
+		</Toolbar>
 	);
 };
 
@@ -263,19 +257,18 @@ const ColorOption: React.FC<{
 }> = (props) => {
 	const { row, name, shortcut, isCurrent, onPick } = props;
 	return (
-		<button
-			type="button"
+		<PopoverItem
 			role="option"
 			aria-selected={isCurrent}
 			aria-label={name ?? row.label}
 			onClick={() => onPick(row)}
-			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
+			isChecked={isCurrent}
+			className="pr-7"
 		>
 			<ColorSwatch row={row} />
 			<span className="min-w-0 flex-1 truncate">{row.label}</span>
-			{shortcut != null ? <span className={OVERLAY_TRAILING}>{shortcut}</span> : null}
-			{isCurrent ? <CheckIcon className="absolute right-2" /> : null}
-		</button>
+			{shortcut != null ? <MenuTrailing>{shortcut}</MenuTrailing> : null}
+		</PopoverItem>
 	);
 };
 
@@ -285,27 +278,21 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 ) => {
 	const { label, isEnd = false, children } = props;
 	return (
-		<div
+		<PopupSurface
 			role="listbox"
 			aria-label={label}
 			className={cn(
-				OVERLAY_SURFACE,
 				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>
 			{children}
-		</div>
+		</PopupSurface>
 	);
 };
 
-const Divider: React.FC = () => <div aria-hidden className="bg-base-content/8 mx-0.5 h-5 w-px" />;
-
 const GAP = 8;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
-
-const TEXT_BUTTON =
-	'text-base-content hover:bg-base-content/5 data-popup-open:bg-base-content/5 flex h-(--h-row) items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {
 	strong: BoldIcon,

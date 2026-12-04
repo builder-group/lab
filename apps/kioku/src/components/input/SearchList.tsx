@@ -1,12 +1,9 @@
 import React from 'react';
-import { cn, focusOnMount, foldText, rankMatch, scrollIntoList } from '@/lib';
+import { cn, focusOnMount, foldText, rankMatch } from '@/lib';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import {
-	OVERLAY_LABEL,
-	OVERLAY_ROW,
-	OVERLAY_SEARCH_BAR,
-	OVERLAY_SEARCH_INPUT
-} from '../overlay/classes';
+import { OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } from '../overlay/classes';
+import { ListRow, useListNavigation } from '../overlay/List';
+import { PopoverLabel } from '../overlay/Popover';
 
 /**
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.
@@ -36,7 +33,6 @@ export const SearchList = <GValue extends string>(
 		initialHighlight = 0,
 		className
 	} = props;
-	const [highlight, setHighlight] = React.useState(initialHighlight);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const needle = foldText(query.trim());
 	// Matches keep the list's order, which is the options' own order and keeps groups together
@@ -47,11 +43,14 @@ export const SearchList = <GValue extends string>(
 	const canCreate =
 		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
-	const active = Math.min(highlight, Math.max(0, count - 1));
-
-	React.useEffect(() => {
-		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
-	}, [active]);
+	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
+	const navigation = useListNavigation({
+		count,
+		resetKey: query,
+		initial: initialHighlight,
+		listRef
+	});
+	const active = navigation.active;
 
 	const pick = (index: number): void => {
 		const item = shown[index];
@@ -65,8 +64,7 @@ export const SearchList = <GValue extends string>(
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			const step = event.key === 'ArrowDown' ? 1 : -1;
-			setHighlight((active + step + count) % Math.max(1, count));
+			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
 		} else if (
 			onItemMenu != null &&
 			shown[active] != null &&
@@ -90,10 +88,7 @@ export const SearchList = <GValue extends string>(
 				<input
 					ref={focusOnMount}
 					value={query}
-					onChange={(e) => {
-						onQueryChange(e.target.value);
-						setHighlight(0);
-					}}
+					onChange={(e) => onQueryChange(e.target.value)}
 					onKeyDown={onKeyDown}
 					placeholder={placeholder}
 					aria-label={placeholder}
@@ -105,23 +100,18 @@ export const SearchList = <GValue extends string>(
 				role="listbox"
 				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
 			>
-				{hint != null && query === '' && count > 0 ? (
-					<div className={OVERLAY_LABEL}>{hint}</div>
-				) : null}
+				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
 				{shown.map((item, index) => {
 					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
 					return (
 						<React.Fragment key={item.value}>
-							{groupLabel != null ? <div className={OVERLAY_LABEL}>{groupLabel}</div> : null}
-							<div
-								role="option"
+							{groupLabel != null ? <PopoverLabel>{groupLabel}</PopoverLabel> : null}
+							<ListRow
 								aria-selected={item.isSelected === true}
 								aria-label={item.label}
-								data-highlighted={index === active ? '' : undefined}
-								onPointerMove={() => setHighlight(index)}
-								onPointerDown={(e) => e.preventDefault()}
+								{...navigation.row(index)}
 								onClick={() => pick(index)}
-								className={cn(OVERLAY_ROW, 'group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
+								className={cn('group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
 							>
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
@@ -137,19 +127,15 @@ export const SearchList = <GValue extends string>(
 										{item.trailing}
 									</span>
 								) : null}
-							</div>
+							</ListRow>
 						</React.Fragment>
 					);
 				})}
 				{canCreate ? (
-					<div
-						role="option"
+					<ListRow
 						aria-selected={false}
-						data-highlighted={active === shown.length ? '' : undefined}
-						onPointerMove={() => setHighlight(shown.length)}
-						onPointerDown={(e) => e.preventDefault()}
+						{...navigation.row(shown.length)}
 						onClick={() => pick(shown.length)}
-						className={OVERLAY_ROW}
 					>
 						<PlusIcon />
 						<span className="text-muted shrink-0">{createLabel}</span>
@@ -158,7 +144,7 @@ export const SearchList = <GValue extends string>(
 						) : (
 							<span className="truncate">{query.trim()}</span>
 						)}
-					</div>
+					</ListRow>
 				) : null}
 				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
 			</div>

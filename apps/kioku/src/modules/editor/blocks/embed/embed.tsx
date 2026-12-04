@@ -13,6 +13,7 @@ import {
 	SpotifyIcon,
 	SquarePlayIcon,
 	toasts,
+	ToolbarButton,
 	WifiOffIcon,
 	YouTubeIcon,
 	type TIcon
@@ -25,7 +26,7 @@ import {
 	type TBlockPartProps,
 	type TFrameLoading
 } from '../../spec';
-import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
+import { BlockToolbar } from '../media/BlockToolbar';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';

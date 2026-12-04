@@ -9,6 +9,7 @@ import {
 	OVERLAY_ROW,
 	OVERLAY_SURFACE
 } from '../overlay/classes';
+import { usePortalContainer } from '../overlay/portal-container';
 import { buttonVariants } from './Button';
 
 /**
@@ -56,7 +57,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					<ChevronsUpDownIcon className="size-(--icon-sm)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
-			<SelectPrimitive.Portal>
+			<SelectPrimitive.Portal container={usePortalContainer()}>
 				<SelectPrimitive.Positioner
 					sideOffset={4}
 					collisionPadding={12}

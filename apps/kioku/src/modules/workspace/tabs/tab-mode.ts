@@ -7,14 +7,18 @@ import { isReviewPlace } from './review-place';
 export type TTabMode = 'home' | 'versions' | 'settings';
 
 /** The sections of Settings, each a place of the Settings tab */
-export type TSettingsSection = 'preferences' | 'workspace' | 'sync' | 'shortcuts' | 'about';
+export type TSettingsSection =
+	'preferences' | 'workspace' | 'sync' | 'shortcuts' | 'about' | 'components';
 
 /** The Versions tab while nothing is chosen in its sidebar */
 export const VERSIONS_PLACE = 'kioku:versions';
 
-/** The Settings tab on `section` */
-export function settingsPlace(section: TSettingsSection): string {
-	return `${SETTINGS_PREFIX}${section}`;
+/**
+ * The Settings tab on `section`, and on a part of it where the section has parts, such as a category of Components,
+ * so the tab comes back to the part it showed
+ */
+export function settingsPlace(section: TSettingsSection, part?: string): string {
+	return `${SETTINGS_PREFIX}${section}${part != null ? `/${part}` : ''}`;
 }
 
 /** The section a place of the Settings tab shows, `null` for any other place */
@@ -22,8 +26,17 @@ export function parseSettingsPlace(place: string | null): TSettingsSection | nul
 	if (place == null || !place.startsWith(SETTINGS_PREFIX)) {
 		return null;
 	}
-	const section = place.slice(SETTINGS_PREFIX.length);
+	const [section = ''] = place.slice(SETTINGS_PREFIX.length).split('/');
 	return isSettingsSection(section) ? section : null;
+}
+
+/** The part of its section a place of the Settings tab shows, `null` for a section's start or another place */
+export function parseSettingsPart(place: string | null): string | null {
+	if (place == null || parseSettingsPlace(place) == null) {
+		return null;
+	}
+	const [, part] = place.slice(SETTINGS_PREFIX.length).split('/');
+	return part ?? null;
 }
 
 /**
@@ -52,7 +65,8 @@ const SECTIONS: readonly TSettingsSection[] = [
 	'workspace',
 	'sync',
 	'shortcuts',
-	'about'
+	'about',
+	'components'
 ];
 
 function isSettingsSection(value: string): value is TSettingsSection {

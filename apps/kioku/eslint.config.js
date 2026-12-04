@@ -77,6 +77,7 @@ export default [
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
 		rules: {
+			'design/no-raw-button': 'error',
 			'design/no-raw-px': 'error',
 			'design/no-raw-z-index': 'error',
 			'design/valid-css-value': 'error'

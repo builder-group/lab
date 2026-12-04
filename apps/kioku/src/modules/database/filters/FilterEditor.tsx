@@ -3,13 +3,13 @@ import {
 	Button,
 	buttonVariants,
 	Checkbox,
-	CheckIcon,
 	CopyIcon,
 	DatePicker,
 	FileTextIcon,
 	GroupIcon,
 	IconButton,
 	Input,
+	ListRow,
 	Menu,
 	MenuContent,
 	MenuItem,
@@ -18,14 +18,16 @@ import {
 	PlusIcon,
 	Popover,
 	PopoverContent,
+	PopoverItem,
+	PopoverLabel,
 	PopoverTrigger,
 	SearchList,
 	Select,
-	Trash2Icon
+	Trash2Icon,
+	useListNavigation
 } from '@/components';
-import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
 import { THIS_PAGE } from '@/environment';
-import { cn, isoDay, scrollIntoList } from '@/lib';
+import { cn, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
 import {
 	conditionsFor,
@@ -197,19 +199,16 @@ const ChoiceList: React.FC<{
 	return (
 		<div role="listbox" className="flex max-h-72 flex-col overflow-y-auto">
 			{choices.map((choice) => (
-				<button
+				<PopoverItem
 					key={choice.value}
-					type="button"
 					role="option"
 					aria-selected={choice.value === value}
 					onClick={() => onPick(choice.value)}
-					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
+					isChecked={choice.value === value}
+					className="pr-7"
 				>
 					{choice.label}
-					{choice.value === value ? (
-						<CheckIcon className="text-base-content absolute right-2" />
-					) : null}
-				</button>
+				</PopoverItem>
 			))}
 		</div>
 	);
@@ -227,8 +226,6 @@ const OptionsValue: React.FC<{
 }> = (props) => {
 	const { property, value, onChange } = props;
 	const [query, setQuery] = React.useState('');
-	const [highlight, setHighlight] = React.useState(0);
-	const listRef = React.useRef<HTMLDivElement>(null);
 	const ticked = filterValues(value);
 	const needle = query.trim().toLowerCase();
 	const options = (property.options ?? []).filter((o) => o.toLowerCase().includes(needle));
@@ -244,11 +241,8 @@ const OptionsValue: React.FC<{
 			: null;
 	// In the order they show, groups and all
 	const shown = groups != null ? groups.flatMap((g) => g.options) : options;
-	const active = Math.min(highlight, Math.max(0, shown.length - 1));
-
-	React.useEffect(() => {
-		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
-	}, [active]);
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({ count: shown.length, resetKey: query, listRef });
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		if (event.nativeEvent.isComposing || !shown.length) {
@@ -256,25 +250,25 @@ const OptionsValue: React.FC<{
 		}
 		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			const step = event.key === 'ArrowDown' ? 1 : -1;
-			setHighlight((active + step + shown.length) % shown.length);
+			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			const option = shown[active];
+			const option = shown[navigation.active];
 			if (option != null) {
 				toggle(option);
 				setQuery('');
-				setHighlight(0);
+				navigation.clear();
 			}
 		}
 	};
 
 	const row = (option: string): React.ReactNode => (
-		<label
+		<ListRow
 			key={option}
-			data-highlighted={option === shown[active] ? '' : undefined}
-			onPointerMove={() => setHighlight(shown.indexOf(option))}
-			className={cn(OVERLAY_ROW, 'cursor-pointer')}
+			render={<label />}
+			role={undefined}
+			{...navigation.row(shown.indexOf(option))}
+			className="cursor-pointer"
 		>
 			<Checkbox
 				checked={ticked.includes(option)}
@@ -282,7 +276,7 @@ const OptionsValue: React.FC<{
 				aria-label={option}
 			/>
 			<OptionBadge property={property} option={option} className="min-w-0" />
-		</label>
+		</ListRow>
 	);
 	return (
 		<div className="flex min-h-0 flex-col">
@@ -293,10 +287,7 @@ const OptionsValue: React.FC<{
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}
 					aria-label="Search options"
-					onChange={(e) => {
-						setQuery(e.target.value);
-						setHighlight(0);
-					}}
+					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={onKeyDown}
 				/>
 			</div>
@@ -307,7 +298,7 @@ const OptionsValue: React.FC<{
 							const some = g.options.some((o) => ticked.includes(o));
 							return (
 								<React.Fragment key={g.group}>
-									<label className={cn(OVERLAY_LABEL, 'cursor-pointer gap-2 px-2')}>
+									<PopoverLabel render={<label />} className="cursor-pointer gap-2 px-2">
 										<Checkbox
 											checked={all}
 											indeterminate={some && !all}
@@ -321,7 +312,7 @@ const OptionsValue: React.FC<{
 											}
 										/>
 										{g.label}
-									</label>
+									</PopoverLabel>
 									{g.options.map(row)}
 								</React.Fragment>
 							);

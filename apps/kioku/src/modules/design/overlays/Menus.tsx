@@ -1,0 +1,179 @@
+import React from 'react';
+import {
+	Button,
+	ChevronDownIcon,
+	ContextMenu,
+	ContextMenuContent,
+	ContextMenuTrigger,
+	CopyIcon,
+	FilePlusIcon,
+	LinkIcon,
+	Menu,
+	MenuCheckboxItem,
+	MenuContent,
+	MenuGroup,
+	MenuItem,
+	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
+	MenuShortcut,
+	MenuSubContent,
+	MenuSubmenu,
+	MenuSubTrigger,
+	MenuSwitchItem,
+	MenuTrailing,
+	MenuTrigger,
+	PencilIcon,
+	PointerMenu,
+	StarIcon,
+	Trash2Icon,
+	TypeIcon
+} from '@/components';
+import { Pinned, Row, Section } from '../kit/Section';
+
+/** `Menu` pinned open with every kind of row, then the menus that open at a point */
+export const Menus: React.FC = () => (
+	<Section
+		title="Menu"
+		doc="A list of actions from a trigger: 28px rows, muted 14px icons, shortcuts and values at the end"
+	>
+		<Row
+			label="Pinned open"
+			rule="Every kind of row: action, shortcut, switch, checkbox, radio, submenu with its value, danger"
+			isWide
+		>
+			<Pinned className="h-88">
+				<Menu open modal={false}>
+					<MenuTrigger render={<Button variant="ghost" data-popup-open="" />}>
+						Page actions
+						<ChevronDownIcon />
+					</MenuTrigger>
+					<MenuContent collisionAvoidance={PINNED} className="w-(--w-menu)">
+						<MenuRows />
+					</MenuContent>
+				</Menu>
+			</Pinned>
+		</Row>
+		<Row
+			label="Live"
+			rule="Click: arrow keys walk the rows, a letter jumps, → opens a submenu, Escape gives focus back"
+		>
+			<Menu>
+				<MenuTrigger render={<Button variant="outline" />}>
+					Open menu
+					<ChevronDownIcon />
+				</MenuTrigger>
+				<MenuContent className="w-(--w-menu)">
+					<MenuRows />
+				</MenuContent>
+			</Menu>
+		</Row>
+		<Row label="ContextMenu" rule="The same rows at the pointer on right click, for one object">
+			<ContextMenu>
+				<ContextMenuTrigger className="border-base-content/15 text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm">
+					Right-click here
+				</ContextMenuTrigger>
+				<ContextMenuContent className="w-(--w-menu)">
+					<MenuRows />
+				</ContextMenuContent>
+			</ContextMenu>
+		</Row>
+		<Row
+			label="PointerMenu"
+			rule="One menu for every row of a list or table, opened where the row was right-clicked"
+		>
+			<PointerMenuExample />
+		</Row>
+	</Section>
+);
+
+const MenuRows: React.FC = () => {
+	const [isFavorite, setIsFavorite] = React.useState(true);
+	const [isFullWidth, setIsFullWidth] = React.useState(false);
+	const [layout, setLayout] = React.useState('table');
+	return (
+		<>
+			<MenuGroup>
+				<MenuLabel>Page</MenuLabel>
+				<MenuItem>
+					<FilePlusIcon />
+					New page
+					<MenuShortcut>⌘N</MenuShortcut>
+				</MenuItem>
+				<MenuItem>
+					<LinkIcon />
+					Copy link
+					<MenuShortcut>⌘L</MenuShortcut>
+				</MenuItem>
+				<MenuItem disabled>
+					<PencilIcon />
+					Rename
+				</MenuItem>
+			</MenuGroup>
+			<MenuSeparator />
+			<MenuItem>
+				<TypeIcon />
+				Font
+				<MenuTrailing>Default</MenuTrailing>
+			</MenuItem>
+			<MenuSwitchItem checked={isFullWidth} onCheckedChange={setIsFullWidth} closeOnClick={false}>
+				Full width
+			</MenuSwitchItem>
+			<MenuCheckboxItem checked={isFavorite} onCheckedChange={setIsFavorite} closeOnClick={false}>
+				<StarIcon />
+				Favorite
+			</MenuCheckboxItem>
+			<MenuSubmenu>
+				<MenuSubTrigger value="Table">Layout</MenuSubTrigger>
+				<MenuSubContent>
+					<MenuRadioGroup value={layout} onValueChange={setLayout}>
+						<MenuRadioItem value="table">Table</MenuRadioItem>
+						<MenuRadioItem value="board">Board</MenuRadioItem>
+						<MenuRadioItem value="list">List</MenuRadioItem>
+					</MenuRadioGroup>
+				</MenuSubContent>
+			</MenuSubmenu>
+			<MenuItem>
+				<CopyIcon />
+				Duplicate
+				<MenuShortcut>⌘D</MenuShortcut>
+			</MenuItem>
+			<MenuSeparator />
+			<MenuItem intent="error">
+				<Trash2Icon />
+				Move to Trash
+			</MenuItem>
+		</>
+	);
+};
+
+const PointerMenuExample: React.FC = () => {
+	const [at, setAt] = React.useState<{ x: number; y: number } | null>(null);
+	return (
+		<>
+			<div
+				onContextMenu={(event) => {
+					event.preventDefault();
+					setAt({ x: event.clientX, y: event.clientY });
+				}}
+				className="border-base-content/15 text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
+			>
+				Right-click a row here
+			</div>
+			<PointerMenu at={at} onClose={() => setAt(null)} className="w-(--w-menu)">
+				<MenuItem onClick={() => setAt(null)}>
+					<CopyIcon />
+					Duplicate
+				</MenuItem>
+				<MenuItem intent="error" onClick={() => setAt(null)}>
+					<Trash2Icon />
+					Move to Trash
+				</MenuItem>
+			</PointerMenu>
+		</>
+	);
+};
+
+// A pinned menu stays under its trigger as the page scrolls, rather than flipping over it
+const PINNED = { side: 'none', align: 'none', fallbackAxisSide: 'none' } as const;
