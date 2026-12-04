@@ -1109,8 +1109,14 @@ interface TTableViewProps {
 // While the peek moves on, rows other than the peeked one drop their Open, their cells still taking clicks
 const QUIET_HOVER = 'data-hover-quiet:[&_[data-row-open]]:opacity-0!';
 
-// The row open in the peek, tinted like Notion's
-const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--table-fill))]';
+// The row open in the peek, as Notion's: a faint tint and a 1.5px ring in the accent around the whole row, drawn by
+// its cells, the first and last closing it at the sides
+const PEEKED = cn(
+	'[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_3%,var(--table-fill))]',
+	'[&>td]:shadow-[inset_0_1.5px_0_var(--primary),inset_0_-1.5px_0_var(--primary)]',
+	'[&>td:first-child]:shadow-[inset_1.5px_0_0_var(--primary),inset_0_1.5px_0_var(--primary),inset_0_-1.5px_0_var(--primary)]',
+	'[&>td:last-child]:shadow-[inset_-1.5px_0_0_var(--primary),inset_0_1.5px_0_var(--primary),inset_0_-1.5px_0_var(--primary)]'
+);
 
 // Cells in a range and rows selected, tinted like Notion's
 const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
