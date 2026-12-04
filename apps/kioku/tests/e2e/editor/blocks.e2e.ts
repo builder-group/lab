@@ -1140,6 +1140,25 @@ test.describe('block chrome', () => {
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\n> [!note]\n> Two\n\nThree\n');
 	});
 
+	test('should bring a page back byte for byte when ⌘Z takes back a Move to, its table’s padding included', async ({
+		page,
+		workspace
+	}) => {
+		const garden = await workspace.read('garden-plan.md');
+		const table = '| Crop | Rows |\n|---|---:|\n| Beans   |  4 |\n| Kale | 12   |\n';
+		const text = `One\n\nMove me\n\n${table}\nEnd\n`;
+		await openPage(page, workspace, 'Blocks', text);
+		await clickOnHover(editor(page).getByText('Move me'), handle(page));
+		await page.getByRole('option', { name: 'Move to…' }).click();
+		await page.keyboard.type('gard');
+		await page.getByRole('option', { name: 'Garden plan' }).click();
+		await expect.poll(() => workspace.read('Blocks.md')).toBe(`One\n\n${table}\nEnd\n`);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(garden);
+		await expect.poll(() => workspace.read('Blocks.md')).toBe(text);
+	});
+
 	test('should copy and cut selected blocks as Markdown and paste them as blocks @smoke', async ({
 		page,
 		workspace
