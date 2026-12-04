@@ -119,6 +119,8 @@ test.describe('image controls', () => {
 			await expect(menu.getByRole('option', { name: row, exact: true })).toBeVisible();
 		}
 		await expect(menu.getByRole('option', { name: 'Turn into' })).toHaveCount(0);
+		// Align is the toolbar's, as Notion's, so the menu doesn't offer it again
+		await expect(menu.getByRole('option', { name: 'Align', exact: true })).toHaveCount(0);
 		await menu.getByRole('option', { name: 'Full screen', exact: true }).click();
 		await expect(page.getByRole('dialog', { name: 'Photo' })).toBeVisible();
 	});

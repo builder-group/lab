@@ -1,6 +1,7 @@
 import type { TIcon } from '@/components';
 import { foldText, rankMatch } from '@/lib';
 import { APP_BLOCK_GROUP, type TBlockGroup } from '../spec/host';
+import { blockIcon } from '../spec/icons';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -64,9 +65,23 @@ export interface TMenuEntry {
 	keywords?: readonly string[];
 	/** Whether Turn into offers it: blocks with a line of text or code. A table's source isn't a line. */
 	canTurnInto: boolean;
+	/** Its place among Suggested, see `TSlashEntry.suggested` */
+	suggested?: number;
 }
 
-export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', APP_BLOCK_GROUP];
+/** The groups of the built-in blocks, in the `/` menu's order */
+const BUILT_IN_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', APP_BLOCK_GROUP];
+
+/** The `/` menu's groups in its order: the built-ins' groups, then any other a block names, as they first come */
+export function blockGroups(entries: readonly TMenuEntry[]): TBlockGroup[] {
+	const groups = [...BUILT_IN_GROUPS];
+	for (const entry of entries) {
+		if (!groups.includes(entry.group)) {
+			groups.push(entry.group);
+		}
+	}
+	return groups;
+}
 
 /**
  * The entries the / menu offers for what was typed after the slash, best match first: names that start with it,
@@ -111,12 +126,13 @@ function menuEntry(
 		kind: 'block',
 		id: entry.id,
 		label: entry.label,
-		icon: entry.icon ?? spec.icon,
+		icon: blockIcon(entry.icon ?? spec.icon),
 		group: spec.group ?? 'Basic blocks',
 		hint: entry.hint,
 		keywords: entry.keywords,
 		// The kernel turns blocks through their specs, see `ops/blocks.ts`
-		canTurnInto: (hasLine(spec) || isCode(spec)) && spec.traits?.layout == null
+		canTurnInto: (hasLine(spec) || isCode(spec)) && spec.traits?.layout == null,
+		suggested: entry.suggested
 	};
 }
 

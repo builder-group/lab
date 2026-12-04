@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-	copyText,
-	ExternalLinkIcon,
-	FileIcon,
-	FileUpIcon,
-	FolderOpenIcon,
-	Link2Icon,
-	ReplaceIcon
-} from '@/components';
+import { copyText, ExternalLinkIcon, FileUpIcon, FolderOpenIcon } from '@/components';
 import { fileName } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
@@ -34,20 +26,20 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 
 	const open = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.openFile?.(src);
-		return host.openFile != null;
+		host.files?.open?.(src);
+		return host.files?.open != null;
 	};
 
 	const reveal = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.revealFile?.(src);
-		return host.revealFile != null;
+		host.files?.reveal?.(src);
+		return host.files?.reveal != null;
 	};
 
 	useBlockAction(rootRef, (id) => {
@@ -109,7 +101,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />
 							</ToolbarButton>
-						) : host.revealFile != null ? (
+						) : host.files?.reveal != null ? (
 							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
 								<FolderOpenIcon />
 							</ToolbarButton>
@@ -152,7 +144,9 @@ const FILE_KIND: TMediaKind = {
 export const file = defineBlock({
 	id: 'file',
 	label: 'File',
-	icon: FileIcon,
+	description: 'A file beside the page, shown as a row with its name, kind and size.',
+	examples: ['[report.pdf](Work/report.pdf)\n'],
+	icon: 'file',
 	markdown: { native: 'file' },
 	content: 'none',
 	attrs: {
@@ -163,12 +157,12 @@ export const file = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'file', label: 'File', keywords: ['attachment', 'upload', 'zip', 'document'] }],
 	actions: [
-		{ id: 'open', label: 'Open', icon: ExternalLinkIcon, hint: 'Space', primary: true },
-		{ id: 'reveal', label: 'Reveal in Finder', icon: FolderOpenIcon },
+		{ id: 'open', label: 'Open', icon: 'external-link', hint: 'Space', primary: true },
+		{ id: 'reveal', label: 'Reveal in Finder', icon: 'folder-open' },
 		CAPTION_ACTION,
-		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
-		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
+		{ id: 'replace', label: 'Replace', icon: 'replace' },
+		{ id: 'copy-path', label: 'Copy path', icon: 'link-2' }
 	],
-	files: { accept: '*', attrsFor: (src) => ({ src, name: fileName(src) }) },
+	files: { accept: '*', nameAs: 'name' },
 	view: { className: 'kk-file kk-media', preview: FilePart, handle: { center: '.kioku-file-row' } }
 });

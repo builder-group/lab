@@ -1,5 +1,13 @@
 import type { TMdBlock } from '../markdown/ast';
-import type { TBlockAttrs, TBlockDefinition, TSlashEntry } from './types';
+import {
+	directiveWritten,
+	formKey,
+	isClaimedBy,
+	KIOKU_OWNER,
+	partyIdentity,
+	readIdentity
+} from './identity';
+import type { TBlockAttrs, TBlockDefinition, TBlockOption, TSlashEntry } from './types';
 
 /**
  * The blocks one editor knows, and the lookups the kernel needs from them: which spec claims a Markdown node, a spec
@@ -9,6 +17,8 @@ export class BlockRegistry {
 	readonly specs: readonly TBlockDefinition[];
 	private readonly byId = new Map<string, TBlockDefinition>();
 	private readonly bySlash = new Map<string, { spec: TBlockDefinition; entry: TSlashEntry }>();
+	// Found once asked, since a registry of a test's blocks may have none
+	private paragraph: TBlockDefinition | undefined;
 
 	/** Throws for a spec the writer couldn't save, and for two specs with the same id, form or `/` id */
 	constructor(specs: readonly TBlockDefinition[]) {
@@ -43,7 +53,26 @@ export class BlockRegistry {
 		return this.byId.get(id) ?? null;
 	}
 
-	/** A block the kernel can't work without, such as text */
+	/**
+	 * The block Enter, Backspace and new lines make, and a page without blocks starts with: the one claiming a
+	 * paragraph, text
+	 */
+	get defaultBlock(): TBlockDefinition {
+		this.paragraph ??= this.specs.find(
+			(candidate) => 'native' in candidate.markdown && candidate.markdown.native === 'paragraph'
+		);
+		if (this.paragraph == null) {
+			throw new Error('No block claims a paragraph, which the editor makes by default');
+		}
+		return this.paragraph;
+	}
+
+	/** Whether a block of `kind` is the default block, text */
+	isDefault(kind: unknown): boolean {
+		return kind === this.defaultBlock.id;
+	}
+
+	/** A block the kernel can't work without */
 	require(id: string): TBlockDefinition {
 		const spec = this.byId.get(id);
 		if (spec == null) {
@@ -69,7 +98,11 @@ export class BlockRegistry {
 		return ranked[0]?.id ?? null;
 	}
 
-	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
+	/**
+	 * The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source. A directive or a
+	 * fence is claimed by its identity up to the version its spec knows, so one a newer version wrote is a frame or a
+	 * source block, kept byte for byte.
+	 */
 	claim(block: TMdBlock): TBlockDefinition | null {
 		const image = isImageOnly(block) ? this.imageSpec(imageUrl(block)) : undefined;
 		if (image != null) {
@@ -81,6 +114,7 @@ export class BlockRegistry {
 		if (file != null) {
 			return file;
 		}
+		const identity = readIdentity(block);
 		return (
 			this.specs.find((spec) => {
 				const form = spec.markdown;
@@ -96,10 +130,10 @@ export class BlockRegistry {
 					return form.list === list;
 				}
 				if ('directive' in form) {
-					return block.type === 'container' && block.name === form.directive;
+					return block.type === 'container' && isClaimedBy(spec, identity);
 				}
 				if ('fence' in form) {
-					return block.type === 'fenced_block' && block.name === form.fence;
+					return block.type === 'fenced_block' && isClaimedBy(spec, identity);
 				}
 				return block.type === 'code' && form.code === (block.lang ?? '');
 			}) ??
@@ -203,8 +237,9 @@ function isFileOnly(block: TMdBlock): boolean {
 
 /**
  * Throws for a spec whose Markdown form can't save what it declares: content other than what its form holds when
- * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` trait
- * naming no boolean attribute.
+ * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` or
+ * `heading` trait naming no boolean or number attribute, and for an identity a third party's or Kioku's block can't
+ * have.
  */
 export function checkBlock(spec: TBlockDefinition): void {
 	const native = nativeOf(spec);
@@ -230,6 +265,64 @@ export function checkBlock(spec: TBlockDefinition): void {
 	const check = spec.traits?.check;
 	if (check != null && spec.attrs?.[check]?.type !== 'boolean') {
 		throw new Error(`Block "${spec.id}": its check trait names ${check}, not a boolean attribute`);
+	}
+	const heading = spec.traits?.heading;
+	if (heading != null && spec.attrs?.[heading]?.type !== 'number') {
+		throw new Error(
+			`Block "${spec.id}": its heading trait names ${heading}, not a number attribute`
+		);
+	}
+	checkOwner(spec);
+	for (const option of spec.options ?? []) {
+		checkOption(spec, option);
+	}
+}
+
+/**
+ * Throws for an option its block can't store or show: an attribute it doesn't declare with the option's type, a
+ * setting of a block that isn't a fence, a choice whose default isn't among its values, or a toolbar option other
+ * than a choice stored as an attribute
+ */
+function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
+	const where = `Block "${spec.id}": its option ${option.key}`;
+	if (option.stored === 'setting' && !('fence' in spec.markdown)) {
+		throw new Error(`${where} is a setting, which only a fence's YAML holds`);
+	}
+	if (option.place === 'toolbar' && (option.type !== 'choice' || option.stored !== 'attribute')) {
+		throw new Error(`${where} is in the toolbar, which draws a choice stored as an attribute`);
+	}
+	const type = option.type === 'choice' ? 'string' : 'boolean';
+	if (option.stored === 'attribute' && spec.attrs?.[option.key]?.type !== type) {
+		throw new Error(`${where} names no ${type} attribute`);
+	}
+	if (
+		option.type === 'choice' &&
+		!option.choices.some((choice) => choice.value === option.default)
+	) {
+		throw new Error(`${where} has a default that isn't one of its choices`);
+	}
+}
+
+/**
+ * Throws for a third party's directive or fence without a version or an identity's form, and for a Kioku one naming
+ * a version, which `kioku-format` owns for its fences and the workspace's version covers for its containers
+ */
+function checkOwner(spec: TBlockDefinition): void {
+	const form = spec.markdown;
+	if (!('directive' in form) && !('fence' in form)) {
+		return;
+	}
+	const name = 'directive' in form ? form.directive : form.fence;
+	const owner = form.owner ?? KIOKU_OWNER;
+	if (owner === KIOKU_OWNER) {
+		if (form.version != null) {
+			throw new Error(`Block "${spec.id}": Kioku's own blocks take their version from the format`);
+		}
+		return;
+	}
+	const written = `${owner}-${name}@${String(form.version)}`;
+	if (partyIdentity(written) == null) {
+		throw new Error(`Block "${spec.id}": ${written} isn't a third party's identity, owner-name@N`);
 	}
 }
 
@@ -282,11 +375,8 @@ function contentKind(spec: TBlockDefinition): TContentKind {
 /** The Markdown nodes a spec claims, by which no two specs may be the same */
 function claimKeys(spec: TBlockDefinition): string[] {
 	const form = spec.markdown;
-	if ('directive' in form) {
-		return [`:::${form.directive}`];
-	}
-	if ('fence' in form) {
-		return [`\`\`\`kioku-${form.fence}`];
+	if ('directive' in form || 'fence' in form) {
+		return [formKey(spec) ?? ':::*'];
 	}
 	if ('code' in form) {
 		return [`\`\`\`${form.code}`];
@@ -355,20 +445,17 @@ export function isAnyDirective(spec: TBlockDefinition): boolean {
 }
 
 /**
- * The name a directive block is written with: its spec's, or for a spec claiming every directive the one it was read
- * with, kept in its `form`; `null` for a block of another form or a new one without a name
+ * The identity a directive block is written with: its spec's, in the version it was read with, or for a spec claiming
+ * every directive the one it was read with, kept in its `form`; `null` for a block of another form or a new frame
  */
 export function directiveName(
-	markdown: TBlockDefinition['markdown'],
+	spec: TBlockDefinition,
 	form: Record<string, unknown>
 ): string | null {
-	if (!('directive' in markdown)) {
-		return null;
+	if (isAnyDirective(spec)) {
+		return typeof form['name'] === 'string' ? form['name'] : null;
 	}
-	if (markdown.directive !== '*') {
-		return markdown.directive;
-	}
-	return typeof form['name'] === 'string' ? form['name'] : null;
+	return directiveWritten(spec, typeof form['version'] === 'number' ? form['version'] : null);
 }
 
 /** The native form's name, or the envelope's, such as `item`, `directive` or `code` */
@@ -378,6 +465,17 @@ export function nativeOf(spec: TBlockDefinition): string {
 		return form.native;
 	}
 	return 'directive' in form ? 'directive' : 'fence' in form ? 'fence' : 'code';
+}
+
+/**
+ * What an empty line of a block of `spec` with attributes `data` says: its `placeholderWhen` of the first attribute set,
+ * else its placeholder, with each `{key}` the attribute's value; `null` for a block that says nothing
+ */
+export function placeholderOf(spec: TBlockDefinition, data: TBlockAttrs): string | null {
+	const values = withDefaults(spec, data);
+	const when = Object.entries(spec.placeholderWhen ?? {}).find(([key]) => values[key] != null);
+	const text = when?.[1] ?? spec.placeholder;
+	return text?.replace(/\{(\w+)\}/g, (_, key: string) => String(values[key] ?? '')) ?? null;
 }
 
 /** The spec's attributes with their defaults, then `attrs` over them */

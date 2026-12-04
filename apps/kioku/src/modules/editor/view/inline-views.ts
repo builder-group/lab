@@ -58,7 +58,7 @@ function wikiLinkView(
 	// Read as the link is drawn: an emoji typed before a link already there shows once the line is drawn again
 	const isWritten = hasWrittenIcon(label.textContent, textBefore(view, getPos()));
 	const isLabeled = link.label != null && link.label.trim() !== '';
-	const unwatch = host.watchLinkIcon(link.target, (next, title) => {
+	const unwatch = host.links.watchIcon(link.target, (next, title) => {
 		paintLinkIcon(icon, next, isWritten);
 		// A link without a label shows the title of the page it names, as Notion's do
 		if (!isLabeled && title != null) {

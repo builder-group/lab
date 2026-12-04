@@ -1,5 +1,4 @@
 import type React from 'react';
-import { MessageSquareTextIcon, SmileIcon } from '@/components';
 import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
 import { calloutIcon } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
@@ -22,7 +21,10 @@ const CalloutIconPart: React.FC<TBlockPartProps> = (props) => {
 export const callout = defineBlock({
 	id: 'callout',
 	label: 'Callout',
-	icon: MessageSquareTextIcon,
+	description:
+		"A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
+	examples: ['> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n'],
+	icon: 'message-square-text',
 	markdown: { native: 'callout' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { kind: { type: 'string', default: 'note' }, icon: { type: 'string' } },
@@ -30,8 +32,15 @@ export const callout = defineBlock({
 	// Gray as Notion's are, and a border without a fill with `background=default`
 	defaultBackground: 'gray',
 	group: APP_BLOCK_GROUP,
-	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
-	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: SmileIcon }],
+	slash: [
+		{
+			id: 'callout',
+			label: 'Callout',
+			keywords: ['note', 'tip', 'warning', 'admonition'],
+			suggested: 2
+		}
+	],
+	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: 'smile' }],
 	view: {
 		className: 'kk-callout kioku-callout',
 		leadPart: CalloutIconPart,

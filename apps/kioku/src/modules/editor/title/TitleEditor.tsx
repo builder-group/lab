@@ -55,12 +55,15 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 	const [portals] = React.useState(() => new BlockPortals());
 	// What a mention's and a link's views ask of the app
 	const [host] = React.useState<TBlockHost>(() => ({
-		openLink: (target) => handleOpenLink(target),
-		openUrl: (url) => openLink('url', url),
-		watchLinkIcon: (target, onIcon) => handleWatchLinkIcon(target, onIcon),
-		DatabaseView: () => null,
-		blockSettings: (body) => commands.blockSettings(body),
-		withBlockSettings: (name, body, change) => commands.withBlockSettings(name, body, change)
+		links: {
+			openPage: (target) => handleOpenLink(target),
+			openUrl: (url) => openLink('url', url),
+			watchIcon: (target, onIcon) => handleWatchLinkIcon(target, onIcon)
+		},
+		settings: {
+			read: (body) => commands.blockSettings(body),
+			write: (name, body, change) => commands.withBlockSettings(name, body, change)
+		}
 	}));
 	// The title's keys and menus; the `@` and `[[` menu takes keys first while it shows
 	const [plugins] = React.useState<Plugin[]>(() => [
@@ -283,7 +286,7 @@ export interface TTitleEditorProps {
 	/** ↓, or → at the title's end */
 	onDown: () => void;
 	openLink: (target: string) => void;
-	watchLinkIcon: TBlockHost['watchLinkIcon'];
+	watchLinkIcon: TBlockHost['links']['watchIcon'];
 	LinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 }
 

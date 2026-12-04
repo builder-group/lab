@@ -8,11 +8,8 @@ import {
 	EyeIcon,
 	FrameIcon,
 	GlobeIcon,
-	Link2Icon,
 	MapIcon,
-	PencilIcon,
 	PlayIcon,
-	RefreshCwIcon,
 	SpotifyIcon,
 	SquarePlayIcon,
 	toasts,
@@ -25,8 +22,8 @@ import {
 	CAPTION_ACTION,
 	defineBlock,
 	useBlockAction,
-	useEmbedLoading,
-	type TBlockPartProps
+	type TBlockPartProps,
+	type TFrameLoading
 } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
@@ -64,7 +61,7 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 		switch (id) {
 			case 'open':
 				if (url !== '') {
-					host.openUrl(url);
+					host.links.openUrl(url);
 				}
 				return url !== '';
 			case 'edit-link':
@@ -126,7 +123,11 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 				data-resizing={drag.width != null ? '' : undefined}
 			>
 				{target == null ? (
-					<button type="button" className="kioku-embed-card" onClick={() => host.openUrl(url)}>
+					<button
+						type="button"
+						className="kioku-embed-card"
+						onClick={() => host.links.openUrl(url)}
+					>
 						<AppWindowIcon aria-hidden />
 						<span className="kioku-embed-card-title">{hostOf(url)}</span>
 						<span className="kioku-embed-note">Opens in the browser</span>
@@ -182,7 +183,7 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 		onHeight,
 		handles
 	} = props;
-	const loading = useEmbedLoading();
+	const loading = useFrameLoading(host);
 	const isOnline = useOnline();
 	const player = usePlayer(target, host);
 	const [isAsked, setIsAsked] = React.useState(false);
@@ -224,8 +225,8 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 					poster={poster}
 					waiting={waiting}
 					onLoad={() => setIsAsked(true)}
-					onOpen={() => host.openUrl(url)}
-					onSettings={host.openEmbedSettings}
+					onOpen={() => host.links.openUrl(url)}
+					onSettings={host.web?.frames.openSettings}
 				/>
 			) : null}
 			{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
@@ -343,6 +344,22 @@ const MARKS: Record<string, TIcon> = {
 };
 
 /**
+ * When frames load, as the person set it on this device; without the web capability, only on a click, so the page
+ * contacts no other site unasked
+ */
+function useFrameLoading(host: TBlockPartProps['host']): TFrameLoading {
+	const loading = host.web?.frames.loading;
+	return React.useSyncExternalStore(
+		loading?.watch ?? watchNothing,
+		() => loading?.get() ?? 'click'
+	);
+}
+
+function watchNothing(): () => void {
+	return () => {};
+}
+
+/**
  * Where YouTube's player page is, as `TEmbedTarget.frame` takes it: `undefined` while asked for, `null` for a site
  * that needs none or when the page isn't there
  */
@@ -354,7 +371,7 @@ function usePlayer(target: TEmbedTarget, host: TBlockPartProps['host']): string 
 			return;
 		}
 		let isLive = true;
-		void (host.videoPlayer?.() ?? Promise.resolve(null)).then((origin) => {
+		void (host.web?.frames.playerOrigin() ?? Promise.resolve(null)).then((origin) => {
 			if (isLive) {
 				setPlayer(origin);
 			}
@@ -381,7 +398,7 @@ const Toolbar: React.FC<
 					<CaptionsIcon />
 				</ToolbarButton>
 			) : null}
-			<ToolbarButton label="Open in browser" onClick={() => host.openUrl(url)}>
+			<ToolbarButton label="Open in browser" onClick={() => host.links.openUrl(url)}>
 				<ExternalLinkIcon />
 			</ToolbarButton>
 		</BlockToolbar>
@@ -439,7 +456,12 @@ const EMBED_KIND: TMediaKind = {
 export const embed = defineBlock({
 	id: 'embed',
 	label: 'Embed',
-	icon: AppWindowIcon,
+	description:
+		"Another site's page, such as a video or a map, in a frame that loads as it comes into view or on a click.",
+	examples: [
+		'```kioku-embed@1 {align=left width=560 height=315}\nurl: https://www.youtube.com/watch?v=aqz-KE-bpKQ\ncaption: The opening scene\n```\n'
+	],
+	icon: 'app-window',
 	markdown: { fence: 'embed' },
 	content: 'none',
 	attrs: { align: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
@@ -452,11 +474,11 @@ export const embed = defineBlock({
 		}
 	],
 	actions: [
-		{ id: 'open', label: 'Open in browser', icon: ExternalLinkIcon, hint: 'Space', primary: true },
-		{ id: 'edit-link', label: 'Edit link', icon: PencilIcon },
-		{ id: 'refresh', label: 'Refresh preview', icon: RefreshCwIcon },
+		{ id: 'open', label: 'Open in browser', icon: 'external-link', hint: 'Space', primary: true },
+		{ id: 'edit-link', label: 'Edit link', icon: 'pencil' },
+		{ id: 'refresh', label: 'Refresh preview', icon: 'refresh-cw' },
 		CAPTION_ACTION,
-		{ id: 'copy-link', label: 'Copy link', icon: Link2Icon }
+		{ id: 'copy-link', label: 'Copy link', icon: 'link-2' }
 	],
 	// The paste menu offers an embed only for a site Kioku knows; `/embed` takes any https page
 	fromUrl: {

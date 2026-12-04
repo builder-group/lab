@@ -1,10 +1,11 @@
-import { MinusIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 export const divider = defineBlock({
 	id: 'divider',
 	label: 'Divider',
-	icon: MinusIcon,
+	description: 'A line across the page between blocks.',
+	examples: ['Above\n\n---\n\nBelow\n'],
+	icon: 'minus',
 	markdown: { native: 'rule' },
 	content: 'none',
 	slash: [

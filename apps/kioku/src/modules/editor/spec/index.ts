@@ -7,17 +7,26 @@
 export type { TPortalContext } from '../view/BlockPortals';
 export { safeHref } from '../model/href';
 export { useCodeWrap } from '../state/code-wrap';
-export { useEmbedLoading, type TEmbedLoading } from '../state/embed-loading';
 export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
+export { BlockIcon, blockIcon, type TBlockIcon } from './icons';
+export { optionChange, optionValue, type TOptionValue } from './options';
 export type {
 	TBlockGroup,
 	TBlockHost,
+	TDatabaseCapability,
 	TDatabaseViewProps,
 	TFileInfo,
+	TFilesCapability,
+	TFrameLoading,
+	TFramesCapability,
 	TLinkIcon,
 	TLinkPreview,
-	TPreviewFor
+	TLinksCapability,
+	TPreviewImages,
+	TSettingsCapability,
+	TWatched,
+	TWebCapability
 } from './host';
 export {
 	defineBlock,
@@ -29,6 +38,10 @@ export {
 	type TBlockFiles,
 	type TBlockFromUrl,
 	type TBlockMarkdown,
+	type TBlockOption,
+	type TChoiceOption,
+	type TOptionChoice,
+	type TSwitchOption,
 	type TBlockPartProps,
 	type TBlockTraits,
 	type TBlockView,

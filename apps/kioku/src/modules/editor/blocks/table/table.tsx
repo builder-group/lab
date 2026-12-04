@@ -1,4 +1,3 @@
-import { TableIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 /**
@@ -12,7 +11,9 @@ import { defineBlock } from '../../spec';
 export const table = defineBlock({
 	id: 'table',
 	label: 'Table',
-	icon: TableIcon,
+	description: 'A table of rich text cells under a header row.',
+	examples: ['| Day | Plan |\n| --- | --- |\n| Mon | Rest |\n'],
+	icon: 'table',
 	markdown: { native: 'table' },
 	content: { table: { columns: 3, rows: 3 } },
 	slash: [{ id: 'table', label: 'Table', keywords: ['grid', 'simple table'] }],

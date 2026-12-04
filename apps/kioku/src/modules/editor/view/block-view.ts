@@ -140,7 +140,7 @@ export class BlockView implements NodeView {
 		setData(dom, 'level', attrs.data['level']);
 		// The name a frame of a block from elsewhere is labeled with, such as `acme-quiz@1`
 		const isFrame = spec != null && isAnyDirective(spec);
-		setData(dom, 'directive', isFrame ? directiveName(spec.markdown, attrs.form) : null);
+		setData(dom, 'directive', isFrame ? directiveName(spec, attrs.form) : null);
 		// Lists, to-dos and toggles sit closer to each other than other blocks, and a block's spacing depends on
 		// whether its nested blocks show, see block-view.css
 		const isList = lead != null && LIST_LEADS.has(lead) && attrs.data['level'] == null;
@@ -321,7 +321,7 @@ export class BlockView implements NodeView {
 		}
 		// In place of the block as it is once its settings are written, unless it went meanwhile
 		const node = this.node;
-		void blockFromUrl(spec, url, host).then(
+		void blockFromUrl(spec, url, host.settings).then(
 			(block) => {
 				const at = this.getPos();
 				if (at == null || this.node !== node || !this.view.editable) {

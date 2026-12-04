@@ -4,9 +4,7 @@ import {
 	CaptionsIcon,
 	copyText,
 	ExternalLinkIcon,
-	FolderOpenIcon,
-	Link2Icon,
-	ReplaceIcon
+	FolderOpenIcon
 } from '@/components';
 import { fileName, keysLabel } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
@@ -35,11 +33,11 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 
 	const reveal = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.revealFile?.(src);
-		return host.revealFile != null;
+		host.files?.reveal?.(src);
+		return host.files?.reveal != null;
 	};
 
 	useBlockAction(rootRef, (id) => {
@@ -102,7 +100,7 @@ const AudioPart: React.FC<TBlockPartProps> = (props) => {
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />
 							</ToolbarButton>
-						) : host.revealFile != null ? (
+						) : host.files?.reveal != null ? (
 							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
 								<FolderOpenIcon />
 							</ToolbarButton>
@@ -145,7 +143,9 @@ const AUDIO_KIND: TMediaKind = {
 export const audio = defineBlock({
 	id: 'audio',
 	label: 'Audio',
-	icon: AudioLinesIcon,
+	description: 'An audio file in a player, written as an image whose file is audio.',
+	examples: ['![Birdsong](Trip/birdsong.mp3)\n'],
+	icon: 'audio-lines',
 	markdown: { native: 'image', extensions: AUDIO_EXTENSIONS },
 	content: 'none',
 	attrs: {
@@ -158,14 +158,14 @@ export const audio = defineBlock({
 		{ id: 'audio', label: 'Audio', keywords: ['sound', 'music', 'recording', 'mp3', 'voice'] }
 	],
 	actions: [
-		{ id: 'reveal', label: 'Reveal in Finder', icon: FolderOpenIcon },
+		{ id: 'reveal', label: 'Reveal in Finder', icon: 'folder-open' },
 		CAPTION_ACTION,
-		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
-		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
+		{ id: 'replace', label: 'Replace', icon: 'replace' },
+		{ id: 'copy-path', label: 'Copy path', icon: 'link-2' }
 	],
 	files: {
 		accept: ['audio/*', ...AUDIO_EXTENSIONS.map((ext) => `.${ext}`)].join(','),
-		attrsFor: (src) => ({ src, alt: fileName(src) })
+		nameAs: 'alt'
 	},
 	view: {
 		className: 'kk-audio kk-media',

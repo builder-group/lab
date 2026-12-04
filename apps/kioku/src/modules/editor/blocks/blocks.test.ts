@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
+import type { Node } from 'prosemirror-model';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '.';
+import { PageSource } from '../model/page-source';
+import { blockAttrs } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
 import { crateHost } from '../testing/crate-host';
 import { openEditor } from '../testing/test-editor';
@@ -387,6 +390,47 @@ describe('table of contents', () => {
 		expect(await page.saved()).toContain('Intro\n\n```kioku-contents@1\n```\n');
 	});
 });
+
+// Each spec's examples, which `kioku mcp`'s guide teaches, read as the spec's block and written back byte for byte
+describe('the built-in blocks’ examples', () => {
+	const examples = BUILT_IN_BLOCKS.flatMap((spec) =>
+		spec.examples.map((example) => [spec.id, example] as const)
+	);
+
+	it('should give every built-in block a description and an example', () => {
+		for (const spec of BUILT_IN_BLOCKS) {
+			expect(spec.description, spec.id).toMatch(/^[A-Z].*\.$/);
+			expect(spec.examples.length, spec.id).toBeGreaterThan(0);
+		}
+	});
+
+	it.each(examples)(
+		'should read the %s block’s example as one and write it back as it was',
+		async (id, example) => {
+			// Prepare
+			const source = new PageSource(registry);
+			const doc = source.read(await host.parse(example), example);
+
+			// Act
+			const output = await host.serialize(source.write(doc).edit, example);
+
+			// Assert
+			expect(kindsIn(doc)).toContain(id);
+			expect(output.text).toBe(example);
+		}
+	);
+});
+
+/** The kinds of `doc`'s blocks at any depth */
+function kindsIn(doc: Node): string[] {
+	const kinds: string[] = [];
+	doc.descendants((node) => {
+		if (node.type.name === 'block') {
+			kinds.push(blockAttrs(node).kind);
+		}
+	});
+	return kinds;
+}
 
 function open(text: string): ReturnType<typeof openEditor> {
 	return openEditor(text, { host, registry });

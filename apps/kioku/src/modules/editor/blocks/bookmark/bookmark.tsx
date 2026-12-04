@@ -1,13 +1,5 @@
 import React from 'react';
-import {
-	BookmarkIcon,
-	copyText,
-	ExternalLinkIcon,
-	GlobeIcon,
-	Link2Icon,
-	PencilIcon,
-	RefreshCwIcon
-} from '@/components';
+import { BookmarkIcon, copyText, GlobeIcon } from '@/components';
 import {
 	CAPTION_ACTION,
 	defineBlock,
@@ -38,7 +30,7 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 		switch (id) {
 			case 'open':
 				if (url !== '') {
-					host.openUrl(url);
+					host.links.openUrl(url);
 				}
 				return url !== '';
 			case 'edit-link':
@@ -99,7 +91,7 @@ const BookmarkPart: React.FC<TBlockPartProps> = (props) => {
 					draggable={false}
 					onClick={(event) => {
 						event.preventDefault();
-						host.openUrl(url);
+						host.links.openUrl(url);
 					}}
 				>
 					<span className="kioku-bookmark-text">
@@ -168,17 +160,21 @@ const BOOKMARK_KIND: TMediaKind = {
 export const bookmark = defineBlock({
 	id: 'bookmark',
 	label: 'Web bookmark',
-	icon: BookmarkIcon,
+	description: 'A web link shown as a card with what its page says about itself, fetched once.',
+	examples: [
+		'```kioku-bookmark@1\nurl: https://www.gov.uk/council-tax\ntitle: Council Tax - GOV.UK\ncaption: For the new flat\n```\n'
+	],
+	icon: 'bookmark',
 	markdown: { fence: 'bookmark' },
 	content: 'none',
 	group: 'Media',
 	slash: [{ id: 'bookmark', label: 'Web bookmark', keywords: ['link', 'preview', 'url', 'card'] }],
 	actions: [
-		{ id: 'open', label: 'Open in browser', icon: ExternalLinkIcon, hint: 'Space', primary: true },
-		{ id: 'edit-link', label: 'Edit link', icon: PencilIcon },
-		{ id: 'refresh', label: 'Refresh preview', icon: RefreshCwIcon },
+		{ id: 'open', label: 'Open in browser', icon: 'external-link', hint: 'Space', primary: true },
+		{ id: 'edit-link', label: 'Edit link', icon: 'pencil' },
+		{ id: 'refresh', label: 'Refresh preview', icon: 'refresh-cw' },
 		CAPTION_ACTION,
-		{ id: 'copy-link', label: 'Copy link', icon: Link2Icon }
+		{ id: 'copy-link', label: 'Copy link', icon: 'link-2' }
 	],
 	fromUrl: {
 		label: () => 'Bookmark'

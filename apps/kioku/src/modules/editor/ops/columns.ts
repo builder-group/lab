@@ -1,6 +1,6 @@
 import type { Node } from 'prosemirror-model';
 import type { Transaction } from 'prosemirror-state';
-import { emptyLine } from '../model/read';
+import { emptyBlock, emptyLine } from '../model/read';
 import { blockAttrs, nodeType } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 import { parentBlock, rangeBlocks, removeRange, type TBlock, type TBlockRange } from './blocks';
@@ -86,9 +86,9 @@ export function dropBeside(
 }
 
 /** A row of `count` columns, each holding an empty text line, as the `/` menu's 2 columns makes */
-export function newColumns(count: number): Node {
+export function newColumns(count: number, registry: BlockRegistry): Node {
 	const columns = Array.from({ length: Math.max(2, count) }, () =>
-		columnOf([nodeType('block').create({ kind: 'text', data: {} }, emptyLine())])
+		columnOf([emptyBlock(registry.defaultBlock.id)])
 	);
 	return nodeType('block').create({ kind: 'columns', data: {} }, [
 		emptyLine(),

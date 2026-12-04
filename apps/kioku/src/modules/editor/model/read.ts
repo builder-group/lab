@@ -9,6 +9,7 @@ import type {
 	TMdRow,
 	TSpan
 } from '../markdown/ast';
+import { readIdentity } from '../spec/identity';
 import {
 	attrsSig,
 	entryAttrs,
@@ -34,7 +35,10 @@ export function readDocument(
 	rev: number
 ): Node {
 	const blocks = document.blocks.map((block) => readBlock(block, text, registry, rev));
-	return nodeType('doc').create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
+	return nodeType('doc').create(
+		null,
+		blocks.length > 0 ? blocks : [emptyBlock(registry.defaultBlock.id)]
+	);
 }
 
 /** A block of the tree of `text`, revision `rev` of the page's text, which its spans and its lines' refer to */
@@ -128,7 +132,11 @@ export function readBlock(
 				{
 					...attrsOf(spec, {}, block.attrs),
 					// A block claiming every directive keeps the name it was read with, to write it back
-					form: { closed: block.closed, name: isAnyDirective(spec) ? block.name : undefined },
+					form: {
+						closed: block.closed,
+						name: isAnyDirective(spec) ? block.name : undefined,
+						version: readIdentity(block)?.version ?? undefined
+					},
 					lineFrom: 'title'
 				},
 				block.title != null ? titleLine(block.title) : emptyLine(),
@@ -163,7 +171,7 @@ export function readBlock(
 		}
 		case 'fenced_block':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { version: block.version } },
+				{ ...attrsOf(spec, {}, block.attrs), form: { version: readIdentity(block)?.version } },
 				nodeType('atom').create({ text: block.text }),
 				[]
 			);
@@ -331,7 +339,8 @@ export function emptyLine(): Node {
 	return nodeType('line').create({ span: null, key: newLineKey() });
 }
 
-export function emptyBlock(kind = 'text', data: TBlockAttrs = {}): Node {
+/** An empty block of `kind` with a line, the registry's default block for an empty line of text */
+export function emptyBlock(kind: string, data: TBlockAttrs = {}): Node {
 	return nodeType('block').create({ kind, data }, emptyLine());
 }
 

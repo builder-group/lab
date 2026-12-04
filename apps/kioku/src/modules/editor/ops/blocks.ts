@@ -3,6 +3,7 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
+import { fenceWritten } from '../spec/identity';
 import {
 	colorAttrs,
 	nativeOf,
@@ -179,12 +180,13 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 export async function blockFromUrl(
 	spec: TBlockDefinition,
 	url: string,
-	host: Pick<TBlockHost, 'withBlockSettings'>
+	settings: TBlockHost['settings']
 ): Promise<Node> {
-	if (!('fence' in spec.markdown)) {
+	const fence = fenceWritten(spec, null);
+	if (fence == null) {
 		throw new Error(`A ${spec.id} isn't made from a link`);
 	}
-	const body = await host.withBlockSettings(spec.markdown.fence, '', { url });
+	const body = await settings.write(fence.name, '', { url });
 	const made = newBlock(spec);
 	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }
@@ -196,7 +198,7 @@ export function nextKind(
 ): { spec: TBlockDefinition; attrs: TBlockAttrs } {
 	const spec = registry.get(kind);
 	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
-	return isItem ? { spec, attrs: {} } : { spec: registry.require('text'), attrs: {} };
+	return isItem ? { spec, attrs: {} } : { spec: registry.defaultBlock, attrs: {} };
 }
 
 /** Flips the attribute a block's `check` trait names, as a to-do's box does; `false` for a block without one */

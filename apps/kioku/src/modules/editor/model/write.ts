@@ -1,5 +1,4 @@
 import type { Node } from 'prosemirror-model';
-import { FENCE_VERSIONS } from '@/environment';
 import {
 	blockToEdit,
 	type TAlign,
@@ -14,6 +13,7 @@ import {
 	type TMdBlock,
 	type TSpan
 } from '../markdown/ast';
+import { fenceWritten } from '../spec/identity';
 import {
 	attrsSig,
 	directiveName,
@@ -248,7 +248,7 @@ function writeBlock(
 	} else {
 		edit = {
 			type: 'container',
-			name: directiveName(form, attrs.form) ?? spec.id,
+			name: directiveName(spec, attrs.form) ?? spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
 			closed: attrs.form['closed'] === false ? false : undefined,
@@ -324,14 +324,14 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, text: lines };
 	}
 	if ('fence' in form) {
-		// The version it was read with, else its family's current one, which kioku-format owns. The crate keeps a
-		// line read without a version as it is unless the line changes.
-		const version = attrs.form['version'];
-		const current: Partial<Record<string, number>> = FENCE_VERSIONS;
+		// The version it was read with, else the spec's. The crate keeps a line read without a version as it is unless
+		// the line changes.
+		const read = attrs.form['version'];
+		const written = fenceWritten(spec, typeof read === 'number' ? read : null);
 		return {
 			type: 'fenced_block',
-			name: form.fence,
-			version: typeof version === 'number' ? version : current[form.fence],
+			name: written?.name ?? form.fence,
+			version: written?.version,
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};

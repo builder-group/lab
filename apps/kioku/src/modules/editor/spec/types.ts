@@ -3,6 +3,7 @@ import type { TIcon } from '@/components';
 import type { TSubPageKind } from '../chrome/chrome-host';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
+import type { TBlockIcon } from './icons';
 import { checkBlock } from './registry';
 
 /**
@@ -16,7 +17,14 @@ export interface TBlockDefinition {
 	id: string;
 	/** The name menus show */
 	label: string;
-	icon: TIcon;
+	/** What the block is for, in a sentence, for `kioku mcp`'s guide and a later Blocks page */
+	description: string;
+	/**
+	 * Markdown pages holding the block as Kioku writes it, each ending with a line ending, which `blocks.test.ts` reads
+	 * and writes back byte for byte and `kioku mcp`'s guide teaches agents
+	 */
+	examples: readonly string[];
+	icon: TBlockIcon;
 	markdown: TBlockMarkdown;
 	content: TBlockContent;
 	/**
@@ -39,8 +47,13 @@ export interface TBlockDefinition {
 	group?: TBlockGroup;
 	/** Typed at the start of a line, then a space; and keys that turn the caret's block into it */
 	shortcuts?: TShortcut[];
-	/** What an empty line of this block says */
-	placeholder?: string | ((attrs: TBlockAttrs) => string);
+	/** What an empty line of this block says, `{key}` standing for an attribute's value, as `Heading {level}` */
+	placeholder?: string;
+	/**
+	 * What an empty line says instead while an attribute is set, by its key, as a toggle with a level says
+	 * `Toggle heading {level}`
+	 */
+	placeholderWhen?: Record<string, string>;
 	/** Says the placeholder only while the line has the caret, as Notion's text and to-dos do */
 	isPlaceholderAtCaret?: boolean;
 	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
@@ -52,6 +65,11 @@ export interface TBlockDefinition {
 	 * out through `useBlockAction`; `keys` run one on the selected block.
 	 */
 	actions?: TBlockAction[];
+	/**
+	 * The settings a person changes, each drawn the same for every block where its `place` says: the block menu, after
+	 * the block's own rows, or the block's hover toolbar, as an image's Align
+	 */
+	options?: TBlockOption[];
 	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
 	view?: TBlockView;
 	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
@@ -73,14 +91,19 @@ export interface TBlockFromUrl {
 export interface TBlockFiles {
 	/** An `<input>`'s `accept`: MIME types such as `image/*`, extensions such as `.pdf`, or `*` for any file */
 	accept: string;
-	/** The block's attributes for a file saved as `src` */
-	attrsFor: (src: string) => TBlockAttrs;
+	/**
+	 * The attribute the file's name goes in, such as a file block's `name` or a PDF's `alt`; the saved file's path is
+	 * always `src`
+	 */
+	nameAs?: string;
 }
 
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
  * only an image, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
- * block, `code` a code fence by its language, `*` for any language not claimed by another block.
+ * block, `code` a code fence by its language, `*` for any language not claimed by another block. A third party's
+ * directive or fence names its `owner` and the `version` of its format, `:::acme-quiz@1` and ```` ```acme-chart@2 ````;
+ * Kioku's own leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
@@ -90,9 +113,17 @@ export type TBlockMarkdown =
 			extensions?: string[];
 	  }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
-	| { directive: string }
-	| { fence: string }
+	| ({ directive: string } & TBlockOwner)
+	| ({ fence: string } & TBlockOwner)
 	| { code: string };
+
+/** Who owns a directive or a fence, and the newest version of it the spec reads; Kioku's own leave both out */
+export interface TBlockOwner {
+	/** A third party's name, such as `acme`, letters and digits; never `kioku` */
+	owner?: string;
+	/** The newest version of the block's format the spec reads; a block written in a newer one stays as written */
+	version?: number;
+}
 
 /**
  * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, code, plain
@@ -128,7 +159,12 @@ export interface TSlashEntry {
 	hint?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
-	icon?: TIcon;
+	icon?: TBlockIcon;
+	/**
+	 * Its place among the `/` menu's Suggested, which the blocks used last on the device fill first, for a block people
+	 * reach for most after text
+	 */
+	suggested?: number;
 }
 
 export interface TShortcut {
@@ -190,6 +226,12 @@ export interface TBlockTraits {
 	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
 	exitsWhenEmpty?: boolean;
 	/**
+	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's or a
+	 * toggle heading's `level`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
+	 * set, nor a default for it, is no heading.
+	 */
+	heading?: string;
+	/**
 	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them and
 	 * has a width. Turn into skips them, blocks dropped beside a column join its row, and the `/` menu makes a row of
 	 * `count` columns, each with an empty line.
@@ -202,13 +244,56 @@ export interface TBlockAction {
 	/** What `useBlockAction` hears, such as `caption` */
 	id: string;
 	label: string;
-	icon: TIcon;
+	icon: TBlockIcon;
 	/** Shown on the right of one without `keys`, such as Space for a primary one */
 	hint?: string;
 	/** A key, in ProseMirror's notation, that runs it on the selected block, shown on the right in its menu */
 	keys?: string;
 	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
 	primary?: boolean;
+}
+
+/**
+ * A setting of a block, as data: a choice of values or a switch, stored as one of the block's `attrs`, written as
+ * `{key=value}`, or as a key of a fenced block's YAML. The value at `default` is written as nothing.
+ */
+export type TBlockOption = TChoiceOption | TSwitchOption;
+
+interface TOptionBase {
+	/** The attribute's key, or the key in the fence's YAML */
+	key: string;
+	/** Its row in the block menu or its button in the toolbar, such as Align */
+	label: string;
+	icon: TBlockIcon;
+	/**
+	 * Where it shows, in one place: `menu`, the block menu (the default), or `toolbar`, the hover toolbar a block's part
+	 * draws with `ToolbarOption`, as Notion has an image's Align
+	 */
+	place?: 'menu' | 'toolbar';
+}
+
+export interface TChoiceOption extends TOptionBase {
+	type: 'choice';
+	/** Its values, in the order the menu lists them */
+	choices: TOptionChoice[];
+	/** The value a block without the key has, one of `choices` */
+	default: string;
+	/** `attribute`, one of the block's string `attrs`; `setting`, a key of a fenced block's YAML */
+	stored: 'attribute' | 'setting';
+}
+
+export interface TSwitchOption extends TOptionBase {
+	type: 'boolean';
+	default: boolean;
+	/** One of the block's boolean `attrs`; a fence's YAML holds text, so a switch is an attribute */
+	stored: 'attribute';
+}
+
+export interface TOptionChoice {
+	value: string;
+	/** Its row, such as Align left */
+	label: string;
+	icon?: TBlockIcon;
 }
 
 /** What a block's React parts get: its attributes and source, and the changes they may make */

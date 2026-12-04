@@ -1,12 +1,18 @@
 import type React from 'react';
-import { Table2Icon } from '@/components';
 import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
 
-/** The database module's view, through the host; changing its view, filter or sort rewrites the fence's YAML */
+/**
+ * The database module's view, through the host's database capability; changing its view, filter or sort rewrites
+ * the fence's YAML. Without the capability, the block shows nothing.
+ */
 const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, source, isSelected, setSource, remove, pagePath, readOnly } = props;
+	const View = host.database?.View;
+	if (View == null) {
+		return null;
+	}
 	return (
-		<host.DatabaseView
+		<View
 			source={source}
 			isSelected={isSelected}
 			onSourceChange={setSource}
@@ -24,7 +30,12 @@ const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 export const databaseView = defineBlock({
 	id: 'view',
 	label: 'Database view',
-	icon: Table2Icon,
+	description:
+		"A database's rows in the page, as a saved view shows them or with the block's own filter, sort and grouping, and tabs of views.",
+	examples: [
+		'```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
+	],
+	icon: 'table-2',
 	markdown: { fence: 'view' },
 	content: 'none',
 	group: APP_BLOCK_GROUP,

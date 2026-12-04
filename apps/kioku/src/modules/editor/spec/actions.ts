@@ -1,5 +1,4 @@
 import React from 'react';
-import { CaptionsIcon } from '@/components';
 import type { TBlockAction } from './types';
 
 /*
@@ -51,7 +50,7 @@ const BLOCK_ACTION_EVENT = 'kioku-block-action';
 export const CAPTION_ACTION = {
 	id: 'caption',
 	label: 'Caption',
-	icon: CaptionsIcon,
+	icon: 'captions',
 	keys: 'Mod-Alt-m'
 } as const satisfies TBlockAction;
 

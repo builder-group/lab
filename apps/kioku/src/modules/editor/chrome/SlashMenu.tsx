@@ -10,7 +10,7 @@ import {
 	OVERLAY_TRAILING
 } from '@/components/overlay';
 import { cn, scrollIntoList } from '@/lib';
-import { BLOCK_GROUPS, filterBlocks, type TMenuEntry } from './catalog';
+import { blockGroups, filterBlocks, type TMenuEntry } from './catalog';
 import { placeAtLine } from './placement';
 import { $recentBlocks, suggestedBlocks, type SlashMenuCx } from './SlashMenuCx';
 
@@ -194,7 +194,7 @@ function slashGroups(
 				]
 			: [
 					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent, catalog)) },
-					...BLOCK_GROUPS.map((group) => ({
+					...blockGroups(catalog).map((group) => ({
 						label: group,
 						items: rowsOf(items.filter((item) => item.group === group))
 					}))

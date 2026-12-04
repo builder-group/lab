@@ -73,7 +73,7 @@ describe('block operations', () => {
 	it('should turn a toggle into text and put its blocks after it', async () => {
 		const page = await open(':::toggle Tog\nChild\n:::\n');
 		const text = await page.run((tr) =>
-			turnInto(tr, page.find('Tog').pos, registry.require('text'), {}, registry)
+			turnInto(tr, page.find('Tog').pos, registry.defaultBlock, {}, registry)
 		);
 		expect(text).toBe('Tog\n\nChild\n');
 	});

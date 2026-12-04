@@ -4,9 +4,7 @@ import {
 	copyText,
 	ExternalLinkIcon,
 	FileTextIcon,
-	FolderOpenIcon,
-	Link2Icon,
-	ReplaceIcon
+	FolderOpenIcon
 } from '@/components';
 import { fileName, keysLabel } from '@/lib';
 import { CAPTION_ACTION, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
@@ -37,19 +35,19 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 
 	const open = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.openFile?.(src);
-		return host.openFile != null;
+		host.files?.open?.(src);
+		return host.files?.open != null;
 	};
 	const reveal = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.revealFile?.(src);
-		return host.revealFile != null;
+		host.files?.reveal?.(src);
+		return host.files?.reveal != null;
 	};
 
 	useBlockAction(rootRef, (id) => {
@@ -112,7 +110,7 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 						<ToolbarButton label={isRemote ? 'View original' : 'Open'} onClick={open}>
 							<ExternalLinkIcon />
 						</ToolbarButton>
-						{!isRemote && host.revealFile != null ? (
+						{!isRemote && host.files?.reveal != null ? (
 							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
 								<FolderOpenIcon />
 							</ToolbarButton>
@@ -158,7 +156,10 @@ const PDF_KIND: TMediaKind = {
 export const pdf = defineBlock({
 	id: 'pdf',
 	label: 'PDF',
-	icon: FileTextIcon,
+	description:
+		'A PDF shown in the page at the height it was dragged to, written as an image whose file is a PDF.',
+	examples: ['![Lease](Flat/lease.pdf) {height=600}\n'],
+	icon: 'file-text',
 	markdown: { native: 'image', extensions: ['pdf'] },
 	content: 'none',
 	attrs: {
@@ -170,15 +171,15 @@ export const pdf = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'pdf', label: 'PDF', keywords: ['document', 'preview', 'embed'] }],
 	actions: [
-		{ id: 'open', label: 'Open', icon: ExternalLinkIcon, hint: 'Space', primary: true },
-		{ id: 'reveal', label: 'Reveal in Finder', icon: FolderOpenIcon },
+		{ id: 'open', label: 'Open', icon: 'external-link', hint: 'Space', primary: true },
+		{ id: 'reveal', label: 'Reveal in Finder', icon: 'folder-open' },
 		CAPTION_ACTION,
-		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
-		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
+		{ id: 'replace', label: 'Replace', icon: 'replace' },
+		{ id: 'copy-path', label: 'Copy path', icon: 'link-2' }
 	],
 	files: {
 		accept: 'application/pdf,.pdf',
-		attrsFor: (src) => ({ src, alt: fileName(src) })
+		nameAs: 'alt'
 	},
 	view: {
 		className: 'kk-pdf kk-media',

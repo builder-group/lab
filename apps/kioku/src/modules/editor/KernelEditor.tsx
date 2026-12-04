@@ -3,9 +3,9 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { toasts } from '@/components';
-import { commands, openLink } from '@/environment';
+import { commands, openLink, type PreviewFor } from '@/environment';
 import { cn, errorMessage } from '@/lib';
-import { BUILT_IN_BLOCKS } from './blocks';
+import { BUILT_IN_REGISTRY } from './built-in';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
 import { BlockGutter } from './chrome/block/BlockGutter';
 import { BlockMenu } from './chrome/block/BlockMenu';
@@ -33,9 +33,17 @@ import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
 import type { THeadingEntry } from './model/outline';
-import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } from './spec/host';
-import { BlockRegistry } from './spec/registry';
+import {
+	type TBlockHost,
+	type TDatabaseCapability,
+	type TFileInfo,
+	type TLinkPreview,
+	type TLinksCapability,
+	type TPreviewImages
+} from './spec/host';
+import type { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
+import { EMBED_LOADING } from './state/embed-loading';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
 import { holdScroll } from './view/hold-scroll';
 
@@ -69,12 +77,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		openFile,
 		fileInfo,
 		linkPreview,
-		videoPlayer,
-		openEmbedSettings,
+		playerOrigin,
+		openFrameSettings,
 		isTemplate = false,
 		hasTitleKey = false,
 		viewStateKey,
-		DatabaseView = NoDatabaseView,
+		registry = BUILT_IN_REGISTRY,
+		DatabaseView,
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker,
 		LinkPicker = NoLinkPicker,
@@ -123,7 +132,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		(src: string): Promise<TFileInfo | null> => fileInfo?.(src) ?? Promise.resolve(null)
 	);
 	const handleLinkPreview = useEventCallback(
-		(url: string, purpose: TPreviewFor, replacing?: string): Promise<TLinkPreview> =>
+		(url: string, purpose: PreviewFor, replacing?: string): Promise<TLinkPreview> =>
 			linkPreview?.(url, purpose, replacing) ?? Promise.reject(new Error('No previews here'))
 	);
 	const [isReady, setIsReady] = React.useState(false);
@@ -133,24 +142,38 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		initialRef.current = initial;
 	});
 
+	// The menus listing the editor's blocks, for the editor's life
+	const [menus] = React.useState(() => new MenuCatalog(registry, BUILT_IN_INLINES));
+
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
-		openLink: (value) => handleOpenLink(value),
-		openUrl: (url) => openLink('url', url),
-		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
-		DatabaseView,
-		blockSettings: (body) => commands.blockSettings(body),
-		withBlockSettings: (name, body, change) => commands.withBlockSettings(name, body, change),
-		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
-		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined,
-		openFile: openFile != null ? (src) => handleOpenFile(src) : undefined,
-		fileInfo: fileInfo != null ? (src) => handleFileInfo(src) : undefined,
-		linkPreview:
-			linkPreview != null
-				? (url, purpose, replacing) => handleLinkPreview(url, purpose, replacing)
-				: undefined,
-		videoPlayer,
-		openEmbedSettings
+		links: {
+			openPage: (value) => handleOpenLink(value),
+			openUrl: (url) => openLink('url', url),
+			watchIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon)
+		},
+		settings: {
+			read: (body) => commands.blockSettings(body),
+			write: (name, body, change) => commands.withBlockSettings(name, body, change)
+		},
+		files: {
+			add: addFile != null ? (file) => handleAddFile(file) : undefined,
+			reveal: revealFile != null ? (src) => handleRevealFile(src) : undefined,
+			open: openFile != null ? (src) => handleOpenFile(src) : undefined,
+			info: fileInfo != null ? (src) => handleFileInfo(src) : undefined
+		},
+		web: {
+			preview:
+				linkPreview != null
+					? (url, keep, replacing) => handleLinkPreview(url, PREVIEW_FOR[keep], replacing)
+					: undefined,
+			frames: {
+				loading: EMBED_LOADING,
+				playerOrigin: () => playerOrigin?.() ?? Promise.resolve(null),
+				openSettings: openFrameSettings
+			}
+		},
+		database: DatabaseView != null ? { View: DatabaseView } : undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -158,8 +181,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const [slash] = React.useState(
 		() =>
 			new SlashMenuCx(
-				REGISTRY,
-				MENUS,
+				registry,
+				menus,
 				createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
 			)
 	);
@@ -182,8 +205,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 							: undefined,
 					onEscapeOut: () => handleEscapeOut()
 				},
-				REGISTRY,
-				MENUS,
+				registry,
+				menus,
 				{
 					bytesOf: (blocks) => link.editor?.bytesOf(blocks.map((b) => b.node)) ?? null,
 					writeBlocks: (blocks) =>
@@ -192,17 +215,18 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						const lines = link.editor?.linesOf(blocks.map((b) => b.node));
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
-					acceptsFiles: () => addFile != null && !link.isReadOnly
+					acceptsFiles: () => addFile != null && !link.isReadOnly,
+					settings: host.settings
 				}
 			)
 	);
 
-	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
+	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, menus));
 	const [pasteMenu] = React.useState(
 		() =>
 			new PasteMenuCx(
-				REGISTRY,
-				host,
+				registry,
+				host.settings,
 				linkPreview != null
 					? async (url) => (await handleLinkPreview(url, 'mention')).title
 					: undefined
@@ -222,7 +246,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			return;
 		}
 		const editor = new KernelEditorCx({
-			registry: REGISTRY,
+			registry,
 			host: markdownHost,
 			// A part of a page in review keeps no open toggles, which would take the place of the page's
 			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
@@ -370,8 +394,8 @@ export interface TKernelEditorProps {
 	 * the page has no title that can
 	 */
 	onLeaveTop?: () => boolean;
-	/** See `TBlockHost.watchLinkIcon` */
-	watchLinkIcon: TBlockHost['watchLinkIcon'];
+	/** See `TLinksCapability.watchIcon` */
+	watchLinkIcon: TLinksCapability['watchIcon'];
 	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
 	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
 	/** Adds blocks' Markdown to the end of another page, see `TBlockChromeHost.moveTo` */
@@ -388,12 +412,15 @@ export interface TKernelEditorProps {
 	openFile?: (src: string) => void;
 	/** See `TBlockHost.fileInfo` */
 	fileInfo?: (src: string) => Promise<TFileInfo | null>;
-	/** See `TBlockHost.linkPreview`; left out, pasted links offer no mention, bookmark or embed */
-	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
-	/** See `TBlockHost.videoPlayer` */
-	videoPlayer?: () => Promise<string | null>;
-	/** See `TBlockHost.openEmbedSettings` */
-	openEmbedSettings?: () => void;
+	/**
+	 * What the page at `url` says about itself, see `TWebCapability.preview`, by what it is for as Rust takes it; left
+	 * out, pasted links offer no mention, bookmark or embed
+	 */
+	linkPreview?: (url: string, purpose: PreviewFor, replacing?: string) => Promise<TLinkPreview>;
+	/** See `TFramesCapability.playerOrigin` */
+	playerOrigin?: () => Promise<string | null>;
+	/** See `TFramesCapability.openSettings` */
+	openFrameSettings?: () => void;
 	/** See `TKernelEditorOptions.linkForUrl` */
 	linkForUrl?: (url: string) => string | null;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
@@ -404,8 +431,10 @@ export interface TKernelEditorProps {
 	isTemplate?: boolean;
 	/** What the page's open toggles are kept by on this device, such as its workspace and path; `path` when left out */
 	viewStateKey?: string;
+	/** The blocks the editor knows, read once as it is made; the built-in ones when left out */
+	registry?: BlockRegistry;
 	/** The database module's view, for database view blocks */
-	DatabaseView?: TBlockHost['DatabaseView'];
+	DatabaseView?: TDatabaseCapability['View'];
 	/** The page search `[[` and `@` open */
 	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 	PagePicker?: React.FC<TPagePickerProps>;
@@ -445,9 +474,6 @@ export interface TKernelEditorHandle {
 export type { TFocusAt, TReceived } from './KernelEditorCx';
 export type { THeadingEntry } from './model/outline';
 
-const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
-const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);
-
 /** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
 class EditorLink {
 	editor: KernelEditorCx | null = null;
@@ -471,5 +497,10 @@ class EditorLink {
 
 const NoPagePicker: React.FC<TPagePickerProps> = () => null;
 const NoLinkPicker: React.FC<TLinkPickerProps> = () => null;
-const NoDatabaseView: TBlockHost['DatabaseView'] = () => null;
+/** What a preview is for as Rust takes it, by the images a block keeps of it */
+const PREVIEW_FOR: Record<TPreviewImages, PreviewFor> = {
+	none: 'mention',
+	card: 'bookmark',
+	poster: 'embed'
+};
 const NoLinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }> = () => null;

@@ -48,7 +48,7 @@ The grammar is fixed, see the crate's [grammar](../../crates/kioku-markdown/READ
 
 Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes HTML in two places only, each where Markdown has no form and other tools read the tag: [`<u>`](../../crates/kioku-markdown/SPEC.md#73-underline) for underlined text, which Notion has and Markdown lacks, and [`<br>`](../../crates/kioku-markdown/SPEC.md#74-line-breaks-in-table-cells) for a line break in a table cell, since a GFM cell is one line. Other HTML read from a file is kept as written and shows as its source. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
 
-The inline form `[Done]{.status value=done}` is reserved for inline blocks: a span whose first class names a registered inline kind is that kind.
+Inline blocks are reserved as [spans](../../crates/kioku-markdown/SPEC.md#72-spans) whose first class is an identity, `.kioku-<name>` or `.<owner>-<name>@N`, such as `[3 days]{.acme-due@1 date=2026-12-09}`. Any other class stays a class, since a class never gets a new meaning. What custom blocks may claim is [custom blocks](custom-blocks.md).
 
 ## Consequences
 
