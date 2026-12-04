@@ -37,7 +37,7 @@ A test, `layers.rs`, holds the code outside tests to these layers, and the modul
 - **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
 - **`modules`** holds one folder per feature, in the order below: `files`, `index`, `database`, `changes`, `trash`, `pages` (with `apply`), `templates`, `history`, `link_previews` (bookmarks and embeds), `markdown`, `sync`, `agents` (the MCP server), `workspace` and `import` (Notion, around `kioku-interop`).
 - **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
-- **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, text compared without case or accents, and the words for `kioku-format`'s refusals (`format_words`).
+- **`common`** holds only what every layer shares without belonging to one: `KiokuError`, waiting for a program with a deadline, and the words for `kioku-format`'s refusals (`format_words`).
 
 Every other helper belongs to the module that uses it. The modules depend on each other in one order, each using only those before it:
 
@@ -63,7 +63,7 @@ The pure rules those modules share, such as a link's target or a template's vari
 
 ## Commands
 
-A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function.
+A command is a plain function in its module's `commands.rs`, or in `app/` for what only the app's window does, such as Reveal in Finder (`app/menu.rs`) and the answer to closing (`app/closing.rs`), marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function.
 
 The window names its workspace in every call, so a command takes as its root only a folder opened as a workspace in this run, through `modules::workspace::open` (`environment::workspace::root`), and refuses any other with `invalid`; and `open` refuses the home folder and the folders holding it, so a script in the window can't name one. The window's reads, such as `read_text`, refuse hidden paths (`files::resolve_shown`) as `pages::apply` refuses to change them, so a `.env` reaches it only once git lists it as changed, for its review (`read_change_text`), and `.git/` never does.
 
