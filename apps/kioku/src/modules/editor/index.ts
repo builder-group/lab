@@ -29,7 +29,8 @@ export type {
 export type { TBlockPlace } from './spec/types';
 export { linkValue } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
-export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';
+export { setEmbedLoading, useEmbedLoading } from './state/embed-loading';
+export type { TFrameLoading } from './spec';
 export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';
 export { editorShortcuts } from './shortcuts';

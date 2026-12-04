@@ -35,7 +35,7 @@ import {
 	useCodeWrap,
 	useEmbedLoading,
 	useSmartQuotes,
-	type TEmbedLoading
+	type TFrameLoading
 } from '../../editor';
 import {
 	IDLE_MINUTES,
@@ -235,7 +235,7 @@ const PreferencesSection: React.FC = () => {
 					label="Load embeds"
 					description="Videos, maps, playlists and other pages load as they come into view, or each on a click"
 				>
-					<SegmentedControl<TEmbedLoading>
+					<SegmentedControl<TFrameLoading>
 						value={embedLoading}
 						onValueChange={setEmbedLoading}
 						options={[
