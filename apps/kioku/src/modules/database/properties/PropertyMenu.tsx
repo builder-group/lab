@@ -157,8 +157,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			<span className="truncate">{name}</span>
 		</>
 	);
-	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's; an outlined
-	// table's frame clips it at its rounded corner.
+	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's
 	const trigger = cn(
 		'flex h-9 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
 		property?.type === 'number' && 'justify-end'

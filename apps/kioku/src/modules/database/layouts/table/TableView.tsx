@@ -85,37 +85,9 @@ const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
 // The table's text is page content at Notion's 14px, its values too, which are the app's 13px elsewhere
 const TABLE_TEXT =
 	'text-(length:--content-table) [font-weight:var(--content-weight)] [--value-text:var(--content-table)]';
-/*
- * Whether a database's table has an outline: the Markdown table's rounded hairline frame around it, or none, as
- * Notion's database tables, ruled inside and open at their sides, with no line above the header and none under
- * "New page". Notion's is the one shipped; this is the one place that chooses.
- */
-const IS_OUTLINED = false;
 // The header is the table's top band, uncolored as Notion's is, without column lines and with one hairline under it
 const HEADER_ROW =
 	'text-muted text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b';
-/*
- * The outline is drawn in three parts so the selection bar above the header stays outside it: the header's band at
- * its top, the rows between its sides, and the foot, "New page" and the calculations, under them. It goes around the
- * parts that scroll sideways, so their fade leaves it whole. A full-page database's table meets the edge of the area
- * that scrolls, open and square there, as Notion's. Either way the view's toolbar draws no line under its tabs, see
- * `hasTopLine`; a frame keeps a little room below the tabs.
- */
-const FRAME_SIDES = IS_OUTLINED
-	? 'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0'
-	: '';
-const FRAME_TOP = IS_OUTLINED
-	? cn(
-			FRAME_SIDES,
-			'mt-1 overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
-		)
-	: '';
-const FRAME_END = IS_OUTLINED
-	? cn(
-			FRAME_SIDES,
-			'overflow-hidden rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
-		)
-	: '';
 // A row's cells on the table's fill, opaque as it is, and without a hover fill, as Notion's
 const BODY_ROW = 'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b';
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
@@ -659,32 +631,30 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							onClear={() => onSelectRows(new Set())}
 						/>
 					) : null}
-					<div className={FRAME_TOP}>
-						<div
-							ref={headRef}
-							data-overflow-end={edges['data-overflow-end']}
-							onWheel={forwardWheel}
-							className="scroll-fade-x overflow-hidden"
-						>
-							<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
-								{colgroup}
-								<TableHead
-									folder={folder}
-									columns={columns}
-									properties={properties}
-									schemas={schemas}
-									controls={controls}
-									widths={headWidths}
-									minWidths={minWidths}
-									onResize={onResizeColumn == null ? null : resizeColumn}
-								/>
-							</table>
-						</div>
+					<div
+						ref={headRef}
+						data-overflow-end={edges['data-overflow-end']}
+						onWheel={forwardWheel}
+						className="scroll-fade-x overflow-hidden"
+					>
+						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
+							{colgroup}
+							<TableHead
+								folder={folder}
+								columns={columns}
+								properties={properties}
+								schemas={schemas}
+								controls={controls}
+								widths={headWidths}
+								minWidths={minWidths}
+								onResize={onResizeColumn == null ? null : resizeColumn}
+							/>
+						</table>
 					</div>
 				</div>
 				<div
 					ref={rowsRef}
-					className={cn('relative -mt-11.25', FRAME_SIDES)}
+					className="relative -mt-11.25"
 					onPointerOver={(e) => {
 						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
 						if (tr != null) {
@@ -889,7 +859,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			<div
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
-				className={cn('group/grid', TABLE_FILL, TABLE_TEXT, FRAME_END)}
+				className={cn('group/grid', TABLE_FILL, TABLE_TEXT)}
 			>
 				{foot}
 				{newPage === 'button' ? (
