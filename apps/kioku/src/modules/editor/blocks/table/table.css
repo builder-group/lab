@@ -69,16 +69,7 @@
 }
 
 .kioku-kernel .kk-table-frame tr.kk-row-selected > td {
-	background-image: linear-gradient(
-		light-dark(
-			color-mix(in oklab, var(--primary) 14%, transparent),
-			color-mix(in oklab, var(--primary) 20%, transparent)
-		),
-		light-dark(
-			color-mix(in oklab, var(--primary) 14%, transparent),
-			color-mix(in oklab, var(--primary) 20%, transparent)
-		)
-	);
+	background-image: linear-gradient(var(--block-selected), var(--block-selected));
 }
 
 .kioku-kernel .ProseMirror.kk-has-cell-selection {

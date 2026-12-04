@@ -193,6 +193,17 @@
 	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
 }
 
+/*
+ * Notion's blue on selected blocks, and on a table's selected row: primary at a strength per scheme, stronger in dark
+ * where a light tint disappears, so it is a role of its own rather than an opacity modifier
+ */
+:root {
+	--block-selected: light-dark(
+		color-mix(in oklab, var(--primary) 14%, transparent),
+		color-mix(in oklab, var(--primary) 20%, transparent)
+	);
+}
+
 @theme inline {
 	--color-base-100: var(--base-100);
 	--color-base-200: var(--base-200);
