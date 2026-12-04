@@ -35,7 +35,8 @@ test.describe('content blocks', () => {
 				value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) }
 			});
 		});
-		const original = 'Before\n\n```ts\nconst a = 1;\nconst b = "two";\n```\n\nAfter\n';
+		// Written by its long name, which the toolbar labels as it labels `ts`
+		const original = 'Before\n\n```typescript\nconst a = 1;\nconst b = "two";\n```\n\nAfter\n';
 		await openPage(page, workspace, 'Content', original);
 		const block = editor(page).locator('.kioku-code');
 		await expect(block.locator('code')).toHaveText('const a = 1;\nconst b = "two";');
