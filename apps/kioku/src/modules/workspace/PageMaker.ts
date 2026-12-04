@@ -212,7 +212,7 @@ export class PageMaker {
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
 	async importNotion(sourcePath: string): Promise<ImportSummary> {
 		const summary = await this.writes.run({
-			send: () => commands.importNotion(this.workspace.root, sourcePath),
+			send: () => commands.notionExportImport(this.workspace.root, sourcePath),
 			refresh: (done) => ({ paths: [done.report], isTreeChanged: true })
 		});
 		this.workspace.tabs.open(summary.report);

@@ -7,7 +7,7 @@ vi.mock('@/environment', async (importOriginal) => {
 	return {
 		...original,
 		commands: {
-			listFiles: vi.fn(),
+			fileEntries: vi.fn(),
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
 			readSettings: vi.fn()
@@ -15,7 +15,7 @@ vi.mock('@/environment', async (importOriginal) => {
 	};
 });
 
-const listFiles = vi.mocked(commands.listFiles);
+const fileEntries = vi.mocked(commands.fileEntries);
 const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
 
 function page(path: string): FileEntry {
@@ -35,7 +35,7 @@ describe('FileTree class', () => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
 		vi.mocked(commands.pageTitles).mockResolvedValue({ shown: {}, written: {} });
 		vi.mocked(commands.readSettings).mockResolvedValue(NO_SETTINGS);
-		listFiles.mockReset();
+		fileEntries.mockReset();
 	});
 
 	it('should drop an answer older than one already applied', async () => {
@@ -43,7 +43,7 @@ describe('FileTree class', () => {
 		const listed: number[] = [];
 		const tree = new FileTree('/workspace', 'Workspace', (read) => listed.push(read));
 		let answerFirst = (_files: FileEntry[]): void => {};
-		listFiles
+		fileEntries
 			.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
 			.mockResolvedValueOnce([page('Ideas.md'), page('Garden.md')]);
 
@@ -62,7 +62,7 @@ describe('FileTree class', () => {
 	it('should keep the file list when a read lists the same files', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockImplementation(() => Promise.resolve([page('Ideas.md'), page('Garden.md')]));
+		fileEntries.mockImplementation(() => Promise.resolve([page('Ideas.md'), page('Garden.md')]));
 		await tree.refresh();
 		const onFiles = vi.fn();
 		tree.$files.listen(onFiles);
@@ -78,7 +78,7 @@ describe('FileTree class', () => {
 	it('should title pages as Rust reads them, a page gone since by its last title, and a folder by its name', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockResolvedValue([page('garden-plan.md')]);
+		fileEntries.mockResolvedValue([page('garden-plan.md')]);
 		vi.mocked(commands.pageTitles)
 			.mockResolvedValueOnce({ shown: { 'garden-plan.md': 'Garden plan' }, written: {} })
 			.mockResolvedValueOnce({
@@ -103,7 +103,7 @@ describe('FileTree class', () => {
 
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockResolvedValue([]);
+		fileEntries.mockResolvedValue([]);
 		vi.mocked(commands.readSettings)
 			.mockResolvedValueOnce({ ...NO_SETTINGS, name: 'Garden club' })
 			.mockResolvedValueOnce(NO_SETTINGS);

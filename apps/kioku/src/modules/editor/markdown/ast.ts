@@ -6,7 +6,6 @@
  */
 import type {
 	Align,
-	Anchor,
 	Attr,
 	Attrs,
 	Block_Serialize,
@@ -38,7 +37,6 @@ export type TMdLine = Line_Serialize;
 export type TMdRow = Row_Serialize;
 export type TMdAttrs = Attrs;
 export type TMdAttr = Attr;
-export type TMdAnchor = Anchor;
 export type TAlign = Align;
 
 // MARK: - Serialize

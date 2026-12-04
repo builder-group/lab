@@ -27,7 +27,7 @@ use std::path::Path;
 /// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn list_files(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
+pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
     let root = root(&root_path)?;
     // Without the index, pages sort by their names rather than fail to list
     let titles = index::with_index(&root, |conn| shown::titles(conn, &root)).unwrap_or_default();

@@ -36,7 +36,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 11;
+const VERSION: i64 = 12;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -101,7 +101,6 @@ pub fn open(root: &Path) -> Result<Connection, String> {
             "DROP TABLE IF EXISTS pages;
              DROP TABLE IF EXISTS page_text;
              DROP TABLE IF EXISTS links;
-             DROP TABLE IF EXISTS headings;
              DROP TABLE IF EXISTS dates;
              DROP TABLE IF EXISTS aliases;
              DROP TABLE IF EXISTS anchors;
@@ -148,14 +147,6 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              CREATE INDEX links_source ON links(source, property);
              CREATE INDEX links_key ON links(key);
              CREATE INDEX links_name ON links(name);
-             -- Headings and toggle headings in page order, for `[[Page#Heading]]`
-             CREATE TABLE headings (
-                 source INTEGER NOT NULL,
-                 level INTEGER NOT NULL,
-                 text TEXT NOT NULL,
-                 key TEXT NOT NULL
-             );
-             CREATE INDEX headings_source ON headings(source);
              -- Block anchors, `^id`, lowercased, as ids compare
              CREATE TABLE anchors (
                  source INTEGER NOT NULL,
@@ -269,8 +260,7 @@ fn refresh_paths(
         .map_err(sql)?;
     let mut written = Vec::new();
     for path in paths {
-        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
-        if is_hidden {
+        if files::is_hidden_path(path) {
             continue;
         }
         // Not through a link, like the walk
@@ -646,8 +636,8 @@ struct PageEntry {
     /// The frontmatter as JSON
     properties: String,
     property_text: String,
-    /// Headings and toggle headings in page order, with their level
-    headings: Vec<(u8, String)>,
+    /// Headings and toggle headings in page order, which search reads
+    headings: Vec<String>,
     body_text: String,
     /// Wikilinks with the property they are in, `None` for the page's text
     links: Vec<(Option<String>, String)>,
@@ -748,7 +738,7 @@ impl PageEntry {
             properties: Value::Object(properties).to_string(),
             headings: kioku_markdown::outline(&document)
                 .into_iter()
-                .map(|heading| (heading.level, heading.text))
+                .map(|heading| heading.text)
                 .collect(),
             body_text: kioku_markdown::search_text(&document),
             links: page_links,
@@ -817,11 +807,6 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
             conn.last_insert_rowid()
         }
     };
-    let headings: Vec<&str> = page
-        .headings
-        .iter()
-        .map(|(_, text)| text.as_str())
-        .collect();
     conn.prepare_cached(
         "INSERT INTO page_text (rowid, title, headings, properties, body) VALUES (?1, ?2, ?3, ?4, ?5)",
     )
@@ -829,7 +814,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         s.execute(params![
             id,
             title,
-            headings.join("\n"),
+            page.headings.join("\n"),
             page.property_text,
             page.body_text
         ])
@@ -863,14 +848,6 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         insert.execute(params![id, alias]).map_err(sql)?;
     }
     let mut insert = conn
-        .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
-        .map_err(sql)?;
-    for (level, text) in &page.headings {
-        insert
-            .execute(params![id, level, text, fold(text)])
-            .map_err(sql)?;
-    }
-    let mut insert = conn
         .prepare_cached("INSERT INTO dates (source, start, end) VALUES (?1, ?2, ?3)")
         .map_err(sql)?;
     for (start, end) in &page.dates {
@@ -902,7 +879,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
 }
 
 // Tables of what a page holds, by the page's id as `source`
-const PAGE_FACTS: [&str; 6] = ["links", "headings", "dates", "aliases", "anchors", "embeds"];
+const PAGE_FACTS: [&str; 5] = ["links", "dates", "aliases", "anchors", "embeds"];
 
 /// The `YYYY-MM-DD` a mention's start or end begins with
 fn day_of(value: &str) -> Option<&str> {
@@ -1617,9 +1594,9 @@ mod tests {
         );
         assert_eq!(
             rows(&format!(
-                "SELECT level || ' ' || text FROM headings WHERE source = {source} ORDER BY rowid"
+                "SELECT headings FROM page_text WHERE rowid = {source}"
             )),
-            ["1 Lisbon", "2 Plans"]
+            ["Lisbon\nPlans"]
         );
         assert_eq!(
             rows(&format!(

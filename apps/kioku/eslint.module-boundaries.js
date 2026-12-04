@@ -7,15 +7,6 @@ const MODULES = path.join(SRC, 'modules');
 const ENTRY = path.join(SRC, 'main.tsx');
 
 /**
- * Imports that reach into another module past its `index.ts`, by importing file (relative to `src/`) and the import
- * as written. Each is a boundary still to fix: move what it imports into the module's index, or the code to where it
- * belongs, and remove the entry.
- *
- * @type {Record<string, string[]>}
- */
-export const ALLOWED_DEEP_IMPORTS = {};
-
-/**
  * `kioku/module-boundaries`: code outside a module under `src/modules/` imports it only through its `index.ts`,
  * as `../<module>` or `@/modules/<module>`, never a file inside it. Within a module, imports are direct. Modules
  * don't import each other in a cycle: an import of another module is reported when that module already reaches
@@ -39,7 +30,6 @@ const moduleBoundaries = {
 	create(context) {
 		const file = context.filename;
 		const fromModule = moduleOf(file);
-		const allowed = ALLOWED_DEEP_IMPORTS[path.relative(SRC, file)] ?? [];
 
 		/** @param {import('estree').Node | null | undefined} node */
 		function check(node) {
@@ -66,9 +56,6 @@ const moduleBoundaries = {
 			}
 			const inside = path.relative(path.join(MODULES, toModule), target);
 			if (inside === '' || inside === 'index' || inside === 'index.ts') {
-				return;
-			}
-			if (allowed.includes(source)) {
 				return;
 			}
 			context.report({ node, messageId: 'deep', data: { source, module: toModule } });

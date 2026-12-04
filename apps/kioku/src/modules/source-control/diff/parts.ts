@@ -1,11 +1,14 @@
 import {
 	FULL_WIDTH_KEY,
 	LOCKED_KEY,
+	type PageFile,
 	type PartAuthor,
 	type Piece,
 	type ViewPart
 } from '@/environment';
 import { dateText } from '@/lib';
+import { readDate } from '../../database';
+import { titleOrUntitled } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -91,34 +94,34 @@ export interface TPropertyChange {
 
 /**
  * The properties a frontmatter change sets, adds or removes, each side read as the page shows it, like Notion's page
- * history: "Status: Doing → Done", a link by its page's title and a date as a date. The page's own keys, the ones
- * `PAGE_OWN_KEYS` from Rust lists, read in the words its header and ⋯ menu use: "Icon: ☀️", "Cover added",
- * "Full width on", "Locked" and "Sidebar order changed".
+ * history: "Status: Doing → Done", a page link by the name of the page it names, as Rust reads it (`PageFile.links`),
+ * and a date as a date. The page's own keys, the ones `PAGE_OWN_KEYS` from Rust lists, read in the words its header
+ * and ⋯ menu use: "Icon: ☀️", "Cover added", "Full width on", "Locked" and "Sidebar order changed".
  */
-export function propertyChanges(
-	old: Record<string, unknown>,
-	next: Record<string, unknown>,
-	pageTitle: (path: string) => string
-): TPropertyChange[] {
-	const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
+export function propertyChanges(old: TPropertySide, next: TPropertySide): TPropertyChange[] {
+	const names = [...new Set([...Object.keys(old.properties), ...Object.keys(next.properties)])];
 	return names
-		.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(next[name]))
+		.filter(
+			(name) => JSON.stringify(old.properties[name]) !== JSON.stringify(next.properties[name])
+		)
 		.map(
 			(name): TPropertyChange =>
-				ownKeyChange(name, old, next, pageTitle) ?? {
+				ownKeyChange(name, old, next) ?? {
 					name,
-					before: valueText(old, name, pageTitle),
-					after: valueText(next, name, pageTitle)
+					before: valueText(old, name),
+					after: valueText(next, name)
 				}
 		);
 }
 
+/** One side of a frontmatter change: its properties, and the page links Rust read in them */
+export type TPropertySide = Pick<PageFile, 'properties' | 'links'>;
+
 /** A change of one of the page's own keys in words, `null` for a property */
 function ownKeyChange(
 	name: string,
-	old: Record<string, unknown>,
-	next: Record<string, unknown>,
-	pageTitle: (path: string) => string
+	old: TPropertySide,
+	next: TPropertySide
 ): TPropertyChange | null {
 	const said = (label: string, summary: string): TPropertyChange => ({
 		name: label,
@@ -126,15 +129,15 @@ function ownKeyChange(
 		after: null,
 		summary
 	});
-	const has = (properties: Record<string, unknown>): boolean =>
-		Object.hasOwn(properties, name) && properties[name] != null;
+	const has = (side: TPropertySide): boolean =>
+		Object.hasOwn(side.properties, name) && side.properties[name] != null;
 	switch (name) {
 		case 'icon':
 		case 'created':
 			return {
 				name: name === 'icon' ? 'Icon' : 'Created',
-				before: valueText(old, name, pageTitle),
-				after: valueText(next, name, pageTitle)
+				before: valueText(old, name),
+				after: valueText(next, name)
 			};
 		case 'cover':
 			return said(
@@ -143,9 +146,12 @@ function ownKeyChange(
 			);
 		case FULL_WIDTH_KEY:
 			// Only `true` widens the page, as the page reads it
-			return said('Full width', next[name] === true ? 'Full width on' : 'Full width off');
+			return said(
+				'Full width',
+				next.properties[name] === true ? 'Full width on' : 'Full width off'
+			);
 		case LOCKED_KEY:
-			return said('Lock page', next[name] === true ? 'Locked' : 'Unlocked');
+			return said('Lock page', next.properties[name] === true ? 'Locked' : 'Unlocked');
 		case 'order':
 			return said('Sidebar order', 'Sidebar order changed');
 		default:
@@ -153,37 +159,29 @@ function ownKeyChange(
 	}
 }
 
-/** A property's value as the review shows it, a list's items joined, `null` when the page doesn't have it */
-function valueText(
-	properties: Record<string, unknown>,
-	name: string,
-	pageTitle: (path: string) => string
-): string | null {
-	if (!Object.hasOwn(properties, name)) {
+/**
+ * A property's value as the review shows it, `null` when the page doesn't have it: its page links by the names of
+ * the pages they name, a date as a date, and a list's items joined
+ */
+function valueText(side: TPropertySide, name: string): string | null {
+	if (!Object.hasOwn(side.properties, name)) {
 		return null;
 	}
-	const value = properties[name];
-	return Array.isArray(value)
-		? value.map((item) => itemText(item, pageTitle)).join(', ')
-		: itemText(value, pageTitle);
+	const links = side.links[name];
+	if (links != null) {
+		return links.map((link) => titleOrUntitled(link.name)).join(', ');
+	}
+	const value = side.properties[name];
+	return Array.isArray(value) ? value.map(itemText).join(', ') : itemText(value);
 }
 
-/** One value as the page shows it: `[[garden-plan]]` as "Garden plan", `2026-11-30` as "30 Nov 2026" */
-function itemText(item: unknown, pageTitle: (path: string) => string): string {
+function itemText(item: unknown): string {
 	if (item == null) {
 		return '';
 	}
 	if (typeof item === 'object') {
 		return JSON.stringify(item);
 	}
-	const text = String(item);
-	const link = /^\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]$/.exec(text.trim());
-	if (link != null) {
-		return link[2] ?? pageTitle(link[1] ?? '');
-	}
-	const date = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(?::\d{2})?)?$/.exec(text.trim());
-	if (date?.[1] == null) {
-		return text;
-	}
-	return dateText({ start: date[2] != null ? `${date[1]}T${date[2]}` : date[1], end: null });
+	const date = readDate(item);
+	return date != null ? dateText(date) : String(item);
 }

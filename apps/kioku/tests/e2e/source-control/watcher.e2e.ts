@@ -91,7 +91,7 @@ test.describe('own writes', () => {
 		await expect.poll(() => calls().includes('version_message')).toBe(true);
 		await settled(page);
 		const reads = calls().filter((call) =>
-			/^(read_text|list_files|page_icons|page_orders)\b/.test(call)
+			/^(read_text|file_entries|page_icons|page_orders)\b/.test(call)
 		);
 		expect(reads).toEqual([]);
 	});

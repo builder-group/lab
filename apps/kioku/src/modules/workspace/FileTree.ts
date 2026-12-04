@@ -114,7 +114,7 @@ export class FileTree {
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
 		const [files, icons, titles, settings] = await Promise.all([
-			commands.listFiles(this.root),
+			commands.fileEntries(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root, isoDay(new Date())).catch(logged(null)),
 			commands.readSettings(this.root).catch(logged(null))

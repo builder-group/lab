@@ -1,5 +1,5 @@
 import { PAGE_OWN_KEYS, type PropertyLink } from '@/environment';
-import type { TProperty, TPropertyType } from '../database';
+import { listItems, type TProperty, type TPropertyType } from '../database';
 import { readDate } from './format';
 
 /*
@@ -77,11 +77,11 @@ export function plainProperty(
 // MARK: - Values
 
 /**
- * A list's or links' value from the text it is edited as, items split at commas outside `[[…]]`: one item stays a
+ * A list's or links' value from the text it is edited as, its items as `listItems` splits them: one item stays a
  * plain value as it was, more become a list, none leaves the property empty
  */
 export function plainListValue(text: string, wasList: boolean): unknown {
-	const items = splitItems(text);
+	const items = listItems(text);
 	if (!items.length) {
 		return null;
 	}
@@ -91,25 +91,4 @@ export function plainListValue(text: string, wasList: boolean): unknown {
 /** The text a list's or links' items are edited as */
 export function plainListText(items: string[]): string {
 	return items.join(', ');
-}
-
-function splitItems(text: string): string[] {
-	const items: string[] = [];
-	let current = '';
-	let depth = 0;
-	for (const char of text) {
-		if (char === '[') {
-			depth++;
-		} else if (char === ']') {
-			depth = Math.max(0, depth - 1);
-		}
-		if (char === ',' && depth === 0) {
-			items.push(current);
-			current = '';
-		} else {
-			current += char;
-		}
-	}
-	items.push(current);
-	return items.map((item) => item.trim()).filter((item) => item !== '');
 }

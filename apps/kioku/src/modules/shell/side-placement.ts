@@ -6,18 +6,6 @@ export type TSideSurfaceKind = 'panel' | 'peek';
 /** The page panes, each with a page panel of its own: the tab's card and the peek */
 export type TPanelPane = 'tab' | 'peek';
 
-/**
- * Whether the page panel of `pane` shows, given whether each pane's is open and whether a peek is open. Side surfaces
- * always dock, as Notion's do, so the tab's panel and the peek's each keep their own pane and never cover each other.
- */
-export function isPanelShown(
-	pane: TPanelPane,
-	open: Readonly<Record<TPanelPane, boolean>>,
-	isPeekOpen: boolean
-): boolean {
-	return open[pane] && (pane === 'tab' || isPeekOpen);
-}
-
 /** What of the page beside a side surface stays in view at the least, so its header's actions can still be reached */
 export const PAGE_BESIDE_SURFACE = 120;
 

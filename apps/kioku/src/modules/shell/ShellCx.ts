@@ -27,7 +27,7 @@ import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
 import { SetupCx } from './setup/SetupCx';
 import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
-import { isPanelShown, type TPanelPane } from './side-placement';
+import type { TPanelPane } from './side-placement';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -111,7 +111,7 @@ export class ShellCx {
 	readonly $renamingPath = createState<string | null>(null);
 	/**
 	 * The page panel of each page pane, the tab's and the peek's: whether each is open, and the view and width they
-	 * share, the person's preference rather than a page's; kept per device. Where each shows is `isPanelShown`'s.
+	 * share, the person's preference rather than a page's; kept per device. Where each shows is `showsPanel`'s.
 	 */
 	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
 	/** Counts requests to show a page's history in its panel, and for which page, see `openPageHistory` */
@@ -501,9 +501,13 @@ export class ShellCx {
 		this.setPagePanel({ open: { ...this.$pagePanel.get().open, [pane]: false } });
 	}
 
-	/** Whether the page panel of `pane` shows, by the one rule, `isPanelShown` */
+	/**
+	 * Whether the page panel of `pane` shows: while it is open, the peek's only while a peek is. Each pane docks its
+	 * own, so the tab's and the peek's never cover each other.
+	 */
 	showsPanel(pane: TPanelPane): boolean {
-		return isPanelShown(pane, this.$pagePanel.get().open, this.workspace.$peek.get() != null);
+		const isOpen = this.$pagePanel.get().open[pane];
+		return isOpen && (pane === 'tab' || this.workspace.$peek.get() != null);
 	}
 
 	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */

@@ -18,7 +18,7 @@ export interface TTreeNode {
 }
 
 /**
- * Builds the sidebar tree from the files as Rust lists them, in the sidebar's order (`list_files`): folders, pages
+ * Builds the sidebar tree from the files as Rust lists them, in the sidebar's order (`file_entries`): folders, pages
  * and databases, without the files at the root that are for the workspace's tools, each named by `title`
  */
 export function buildTree(entries: FileEntry[], title: (path: string) => string): TTreeNode[] {

@@ -9,29 +9,27 @@ import type { TFrameLoading, TWatched } from '../spec/host';
  * Settings › Preferences › Load embeds, never written to a file.
  */
 
-export type TEmbedLoading = TFrameLoading;
-
-const EMBED_LOADING_RECORD = deviceRecord<TEmbedLoading>({
+const EMBED_LOADING_RECORD = deviceRecord<TFrameLoading>({
 	name: 'embed-loading',
 	version: 1,
 	is: isOneOf(['auto', 'click']),
 	fallback: 'auto'
 });
 
-const $embedLoading = createState<TEmbedLoading>(EMBED_LOADING_RECORD.read());
+const $embedLoading = createState<TFrameLoading>(EMBED_LOADING_RECORD.read());
 
 /** When embeds load, for a block's part */
-export function useEmbedLoading(): TEmbedLoading {
+export function useEmbedLoading(): TFrameLoading {
 	return useFeatureState($embedLoading);
 }
 
 /** When embeds load, as the frames capability gives it to blocks */
-export const EMBED_LOADING: TWatched<TEmbedLoading> = {
+export const EMBED_LOADING: TWatched<TFrameLoading> = {
 	get: () => $embedLoading.get(),
 	watch: (listener) => $embedLoading.listen(() => listener())
 };
 
-export function setEmbedLoading(next: TEmbedLoading): void {
+export function setEmbedLoading(next: TFrameLoading): void {
 	$embedLoading.set(next);
 	EMBED_LOADING_RECORD.write(next);
 }

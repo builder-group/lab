@@ -10,7 +10,7 @@ test.describe('import from Notion', () => {
 		// kioku-interop's tests' and the app's import tests'; this holds what the window shows of it. Rust takes only
 		// a workspace the app opened, as the app opens it before its import dialog.
 		await workspace.opened();
-		await invoke('import_notion', {
+		await invoke('notion_export_import', {
 			rootPath: workspace.root,
 			sourcePath: path.join(import.meta.dirname, '..', 'fixtures', 'notion-export')
 		});

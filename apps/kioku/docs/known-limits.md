@@ -24,6 +24,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 - Symlinks in the workspace are ignored. Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.
 - A rename or move follows the files the moved pages link by relative path, but not files other pages link inside a moved folder that way. A rename keeps a link by title alone that another page also has, since it may mean that page.
+- A link to a heading, `[[Page#Heading]]`, names the heading's text, so changing the text leaves the link naming a heading that isn't there. Rewriting other pages' links while a heading is typed would change their files with every pause; a link to a block, from Copy link to block, names its anchor and stays.
 - Pages whose titles clash in a database from outside Kioku, such as through a pull, aren't reported on the database; links to them show as ambiguous.
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file, which isn't supported.
 
