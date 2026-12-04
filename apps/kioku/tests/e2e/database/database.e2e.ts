@@ -305,6 +305,20 @@ test.describe('databases', () => {
 		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
 	});
 
+	test('should list a row written outside Kioku after the older rows, not by its title, as Notion lists rows in the order they were made', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		const before = await rowTitles(page);
+
+		// Its title sorts first, but it was made last
+		await workspace.write('reading-list/a-field-guide.md', '---\ntitle: A field guide\n---\n');
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A field guide']);
+	});
+
 	test('should give two options of a property different colors', async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();

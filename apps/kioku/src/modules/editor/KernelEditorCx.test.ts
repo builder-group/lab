@@ -316,6 +316,30 @@ describe('KernelEditorCx class', () => {
 		expect(view.state.selection.from).toBe(caret);
 	});
 
+	it.each<[string, string]>([
+		['a simple table', '| Name | Qty |\n|---|---:|\n| Milk   |  2 |\n| Eggs | 12   |\n'],
+		['a list with odd markers', '* One\n*   Two\n'],
+		['an anchored line', 'Anchored ^a1b2\n']
+	])(
+		'should write %s back byte for byte when ⌘Z takes back a step Rust wrote',
+		async (_, block) => {
+			// Prepare
+			const before = `Intro\n\n${block}\nEnd\n`;
+			const after = `Intro\n\nEnd\n`;
+			const { editor, view } = await mount(before);
+			expect(await editor.receiveStep(after, (tr) => tr)).toBe(true);
+			await editor.settle();
+
+			// Act
+			undo(view.state, view.dispatch);
+			editor.tieTo(before);
+			await editor.settle();
+
+			// Assert
+			expect(editor.currentText()).toBe(before);
+		}
+	);
+
 	describe('a refused save', () => {
 		it('should save the typing then and after it, read again against the page on disk', async () => {
 			// Prepare: a bug ties a block to bytes that are no block of the page, which the engine refuses in every save

@@ -347,7 +347,7 @@ export class KernelEditorCx {
 		await this.whenNotComposing();
 		const state = this.state;
 		if (state != null) {
-			this.applyExternal(state, document, text, base);
+			this.applyExternal(state, document, text, { document: base, text: this.source.text });
 		}
 	}
 
@@ -449,7 +449,7 @@ export class KernelEditorCx {
 				}
 				// The page holds the text it had until the save that follows writes this one
 				const reported = this.reported;
-				this.applyExternal(state, document, text, document);
+				this.applyExternal(state, document, text, { document, text });
 				this.reported = reported;
 			} finally {
 				this.tying -= 1;
@@ -469,16 +469,17 @@ export class KernelEditorCx {
 	 * undo maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it keeps stay the same nodes, with their
 	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
 	 *
-	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`,
-	 * the text they were last read or saved from read again, from what they show (`oursByContent`): a refused save
-	 * leaves spans that can't be trusted. Then the blocks kept take the new reading's spans (`rebind`) rather than
-	 * moving their own.
+	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`, a
+	 * text their blocks show as, such as the text they were last read or saved from read again, or the page's text
+	 * before a step ⌘Z took back, from what they show (`oursByContent`): a refused save or an undo leaves spans that
+	 * can't be trusted. Then the blocks kept take the new reading's spans (`rebind`) rather than moving their own, so
+	 * the save that follows copies their bytes, a table's padding included.
 	 */
 	private applyExternal(
 		state: EditorState,
 		document: TMdDocument,
 		text: string,
-		before?: TMdDocument,
+		before?: { document: TMdDocument; text: string },
 		step?: TStepMark
 	): TReceived {
 		const doc = state.doc;
@@ -486,19 +487,23 @@ export class KernelEditorCx {
 		const old: { pos: number; node: Node }[] = [];
 		doc.forEach((node, pos) => old.push({ pos, node }));
 		const shown = shownBlocks(document);
-		const read = before != null ? shownBlocks(before) : null;
+		const read =
+			before != null ? { blocks: shownBlocks(before.document), text: before.text } : null;
 		const ours =
 			read != null
 				? oursByContent(
 						old.map(({ node }) => node),
-						read.map((block) => readBlock(block, source.text, this.options.registry, -1))
+						// Read from the text `before` was parsed from, which its spans count in
+						read.blocks.map((block) => readBlock(block, read.text, this.options.registry, -1))
 					)
 				: old.map(({ node }) => ({
 						base: source.baseIndex(node),
 						isChanged: source.bytesOf(node) == null
 					}));
-		const baseSpans = read != null ? read.map((block) => block.span) : source.blocks;
-		const base = baseSpans.map((span) => spanText(source.text, span));
+		const base =
+			read != null
+				? read.blocks.map((block) => spanText(read.text, block.span))
+				: source.blocks.map((span) => spanText(source.text, span));
 		const theirs = shown.map((block) => spanText(text, block.span));
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
