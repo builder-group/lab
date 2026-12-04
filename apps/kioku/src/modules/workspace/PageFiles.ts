@@ -22,6 +22,9 @@ export interface TPlace {
  * points what names it at its new place (`relocate`), and the tabs, the peek and the open pages follow it.
  */
 export class PageFiles {
+	// The last rename asked for, which the next one waits for, see `rename`
+	private renaming: Promise<unknown> = Promise.resolve();
+
 	constructor(
 		private readonly workspace: WorkspaceCx,
 		private readonly writes: WriteGateway
@@ -31,25 +34,34 @@ export class PageFiles {
 	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
 	 * slug of the title's words, `untitled` for an empty one, with every link that named it (`commands.retitlePage`).
 	 * The title keeps every character typed; only the file name drops what a slug can't hold. A string is text typed
-	 * in a plain field, which a mention or link in it doesn't start.
+	 * in a plain field, which a mention or link in it doesn't start. Renames go one after another, and each renames
+	 * the page where the ones before left it: a title left again while its last rename is on its way, such as a date
+	 * picked and then deleted, names the page where it was.
 	 */
 	rename(path: string, next: string | TitleInput): Promise<string> {
-		const { root, tree, openPages, places } = this.workspace;
+		const { root, tree, openPages, places, paths } = this.workspace;
 		const title: TitleInput = typeof next === 'string' ? { text: next } : next;
 		// The title as `title:` held it, its mentions and links included, for the Undo
 		const before: TitleInput = { written: tree.writtenTitleOf(path) };
-		const run = this.relocate(path, async () => {
-			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
-			await openPages.readsBelow(path);
-			const relocated = await commands.retitlePage(root, path, title);
-			const shown =
-				'text' in title && title.text != null
-					? title.text.trim()
-					: await commands.shownTitle(root, relocated.path, title, isoDay(new Date()));
-			tree.knowTitle(relocated.path, shown);
-			// Its file holds the new title now, so an open page reads it again, keeping what is typed
-			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
-		});
+		const run = this.renaming
+			.catch(() => undefined)
+			.then(async () => {
+				const from = await paths.pathAfterMoves(path);
+				return this.relocate(from, async () => {
+					// A new page's first read can still be on its way when its title is typed at once, and would find it
+					// moved
+					await openPages.readsBelow(from);
+					const relocated = await commands.retitlePage(root, from, title);
+					const shown =
+						'text' in title && title.text != null
+							? title.text.trim()
+							: await commands.shownTitle(root, relocated.path, title, isoDay(new Date()));
+					tree.knowTitle(relocated.path, shown);
+					// Its file holds the new title now, so an open page reads it again, keeping what is typed
+					return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
+				});
+			});
+		this.renaming = run;
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.writes.record(run, {
