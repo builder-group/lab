@@ -380,9 +380,45 @@ pub fn unwrapped(text: &str, container: Span) -> Result<String> {
 ///
 /// When no block is at `block`.
 pub fn without_block(text: &str, block: Span) -> Result<String> {
+    without_blocks(text, block, block)
+}
+
+/// `text` without the sibling blocks from `first` to `last`
+///
+/// # Errors
+///
+/// When the blocks aren't siblings, the first before the last.
+pub fn without_blocks(text: &str, first: Span, last: Span) -> Result<String> {
     let document = crate::parse(text);
-    let blocks = replaced(&document.blocks, block, block, &mut |_| Vec::new())?;
+    let blocks = replaced(&document.blocks, first, last, &mut |_| Vec::new())?;
     write(&document, blocks, text)
+}
+
+/// `text` with the anchors `renames` names given their new ids, `(id, new id)`, each id compared without case,
+/// every other byte kept, as blocks moved into a page that has their ids are written
+#[must_use]
+pub fn with_anchors_renamed(text: &str, renames: &[(String, String)]) -> String {
+    let document = crate::parse(text);
+    let mut cuts: Vec<(Span, &str)> = walk(&document.blocks)
+        .filter_map(anchor_of)
+        .filter_map(|anchor| {
+            let (_, new) = renames
+                .iter()
+                .find(|(old, _)| old.eq_ignore_ascii_case(&anchor.id))?;
+            Some((anchor.span, new.as_str()))
+        })
+        .collect();
+    cuts.sort_by_key(|(span, _)| *span);
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (span, new) in cuts {
+        out.push_str(&text[copied..span.start]);
+        out.push('^');
+        out.push_str(new);
+        copied = span.end;
+    }
+    out.push_str(&text[copied..]);
+    out
 }
 
 /// `text` with the YAML of the fenced block at `block` replaced by `body`, as a view block's settings change, every
@@ -408,7 +444,8 @@ pub fn with_fenced_text(text: &str, block: Span, body: &str) -> Result<String> {
 }
 
 /// The blocks at `spans` of `text`, siblings in order, as Markdown of their own: at the top level, with their bytes
-/// but their line prefixes, and without anchors, since a copy of a block takes none (the spec's section 8.4)
+/// but their line prefixes. A copy of them takes no anchors (the spec's section 8.4), which [`without_anchors`] takes
+/// out.
 ///
 /// # Errors
 ///
@@ -425,12 +462,12 @@ pub fn blocks_markdown(text: &str, spans: &[Span]) -> Result<String> {
             .map(|span| EditBlock::Keep(Keep { span: *span }))
             .collect(),
     };
-    let moved = crate::serialize(&edit, text)?.text;
-    Ok(without_anchors(&moved).trim().to_string())
+    Ok(crate::serialize(&edit, text)?.text.trim().to_string())
 }
 
-/// `text` without its blocks' anchors, each with the spaces before it
-fn without_anchors(text: &str) -> String {
+/// `text` without its blocks' anchors, each with the spaces before it, as a copy of blocks is written
+#[must_use]
+pub fn without_anchors(text: &str) -> String {
     let document = crate::parse(text);
     let mut cuts: Vec<Span> = walk(&document.blocks)
         .filter_map(anchor_of)
@@ -710,11 +747,18 @@ mod tests {
 
     #[test]
     fn a_copy_of_blocks_has_their_bytes_without_prefixes_or_anchors() {
-        let text = "> - Pack ^pack\n>   - the **tent**  {color=red} ^tent\n";
-        let item = span_of(text, "- Pack ^pack\n>   - the **tent**  {color=red} ^tent");
+        let text = "- Outer\n  - Pack ^pack\n    - the **tent**  {color=red} ^tent\n";
+        let item = span_of(text, "- Pack ^pack\n    - the **tent**  {color=red} ^tent");
+        let moved = blocks_markdown(text, &[item]).unwrap();
+        assert_eq!(moved, "- Pack ^pack\n  - the **tent**  {color=red} ^tent");
         assert_eq!(
-            blocks_markdown(text, &[item]).unwrap(),
+            without_anchors(&moved),
             "- Pack\n  - the **tent**  {color=red}"
+        );
+        let renamed = [("TENT".to_string(), "tent-2".to_string())];
+        assert_eq!(
+            with_anchors_renamed(&moved, &renamed),
+            "- Pack ^pack\n  - the **tent**  {color=red} ^tent-2"
         );
     }
 

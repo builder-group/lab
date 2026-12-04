@@ -105,8 +105,9 @@ pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
 pub use refer::{
     anchor_ids, anchor_of, anchor_words, anchored, block_at, blocks_markdown, embed_of, embeds,
-    is_anchor_id, replaced_by, takes_anchor, unwrapped, with_anchor, with_fenced_text,
-    without_block, wrapped_in, BlockEditError, Embed,
+    is_anchor_id, replaced_by, takes_anchor, unwrapped, with_anchor, with_anchors_renamed,
+    with_fenced_text, without_anchors, without_block, without_blocks, wrapped_in, BlockEditError,
+    Embed,
 };
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
