@@ -110,6 +110,42 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(original.replace('Edit me here.', 'Edit me here. Done'));
 	});
 
+	it('should read an embed alone on its line as a synced block’s copy, and keep an empty synced block’s line for typing', async () => {
+		// Prepare: embeds of a block and a page, embeds that are no block of their own, and an empty original
+		const original = [
+			'![[van/wiring#^fuses]]',
+			'',
+			'![[van/wiring]]',
+			'',
+			'See ![[van/wiring]] here.',
+			'',
+			'![[van/photo.png]]',
+			'',
+			':::synced ^empty',
+			':::',
+			'',
+			'Edit me.',
+			''
+		].join('\n');
+		const page = await open(original);
+
+		// Act
+		page.caret('Edit me.');
+		page.type('!');
+
+		// Assert
+		expect(page.kinds()).toEqual(['embedded', 'embedded', 'text', 'text', 'synced', 'text']);
+		expect((await page.part('embedded')).attrs).toMatchObject({
+			target: 'van/wiring',
+			block: 'fuses'
+		});
+		expect((await page.part('embedded', 1)).attrs).toMatchObject({
+			target: 'van/wiring',
+			block: ''
+		});
+		expect(await page.saved()).toBe(original.replace('Edit me.', 'Edit me.!'));
+	});
+
 	it('should hide a leading heading that is the page’s title and keep its bytes as the text is edited', async () => {
 		// Prepare: a README from another tool, whose `# ` line is its title (the format's COMPATIBILITY, "Titles")
 		const original = '# Project\n\nInstall with `make`.\n';

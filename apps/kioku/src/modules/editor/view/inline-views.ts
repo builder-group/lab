@@ -48,6 +48,10 @@ function wikiLinkView(
 	// Kept on the link itself, which the page's ⌘-click and middle click read to open it in a tab
 	dom.dataset['type'] = 'wikilink';
 	dom.dataset['target'] = link.target;
+	// A link to a block, `[[page#^id]]`, opens the page at the block
+	if (link.heading?.startsWith('^') === true) {
+		dom.dataset['block'] = link.heading.slice(1);
+	}
 	const icon = document.createElement('span');
 	icon.className = 'kioku-wikilink-icon icon-glyph';
 	icon.setAttribute('aria-hidden', 'true');
@@ -234,7 +238,7 @@ export function linkClicks(
 					}
 					event.preventDefault();
 					if (link.dataset['type'] === 'wikilink') {
-						openLink(link.dataset['target'] ?? '');
+						openLink(linkValue(link));
 					} else {
 						openUrl(link.getAttribute('href') ?? '');
 					}
@@ -243,6 +247,16 @@ export function linkClicks(
 			}
 		}
 	});
+}
+
+/**
+ * What a drawn page link opens, as `TLinksCapability.openPage` takes it: its target, and a block's anchor after it,
+ * `page#^id`, for a link to a block
+ */
+export function linkValue(link: HTMLElement): string {
+	const target = link.dataset['target'] ?? '';
+	const block = link.dataset['block'];
+	return block != null && block !== '' ? `${target}#^${block}` : target;
 }
 
 // A page link, a link row's link, or a web link that may open outside the app

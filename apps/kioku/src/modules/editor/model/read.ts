@@ -60,10 +60,17 @@ export function readBlock(
 		first: Node,
 		nested: readonly TMdBlock[]
 	): Node => {
-		const content =
-			nested.length > 0 ? [first, nodeType('group').create(null, children(nested))] : [first];
+		// A synced block's line never shows, so one holding nothing yet holds an empty line, which takes the caret and
+		// writes nothing
+		const held =
+			nested.length > 0
+				? children(nested)
+				: spec.traits?.synced === true
+					? [emptyBlock(registry.defaultBlock.id)]
+					: [];
+		const content = held.length > 0 ? [first, nodeType('group').create(null, held)] : [first];
 		return nodeType('block').create(
-			{ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs },
+			{ kind: spec.id, span: block.span, rev, read: spec.id, anchor: anchorOf(block), ...attrs },
 			content
 		);
 	};
@@ -85,6 +92,15 @@ export function readBlock(
 			title: link?.type === 'link' ? (link.title ?? '') : ''
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
+	}
+	if (nativeOf(spec) === 'embed' && block.type === 'paragraph') {
+		const link = block.content.find((node) => node.type === 'wiki_link');
+		const heading = link?.type === 'wiki_link' ? (link.heading ?? '') : '';
+		const native = {
+			target: link?.type === 'wiki_link' ? link.target.trim() : '',
+			block: heading.startsWith('^') ? heading.slice(1) : ''
+		};
+		return make(attrsOf(spec, native, null), nodeType('atom').create(), []);
 	}
 	switch (block.type) {
 		case 'paragraph':
@@ -180,6 +196,11 @@ export function readBlock(
 		default:
 			return sourceBlock(block, text);
 	}
+}
+
+/** The id of the anchor ending a block's lead line, `null` for a block without one or of a kind that takes none */
+function anchorOf(block: TMdBlock): string | null {
+	return 'anchor' in block ? (block.anchor?.id ?? null) : null;
 }
 
 /** A table's rows and cells, each with its span; rows shorter than the header get empty cells, which count as new */

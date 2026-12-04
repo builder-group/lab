@@ -1,16 +1,19 @@
 import type React from 'react';
 import type { TBlock } from '../ops/blocks';
-import type { TBlockHost } from '../spec/host';
+import type { TBlockHost, TReferencesCapability } from '../spec/host';
+import type { TBlockPlaces } from '../spec/types';
 
 /** What the block chrome asks of the page it edits: opening and making page links, and moving blocks to another page */
 export interface TBlockChromeHost {
 	/** Opens a page link, as written between its brackets, as a click on it does */
 	openLink: (value: string) => void;
 	/**
-	 * Adds Markdown to the end of the page at `path` through the workspace's normal write, which refuses a page with
-	 * an outside change waiting. Resolves to the page's title and how to take the blocks out again and add them back.
+	 * Moves blocks to the end of the page at `path`, Notion's Move to: one run of this page's blocks by its place, so
+	 * their anchors and every link to them follow, or several runs as their Markdown, added there. Either way the editor
+	 * takes the blocks out of this page itself, so the page doesn't read them back. Resolves to the other page's title
+	 * and how to take back and do again what changed outside this page.
 	 */
-	moveTo: (path: string, markdown: string) => Promise<TMoved>;
+	moveTo: (path: string, moving: TMoving) => Promise<TMoved>;
 	/** A page search for Move to, like the one `[[` opens */
 	PagePicker: React.FC<TPagePickerProps>;
 	/** The link field the selection toolbar's link button and ⌘K open */
@@ -45,7 +48,14 @@ export interface TBlockChromeEnv {
 	acceptsFiles: () => boolean;
 	/** A fence's settings as the format reads and changes them, for the block menu's options stored there */
 	settings: TBlockHost['settings'];
+	/** Where `blocks` are in the page's text once every change is saved, `null` once one is gone */
+	places: (blocks: readonly TBlock[]) => TBlockPlaces;
+	/** Anchors and synced blocks, for Copy link to block and Turn into Synced block; left out, neither shows */
+	references?: TReferencesCapability;
 }
+
+/** Blocks Move to takes: a run of sibling blocks by its first and last block's places, or Markdown */
+export type TMoving = { blocks: TBlockPlaces } | { markdown: string };
 
 /**
  * A change an action of the editor made outside its page, such as Move to's blocks added to another page, which the

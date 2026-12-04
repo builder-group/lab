@@ -15,7 +15,6 @@ import {
 	type TBlockEdit,
 	type TLinkPickerProps,
 	type TMadePage,
-	type TMoved,
 	type TPagePickerProps,
 	type TSubPageKind
 } from './chrome/chrome-host';
@@ -39,7 +38,8 @@ import {
 	type TFileInfo,
 	type TLinkPreview,
 	type TLinksCapability,
-	type TPreviewImages
+	type TPreviewImages,
+	type TReferencesCapability
 } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
@@ -84,6 +84,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		viewStateKey,
 		registry = BUILT_IN_REGISTRY,
 		DatabaseView,
+		references,
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker,
 		LinkPicker = NoLinkPicker,
@@ -108,6 +109,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
+	// Read as the blocks ask, so a capability the page makes again holds for the host made once
+	const handleReferences = useEventCallback(() => references);
 	const handleOpenLink = useEventCallback(onOpenLink);
 	const handleLeaveTop = useEventCallback(() => onLeaveTop?.() ?? false);
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
@@ -173,7 +176,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				openSettings: openFrameSettings
 			}
 		},
-		database: DatabaseView != null ? { View: DatabaseView } : undefined
+		database: DatabaseView != null ? { View: DatabaseView } : undefined,
+		references: references != null ? liveReferences(handleReferences) : undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -194,7 +198,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				slash,
 				{
 					openLink: (value) => handleOpenLink(value),
-					moveTo: (target, markdown) => handleMoveTo(target, markdown),
+					moveTo: (target, moving) => handleMoveTo(target, moving),
 					PagePicker,
 					LinkPicker,
 					createSubPage:
@@ -216,7 +220,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
 					acceptsFiles: () => addFile != null && !link.isReadOnly,
-					settings: host.settings
+					settings: host.settings,
+					places: (blocks) => async () => {
+						const places = await link.editor?.placesAt(blocks.map((b) => b.pos));
+						return places?.every((place) => place != null) === true ? places : null;
+					},
+					references: link.isReadOnly ? undefined : host.references
 				}
 			)
 	);
@@ -297,7 +306,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			words: () => editor.words(),
 			onDocChange: (listener) => editor.onDocChange(listener),
 			blockElement: (pos) => editor.blockElement(pos),
-			reveal: (pos) => editor.reveal(pos)
+			reveal: (pos) => editor.reveal(pos),
+			revealAnchor: (anchor) => editor.revealAnchor(anchor)
 		};
 		let isCurrent = true;
 		let release = (): void => {};
@@ -398,8 +408,8 @@ export interface TKernelEditorProps {
 	watchLinkIcon: TLinksCapability['watchIcon'];
 	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
 	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
-	/** Adds blocks' Markdown to the end of another page, see `TBlockChromeHost.moveTo` */
-	moveTo: (path: string, markdown: string) => Promise<TMoved>;
+	/** Moves blocks to the end of another page, see `TBlockChromeHost.moveTo` */
+	moveTo: TBlockChromeHost['moveTo'];
 	/** Set while the editor is ready */
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
 	/** Called with the handle once the editor is ready, and with `null` as it goes */
@@ -435,6 +445,8 @@ export interface TKernelEditorProps {
 	registry?: BlockRegistry;
 	/** The database module's view, for database view blocks */
 	DatabaseView?: TDatabaseCapability['View'];
+	/** Anchors, synced blocks and what embeds show, see `TReferencesCapability`; left out, embeds show their line */
+	references?: TReferencesCapability;
 	/** The page search `[[` and `@` open */
 	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 	PagePicker?: React.FC<TPagePickerProps>;
@@ -469,6 +481,8 @@ export interface TKernelEditorHandle {
 	blockElement: (pos: number) => HTMLElement | null;
 	/** Scrolls to the block at `pos`, opening the toggles it is in, without moving the caret */
 	reveal: (pos: number) => void;
+	/** Selects and shows the block anchored `anchor`, as a link to it opens it; `false` when the page has none */
+	revealAnchor: (anchor: string) => boolean;
 }
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';
@@ -493,6 +507,31 @@ class EditorLink {
 	setReadOnly(isReadOnly: boolean): void {
 		this.isReadOnly = isReadOnly;
 	}
+}
+
+/** The references `get` answers now, for a host made once */
+function liveReferences(get: () => TReferencesCapability | undefined): TReferencesCapability {
+	const current = (): TReferencesCapability => {
+		const references = get();
+		if (references == null) {
+			throw new Error('This page has no references');
+		}
+		return references;
+	};
+	const ShownIn: TReferencesCapability['ShownIn'] = (props) =>
+		React.createElement(current().ShownIn, props);
+	const Embed: TReferencesCapability['Embed'] = (props) =>
+		React.createElement(current().Embed, props);
+	return {
+		anchor: (at) => current().anchor(at),
+		sync: (blocks) => current().sync(blocks),
+		unsync: (at, anchor) => current().unsync(at, anchor),
+		deleteOriginal: (at, anchor) => current().deleteOriginal(at, anchor),
+		copyLink: (link) => current().copyLink(link),
+		shownIn: (anchor) => current().shownIn(anchor),
+		ShownIn,
+		Embed
+	};
 }
 
 const NoPagePicker: React.FC<TPagePickerProps> = () => null;

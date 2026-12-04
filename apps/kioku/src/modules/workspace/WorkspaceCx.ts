@@ -12,12 +12,13 @@ import {
 	type WorkspaceStart
 } from '@/environment';
 import { isoDay } from '@/lib';
+import { BlockReferences } from './BlockReferences';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
 import { FileContent } from './FileContent';
 import { FileTree } from './FileTree';
-import { LinkResolver } from './LinkResolver';
+import { LinkResolver, splitBlockLink } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
 import { baseName, parentPath } from './page-file';
@@ -42,7 +43,7 @@ import { WriteGateway } from './WriteGateway';
  * pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys held for a new page
  * (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup and repeats. Every
  * write goes through one of its write groups, grouped by what they write (`settings`, `maker`, `content`,
- * `databases`, `pages`, `changes`), and each through its `WriteGateway`; see "Calling Rust" in
+ * `databases`, `pages`, `changes`, `references`), and each through its `WriteGateway`; see "Calling Rust" in
  * docs/architecture/window.md. It also opens the pages links name, and the peek.
  */
 export class WorkspaceCx {
@@ -94,6 +95,11 @@ export class WorkspaceCx {
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
+	 * A block a link to it or a copy's original opens its page at, by its anchor: the page selects and shows it once
+	 * its text is in, then sets this back to `null`
+	 */
+	readonly $reveal = createState<{ path: string; anchor: string } | null>(null);
+	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
@@ -114,6 +120,8 @@ export class WorkspaceCx {
 	readonly pages = new PageFiles(this, this.writes);
 	/** Changes taken back from Changes, review and history: reverts, discards and their undo, see `ChangeWrites` */
 	readonly changes = new ChangeWrites(this, this.writes);
+	/** Anchors, synced blocks, embeds and blocks moved with them, see `BlockReferences` */
+	readonly references = new BlockReferences(this, this.writes);
 
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 
@@ -317,8 +325,12 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** Opens any page in the side peek, as ⌥-click on a link does in Notion. It has no rows to move between. */
-	peekPage(path: string): void {
+	/**
+	 * Opens any page in the side peek, as ⌥-click on a link does in Notion, at its block anchored `anchor` when given.
+	 * It has no rows to move between.
+	 */
+	peekPage(path: string, anchor: string | null = null): void {
+		this.$reveal.set(anchor != null ? { path, anchor } : null);
 		this.peek({ path, rows: [path], mode: 'side_peek' });
 	}
 
@@ -342,10 +354,11 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`. A link to no page creates it at the
-	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`,
+	 * at that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
-	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
+	async openLink(link: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
+		const { target: value, anchor } = splitBlockLink(link);
 		if (value.trim() === '') {
 			return;
 		}
@@ -353,6 +366,7 @@ export class WorkspaceCx {
 		const found = await this.links.resolve(from, value);
 		if (found.kind === 'page') {
 			if (isStill()) {
+				this.$reveal.set(anchor != null ? { path: found.path, anchor } : null);
 				this.tabs.open(found.path, openIn);
 			}
 			return;

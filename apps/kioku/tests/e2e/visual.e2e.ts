@@ -103,6 +103,34 @@ test.describe('visual', { tag: '@visual' }, () => {
 		});
 	}
 
+	test('should draw a synced block and its copy, light', async ({ page, visual }) => {
+		await visual.write(
+			'Promise.md',
+			':::synced ^promise\n\n> [!tip] Read my commitment\n\nWalk before work.\n\n:::\n'
+		);
+		await visual.write('Morning.md', 'Before anything else:\n\n![[Promise#^promise]]\n');
+		visual.commit();
+		await open(page, visual, 'Morning');
+		// The copy with its label, as the pointer over it shows them
+		const copy = page.locator('.kk-block[data-kind="embedded"]');
+		await expect(copy).toContainText('Walk before work.');
+		await copy.hover({ position: { x: 400, y: 4 } });
+		await expect(copy.getByRole('button', { name: 'Synced to 1 other page' })).toBeVisible();
+		await expect(page).toHaveScreenshot('synced-copy-light.png', {
+			...WINDOW,
+			mask: changing(page)
+		});
+
+		await sidebar(page).getByRole('treeitem', { name: 'Promise', exact: true }).click();
+		const original = page.locator('.kk-block[data-kind="synced"]');
+		await original.hover({ position: { x: 400, y: 4 } });
+		await expect(original.getByRole('button', { name: 'Editing original' })).toBeVisible();
+		await expect(page).toHaveScreenshot('synced-original-light.png', {
+			...WINDOW,
+			mask: changing(page)
+		});
+	});
+
 	test('should draw a board, a list and a gallery', async ({ page, visual }) => {
 		await open(page, visual, 'Reading list');
 		for (const layout of ['Board', 'List', 'Gallery']) {

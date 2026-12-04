@@ -15,7 +15,18 @@ export {
 	type TMarkdownTextHandle,
 	type TMarkdownTextProps
 } from './markdown-text/MarkdownText';
-export type { TDatabaseViewProps, TFileInfo, TLinkIcon, TLinkPreview } from './spec/host';
+export type {
+	TDatabaseViewProps,
+	TEmbedProps,
+	TFileInfo,
+	TLinkIcon,
+	TLinkPreview,
+	TReferencesCapability,
+	TShownInProps
+} from './spec/host';
+export type { TBlockPlace } from './spec/types';
+export type { TMoving } from './chrome/chrome-host';
+export { linkValue } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';
 export { useSmartQuotes } from './state/smart-quotes';

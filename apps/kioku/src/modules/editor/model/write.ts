@@ -376,6 +376,21 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 			attrs: writeAttrs(spec, node, isCurrent)
 		};
 	}
+	if ('native' in form && form.native === 'embed') {
+		const block = String(attrs.data['block'] ?? '');
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'wiki_link',
+					target: String(attrs.data['target'] ?? ''),
+					heading: block !== '' ? `^${block}` : null,
+					embed: true,
+					children: []
+				}
+			]
+		};
+	}
 	if ('native' in form && form.native === 'rule') {
 		return { type: 'rule' };
 	}

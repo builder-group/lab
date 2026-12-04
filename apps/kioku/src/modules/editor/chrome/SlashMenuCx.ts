@@ -4,8 +4,9 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { deviceRecord, isListOf, isString } from '@/environment';
+import { emptyBlock } from '../model/read';
 import { blockAttrs, linkTo, nodeType } from '../model/schema';
-import { blockAround, newBlock, turnInto } from '../ops/blocks';
+import { blockAround, newBlock, newHolding, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode, isTable } from '../spec/types';
@@ -159,6 +160,19 @@ export class SlashMenuCx {
 			tr.replaceWith(at, isEmptyLine ? after : at, row);
 			// Past the row's start, its line, its group's start, the column's start and line, its group, the text
 			const caret = at + 1 + 2 + 1 + 1 + 2 + 1 + 2;
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
+			view.focus();
+			return;
+		}
+		if (spec.traits?.synced === true) {
+			// A synced block takes an empty line's place, else goes below the line, holding an empty line with the caret;
+			// its part gives it its anchor once it is written
+			const made = newHolding(spec, [emptyBlock(this.registry.defaultBlock.id)]);
+			const after = line.pos + line.node.nodeSize;
+			const at = isEmptyLine ? line.pos : after;
+			tr.replaceWith(at, isEmptyLine ? after : at, made);
+			// Past its start, its empty line and its group's start, then the line's block and the line
+			const caret = at + 1 + 2 + 1 + 1 + 1;
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 			view.focus();
 			return;

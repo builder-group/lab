@@ -11,6 +11,7 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition,
 	type TBlockPartProps,
+	type TBlockPlace,
 	type TBlockView,
 	type TPageOutline,
 	type TSetSourceOptions
@@ -61,6 +62,7 @@ export class BlockView implements NodeView {
 			node.attrs['kind'] === this.node.attrs['kind'] &&
 			node.attrs['data'] === this.node.attrs['data'] &&
 			node.attrs['extra'] === this.node.attrs['extra'] &&
+			node.attrs['anchor'] === this.node.attrs['anchor'] &&
 			node.childCount === this.node.childCount &&
 			isSameFirst(node.firstChild, this.node.firstChild) &&
 			sameDecorations(decorations, this.decorations);
@@ -184,12 +186,19 @@ export class BlockView implements NodeView {
 		}
 		const props = this.partProps(decorations);
 		if (this.parts != null) {
-			const { attrs, source, isSelected } = props;
+			const { attrs, source, isSelected, anchor } = props;
 			const last = this.parts.last;
-			if (last.attrs !== attrs || last.source !== source || last.isSelected !== isSelected) {
-				this.parts.last = { attrs, source, isSelected };
-				this.parts.handles.forEach((handle) => handle.update({ attrs, source, isSelected }));
-				this.leadHandle?.update({ attrs, source, isSelected });
+			if (
+				last.attrs !== attrs ||
+				last.source !== source ||
+				last.isSelected !== isSelected ||
+				last.anchor !== anchor
+			) {
+				this.parts.last = { attrs, source, isSelected, anchor };
+				this.parts.handles.forEach((handle) =>
+					handle.update({ attrs, source, isSelected, anchor })
+				);
+				this.leadHandle?.update({ attrs, source, isSelected, anchor });
 			}
 			return;
 		}
@@ -221,7 +230,12 @@ export class BlockView implements NodeView {
 			header,
 			preview,
 			handles,
-			last: { attrs: props.attrs, source: props.source, isSelected: props.isSelected }
+			last: {
+				attrs: props.attrs,
+				source: props.source,
+				isSelected: props.isSelected,
+				anchor: props.anchor
+			}
 		};
 	}
 
@@ -239,8 +253,17 @@ export class BlockView implements NodeView {
 			openMenu: (anchor) => this.openMenu(anchor),
 			isNew: blockAttrs(this.node).span == null,
 			imageUrl: (src) => this.env.imageUrl(src),
-			outline: this.env.outline
+			outline: this.env.outline,
+			anchor: blockAttrs(this.node).anchor,
+			place: () => this.place()
 		};
+	}
+
+	/** The block's place in the page's text once every change is saved; the view follows its node through the save */
+	private async place(): Promise<readonly TBlockPlace[] | null> {
+		await this.env.settle();
+		const at = this.getPos() != null ? this.env.placeOf(this.node) : null;
+		return at != null ? [at] : null;
 	}
 
 	private setAttrs(change: TBlockAttrs): void {
@@ -525,6 +548,10 @@ export interface TBlockViewEnv {
 	imageUrl: (src: string) => string;
 	/** The page's headings, for parts that list them */
 	outline: TPageOutline;
+	/** Resolves once every change of the page is saved */
+	settle: () => Promise<void>;
+	/** Where a block is in the page's text as last saved, `null` for one not saved yet */
+	placeOf: (node: Node) => TBlockPlace | null;
 }
 
 type TOwnProps = Omit<TBlockPartProps, keyof TPortalContext>;
@@ -534,7 +561,7 @@ interface TParts {
 	header: HTMLElement | null;
 	preview: HTMLElement | null;
 	handles: THandle[];
-	last: { attrs: TBlockAttrs; source: string; isSelected: boolean };
+	last: { attrs: TBlockAttrs; source: string; isSelected: boolean; anchor: string | null };
 }
 
 // A column is never dragged narrower than this

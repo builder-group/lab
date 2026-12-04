@@ -1,0 +1,72 @@
+/*
+ * Notion's synced block, the original and its copies alike: the blocks inside a frame whose orange outline shows on
+ * hover and while the caret is inside, with its label above its top-right corner, "Editing original" or "Synced to N
+ * other pages". The original has no title, so its line never shows; a copy draws what its original shows.
+ */
+.kioku-kernel {
+	--synced-frame: color-mix(in oklab, var(--content-orange) 42%, transparent);
+}
+
+.kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded) {
+	margin-block: 6px;
+	border-radius: var(--radius-handle);
+	outline: 2px solid transparent;
+	outline-offset: 2px;
+	transition: outline-color var(--duration-base) ease-out;
+}
+
+.kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) {
+	outline-color: var(--synced-frame);
+}
+
+/* The original a copy shows is drawn by the copy's frame, so its own frame and label go */
+.kioku-kernel .kioku-embedded .ProseMirror > .kioku-synced {
+	margin-block: 0;
+	padding-block: 0;
+	outline: none;
+}
+
+.kioku-kernel .kioku-embedded .ProseMirror > .kioku-synced > .kk-header {
+	display: none;
+}
+
+.kioku-kernel .kioku-synced > .kk-content > .kk-line {
+	display: none;
+}
+
+.kioku-kernel .kk-block.kioku-synced > .kk-content > .kk-group {
+	padding-left: 0;
+}
+
+/* The label sits over the frame's top-right corner, outside the blocks, as Notion's */
+.kioku-kernel .kioku-synced > .kk-header,
+.kioku-kernel .kioku-embedded .kioku-synced-label {
+	position: absolute;
+	z-index: 2;
+	right: 0;
+	bottom: calc(100% + 4px);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--duration-base) ease-out;
+}
+
+.kioku-kernel :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) > .kk-header,
+.kioku-kernel .kioku-embedded:is(:hover, :focus-within) .kioku-synced-label,
+.kioku-kernel .kioku-synced-label:has([data-popup-open], :focus-visible) {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.kioku-kernel .kioku-synced-name {
+	display: inline-flex;
+	padding: 2px 8px;
+	color: var(--subtle);
+	font-size: var(--text-xs);
+}
+
+/* What a copy shows without references to read with, such as in a page's part in review */
+.kioku-kernel .kioku-embedded-line {
+	color: var(--faint);
+	font-family: var(--font-mono);
+	font-size: var(--text-xs);
+}

@@ -1,5 +1,6 @@
 import type React from 'react';
 import { appConfig } from '@/environment/configs';
+import type { TBlockPlaces } from './types';
 
 /**
  * Everything blocks get from the rest of the app, the one way they reach pages, files, the web and databases, split
@@ -14,11 +15,15 @@ export interface TBlockHost {
 	files?: TFilesCapability;
 	web?: TWebCapability;
 	database?: TDatabaseCapability;
+	references?: TReferencesCapability;
 }
 
 /** Pages a `[[link]]` names, and web links */
 export interface TLinksCapability {
-	/** Opens the page a `[[link]]` names by its target, the part before `#` and `|` as the engine read it */
+	/**
+	 * Opens the page a `[[link]]` names by its target, the part before `#` and `|` as the engine read it, and for a
+	 * link to a block its anchor after it, `page#^id`, which opens the page at the block
+	 */
 	openPage: (target: string) => void;
 	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
 	openUrl: (url: string) => void;
@@ -104,6 +109,60 @@ export interface TWatched<T> {
 export interface TDatabaseCapability {
 	/** The database module's view of a database, from a ` ```kioku-view ` block's settings */
 	View: React.FC<TDatabaseViewProps>;
+}
+
+/**
+ * Blocks that refer to blocks, by the anchors that name them (the body spec's section 8.4): a block's anchor for a
+ * link to it, a synced block and its copies, and what an embed shows. Rust writes each change, so the editor never
+ * makes an id; a block's place comes from its part's `place`.
+ */
+export interface TReferencesCapability {
+	/** Gives the block at `at` an anchor, or answers the one it has, as Copy link to block does */
+	anchor: (at: TBlockPlaces) => Promise<string>;
+	/** Wraps the sibling blocks from the first to the last of `blocks` in a synced block, and answers its anchor */
+	sync: (blocks: TBlockPlaces) => Promise<string>;
+	/**
+	 * Stops syncing: an embed's original's blocks take its place, and a synced block's own blocks, its anchor
+	 * `anchor`, take its place and every copy's, as Notion's Unsync and Unsync all
+	 */
+	unsync: (at: TBlockPlaces, anchor: string | null) => Promise<void>;
+	/**
+	 * Deletes an original, its anchor `anchor`, after writing its blocks in place of every copy, as Notion's Delete and
+	 * unsync copies
+	 */
+	deleteOriginal: (at: TBlockPlaces, anchor: string) => Promise<void>;
+	/**
+	 * Copies a link to the block anchored `anchor`, `[[page#^id]]`, or with `isEmbed` a copy of it that pastes as one,
+	 * `![[page#^id]]`: the block of this page, or with `target` of the page that link target names; with no anchor,
+	 * of the whole page
+	 */
+	copyLink: (link: { anchor: string | null; isEmbed: boolean; target?: string }) => void;
+	/** The pages, other than this one, that show this page's block anchored `anchor`, as asked before deleting it */
+	shownIn: (anchor: string) => Promise<string[]>;
+	/**
+	 * Notion's label over a synced block in its own page, "Editing original", which lists the pages showing this
+	 * page's block anchored `anchor` and opens them
+	 */
+	ShownIn: React.FC<TShownInProps>;
+	/** What an embed shows, read from its original as it is now and again whenever that changes */
+	Embed: React.FC<TEmbedProps>;
+}
+
+export interface TShownInProps {
+	anchor: string;
+}
+
+/** An embed, `![[target]]` or `![[target#^block]]`, as its block holds it */
+export interface TEmbedProps {
+	/** The page it names, as a link names it */
+	target: string;
+	/** The anchor of the block it shows, `null` for the whole page */
+	block: string | null;
+	isSelected: boolean;
+	/** Whether the page showing it can't change, so the copy can't be pointed elsewhere and its views can't change */
+	readOnly: boolean;
+	/** Points the embed at another page holding its block, as a block moved in another editor asks */
+	onPoint: (target: string) => void;
 }
 
 /** A file a page links, as a file block shows it */

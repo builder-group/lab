@@ -10,7 +10,13 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { commands, deviceRecord, type BlockView, type ViewSource } from '@/environment';
+import {
+	commands,
+	deviceRecord,
+	type BlockView,
+	type ViewBlockChange,
+	type ViewSource
+} from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { DEFAULT_VIEW, type TView } from '../database';
@@ -69,10 +75,23 @@ interface TViewBlockViewProps {
 	isSelected?: boolean;
 	onSourceChange: (source: string) => void;
 	onRemove: () => void;
+	/**
+	 * Writes a change of the view, in its tab when it has tabs, where the block is kept, as an embed showing it writes
+	 * it into its original; left out, the change is written into `source`
+	 */
+	writeChange?: (tab: number | null, change: ViewBlockChange) => Promise<void>;
 }
 
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
-	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
+	const {
+		source,
+		thisPath,
+		readOnly,
+		isSelected = false,
+		onSourceChange,
+		onRemove,
+		writeChange
+	} = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
 	// Rust reads the block; a change shows the block read last until it answers
@@ -149,6 +168,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		const tab = tabs == null ? null : tabIndex;
 		writingRef.current = writingRef.current
 			.then(async () => {
+				if (writeChange != null) {
+					await writeChange(tab, blockChange(next));
+					return;
+				}
 				const written = await commands.withViewBlock(
 					workspace.root,
 					sourceRef.current,

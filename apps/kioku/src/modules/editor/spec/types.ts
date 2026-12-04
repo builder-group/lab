@@ -1,6 +1,7 @@
 import type React from 'react';
 import type { TIcon } from '@/components';
 import type { TSubPageKind } from '../chrome/chrome-host';
+import type { TSpan } from '../markdown/ast';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
 import type { TBlockIcon } from './icons';
@@ -100,13 +101,24 @@ export interface TBlockFiles {
 
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
- * only an image, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
+ * only an image, `embed` one holding only `![[page]]` or `![[page#^id]]`, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
  * block, `code` a code fence by its language, `*` for any language not claimed by another block. A third party's
  * directive or fence names its `owner` and the `version` of its format, `:::acme-quiz@1` and ```` ```acme-chart@2 ````;
  * Kioku's own leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
-	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
+	| {
+			native:
+				| 'paragraph'
+				| 'heading'
+				| 'quote'
+				| 'callout'
+				| 'rule'
+				| 'math'
+				| 'table'
+				| 'file'
+				| 'embed';
+	  }
 	| {
 			native: 'image';
 			/** The file extensions it claims, such as a video's `mp4`; without, every image no other spec claims */
@@ -237,6 +249,13 @@ export interface TBlockTraits {
 	 * `count` columns, each with an empty line.
 	 */
 	layout?: 'columns' | 'column';
+	/**
+	 * An original other pages show through embeds of its anchor, as Notion's synced block. Its line never shows and it
+	 * holds blocks: the `/` menu makes one around an empty line of text, Turn into wraps the selected blocks in one
+	 * through the host's references, which give it its anchor, and Delete goes to its parts as their `delete` action,
+	 * so they can ask first while other pages show it.
+	 */
+	synced?: boolean;
 }
 
 /** A row of a block's own in its block menu */
@@ -325,6 +344,26 @@ export interface TBlockPartProps extends TPortalContext {
 	imageUrl: (src: string) => string;
 	/** The page's headings as the editor holds them, for a block that lists them, such as a table of contents */
 	outline: TPageOutline;
+	/** The id of the block's anchor as read, `^id`, by which links and embeds name it; `null` without one */
+	anchor: string | null;
+	/**
+	 * The block's place in the page's text once every change is saved, for what the host's references do with it, such
+	 * as unsyncing it; `null` once the block is gone
+	 */
+	place: TBlockPlaces;
+}
+
+/**
+ * Where blocks are in their page's text once every change is saved, `null` once one is gone. The host asks once it has
+ * written the page's typing, so the places name the blocks as the file holds them.
+ */
+export type TBlockPlaces = () => Promise<readonly TBlockPlace[] | null>;
+
+/** Where a block is in its page's text, the text without its frontmatter as the editor holds it */
+export interface TBlockPlace {
+	/** Its byte span in `text` */
+	span: TSpan;
+	text: string;
 }
 
 export interface TSetSourceOptions {

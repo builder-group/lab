@@ -26,7 +26,7 @@ import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
 import type { MenuCatalog, TMenuEntry } from '../catalog';
-import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit } from '../chrome-host';
+import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit, TMoving } from '../chrome-host';
 import type { TColor, TColorAttrs } from '../colors';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
@@ -71,11 +71,18 @@ export class BlockActions {
 		return this.selection.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
 	}
 
-	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
+	/**
+	 * The block's own rows for the block menu, such as an image's Caption, when the range is one block, then Copy link
+	 * to block, which every block has where the page can give it an anchor
+	 */
 	actionsOf(range: TBlockRange): TBlockAction[] {
 		const blocks = this.selection.blocksOf(range);
 		const only = blocks.length === 1 ? blocks[0] : undefined;
-		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+		if (only == null) {
+			return [];
+		}
+		const own = this.registry.get(blockAttrs(only.node).kind)?.actions ?? [];
+		return this.env.references != null ? [...own, COPY_LINK_ACTION] : own;
 	}
 
 	/** The block's options the block menu shows, those placed there, when the range is one block */
@@ -148,10 +155,36 @@ export class BlockActions {
 
 	// MARK: - Actions
 
-	/** Has the block's parts carry out one of its actions; `false` when none did */
+	/** Has the block's parts carry out one of its actions, or the chrome Copy link to block; `false` when none did */
 	runAction(range: TBlockRange, id: string): boolean {
+		if (id === COPY_LINK_ACTION.id) {
+			void this.copyLink(range);
+			return true;
+		}
 		const dom = this.attached.view?.nodeDOM(range.from);
 		return dom instanceof HTMLElement && runBlockAction(dom, id);
+	}
+
+	/**
+	 * Notion's Copy link to block: gives the block an anchor, through the host, and copies the link to it,
+	 * `[[page#^id]]`, which opens the page at the block
+	 */
+	async copyLink(range: TBlockRange): Promise<void> {
+		const references = this.env.references;
+		const block = this.onlyBlock(range);
+		if (references == null || block == null) {
+			return;
+		}
+		try {
+			const anchor = await references.anchor(this.env.places([block]));
+			references.copyLink({ anchor, isEmbed: false });
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't copy the link",
+				description: errorMessage(error),
+				type: 'error'
+			});
+		}
 	}
 
 	/** Runs the block's primary action, as an image's Full screen; `false` for a block without one or that refused */
@@ -271,8 +304,34 @@ export class BlockActions {
 			return;
 		}
 		const found = this.registry.slash(spec.id);
-		if (found != null) {
+		if (found?.spec.traits?.synced === true) {
+			void this.turnIntoSynced(range);
+		} else if (found != null) {
 			this.turnBlocks(range, found.spec, found.attrs);
+		}
+	}
+
+	/**
+	 * Notion's Turn into Synced block: the run's blocks go into one synced block, which the host writes with its
+	 * anchor, so the page reads it back
+	 */
+	private async turnIntoSynced(range: TBlockRange): Promise<void> {
+		const references = this.env.references;
+		const doc = this.attached.view?.state.doc;
+		const blocks = doc != null ? rangeBlocks(doc, range) : [];
+		const first = blocks[0];
+		const last = blocks.at(-1);
+		if (references == null || first == null || last == null) {
+			return;
+		}
+		try {
+			await references.sync(this.env.places([first, last]));
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't turn the blocks into a synced block",
+				description: errorMessage(error),
+				type: 'error'
+			});
 		}
 	}
 
@@ -329,6 +388,14 @@ export class BlockActions {
 	remove(range: TBlockRange): void {
 		const view = this.attached.view;
 		if (view == null) {
+			return;
+		}
+		// A synced block decides itself, so it can ask first while other pages show it
+		const only = this.onlyBlock(range);
+		const isSynced =
+			only != null && this.registry.get(blockAttrs(only.node).kind)?.traits?.synced === true;
+		if (isSynced && this.runAction(range, DELETE_ACTION)) {
+			view.dispatch(setBlockSelection(view.state.tr, null));
 			return;
 		}
 		const tr = view.state.tr;
@@ -397,9 +464,8 @@ export class BlockActions {
 		if (view == null) {
 			return;
 		}
-		const markdown = await this.markdownOf(range);
 		try {
-			const moved = await this.host.moveTo(path, markdown);
+			const moved = await this.host.moveTo(path, await this.moving(range));
 			if (this.attached.view !== view) {
 				await moved.undo();
 				return;
@@ -481,6 +547,22 @@ export class BlockActions {
 		}
 	}
 
+	/**
+	 * What Move to takes: one run of blocks by its place in the page, so Rust carries their anchors and the links to
+	 * them along; several runs by their Markdown
+	 */
+	private async moving(range: TBlockRange): Promise<TMoving> {
+		const doc = this.attached.view?.state.doc;
+		const runs = this.selection.runsFor(range);
+		const blocks = doc != null && runs.length === 1 ? rangeBlocks(doc, range) : [];
+		const first = blocks[0];
+		const last = blocks.at(-1);
+		if (first != null && last != null) {
+			return { blocks: this.env.places([first, last]) };
+		}
+		return { markdown: await this.markdownOf(range) };
+	}
+
 	/** The blocks' Markdown, each run's as the file has it, or written by the engine when it changed */
 	private markdownOf(range: TBlockRange): Promise<string> {
 		const doc = this.attached.view?.state.doc;
@@ -527,6 +609,16 @@ function settingsText(block: Node): string {
 	const first = block.firstChild;
 	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
+
+/** Notion's Copy link to block, a row of every block's menu, which the chrome carries out */
+const COPY_LINK_ACTION: TBlockAction = {
+	id: 'copy-link',
+	label: 'Copy link to block',
+	icon: 'link'
+};
+
+/** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */
+const DELETE_ACTION = 'delete';
 
 /** The `/` menu's Page, which Turn into offers too */
 const TURN_INTO_PAGE = 'page';

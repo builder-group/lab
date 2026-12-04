@@ -16,6 +16,7 @@ import { math } from './math/math';
 import { mermaid } from './mermaid/mermaid';
 import { pdf } from './pdf/pdf';
 import { quote } from './quote/quote';
+import { embedded, synced } from './synced/synced';
 import { table } from './table/table';
 import { text } from './text/text';
 import { toggle } from './toggle/toggle';
@@ -50,6 +51,8 @@ export const BUILT_IN_BLOCKS = [
 	databaseView,
 	// After the table, so `/table` still makes a table
 	contents,
+	synced,
+	embedded,
 	columns,
 	column,
 	// Claims a container no other block does, so it comes last

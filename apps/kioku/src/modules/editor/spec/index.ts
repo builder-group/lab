@@ -24,6 +24,9 @@ export type {
 	TLinkPreview,
 	TLinksCapability,
 	TPreviewImages,
+	TReferencesCapability,
+	TEmbedProps,
+	TShownInProps,
 	TSettingsCapability,
 	TWatched,
 	TWebCapability
@@ -43,6 +46,7 @@ export {
 	type TOptionChoice,
 	type TSwitchOption,
 	type TBlockPartProps,
+	type TBlockPlace,
 	type TBlockTraits,
 	type TBlockView,
 	type TOutlineHeading,
