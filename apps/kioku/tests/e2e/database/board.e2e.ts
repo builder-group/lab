@@ -381,6 +381,28 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
+	test('should rename a card in place from the pencil on its hover, as Notion’s board does', async ({
+		page,
+		playground
+	}) => {
+		await withBoard(playground);
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		const shipped = column(page, 'Shipped');
+		const card = shipped.getByRole('link', { name: 'Race plan' });
+		await clickOnHover(card, card.getByRole('button', { name: 'Rename' }));
+		const field = card.getByRole('textbox', { name: 'Page title' });
+		await expect(field).toBeFocused();
+		await page.keyboard.type(' for May');
+		await page.keyboard.press('Enter');
+
+		// Renamed through the row's rename, and the card stays in its column without opening
+		await expect(shipped.getByRole('link', { name: 'Race plan for May' })).toBeVisible();
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toBeHidden();
+		await expect.poll(() => playground.exists('projects/race-plan-for-may.md')).toBe(true);
+	});
+
 	test('should move cards in a board in a view block', async ({ page, playground }) => {
 		await playground.write(
 			'Project board.md',

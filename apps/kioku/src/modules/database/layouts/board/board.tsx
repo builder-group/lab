@@ -19,6 +19,7 @@ const BoardLayout: React.FC<TLayoutProps> = (props) => (
 		views={props.views}
 		reload={props.reload}
 		onOpenRow={props.onOpenRow}
+		onRename={props.onRename}
 	/>
 );
 
