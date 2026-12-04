@@ -124,14 +124,21 @@ export async function paste(target: Locator, data: Record<string, string>): Prom
 	}, data);
 }
 
-/** Opens a table's row `title` as Notion's is opened, from the Open its title shows on hover; a click on the title renames it */
-export async function openRow(page: Page, title: string): Promise<void> {
+/**
+ * Opens a table's row `title` as Notion's is opened, from the Open its title shows on hover, with `modifiers` held
+ * such as ⌘ for a tab behind; a click on the title renames it
+ */
+export async function openRow(
+	page: Page,
+	title: string,
+	modifiers: ('Meta' | 'Shift')[] = []
+): Promise<void> {
 	const row = page
 		.getByRole('grid', { name: 'Pages' })
 		.getByRole('row')
 		.filter({ has: page.locator('[data-row-title]', { hasText: title }) })
 		.first();
-	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
+	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }), { modifiers });
 }
 
 /** Opens the database `name` from the sidebar */

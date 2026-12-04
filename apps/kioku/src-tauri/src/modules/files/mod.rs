@@ -246,6 +246,45 @@ pub fn write_many(root: &Path, files: &[(&str, &[u8])]) -> Result<(), (usize, St
     return Ok(());
 }
 
+/// Removes the hidden files of writes whose process ended before it renamed them over their files, such as in a
+/// crash, from every folder below `root`. A write's file names its process, so one of a process still running, such
+/// as another window's or `kioku mcp`'s, stays.
+pub fn remove_stale_writes(root: &Path) {
+    let mut folders = vec![root.to_path_buf()];
+    while let Some(folder) = folders.pop() {
+        let Ok(read) = fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in read.flatten() {
+            let name = entry.file_name().to_string_lossy().to_string();
+            // Links aren't followed, as in `list`
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if kind.is_dir() && !name.starts_with('.') {
+                folders.push(entry.path());
+            } else if kind.is_file() && writer_of(&name).is_some_and(|pid| !is_running(pid)) {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
+    }
+}
+
+/// The process a write's hidden file is of, `.kioku-write-<pid>-<n>`
+fn writer_of(name: &str) -> Option<i32> {
+    let (pid, _) = name.strip_prefix(git::WRITING_PREFIX)?.split_once('-')?;
+    return pid.parse().ok();
+}
+
+fn is_running(pid: i32) -> bool {
+    // SAFETY: signal 0 sends nothing; it only asks whether the process is there
+    if unsafe { libc::kill(pid, 0) } == 0 {
+        return true;
+    }
+    // There, but another user's
+    return std::io::Error::last_os_error().raw_os_error() == Some(libc::EPERM);
+}
+
 /// A file's new bytes in its hidden file, synced by `sync`, waiting to be renamed over it
 struct Prepared {
     rel: String,
@@ -416,6 +455,36 @@ mod tests {
         write_many(root, &[("A.md", b"after\n"), ("New/D.md", b"new\n")]).unwrap();
         assert_eq!(fs::read_to_string(root.join("A.md")).unwrap(), "after\n");
         assert_eq!(fs::read_to_string(root.join("New/D.md")).unwrap(), "new\n");
+    }
+
+    #[test]
+    fn a_write_left_by_a_process_that_ended_is_removed_and_a_running_ones_stays() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let mut ended = std::process::Command::new("true").spawn().unwrap();
+        ended.wait().unwrap();
+        let ended = ended.id();
+        let own = std::process::id();
+        fs::create_dir_all(root.join("Trip/Days")).unwrap();
+        for path in [
+            format!(".kioku-write-{ended}-0"),
+            format!("Trip/Days/.kioku-write-{ended}-7"),
+            format!("Trip/.kioku-write-{own}-3"),
+            "Trip/.kioku-write-notes".to_string(),
+            "Trip/Plan.md".to_string(),
+        ] {
+            fs::write(root.join(path), "x").unwrap();
+        }
+
+        remove_stale_writes(root);
+
+        assert!(!root.join(format!(".kioku-write-{ended}-0")).exists());
+        assert!(!root
+            .join(format!("Trip/Days/.kioku-write-{ended}-7"))
+            .exists());
+        assert!(root.join(format!("Trip/.kioku-write-{own}-3")).exists());
+        assert!(root.join("Trip/.kioku-write-notes").exists());
+        assert!(root.join("Trip/Plan.md").exists());
     }
 
     #[test]

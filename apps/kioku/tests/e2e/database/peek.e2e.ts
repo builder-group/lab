@@ -4,16 +4,12 @@ import {
 	clickOnHover,
 	expect,
 	expectPage,
+	openRow,
 	overlaps,
 	pageColumn,
 	sidebar,
 	test
 } from '../test';
-
-async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Promise<void> {
-	const row = page.getByRole('row').filter({ hasText: title });
-	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }), { modifiers });
-}
 
 /** The tab's card, whose page the side peek docks beside */
 function tabCard(page: Page): Locator {

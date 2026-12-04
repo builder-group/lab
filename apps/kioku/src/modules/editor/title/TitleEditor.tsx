@@ -17,6 +17,7 @@ import { mentionText, titleSchema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
 import { BlockPortalOutlet, BlockPortals } from '../view/BlockPortals';
 import { inlineViews, linkClicks, typedLinks } from '../view/inline-views';
+import { titleKey, TitleReading } from './title-reading';
 
 /**
  * A page's title on the editor's own inline nodes, limited to one line: text, date mentions and page links, which
@@ -43,12 +44,7 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 	const viewRef = React.useRef<EditorView | null>(null);
 	// The state and focus of a view taken down, for the one made after it
 	const keptRef = React.useRef<{ state: EditorState; hasFocus: boolean } | null>(null);
-	// The title as last read or left, by what it says (`titleKey`), which an edit is compared to, so leaving it unchanged
-	// renames nothing. Leaving it commits the title typed, which the file holds from then on, also before its new
-	// reading arrives.
-	const readRef = React.useRef<string | null>(null);
-	// The title as read before it was left changed, which a refused rename shows again (`reset`)
-	const committedFromRef = React.useRef<string | null>(null);
+	const [reading] = React.useState(() => new TitleReading());
 	const handleChange = useEventCallback(props.onChange);
 	const handleCommit = useEventCallback(props.onCommit);
 	const handleEnter = useEventCallback(props.onEnter);
@@ -145,7 +141,7 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 					handleChange({
 						content: titleContent(view.state.doc),
 						text: isAllText(view.state.doc) ? view.state.doc.textContent : null,
-						isChanged: titleKey(view.state.doc) !== readRef.current
+						isChanged: reading.isChanged(titleKey(view.state.doc))
 					});
 				}
 			},
@@ -163,11 +159,7 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 					if (tr.docChanged) {
 						view.dispatch(tr);
 					}
-					const key = titleKey(view.state.doc);
-					if (key !== readRef.current) {
-						committedFromRef.current = readRef.current;
-						readRef.current = key;
-					}
+					reading.leave(titleKey(view.state.doc));
 					handleCommit();
 					return false;
 				}
@@ -202,22 +194,13 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			return;
 		}
 		const doc = titleSchema.node('doc', null, parts != null ? titleNodes(parts) : textNodes(text));
-		const key = titleKey(doc);
-		const isTyping = view.hasFocus() && titleKey(view.state.doc) !== readRef.current;
-		// The title as left: its rename landed
-		if (key === readRef.current) {
-			committedFromRef.current = null;
+		const isTyping = view.hasFocus() && reading.isChanged(titleKey(view.state.doc));
+		if (!reading.receive(titleKey(doc), isTyping)) {
 			return;
 		}
-		// A reading of the title as it was before it was left is the file before its rename, which reads again after
-		if (key === committedFromRef.current || isTyping) {
-			return;
-		}
-		readRef.current = key;
-		committedFromRef.current = null;
 		view.updateState(EditorState.create({ doc, plugins }));
 		showPlaceholder(view);
-	}, [parts, text, plugins]);
+	}, [parts, text, plugins, reading]);
 
 	React.useEffect(() => {
 		const view = viewRef.current;
@@ -249,18 +232,16 @@ export const TitleEditor: React.FC<TTitleEditorProps> = (props) => {
 			},
 			reset: () => {
 				const view = viewRef.current;
-				const before = committedFromRef.current ?? readRef.current;
+				const before = view == null ? null : reading.reset();
 				if (view == null || before == null) {
 					return;
 				}
-				readRef.current = before;
-				committedFromRef.current = null;
 				const read = JSON.parse(before) as TEditTitleNode[];
 				view.updateState(EditorState.create({ doc: docOfEdit(read), plugins }));
 				showPlaceholder(view);
 			}
 		}),
-		[plugins]
+		[plugins, reading]
 	);
 
 	return (
@@ -385,22 +366,6 @@ function textNodes(text: string): Node[] {
 function titleContent(doc: Node): string {
 	const nodes: Node[] = [];
 	doc.forEach((node) => nodes.push(node));
-	return JSON.stringify(editInlines(nodes));
-}
-
-/**
- * What a title says, the same however it came: a mention or link by its fields rather than as it was written, so the
- * reading of a title as it was left is known as such
- */
-function titleKey(doc: Node): string {
-	const nodes: Node[] = [];
-	doc.forEach((node) =>
-		nodes.push(
-			node.attrs['md'] != null
-				? node.type.create({ ...node.attrs, md: null }, null, node.marks)
-				: node
-		)
-	);
 	return JSON.stringify(editInlines(nodes));
 }
 

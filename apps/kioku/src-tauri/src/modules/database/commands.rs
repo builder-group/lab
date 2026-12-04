@@ -85,7 +85,7 @@ pub fn check_database(
     let schemas = Schemas::load_with(&root, &texts)?;
     let read = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database folder")))?;
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
     return Ok(definition::database(&folder, &read, &schemas));
 }
 

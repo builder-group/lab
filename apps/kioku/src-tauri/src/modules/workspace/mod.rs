@@ -51,6 +51,7 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
         set_up::set_up(&root, start)?;
     }
     workspace::opened(&root, &path);
+    files::remove_stale_writes(&root);
     let user = history::git::user_name(&root);
     // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
     // doesn't report its files.
