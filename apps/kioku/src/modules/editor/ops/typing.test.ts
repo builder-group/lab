@@ -90,6 +90,7 @@ const KEY_CASES: TKeyCase[] = [
 	// MARK: Callouts
 	{ id: 'CO1', does: 'Enter at the end of a callout goes on inside it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter'], expect: '> [!note]\n> Body\n>\n> X\n' },
 	{ id: 'CO5', does: 'Shift+Enter stays in the callout line', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Shift-Enter'], expect: '> [!note]\n> Body\\\n> X\n' },
+	{ id: 'CO6', does: 'Backspace at the start of a callout holding nothing else joins the line above', md: 'Above\n\n> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Backspace'], expect: 'AboveXBody\n' },
 	{ id: 'CO8', does: 'Enter on an empty last line inside a callout leaves it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter', 'Enter'], expect: '> [!note]\n> Body\n\nX\n' },
 
 	// MARK: Code

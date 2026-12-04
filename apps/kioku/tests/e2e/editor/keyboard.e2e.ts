@@ -85,7 +85,7 @@ const CASES: TCase[] = [
 	{ id: 'Q4', does: 'Enter on an empty quote turns it into text', md: '> S\n', at: { line: 'S' }, keys: ['Backspace', 'Enter'], expect: 'X\n' },
 
 	// MARK: Callouts
-	{ id: 'CO3 I?', does: 'Enter at the start pushes the callout down', md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
+	{ id: 'CO3', does: "Enter at the start of a callout's line adds a line above", own: true, md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
 	{ id: 'CO12', does: "↓ from the last line of the page's last callout adds a line below", own: true, md: '> [!note]\n> Body\n>\n> Inner\n', at: { line: 'Inner' }, keys: ['ArrowDown'], expect: '> [!note]\n> Body\n>\n> Inner\n\nX\n' },
 
 	// MARK: Code
