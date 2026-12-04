@@ -217,7 +217,7 @@ test.describe('row peek', () => {
 		await expect(center).toBeHidden();
 	});
 
-	test('should place the peeks as Notion’s: the side peek’s title close under its bar, the center peek 72px from the window’s top and bottom @visual', async ({
+	test('should place the peeks as Notion’s: the side peek’s title close under its bar and a cover 190px tall, the center peek 72px from the window’s top and bottom @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -229,6 +229,11 @@ test.describe('row peek', () => {
 		await expect(title).toHaveText('Piranesi');
 		// Below the line Add icon and Add cover show on
 		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
+		// A row's cover is Notion's 190px in a peek, so its properties stay in view
+		const row = await workspace.read('reading-list/piranesi.md');
+		await workspace.write('reading-list/piranesi.md', row.replace('---\n', '---\ncover: rose\n'));
+		const cover = peek.locator('[data-page-cover]');
+		await expect.poll(async () => Math.round((await box(cover)).height)).toBe(190);
 
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
