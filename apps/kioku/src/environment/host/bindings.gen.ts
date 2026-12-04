@@ -79,6 +79,11 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
+	 *  Whether the page at `url` refuses to be shown in a frame, so the window shows a placeholder that opens it in the
+	 *  browser instead of a blank frame, see `link_previews::refuses_frames`
+	 */
+	refusesFrames: (url: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("refuses_frames", { url })),
+	/**
 	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.

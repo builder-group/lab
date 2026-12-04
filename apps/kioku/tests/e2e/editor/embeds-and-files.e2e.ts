@@ -459,6 +459,35 @@ test.describe('embeds', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
 		await song.getByRole('button', { name: 'Change in Settings' }).click();
 		await expect(settings.getByRole('button', { name: 'On click' })).toBeVisible();
+		// The setting's row is highlighted, as when ⌘K lands on it
+		await expect(settings.locator('[data-setting="load-embeds"]')).toHaveAttribute(
+			'data-highlighted',
+			''
+		);
+	});
+
+	test('should show a web PDF whose site refuses frames as a placeholder that opens it in the browser, never blank', async ({
+		page,
+		workspace
+	}) => {
+		const site = await servePdfs();
+		await openTitledPage(
+			page,
+			workspace,
+			'Reading',
+			`![Refused](${site.origin}/refused.pdf)\n\n![Framed](${site.origin}/framed.pdf)\n`
+		);
+		const refused = block(page, 'pdf').filter({ hasText: 'Refused' });
+		await expect(
+			refused.getByText("The site doesn't let other apps show this PDF. It opens in the browser.")
+		).toBeVisible();
+		await expect(refused.getByRole('button', { name: 'Open in browser' })).toBeVisible();
+		await expect(refused.locator('iframe')).toHaveCount(0);
+		await expect(block(page, 'pdf').nth(1).locator('iframe')).toHaveAttribute(
+			'src',
+			`${site.origin}/framed.pdf`
+		);
+		site.close();
 	});
 
 	test('should say an embed loads once back online, and load it then', async ({
@@ -617,6 +646,21 @@ test.describe('embeds', () => {
 		site.close();
 	});
 });
+
+/** A site on this Mac with two PDFs, one whose answer refuses every frame and one that any page may frame */
+async function servePdfs(): Promise<{ origin: string; close: () => void }> {
+	const server = http.createServer((request, response) => {
+		const headers: Record<string, string> = { 'Content-Type': 'application/pdf' };
+		if (request.url === '/refused.pdf') {
+			headers['Content-Security-Policy'] = "frame-ancestors 'self'";
+		}
+		response.writeHead(200, headers);
+		response.end('%PDF-1.4\n%%EOF\n');
+	});
+	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const { port } = server.address() as AddressInfo;
+	return { origin: `http://127.0.0.1:${String(port)}`, close: () => server.close() };
+}
 
 /** A site on this Mac with a page whose tags describe it, its image, which `setImage` changes, and its icon */
 async function serveSite(): Promise<{

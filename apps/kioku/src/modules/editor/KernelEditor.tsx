@@ -79,6 +79,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		fileInfo,
 		linkPreview,
 		playerOrigin,
+		refusesFrames,
 		openFrameSettings,
 		isTemplate = false,
 		hasTitleKey = false,
@@ -176,6 +177,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			frames: {
 				loading: EMBED_LOADING,
 				playerOrigin: () => playerOrigin?.() ?? Promise.resolve(null),
+				refuses: refusesFrames,
 				openSettings: openFrameSettings
 			}
 		},
@@ -444,6 +446,8 @@ export interface TKernelEditorProps {
 	linkPreview?: (url: string, purpose: PreviewFor, replacing?: string) => Promise<TLinkPreview>;
 	/** See `TFramesCapability.playerOrigin` */
 	playerOrigin?: () => Promise<string | null>;
+	/** See `TFramesCapability.refuses` */
+	refusesFrames?: (url: string) => Promise<boolean>;
 	/** See `TFramesCapability.openSettings` */
 	openFrameSettings?: () => void;
 	/** See `TKernelEditorOptions.linkForUrl` */

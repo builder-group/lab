@@ -49,6 +49,21 @@ export function videoPlayerOrigin(): Promise<string | null> {
 let videoPlayer: Promise<string | null> | null = null;
 
 /**
+ * Whether the page at `url` refuses to be shown in a frame, by its answer's headers, asked once per address while
+ * the window runs; `false` when it can't be asked. See `link_previews::refuses_frames` in Rust.
+ */
+export function refusesFrames(url: string): Promise<boolean> {
+	let asked = frameRefusals.get(url);
+	if (asked == null) {
+		asked = commands.refusesFrames(url).catch(() => false);
+		frameRefusals.set(url, asked);
+	}
+	return asked;
+}
+
+const frameRefusals = new Map<string, Promise<boolean>>();
+
+/**
  * Calls `handler` when files of the workspace at `root` changed: written by the app, or seen by the workspace's
  * watcher with `external` set. See `FilesChanged` in src-tauri/src/modules/pages/apply.rs and
  * src-tauri/src/modules/files/watcher.rs.

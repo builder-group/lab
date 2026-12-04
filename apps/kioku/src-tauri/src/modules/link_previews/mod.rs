@@ -118,6 +118,51 @@ pub fn preview(
     return Ok(preview);
 }
 
+/// Whether the page at `url` refuses to be shown in a frame of another site, as its answer's
+/// `Content-Security-Policy: frame-ancestors` or, without one, `X-Frame-Options` says, so a frame of it would stay
+/// blank. Asked only as a frame of it loads, which contacts the site anyway. A page that can't be reached doesn't
+/// refuse: its frame shows what the browser shows for it.
+pub fn refuses_frames(url: &str) -> Result<bool, KiokuError> {
+    if !is_web(url) {
+        return Err(KiokuError::invalid(format!("{url} isn't a web link")));
+    }
+    let Ok(response) = agent().get(url).call() else {
+        return Ok(false);
+    };
+    return Ok(refuses(response.headers()));
+}
+
+/// Whether a page's headers keep it out of other sites' frames. `frame-ancestors` names who may frame it, and only
+/// `*` lets an app's window do; it overrides `X-Frame-Options`, whose `DENY` and `SAMEORIGIN` refuse.
+fn refuses(headers: &ureq::http::HeaderMap) -> bool {
+    let values = |name: &str| -> Vec<String> {
+        return headers
+            .get_all(name)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .map(|value| value.trim().to_ascii_lowercase())
+            .collect();
+    };
+    let ancestors: Vec<Vec<String>> = values("content-security-policy")
+        .iter()
+        .flat_map(|policy| policy.split(';').map(str::to_string).collect::<Vec<_>>())
+        .filter_map(|directive| {
+            let mut words = directive.split_whitespace();
+            return (words.next() == Some("frame-ancestors"))
+                .then(|| words.map(str::to_string).collect());
+        })
+        .collect();
+    if !ancestors.is_empty() {
+        // Each policy must allow the frame
+        return ancestors
+            .iter()
+            .any(|sources| !sources.iter().any(|source| source == "*"));
+    }
+    return values("x-frame-options")
+        .iter()
+        .any(|option| option == "deny" || option == "sameorigin");
+}
+
 /// Whether `url` is an `http` or `https` link, the only ones Kioku fetches
 pub fn is_web(url: &str) -> bool {
     let lower = url.trim().to_ascii_lowercase();

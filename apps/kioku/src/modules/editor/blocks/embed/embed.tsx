@@ -27,6 +27,7 @@ import {
 	type TFrameLoading
 } from '../../spec';
 import { BlockToolbar } from '../media/BlockToolbar';
+import { FrameWaiting, useFrameRefusal } from '../media/FrameWaiting';
 import { HeightHandle, useHeightDrag } from '../media/HeightHandle';
 import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
@@ -39,7 +40,8 @@ import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
  * a sandboxed frame that loads as it comes into view, or on a click when Preferences say so. A video, YouTube, Vimeo
  * or Loom, keeps its shape and is the site's own player; YouTube plays through the app's own page on `127.0.0.1`,
  * which gives it the Referer it asks for. Anything else has a height the bar under it drags. The pills on its sides
- * drag its width, centered, as an image's do. An embed that waits says why, see `EmbedWaiting`.
+ * drag its width, centered, as an image's do. An embed that waits says why, see `EmbedWaiting`, and so does a page
+ * whose site refuses to be framed, which opens in the browser instead of showing blank.
  */
 const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, readOnly, isNew, imageUrl, openMenu, select, attrs, setAttrs } = props;
@@ -193,10 +195,13 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 	const name = title !== '' ? title : hostOf(url);
 	// A click plays a video at once; one that loads as it comes into view waits for its own play button
 	const src = player === undefined ? undefined : target.frame({ player, autoplay: isAsked });
+	const wouldLoad = src != null && isOnline && (loading === 'auto' || isAsked);
+	// A page of any site may refuse frames, asked as it would load; the sites Kioku knows are framed as they allow
+	const refusal = useFrameRefusal(host, wouldLoad && target.id === 'web' ? src : null);
 	const waiting: TWaiting | null =
 		src === undefined
 			? null
-			: src === null
+			: src === null || refusal === true
 				? 'refused'
 				: !isOnline
 					? 'offline'
@@ -204,10 +209,11 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 						? 'click'
 						: null;
 	// Once loaded, a frame stays, whatever the network or the setting does next
-	if (src != null && waiting == null && !hasLoaded) {
+	if (src != null && waiting == null && refusal === false && !hasLoaded) {
 		setHasLoaded(true);
 	}
-	const isShown = src != null && (waiting == null || hasLoaded);
+	const isShown =
+		src != null && refusal !== true && (hasLoaded || (waiting == null && refusal === false));
 	const hasShape = target.ratio != null;
 
 	return (
@@ -260,66 +266,61 @@ interface TFrameProps {
 	handles: React.ReactNode;
 }
 
-/** Why an embed hasn't loaded: Preferences say on click, this Mac is offline, or the site can't play here */
+/** Why an embed hasn't loaded: Preferences say on click, this Mac is offline, or the site can't show here */
 type TWaiting = 'click' | 'offline' | 'refused';
 
 /**
- * An embed that waits, in its frame's place: the site's mark on a tile beside the embed's name and a second line,
- * where it comes from while it waits for a click, else why it waits; then what to do, the same for every kind of
- * embed. Media plays and everything else shows, each action with its icon. A video shows its poster behind, kept
- * beside the page.
+ * An embed that waits, in its frame's place, `FrameWaiting`: the site's mark beside the embed's name and where it
+ * comes from while it waits for a click, else why it waits; then what to do, the same for every kind of embed. Media
+ * plays and everything else shows, each action with its icon. A video shows its poster behind, kept beside the page.
  */
 const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 	const { target, name, poster, waiting, onLoad, onOpen, onSettings } = props;
-	const Mark = MARKS[target.id] ?? GlobeIcon;
 	const isMedia = target.isVideo || target.id === 'spotify';
 	const plays = isMedia ? 'plays' : 'loads';
 	return (
-		<div className="kioku-embed-waiting" data-poster={poster !== '' ? '' : undefined}>
-			{poster !== '' ? <img src={poster} alt="" draggable={false} /> : null}
-			<div className="kioku-embed-waiting-body">
-				<div className="kioku-embed-waiting-head">
-					<span className="kioku-embed-waiting-mark" aria-hidden>
-						<Mark />
-					</span>
-					<div className="kioku-embed-waiting-text">
-						<span className="kioku-embed-waiting-name">{name}</span>
-						<p className="kioku-embed-waiting-why">
-							{waiting === 'offline' ? (
-								<>
-									<WifiOffIcon aria-hidden />
-									You're offline. The {target.noun} {plays} when you're back online.
-								</>
-							) : waiting === 'refused' ? (
-								`Couldn't play the ${target.noun} here. It plays in the browser.`
-							) : (
-								target.site
-							)}
-						</p>
-					</div>
-				</div>
-				{waiting === 'offline' ? null : (
-					<div className="kioku-embed-waiting-actions">
-						{waiting === 'refused' ? (
-							<Button size="sm" onClick={onOpen}>
-								<ExternalLinkIcon />
-								Open in browser
-							</Button>
-						) : (
-							<Button size="sm" onClick={onLoad}>
-								{isMedia ? <PlayIcon /> : <EyeIcon />}
-								{isMedia ? 'Play' : 'Show'} {target.noun}
-							</Button>
-						)}
-						{waiting === 'click' && onSettings != null ? (
-							<Button variant="ghost" size="sm" onClick={onSettings}>
-								Change in Settings
-							</Button>
-						) : null}
-					</div>
-				)}
-			</div>
-		</div>
+		<FrameWaiting
+			mark={MARKS[target.id] ?? GlobeIcon}
+			name={name}
+			poster={poster}
+			why={
+				waiting === 'offline' ? (
+					<>
+						<WifiOffIcon aria-hidden />
+						You're offline. The {target.noun} {plays} when you're back online.
+					</>
+				) : waiting === 'refused' ? (
+					isMedia ? (
+						`Couldn't play the ${target.noun} here. It plays in the browser.`
+					) : (
+						`The site doesn't let other apps show this ${target.noun}. It opens in the browser.`
+					)
+				) : (
+					target.site
+				)
+			}
+		>
+			{waiting === 'offline' ? null : (
+				<>
+					{waiting === 'refused' ? (
+						<Button size="sm" onClick={onOpen}>
+							<ExternalLinkIcon />
+							Open in browser
+						</Button>
+					) : (
+						<Button size="sm" onClick={onLoad}>
+							{isMedia ? <PlayIcon /> : <EyeIcon />}
+							{isMedia ? 'Play' : 'Show'} {target.noun}
+						</Button>
+					)}
+					{waiting === 'click' && onSettings != null ? (
+						<Button variant="ghost" size="sm" onClick={onSettings}>
+							Change in Settings
+						</Button>
+					) : null}
+				</>
+			)}
+		</FrameWaiting>
 	);
 };
 
