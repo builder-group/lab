@@ -14,11 +14,12 @@ import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
-import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
 import { groupKey, GroupLabel } from '../../rows/GroupHeader';
+import { isMovableGroup, movedValue, orderAfterDrop } from '../../rows/row-order';
 import { createRow, groupLabel, setRowValue } from '../../rows/rows';
+import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
@@ -29,7 +30,8 @@ import { RowProperties } from '../parts/RowProperties';
 /**
  * Rows as cards in a column per group, like Notion's board: each column has its option's color and count, the
  * first `BOARD_ROWS` cards with "Load more" below, and "New" at its foot. Dragging a card to another column sets
- * the grouping property, and within a column, while the view has no sort, it saves the view's `order`. Hidden
+ * the grouping property, and within a column it saves the view's `order`, asking first to remove a sort, see
+ * `useRowOrder`. Hidden
  * groups sit in a drawer at the end. Each column fetches its own window of the rows, which the index sends in
  * group order.
  */
@@ -114,8 +116,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				: openGroups,
 		[openGroups, isMulti, view.groupBy?.hideEmpty, fetched.pages, counts]
 	);
-	const isSorted = view.sorts.length > 0;
-	const canOrder = !isSorted && views != null;
+	const rowOrder = useRowOrder(view, views);
+	const { isSorted } = rowOrder;
+	const canOrder = !isSorted && rowOrder.canOrder;
 
 	const shownMoves = moves.filter((m) => m.until > fetched.revision);
 	const cards = React.useMemo(() => {
@@ -151,7 +154,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	// MARK: - Moving cards
 
-	const isMovable = groupProperty != null && MOVABLE.has(groupProperty.type);
+	const isMovable = isMovableGroup(groupProperty);
 	const drag = usePointerDrag<{ row: Row; from: string }>({
 		onMove: (_item, x, y) => setTarget(dropAt(x, y)),
 		onDrop: (item, x, y) => {
@@ -166,14 +169,36 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	const move = async (row: Row, from: string, to: string, index: number): Promise<void> => {
 		const toGroup = groups.find((g) => g.key === to);
-		if (toGroup == null || (from !== to && !isMovable) || (from === to && !canOrder)) {
+		if (toGroup == null || (from !== to && !isMovable) || (from === to && !rowOrder.canOrder)) {
+			return;
+		}
+		const column = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
+		const run = {
+			titles: column.map((r) => r.title),
+			isFromStart: true,
+			isToEnd: column.length + (from === to ? 1 : 0) >= (counts.get(to) ?? 0)
+		};
+		const drop: TRowDrop = {
+			moved: [row.title],
+			run,
+			at: index,
+			// Each column's cards come from its first, so the columns' cards are every row known
+			widen: () =>
+				Promise.resolve({
+					titles: openGroups.flatMap((g) =>
+						g.key === to ? run.titles : (cards.get(g.key) ?? []).map((r) => r.title)
+					),
+					run,
+					at: index
+				})
+		};
+		// Within a sorted column the drop asks to remove the sort first, and the card stays until it does
+		if (from === to && isSorted) {
+			rowOrder.place(drop);
 			return;
 		}
 		// The card's value and its column's order, which the view saves a moment later, undo as one
 		workspace.history.joinNext();
-		const column = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
-		const titles = column.map((r) => r.title);
-		titles.splice(Math.min(index, titles.length), 0, row.title);
 		const value =
 			from === to || groupProperty == null
 				? null
@@ -192,9 +217,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		};
 		setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
 		if (canOrder) {
-			// The column's new order replaces its titles in the view's; other columns' stay
-			const kept = (view.order ?? []).filter((t) => !titles.includes(t));
-			views.updateView((v) => ({ ...v, order: [...kept, ...titles] }));
+			rowOrder.place(drop);
 		}
 		if (from !== to) {
 			await tryOrTell(`Couldn't change ${groupName}`, () =>
@@ -223,12 +246,17 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	 */
 	const create = async (group: TBoardGroup, title: string): Promise<void> => {
 		const column = (cards.get(group.key) ?? []).map((row) => row.title);
-		const placeLast = (name: string, before?: string): void => {
-			if (canOrder) {
-				const titles = [...column.filter((t) => t !== name && t !== before), name];
+		const placeLast = (name: string): void => {
+			if (canOrder && views != null) {
+				const titles = column.filter((t) => t !== name);
+				const run = {
+					titles,
+					isFromStart: true,
+					isToEnd: titles.length >= (counts.get(group.key) ?? group.count)
+				};
 				views.updateView((v) => ({
 					...v,
-					order: [...(v.order ?? []).filter((t) => !titles.includes(t) && t !== before), ...titles]
+					order: orderAfterDrop(v.order ?? [], run, [name], titles.length) ?? v.order
 				}));
 			}
 		};
@@ -427,6 +455,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					))}
 				</section>
 			) : null}
+			{rowOrder.dialog}
 			{carried != null ? (
 				<div style={carriedStyle(carried)}>
 					<BoardCard row={carried.item.row} columns={shown} isLifted />
@@ -463,9 +492,6 @@ const BOARD_ROWS = 50;
 
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
-
-// Group types a card can be dragged between: the value it gets is the column's
-const MOVABLE = new Set(['select', 'status', 'multi_select', 'checkbox']);
 
 interface TMove {
 	/** The row with its new value */
@@ -516,24 +542,6 @@ function columnLabel(group: TBoardGroup, name: string): string {
 
 function fromValue(groups: TBoardGroup[], key: string): unknown {
 	return groups.find((g) => g.key === key)?.value ?? null;
-}
-
-/**
- * The value a card dropped into the column of `to` gets: the option itself, or for a multi-select the list with
- * the value of the column it left swapped for it, like Notion
- */
-function movedValue(property: TProperty, current: unknown, from: unknown, to: unknown): unknown {
-	if (property.type === 'checkbox') {
-		return to === true || to === 1;
-	}
-	if (property.type !== 'multi_select') {
-		return to;
-	}
-	const list = readList(current).filter((item) => item !== from);
-	if (to != null && !list.includes(String(to))) {
-		list.push(String(to));
-	}
-	return list.length > 0 ? list : null;
 }
 
 /** Rows in a dragged order, as the index orders them, so a drop shows before the rows are read again */

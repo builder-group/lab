@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { invoke } from './calls';
-import { editor, historyList, sidebar, sidebarTab, windowTabs } from './locators';
+import { box } from './layout';
+import { editor, historyList, sidebar, sidebarTab, tableRow, windowTabs } from './locators';
 import { titled } from './page-files';
 import type { TWorkspace } from './workspace';
 
@@ -145,4 +146,37 @@ export async function openRow(
 export async function openDatabase(page: Page, name: string): Promise<void> {
 	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+/**
+ * Hovers the table row titled `title` until its ⋮⋮ shows, coming from elsewhere, as a redraw under the pointer can hide
+ * it, and returns the handle
+ */
+export async function rowHandle(page: Page, title: string): Promise<Locator> {
+	const handle = page.getByRole('button', { name: 'Drag to move, click to open menu' });
+	await expect(async () => {
+		await page.mouse.move(0, 0);
+		await tableRow(page, title).locator('[data-row-title]').hover();
+		await expect(handle).toBeVisible({ timeout: 1000 });
+	}).toPass();
+	return handle;
+}
+
+/** Drags the table row titled `title` by its ⋮⋮ onto the row titled `target`, at its top or its bottom */
+export async function dragRow(
+	page: Page,
+	title: string,
+	target: string,
+	at: 'top' | 'bottom' = 'top'
+): Promise<void> {
+	const from = await box(await rowHandle(page, title));
+	const x = from.x + from.width / 2;
+	const y = from.y + from.height / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 8, y + 8, { steps: 2 });
+	const to = await box(tableRow(page, target));
+	await page.mouse.move(x + 40, at === 'top' ? to.y + 6 : to.y + to.height - 6, { steps: 8 });
+	await expect(page.locator('[data-drop-line]')).toBeVisible();
+	await page.mouse.up();
 }

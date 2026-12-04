@@ -202,6 +202,39 @@ test.describe('board', () => {
 		await expect(column(page, 'Researching')).toContainText('Chapter outline');
 	});
 
+	test('should ask to remove the sort on a drop within a sorted column, as a table’s row drop does', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('projects/database.yaml');
+		const sorted = BOARD.replace(
+			'    columns: [Hours]\n',
+			'    columns: [Hours]\n    sort:\n      - property: Hours\n        order: descending\n'
+		);
+		await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${sorted}`);
+		playground.commit('Add the sorted board');
+		await playground.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		const shipped = column(page, 'Shipped');
+		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
+
+		await drag(
+			page,
+			shipped.getByRole('link', { name: 'Budget spreadsheet' }),
+			shipped.getByRole('link', { name: 'Race plan' }),
+			'top'
+		);
+		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		await question.getByRole('button', { name: 'Remove', exact: true }).click();
+		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
+		// Every column's cards as the sort showed them become the order, the shown columns' in turn
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toMatch(/order:\n\s+- Balcony garden\n\s+- Budget spreadsheet\n\s+- Race plan/);
+		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+	});
+
 	test('should keep every key typed after a board’s New: the toolbar’s in the side peek, a column’s in the next card', async ({
 		page,
 		playground

@@ -17,7 +17,7 @@ import {
 import { moveToTrash, nodeOf, useWorkspace } from '../../workspace';
 
 /**
- * A row's or a card's menu, opened by right-clicking it, as Notion's: open it as its view does, in the side peek or
+ * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as its view does, in the side peek or
  * in a new tab, add it to Favorites, copy its link, duplicate it and move it to Trash. On a row among selected rows it
  * acts on all of them, offering what fits several.
  */
@@ -103,10 +103,14 @@ export interface TRowMenuTarget {
 	y: number;
 }
 
-/** The menu's target while it is open, and what opens it from a right-click on the rows given */
+/**
+ * The menu's target while it is open, and what opens it: from a right-click on the rows given, at the pointer, or at
+ * a point, such as below a row's handle
+ */
 export function useRowMenu(): {
 	target: TRowMenuTarget | null;
 	open: (event: React.MouseEvent, paths: string[]) => void;
+	openAt: (paths: string[], x: number, y: number) => void;
 	close: () => void;
 } {
 	const [target, setTarget] = React.useState<TRowMenuTarget | null>(null);
@@ -114,6 +118,10 @@ export function useRowMenu(): {
 		event.preventDefault();
 		setTarget({ paths, x: event.clientX, y: event.clientY });
 	}, []);
+	const openAt = React.useCallback(
+		(paths: string[], x: number, y: number): void => setTarget({ paths, x, y }),
+		[]
+	);
 	const close = React.useCallback(() => setTarget(null), []);
-	return { target, open, close };
+	return { target, open, openAt, close };
 }

@@ -1,20 +1,25 @@
 import React from 'react';
 import { Table2Icon } from '@/components';
 import { isFilteredOut } from '../../rows/rows';
+import { useRowOrder } from '../../rows/use-row-order';
 import type { TLayout, TLayoutProps } from '../types';
 import { TableView } from './TableView';
 
 /**
- * A table from what every layout gets: its view's wraps and widths, its own "New page", and the foot under its rows.
+ * A table from what every layout gets: its view's wraps and widths, where its rows are dragged to (`useRowOrder`), its
+ * own "New page", and the foot under its rows.
  * "New page" fills an empty table's first row, is a button under the rows, and leaves where each group has its own or
  * where the filters hide every row, as Notion's.
  */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
 	const { view, page, controls, views, isInPage, foot } = props;
 	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
+	const rowOrder = useRowOrder(view, views);
 	return (
 		<TableView
 			folder={props.folder}
+			query={props.query}
+			rowOrder={rowOrder}
 			page={props.page}
 			items={props.items}
 			columns={props.columns}
@@ -34,6 +39,7 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			}
 			openIn={view.open}
 			onOpenRow={props.onOpenRow}
+			onRowMenu={props.onRowMenu}
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}
 			onSetValue={props.onSetValue}

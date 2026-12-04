@@ -5,13 +5,22 @@ import {
 	Button,
 	Checkbox,
 	ChevronDownIcon,
+	DragHandle,
+	DROP_LINE,
 	Menu,
 	MenuContent,
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger
 } from '@/components';
-import type { Row, RowGroup, RowPage, Total } from '@/environment';
+import {
+	commands,
+	type Row,
+	type RowGroup,
+	type RowPage,
+	type RowQuery,
+	type Total
+} from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
@@ -43,10 +52,19 @@ import {
 	type TDatabaseControls,
 	type TViews
 } from '../../properties/PropertyMenu';
-import { GroupHeader } from '../../rows/GroupHeader';
+import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import { NewRow } from '../../rows/NewRow';
-import { rowAt, type TRowItem } from '../../rows/row-window';
+import { isMovableGroup, movedValue } from '../../rows/row-order';
+import {
+	groupKeyAt,
+	rowAt,
+	rowDropAt,
+	rowIndex,
+	type TRowDropAt,
+	type TRowItem
+} from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
+import type { TRowDrop, TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { usePointerDrag } from '../../use-pointer-drag';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
@@ -117,6 +135,7 @@ const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
 export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
+		query,
 		page,
 		items,
 		columns,
@@ -130,6 +149,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onResizeColumn,
 		openIn,
 		onOpenRow,
+		onRowMenu,
+		rowOrder,
 		onShowRows,
 		onToggleGroup,
 		onSetValue,
@@ -322,6 +343,143 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			: [{ row, top: virtual.before + line.start - firstLine.start, height: line.size }];
 	});
 
+	// MARK: - Dragging rows
+
+	/*
+	 * Notion's ⋮⋮ beside a hovered row drags it, with the other selected rows when it is one of them, and a click on it
+	 * opens the row's menu. A drop line shows where they land; the drop writes the view's order (`useRowOrder`) and,
+	 * in another group, gives them its value, as a board's card gets its column's.
+	 */
+	const canDrag = rowOrder.canOrder;
+	const rowsRef = React.useRef<HTMLDivElement>(null);
+	const [dropLine, setDropLine] = React.useState<number | null>(null);
+	const drag = usePointerDrag<TCarried>({
+		isStartedOnItself: true,
+		onMove: (item, _x, y) => setDropLine(dropAt(item, y)?.top ?? null),
+		onDrop: (item, _x, y) => {
+			setDropLine(null);
+			const at = dropAt(item, y);
+			if (at != null) {
+				dropRows(item.rows, at.target);
+			}
+		},
+		onCancel: () => setDropLine(null)
+	});
+
+	// The rows a press on the row's handle carries: the selected ones in their order when it is one of them
+	const carriedRows = (row: Row): Row[] =>
+		selected.has(row.path) ? page.rows.filter((r) => selected.has(r.path)) : [row];
+
+	/** The line between rows nearest the pointer's height, where a drop would land, `null` where nothing can */
+	const dropAt = (item: TCarried, y: number): { top: number; target: TRowDropAt } | null => {
+		const box = rowsRef.current;
+		const table = scrollRef.current;
+		if (box == null || table == null) {
+			return null;
+		}
+		const lines = [...table.querySelectorAll<HTMLElement>('tbody > tr[data-index]')];
+		const next = lines.find((tr) => {
+			const rect = tr.getBoundingClientRect();
+			return y < rect.top + rect.height / 2;
+		});
+		const last = lines.at(-1);
+		if (last == null) {
+			return null;
+		}
+		const line = Number((next ?? last).dataset['index']) + (next == null ? 1 : 0);
+		const edge =
+			next == null ? last.getBoundingClientRect().bottom : next.getBoundingClientRect().top;
+		const target = rowDropAt(items, page.groups, page.matching, line);
+		if (target == null) {
+			return null;
+		}
+		const isWithin = item.rows.every(
+			(row) => groupKeyAt(page.groups, rowIndex(page, row.path)) === target.key
+		);
+		// The line shows only where the rows would move to
+		const own = item.rows.length === 1 ? grid.lineOf(item.rows[0]?.path ?? '') : -1;
+		const isInPlace = isWithin && own >= 0 && (line === own || line === own + 1);
+		if (isInPlace || (!isWithin && !isMovableGroup(groupProperty))) {
+			return null;
+		}
+		return { top: edge - box.getBoundingClientRect().top, target };
+	};
+
+	const dropRows = (rows: Row[], target: TRowDropAt): void => {
+		const fetchedEnd = page.offset + page.rows.length;
+		const from = Math.max(target.start, page.offset);
+		const run = {
+			titles: page.rows
+				.slice(from - page.offset, Math.min(target.end, fetchedEnd) - page.offset)
+				.map((row) => row.title),
+			isFromStart: page.offset <= target.start,
+			isToEnd: fetchedEnd >= target.end
+		};
+		const drop: TRowDrop = {
+			moved: rows.map((row) => row.title),
+			run,
+			at: Math.max(0, Math.min(run.titles.length, target.before - from)),
+			// The rows from the first through those fetched, read again, as a scrolled table holds only its window
+			widen: async () => {
+				const wide = await commands.queryRows(workspace.root, {
+					...query,
+					offset: 0,
+					limit: fetchedEnd
+				});
+				const titles = wide.rows.map((row) => row.title);
+				const end = Math.min(target.end, titles.length);
+				return {
+					titles,
+					run: {
+						titles: titles.slice(target.start, end),
+						isFromStart: true,
+						isToEnd: end >= target.end
+					},
+					at: target.before - target.start
+				};
+			}
+		};
+		const moving = rows.filter(
+			(row) => groupKeyAt(page.groups, rowIndex(page, row.path)) !== target.key
+		);
+		// Within a sorted group the drop asks to remove the sort; into another group it only gives the group's value
+		if (rowOrder.isSorted && !moving.length) {
+			rowOrder.place(drop);
+			return;
+		}
+		// The rows' values and the order, which the view saves a moment later, undo as one
+		workspace.history.joinNext();
+		if (isMovableGroup(groupProperty)) {
+			for (const row of moving) {
+				const key = groupKeyAt(page.groups, rowIndex(page, row.path));
+				const fromGroup = page.groups?.find((g) => groupKey(g.value) === key);
+				const value = row.properties[groupName];
+				const to = target.group?.value ?? null;
+				onSetValue(row, groupName, movedValue(groupProperty, value, fromGroup?.value ?? null, to));
+			}
+		}
+		if (!rowOrder.isSorted) {
+			rowOrder.place(drop);
+		}
+	};
+
+	// A click on the handle selects its row, unless it is among the selected, and opens their menu below it
+	const openRowMenu = (row: Row, handle: HTMLElement): void => {
+		if (drag.wasDropped()) {
+			return;
+		}
+		const rows = carriedRows(row);
+		if (!selected.has(row.path)) {
+			onSelectRows(new Set([row.path]));
+		}
+		const rect = handle.getBoundingClientRect();
+		onRowMenu(
+			rows.map((r) => r.path),
+			rect.left,
+			rect.bottom
+		);
+	};
+
 	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void =>
 		grid.select(cell, isExtending)
 	);
@@ -490,6 +648,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</div>
 				</div>
 				<div
+					ref={rowsRef}
 					className={cn('relative -mt-11.25', FRAME_SIDES)}
 					onPointerOver={(e) => {
 						const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
@@ -499,35 +658,61 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					}}
 					onPointerLeave={() => setHoveredRow(null)}
 				>
-					{canTick ? (
-						<div className="absolute top-0 -left-8 w-8">
-							{gutterRows.map(({ row, top, height }) =>
-								selected.size > 0 || hoveredRow === row.path ? (
-									<div
-										key={row.path}
-										style={{ top, height }}
-										className="absolute inset-x-0 flex items-center justify-center"
-										onPointerEnter={() => setHoveredRow(row.path)}
-									>
-										<Checkbox
-											aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}
-											checked={selected.has(row.path)}
-											onClick={(e) => {
+					{/*
+					 * The gutter left of the rows, as Notion's: a hovered row's ⋮⋮, 54px left of it, then its checkbox where the
+					 * table has them. A view block has only the handle, beside the rows, its left being the page's margin.
+					 */}
+					{canTick || canDrag ? (
+						<div className={cn('absolute top-0', canTick ? '-left-13.5 w-13.5' : '-left-6 w-6')}>
+							{gutterRows.map(({ row, top, height }) => (
+								<div
+									key={row.path}
+									style={{ top, height }}
+									className="absolute inset-x-0"
+									onPointerEnter={() => setHoveredRow(row.path)}
+								>
+									{canDrag && hoveredRow === row.path && drag.dragging == null ? (
+										<DragHandle
+											className="absolute top-1.5 left-0"
+											onPointerDown={(e) => drag.start({ rows: carriedRows(row) }, e)}
+											onClick={(e) => openRowMenu(row, e.currentTarget)}
+											onContextMenu={(e) => {
 												e.preventDefault();
-												grid.tick(row.path, e.shiftKey);
+												openRowMenu(row, e.currentTarget);
 											}}
 										/>
-									</div>
-								) : (
-									<div
-										key={row.path}
-										style={{ top, height }}
-										className="absolute inset-x-0"
-										onPointerEnter={() => setHoveredRow(row.path)}
-									/>
-								)
-							)}
+									) : null}
+									{canTick && (selected.size > 0 || hoveredRow === row.path) ? (
+										<div className="absolute inset-y-0 right-0 flex w-8 items-center justify-center">
+											<Checkbox
+												aria-label={`Select ${workspace.tree.pageTitle(row.path)}`}
+												checked={selected.has(row.path)}
+												onClick={(e) => {
+													e.preventDefault();
+													grid.tick(row.path, e.shiftKey);
+												}}
+											/>
+										</div>
+									) : null}
+								</div>
+							))}
 						</div>
+					) : null}
+					{dropLine != null ? (
+						<div
+							aria-hidden
+							data-drop-line=""
+							style={{ top: dropLine }}
+							className={cn(DROP_LINE, 'absolute inset-x-0 z-[1] -translate-y-1/2')}
+						/>
+					) : null}
+					{drag.dragging != null ? (
+						<CarriedRows
+							from={scrollRef}
+							rows={drag.dragging.item.rows}
+							x={drag.dragging.x}
+							y={drag.dragging.y}
+						/>
 					) : null}
 					<div
 						ref={scrollRef}
@@ -652,6 +837,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</div>
 				</div>
 			</div>
+			{rowOrder.dialog}
 			{/* Under the rows, as Notion's: why none match, Load more, "New page", then the calculations */}
 			<div
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
@@ -676,6 +862,70 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				/>
 			</div>
 		</>
+	);
+};
+
+/** Rows a press on a handle carries */
+interface TCarried {
+	rows: Row[];
+}
+
+/**
+ * The rows being dragged, as Notion's faded copy under the pointer: those on screen, cloned from the table in `from`
+ * with its columns' widths and sideways scroll, kept where the pointer took them
+ */
+const CarriedRows: React.FC<{
+	from: React.RefObject<HTMLElement | null>;
+	rows: Row[];
+	x: number;
+	y: number;
+}> = (props) => {
+	const { from, rows, x, y } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	// The rows as they are when the drag starts, and where the pointer took them
+	const [start] = React.useState(() => {
+		const shown = rows.flatMap(
+			(row) =>
+				from.current?.querySelector<HTMLElement>(`tr[data-row-path="${CSS.escape(row.path)}"]`) ??
+				[]
+		);
+		const table = shown[0]?.closest('table');
+		const scroll = table?.parentElement;
+		const top = shown[0]?.getBoundingClientRect().top;
+		if (table == null || scroll == null || top == null) {
+			return null;
+		}
+		const left = scroll.getBoundingClientRect().left;
+		return { shown, table, scroll, dx: x - left, dy: y - top, width: scroll.clientWidth };
+	});
+	React.useLayoutEffect(() => {
+		const box = ref.current;
+		if (box == null || start == null) {
+			return;
+		}
+		const { shown, table, scroll } = start;
+		const copy = table.cloneNode(false) as HTMLTableElement;
+		const colgroup = table.querySelector('colgroup');
+		if (colgroup != null) {
+			copy.append(colgroup.cloneNode(true));
+		}
+		const body = document.createElement('tbody');
+		body.append(...shown.map((tr) => tr.cloneNode(true)));
+		copy.append(body);
+		copy.style.marginLeft = `${-scroll.scrollLeft}px`;
+		box.replaceChildren(copy);
+		return () => box.replaceChildren();
+	}, [start]);
+	if (start == null) {
+		return null;
+	}
+	return (
+		<div
+			ref={ref}
+			aria-hidden
+			style={{ left: x - start.dx, top: y - start.dy, width: start.width }}
+			className="pointer-events-none fixed z-(--z-drag) overflow-hidden opacity-40"
+		/>
 	);
 };
 
@@ -1074,6 +1324,12 @@ function tokenPx(root: CSSStyleDeclaration, name: string): number {
 
 interface TTableViewProps {
 	folder: string;
+	/** The rows' query, which a drop reads the rows above the fetched ones by */
+	query: RowQuery;
+	/** Where dragged rows land, see `useRowOrder` */
+	rowOrder: TRowOrder;
+	/** Opens the menu of rows at a point, the one a right-click opens */
+	onRowMenu: (paths: string[], x: number, y: number) => void;
 	/** The fetched rows, those around the part in view */
 	page: RowPage;
 	/** Every line the table shows, see `rowItems` */

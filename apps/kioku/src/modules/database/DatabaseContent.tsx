@@ -24,6 +24,7 @@ import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
 import { NewRowButton } from './rows/NewRowButton';
+import { orderAfterDrop } from './rows/row-order';
 import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { createRow, isFilteredOut, setRowValue } from './rows/rows';
@@ -152,9 +153,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	/*
 	 * A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
 	 * board's column's New gives it. Like a board's card, a row added at the foot of a view without a sort stays where
-	 * it was typed, last in the view's order after the rows it shows, as Notion's does. The order is written whole only
-	 * when every row is fetched: the rows of a window, such as a scrolled table's, would come first and jump. Then a
-	 * view with an order takes the row at its end, and one without leaves it to the title order.
+	 * it was typed, last in the view's order after the rows it shows, as Notion's does: a drop at the end, placed by
+	 * `orderAfterDrop` from the rows fetched, so a scrolled table's window never jumps to the top. Where those rows don't
+	 * reach the last, a view with an order takes the row at its end, and one without leaves it to the title order.
 	 */
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
 		const place = {
@@ -165,20 +166,19 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, { ...schema, properties }, title, place)
 		);
-		const isEveryRowFetched = page.offset === 0 && page.rows.length >= page.matching;
 		if (isCreated && group == null && view.sorts.length === 0 && views != null) {
-			if (isEveryRowFetched) {
-				const titles = [...page.rows.map((row) => row.title).filter((t) => t !== title), title];
-				views.updateView((v) => ({
-					...v,
-					order: [...(v.order ?? []).filter((t) => !titles.includes(t)), ...titles]
-				}));
-			} else if (view.order != null) {
-				views.updateView((v) => ({
-					...v,
-					order: [...(v.order ?? []).filter((t) => t !== title), title]
-				}));
-			}
+			const run = {
+				titles: page.rows.map((row) => row.title).filter((t) => t !== title),
+				isFromStart: page.offset === 0,
+				isToEnd: page.offset + page.rows.length >= page.matching
+			};
+			views.updateView((v) => {
+				const placed = run.isToEnd
+					? orderAfterDrop(v.order ?? [], run, [title], run.titles.length)
+					: null;
+				const order = placed ?? v.order?.filter((t) => t !== title).concat(title);
+				return order == null ? v : { ...v, order };
+			});
 		}
 		reload();
 	};
@@ -257,6 +257,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				foot={foot}
 				reload={reload}
 				onOpenRow={openRow}
+				onRowMenu={rowMenu.openAt}
 				onShowRows={showRows}
 				onToggleGroup={onToggleGroup}
 				onSetValue={onSetValue}
