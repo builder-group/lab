@@ -237,11 +237,12 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
             "        is: Done\n      - property: Finished on\n        on_or_after: \"2026-01-01\"\n      - any:"
         )
     );
-    // A grouping by a property alone stays short, and an unchanged setting sent along stays as written
+    // A grouping by a property alone stays short, hiding empty groups as a table does without a word, and an unchanged
+    // setting sent along stays as written
     let group = edit(json!({
         "kind": "setView", "name": "Finished",
         "patch": {
-            "groupBy": { "property": "Status", "hideEmpty": false },
+            "groupBy": { "property": "Status", "hideEmpty": true },
             "sorts": [{ "property": "Rating", "descending": true }]
         }
     }));
@@ -255,14 +256,15 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
 fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
     let sub = edit(json!({
         "kind": "setView", "name": "Finished",
-        "patch": { "subGroup": { "property": "Status", "hideEmpty": true } }
+        "patch": { "subGroup": { "property": "Status", "hideEmpty": false } }
     }));
     let out = edited(sub).unwrap();
+    // A table hides empty groups without a word, so showing them is written
     assert_eq!(
         out,
         BOOKS.replace(
             "    group_by: Rating\n",
-            "    group_by: Rating\n    sub_group:\n      property: Status\n      hide_empty: true\n"
+            "    group_by: Rating\n    sub_group:\n      property: Status\n      hide_empty: false\n"
         )
     );
     let mut view = crate::modules::database::definition::read_view(
@@ -270,6 +272,30 @@ fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
         "",
     );
     assert_eq!(view.sub_group.take().unwrap().property, "Status");
+}
+
+#[test]
+fn a_grouping_keeps_hiding_its_empty_groups_or_not_when_its_layout_changes() {
+    // Finished, a table, hides its empty groups without a word; as a board, which shows them, it says so
+    let board = edit(json!({
+        "kind": "setView", "name": "Finished",
+        "patch": { "type": "board" }
+    }));
+    let out = edited(board).unwrap();
+    assert!(
+        out.contains("    type: board\n")
+            && out.contains("    group_by:\n      property: Rating\n      hide_empty: true\n"),
+        "{out}"
+    );
+    // A grouping that doesn't say hides its empty groups as its layout does: a board's show, a table's hide
+    let view = crate::modules::database::definition::read_view(
+        &kioku_format::yaml::to_json("name: Board\ntype: board\ngroup_by: Status\n").unwrap(),
+        "",
+    );
+    let group_by = view.group_by.unwrap();
+    assert_eq!(group_by.hide_empty, None);
+    assert!(!group_by.hides_empty(view.kind));
+    assert!(group_by.hides_empty(None));
 }
 
 #[test]

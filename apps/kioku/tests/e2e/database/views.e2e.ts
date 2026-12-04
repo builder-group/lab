@@ -19,9 +19,10 @@ test.describe('database views', () => {
 		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
+		// A table hides its empty groups without a word, so none is written
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
-			.toContain('group_by:\n      property: Status\n      hide_empty: true\n');
+			.toMatch(/group_by:\n\s+property: Status\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
 		// A status no page has shows no group; the others each end in their own New page
@@ -231,7 +232,7 @@ test.describe('database views', () => {
 		await page.getByRole('switch').click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.toMatch(/group_by:\n\s+property: Bundle\n(?!\s+hide_empty)/);
+			.toMatch(/group_by:\n\s+property: Bundle\n\s+hide_empty: false\n/);
 		await page.keyboard.press('Escape');
 
 		// The layout switches in the view's menu
@@ -261,7 +262,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Time of Day' }).click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
-			.toContain('    sub_group:\n      property: Time of Day\n      hide_empty: true\n');
+			.toMatch(/ {4}sub_group:\n {6}property: Time of Day\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
 		// Each group holds its sub-groups, the empty ones hidden

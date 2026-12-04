@@ -11,6 +11,7 @@
 //! assert_eq!(ViewType::parse("gallery"), Some(ViewType::Gallery));
 //! assert_eq!(ViewType::Gallery.name(), "gallery");
 //! assert!(ViewType::Gallery.keys().contains(&"preview"));
+//! assert!(ViewType::Table.hides_empty_groups() && !ViewType::Board.hides_empty_groups());
 //! assert_eq!(ViewType::parse("kanban"), None);
 //! ```
 
@@ -90,6 +91,14 @@ impl ViewType {
     #[must_use]
     pub fn sub_groups(self) -> bool {
         self != ViewType::Gallery
+    }
+
+    /// Whether a grouping hides its empty groups while `hide_empty:` doesn't say: a table's, list's or gallery's, whose
+    /// groups are sections, as Notion's new groupings there do; a board's are its columns, which show to drag pages
+    /// into
+    #[must_use]
+    pub fn hides_empty_groups(self) -> bool {
+        self != ViewType::Board
     }
 
     /// The keys of a view that only this layout reads, beside those every view has, such as a gallery's `preview:`

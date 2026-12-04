@@ -2146,7 +2146,11 @@ export type ViewFilterNode = FilterGroup | ViewFilter;
 export type ViewGroupBy = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
-	hideEmpty: boolean,
+	/**
+	 *  `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
+	 *  `ViewType::hides_empty_groups`
+	 */
+	hideEmpty?: boolean | null,
 	/**  Group values a board leaves out of its columns, `null` for rows without a value */
 	hidden?: unknown[] | null,
 	/**  `sort:`, groups in option order when missing */

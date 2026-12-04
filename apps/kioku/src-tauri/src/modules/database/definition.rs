@@ -278,7 +278,11 @@ pub struct ViewSort {
 pub struct ViewGroupBy {
     /// A property name, or `Name` for the page title
     pub property: String,
-    pub hide_empty: bool,
+    /// `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
+    /// `ViewType::hides_empty_groups`
+    #[serde(default)]
+    #[specta(optional)]
+    pub hide_empty: Option<bool>,
     /// Group values a board leaves out of its columns, `null` for rows without a value
     #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
     pub hidden: Option<Vec<Value>>,
@@ -288,6 +292,16 @@ pub struct ViewGroupBy {
     /// `colors: false` draws a board's columns without their options' colors
     #[specta(optional)]
     pub colors: Option<bool>,
+}
+
+impl ViewGroupBy {
+    /// Whether the grouping hides its empty groups in a view of layout `kind`: as `hide_empty:` says, else as the
+    /// layout does, see `ViewType::hides_empty_groups`
+    pub fn hides_empty(&self, kind: Option<ViewType>) -> bool {
+        return self
+            .hide_empty
+            .unwrap_or_else(|| kind.unwrap_or(ViewType::Table).hides_empty_groups());
+    }
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -770,7 +784,7 @@ fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
     let group = match value {
         Some(Value::String(property)) => Some(ViewGroupBy {
             property: property.clone(),
-            hide_empty: false,
+            hide_empty: None,
             hidden: None,
             sort: None,
             colors: None,
@@ -782,7 +796,7 @@ fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
             };
             return ViewGroupBy {
                 property: p.to_string(),
-                hide_empty: group.get("hide_empty") == Some(&Value::Bool(true)),
+                hide_empty: group.get("hide_empty").and_then(Value::as_bool),
                 hidden,
                 sort: group
                     .get("sort")
@@ -1258,7 +1272,7 @@ mod tests {
         assert!(watching.sorts[0].descending);
         let group_by = ViewGroupBy {
             property: "Tags".into(),
-            hide_empty: true,
+            hide_empty: Some(true),
             hidden: None,
             sort: None,
             colors: None,
