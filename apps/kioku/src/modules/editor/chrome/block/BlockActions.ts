@@ -18,8 +18,10 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { runBlockAction } from '../../spec/actions';
+import { fenceWritten } from '../../spec/identity';
+import { optionValue, settingChange, withOption, type TOptionValue } from '../../spec/options';
 import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
-import type { TBlockAction, TBlockAttrs, TBlockDefinition } from '../../spec/types';
+import type { TBlockAction, TBlockAttrs, TBlockDefinition, TBlockOption } from '../../spec/types';
 import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
@@ -74,6 +76,28 @@ export class BlockActions {
 		const blocks = this.selection.blocksOf(range);
 		const only = blocks.length === 1 ? blocks[0] : undefined;
 		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+	}
+
+	/** The block's options for the block menu, such as an image's Align, when the range is one block */
+	optionsOf(range: TBlockRange): TBlockOption[] {
+		const only = this.onlyBlock(range);
+		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.options ?? []) : [];
+	}
+
+	/** The values of the block's options by key, those stored in a fence's YAML as the format reads it */
+	async optionValues(range: TBlockRange): Promise<Record<string, TOptionValue>> {
+		const only = this.onlyBlock(range);
+		const options = this.optionsOf(range);
+		if (only == null || !options.length) {
+			return {};
+		}
+		const { data } = blockAttrs(only.node);
+		const settings = options.some((option) => option.stored === 'setting')
+			? await this.env.settings.blockSettings(settingsText(only.node))
+			: null;
+		return Object.fromEntries(
+			options.map((option) => [option.key, optionValue(option, data, settings)])
+		);
 	}
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
@@ -176,6 +200,44 @@ export class BlockActions {
 			}
 		});
 		rememberColor(key, color);
+	}
+
+	/**
+	 * Sets an option of the one block `range` holds: an attribute at once, or a key of the fence's YAML once the format
+	 * has written it, while the block is still as it was
+	 */
+	setOption(range: TBlockRange, option: TBlockOption, value: TOptionValue): void {
+		if (option.stored === 'attribute') {
+			this.change(range, (tr, block) => {
+				const attrs = blockAttrs(block.node);
+				tr.setNodeMarkup(block.pos, undefined, {
+					...attrs,
+					data: withOption(attrs.data, option, value)
+				});
+			});
+			return;
+		}
+		const only = this.onlyBlock(range);
+		const spec = only != null ? this.registry.get(blockAttrs(only.node).kind) : null;
+		const fence = spec != null ? fenceWritten(spec, null) : null;
+		if (only == null || fence == null) {
+			return;
+		}
+		this.env.settings
+			.withBlockSettings(fence.name, settingsText(only.node), settingChange(option, value))
+			.then((text) => {
+				const view = this.attached.view;
+				if (view?.state.doc.nodeAt(only.pos) === only.node) {
+					view.dispatch(view.state.tr.setNodeMarkup(only.pos + 1, undefined, { text }));
+				}
+			})
+			.catch((error: unknown) =>
+				toasts.add({
+					title: "Couldn't change the block",
+					description: errorMessage(error),
+					type: 'error'
+				})
+			);
 	}
 
 	/**
@@ -447,11 +509,22 @@ export class BlockActions {
 		this.selection.dispatch(tr, this.selection.runsFor(range));
 	}
 
+	private onlyBlock(range: TBlockRange): TBlock | null {
+		const blocks = this.selection.blocksOf(range);
+		return blocks.length === 1 ? (blocks[0] ?? null) : null;
+	}
+
 	private menuSpec(block: TBlock): TMenuEntry | null {
 		const attrs = blockAttrs(block.node);
 		const spec = this.registry.get(attrs.kind);
 		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
 	}
+}
+
+/** A fenced block's YAML, its atom's text */
+function settingsText(block: Node): string {
+	const first = block.firstChild;
+	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
 
 /** The `/` menu's Page, which Turn into offers too */

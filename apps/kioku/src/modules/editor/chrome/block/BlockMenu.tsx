@@ -26,6 +26,8 @@ import {
 import { cn, focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
+import type { TOptionValue } from '../../spec/options';
+import type { TBlockOption } from '../../spec/types';
 import type { TMenuEntry } from '../catalog';
 import type { TBlockEdit } from '../chrome-host';
 import {
@@ -42,7 +44,7 @@ import type { TBlockMenu } from './BlockMenuCx';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
- * the block's own rows such as an image's Caption, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
+ * the block's own rows such as an image's Caption, its options such as Align, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
  * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters
  * actions, Turn into and Color among them, Turn into's blocks and colors together; nothing is highlighted until an
  * arrow key or typing. Like Notion's it opens left of the handle, over the sidebar when it must. Where the window has
@@ -83,6 +85,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 	const lastColor = useLastColorRow();
+	const values = useOptionValues(chrome, range);
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -94,6 +97,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			targets: chrome.actions.turnIntoTargets(range),
 			// The block's own rows, such as an image's Caption
 			own: chrome.actions.actionsOf(range),
+			// Its options, such as an image's Align, each a submenu of its choices or a switch
+			options: chrome.actions.optionsOf(range),
 			// `null` when none of the blocks takes a color, such as code
 			color: chrome.actions.colorOf(range)
 		};
@@ -139,7 +144,21 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		action();
 	};
 	const turnInto = (spec: TMenuEntry): void => run(() => chrome.actions.turnInto(range, spec));
-	const subRows = (kind: TSubmenu): TSubRow[] =>
+	const optionOf = (kind: TSubmenu): TBlockOption | undefined =>
+		info.options.find((option) => optionSubmenu(option) === kind);
+	const subRows = (kind: TSubmenu): TSubRow[] => {
+		const option = optionOf(kind);
+		return option?.type === 'choice'
+			? option.choices.map((choice) => ({
+					id: `${option.key}-${choice.value}`,
+					label: choice.label,
+					icon: choice.icon != null ? <choice.icon /> : null,
+					isCurrent: values?.[option.key] === choice.value,
+					run: () => run(() => chrome.actions.setOption(range, option, choice.value))
+				}))
+			: colorOrTurnRows(kind);
+	};
+	const colorOrTurnRows = (kind: TSubmenu): TSubRow[] =>
 		kind === 'turn'
 			? info.targets.map((spec) => ({
 					id: spec.id,
@@ -195,6 +214,26 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			shortcut: action.keys != null ? keysLabel(action.keys) : action.hint,
 			run: () => run(() => chrome.actions.runAction(range, action.id))
 		})),
+		...info.options.map((option): TAction => {
+			if (option.type === 'boolean') {
+				const isOn = values?.[option.key] === true;
+				return {
+					id: `option-${option.key}`,
+					label: option.label,
+					icon: option.icon,
+					isOn,
+					run: () => run(() => chrome.actions.setOption(range, option, !isOn))
+				};
+			}
+			const submenu = optionSubmenu(option);
+			return {
+				id: `option-${option.key}`,
+				label: option.label,
+				icon: option.icon,
+				submenu,
+				run: () => openSubmenu(submenu)
+			};
+		}),
 		...(info.targets.length > 0
 			? [
 					{
@@ -432,10 +471,11 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 													<span className="text-faint"> · {row.detail}</span>
 												) : null}
 											</span>
-											{row.submenu != null || row.shortcut != null ? (
+											{row.submenu != null || row.shortcut != null || row.isOn === true ? (
 												<span className={OVERLAY_TRAILING}>
 													{row.shortcut}
 													{row.submenu != null ? <ChevronRightIcon /> : null}
+													{row.isOn === true ? <CheckIcon /> : null}
 												</span>
 											) : null}
 										</div>
@@ -448,7 +488,13 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							</div>
 							{openKind != null && subTop != null ? (
 								<Submenu
-									label={openKind === 'turn' ? 'Turn into' : 'Color'}
+									label={
+										openKind === 'turn'
+											? 'Turn into'
+											: openKind === 'color'
+												? 'Color'
+												: (optionOf(openKind)?.label ?? '')
+									}
 									top={subTop}
 									rows={sub}
 									highlight={subActive}
@@ -564,7 +610,35 @@ const Submenu: React.FC<{
 	);
 };
 
-type TSubmenu = 'turn' | 'color';
+/** Turn into's blocks, Color's colors, or an option's choices */
+type TSubmenu = 'turn' | 'color' | `option-${string}`;
+
+function optionSubmenu(option: TBlockOption): TSubmenu {
+	return `option-${option.key}`;
+}
+
+/** The values of the menu's block's options, `null` until read, since a fence's settings are read by the format */
+function useOptionValues(
+	chrome: BlockChromeCx,
+	range: TBlockRange
+): Record<string, TOptionValue> | null {
+	const [values, setValues] = React.useState<Record<string, TOptionValue> | null>(null);
+	React.useEffect(() => {
+		let isCurrent = true;
+		chrome.actions.optionValues(range).then(
+			(next) => {
+				if (isCurrent) {
+					setValues(next);
+				}
+			},
+			(error: unknown) => console.error(error)
+		);
+		return () => {
+			isCurrent = false;
+		};
+	}, [chrome, range]);
+	return values;
+}
 
 interface TSubRow {
 	id: string;
@@ -587,5 +661,7 @@ interface TAction {
 	shortcut?: string;
 	detail?: string;
 	submenu?: TSubmenu;
+	/** A switch that is on, shown with a check */
+	isOn?: boolean;
 	isDanger?: boolean;
 }

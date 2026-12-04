@@ -28,9 +28,11 @@ import { keysLabel } from '@/lib';
 import {
 	CAPTION_ACTION,
 	defineBlock,
+	optionValue,
 	useBlockAction,
 	type TBlockAction,
-	type TBlockPartProps
+	type TBlockPartProps,
+	type TChoiceOption
 } from '../../spec';
 import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
@@ -63,7 +65,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
-	const align = attrs['align'] === 'left' || attrs['align'] === 'right' ? attrs['align'] : 'center';
+	const align = optionValue(ALIGN, attrs, null);
 	const drag = useWidthDrag(boxRef, align === 'center', MIN_WIDTH, (next) =>
 		setAttrs({ width: next })
 	);
@@ -146,11 +148,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	}
 
 	const AlignIcon =
-		align === 'left'
-			? TextAlignStartIcon
-			: align === 'right'
-				? TextAlignEndIcon
-				: TextAlignCenterIcon;
+		ALIGN.choices.find((choice) => choice.value === align)?.icon ?? TextAlignCenterIcon;
 
 	return (
 		<figure ref={rootRef} className="kioku-media" data-align={align}>
@@ -184,7 +182,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 							<Popover>
 								<PopoverTrigger
 									render={
-										<ToolbarButton label="Align">
+										<ToolbarButton label={ALIGN.label}>
 											<AlignIcon />
 										</ToolbarButton>
 									}
@@ -194,19 +192,23 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 									className="flex items-center p-0.5"
 									data-block-chrome=""
 								>
-									{ALIGNS.map(({ value, label, icon: Icon }, index) => (
-										<React.Fragment key={value}>
-											{index > 0 ? <ToolbarSeparator /> : null}
-											<ToolbarButton
-												label={label}
-												aria-pressed={align === value}
-												data-selected={align === value ? '' : undefined}
-												onClick={() => setAttrs({ align: value === 'center' ? undefined : value })}
-											>
-												<Icon />
-											</ToolbarButton>
-										</React.Fragment>
-									))}
+									{ALIGN.choices.map(
+										({ value, label, icon: Icon = TextAlignCenterIcon }, index) => (
+											<React.Fragment key={value}>
+												{index > 0 ? <ToolbarSeparator /> : null}
+												<ToolbarButton
+													label={label}
+													aria-pressed={align === value}
+													data-selected={align === value ? '' : undefined}
+													onClick={() =>
+														setAttrs({ align: value === ALIGN.default ? undefined : value })
+													}
+												>
+													<Icon />
+												</ToolbarButton>
+											</React.Fragment>
+										)
+									)}
 								</PopoverContent>
 							</Popover>
 						) : null}
@@ -284,11 +286,20 @@ const MIN_WIDTH = 80;
 // The handle lines up with the media's top, or the empty bar's while there is none
 const MEDIA_HANDLE = { top: '.kioku-media-box, .kioku-media-bar' };
 
-const ALIGNS = [
-	{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
-	{ value: 'center', label: 'Align center', icon: TextAlignCenterIcon },
-	{ value: 'right', label: 'Align right', icon: TextAlignEndIcon }
-] as const;
+/** Where an image or a video stands in the page, centered unless written; the toolbar's Align and the block menu's */
+const ALIGN: TChoiceOption = {
+	key: 'align',
+	label: 'Align',
+	icon: TextAlignCenterIcon,
+	type: 'choice',
+	choices: [
+		{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
+		{ value: 'center', label: 'Align center', icon: TextAlignCenterIcon },
+		{ value: 'right', label: 'Align right', icon: TextAlignEndIcon }
+	],
+	default: 'center',
+	stored: 'attribute'
+};
 
 const IMAGE_KIND: TMediaKind = {
 	icon: ImageIcon,
@@ -360,6 +371,7 @@ export const image = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],
 	actions: mediaActions(false),
+	options: [ALIGN],
 	files: { accept: 'image/*', attrsFor: (src) => ({ src }) },
 	view: { className: 'kk-image kk-media', preview: ImagePart, handle: MEDIA_HANDLE }
 });
@@ -381,6 +393,7 @@ export const video = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'video', label: 'Video', keywords: ['movie', 'clip', 'mp4', 'upload'] }],
 	actions: mediaActions(true),
+	options: [ALIGN],
 	files: {
 		accept: VIDEO_EXTENSIONS.map((ext) => `.${ext}`).join(','),
 		attrsFor: (src) => ({ src })

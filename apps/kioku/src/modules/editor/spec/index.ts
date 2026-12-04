@@ -10,6 +10,7 @@ export { useCodeWrap } from '../state/code-wrap';
 export { useEmbedLoading, type TEmbedLoading } from '../state/embed-loading';
 export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
+export { optionValue, type TOptionValue } from './options';
 export type {
 	TBlockGroup,
 	TBlockHost,
@@ -29,6 +30,10 @@ export {
 	type TBlockFiles,
 	type TBlockFromUrl,
 	type TBlockMarkdown,
+	type TBlockOption,
+	type TChoiceOption,
+	type TOptionChoice,
+	type TSwitchOption,
 	type TBlockPartProps,
 	type TBlockTraits,
 	type TBlockView,

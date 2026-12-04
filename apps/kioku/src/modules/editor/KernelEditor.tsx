@@ -196,7 +196,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						const lines = link.editor?.linesOf(blocks.map((b) => b.node));
 						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
 					},
-					acceptsFiles: () => addFile != null && !link.isReadOnly
+					acceptsFiles: () => addFile != null && !link.isReadOnly,
+					settings: host
 				}
 			)
 	);

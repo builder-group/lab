@@ -7,7 +7,7 @@ import {
 	partyIdentity,
 	readIdentity
 } from './identity';
-import type { TBlockAttrs, TBlockDefinition, TSlashEntry } from './types';
+import type { TBlockAttrs, TBlockDefinition, TBlockOption, TSlashEntry } from './types';
 
 /**
  * The blocks one editor knows, and the lookups the kernel needs from them: which spec claims a Markdown node, a spec
@@ -271,6 +271,30 @@ export function checkBlock(spec: TBlockDefinition): void {
 		);
 	}
 	checkOwner(spec);
+	for (const option of spec.options ?? []) {
+		checkOption(spec, option);
+	}
+}
+
+/**
+ * Throws for an option its block can't store: an attribute it doesn't declare with the option's type, a setting of a
+ * block that isn't a fence, or a choice whose default isn't among its values
+ */
+function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
+	const where = `Block "${spec.id}": its option ${option.key}`;
+	if (option.stored === 'setting' && !('fence' in spec.markdown)) {
+		throw new Error(`${where} is a setting, which only a fence's YAML holds`);
+	}
+	const type = option.type === 'choice' ? 'string' : 'boolean';
+	if (option.stored === 'attribute' && spec.attrs?.[option.key]?.type !== type) {
+		throw new Error(`${where} names no ${type} attribute`);
+	}
+	if (
+		option.type === 'choice' &&
+		!option.choices.some((choice) => choice.value === option.default)
+	) {
+		throw new Error(`${where} has a default that isn't one of its choices`);
+	}
 }
 
 /**

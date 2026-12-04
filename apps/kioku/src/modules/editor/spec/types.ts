@@ -52,6 +52,11 @@ export interface TBlockDefinition {
 	 * out through `useBlockAction`; `keys` run one on the selected block.
 	 */
 	actions?: TBlockAction[];
+	/**
+	 * The settings a person changes, which the block menu shows the same for every block, after the block's own rows,
+	 * such as an image's Align; a part may offer them too, as the image's toolbar does
+	 */
+	options?: TBlockOption[];
 	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
 	view?: TBlockView;
 	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
@@ -230,6 +235,44 @@ export interface TBlockAction {
 	keys?: string;
 	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
 	primary?: boolean;
+}
+
+/**
+ * A setting of a block, as data: a choice of values or a switch, stored as one of the block's `attrs`, written as
+ * `{key=value}`, or as a key of a fenced block's YAML. The value at `default` is written as nothing.
+ */
+export type TBlockOption = TChoiceOption | TSwitchOption;
+
+interface TOptionBase {
+	/** The attribute's key, or the key in the fence's YAML */
+	key: string;
+	/** Its row in the block menu, such as Align */
+	label: string;
+	icon: TIcon;
+}
+
+export interface TChoiceOption extends TOptionBase {
+	type: 'choice';
+	/** Its values, in the order the menu lists them */
+	choices: TOptionChoice[];
+	/** The value a block without the key has, one of `choices` */
+	default: string;
+	/** `attribute`, one of the block's string `attrs`; `setting`, a key of a fenced block's YAML */
+	stored: 'attribute' | 'setting';
+}
+
+export interface TSwitchOption extends TOptionBase {
+	type: 'boolean';
+	default: boolean;
+	/** One of the block's boolean `attrs`; a fence's YAML holds text, so a switch is an attribute */
+	stored: 'attribute';
+}
+
+export interface TOptionChoice {
+	value: string;
+	/** Its row, such as Align left */
+	label: string;
+	icon?: TIcon;
 }
 
 /** What a block's React parts get: its attributes and source, and the changes they may make */
