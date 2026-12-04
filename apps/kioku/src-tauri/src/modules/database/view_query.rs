@@ -2,10 +2,12 @@
 //! (section 7.5) and the body spec's view block:
 //!
 //! - **A view block** shows its saved view with the block's filters added, and its layout, sort, grouping, columns,
-//!   dragged order and widths replacing the view's where the block sets them; `group_by: none` turns grouping off.
+//!   sub-grouping, dragged order and widths replacing the view's where the block sets them; `group_by: none` turns
+//!   grouping off, sub-groups too.
 //! - **Layouts fill in** what a view leaves out: a board without `group_by` groups by its first `status` property,
 //!   else its first `select`, and a view without `columns` shows as many properties as its layout does
-//!   (`ViewType::default_columns`). Only a table calculates.
+//!   (`ViewType::default_columns`). Only a table calculates, and a `sub_group` shows only inside a `group_by`, by
+//!   another property, in a layout that has sub-groups (`ViewType::sub_groups`).
 //! - **The query** leaves out a condition without a value yet, which hides nothing, and the filters, sorts and
 //!   calculations of properties the database no longer has; a dragged order orders the rows its sorts tie.
 
@@ -155,6 +157,11 @@ fn with_block(saved: DatabaseView, block: &BlockView) -> DatabaseView {
         } else {
             block.group_by.clone().or_else(|| saved.group_by.clone())
         },
+        sub_group: if block.is_ungrouped {
+            None
+        } else {
+            block.sub_group.clone().or_else(|| saved.sub_group.clone())
+        },
         columns: block.columns.clone().or_else(|| saved.columns.clone()),
         order: block.order.clone().or_else(|| saved.order.clone()),
         widths,
@@ -178,6 +185,16 @@ fn layout_view(database: &ViewDatabase, view: DatabaseView) -> DatabaseView {
             sort: None,
             colors: None,
         });
+    }
+    // A sub-group shows only inside groups, by another property the database has
+    let is_sub_grouped = match (&view.group_by, &view.sub_group) {
+        (Some(group), Some(sub)) if layout.sub_groups() => {
+            sub.property != group.property && property_type(database, &sub.property).is_some()
+        }
+        _ => false,
+    };
+    if !is_sub_grouped {
+        view.sub_group = None;
     }
     if !layout.calculates() {
         view.calculate = None;
@@ -237,7 +254,7 @@ fn row_query(
             descending: s.descending,
         })
         .collect();
-    let group_by = view.group_by.as_ref().map(|g| GroupBy {
+    let grouping = |g: &ViewGroupBy| GroupBy {
         property: property(&g.property),
         hide_empty: g.hide_empty,
         // In option order unless the view sorts its groups by their text
@@ -246,7 +263,9 @@ fn row_query(
             Some(GroupSort::Descending) => Some(true),
             _ => None,
         },
-    });
+    };
+    let group_by = view.group_by.as_ref().map(grouping);
+    let sub_group = view.sub_group.as_ref().map(grouping);
     let calculate = view
         .calculate
         .iter()
@@ -268,6 +287,7 @@ fn row_query(
         filters,
         sorts,
         group_by,
+        sub_group,
         order,
         offset: 0,
         limit: 0,

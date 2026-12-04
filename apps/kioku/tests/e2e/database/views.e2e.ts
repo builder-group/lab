@@ -247,6 +247,54 @@ test.describe('database views', () => {
 		await expect(page.getByRole('link', { name: 'Career' })).toContainText('Active');
 	});
 
+	test('should sub-group each group from View settings, nested with their own New page, as Notion’s Sub-group', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		// At home is a list grouped by Bundle
+		await openDatabase(page, 'Habits');
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Sub-group/ }).click();
+		await page.getByRole('combobox', { name: 'Sub-group by' }).click();
+		await expect(page.getByRole('option', { name: 'Bundle' })).toHaveCount(0);
+		await page.getByRole('option', { name: 'Time of Day' }).click();
+		await expect
+			.poll(() => playground.read('habits/database.yaml'))
+			.toContain('    sub_group:\n      property: Time of Day\n      hide_empty: true\n');
+		await page.keyboard.press('Escape');
+
+		// Each group holds its sub-groups, the empty ones hidden
+		const groups = page.getByRole('main').getByRole('button', { expanded: true });
+		await expect(groups).toHaveText([
+			'Wake up1',
+			'Morning1',
+			'Deep work1',
+			'Afternoon1',
+			'Wind down2',
+			'Evening2',
+			'Weekend1',
+			'Morning1'
+		]);
+		// A page typed in a sub-group gets its group's value and its own
+		const add = page.getByRole('textbox', { name: 'New page in Evening' });
+		await add.fill('Stretch');
+		await add.press('Enter');
+		await expect
+			.poll(() => playground.read('habits/stretch.md').catch(() => ''))
+			.toMatch(/^(?=[^]*Bundle: Wind down)(?=[^]*Time of Day: Evening)/);
+		await expect(groups.nth(5)).toHaveText('Evening3');
+
+		// Grouping by nothing takes the sub-groups away too
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
+		await page.getByRole('combobox', { name: 'Group by' }).click();
+		await page.getByRole('option', { name: 'None' }).click();
+		await expect
+			.poll(() => playground.read('habits/database.yaml'))
+			.not.toMatch(/group_by|sub_group/);
+	});
+
 	test('should add and rename properties and edit cells with the keyboard', async ({
 		page,
 		playground

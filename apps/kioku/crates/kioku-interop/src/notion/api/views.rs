@@ -112,34 +112,49 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         out.entries.push(("sort".to_string(), Yaml::Array(sorts)));
     }
 
-    let group = &config["group_by"];
-    if let Some(property) = group["property_id"].as_str() {
+    // Notion's Group and Sub-group, Kioku's `group_by` and `sub_group`, which a gallery doesn't show
+    let levels = [
+        ("group_by", "group_by", "grouped"),
+        ("sub_group", "sub_group_by", "sub-grouped"),
+    ];
+    for (key, notion_key, done) in levels {
+        let group = &config[notion_key];
+        if group.is_null() {
+            continue;
+        }
+        let Some(property) = group["property_id"].as_str() else {
+            out.notes.push(format!("{done} in Notion"));
+            continue;
+        };
+        if key == "sub_group" && !kind.sub_groups() {
+            out.notes.push(format!(
+                "{done} in Notion, which a {kind} here doesn't show"
+            ));
+            continue;
+        }
         match scope.schema.view_name(property) {
             Some(property) => {
                 let mut entries = vec![("property", text(&property))];
                 if group["hide_empty_groups"].as_bool() == Some(true) {
                     entries.push(("hide_empty", Yaml::Boolean(true)));
                 }
-                out.entries.push(("group_by".to_string(), map(&entries)));
+                out.entries.push((key.to_string(), map(&entries)));
                 match group["group_by"].as_str() {
                     Some("group") => out
                         .notes
-                        .push("grouped by status group, here by each status".to_string()),
+                        .push(format!("{done} by status group, here by each status")),
                     Some(
                         by @ ("relative" | "day" | "week" | "month" | "year" | "alphabet_prefix"),
                     ) => out
                         .notes
-                        .push(format!("grouped by {by}, here by each value")),
+                        .push(format!("{done} by {by}, here by each value")),
                     _ => {}
                 }
             }
             None => out
                 .notes
-                .push("grouped by a property that isn't imported".to_string()),
+                .push(format!("{done} by a property that isn't imported")),
         }
-    }
-    if !config["sub_group_by"].is_null() && config.get("sub_group_by").is_some() {
-        out.notes.push("sub-grouped in Notion".to_string());
     }
 
     // A timeline's table, beside its bars, shows its own properties, and only the title while Notion hides the
@@ -707,6 +722,47 @@ mod tests {
             .into_iter()
             .find(|(key, _)| key == "columns")
             .map(|(_, columns)| columns)
+    }
+
+    #[test]
+    fn a_sub_grouped_view_keeps_its_sub_group_except_in_a_gallery() {
+        let schema = days();
+        let row_ref = |_: &str| None;
+        let person_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: None,
+            row_ref: &row_ref,
+            person_of: &person_of,
+        };
+        let configuration = json!({
+            "group_by": { "property_id": "s", "type": "status", "group_by": "option" },
+            "sub_group_by": { "property_id": "w", "type": "relation", "hide_empty_groups": true },
+        });
+        let board = json!({ "name": "Pipeline", "type": "board", "configuration": configuration });
+        let view = convert(&board, &scope).unwrap();
+        let entry = |key: &str| {
+            view.entries
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.clone())
+        };
+        assert_eq!(entry("group_by"), Some(map(&[("property", text("Stage"))])));
+        assert_eq!(
+            entry("sub_group"),
+            Some(map(&[
+                ("property", text("Week")),
+                ("hide_empty", Yaml::Boolean(true))
+            ]))
+        );
+        assert!(view.notes.is_empty());
+        let gallery = json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
+        let view = convert(&gallery, &scope).unwrap();
+        assert!(!view.entries.iter().any(|(k, _)| k == "sub_group"));
+        assert_eq!(
+            view.notes,
+            ["sub-grouped in Notion, which a gallery here doesn't show"]
+        );
     }
 
     #[test]

@@ -149,8 +149,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
+	const subGroupName = view.subGroup?.property ?? '';
+	const subGroupProperty = properties.find((p) => p.name === subGroupName);
 	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
-	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
+	const createIn = async (
+		group: RowGroup | null,
+		title: string,
+		sub: RowGroup | null = null
+	): Promise<void> => {
 		await addRowIn(
 			workspace,
 			{
@@ -159,7 +165,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				view,
 				views,
 				group: group == null ? null : { property: groupName, value: group.value },
-				run: groupRun(page, group),
+				subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
+				run: groupRun(page, group, sub),
 				thisPath
 			},
 			title
@@ -230,6 +237,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				revision={revision}
 				groupProperty={groupProperty}
 				groupName={groupName}
+				subGroupProperty={subGroupProperty}
+				subGroupName={subGroupName}
 				collapsed={collapsed}
 				thisPath={thisPath}
 				controls={controls}

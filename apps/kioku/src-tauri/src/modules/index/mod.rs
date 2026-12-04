@@ -1450,6 +1450,7 @@ mod tests {
             filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
             group_by: None,
+            sub_group: None,
             offset: 0,
             limit: 100,
             order: None,

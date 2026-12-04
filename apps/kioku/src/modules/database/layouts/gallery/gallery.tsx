@@ -34,6 +34,7 @@ export const gallery: TLayout = {
 	View: GalleryLayout,
 	Settings: GallerySettings,
 	groups: 'optional',
+	subGroups: false,
 	newPage: 'groups',
 	rows: 'pages',
 	calculates: false,

@@ -85,6 +85,13 @@ impl ViewType {
         self == ViewType::Table
     }
 
+    /// Whether the layout shows a view's `sub_group:`, groups inside its groups: a table's and list's nested, a
+    /// board's as rows across its columns; a gallery has none
+    #[must_use]
+    pub fn sub_groups(self) -> bool {
+        self != ViewType::Gallery
+    }
+
     /// The keys of a view that only this layout reads, beside those every view has, such as a gallery's `preview:`
     #[must_use]
     pub fn keys(self) -> &'static [&'static str] {

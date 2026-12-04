@@ -315,6 +315,7 @@ A view is a mapping. Every layout reads:
 - `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
 - `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
+- `sub_group`: groups inside each group by a second property, Notion's Sub-group: `{ property, hide_empty, hidden, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
 - `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
 - `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
@@ -324,6 +325,7 @@ A table also reads `wrap`, the columns whose text wraps, `Name` for the title; `
 - **Sorts** apply in order. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list as Notion does, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then by title.
 - **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`; a checkbox has no such group. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
 - **Boards** show a column per group. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
+- **Sub-groups** come in each group in the order groups do, the same rules for empty and hidden ones applied to `sub_group`'s keys; rows order by their group, then their sub-group, then the sorts. A table or list shows each group's sub-groups nested in it; a board shows them as rows across its columns, each row a sub-group holding the cards of every column that have its value; a gallery shows none. A row of a multi-select sub-group is in the sub-group of its first option.
 
 ```yaml
 views:
@@ -347,6 +349,7 @@ views:
     group_by:
       property: Status
       hidden: [Done, null]
+    sub_group: Area
     order: [Fix the gate, Order tiles]
 ```
 

@@ -252,6 +252,27 @@ fn a_patch_writes_only_the_settings_it_changes_in_the_files_words() {
 }
 
 #[test]
+fn a_sub_group_is_written_after_the_group_and_goes_with_its_property() {
+    let sub = edit(json!({
+        "kind": "setView", "name": "Finished",
+        "patch": { "subGroup": { "property": "Status", "hideEmpty": true } }
+    }));
+    let out = edited(sub).unwrap();
+    assert_eq!(
+        out,
+        BOOKS.replace(
+            "    group_by: Rating\n",
+            "    group_by: Rating\n    sub_group:\n      property: Status\n      hide_empty: true\n"
+        )
+    );
+    let mut view = crate::modules::database::definition::read_view(
+        &kioku_format::yaml::to_json("name: Finished\nsub_group: Status\n").unwrap(),
+        "",
+    );
+    assert_eq!(view.sub_group.take().unwrap().property, "Status");
+}
+
+#[test]
 fn null_and_defaults_take_a_setting_out() {
     let out = edited(edit(json!({
         "kind": "setView", "name": "Finished",

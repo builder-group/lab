@@ -25,6 +25,11 @@ export interface TLayout {
 	 */
 	groups: 'optional' | 'columns';
 	/**
+	 * Whether it shows Notion's Sub-group, a second grouping inside each group: a table's or list's nested in its
+	 * groups, a board's as rows across its columns. Rust's `ViewType::sub_groups` says the same.
+	 */
+	subGroups: boolean;
+	/**
 	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New, in each group, of
 	 * which an ungrouped view has one. Where the view's filters hide every row, the foot's New takes its place.
 	 */
@@ -70,6 +75,9 @@ export interface TLayoutProps {
 	/** The property the view groups by, `undefined` when it doesn't group or the property is gone */
 	groupProperty: TProperty | undefined;
 	groupName: string;
+	/** The property the view sub-groups by inside its groups, `undefined` when it doesn't */
+	subGroupProperty: TProperty | undefined;
+	subGroupName: string;
 	/** The keys of the folded groups */
 	collapsed: ReadonlySet<string>;
 	/** The page showing the view, which `contains: $this` means */
@@ -102,8 +110,11 @@ export interface TLayoutProps {
 	onToggleGroup: (key: string) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
-	/** Adds a page named `title` with the values the view's filters ask for, and in `group` the group's value */
-	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	/**
+	 * Adds a page named `title` with the values the view's filters ask for, in `group` the group's value and in its
+	 * sub-group `sub` that one's too
+	 */
+	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
 }
 
 /** What a layout's part of the view menu gets */

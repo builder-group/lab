@@ -8,6 +8,7 @@ import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
 import { groupKey } from './GroupHeader';
 import { orderAfterDrop, type TRowRun } from './row-order';
+import { groupSpans } from './row-window';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
@@ -68,7 +69,7 @@ export async function addRowIn(
 	at: TAddRowAt,
 	title: string
 ): Promise<string | null> {
-	const { folder, schema, view, views, group, run, thisPath = null, onShown } = at;
+	const { folder, schema, view, views, group, subGroup = null, run, thisPath = null, onShown } = at;
 	const placeLast = (): void => {
 		if (view.sorts.length > 0 || views == null) {
 			return;
@@ -82,7 +83,7 @@ export async function addRowIn(
 			return order == null ? v : { ...v, order };
 		});
 	};
-	const place = { view, group, thisPath };
+	const place = { view, group, subGroup, thisPath };
 	const onValues = (values: Record<string, unknown>): void => {
 		onShown?.(values);
 		placeLast();
@@ -105,6 +106,8 @@ export interface TAddRowAt {
 	views: TViews | null;
 	/** The group it was typed in, by the query's value, `null` outside groups */
 	group: { property: string; value: unknown } | null;
+	/** The sub-group inside `group` it was typed in, by the query's value; `null` or left out outside one */
+	subGroup?: { property: string; value: unknown } | null;
 	/** The rows of its group, or of the view outside groups, as they show */
 	run: TRowRun;
 	/** The page showing the view, which `contains: $this` means */
@@ -113,29 +116,38 @@ export interface TAddRowAt {
 }
 
 /**
- * The rows of `group` among `page`'s fetched rows, in the order they show, or of the whole view without a group: a
- * grouped query sends its rows group after group, in `page.groups`' order
+ * The rows of `group`, or of its sub-group `sub`, among `page`'s fetched rows, in the order they show, or of the
+ * whole view without a group: a grouped query sends its rows group after group, in `page.groups`' order, and each
+ * group's sub-group after sub-group
  */
-export function groupRun(page: RowPage, group: RowGroup | null): TRowRun {
+export function groupRun(
+	page: RowPage,
+	group: RowGroup | null,
+	sub: RowGroup | null = null
+): TRowRun {
 	const end = page.offset + page.rows.length;
-	if (group == null || page.groups == null) {
+	const key = group == null ? null : groupKey(group.value);
+	const span =
+		key == null || page.groups == null
+			? null
+			: groupSpans(page.groups).find(
+					(s) => groupKey(s.group.value) === key && (sub == null || s.sub?.value === sub.value)
+				);
+	if (span == null) {
 		return {
 			titles: page.rows.map((row) => row.title),
 			isFromStart: page.offset === 0,
 			isToEnd: end >= page.matching
 		};
 	}
-	const key = groupKey(group.value);
-	const index = page.groups.findIndex((g) => groupKey(g.value) === key);
-	const start = page.groups.slice(0, Math.max(0, index)).reduce((sum, g) => sum + g.count, 0);
 	const rows = page.rows.slice(
-		Math.max(0, start - page.offset),
-		Math.max(0, start + group.count - page.offset)
+		Math.max(0, span.start - page.offset),
+		Math.max(0, span.end - page.offset)
 	);
 	return {
 		titles: rows.map((row) => row.title),
-		isFromStart: page.offset <= start,
-		isToEnd: end >= start + group.count
+		isFromStart: page.offset <= span.start,
+		isToEnd: end >= span.end
 	};
 }
 
@@ -165,6 +177,8 @@ export interface TNewRowPlace {
 	view: TView;
 	/** The group it is added in, such as a board's column, by the query's value, `null` for the group without one */
 	group?: { property: string; value: unknown } | null;
+	/** The sub-group inside `group` it is added in, such as a board's row of columns */
+	subGroup?: { property: string; value: unknown } | null;
 	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
 }
@@ -188,6 +202,7 @@ export async function newRowValues(
 		database: folder,
 		filters,
 		...(place.group != null ? { group: place.group } : {}),
+		...(place.subGroup != null ? { subGroup: place.subGroup } : {}),
 		...(thisPath != null ? { this: thisPath } : {}),
 		...(today != null ? { today } : {})
 	});
@@ -215,7 +230,22 @@ export async function setRowValue(
 	name: string,
 	value: unknown
 ): Promise<void> {
-	await workspace.content.setProperties(row.path, propertyChange(name, value), row.properties);
+	await setRowValues(workspace, row, { [name]: value });
+}
+
+/** Sets several properties in a row's frontmatter in one write, as `setRowValue` sets one */
+export async function setRowValues(
+	workspace: WorkspaceCx,
+	row: Row,
+	values: Record<string, unknown>
+): Promise<void> {
+	const change: { set: Record<string, unknown>; remove: string[] } = { set: {}, remove: [] };
+	for (const [name, value] of Object.entries(values)) {
+		const one = propertyChange(name, value);
+		Object.assign(change.set, one.set);
+		change.remove.push(...one.remove);
+	}
+	await workspace.content.setProperties(row.path, change, row.properties);
 }
 
 /**

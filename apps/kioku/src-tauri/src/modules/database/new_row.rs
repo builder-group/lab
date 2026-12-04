@@ -28,6 +28,10 @@ pub struct NewRowPlace {
     #[serde(default)]
     #[specta(optional)]
     pub group: Option<NewRowGroup>,
+    /// The sub-group inside `group` the row was added in, such as a board's row of columns; `None` outside one
+    #[serde(default)]
+    #[specta(optional)]
+    pub sub_group: Option<NewRowGroup>,
     /// The page showing the view, which a relation filter `contains: $this` means
     #[serde(default)]
     #[specta(optional)]
@@ -95,7 +99,7 @@ pub fn values(
     for node in &place.filters {
         found.read(node, &mut values);
     }
-    if let Some(group) = &place.group {
+    for group in place.group.iter().chain(&place.sub_group) {
         if let Some((name, value)) = group_value(schema, group) {
             values.properties.insert(name, value);
         }
@@ -274,6 +278,7 @@ mod tests {
                 property: property.into(),
                 value,
             }),
+            sub_group: None,
             this: Some("weeks/2026-w44.md".into()),
             today: None,
         };

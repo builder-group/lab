@@ -457,6 +457,61 @@ test.describe('board', () => {
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
 	});
 
+	test('should show sub-groups as rows across the columns, a card dropped in another cell taking both values, as Notion’s sub-grouped board', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('habits/database.yaml');
+		await playground.write(
+			'habits/database.yaml',
+			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
+		);
+		playground.commit('Add the board');
+		await playground.open(page);
+		await openDatabase(page, 'Habits');
+		await page.getByRole('button', { name: 'Routine' }).click();
+
+		// The columns' headers once, then a row of cells per sub-group
+		await expect(page.locator('[data-board-column]').first()).toBeVisible();
+		await expect(page.getByRole('list', { name: 'Board' }).getByRole('group')).toHaveText([
+			/^Morning3/,
+			/^Afternoon1/,
+			/^Evening2/
+		]);
+		const cell = (name: string): Locator => page.getByRole('region', { name, exact: true });
+		await expect(cell('Daily, Evening').locator('[data-board-card]')).toHaveText([
+			'Journal',
+			'Read'
+		]);
+		await expect(cell('Weekly, Morning').locator('[data-board-card]')).toHaveText([
+			'Plan the week'
+		]);
+
+		// A card dropped in another column's cell of another row takes both values in one write
+		await drag(
+			page,
+			cell('Daily, Evening').getByRole('link', { name: 'Journal' }),
+			cell('Weekly, Morning')
+		);
+		await expect
+			.poll(() => playground.read('habits/journal.md'))
+			.toMatch(/^(?=[^]*Frequency: Weekly)(?=[^]*Time of Day: Morning)/);
+		await expect(cell('Weekly, Morning').locator('[data-board-card]')).toHaveText([
+			'Plan the week',
+			'Journal'
+		]);
+
+		// New in a cell gives the page both values
+		await cell('Daily, Afternoon')
+			.getByRole('button', { name: 'New page in Daily, Afternoon' })
+			.click();
+		await page.keyboard.type('Walk');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => playground.read('habits/walk.md').catch(() => ''))
+			.toMatch(/^(?=[^]*Frequency: Daily)(?=[^]*Time of Day: Afternoon)/);
+	});
+
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {
 		const schema = await workspace.read('reading-list/database.yaml');
 		const board =

@@ -11,6 +11,8 @@ const ListLayout: React.FC<TLayoutProps> = (props) => (
 			columns={props.columns}
 			groupProperty={props.groupProperty}
 			groupName={props.groupName}
+			subGroupProperty={props.subGroupProperty}
+			subGroupName={props.subGroupName}
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
@@ -27,6 +29,7 @@ export const list: TLayout = {
 	icon: ListIcon,
 	View: ListLayout,
 	groups: 'optional',
+	subGroups: true,
 	newPage: 'foot',
 	rows: 'window',
 	calculates: false,

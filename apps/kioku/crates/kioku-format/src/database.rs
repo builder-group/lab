@@ -300,7 +300,15 @@ pub const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 
 /// The keys every view has; each layout adds its own, `ViewType::keys`
 pub const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order", "open",
+    "name",
+    "type",
+    "filter",
+    "sort",
+    "group_by",
+    "sub_group",
+    "columns",
+    "order",
+    "open",
 ];
 
 /// `templates:`'s keys

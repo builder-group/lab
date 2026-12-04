@@ -58,8 +58,10 @@ pub struct BlockView {
     pub sorts: Option<Vec<ViewSort>>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
-    /// `group_by: none`, which turns the saved view's grouping off
+    /// `group_by: none`, which turns the saved view's grouping off, its sub-groups too
     pub is_ungrouped: bool,
+    #[specta(optional)]
+    pub sub_group: Option<ViewGroupBy>,
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
     #[specta(optional)]
@@ -141,6 +143,7 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
         sorts,
         group_by: read.group_by,
         is_ungrouped: block.get("group_by").and_then(Value::as_str) == Some("none"),
+        sub_group: read.sub_group,
         columns: read.columns,
         order: read.order,
         widths: read.widths,

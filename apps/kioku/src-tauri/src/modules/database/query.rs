@@ -28,6 +28,11 @@ pub struct RowQuery {
     pub sorts: Vec<Sort>,
     #[serde(default)]
     pub group_by: Option<GroupBy>,
+    /// Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
+    /// `group_by`.
+    #[serde(default)]
+    #[specta(optional)]
+    pub sub_group: Option<GroupBy>,
     /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
     /// order, and the rest after them. Sorts come before it.
     #[serde(default)]
@@ -149,8 +154,13 @@ pub struct RowPage {
     pub total: u32,
     /// Rows in group order when the query groups, then in sort order
     pub rows: Vec<Row>,
-    /// Groups in option order with their matching rows, when the query groups
+    /// Groups in option order with their matching rows, when the query groups, each with its sub-groups when it
+    /// sub-groups
     pub groups: Option<Vec<RowGroup>>,
+    /// Every sub-group across the groups, in order with their matching rows, when the query sub-groups: a board's rows
+    /// across its columns
+    #[specta(optional)]
+    pub sub_groups: Option<Vec<RowGroup>>,
     /// Properties other databases add to this one with `reverse:`
     pub reverse: Vec<String>,
     /// The databases the answer read, by folder: this one, and those its relations, reverse sides and rollups read.
@@ -182,6 +192,9 @@ pub struct RowGroup {
     /// `None` for other groups, which show their value.
     pub title: Option<String>,
     pub count: u32,
+    /// Its sub-groups in order, of which the group's rows come group after group, when the query sub-groups
+    #[specta(optional)]
+    pub groups: Option<Vec<RowGroup>>,
 }
 
 /// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
@@ -239,9 +252,16 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             .map(|key| (group_by, key)),
         None => None,
     };
+    // Sub-groups only inside groups
+    let sub = match (&group, &query.sub_group) {
+        (Some(_), Some(sub_group)) => plan
+            .group_key(&sub_group.property)
+            .map(|key| (sub_group, key)),
+        _ => None,
+    };
     let group_args = plan.args.len();
     let mut order = Vec::new();
-    if let Some((group_by, (key, _))) = &group {
+    for (group_by, (key, _)) in group.iter().chain(&sub) {
         // Groups in option order, or by their text when the view sorts its groups
         let options = match group_by.descending {
             None => plan.options(&group_by.property),
@@ -292,29 +312,55 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             |r| r.get(0),
         )
         .map_err(sql)?;
-    let groups = match &group {
+    let (groups, sub_groups) = match &group {
         Some((group_by, (key, kind))) => {
+            // With sub-groups, counted by group and sub-group; the second key is NULL without them
+            let sub_key = sub.as_ref().map_or("NULL", |(_, (key, _))| key.as_str());
             let mut statement = conn
                 .prepare(&format!(
-                    "SELECT {key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1
-                     ORDER BY 1 COLLATE fold"
+                    "SELECT {key}, {sub_key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1, 2
+                     ORDER BY 1 COLLATE fold, 2 COLLATE fold"
                 ))
                 .map_err(sql)?;
             let counted = statement
                 .query_map(params_from_iter(args[..group_args].iter()), |r| {
-                    return Ok((sql_json(r.get_ref(0)?), r.get::<_, u32>(1)?));
+                    return Ok((
+                        sql_json(r.get_ref(0)?),
+                        sql_json(r.get_ref(1)?),
+                        r.get::<_, u32>(2)?,
+                    ));
                 })
                 .map_err(sql)?
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sql)?;
-            Some(order_groups(
-                counted,
+            let by_group = summed(counted.iter().map(|(g, _, c)| (g.clone(), *c)));
+            let mut groups = order_groups(
+                by_group,
                 kind.as_ref(),
                 group_by.hide_empty,
                 group_by.descending,
-            ))
+            );
+            let sub_groups = sub.as_ref().map(|(sub_group, (_, sub_kind))| {
+                let order = |counted: Vec<(Value, u32)>| {
+                    return order_groups(
+                        counted,
+                        sub_kind.as_ref(),
+                        sub_group.hide_empty,
+                        sub_group.descending,
+                    );
+                };
+                for group in &mut groups {
+                    let inside = counted
+                        .iter()
+                        .filter(|(g, _, _)| is_in_group(g, &group.value))
+                        .map(|(_, s, c)| (s.clone(), *c));
+                    group.groups = Some(order(summed(inside)));
+                }
+                return order(summed(counted.iter().map(|(_, s, c)| (s.clone(), *c))));
+            });
+            (Some(groups), sub_groups)
         }
-        None => None,
+        None => (None, None),
     };
 
     let totals = if query.calculate.is_empty() {
@@ -383,6 +429,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         total,
         rows,
         groups,
+        sub_groups,
         reverse,
         reads,
         reads_versions,
@@ -1016,6 +1063,32 @@ fn sql_json(value: ValueRef) -> Value {
     };
 }
 
+/// Counts of the same value added up, in the order each value first comes
+fn summed(counted: impl Iterator<Item = (Value, u32)>) -> Vec<(Value, u32)> {
+    let mut out: Vec<(Value, u32)> = Vec::new();
+    for (value, count) in counted {
+        match out.iter_mut().find(|(v, _)| *v == value) {
+            Some((_, sum)) => *sum += count,
+            None => out.push((value, count)),
+        }
+    }
+    return out;
+}
+
+/// Whether a row whose group key is `value` is in the group `group` that `order_groups` made: an option's by its
+/// text without case or accents, a checkbox's by its state, the group without a value by an empty one
+fn is_in_group(value: &Value, group: &Value) -> bool {
+    return match (value, group) {
+        (Value::Null, Value::Null) => true,
+        (Value::String(s), Value::Null) => s.is_empty(),
+        (Value::String(a), Value::String(b)) => {
+            kioku_format::text::fold(a) == kioku_format::text::fold(b)
+        }
+        (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
+        (a, b) => a == b,
+    };
+}
+
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
 /// option shows, also without rows, and so does the group without a value, as Notion's "No Status", except a
 /// checkbox's, which has none.
@@ -1043,24 +1116,18 @@ fn order_groups(
         None => None,
     };
     for option in options.unwrap_or_default() {
-        let matches = |v: &Value| match (v, &option) {
-            (Value::String(a), Value::String(b)) => {
-                kioku_format::text::fold(a) == kioku_format::text::fold(b)
-            }
-            (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
-            _ => false,
-        };
         let count: u32 = rest
             .iter()
-            .filter(|(v, _)| matches(v))
+            .filter(|(v, _)| is_in_group(v, &option))
             .map(|(_, c)| c)
             .sum();
-        rest.retain(|(v, _)| !matches(v));
+        rest.retain(|(v, _)| !is_in_group(v, &option));
         if count > 0 || !hide_empty {
             groups.push(RowGroup {
                 value: option,
                 title: None,
                 count,
+                groups: None,
             });
         }
     }
@@ -1068,6 +1135,7 @@ fn order_groups(
         title: relation_title(&value, kind),
         value,
         count,
+        groups: None,
     }));
     // A sorted grouping orders the groups by their text, rows without a value still last
     if let Some(descending) = descending {
@@ -1088,6 +1156,7 @@ fn order_groups(
             value: Value::Null,
             title: None,
             count: empty,
+            groups: None,
         });
     }
     return groups;
@@ -1166,6 +1235,7 @@ mod tests {
             filters: serde_json::from_value(filters).unwrap(),
             sorts: vec![],
             group_by: None,
+            sub_group: None,
             offset: 0,
             limit: 100,
             order: None,
@@ -1633,6 +1703,65 @@ mod tests {
         );
         let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
         assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn sub_groups_order_each_groups_rows_and_count_them_in_and_across_the_groups() {
+        let (dir, mut conn) = read_only_playground();
+        let mut habits = query("habits", json!([]));
+        habits.group_by = Some(GroupBy {
+            property: Some("Frequency".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        habits.sub_group = Some(GroupBy {
+            property: Some("Time of Day".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &habits);
+        assert_eq!(
+            titles(&page),
+            [
+                "Inbox zero",
+                "Meditate",
+                "Workout",
+                "Journal",
+                "Read",
+                "Plan the week"
+            ]
+        );
+        let counts = |groups: &[RowGroup]| -> Vec<(Value, u32)> {
+            return groups.iter().map(|g| (g.value.clone(), g.count)).collect();
+        };
+        let groups = page.groups.unwrap();
+        assert_eq!(
+            counts(&groups),
+            [(json!("Daily"), 5), (json!("Weekly"), 1), (Value::Null, 0)]
+        );
+        // Each group's sub-groups in option order, empty ones hidden as the sub-group asks
+        assert_eq!(
+            counts(groups[0].groups.as_ref().unwrap()),
+            [
+                (json!("Morning"), 2),
+                (json!("Afternoon"), 1),
+                (json!("Evening"), 2)
+            ]
+        );
+        assert_eq!(
+            counts(groups[1].groups.as_ref().unwrap()),
+            [(json!("Morning"), 1)]
+        );
+        assert!(groups[2].groups.as_ref().unwrap().is_empty());
+        // Across the groups, a board's rows
+        assert_eq!(
+            counts(&page.sub_groups.unwrap()),
+            [
+                (json!("Morning"), 3),
+                (json!("Afternoon"), 1),
+                (json!("Evening"), 2)
+            ]
+        );
     }
 
     #[test]

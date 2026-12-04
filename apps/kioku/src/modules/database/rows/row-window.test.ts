@@ -75,6 +75,49 @@ describe('rowItems function', () => {
 		]);
 	});
 
+	it('should nest each group’s sub-groups with their rows and New page, folding a group or a sub-group alone', () => {
+		const groups = [
+			{
+				value: 'Todo',
+				title: null,
+				count: 3,
+				groups: [
+					{ value: 'Home', title: null, count: 2 },
+					{ value: 'Work', title: null, count: 1 }
+				]
+			},
+			{ value: 'Done', title: null, count: 1, groups: [{ value: 'Home', title: null, count: 1 }] }
+		];
+		const todo = groupKey('Todo');
+		const home = `${todo}/${groupKey('Home')}`;
+		const work = `${todo}/${groupKey('Work')}`;
+		const doneHome = `${groupKey('Done')}/${groupKey('Home')}`;
+		const items = rowItems(groups, 4, new Set([work]));
+		expect(items.map((item) => (item.kind === 'row' ? item.index : item.key))).toEqual([
+			todo,
+			home,
+			0,
+			1,
+			`new:${home}`,
+			work,
+			groupKey('Done'),
+			doneHome,
+			3,
+			`new:${doneHome}`
+		]);
+		expect(rowItems(groups, 4, new Set([todo])).map((item) => item.kind)).toEqual([
+			'group',
+			'group',
+			'group',
+			'row',
+			'new'
+		]);
+		// A drop under a group's header lands in its first sub-group, and a row's group is its sub-group
+		expect(rowDropAt(items, groups, 4, 1)).toMatchObject({ key: home, start: 0, end: 2 });
+		expect(rowDropAt(items, groups, 4, 9)).toMatchObject({ key: doneHome, start: 3, before: 4 });
+		expect(groupKeyAt(groups, 2)).toBe(work);
+	});
+
 	it('should keep every group header but only the first rows, and a New page only under a whole group, when the view caps them', () => {
 		const groups = [
 			{ value: 'Todo', title: null, count: 2 },

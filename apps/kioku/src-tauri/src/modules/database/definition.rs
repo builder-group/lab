@@ -187,6 +187,9 @@ pub struct DatabaseView {
     pub sorts: Vec<ViewSort>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
+    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by`
+    #[specta(optional)]
+    pub sub_group: Option<ViewGroupBy>,
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
@@ -226,6 +229,7 @@ impl DatabaseView {
             groups: None,
             sorts: Vec::new(),
             group_by: None,
+            sub_group: None,
             columns: None,
             order: None,
             wrap: None,
@@ -705,35 +709,8 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             })
             .collect();
     }
-    // `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing
-    let group_by = match item.get("group_by") {
-        Some(Value::String(property)) => Some(ViewGroupBy {
-            property: property.clone(),
-            hide_empty: false,
-            hidden: None,
-            sort: None,
-            colors: None,
-        }),
-        Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
-            let hidden = match group.get("hidden") {
-                Some(Value::Array(values)) => Some(values.clone()),
-                _ => None,
-            };
-            return ViewGroupBy {
-                property: p.to_string(),
-                hide_empty: group.get("hide_empty") == Some(&Value::Bool(true)),
-                hidden,
-                sort: group
-                    .get("sort")
-                    .and_then(Value::as_str)
-                    .and_then(GroupSort::parse)
-                    .filter(|sort| *sort != GroupSort::Manual),
-                colors: group.get("colors").and_then(Value::as_bool),
-            };
-        }),
-        _ => None,
-    };
-    view.group_by = group_by.filter(|g| g.property != "none");
+    view.group_by = read_group(item.get("group_by"));
+    view.sub_group = read_group(item.get("sub_group"));
     if let Some(Value::Array(titles)) = item.get("order") {
         view.order = Some(
             titles
@@ -786,6 +763,38 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .and_then(Value::as_str)
         .and_then(CardSize::parse);
     return view;
+}
+
+/// A view's `group_by:` or `sub_group:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
+fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
+    let group = match value {
+        Some(Value::String(property)) => Some(ViewGroupBy {
+            property: property.clone(),
+            hide_empty: false,
+            hidden: None,
+            sort: None,
+            colors: None,
+        }),
+        Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
+            let hidden = match group.get("hidden") {
+                Some(Value::Array(values)) => Some(values.clone()),
+                _ => None,
+            };
+            return ViewGroupBy {
+                property: p.to_string(),
+                hide_empty: group.get("hide_empty") == Some(&Value::Bool(true)),
+                hidden,
+                sort: group
+                    .get("sort")
+                    .and_then(Value::as_str)
+                    .and_then(GroupSort::parse)
+                    .filter(|sort| *sort != GroupSort::Manual),
+                colors: group.get("colors").and_then(Value::as_bool),
+            };
+        }),
+        _ => None,
+    };
+    return group.filter(|g| g.property != "none");
 }
 
 fn read_filter(value: &Value) -> Option<ViewFilterNode> {

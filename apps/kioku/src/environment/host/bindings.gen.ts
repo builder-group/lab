@@ -776,8 +776,9 @@ export type BlockView = {
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
-	/**  `group_by: none`, which turns the saved view's grouping off */
+	/**  `group_by: none`, which turns the saved view's grouping off, its sub-groups too */
 	isUngrouped: boolean,
+	subGroup?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	/**  Columns dragged to a width of their own, in px by property name */
@@ -1026,6 +1027,8 @@ export type DatabaseView = {
 	groups?: FilterGroup[] | null,
 	sorts: ViewSort[],
 	groupBy?: ViewGroupBy | null,
+	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by` */
+	subGroup?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
 	/**
@@ -1459,6 +1462,8 @@ export type NewRowPlace = {
 	filters?: FilterNode[],
 	/**  The group the row was added in, such as a board's column; `None` outside a group */
 	group?: NewRowGroup | null,
+	/**  The sub-group inside `group` the row was added in, such as a board's row of columns; `None` outside one */
+	subGroup?: NewRowGroup | null,
 	/**  The page showing the view, which a relation filter `contains: $this` means */
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
@@ -1764,6 +1769,8 @@ export type RowGroup = {
 	 */
 	title: string | null,
 	count: number,
+	/**  Its sub-groups in order, of which the group's rows come group after group, when the query sub-groups */
+	groups?: RowGroup[] | null,
 };
 
 /**
@@ -1786,8 +1793,16 @@ export type RowPage = {
 	total: number,
 	/**  Rows in group order when the query groups, then in sort order */
 	rows: Row[],
-	/**  Groups in option order with their matching rows, when the query groups */
+	/**
+	 *  Groups in option order with their matching rows, when the query groups, each with its sub-groups when it
+	 *  sub-groups
+	 */
 	groups: RowGroup[] | null,
+	/**
+	 *  Every sub-group across the groups, in order with their matching rows, when the query sub-groups: a board's rows
+	 *  across its columns
+	 */
+	subGroups?: RowGroup[] | null,
 	/**  Properties other databases add to this one with `reverse:` */
 	reverse: string[],
 	/**
@@ -1808,6 +1823,11 @@ export type RowQuery = {
 	filters?: FilterNode[],
 	sorts?: Sort[],
 	groupBy?: GroupBy | null,
+	/**
+	 *  Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
+	 *  `group_by`.
+	 */
+	subGroup?: GroupBy | null,
 	/**
 	 *  Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
@@ -2144,6 +2164,7 @@ export type ViewPatch = {
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
+	subGroup?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	wrap?: string[] | null,

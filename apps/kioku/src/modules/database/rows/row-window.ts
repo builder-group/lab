@@ -30,16 +30,27 @@ export interface TRowWindow {
 }
 
 export type TRowItem =
-	| { kind: 'group'; group: RowGroup; key: string; isCollapsed: boolean }
+	/**
+	 * A group's header; with sub-groups, a sub-group's is one level in (`parent`, its group), and its key is its
+	 * group's and its own
+	 */
+	| {
+			kind: 'group';
+			group: RowGroup;
+			key: string;
+			isCollapsed: boolean;
+			parent?: RowGroup;
+	  }
 	/** `index` is the row's position among all matching rows, in the index's order */
 	| { kind: 'row'; index: number }
-	/** A group's own "New page", which presets the group's value */
-	| { kind: 'new'; group: RowGroup; key: string };
+	/** A group's own "New page", which presets the group's value, and in a sub-group (`sub`) its value too */
+	| { kind: 'new'; group: RowGroup; key: string; sub?: RowGroup };
 
 /**
  * The lines a view shows, top to bottom: each group's header, then its rows unless the group is collapsed, of
- * the first `count` rows, and its "New page" once all its rows are shown, as Notion's grouped tables have. The
- * index sends rows in group order, so a group's rows follow the earlier groups'.
+ * the first `count` rows, and its "New page" once all its rows are shown, as Notion's grouped tables have. A group
+ * with sub-groups holds their headers in its place, each with its rows and New page. The index sends rows in group
+ * order, then sub-group order, so a group's rows follow the earlier groups'.
  */
 export function rowItems(
 	groups: readonly RowGroup[] | null | undefined,
@@ -56,20 +67,77 @@ export function rowItems(
 		pushRows(0, count);
 		return items;
 	}
+	for (const span of groupSpans(groups)) {
+		const { group, sub, key, start, end } = span;
+		if (span.isFirst) {
+			items.push({
+				kind: 'group',
+				group,
+				key: groupKey(group.value),
+				isCollapsed: collapsed.has(groupKey(group.value))
+			});
+		}
+		if (collapsed.has(groupKey(group.value))) {
+			continue;
+		}
+		if (sub != null) {
+			items.push({
+				kind: 'group',
+				group: sub,
+				key,
+				isCollapsed: collapsed.has(key),
+				parent: group
+			});
+			if (collapsed.has(key)) {
+				continue;
+			}
+		}
+		pushRows(start, end);
+		if (end <= count) {
+			items.push(
+				sub == null
+					? { kind: 'new', group, key: `new:${key}` }
+					: { kind: 'new', group, sub, key: `new:${key}` }
+			);
+		}
+	}
+	return items;
+}
+
+/**
+ * A group's rows, or a sub-group's inside its group, among all matching rows: `start` to `end`, exclusive. `key` is
+ * the group's, or its group's and its own for a sub-group, and `isFirst` marks its group's first span.
+ */
+export interface TGroupSpan {
+	group: RowGroup;
+	sub: RowGroup | null;
+	key: string;
+	start: number;
+	end: number;
+	isFirst: boolean;
+}
+
+/** The innermost groups the rows come in, in the index's order: the groups, or each one's sub-groups when it has some */
+export function groupSpans(groups: readonly RowGroup[]): TGroupSpan[] {
+	const spans: TGroupSpan[] = [];
 	let start = 0;
 	for (const group of groups) {
 		const key = groupKey(group.value);
-		const isCollapsed = collapsed.has(key);
-		items.push({ kind: 'group', group, key, isCollapsed });
-		if (!isCollapsed) {
-			pushRows(start, start + group.count);
-			if (start + group.count <= count) {
-				items.push({ kind: 'new', group, key: `new:${key}` });
-			}
+		if (group.groups == null) {
+			spans.push({ group, sub: null, key, start, end: start + group.count, isFirst: true });
+			start += group.count;
+			continue;
 		}
-		start += group.count;
+		if (!group.groups.length) {
+			spans.push({ group, sub: null, key, start, end: start, isFirst: true });
+		}
+		group.groups.forEach((sub, i) => {
+			const subKey = `${key}/${groupKey(sub.value)}`;
+			spans.push({ group, sub, key: subKey, start, end: start + sub.count, isFirst: i === 0 });
+			start += sub.count;
+		});
 	}
-	return items;
+	return spans;
 }
 
 /** The row at `index` among all matching rows, when `page` holds it */
@@ -121,18 +189,24 @@ export function rowDropAt(
 	matching: number,
 	line: number
 ): TRowDropAt | null {
-	let range: Omit<TRowDropAt, 'before'> = { group: null, key: null, start: 0, end: matching };
+	let range: Omit<TRowDropAt, 'before'> = {
+		group: null,
+		sub: null,
+		key: null,
+		start: 0,
+		end: matching
+	};
 	if (groups != null) {
 		const header = items.slice(0, line).findLast((item) => item.kind === 'group');
 		if (header?.kind !== 'group') {
 			return null;
 		}
-		let start = 0;
-		for (const group of groups) {
-			if (group === header.group) {
-				range = { group, key: header.key, start, end: start + group.count };
-			}
-			start += group.count;
+		// Under a group's header, above its first sub-group's, a drop goes into that first sub-group
+		const span = groupSpans(groups).find(
+			(s) => s.key === header.key || (s.isFirst && groupKey(s.group.value) === header.key)
+		);
+		if (span != null) {
+			range = { group: span.group, sub: span.sub, key: span.key, start: span.start, end: span.end };
 		}
 	}
 	const next = items[line];
@@ -150,7 +224,9 @@ export function rowDropAt(
 
 export interface TRowDropAt {
 	group: RowGroup | null;
-	/** The group's key, `null` without grouping */
+	/** The sub-group inside `group`, `null` without sub-groups */
+	sub: RowGroup | null;
+	/** The innermost group's key, as `groupSpans` gives it, `null` without grouping */
 	key: string | null;
 	/** Where the group's rows start and end among all matching rows, `end` exclusive */
 	start: number;
@@ -159,20 +235,24 @@ export interface TRowDropAt {
 	before: number;
 }
 
-/** The key of the group holding the row at `index` among all matching rows, `null` without grouping */
+/**
+ * The key of the innermost group holding the row at `index` among all matching rows, as `groupSpans` gives it,
+ * `null` without grouping
+ */
 export function groupKeyAt(
 	groups: readonly RowGroup[] | null | undefined,
 	index: number
 ): string | null {
+	return groupSpanAt(groups, index)?.key ?? null;
+}
+
+/** The innermost group holding the row at `index` among all matching rows, `null` without grouping */
+export function groupSpanAt(
+	groups: readonly RowGroup[] | null | undefined,
+	index: number
+): TGroupSpan | null {
 	if (groups == null) {
 		return null;
 	}
-	let start = 0;
-	for (const group of groups) {
-		start += group.count;
-		if (index < start) {
-			return groupKey(group.value);
-		}
-	}
-	return null;
+	return groupSpans(groups).find((s) => index >= s.start && index < s.end) ?? null;
 }

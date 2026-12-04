@@ -231,11 +231,11 @@ function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 	return width;
 }
 
-type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'properties';
+type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'subgroup' | 'properties';
 
 /**
- * Notion's View settings, the one place for a view's options: one icon whose menu holds Layout, Filter, Sort, Group
- * and Properties. Filter and Sort show the chips once the view has some, else pick a property as their icons do;
+ * Notion's View settings, the one place for a view's options: one icon whose menu holds Layout, Filter, Sort, Group,
+ * Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some, else pick a property as their icons do;
  * Layout, Group and Properties open in place, with a way back.
  */
 const ViewSettings: React.FC<{
@@ -298,6 +298,17 @@ const ViewSettings: React.FC<{
 				label: 'Group',
 				value: view.groupBy?.property ?? ''
 			},
+			// As Notion's, Sub-group shows once the view groups
+			...(view.groupBy == null || !layout.subGroups
+				? []
+				: [
+						{
+							section: 'subgroup' as const,
+							icon: <Rows3Icon />,
+							label: 'Sub-group',
+							value: view.subGroup?.property ?? ''
+						}
+					]),
 			{
 				section: 'properties',
 				icon: <Settings2Icon />,
@@ -392,8 +403,12 @@ const ViewSettings: React.FC<{
 							</div>
 						) : (
 							<div className="p-2 pt-0">
-								{section === 'group' ? (
-									<GroupEditor views={views} properties={properties} />
+								{section === 'group' || section === 'subgroup' ? (
+									<GroupEditor
+										views={views}
+										properties={properties}
+										level={section === 'group' ? 'groupBy' : 'subGroup'}
+									/>
 								) : (
 									<ColumnsEditor views={views} properties={properties} />
 								)}
@@ -714,31 +729,57 @@ const OtherViews: React.FC<{ views: TViews }> = (props) => {
 
 const NO_GROUP = '\u0000none';
 
-/** Group rows by a select, status, multi-select, relation or checkbox, in option order */
-const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
-	const { groupBy } = views.view;
-	const options = properties.filter((p) => isGroupableType(p.type));
+/**
+ * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroup`, the rows of
+ * each group by another, Notion's Sub-group. A view without groups has no sub-groups, so taking its grouping away
+ * takes them too.
+ */
+const GroupEditor: React.FC<{
+	views: TViews;
+	properties: TProperty[];
+	level: 'groupBy' | 'subGroup';
+}> = (props) => {
+	const { views, properties, level } = props;
+	const grouping = views.view[level];
+	const isSub = level === 'subGroup';
+	const options = properties.filter(
+		(p) => isGroupableType(p.type) && !(isSub && p.name === views.view.groupBy?.property)
+	);
 	const { groups, GroupSettings } = views.layout;
+	const update = (change: (g: TViewGrouping) => TViewGrouping): void =>
+		views.updateView((v) => {
+			const current = v[level];
+			return current == null ? v : { ...v, [level]: change(current) };
+		});
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
-				<span className="text-subtle w-20 shrink-0 px-1 text-xs">Group by</span>
+				<span className="text-subtle w-20 shrink-0 px-1 text-xs">
+					{isSub ? 'Sub-group' : 'Group by'}
+				</span>
 				<Select
-					value={groupBy?.property ?? NO_GROUP}
-					label="Group by"
+					value={grouping?.property ?? NO_GROUP}
+					label={isSub ? 'Sub-group by' : 'Group by'}
 					options={[
 						// A layout whose columns are its groups, as a board's, always groups by something
-						...(groups === 'columns' ? [] : [{ value: NO_GROUP, label: 'None' }]),
+						...(groups === 'columns' && !isSub ? [] : [{ value: NO_GROUP, label: 'None' }]),
 						...options.map((p) => ({ value: p.name, label: p.name }))
 					]}
 					onValueChange={(name) =>
 						views.updateView((v) => {
 							if (name === NO_GROUP) {
-								const { groupBy: _removed, ...rest } = v;
-								return rest;
+								const { [level]: _removed, ...rest } = v;
+								return isSub ? rest : { ...rest, subGroup: null };
 							}
-							return groupedBy(v, name, groups);
+							if (isSub) {
+								return {
+									...v,
+									subGroup: { property: name, hideEmpty: v.subGroup?.hideEmpty ?? true }
+								};
+							}
+							const next = groupedBy(v, name, groups);
+							// Grouped by the property it was sub-grouped by, it has no sub-groups left
+							return next.subGroup?.property === name ? { ...next, subGroup: null } : next;
 						})
 					}
 					className="min-w-0 flex-1"
@@ -747,39 +788,35 @@ const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 			<div className="flex items-center gap-2">
 				<span className="text-subtle w-20 shrink-0 px-1 text-xs">Sort</span>
 				<Select
-					value={groupBy?.sort ?? 'manual'}
-					label="Sort groups"
-					disabled={groupBy == null}
-					options={groupSorts(properties.find((p) => p.name === groupBy?.property)?.type)}
-					onValueChange={(sort) =>
-						views.updateView((v) =>
-							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, sort } }
-						)
-					}
+					value={grouping?.sort ?? 'manual'}
+					label={isSub ? 'Sort sub-groups' : 'Sort groups'}
+					disabled={grouping == null}
+					options={groupSorts(properties.find((p) => p.name === grouping?.property)?.type)}
+					onValueChange={(sort) => update((g) => ({ ...g, sort }))}
 					className="min-w-0 flex-1"
 				/>
 			</div>
 			<label
 				className={cn(
 					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
-					groupBy == null && 'opacity-55'
+					grouping == null && 'opacity-55'
 				)}
 			>
 				<span className="flex-1">Hide empty groups</span>
 				<Switch
-					checked={groupBy?.hideEmpty ?? false}
-					disabled={groupBy == null}
-					onCheckedChange={(hideEmpty) =>
-						views.updateView((v) =>
-							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, hideEmpty } }
-						)
-					}
+					checked={grouping?.hideEmpty ?? false}
+					disabled={grouping == null}
+					onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
 				/>
 			</label>
-			{GroupSettings != null ? <GroupSettings views={views} properties={properties} /> : null}
+			{GroupSettings != null && !isSub ? (
+				<GroupSettings views={views} properties={properties} />
+			) : null}
 		</div>
 	);
 };
+
+type TViewGrouping = NonNullable<TView['groupBy']>;
 
 /** Notion's group sorts: option order by hand, or by name, worded for the property's type */
 function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label: string }[] {
