@@ -6,7 +6,7 @@ Whatever you add, give it a test of what a person sees and does, add its behavio
 
 ## A block
 
-A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. [Adding a block](blocks.md#adding-a-block) has the steps, [a fixed grammar](decisions/fixed-grammar.md) the reasons, and [custom blocks](decisions/custom-blocks.md) the contract every block follows and the forms a block from outside the app will take.
+A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus, drops and `kioku mcp`'s guide are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. A built-in takes its folder, a line in `BUILT_IN_BLOCKS`, its look in `kernel.css`, the generated `blocks.gen.json`, its section of the body spec, with a fence's family in `kioku-format`, and its line in behavior. A custom block will take the same spec, with its owner and version, but none of the built-ins' native forms, families or in-process parts. [Adding a block](blocks.md#adding-a-block) has the steps, [a fixed grammar](decisions/fixed-grammar.md) the reasons, and [custom blocks](decisions/custom-blocks.md) the contract every block follows and the forms a block from outside the app will take.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait.
 

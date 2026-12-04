@@ -166,11 +166,21 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 
 ## Adding a block
 
-1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
-2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)), then list it in `BUILT_IN_BLOCKS`.
-3. Give it a look in a CSS file in its folder, by its `data-kind` or its `view.className`, and import the file in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
-4. Add its Markdown form to the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests).
-5. Give it the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
+A built-in block takes these, and nothing in `kioku-markdown`, the kernel, the chrome or `kioku mcp`:
+
+1. **Its form.** Prefer a CommonMark or GFM form. A block with Markdown inside is a container, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, and never claims a code language, a callout kind or a pattern of text, see [custom blocks](decisions/custom-blocks.md).
+2. **Its folder,** `src/modules/editor/blocks/<name>/`: the spec, written with `defineBlock`, with its description, examples, icon by name, options and the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)). An icon the set lacks is added to `spec/icons.ts`.
+3. **The list,** `BUILT_IN_BLOCKS` in `blocks/index.ts`, in the order the menus show it.
+4. **Its look,** a CSS file in its folder, by its `data-kind` or its `view.className`, imported in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
+5. **Its data for agents,** `src-tauri/src/modules/agents/blocks.gen.json`, which `pnpm test` writes again from the spec; commit it.
+6. **Its format,** a section of the [body spec](../crates/kioku-markdown/SPEC.md#10-the-blocks), with a container's or a fence's name among its identities and reserved names. A fence also gets its family in `kioku-format`'s `versions.rs`, which gives the window its version through the bindings, and, when its YAML holds files beside the page, its keys in `block_settings.rs`, so a page's move takes them along.
+7. **Its behavior,** a line in [behavior](behavior.md) with the e2e test that holds it.
+
+`blocks.test.ts` reads each example as the block and writes it back byte for byte, so the examples are the block's first test. Add a unit test there of an edit when the block writes something of its own; the tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests). Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`).
+
+### What a custom block will get
+
+A custom block, `owner-name@N`, follows the same contract and gets the same derivation: its spec as data, with its owner and version on its form, its description, examples, options and icons by name, read, written, keyed, menued and nested by the kernel as a built-in is, a frame or source block where a device lacks it, and the host's capabilities it declares. It doesn't get what only a built-in has: a native Markdown form, a family in `kioku-format`, a place in `kernel.css`'s order or a React part in the window's process; how its view runs is decided with the first one, see [custom blocks](decisions/custom-blocks.md).
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
