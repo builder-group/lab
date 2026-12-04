@@ -178,12 +178,34 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 		return Number.isFinite(n) ? n : trimmed;
 	}
 	if (type === 'multi_select') {
-		return trimmed
-			.split(',')
-			.map((item) => item.trim())
-			.filter((item) => item !== '');
+		return listItems(trimmed);
 	}
 	return trimmed;
+}
+
+/**
+ * The items of a list typed or pasted as text, split at commas outside `[[…]]`, so a link whose page's title holds a
+ * comma stays one item, each trimmed and without empty ones
+ */
+export function listItems(text: string): string[] {
+	const items: string[] = [];
+	let current = '';
+	let depth = 0;
+	for (const char of text) {
+		if (char === '[') {
+			depth++;
+		} else if (char === ']') {
+			depth = Math.max(0, depth - 1);
+		}
+		if (char === ',' && depth === 0) {
+			items.push(current);
+			current = '';
+		} else {
+			current += char;
+		}
+	}
+	items.push(current);
+	return items.map((item) => item.trim()).filter((item) => item !== '');
 }
 
 /** The properties `columns` names, in their order, such as those a view shows as Rust works them out */
