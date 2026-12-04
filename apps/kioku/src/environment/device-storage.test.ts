@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deviceRecord, isListOf, isObject, isOneOf, isString } from './device-storage';
+import { deviceRecord, isListOf, isOneOf, isString } from './device-storage';
 
 const stored = new Map<string, string>();
 
@@ -70,35 +70,7 @@ describe('deviceRecord function', () => {
 		expect(theme.read()).toBe('system');
 	});
 
-	it('should migrate an older version step by step and validate the result', () => {
-		const panel = deviceRecord({
-			name: 'panel',
-			version: 3,
-			is: (value: unknown): value is { isOpen: boolean; width: number } =>
-				isObject(value) &&
-				typeof value['isOpen'] === 'boolean' &&
-				typeof value['width'] === 'number',
-			fallback: { isOpen: false, width: 320 },
-			migrations: {
-				// 1 kept only whether it was open
-				1: (value) => ({ isOpen: value }),
-				// 2 added the width
-				2: (value) => ({ ...(value as object), width: 280 })
-			}
-		});
-
-		stored.set('kioku:panel', JSON.stringify({ $schema: 'panel@1', value: true }));
-		expect(panel.read()).toEqual({ isOpen: true, width: 280 });
-
-		stored.set('kioku:panel', JSON.stringify({ $schema: 'panel@2', value: { isOpen: true } }));
-		expect(panel.read()).toEqual({ isOpen: true, width: 280 });
-
-		// A migration whose result doesn't validate falls back
-		stored.set('kioku:panel', JSON.stringify({ $schema: 'panel@1', value: 'open' }));
-		expect(panel.read()).toEqual({ isOpen: false, width: 320 });
-	});
-
-	it('should read the fallback for an older version without a migration', () => {
+	it('should read the fallback for an older version', () => {
 		const record = deviceRecord({ name: 'mode', version: 2, is: isString, fallback: 'page' });
 		stored.set('kioku:mode', JSON.stringify({ $schema: 'mode@1', value: 'markdown' }));
 
