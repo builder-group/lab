@@ -194,9 +194,8 @@ test.describe('table cells', () => {
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
 
-		// A cell, its text selected as it opens: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
+		// A cell: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
 		await (await cell(page, 'Piranesi', 'Author')).click();
-		await page.keyboard.press('ArrowRight');
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
@@ -213,12 +212,39 @@ test.describe('table cells', () => {
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await peek.locator('[data-property="Author"]').click();
-		await page.keyboard.press('ArrowRight');
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
 			.poll(() => workspace.read('reading-list/four-thousand-weeks.md'))
 			.toContain('Author: Oliver Burkeman zz\n');
 		await expect(peek).toBeVisible();
+	});
+
+	test('should open a cell and a row’s title with the caret after the text, so typing adds to it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+
+		await (await cell(page, 'Piranesi', 'Author')).click();
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toContain('Author: Susanna Clarke zz\n');
+
+		// Enter on the selected title, reached from the cell by the arrows
+		const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+		for (let i = 0; i < headers.indexOf('Author'); i++) {
+			await page.keyboard.press('ArrowLeft');
+		}
+		await page.keyboard.press('Enter');
+		await expect(
+			page.getByRole('grid', { name: 'Pages' }).getByRole('textbox', { name: 'Page title' })
+		).toBeFocused();
+		await page.keyboard.type(' II');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('row').filter({ hasText: 'Piranesi II' })).toBeVisible();
 	});
 });

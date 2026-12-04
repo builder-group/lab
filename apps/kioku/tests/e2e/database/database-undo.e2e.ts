@@ -10,6 +10,7 @@ test.describe('undo in databases', () => {
 		await openDatabase(page, 'People');
 
 		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
@@ -51,6 +52,7 @@ test.describe('undo in databases', () => {
 		await openDatabase(page, 'People');
 
 		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
@@ -105,6 +107,7 @@ test.describe('undo in databases', () => {
 		await playground.open(page);
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect
@@ -127,6 +130,7 @@ test.describe('undo in databases', () => {
 		await playground.open(page);
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');

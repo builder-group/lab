@@ -137,6 +137,7 @@ test.describe('data safety', () => {
 
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
 		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Ursula');
 		await page.keyboard.press('Enter');
 
@@ -303,6 +304,7 @@ test.describe('data safety', () => {
 		// The row shows the other app's rating, so the cell's edit is made from it
 		await expect(row.locator('[data-property="Rating"]')).toHaveText('4');
 		await row.locator('[data-property="Rating"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('5');
 		await page.keyboard.press('Enter');
 		await expect
