@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	block,
 	box,
 	clickOnHover,
 	expect,
@@ -373,5 +374,33 @@ test.describe('row peek', () => {
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
 			.toBe(JSON.stringify({ $schema: 'emoji-skin-tone@1', value: 'light' }));
+	});
+
+	test('should open a view block’s database in the side peek and as a page from its block menu, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const menu = async (action: string): Promise<void> => {
+			await clickOnHover(
+				block(page, 'view'),
+				page.getByRole('button', { name: 'Drag to move, click for block actions' })
+			);
+			await page.getByRole('option', { name: action }).click();
+		};
+		await menu('Open in side peek');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('columnheader', { name: 'Author' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await menu('Open as page');
+		// In the tab, in place of the page showing it
+		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Shelf' })).toHaveCount(0);
 	});
 });

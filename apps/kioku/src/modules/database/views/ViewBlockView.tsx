@@ -80,6 +80,8 @@ interface TViewBlockViewProps {
 	 * it into its original; left out, the change is written into `source`
 	 */
 	writeChange?: (tab: number | null, change: ViewBlockChange) => Promise<void>;
+	/** Where the view puts how it runs its block menu's Open as page and Open in side peek */
+	actionsRef?: React.RefObject<((id: string) => boolean) | null>;
 }
 
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
@@ -90,7 +92,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		isSelected = false,
 		onSourceChange,
 		onRemove,
-		writeChange
+		writeChange,
+		actionsRef
 	} = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
@@ -108,6 +111,29 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		schemas
 	);
 	const folder = folderOf(spec.database, named);
+	// The block menu's Open as page and Open in side peek open the database, as Notion's linked view's do
+	React.useEffect(() => {
+		if (actionsRef == null) {
+			return;
+		}
+		actionsRef.current = (id) => {
+			if (folder == null) {
+				return false;
+			}
+			if (id === 'open-page') {
+				workspace.tabs.open(folder);
+				return true;
+			}
+			if (id === 'open-peek') {
+				workspace.peek({ path: folder, rows: [folder], mode: 'side_peek' });
+				return true;
+			}
+			return false;
+		};
+		return () => {
+			actionsRef.current = null;
+		};
+	}, [actionsRef, folder, workspace]);
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
 	const { editSchema, reload: reloadSchema } = useDatabaseSchema(folder ?? '');
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);

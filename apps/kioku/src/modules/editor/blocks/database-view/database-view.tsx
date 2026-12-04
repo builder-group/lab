@@ -1,25 +1,32 @@
-import type React from 'react';
-import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
+import React from 'react';
+import { APP_BLOCK_GROUP, defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 
 /**
  * The database module's view, through the host's database capability; changing its view, filter or sort rewrites
- * the fence's YAML. Without the capability, the block shows nothing.
+ * the fence's YAML. Without the capability, the block shows nothing. The block menu's Open as page and Open in side
+ * peek go to the view, which knows its database.
  */
 const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, source, isSelected, setSource, remove, pagePath, readOnly } = props;
+	const rootRef = React.useRef<HTMLDivElement>(null);
+	const actionsRef = React.useRef<((id: string) => boolean) | null>(null);
+	useBlockAction(rootRef, (id) => actionsRef.current?.(id) ?? false);
 	const View = host.database?.View;
 	if (View == null) {
 		return null;
 	}
 	return (
-		<View
-			source={source}
-			isSelected={isSelected}
-			onSourceChange={setSource}
-			onRemove={remove}
-			pagePath={pagePath}
-			readOnly={readOnly}
-		/>
+		<div ref={rootRef} className="contents">
+			<View
+				source={source}
+				isSelected={isSelected}
+				onSourceChange={setSource}
+				onRemove={remove}
+				pagePath={pagePath}
+				readOnly={readOnly}
+				actionsRef={actionsRef}
+			/>
+		</div>
 	);
 };
 
@@ -36,6 +43,11 @@ export const databaseView = defineBlock({
 		'```kioku-view@1\ndatabase: work/projects\nview: Active\nfilter:\n  - property: Owner\n    contains: $this\nlimit: 25\n```\n'
 	],
 	icon: 'table-2',
+	// Notion's linked view's menu opens its database as a page or in the side peek
+	actions: [
+		{ id: 'open-page', label: 'Open as page', icon: 'arrow-up-right' },
+		{ id: 'open-peek', label: 'Open in side peek', icon: 'side-peek' }
+	],
 	markdown: { fence: 'view' },
 	content: 'none',
 	group: APP_BLOCK_GROUP,
