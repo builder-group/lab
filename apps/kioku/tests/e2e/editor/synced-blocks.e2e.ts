@@ -204,6 +204,18 @@ test.describe('block links', () => {
 			'Intro\n\nThe fuse list is behind the seat.\n\nOutro\n'
 		);
 		const menu = await blockMenu(page, editor(page).getByText('The fuse list is behind the seat.'));
+		// Matches Notion: after Turn into and Color
+		await expect(menu.getByRole('option')).toHaveText([
+			'Turn into',
+			'Color',
+			'Copy link to block',
+			/^Copy as Markdown/,
+			/^Duplicate/,
+			/^Move to/,
+			/^Move up/,
+			/^Move down/,
+			/^Delete/
+		]);
 		await menu.getByRole('option', { name: 'Copy link to block' }).click();
 		await expect
 			.poll(() => workspace.read('Wiring.md'))

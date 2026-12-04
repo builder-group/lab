@@ -71,18 +71,15 @@ export class BlockActions {
 		return this.selection.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
 	}
 
-	/**
-	 * The block's own rows for the block menu, such as an image's Caption, when the range is one block, then Copy link
-	 * to block, which every block has where the page can give it an anchor
-	 */
+	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
 	actionsOf(range: TBlockRange): TBlockAction[] {
-		const blocks = this.selection.blocksOf(range);
-		const only = blocks.length === 1 ? blocks[0] : undefined;
-		if (only == null) {
-			return [];
-		}
-		const own = this.registry.get(blockAttrs(only.node).kind)?.actions ?? [];
-		return this.env.references != null ? [...own, COPY_LINK_ACTION] : own;
+		const only = this.onlyBlock(range);
+		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+	}
+
+	/** Whether the block menu offers Copy link to block: for one block, where the page can give it an anchor */
+	canCopyLink(range: TBlockRange): boolean {
+		return this.env.references != null && this.onlyBlock(range) != null;
 	}
 
 	/** The block's options the block menu shows, those placed there, when the range is one block */
@@ -155,12 +152,8 @@ export class BlockActions {
 
 	// MARK: - Actions
 
-	/** Has the block's parts carry out one of its actions, or the chrome Copy link to block; `false` when none did */
+	/** Has the block's parts carry out one of its actions; `false` when none did */
 	runAction(range: TBlockRange, id: string): boolean {
-		if (id === COPY_LINK_ACTION.id) {
-			void this.copyLink(range);
-			return true;
-		}
 		const dom = this.attached.view?.nodeDOM(range.from);
 		return dom instanceof HTMLElement && runBlockAction(dom, id);
 	}
@@ -587,13 +580,6 @@ function settingsText(block: Node): string {
 	const first = block.firstChild;
 	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
-
-/** Notion's Copy link to block, a row of every block's menu, which the chrome carries out */
-const COPY_LINK_ACTION: TBlockAction = {
-	id: 'copy-link',
-	label: 'Copy link to block',
-	icon: 'link'
-};
 
 /** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */
 const DELETE_ACTION = 'delete';

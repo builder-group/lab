@@ -9,6 +9,7 @@ import {
 	CornerUpRightIcon,
 	FileCodeIcon,
 	Input,
+	LinkIcon,
 	ListRow,
 	MenuTrailing,
 	PaletteIcon,
@@ -44,15 +45,14 @@ import type { TBlockMenu } from './BlockMenuCx';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
- * the block's own rows such as an image's Caption, its options such as Align, Turn into, Color, Copy as Markdown,
- * Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word count at its foot,
- * as Notion's. Typing filters
+ * the block's own rows such as an image's Caption, its options such as Align, then Notion's order: Turn into, Color,
+ * Copy link to block, Duplicate, Move to and Delete, with Kioku's Copy as Markdown after Copy link and Move up and down
+ * after Move to, and who last edited the blocks and their word count at its foot, as Notion's. Typing filters
  * actions, Turn into and Color among them, Turn into's blocks and colors together; nothing is highlighted until an
  * arrow key or typing. Like Notion's it opens left of the handle, over the sidebar when it must. Where the window has
  * no room there, it opens below the blocks while it fits there whole, else above them when there is more room,
  * starting at the handle, so it never covers the blocks it acts on, the page's title or the top bar. Its footer
- * scrolls with the actions, so Delete at their end shows whenever the menu has room for it. Copy link to block ends
- * the block's own rows, see `BlockActions.actionsOf`.
+ * scrolls with the actions, so Delete at their end shows whenever the menu has room for it.
  */
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
@@ -98,7 +98,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			// Its options, such as an image's Align, each a submenu of its choices or a switch
 			options: chrome.actions.optionsOf(range),
 			// `null` when none of the blocks takes a color, such as code
-			color: chrome.actions.colorOf(range)
+			color: chrome.actions.colorOf(range),
+			canCopyLink: chrome.actions.canCopyLink(range)
 		};
 	});
 	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
@@ -253,6 +254,16 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					}
 				]
 			: []),
+		...(info.canCopyLink
+			? [
+					{
+						id: 'copy-link',
+						label: 'Copy link to block',
+						icon: LinkIcon,
+						run: () => run(() => void chrome.actions.copyLink(range))
+					}
+				]
+			: []),
 		{
 			id: 'copy',
 			label: 'Copy as Markdown',
@@ -296,6 +307,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			run: () => run(() => chrome.actions.remove(range))
 		}
 	];
+	// As Notion's, a line parts the block's kind and look from what is done with it, Copy link to block first
+	const separatedAt = info.canCopyLink ? 'copy-link' : 'copy';
 	const needle = query.trim().toLowerCase();
 	const rows: TAction[] =
 		needle === ''
@@ -433,7 +446,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						{needle === '' ? <PopoverLabel>{info.label}</PopoverLabel> : null}
 						{rows.map((row, index) => (
 							<React.Fragment key={row.id}>
-								{needle === '' && row.id === 'copy' && index > 0 ? <PopoverSeparator /> : null}
+								{needle === '' && row.id === separatedAt && index > 0 ? <PopoverSeparator /> : null}
 								<ListRow
 									ref={(element: HTMLDivElement | null) => {
 										if (row.submenu != null && element != null) {
