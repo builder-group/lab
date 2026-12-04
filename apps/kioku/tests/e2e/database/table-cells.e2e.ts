@@ -324,4 +324,32 @@ test.describe('table cells', () => {
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi II' })).toBeVisible();
 	});
+
+	test('should edit a cell’s text in a box over the cell, as wide as it, that wraps a long value, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const target = await cell(page, 'Ada Example', 'Organization');
+		await target.click();
+		await page.keyboard.type(' and a much longer name that runs well past the width of its column');
+
+		// The whole value shows on more lines, where a one-line field would scroll its start out of view
+		const [at, field] = await Promise.all([
+			box(target),
+			box(page.getByRole('textbox', { name: 'Organization' }))
+		]);
+		expect(field.x).toBeGreaterThan(at.x);
+		expect(field.x + field.width).toBeLessThan(at.x + at.width);
+		expect(field.height).toBeGreaterThan(at.height);
+
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('people/ada-example.md'))
+			.toContain(
+				'Organization: Example Labs and a much longer name that runs well past the width of its column\n'
+			);
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+	});
 });
