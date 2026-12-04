@@ -201,8 +201,8 @@ export class TableGridCx {
 			case 'Tab':
 				return this.move(event, 0, event.shiftKey ? -1 : 1);
 			case 'Escape':
-				// A range becomes its rows selected, as Notion's does; Escape again lets go of them
-				if (this.isRange()) {
+				// A selected cell or range becomes its rows selected, as Notion's does; Escape again lets go of them
+				if (this.isRange() || (isOnRow && selected.size === 0)) {
 					this.input.onSelectRows(new Set(this.areaRows().map((row) => row.path)));
 					this.$rangeEnd.set(null);
 				} else if (selected.size > 0) {
