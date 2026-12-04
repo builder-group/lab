@@ -19,7 +19,7 @@ To try it by hand:
 ## Tools
 
 - `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, toggles, colors and attributes, and the workspace's `AGENTS.md`
-- `list_pages`, `read_page` (text, properties and `base_id`), `search` and `query_database` read files and the index directly
+- `list_pages`, `read_page` (text, properties and `base_id`, and under `embeds` what each embed of the page shows, one level deep, or why it shows nothing), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text with `allow_removing` when it removes most of the page, or `properties` to set
 - `create_page`: a path, or a database and title
 - `create_from_template`: a database, and optionally a template, a day `at`, a `title` and `properties`, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)
@@ -42,6 +42,7 @@ Agents' writes and the app's go through one pipeline, `pages::apply`, under `rec
 - **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused. A row made from a database and a title is named by the title's slug as the app names pages, so a `/` in it never makes a folder, see [names](../crates/kioku-format/SPEC.md#3-names).
 - **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. With `view`, a saved view's name, it answers that view's rows as the person sees them, the filters added and the sorts replacing the view's, and the properties the view shows. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
 - **Checked views.** Views a write adds or changes, in a `database.yaml` or a ` ```kioku-view ` block, are checked the same way: the layout, the filter, and the properties in `sort`, `group_by` and `columns`, which can be declared, reverse or computed properties, or `Name`. A block's database and saved view must exist. Views already in the file aren't checked, since they aren't the agent's.
+- **Anchors and embeds.** A write may not give a second block of a page an anchor's id, compared without case, nor add a synced block without an anchor, see [block anchors](../crates/kioku-markdown/SPEC.md#84-block-anchors). An embed it adds must show something: a page, or a block its page holds, by one page, and not the block holding the embed. An embed of the page being written reads its new text, so one write may add an anchor and an embed of it. Embeds and anchors already in the page aren't checked.
 - **Errors.** An agent gets a refusal's message alone, worded for it, see [errors](architecture/rust.md#errors).
 
 ## Discarding an agent's change

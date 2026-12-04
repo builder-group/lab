@@ -12,6 +12,7 @@ The ops are the kinds of change, each defined in `pages/apply/mod.rs` with its o
 - **Properties** (`properties.rs`): properties of one page set, removed, kept with no value or renamed in place, a property's new name in every row of a database and every `database.yaml` naming it at once, and an option's in every row and its `database.yaml`.
 - **Moving and copying** (`relocate.rs`): renames, moves, a title's new file name, the sidebar's drag, and a copy of a page or database with what belongs to it, see "Renames and moves".
 - **Removing and bringing back** (`remove.rs`): deleting a page or folder, reverting the changes of one file or many in one op, each whole, the credited part, agents' and outside ones, or a deletion, and putting back what a revert overwrote, with its credits. Discarding a rename, which renames back first, is with the moves in `relocate.rs`.
+- **Blocks that refer to blocks** (`blocks.rs`): an anchor added to a block, blocks wrapped in a synced block, an embed or a synced block unsynced, an original deleted with its copies made its blocks, blocks moved to another page with their anchors, and a view an embed shows changed in its original's fence. The texts come from `pages::blocks`, see "Embeds and synced blocks"; every page such an op changes is planned with its checks and merge before the first is written.
 - **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties, each written line by line by `pages::settings`, the file's one writer.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded, and an op that fails partway records what it changed.
@@ -65,6 +66,15 @@ A rename or move is one op, the same for the window and agents, in `pages/apply/
 `pages::resolve` is the one reading of what a page link names, for the window and `kioku mcp`: `kioku_format::links` over the index's pages, by the order in the format's [compatibility](../../crates/kioku-format/COMPATIBILITY.md#3-links). A link more than one page fits is ambiguous, with all of them, and picking one rewrites the link by its full path. Backlinks read the same rule the other way round: the index's links that may name the page, each resolved from its source, so only links that name this page count.
 
 The window's `LinkResolver` keeps the answers until pages or databases come, go or move, and sends the links asked for in one moment as one call.
+
+## Embeds and synced blocks
+
+`pages::blocks` is the one reading of what an embed, `![[page]]` or `![[page#^id]]`, shows, by the body spec's [embeds](../../crates/kioku-markdown/SPEC.md#63-embedded-pages-and-blocks): its target names a page as a link does, through `pages::resolve`, and the block is the first holding the anchor, its id compared without case (`kioku_markdown::anchored`). The window asks with the embeds around the one it shows, so an embed of a page or block already shown around it, or more than four deep, answers why instead. It gets the original's path, its text as read and the block's span in it, and shows the original through that page, so a change made in a copy, such as a view's settings (`Op::EditEmbeddedView`), is written in the original. A block whose page doesn't hold its id answers the one other page that does, from the index's anchors, when one does.
+
+- **Anchors** are added only when something comes to refer to a block, with an id from `kioku_format::anchors`, unique in the page; `Op::Anchor` answers the one a block has.
+- **Which pages show a block** comes from the index's embeds, each resolved from its page as backlinks are, for "Shown in N pages" and before an original is deleted.
+- **Unsync** writes a copy of what an embed shows in its place, without anchors (`kioku_markdown::replaced_by`), at any depth, its bytes kept but for its line prefixes. On a synced block's original it does so in every page showing it, as Notion's Unsync all, and turns the original into its blocks.
+- **Moves and renames** of pages rewrite embeds as they rewrite links, keeping their `#^id`. Blocks moved to another page, `Op::MoveBlocks`, take their anchors along, an id that page has getting `-2` or more, and every link and embed naming one follows in the same op.
 
 ## Saving from the window
 

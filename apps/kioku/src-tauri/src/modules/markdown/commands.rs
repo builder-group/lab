@@ -32,15 +32,7 @@ pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuErr
 #[tauri::command(async)]
 #[specta::specta]
 pub fn with_blocks_appended(text: String, blocks: String) -> Result<String, KiokuError> {
-    let body_at =
-        kioku_format::frontmatter::split(&text).map_or(0, |split| text.len() - split.body.len());
-    let body = text[body_at..].trim_end();
-    let gap = if body.is_empty() { "" } else { "\n\n" };
-    return Ok(format!(
-        "{}{body}{gap}{}\n",
-        &text[..body_at],
-        blocks.trim()
-    ));
+    return Ok(crate::modules::pages::blocks::appended(&text, &blocks));
 }
 
 /// The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings`

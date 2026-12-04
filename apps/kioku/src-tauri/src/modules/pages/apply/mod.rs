@@ -10,7 +10,8 @@
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
-//!   or change properties line by line through `kioku_format::frontmatter`: of one page, or a property's or option's name
+//!   or change properties line by line through `kioku_format::frontmatter`, or blocks that refer to blocks, anchored,
+//!   synced and unsynced through `pages::blocks`: of one page, or a property's or option's name
 //!   in every row of a database at once, or a `database.yaml` line by line through `database::edit`. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -27,6 +28,7 @@
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
 //! gone without a way back, see `Failed`.
 
+mod blocks;
 mod properties;
 mod relocate;
 mod remove;
@@ -38,7 +40,7 @@ pub use properties::written_dates;
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
 use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::pages::rename as pages_rename;
@@ -48,6 +50,7 @@ use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{stem_of, NameStyle};
 use kioku_format::versions::{Family, Tag};
+use kioku_markdown::Span;
 use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
     duplicate, move_into, new_title, place, put_last, rename, retitle, with_title, write_with_title,
@@ -227,6 +230,62 @@ pub enum Op {
         others: Vec<String>,
         index: Option<usize>,
     },
+    /// Gives the block at `block` of the page `path`, its span in `base`, an anchor so a link or an embed can name
+    /// it, made from its words by `kioku_format::anchors` and unique in the page, or answers the one it has
+    /// (`Done::Anchored`). A block that takes none, such as a table, is refused; it is wrapped in a synced block.
+    Anchor {
+        path: String,
+        block: Span,
+        base: Base,
+    },
+    /// Wraps the sibling blocks from `first` to `last` of the page `path`, spans in `base`, in a synced block, a
+    /// `:::synced` container with a new anchor, as Notion's Turn into synced block does even for one block, or answers
+    /// the anchor of the synced block they already are (`Done::Anchored`)
+    Sync {
+        path: String,
+        first: Span,
+        last: Span,
+        base: Base,
+    },
+    /// Stops syncing the block at `block` of the page `path`, its span in `base`. An embed gets a copy of what it
+    /// shows in its place, without anchors. A synced block's original becomes its blocks, and every embed of it, in
+    /// any page, a copy of them, as Notion's Unsync all. All pages are planned before one is written, and each is
+    /// refused where it changed in the same lines (`Done::Blocks`).
+    Unsync {
+        path: String,
+        block: Span,
+        base: Base,
+    },
+    /// Deletes the block at `block` of the page `path`, its span in `base`. With `unsync`, every embed of it in any
+    /// page first gets a copy of it, as Notion's Delete and unsync copies; without, the embeds stay and say the
+    /// block is missing (`Done::Blocks`).
+    DeleteOriginal {
+        path: String,
+        block: Span,
+        unsync: bool,
+        base: Base,
+    },
+    /// Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
+    /// as Move to does, with the anchors they hold: an id `to` has gets `-2` or more, and every link and embed naming
+    /// one, in any page, is pointed at `to` in the same op (format spec, links to blocks; `Done::Blocks`)
+    MoveBlocks {
+        path: String,
+        first: Span,
+        last: Span,
+        base: Base,
+        to: String,
+    },
+    /// Changes the `view`th view block, in page order, of the block anchored `anchor` in the page `path`, or of the
+    /// whole page without one, as `database::edit::in_block` does, for a view an embed shows: the original's fence
+    /// holds its settings. Made on the page as it is now, so an edit since stays.
+    EditEmbeddedView {
+        path: String,
+        anchor: Option<String>,
+        view: usize,
+        tab: Option<usize>,
+        // Boxed, as most ops are much smaller
+        change: Box<ViewBlockChange>,
+    },
 }
 
 /// What a write was made from
@@ -335,6 +394,10 @@ pub enum Done {
     Rows(Vec<String>),
     /// A database's file before and after an edit, and what it left broken
     Database(DatabaseEdited),
+    /// The anchor of the block an op anchored or synced
+    Anchored(String),
+    /// The pages an op on blocks wrote, the block's own first
+    Blocks(Vec<String>),
 }
 
 /// What a revert did to one file
@@ -552,6 +615,34 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
+        Op::Anchor { path, block, base } => blocks::anchor(root, author, path, block, base),
+        Op::Sync {
+            path,
+            first,
+            last,
+            base,
+        } => blocks::sync(root, author, path, first, last, base),
+        Op::Unsync { path, block, base } => blocks::unsync(root, author, path, block, base),
+        Op::DeleteOriginal {
+            path,
+            block,
+            unsync,
+            base,
+        } => blocks::delete_original(root, author, path, block, unsync, base),
+        Op::EditEmbeddedView {
+            path,
+            anchor,
+            view,
+            tab,
+            change,
+        } => blocks::edit_embedded_view(root, author, path, anchor, view, tab, &change),
+        Op::MoveBlocks {
+            path,
+            first,
+            last,
+            base,
+            to,
+        } => blocks::move_blocks(root, author, path, first, last, base, to),
 
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -707,7 +798,13 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::Delete { path }
         | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
-        | Op::SetFavorite { path, .. } => vec![path],
+        | Op::SetFavorite { path, .. }
+        | Op::Anchor { path, .. }
+        | Op::Sync { path, .. }
+        | Op::Unsync { path, .. }
+        | Op::DeleteOriginal { path, .. }
+        | Op::EditEmbeddedView { path, .. } => vec![path],
+        Op::MoveBlocks { path, to, .. } => vec![path, to],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::CreateDatabase { folder, .. } => vec![folder],
         Op::Create {

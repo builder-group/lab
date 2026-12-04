@@ -7,7 +7,8 @@
 //! other stamps, see `files::fresh`. Deleting the index loses nothing: it is rebuilt on the next query.
 //!
 //! A page's body is read through `kioku_markdown`, as the editor and MCP read it: its page links, its headings and
-//! toggle headings, its date mentions and its text for search. So nothing in code, math or HTML counts.
+//! toggle headings, its date mentions, its block anchors and embeds, and its text for search. So nothing in code, math
+//! or HTML counts.
 
 pub mod commands;
 pub mod folders;
@@ -34,7 +35,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 9;
+const VERSION: i64 = 10;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -102,6 +103,8 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              DROP TABLE IF EXISTS headings;
              DROP TABLE IF EXISTS dates;
              DROP TABLE IF EXISTS aliases;
+             DROP TABLE IF EXISTS anchors;
+             DROP TABLE IF EXISTS embeds;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
@@ -151,6 +154,25 @@ pub fn open(root: &Path) -> Result<Connection, String> {
                  key TEXT NOT NULL
              );
              CREATE INDEX headings_source ON headings(source);
+             -- Block anchors, `^id`, lowercased, as ids compare
+             CREATE TABLE anchors (
+                 source INTEGER NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX anchors_source ON anchors(source);
+             CREATE INDEX anchors_key ON anchors(key);
+             -- Embed blocks, `![[target#^id]]`, with their target as `links` keeps it and the anchor lowercased,
+             -- NULL for a whole page
+             CREATE TABLE embeds (
+                 source INTEGER NOT NULL,
+                 target TEXT NOT NULL,
+                 key TEXT NOT NULL,
+                 name TEXT NOT NULL,
+                 anchor TEXT
+             );
+             CREATE INDEX embeds_source ON embeds(source);
+             CREATE INDEX embeds_key ON embeds(key);
+             CREATE INDEX embeds_name ON embeds(name);
              -- Date mentions in page text by their first and last day, `YYYY-MM-DD`
              CREATE TABLE dates (
                  source INTEGER NOT NULL,
@@ -616,6 +638,10 @@ struct PageEntry {
     links: Vec<(Option<String>, String)>,
     /// Date mentions by their first and last day
     dates: Vec<(String, String)>,
+    /// Block anchors' ids, lowercased
+    anchors: Vec<String>,
+    /// Embed blocks' targets and anchors' ids, lowercased
+    embeds: Vec<(String, Option<String>)>,
 }
 
 impl PageEntry {
@@ -646,6 +672,8 @@ impl PageEntry {
             body_text: String::new(),
             links: Vec::new(),
             dates: Vec::new(),
+            anchors: Vec::new(),
+            embeds: Vec::new(),
         };
     }
 
@@ -710,6 +738,18 @@ impl PageEntry {
             body_text: kioku_markdown::search_text(&document),
             links: page_links,
             dates,
+            anchors: kioku_markdown::anchor_ids(&document)
+                .iter()
+                .map(|id| id.to_ascii_lowercase())
+                .collect(),
+            embeds: kioku_markdown::embeds(&document)
+                .into_iter()
+                .map(|embed| {
+                    let target = links::target(&embed.target).to_string();
+                    return (target, embed.anchor.map(|id| id.to_ascii_lowercase()));
+                })
+                .filter(|(target, _)| !target.is_empty())
+                .collect(),
         };
     }
 }
@@ -821,11 +861,33 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
     for (start, end) in &page.dates {
         insert.execute(params![id, start, end]).map_err(sql)?;
     }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO anchors (source, key) VALUES (?1, ?2)")
+        .map_err(sql)?;
+    for key in &page.anchors {
+        insert.execute(params![id, key]).map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached(
+            "INSERT INTO embeds (source, target, key, name, anchor) VALUES (?1, ?2, ?3, ?4, ?5)",
+        )
+        .map_err(sql)?;
+    for (target, anchor) in &page.embeds {
+        insert
+            .execute(params![
+                id,
+                target,
+                fold(target),
+                fold(kioku_format::names::name_of(target)),
+                anchor
+            ])
+            .map_err(sql)?;
+    }
     return Ok(());
 }
 
 // Tables of what a page holds, by the page's id as `source`
-const PAGE_FACTS: [&str; 4] = ["links", "headings", "dates", "aliases"];
+const PAGE_FACTS: [&str; 6] = ["links", "headings", "dates", "aliases", "anchors", "embeds"];
 
 /// The `YYYY-MM-DD` a mention's start or end begins with
 fn day_of(value: &str) -> Option<&str> {
@@ -932,6 +994,76 @@ pub fn links_in(conn: &Connection, path: &str) -> Result<Vec<(Option<String>, St
         .collect::<Result<Vec<(Option<String>, String)>, _>>()
         .map_err(sql)?;
     return Ok(targets);
+}
+
+/// The pages holding a block anchor `id`, compared without case, sorted by path. Run `refresh` first.
+pub fn anchored_in(conn: &Connection, id: &str) -> Result<Vec<String>, String> {
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT DISTINCT pages.path FROM anchors JOIN pages ON pages.id = anchors.source
+             WHERE anchors.key = ?1 ORDER BY pages.path",
+        )
+        .map_err(sql)?;
+    return statement
+        .query_map(params![id.to_ascii_lowercase()], |r| r.get(0))
+        .map_err(sql)?
+        .collect::<Result<Vec<String>, _>>()
+        .map_err(sql);
+}
+
+/// The pages with a link or embed that may name the page at `path`, by its file name, its title or an alias, each
+/// once, sorted by path. Run `refresh` first.
+pub fn linking_pages(conn: &Connection, path: &str) -> Result<Vec<String>, String> {
+    let mut names = vec![stem_of(path).to_string()];
+    let mut keys = names.clone();
+    if let Some((title, aliases)) = title_and_aliases(conn, path)? {
+        keys.push(title);
+        keys.extend(aliases);
+    }
+    names.dedup();
+    let mut pages: Vec<String> = links_to(conn, &names, &keys)?
+        .into_iter()
+        .map(|(source, _, _)| source)
+        .collect();
+    pages.sort();
+    pages.dedup();
+    return Ok(pages);
+}
+
+/// Every embed that may show the page at `path`, by its file name, its title or an alias, as
+/// `(source, target, anchor)`, the anchor lowercased and `None` for the whole page, the most recently changed pages
+/// first. Run `refresh` first.
+pub fn embeds_naming(
+    conn: &Connection,
+    path: &str,
+) -> Result<Vec<(String, String, Option<String>)>, String> {
+    let mut keys = vec![fold(stem_of(path))];
+    if let Some((title, aliases)) = title_and_aliases(conn, path)? {
+        keys.push(fold(&title));
+        keys.extend(aliases.iter().map(|alias| fold(alias)));
+    }
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT pages.path, embeds.target, embeds.anchor FROM embeds JOIN pages ON pages.id = embeds.source
+             WHERE embeds.name = ?1 OR embeds.key = ?2
+             ORDER BY pages.modified DESC, pages.path, embeds.rowid",
+        )
+        .map_err(sql)?;
+    let mut found = Vec::new();
+    for key in &keys {
+        let rows = statement
+            .query_map(params![keys[0], key], |r| {
+                return Ok((r.get(0)?, r.get(1)?, r.get(2)?));
+            })
+            .map_err(sql)?;
+        for row in rows {
+            let row: (String, String, Option<String>) = row.map_err(sql)?;
+            if !found.contains(&row) {
+                found.push(row);
+            }
+        }
+    }
+    return Ok(found);
 }
 
 /// The pages whose file name without `.md` is `name`, compared as names, sorted by path. Run `refresh` first.

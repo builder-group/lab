@@ -35,6 +35,7 @@ The `specta` feature derives `serde::Serialize`, `serde::Deserialize` and `spect
 - **Titles** (`title`): `title:`, else the body's leading level-1 heading, else the file name; a page's `aliases`; and setting the title, which moves a leading heading into `title:`.
 - **Text** (`text`): text compared without case or accents, as a view's filters compare values.
 - **Links** (`links`): a link's target, the links a property's value holds, which page a link names over any `Pages`, by path, row, path end, then title or alias, with ambiguity, and the form a writer writes.
+- **Anchors** (`anchors`): a new block anchor's id, from the block's first words, unique in its page compared without case, and the anchor a link's `#^id` names.
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
 - **Block settings** (`block_settings`): the settings a fenced block such as a bookmark or an embed holds, read as text and changed line by line as frontmatter is, new keys in the order the block's spec lists them.
 - **Media** (`media`): the files a page links by path, read relative to the page with each segment percent-decoded, the folder a page's new files go in, and the link a page writes to one, in Markdown or in YAML.

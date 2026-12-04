@@ -124,6 +124,45 @@ export const commands = {
 	 */
 	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
 	/**
+	 *  What an embed shows, `link` its text between `[[` and `]]` such as `van/wiring#^fuses`, in the page `host`,
+	 *  inside the embeds `around` it, outermost first: the original's page path and text, with the block's span in that
+	 *  text, or why it shows nothing, a cycle or more than four embeds deep included. A link to a block reads the same
+	 *  with nothing around it. See `pages::blocks::read_embed`.
+	 */
+	readEmbed: (rootPath: string, host: string, link: string, around: Shown[]) => typedError<EmbedTarget, KiokuError>(__TAURI_INVOKE("read_embed", { rootPath, host, link, around })),
+	/**
+	 *  The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
+	 *  for "Shown in N pages" and before deleting an original
+	 */
+	shownIn: (rootPath: string, path: string, anchor: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("shown_in", { rootPath, path, anchor })),
+	/**
+	 *  Gives the block at `block` of the page `path`, its span in `base`, the text the page has, an anchor and answers
+	 *  it, or the one it has, for Copy link to block and a link or embed made to it; see `Op::Anchor`
+	 */
+	anchorBlock: (rootPath: string, path: string, block: BlockSpan, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("anchor_block", { rootPath, path, block, base })),
+	/**
+	 *  Turns the sibling blocks from `first` to `last` of the page `path`, spans in `base`, into a synced block and
+	 *  answers its anchor, as Turn into synced block; see `Op::Sync`
+	 */
+	syncBlocks: (rootPath: string, path: string, first: BlockSpan, last: BlockSpan, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("sync_blocks", { rootPath, path, first, last, base })),
+	/**
+	 *  Stops syncing the embed or synced block at `block` of the page `path`, its span in `base`, and answers the pages
+	 *  written, the block's own first; see `Op::Unsync`
+	 */
+	unsyncBlock: (rootPath: string, path: string, block: BlockSpan, base: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("unsync_block", { rootPath, path, block, base })),
+	/**
+	 *  Deletes the block at `block` of the page `path`, its span in `base`, with `unsync` writing a copy of it in place
+	 *  of every embed of it first, as Notion's Delete and unsync copies, and answers the pages written; see
+	 *  `Op::DeleteOriginal`
+	 */
+	deleteOriginal: (rootPath: string, path: string, block: BlockSpan, unsync: boolean, base: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("delete_original", { rootPath, path, block, unsync, base })),
+	/**
+	 *  Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
+	 *  as Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages
+	 *  written; see `Op::MoveBlocks`
+	 */
+	moveBlocks: (rootPath: string, path: string, first: BlockSpan, last: BlockSpan, base: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("move_blocks", { rootPath, path, first, last, base, to })),
+	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
 	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is
 	 *  refused with `changedSinceRead`, and other changes since stay. A frontmatter that can't be read is refused with
@@ -487,6 +526,13 @@ export const commands = {
 	 *  `edit::in_block`.
 	 */
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	/**
+	 *  Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
+	 *  block anchored `anchor`, or of the whole page without one, as `with_view_block` changes a block, written on the page
+	 *  as it is now. The original holds the view's settings, so the change shows in every page showing it, and in
+	 *  Changes as that page's; see `Op::EditEmbeddedView`.
+	 */
+	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, change })),
 	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**
@@ -684,6 +730,12 @@ export type BackupProgress = {
 	bytes: number,
 	/**  How much is sent, 0 to 100, `None` while git is still getting the upload ready */
 	percent: number | null,
+};
+
+/**  A block's place in a page's text as the caller read it: its byte span, as `parse_page` gives it */
+export type BlockSpan = {
+	start: number,
+	end: number,
 };
 
 /**  A tab of a block with `tabs:`: its label and the view it shows */
@@ -1058,6 +1110,29 @@ export type DiscardedRename = {
 	relocated: Relocated,
 	discarded: Discarded,
 };
+
+/**  What an embed shows */
+export type EmbedTarget = 
+/**
+ *  A block: its page, its anchor as the page writes it, the page's text as read now and the block's span in it.
+ *  `is_synced` for a synced block's original, whose blocks show without its frame.
+ */
+{ kind: "block"; path: string; anchor: string; text: string; span: BlockSpan; isSynced: boolean } | 
+/**  A whole page: its path and text as read now */
+{ kind: "page"; path: string; text: string } | 
+/**
+ *  The page holds no block with the anchor. `found_in` is the one other page that holds it, when one does, so
+ *  the embed can be pointed there.
+ */
+{ kind: "blockMissing"; path: string; anchor: string; foundIn: string | null } | 
+/**  No page fits the target, as written */
+{ kind: "missing"; target: string } | 
+/**  More than one page fits, sorted by path */
+{ kind: "ambiguous"; paths: string[] } | 
+/**  It would show a page or block already shown around it */
+{ kind: "cycle" } | 
+/**  It is more than `MAX_DEPTH` embeds deep */
+{ kind: "tooDeep" };
 
 export type ErrorKind = 
 /**  The file changed since the caller read it, and the edit overlaps that change */
@@ -1762,6 +1837,12 @@ export type SettingsChange =
 { kind: "propertyType"; name: string; before: DatabaseProperty | null; after: DatabaseProperty | null } | 
 /**  Keys Kioku doesn't name, or what `properties:` holds beyond types */
 { kind: "other" };
+
+/**  A page or one of its blocks that an embed shows: the page's path, and the block's anchor, `None` for the page */
+export type Shown = {
+	path: string,
+	anchor: string | null,
+};
 
 export type Sort = {
 	/**  Property name, or `None` for the page title */
