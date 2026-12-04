@@ -41,6 +41,9 @@ export const callout = defineBlock({
 		}
 	],
 	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: 'smile' }],
+	// As Notion's: an empty callout says what to do while the caret is in it
+	placeholder: 'Press / to insert blocks',
+	isPlaceholderAtCaret: true,
 	view: {
 		className: 'kk-callout kioku-callout',
 		leadPart: CalloutIconPart,
