@@ -76,7 +76,11 @@ export default [
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
-		rules: { 'design/no-raw-px': 'error', 'design/no-raw-z-index': 'error' }
+		rules: {
+			'design/no-raw-px': 'error',
+			'design/no-raw-z-index': 'error',
+			'design/valid-css-value': 'error'
+		}
 	},
 	{
 		// The same scales in the CSS files. Tolerant, since Tailwind's at-rules, such as `@theme`, aren't standard CSS.

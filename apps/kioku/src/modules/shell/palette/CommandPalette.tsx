@@ -448,7 +448,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
-				isActive && 'bg-base-content/4'
+				isActive && 'bg-(color:--menu-row-highlight)'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (

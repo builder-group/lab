@@ -204,6 +204,17 @@
 	);
 }
 
+/*
+ * A menu row's highlight under the pointer or keyboard, Capy's `base-content` at 4%, doubled in dark where it
+ * disappears. A danger row sets its own.
+ */
+:root {
+	--menu-row-highlight: light-dark(
+		color-mix(in oklab, var(--base-content) 4%, transparent),
+		color-mix(in oklab, var(--base-content) 8%, transparent)
+	);
+}
+
 @theme inline {
 	--color-base-100: var(--base-100);
 	--color-base-200: var(--base-200);

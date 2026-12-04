@@ -14,6 +14,7 @@ import {
 	UnderlineIcon
 } from '@/components';
 import {
+	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
 	OVERLAY_ROW,
 	OVERLAY_SURFACE,
@@ -210,7 +211,7 @@ const ToolbarPopup: React.FC<{
 							aria-selected={spec.id === state.block?.id}
 							aria-label={spec.label}
 							onClick={() => toolbar.turnInto(spec)}
-							className={cn(OVERLAY_ROW, ROW_HOVER, 'pr-7')}
+							className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
 						>
 							<spec.icon />
 							<span className="min-w-0 flex-1 truncate">{spec.label}</span>
@@ -268,7 +269,7 @@ const ColorOption: React.FC<{
 			aria-selected={isCurrent}
 			aria-label={name ?? row.label}
 			onClick={() => onPick(row)}
-			className={cn(OVERLAY_ROW, ROW_HOVER, 'pr-7')}
+			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
 		>
 			<ColorSwatch row={row} />
 			<span className="min-w-0 flex-1 truncate">{row.label}</span>
@@ -305,7 +306,6 @@ const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'D
 
 const TEXT_BUTTON =
 	'text-base-content hover:bg-base-content/5 data-popup-open:bg-base-content/5 flex h-(--h-row) items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
-const ROW_HOVER = 'hover:bg-base-content/4';
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {
 	strong: BoldIcon,
