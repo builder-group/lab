@@ -572,7 +572,7 @@ export class KernelEditorCx {
 			}
 			return true;
 		}
-		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
+		// In a cell, pasted text goes in as it reads, its lines joined by spaces; Shift+Enter is what breaks a cell's line
 		if (parent === 'table_cell') {
 			event.preventDefault();
 			view.dispatch(

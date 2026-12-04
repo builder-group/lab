@@ -251,6 +251,12 @@ impl Checker<'_> {
     fn inline(&mut self, node: &Inline) {
         let source = &self.text[node.span.start..node.span.end];
         match &node.kind {
+            InlineKind::LineBreak if self.cell => {
+                self.report.checked += 1;
+                if !is_break_tag(source) {
+                    self.error("break", node.span, "isn't a `<br>` tag".into());
+                }
+            }
             InlineKind::SoftBreak | InlineKind::LineBreak => {
                 if !source.ends_with('\n') {
                     self.error("break", node.span, "doesn't end a line".into());
@@ -299,8 +305,16 @@ impl Checker<'_> {
         (text, shifted)
     }
 
-    /// Inline Markdown, read inside a link's text when the node is
+    /// Inline Markdown, read inside a link's text when the node is, with `<br>` a line break in a cell
     fn parse_inline(&self, source: &str) -> Vec<Inline> {
+        let mut nodes = self.parse_inline_in_link(source);
+        if self.cell {
+            cell_breaks(&mut nodes);
+        }
+        nodes
+    }
+
+    fn parse_inline_in_link(&self, source: &str) -> Vec<Inline> {
         if self.links == 0 {
             return parse_inline(source);
         }
@@ -371,6 +385,35 @@ pub fn dedent(text: &str, span: Span, lead: usize) -> Option<Dedented> {
         out.text.push_str(&line[strip..]);
     }
     Some(out)
+}
+
+fn is_break_tag(source: &str) -> bool {
+    matches!(
+        source.to_ascii_lowercase().as_str(),
+        "<br>" | "<br/>" | "<br />"
+    )
+}
+
+/// A cell's `<br>` tags as line breaks, as a cell reads them
+fn cell_breaks(nodes: &mut [Inline]) {
+    for node in nodes {
+        if matches!(&node.kind, InlineKind::Html { text } if is_break_tag(text)) {
+            node.kind = InlineKind::LineBreak;
+            continue;
+        }
+        match &mut node.kind {
+            InlineKind::Span { children, .. }
+            | InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::WikiLink { children, .. } => cell_breaks(children),
+            _ => {}
+        }
+    }
 }
 
 /// Spans moved back by the `[` a link's text was wrapped in

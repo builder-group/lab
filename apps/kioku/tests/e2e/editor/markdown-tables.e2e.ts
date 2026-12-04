@@ -104,6 +104,33 @@ test.describe('markdown tables', () => {
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| Tent a\\|b   |   1 |');
 	});
 
+	test('should break a cell’s line with Shift+Enter and keep a break as the file wrote it', async ({
+		page,
+		workspace
+	}) => {
+		const text = PAGE.replace('| Tent   |   1 |', '| Tent<BR/>poles   |   1 |');
+		await openPage(page, workspace, 'Trip', text);
+		await expect(cell(page, 'Tent').locator('br')).toHaveCount(1);
+
+		// Another cell of its row is edited, and the break stays as written
+		await cell(page, '1').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type('0');
+		await expect.poll(() => workspace.read('Trip.md')).toBe(text.replace('|   1 |', '|   10 |'));
+
+		await cell(page, 'Stove').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Shift+Enter');
+		await page.keyboard.type('gas');
+		await expect
+			.poll(() => workspace.read('Trip.md'))
+			.toBe(text.replace('|   1 |', '|   10 |').replace('| Stove  |', '| Stove<br>gas  |'));
+		// The cell shows both lines
+		await expect(cell(page, 'Stovegas').locator('br')).toHaveCount(1);
+		const lineHeight = (await cell(page, 'Item').boundingBox())?.height ?? 0;
+		expect((await cell(page, 'Stovegas').boundingBox())?.height).toBeGreaterThan(lineHeight * 1.5);
+	});
+
 	test('should edit a table as its source when a row holds more cells than the header', async ({
 		page,
 		workspace

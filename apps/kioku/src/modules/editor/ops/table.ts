@@ -15,8 +15,9 @@ import { removeRange } from './blocks';
 
 /*
  * Tables, cell by cell, as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next
- * and previous cell, the arrows move between rows, and Enter goes to the cell below, adding a row at the end. Cells
- * hold one line of text, so Shift+Enter does nothing, and Backspace and Delete never join two cells. Escape selects
+ * and previous cell, the arrows move between rows, and Enter goes to the cell below, adding a row at the end.
+ * Shift+Enter breaks the line in the cell, which the file writes as `<br>`, and Backspace and Delete never join two
+ * cells. Escape selects
  * the caret's cell and then its row, as Notion's does, and the block chrome selects the table after that. Rows and
  * columns are added and removed through the handles of `view/table-view.ts`, which call the operations below.
  */
@@ -225,7 +226,7 @@ export function tableKeysPlugin(): Plugin[] {
 			'Tab': nextCell(1),
 			'Shift-Tab': nextCell(-1),
 			'Enter': cellBelow,
-			'Shift-Enter': inCell(() => true),
+			'Shift-Enter': cellBreak,
 			'Mod-Enter': inCell(() => true),
 			'ArrowUp': verticalCell(-1),
 			'ArrowDown': verticalCell(1),
@@ -505,6 +506,17 @@ const cellBelow: Command = (state, dispatch) => {
 	} else {
 		dispatch?.(caretInto(tr, at.tablePos, at.row + 1, at.column, 'end'));
 	}
+	return true;
+};
+
+/** Shift+Enter: a line break in the cell, as Notion's; over a selection across cells, it clears their text first */
+const cellBreak: Command = (state, dispatch) => {
+	if (cellAt(state) == null) {
+		return false;
+	}
+	const { from, to } = state.selection;
+	const tr = isAcrossCells(state, from, to) ? clearCells(state.tr, from, to) : state.tr;
+	dispatch?.(tr.replaceSelectionWith(nodeType('hard_break').create()).scrollIntoView());
 	return true;
 };
 

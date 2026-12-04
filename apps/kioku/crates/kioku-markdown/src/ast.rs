@@ -686,6 +686,10 @@ pub enum Attr {
 /// and Pandoc read too.
 pub(crate) const UNDERLINE: (&str, &str) = ("<u>", "</u>");
 
+/// A line break in a table cell. A GFM cell is one line, so Kioku writes HTML's `<br>`, which GitHub and Obsidian
+/// render as a break.
+pub(crate) const CELL_BREAK: &str = "<br>";
+
 /// An inline node of a paragraph, heading, title or table cell: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "specta", derive(specta::Type))]
@@ -711,7 +715,7 @@ pub enum InlineKind {
     },
     /// A line ending within a paragraph
     SoftBreak,
-    /// Two spaces or a backslash at the end of a line
+    /// Two spaces or a backslash at the end of a line, or `<br>` in a table cell
     LineBreak,
     /// A code span, `` `code` ``
     Code {

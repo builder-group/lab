@@ -8,7 +8,7 @@ use super::index::Carried;
 use super::{
     attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
 };
-use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
+use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::date;
 use crate::edit::{EditAttrs, EditInline, EditInlineKind, EditRow};
 use crate::layout::{self, Chain};
@@ -350,9 +350,11 @@ impl<'d> Writer<'d> {
         starts_line: bool,
         orig_attrs: Option<&Attrs>,
     ) -> Result<()> {
+        // A break ends a line, except in a table cell, where it is `<br>` within the row's line
+        let ends_line = |piece: &Piece| !ictx.cell && piece.is_break();
         // Breaks at the end would end the block's line early
         let mut end = pieces.len();
-        while end > 0 && pieces[end - 1].is_break() {
+        while end > 0 && ends_line(&pieces[end - 1]) {
             end -= 1;
         }
         let pieces = &pieces[..end];
@@ -378,7 +380,7 @@ impl<'d> Writer<'d> {
         for i in (0..pieces.len().saturating_sub(1)).rev() {
             let next = &pieces[i + 1];
             dollar_after[i] =
-                !next.is_break() && (dollar_after[i + 1] || self.may_hold_dollar(next));
+                !ends_line(next) && (dollar_after[i + 1] || self.may_hold_dollar(next));
         }
         for (i, piece) in pieces.iter().enumerate() {
             if i > 0 {
@@ -401,13 +403,14 @@ impl<'d> Writer<'d> {
             let next = pieces.get(i + 1);
             let at = At {
                 line_start,
-                line_end: next.is_none_or(|n| n.is_break()),
+                line_end: next.is_none_or(ends_line),
                 block_end: next.is_none()
                     && starts_line
                     && ictx.lines
                     && open.is_empty()
                     && close.is_empty(),
                 after: match next {
+                    Some(next) if ictx.cell && next.is_break() => CELL_BREAK.chars().next(),
                     Some(next) => self.first_char(next),
                     None => close.chars().next(),
                 },
@@ -527,8 +530,8 @@ impl<'d> Writer<'d> {
                         && o.line_start == at.line_start
                         && !(at.line_start && ictx.colons && colon_start(o.node.span.of(text)))
                 }
-                (InlineKind::SoftBreak, EditInlineKind::SoftBreak)
-                | (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines,
+                (InlineKind::SoftBreak, EditInlineKind::SoftBreak) => ictx.lines,
+                (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines || ictx.cell,
                 (InlineKind::Code { text: a }, EditInlineKind::Code { text: b })
                 | (InlineKind::Html { text: a }, EditInlineKind::Html { text: b })
                 | (InlineKind::Comment { text: a }, EditInlineKind::Comment { text: b })
@@ -588,6 +591,8 @@ impl<'d> Writer<'d> {
                     let nl = self.nl();
                     self.push("\\");
                     self.push(nl);
+                } else if ictx.cell {
+                    self.push(CELL_BREAK);
                 } else {
                     self.push(" ");
                 }
