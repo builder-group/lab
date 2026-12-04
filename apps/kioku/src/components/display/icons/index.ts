@@ -123,6 +123,7 @@ export {
 	RadicalIcon,
 	RectangleVerticalIcon,
 	RefreshCwIcon,
+	RefreshCwOffIcon,
 	RemoveFormattingIcon,
 	Repeat2Icon,
 	RepeatIcon,

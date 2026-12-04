@@ -52,9 +52,8 @@ import type { TBlockMenu } from './BlockMenuCx';
  * arrow key or typing. Like Notion's it opens left of the handle, over the sidebar when it must. Where the window has
  * no room there, it opens below the blocks while it fits there whole, else above them when there is more room,
  * starting at the handle, so it never covers the blocks it acts on, the page's title or the top bar. Its footer
- * scrolls with the actions, so Delete at their end shows whenever the menu has room for it.
- *
- * Note: no Copy link to block, since blocks have no ids in the file.
+ * scrolls with the actions, so Delete at their end shows whenever the menu has room for it. Copy link to block ends
+ * the block's own rows, see `BlockActions.actionsOf`.
  */
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;

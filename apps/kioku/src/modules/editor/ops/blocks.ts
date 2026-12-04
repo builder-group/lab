@@ -174,6 +174,16 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 }
 
 /**
+ * A new block of `spec`, a block whose line never shows such as a synced block, holding `blocks` under its empty line
+ */
+export function newHolding(spec: TBlockDefinition, blocks: readonly Node[]): Node {
+	return nodeType('block').create({ kind: spec.id, data: withDefaults(spec) }, [
+		emptyLine(),
+		nodeType('group').create(null, blocks)
+	]);
+}
+
+/**
  * A new block of the fenced `spec`, such as a bookmark, made from the web address `url`: its settings are `url:`,
  * written by the format's writer
  */

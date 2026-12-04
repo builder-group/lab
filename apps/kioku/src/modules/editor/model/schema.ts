@@ -49,6 +49,11 @@ export interface TBlockNodeAttrs {
 	lineFrom: 'title' | 'child' | null;
 	/** A source block's own tree, for writing it when it lost its origin */
 	md: unknown;
+	/**
+	 * The anchor's id it was read with, ` ^id` ending its lead line, by which links and embeds name it; `null` without
+	 * one. Its origin keeps it in the file, and the window never writes one: Rust gives a block its anchor.
+	 */
+	anchor: string | null;
 }
 
 /** Nodes that keep a span of their own and are copied by it while unchanged: blocks, lines, table rows and cells */
@@ -104,7 +109,8 @@ export const schema = new Schema({
 				read: { default: null },
 				attrsOrigin: { default: null },
 				lineFrom: { default: null },
-				md: { default: null }
+				md: { default: null },
+				anchor: { default: null }
 			},
 			toDOM: (node) => [
 				'div',

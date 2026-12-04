@@ -3,6 +3,7 @@ import { history } from 'prosemirror-history';
 import { Fragment, Slice, type Node } from 'prosemirror-model';
 import {
 	EditorState,
+	NodeSelection,
 	Selection,
 	TextSelection,
 	type Plugin,
@@ -29,6 +30,7 @@ import {
 	markType,
 	nodeType,
 	schema,
+	spanAt,
 	SPANNED
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
@@ -38,7 +40,7 @@ import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockAttrs, TBlockDefinition } from './spec/types';
+import type { TBlockAttrs, TBlockDefinition, TBlockPlace } from './spec/types';
 import {
 	isClosed,
 	keepOpenByKey,
@@ -174,7 +176,9 @@ export class KernelEditorCx {
 				headings: () => this.outline(),
 				watch: (listener: () => void) => this.onDocChange(listener),
 				reveal: (pos: number) => this.reveal(pos)
-			}
+			},
+			settle: () => this.settle(),
+			placeOf: (node: Node) => this.placeOf(node)
 		};
 		this.view = new EditorView(root, {
 			state: this.state,
@@ -593,7 +597,10 @@ export class KernelEditorCx {
 			this.pasteBlocks(view, fromHtml);
 			return true;
 		}
-		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
+		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
+		// copy, as its block
+		const isBlocks =
+			text.trim().includes('\n') || BLOCK_START.test(text.trim()) || LINK_ALONE.test(text.trim());
 		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
 			return false;
 		}
@@ -921,6 +928,58 @@ export class KernelEditorCx {
 		return from <= to ? sliceBytes(this.source.text, from, to) : null;
 	}
 
+	/** Where a block is in the page's text as last saved, `null` for one not saved yet */
+	placeOf(node: Node): TBlockPlace | null {
+		const span = spanAt(node, this.source.rev);
+		return span != null ? { span, text: this.source.text } : null;
+	}
+
+	/**
+	 * Where the blocks at `positions` are in the page's text once every change is saved, each `null` once it is gone.
+	 * A save moves no block, so the positions hold through it.
+	 */
+	async placesAt(positions: readonly number[]): Promise<(TBlockPlace | null)[]> {
+		await this.settle();
+		const doc = this.state?.doc;
+		return positions.map((pos) => {
+			const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
+			return node?.type.name === 'block' ? this.placeOf(node) : null;
+		});
+	}
+
+	/**
+	 * Selects the block anchored `anchor`, compared without case, and scrolls to it, opening the toggles it is in, as a
+	 * link to the block opens it; `false` when the page has no such block
+	 */
+	revealAnchor(anchor: string): boolean {
+		const view = this.view;
+		if (view == null) {
+			return false;
+		}
+		const wanted = anchor.toLowerCase();
+		let found: number | null = null;
+		view.state.doc.descendants((node, pos) => {
+			if (found != null || node.type.name !== 'block') {
+				return found == null && node.type.name !== 'line';
+			}
+			if (blockAttrs(node).anchor?.toLowerCase() === wanted) {
+				found = pos;
+				return false;
+			}
+			return true;
+		});
+		if (found == null) {
+			return false;
+		}
+		this.reveal(found, 96);
+		const node = view.state.doc.nodeAt(found);
+		if (node != null) {
+			const tr = view.state.tr.setSelection(NodeSelection.create(view.state.doc, found));
+			view.dispatch(tr);
+		}
+		return true;
+	}
+
 	/** The lines, counted from 1, that blocks take in the page as last saved */
 	linesOf(nodes: readonly Node[]): { text: string; from: number; to: number } | null {
 		const bytes = this.bytesOf(nodes);
@@ -1133,6 +1192,8 @@ function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line
 const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
+// `[[page#^id]]` or `![[page#^id]]` and nothing else
+const LINK_ALONE = /^!?\[\[[^\n\]]+\]\]$/;
 
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
 export const SAVE_MEASURE = 'kioku-kernel-save';

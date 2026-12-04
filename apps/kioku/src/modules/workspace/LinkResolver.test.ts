@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { commands, type FileEntry, type LinkTarget } from '@/environment';
 import { FileTree } from './FileTree';
-import { LinkResolver, type TWatchedLink } from './LinkResolver';
+import { LinkResolver, splitBlockLink, type TWatchedLink } from './LinkResolver';
 
 vi.mock('@/environment', async (importOriginal) => {
 	const original = await importOriginal<typeof import('@/environment')>();
@@ -118,6 +118,17 @@ describe('LinkResolver class', () => {
 			icon: { value: '📅', isFile: false },
 			iconOwner: 'Daily',
 			isDatabase: true
+		});
+	});
+});
+
+describe('splitBlockLink function', () => {
+	it('should split a link to a block into its page and anchor, and leave a link to a page whole', () => {
+		expect(splitBlockLink('van/wiring#^fuses')).toEqual({ target: 'van/wiring', anchor: 'fuses' });
+		expect(splitBlockLink('van/wiring')).toEqual({ target: 'van/wiring', anchor: null });
+		expect(splitBlockLink('van/wiring#Fuses')).toEqual({
+			target: 'van/wiring#Fuses',
+			anchor: null
 		});
 	});
 });

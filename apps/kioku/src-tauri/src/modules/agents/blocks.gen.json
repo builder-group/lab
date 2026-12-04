@@ -400,6 +400,37 @@
 		"options": []
 	},
 	{
+		"id": "synced",
+		"label": "Synced block",
+		"icon": "refresh-cw",
+		"group": "Kioku",
+		"markdown": {
+			"directive": "synced"
+		},
+		"identity": "synced",
+		"description": "Blocks other pages show as they are now, as Notion's synced block: the original, edited here, which each page shows through an embed of its anchor, `![[page#^id]]`.",
+		"examples": [
+			":::synced ^read-my-commitment\n\n> [!tip] Read my commitment\n\n:::\n"
+		],
+		"options": []
+	},
+	{
+		"id": "embedded",
+		"label": "Synced block",
+		"icon": "refresh-cw",
+		"group": "Kioku",
+		"markdown": {
+			"native": "embed"
+		},
+		"identity": null,
+		"description": "A page, or a block of a page by its anchor, shown here as it is now, as a synced block's copy: `![[page]]` or `![[page#^id]]` on a line of its own, holding none of what it shows.",
+		"examples": [
+			"![[van/wiring#^fuses]]\n",
+			"![[van/wiring]]\n"
+		],
+		"options": []
+	},
+	{
 		"id": "columns",
 		"label": "Columns",
 		"icon": "columns-2",

@@ -19,7 +19,8 @@ function gateway(onDisk: string[] = []) {
 				await Promise.resolve();
 				log.push(`flush ${path}`);
 			}),
-			reload: vi.fn()
+			reload: vi.fn(),
+			wrote: vi.fn()
 		},
 		tree: {
 			has: (path: string) => onDisk.includes(path),

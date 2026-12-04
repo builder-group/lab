@@ -60,6 +60,7 @@ export class WriteGateway {
 		} = options;
 		versions.noteEdit();
 		openPages.reload(reload, by);
+		openPages.wrote(paths);
 		if (isTreeChanged) {
 			await tree.refresh();
 		} else if (!isTyping) {

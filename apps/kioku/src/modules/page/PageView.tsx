@@ -13,10 +13,10 @@ import {
 } from '../database';
 import {
 	KernelEditor,
+	linkValue,
 	TitleEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TLinkIcon,
 	type TMdInline,
 	type TTitleEdit,
 	type TTitleEditorHandle
@@ -30,21 +30,21 @@ import {
 } from '../source-control';
 import {
 	frontmatterText,
-	iconBase,
 	isPeekClick,
 	openTargetOf,
 	pageText,
 	parentPath,
 	propertyChange,
+	splitBlockLink,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
 	type TPageIcon,
-	type TWatchedLink,
 	type WorkspaceCx
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { FindInPage } from './FindInPage';
+import { linkIcon, linkTitle } from './link-icon';
 import { LinkPicker } from './LinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import {
@@ -57,6 +57,7 @@ import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
+import { usePageReferences } from './references';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
@@ -113,6 +114,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [modeSwitch, setModeSwitch] = React.useState<{ caret: TEditorCaret | null } | null>(null);
 
 	React.useEffect(() => page.mount(), [page]);
+
+	// Anchors, synced blocks and embeds of the page's blocks
+	const references = usePageReferences(path);
+	// A link to a block of this page, or a copy's original, opens it at the block once the editor has the text
+	const reveal = useFeatureState(workspace.$reveal);
+	React.useEffect(() => {
+		if (reveal == null || editor == null || reveal.path !== path || file == null) {
+			return;
+		}
+		if (editor.revealAnchor(reveal.anchor)) {
+			workspace.$reveal.set(null);
+		}
+	}, [workspace, reveal, editor, path, file]);
 
 	// Switching Markdown mode goes through a read of the page, see `PageCx.setMarkdownMode`
 	React.useEffect(() => {
@@ -354,9 +368,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								)
 							}
 							lastEdit={lastEdit}
-							moveTo={async (target, markdown) => ({
+							moveTo={async (target, moving) => ({
 								title: workspace.tree.pageTitle(target),
-								...(await workspace.content.appendBlocks(target, markdown))
+								...('markdown' in moving
+									? await workspace.content.appendBlocks(target, moving.markdown)
+									: await workspace.references.moveBlocks(path, moving.blocks, target))
 							})}
 							imageUrl={(src) => workspace.media.url(path, src) ?? src}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
@@ -394,6 +410,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							isTemplate={templateOf != null}
 							viewStateKey={`${workspace.root}/${path}`}
 							DatabaseView={PageDatabaseView}
+							references={references}
 							LinkSearchPopup={LinkSearchPopup}
 							PagePicker={PagePicker}
 							LinkPicker={LinkPicker}
@@ -470,6 +487,7 @@ interface TLinkPick {
 const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
+	const references = usePageReferences(path);
 	return (
 		<KernelEditor
 			initial={markdown}
@@ -487,6 +505,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			}
 			imageUrl={(src) => workspace.media.url(path, src) ?? src}
 			DatabaseView={PageDatabaseView}
+			references={references}
 			lastEdit={async () => null}
 			moveTo={async () => {
 				throw new Error("Blocks can't move while a page shows its changes");
@@ -539,7 +558,7 @@ function openLinkInTab(
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	void workspace.openLink(link.dataset['target'] ?? '', target, from);
+	void workspace.openLink(linkValue(link), target, from);
 }
 
 /**
@@ -553,11 +572,12 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	const value = link.dataset['target'] ?? '';
-	void workspace.links.resolve(from, value).then(
+	const value = linkValue(link);
+	const { target, anchor } = splitBlockLink(value);
+	void workspace.links.resolve(from, target).then(
 		(found) => {
 			if (found.kind === 'page' && workspace.isPage(found.path)) {
-				workspace.peekPage(found.path);
+				workspace.peekPage(found.path, anchor);
 			} else {
 				void workspace.openLink(value, 'current-tab', from);
 			}
@@ -574,31 +594,6 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
 		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
 		null
 	);
-}
-
-/** The title of the page or database a link names, as it shows, `null` while it names no one page */
-function linkTitle(workspace: WorkspaceCx, link: TWatchedLink): string | null {
-	return link.target.kind === 'page' ? workspace.tree.pageTitle(link.target.path) : null;
-}
-
-/**
- * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
- * more than one page fits, how many. A link to a database without an icon shows the table glyph, as Notion's
- * always show the linked page's icon or its kind's glyph.
- */
-function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
-	const { target, icon, iconOwner, isDatabase } = link;
-	if (target.kind === 'ambiguous') {
-		return { ambiguous: target.paths.length };
-	}
-	if (icon == null) {
-		return isDatabase ? { database: true } : null;
-	}
-	if (!icon.isFile) {
-		return { emoji: icon.value };
-	}
-	const file = iconOwner != null ? workspace.media.url(iconBase(iconOwner), icon.value) : null;
-	return file != null ? { image: file } : null;
 }
 
 /**

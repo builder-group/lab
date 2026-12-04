@@ -114,6 +114,12 @@ export class BlockRegistry {
 		if (file != null) {
 			return file;
 		}
+		const embed = isEmbedOnly(block)
+			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'embed')
+			: undefined;
+		if (embed != null) {
+			return embed;
+		}
 		const identity = readIdentity(block);
 		return (
 			this.specs.find((spec) => {
@@ -236,6 +242,28 @@ function isFileOnly(block: TMdBlock): boolean {
 }
 
 /**
+ * Whether a block is an embed block, a paragraph holding only `![[page]]` or `![[page#^id]]` on one line, as the
+ * crate's `embed_of` reads one (the body spec's section 6.3): no attributes or anchor, no heading but an anchor's, and
+ * no file other than a page, whose embed is a media block's
+ */
+function isEmbedOnly(block: TMdBlock): boolean {
+	if (block.type !== 'paragraph' || block.attrs != null || block.anchor != null) {
+		return false;
+	}
+	const [link, ...rest] = block.content;
+	if (link?.type !== 'wiki_link' || link.embed !== true || rest.length > 0) {
+		return false;
+	}
+	const heading = link.heading;
+	if (heading != null && !/^\^[a-z\d][a-z\d-]*$/i.test(heading)) {
+		return false;
+	}
+	const name = link.target.split('/').pop() ?? '';
+	const extension = /\.([a-z\d]{1,5})$/i.exec(name)?.[1];
+	return extension == null || !/[a-z]/i.test(extension) || extension.toLowerCase() === 'md';
+}
+
+/**
  * Throws for a spec whose Markdown form can't save what it declares: content other than what its form holds when
  * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` or
  * `heading` trait naming no boolean or number attribute, and for an identity a third party's or Kioku's block can't
@@ -340,7 +368,8 @@ const FORM_CONTENT: Record<string, TContentKind> = {
 	rule: 'none',
 	fence: 'none',
 	image: 'none',
-	file: 'none'
+	file: 'none',
+	embed: 'none'
 };
 
 /**
@@ -397,7 +426,8 @@ const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	callout: ['kind'],
 	code: ['info'],
 	image: ['src', 'alt', 'title'],
-	file: ['src', 'name', 'title']
+	file: ['src', 'name', 'title'],
+	embed: ['target', 'block']
 };
 
 /** The attribute names a spec reads from `{key=value}`, colors included */
