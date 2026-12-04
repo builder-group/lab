@@ -33,6 +33,8 @@ test.describe('gallery', () => {
 		const card = (name: string) => page.getByRole('link', { name, exact: true });
 		await expect(card('Ada Example').locator('img')).toBeVisible();
 		await expect(card('Bo Sample')).toContainText('Met at the conference.');
+		// And under it the title only, until the view picks properties, as Notion's cards
+		await expect(card('Ada Example')).not.toContainText('Example Labs');
 
 		await page.getByRole('button', { name: /^Gallery/ }).click();
 		await clickOnHover(
