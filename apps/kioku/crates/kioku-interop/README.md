@@ -26,7 +26,7 @@ The crate lives in Kioku's repository and isn't published. Depend on it by path,
 ## Sources
 
 - **Notion's export** (`notion::export`), its Markdown & CSV export as a zip, a zip of zips or an extracted folder. The export has no property types, views or formulas, so types are inferred from the values and relations are read from Notion's ids.
-- **Notion's API** (`notion::api`, behind the `notion-api` feature), which has what the export leaves out: icons and covers, toggles, colors, columns, property types and options, relations, rollups, formulas, views, templates and when pages were made. It reads everything shared with an integration, or one page and what's under it, records every answer in the workspace's local folder so a stopped import resumes, and writes only from what it recorded. `record` reads into a folder alone, which `Source::Replay` imports later without Notion.
+- **Notion's API** (`notion::api`, behind the `notion-api` feature), which has what the export leaves out: icons and covers, toggles, colors, columns, synced blocks, property types and options, relations, rollups, formulas, views, templates and when pages were made. It reads everything shared with an integration, or one page and what's under it, records every answer in the workspace's local folder so a stopped import resumes, and writes only from what it recorded. `record` reads into a folder alone, which `Source::Replay` imports later without Notion.
 
 What a person gets from each is in [moving from Notion](../../docs/moving-from-notion.md).
 

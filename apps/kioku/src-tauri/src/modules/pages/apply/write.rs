@@ -59,7 +59,7 @@ pub(super) struct Planned {
     /// The file as it is, `None` for no file
     pub current: Option<Vec<u8>>,
     /// Its blob before the write, for an agent's credit
-    found: Option<String>,
+    pub found: Option<String>,
 }
 
 /// `write` up to its write: every refusal comes here

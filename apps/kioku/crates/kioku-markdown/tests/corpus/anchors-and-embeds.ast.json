@@ -1,0 +1,621 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "anchor": {
+          "id": "fuses",
+          "span": [
+            49,
+            55
+          ]
+        },
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "gray"
+            }
+          ],
+          "span": [
+            31,
+            48
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              25,
+              30
+            ],
+            "text": "Fuses",
+            "type": "text"
+          }
+        ],
+        "level": 2,
+        "span": [
+          22,
+          55
+        ],
+        "type": "heading"
+      },
+      {
+        "anchor": {
+          "id": "behind-the-seat",
+          "span": [
+            91,
+            107
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              57,
+              90
+            ],
+            "text": "The fuse list is behind the seat.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          57,
+          107
+        ],
+        "type": "paragraph"
+      },
+      {
+        "anchor": {
+          "id": "test-each-fuse",
+          "span": [
+            126,
+            141
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  111,
+                  125
+                ],
+                "text": "Test each fuse",
+                "type": "text"
+              }
+            ],
+            "span": [
+              111,
+              141
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      146,
+                      161
+                    ],
+                    "text": "Then the others",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  146,
+                  161
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                144,
+                161
+              ],
+              "tight": true
+            },
+            "marker": [
+              144,
+              145
+            ],
+            "span": [
+              144,
+              161
+            ],
+            "type": "item"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            109,
+            161
+          ],
+          "tight": true
+        },
+        "marker": [
+          109,
+          110
+        ],
+        "span": [
+          109,
+          161
+        ],
+        "type": "item"
+      },
+      {
+        "anchor": {
+          "id": "spare-fuses-inside",
+          "span": [
+            195,
+            214
+          ]
+        },
+        "children": [],
+        "kind": "warning",
+        "span": [
+          163,
+          214
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                176,
+                194
+              ],
+              "text": "Spare fuses inside",
+              "type": "text"
+            }
+          ],
+          "span": [
+            176,
+            194
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "anchor": {
+          "id": "image",
+          "span": [
+            246,
+            252
+          ]
+        },
+        "content": [
+          {
+            "children": [
+              {
+                "span": [
+                  218,
+                  226
+                ],
+                "text": "Fuse box",
+                "type": "text"
+              }
+            ],
+            "span": [
+              216,
+              245
+            ],
+            "type": "image",
+            "url": "wiring/fuses.png"
+          }
+        ],
+        "span": [
+          216,
+          252
+        ],
+        "type": "paragraph"
+      },
+      {
+        "anchor": {
+          "id": "code",
+          "span": [
+            262,
+            267
+          ]
+        },
+        "fenced": true,
+        "info": "bash ^code",
+        "lang": "bash",
+        "source": [
+          268,
+          281
+        ],
+        "span": [
+          254,
+          284
+        ],
+        "text": "ls /dev/tty*\n",
+        "type": "code"
+      },
+      {
+        "anchor": {
+          "id": "view",
+          "span": [
+            302,
+            307
+          ]
+        },
+        "info": "kioku-view@1 ^view",
+        "name": "view",
+        "source": [
+          308,
+          324
+        ],
+        "span": [
+          286,
+          327
+        ],
+        "text": "database: parts\n",
+        "type": "fenced_block",
+        "version": 1
+      },
+      {
+        "anchor": {
+          "id": "read-my-commitment",
+          "span": [
+            339,
+            358
+          ]
+        },
+        "children": [
+          {
+            "children": [],
+            "kind": "tip",
+            "span": [
+              360,
+              387
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    369,
+                    387
+                  ],
+                  "text": "Read my commitment",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                369,
+                387
+              ]
+            },
+            "type": "callout"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "synced",
+        "span": [
+          329,
+          392
+        ],
+        "type": "container"
+      },
+      {
+        "content": [
+          {
+            "children": [],
+            "embed": true,
+            "span": [
+              394,
+              409
+            ],
+            "target": "van/wiring",
+            "type": "wiki_link"
+          }
+        ],
+        "span": [
+          394,
+          409
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "children": [],
+            "embed": true,
+            "heading": "^fuses",
+            "span": [
+              411,
+              433
+            ],
+            "target": "van/wiring",
+            "type": "wiki_link"
+          }
+        ],
+        "span": [
+          411,
+          433
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "children": [],
+                "embed": true,
+                "heading": "^fuses",
+                "span": [
+                  437,
+                  459
+                ],
+                "target": "van/wiring",
+                "type": "wiki_link"
+              }
+            ],
+            "span": [
+              437,
+              459
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            435,
+            459
+          ],
+          "tight": true
+        },
+        "marker": [
+          435,
+          436
+        ],
+        "span": [
+          435,
+          459
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "children": [],
+                "embed": true,
+                "heading": "^Fuses",
+                "span": [
+                  463,
+                  485
+                ],
+                "target": "van/wiring",
+                "type": "wiki_link"
+              }
+            ],
+            "span": [
+              463,
+              485
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "span": [
+          461,
+          485
+        ],
+        "type": "quote"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              487,
+              505
+            ],
+            "text": "Not an embed: see ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "embed": true,
+            "span": [
+              505,
+              520
+            ],
+            "target": "van/wiring",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              520,
+              527
+            ],
+            "text": " here, ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "embed": true,
+            "span": [
+              527,
+              541
+            ],
+            "target": "photo.png",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              541,
+              546
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "children": [],
+            "embed": true,
+            "heading": "Heading",
+            "span": [
+              546,
+              569
+            ],
+            "target": "van/wiring",
+            "type": "wiki_link"
+          },
+          {
+            "span": [
+              569,
+              570
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          487,
+          570
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "children": [],
+            "embed": true,
+            "span": [
+              572,
+              586
+            ],
+            "target": "photo.png",
+            "type": "wiki_link"
+          }
+        ],
+        "span": [
+          572,
+          586
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "frontmatter": {
+      "span": [
+        0,
+        21
+      ],
+      "yaml": [
+        4,
+        18
+      ]
+    }
+  },
+  "extract": {
+    "containers": [
+      {
+        "name": "synced",
+        "span": [
+          329,
+          392
+        ]
+      }
+    ],
+    "dates": [],
+    "fences": [
+      {
+        "name": "view",
+        "span": [
+          286,
+          327
+        ]
+      }
+    ],
+    "headings": [
+      {
+        "level": 2,
+        "span": [
+          22,
+          55
+        ],
+        "text": "Fuses"
+      }
+    ],
+    "links": [
+      {
+        "embed": true,
+        "span": [
+          394,
+          409
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "heading": "^fuses",
+        "span": [
+          411,
+          433
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "heading": "^fuses",
+        "span": [
+          437,
+          459
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "heading": "^Fuses",
+        "span": [
+          463,
+          485
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "span": [
+          505,
+          520
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "span": [
+          527,
+          541
+        ],
+        "target": "photo.png"
+      },
+      {
+        "embed": true,
+        "heading": "Heading",
+        "span": [
+          546,
+          569
+        ],
+        "target": "van/wiring"
+      },
+      {
+        "embed": true,
+        "span": [
+          572,
+          586
+        ],
+        "target": "photo.png"
+      }
+    ]
+  }
+}

@@ -8,6 +8,8 @@
 //!   and [`search_text`] its text without syntax.
 //! - [`serialize`] writes the editor's tree, an [`EditDocument`], over the page it was read from, copying the bytes
 //!   of everything the person didn't touch, and runs the write guard, [`check`], before it returns.
+//! - [`anchored`], [`embeds`] and the edits beside them read and change what refers to a block: block anchors and
+//!   embed blocks, as [`with_anchor`] adds an anchor and [`wrapped_in`] makes a synced block.
 //!
 //! ```
 //! use kioku_markdown::{extract, parse, BlockKind};
@@ -80,6 +82,7 @@ mod guard;
 mod layout;
 mod outline;
 mod parse;
+mod refer;
 mod registry;
 mod search;
 mod serialize;
@@ -100,6 +103,12 @@ pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};
 pub use guard::check;
 pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
+pub use refer::{
+    anchor_ids, anchor_of, anchor_words, anchored, block_at, blocks_markdown, embed_of, embeds,
+    is_anchor_id, replaced_by, takes_anchor, unwrapped, with_anchor, with_anchors_renamed,
+    with_fenced_text, without_anchors, without_block, without_blocks, wrapped_in, BlockEditError,
+    Embed,
+};
 pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
 pub use serialize::{serialize, serialize_inline, serialize_unchecked, Change, Output, Placed};

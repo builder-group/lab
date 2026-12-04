@@ -505,6 +505,8 @@ fn arbitrary(seed: u64) -> String {
         "@2026-12-02",
         "[[a]]",
         "[[a|b]]",
+        "![[a]]",
+        "![[a#^id]]",
         "[^1]",
         "[^1]: x",
         "[ref]: /u",
@@ -593,6 +595,8 @@ const INLINE: &[&str] = &[
     "`code`",
     "[[garden-plan]]",
     "[[van/wiring#Fuses|fuses]]",
+    "[[van/wiring#^fuses]]",
+    "![[van/wiring#^fuses]]",
     "@2026-12-02",
     "@2026-11-23/2026-11-29",
     "$r^2$",
@@ -706,6 +710,8 @@ impl Page {
                     "kioku-embed {width=420}",
                     "acme-chart@2",
                     "kioku-contents",
+                    "bash ^setup",
+                    "kioku-view@1 ^view",
                 ]);
                 lines.push(format!("{fence}{info}"));
                 for _ in 0..self.rng.below(3) {
@@ -840,6 +846,7 @@ impl Page {
             "toggle",
             "columns",
             "column",
+            "synced",
             "Toggle",
             "acme-quiz@1",
             "toggle@1",
@@ -855,7 +862,8 @@ impl Page {
         } else {
             String::new()
         };
-        lines.push(format!("{colons}{space}{name}{title}{attrs}"));
+        let anchor = if self.rng.chance(20) { " ^plan" } else { "" };
+        lines.push(format!("{colons}{space}{name}{title}{attrs}{anchor}"));
         if self.rng.chance(60) {
             lines.push(String::new());
         }

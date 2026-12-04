@@ -18,6 +18,7 @@ use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
+use crate::modules::pages::blocks::{self as page_blocks, EmbedTarget};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_format::layout::SETTINGS_FILE;
@@ -58,6 +59,7 @@ const RULES: &str = "# Working in Kioku
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
 - read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
@@ -89,6 +91,14 @@ templates:
 ```
 
 Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
+
+# Block links, embeds and synced blocks
+
+A block is named by an anchor, ` ^id` at the end of the line its attributes go on: `The fuse list is behind the seat. ^fuses`, `## Fuses ^fuses`, `- An item ^item`, `> [!tip] Title ^tip`, `:::toggle Plan ^plan`, a fence's first line ```` ```bash ^setup ````. Add one only to a block you link to or embed, never change one, and make it from the block's first three words, lowercased ASCII joined by `-`, with `-2` when the page has it. A table, divider or equation takes none: wrap it in a synced block.
+
+- `[[van/wiring#^fuses]]` links to that block. `![[van/wiring#^fuses]]` on a line of its own shows the block there, as it is now, and `![[van/wiring]]` the whole page. The page holding an embed holds none of what it shows, so change the original, never the embed. read_page lists what each embed of a page shows under `embeds`.
+- A synced block, as Notion's, is the original wrapped in `:::synced ^id` … `:::`, and each copy an embed of it: `![[life/commitment#^read-my-commitment]]`.
+- A view inside a synced block keeps its settings in the original's fence, and its `$this` is the page holding the original.
 
 # Blocks
 
@@ -489,13 +499,76 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
         })));
     }
     let (properties, _) = frontmatter::parse(&text);
-    return Ok(to_json(&json!({
+    let mut answer = json!({
         "path": path,
         "title": title::read(&path, &text).written,
         "base_id": base_id,
         "properties": properties,
         "text": text,
-    })));
+    });
+    let embeds = embeds_shown(root, &path, &text)?;
+    if !embeds.is_empty() {
+        answer["embeds"] = Value::Array(embeds);
+    }
+    return Ok(to_json(&answer));
+}
+
+/// What each embed block of the page shows, one level deep: its line, and the Markdown of the page or block it
+/// shows with that page's path, or why it shows nothing
+fn embeds_shown(root: &Path, path: &str, text: &str) -> Result<Vec<Value>, String> {
+    let document = kioku_markdown::parse(text);
+    let mut out = Vec::new();
+    for embed in kioku_markdown::embeds(&document) {
+        let line = embed.span.of(text);
+        let shown = page_blocks::read_embed(root, path, &embed_link(&embed), &[])?;
+        let copy = match &shown {
+            EmbedTarget::Block { text, span, .. } => page_blocks::copy_of(text, (*span).into()),
+            EmbedTarget::Page { text, .. } => page_blocks::copy_of_page(text),
+            _ => Ok(String::new()),
+        };
+        let value = match shown {
+            EmbedTarget::Block { path, .. } | EmbedTarget::Page { path, .. } => json!({
+                "embed": line,
+                "from": path,
+                "shows": copy?,
+            }),
+            other => json!({ "embed": line, "missing": missing_embed(&other) }),
+        };
+        out.push(value);
+    }
+    return Ok(out);
+}
+
+/// An embed's text between `[[` and `]]` without its label
+fn embed_link(embed: &kioku_markdown::Embed) -> String {
+    return match &embed.anchor {
+        Some(anchor) => format!("{}#^{anchor}", embed.target),
+        None => embed.target.clone(),
+    };
+}
+
+/// Why an embed shows nothing, in words for the agent
+fn missing_embed(target: &EmbedTarget) -> String {
+    return match target {
+        EmbedTarget::BlockMissing {
+            path,
+            anchor,
+            found_in: Some(found_in),
+        } => format!(
+            "{path} has no block ^{anchor}; {found_in} has one, so the embed may mean that page"
+        ),
+        EmbedTarget::BlockMissing { path, anchor, .. } => format!("{path} has no block ^{anchor}"),
+        EmbedTarget::Missing { target } => format!("no page is {target}"),
+        EmbedTarget::Ambiguous { paths } => {
+            format!(
+                "more than one page fits: {}; write the full path",
+                paths.join(", ")
+            )
+        }
+        EmbedTarget::Cycle => "it would show the page inside itself".to_string(),
+        EmbedTarget::TooDeep => "it is too deep".to_string(),
+        EmbedTarget::Block { .. } | EmbedTarget::Page { .. } => String::new(),
+    };
 }
 
 pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
@@ -740,6 +813,8 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
         checks::check_removal(&path, &base_text, &text, allow_removing)?;
     }
     check_views(root, &path, &base_text, &text)?;
+    checks::check_anchors(&path, &base_text, &text)?;
+    check_embeds(root, &path, &base_text, &text)?;
     return write(root, &author, &path, text, base);
 }
 
@@ -777,6 +852,59 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
     let schemas = Schemas::load(root)?;
     for block in added {
         definition::check_block(&schemas, &block)?;
+    }
+    return Ok(());
+}
+
+/// Refuses an embed a write adds that shows nothing: one naming no page or a block its page doesn't hold, more than
+/// one page, or the block holding the embed itself. An embed of the page being written reads its new text, so a
+/// write may add an anchor and an embed of it at once.
+fn check_embeds(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
+    if !is_page(path) {
+        return Ok(());
+    }
+    let links = |text: &str| -> Vec<String> {
+        return kioku_markdown::embeds(&kioku_markdown::parse(text))
+            .iter()
+            .map(|embed| embed_link(embed).to_ascii_lowercase())
+            .collect();
+    };
+    let before = links(base);
+    let document = kioku_markdown::parse(text);
+    for embed in kioku_markdown::embeds(&document) {
+        let link = embed_link(&embed);
+        if before.contains(&link.to_ascii_lowercase()) {
+            continue;
+        }
+        let line = embed.span.of(text);
+        let shown = page_blocks::read_embed(root, path, &link, &[])?;
+        let own = match &shown {
+            EmbedTarget::Block { path: p, .. } | EmbedTarget::BlockMissing { path: p, .. } => {
+                p == path
+            }
+            _ => false,
+        };
+        if own {
+            let anchor = embed.anchor.as_deref().unwrap_or_default();
+            let Some(block) = kioku_markdown::anchored(&document.blocks, anchor) else {
+                return Err(format!(
+                    "{line} names no block of {path}, so nothing was written. Add the anchor ^{anchor} to the block it should show."
+                ));
+            };
+            if block.span.start <= embed.span.start && embed.span.end <= block.span.end {
+                return Err(format!(
+                    "{line} is inside the block it shows, so nothing was written. Put it outside that block."
+                ));
+            }
+            continue;
+        }
+        if matches!(shown, EmbedTarget::Block { .. } | EmbedTarget::Page { .. }) {
+            continue;
+        }
+        return Err(format!(
+            "{line} shows nothing: {}. Nothing was written. Fix the embed and try again.",
+            missing_embed(&shown)
+        ));
     }
     return Ok(());
 }
@@ -1973,6 +2101,55 @@ mod tests {
             reason: "Rewrite".to_string(),
             summary: None,
         };
+    }
+
+    #[test]
+    fn read_page_shows_what_each_embed_shows_and_edit_page_refuses_one_showing_nothing() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Life.md",
+            ":::synced ^read-my-commitment\n\n> [!tip] Read my commitment ^tip\n\n:::\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Monday.md",
+            "![[Life#^read-my-commitment]]\n\n![[Nowhere]]\n",
+        )
+        .unwrap();
+
+        let page = read(root, "Monday.md");
+
+        assert_eq!(
+            page["embeds"],
+            json!([
+                {
+                    "embed": "![[Life#^read-my-commitment]]",
+                    "from": "Life.md",
+                    "shows": "> [!tip] Read my commitment",
+                },
+                { "embed": "![[Nowhere]]", "missing": "no page is Nowhere" },
+            ])
+        );
+        let refused =
+            |text: &str| edit_page(root, &agent(), whole_text(root, "Monday.md", text, true));
+        let dangling =
+            refused("![[Life#^read-my-commitment]]\n\n![[Nowhere]]\n\n![[Life#^nothing]]\n")
+                .unwrap_err();
+        assert!(
+            dangling.contains("Life.md has no block ^nothing"),
+            "{dangling}"
+        );
+        let inside =
+            refused("![[Nowhere]]\n\n:::synced ^mine\n\n![[Monday#^mine]]\n\n:::\n").unwrap_err();
+        assert!(inside.contains("inside the block it shows"), "{inside}");
+        // An anchor and an embed of it in one write
+        let own = "![[Nowhere]]\n\nNotes ^notes\n\n![[Monday#^notes]]\n";
+        assert!(refused(own).is_ok());
+        let twice = refused("![[Nowhere]]\n\nNotes ^notes\n\nMore ^Notes\n").unwrap_err();
+        assert!(twice.contains("^notes on two blocks"), "{twice}");
     }
 
     #[test]

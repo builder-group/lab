@@ -4,7 +4,9 @@
 //! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
 //!   first line, callout icons `{icon=…}`, and toggle headings `:::toggle Title {level=2}`.
 //! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
-//! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
+//! - Columns become `:::columns` with a `:::column` for each, tabs a toggle for each.
+//! - A synced block's original becomes a `:::synced ^id` container where it is, and each copy an embed of it,
+//!   `![[page#^id]]`, as the import's `Cx::synced` places them.
 
 use super::fetch::id;
 use crate::notion::values::{date_range, mention_ends, DateValue};
@@ -46,6 +48,21 @@ pub trait Cx {
     fn page(&self) -> Option<String> {
         None
     }
+    /// What the synced block `block` becomes, by its Notion id and, for a copy, its original's
+    fn synced(&mut self, _block: &str, _original: Option<&str>) -> SyncedAs {
+        SyncedAs::Content
+    }
+}
+
+/// What a synced block becomes in its page
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SyncedAs {
+    /// The original: a `:::synced` container with this anchor, holding the content
+    Original(String),
+    /// A copy: an embed of the original, by its page's link target and its anchor
+    Embed { target: String, anchor: String },
+    /// Its content in place, for a synced block the import has no place for
+    Content,
 }
 
 /// The blocks of a page or container
@@ -301,9 +318,50 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
     Vec::new()
 }
 
+/// A synced block as `Cx::synced` places it: the original a `:::synced` container, a copy an embed of it, or its
+/// content in place
+fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let block_id = block["id"].as_str().map(id).unwrap_or_default();
+    let original = block["synced_block"]["synced_from"]["block_id"]
+        .as_str()
+        .map(id);
+    match cx.synced(&block_id, original.as_deref()) {
+        SyncedAs::Embed { target, anchor } => {
+            let link = inline(EditInlineKind::WikiLink {
+                target,
+                heading: Some(format!("^{anchor}")),
+                embed: true,
+                children: Vec::new(),
+            });
+            vec![paragraph(vec![link], None)]
+        }
+        SyncedAs::Original(anchor) => {
+            let mut content = children_of(cx, block);
+            if content.is_empty() {
+                let from_original = original
+                    .map(|original| cx.children(&original))
+                    .unwrap_or_default();
+                content = blocks(cx, &from_original);
+            }
+            vec![node(EditKind::Container {
+                name: SYNCED.to_string(),
+                title: None,
+                attrs: None,
+                anchor: Some(anchor),
+                closed: true,
+                children: content,
+            })]
+        }
+        SyncedAs::Content => synced_content(cx, block),
+    }
+}
+
+/// The container a synced block's original is
+pub const SYNCED: &str = "synced";
+
 /// A synced block's content in place. Notion refuses a copy's content when part of its original isn't shared, and
 /// shows a copy whose original isn't shared as empty; the original's content stands in when the import has it.
-fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+fn synced_content(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let content = children_of(cx, block);
     let original = block["synced_block"]["synced_from"]["block_id"].as_str();
     let is_copy = !block["synced_block"]["synced_from"].is_null();
@@ -324,9 +382,9 @@ fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     blocks(cx, &from_original)
 }
 
-/// What a synced block's copy becomes, for the report: Kioku has no synced blocks yet
+/// What a synced block's copy the import has no place for becomes, for the report
 const SYNCED_COPY: &str =
-    "Synced blocks' copies, each written as its own text, so an edit changes only that copy";
+    "Synced blocks' copies the import had no place for, each written as its own text";
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {
     if block["has_children"].as_bool() != Some(true) {

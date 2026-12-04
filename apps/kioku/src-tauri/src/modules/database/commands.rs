@@ -204,6 +204,31 @@ pub fn with_view_block(
     return edit::in_block(&source, tab, &schemas, &change).map_err(KiokuError::invalid);
 }
 
+/// Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
+/// block anchored `anchor`, or of the whole page without one, as `with_view_block` changes a block, written on the page
+/// as it is now. The original holds the view's settings, so the change shows in every page showing it, and in
+/// Changes as that page's; see `Op::EditEmbeddedView`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn edit_embedded_view(
+    root_path: String,
+    path: String,
+    anchor: Option<String>,
+    view: u32,
+    tab: Option<u32>,
+    change: ViewBlockChange,
+) -> Result<(), KiokuError> {
+    let op = Op::EditEmbeddedView {
+        path,
+        anchor,
+        view: view as usize,
+        tab: tab.map(|i| i as usize),
+        change: Box::new(change),
+    };
+    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
+    return Ok(());
+}
+
 /// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
 #[tauri::command(async)]
 #[specta::specta]

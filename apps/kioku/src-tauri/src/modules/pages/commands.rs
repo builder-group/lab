@@ -8,6 +8,7 @@ use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
+use crate::modules::pages::blocks::{self, BlockSpan, EmbedTarget, Shown};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
 use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
@@ -429,6 +430,153 @@ pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, Kioku
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
     return Ok(resolve::backlinks(&root, &path)?);
+}
+
+/// What an embed shows, `link` its text between `[[` and `]]` such as `van/wiring#^fuses`, in the page `host`,
+/// inside the embeds `around` it, outermost first: the original's page path and text, with the block's span in that
+/// text, or why it shows nothing, a cycle or more than four embeds deep included. A link to a block reads the same
+/// with nothing around it. See `pages::blocks::read_embed`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_embed(
+    root_path: String,
+    host: String,
+    link: String,
+    around: Vec<Shown>,
+) -> Result<EmbedTarget, KiokuError> {
+    return Ok(blocks::read_embed(
+        &root(&root_path)?,
+        &host,
+        &link,
+        &around,
+    )?);
+}
+
+/// The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
+/// for "Shown in N pages" and before deleting an original
+#[tauri::command(async)]
+#[specta::specta]
+pub fn shown_in(
+    root_path: String,
+    path: String,
+    anchor: Option<String>,
+) -> Result<Vec<String>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(blocks::pages_showing(&root, &path, anchor.as_deref())?);
+}
+
+/// Gives the block at `block` of the page `path`, its span in `base`, the text the page has, an anchor and answers
+/// it, or the one it has, for Copy link to block and a link or embed made to it; see `Op::Anchor`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn anchor_block(
+    root_path: String,
+    path: String,
+    block: BlockSpan,
+    base: String,
+) -> Result<String, KiokuError> {
+    let op = Op::Anchor {
+        path,
+        block: block.into(),
+        base: Base::Text(base),
+    };
+    return anchored(&root_path, op);
+}
+
+/// Turns the sibling blocks from `first` to `last` of the page `path`, spans in `base`, into a synced block and
+/// answers its anchor, as Turn into synced block; see `Op::Sync`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn sync_blocks(
+    root_path: String,
+    path: String,
+    first: BlockSpan,
+    last: BlockSpan,
+    base: String,
+) -> Result<String, KiokuError> {
+    let op = Op::Sync {
+        path,
+        first: first.into(),
+        last: last.into(),
+        base: Base::Text(base),
+    };
+    return anchored(&root_path, op);
+}
+
+/// Stops syncing the embed or synced block at `block` of the page `path`, its span in `base`, and answers the pages
+/// written, the block's own first; see `Op::Unsync`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn unsync_block(
+    root_path: String,
+    path: String,
+    block: BlockSpan,
+    base: String,
+) -> Result<Vec<String>, KiokuError> {
+    let op = Op::Unsync {
+        path,
+        block: block.into(),
+        base: Base::Text(base),
+    };
+    return written_blocks(&root_path, op);
+}
+
+/// Deletes the block at `block` of the page `path`, its span in `base`, with `unsync` writing a copy of it in place
+/// of every embed of it first, as Notion's Delete and unsync copies, and answers the pages written; see
+/// `Op::DeleteOriginal`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn delete_original(
+    root_path: String,
+    path: String,
+    block: BlockSpan,
+    unsync: bool,
+    base: String,
+) -> Result<Vec<String>, KiokuError> {
+    let op = Op::DeleteOriginal {
+        path,
+        block: block.into(),
+        unsync,
+        base: Base::Text(base),
+    };
+    return written_blocks(&root_path, op);
+}
+
+/// Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
+/// as Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages
+/// written; see `Op::MoveBlocks`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn move_blocks(
+    root_path: String,
+    path: String,
+    first: BlockSpan,
+    last: BlockSpan,
+    base: String,
+    to: String,
+) -> Result<Vec<String>, KiokuError> {
+    let op = Op::MoveBlocks {
+        path,
+        first: first.into(),
+        last: last.into(),
+        base: Base::Text(base),
+        to,
+    };
+    return written_blocks(&root_path, op);
+}
+
+fn anchored(root_path: &str, op: Op) -> Result<String, KiokuError> {
+    return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
+        Done::Anchored(id) => Ok(id),
+        _ => Err(KiokuError::from("No anchor was written")),
+    };
+}
+
+fn written_blocks(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
+    return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
+        Done::Blocks(pages) => Ok(pages),
+        _ => Ok(Vec::new()),
+    };
 }
 
 /// `text` with the links whose target is `link`'s pointed at the page at `path` in the form a writer writes, its full

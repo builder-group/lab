@@ -142,6 +142,19 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
         .collect();
     assert_eq!(tasks, ["Buy milk", "Write report"]);
     assert_eq!(kioku["properties"]["Task count"], json!(2));
+
+    // A synced block's copies show its original
+    let shown = crate::modules::pages::blocks::read_embed(
+        root,
+        "life-hub/weekly-review.md",
+        "life-hub#^synced-text",
+        &[],
+    )
+    .unwrap();
+    assert!(
+        matches!(&shown, crate::modules::pages::blocks::EmbedTarget::Block { path, is_synced: true, .. } if path == "life-hub.md"),
+        "{shown:?}"
+    );
 }
 
 /// Imports a recording of a real workspace, `KIOKU_NOTION_RECORDING`, and checks what it wrote the way the app reads

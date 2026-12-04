@@ -1,4 +1,5 @@
 pub mod apply;
+pub mod blocks;
 pub mod commands;
 pub mod images;
 pub mod links;

@@ -39,6 +39,43 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
     return Some(out);
 }
 
+/// Rewrites the target and heading of every link `rename` maps, given the target and the heading after `#`, `None`
+/// without one, to the link's new text up to its `|label`, which stays. Links are found as `rewrite` finds them.
+/// `None` when nothing changed.
+pub fn rewrite_with_heading(
+    text: &str,
+    rename: impl Fn(&str, Option<&str>) -> Option<String>,
+) -> Option<String> {
+    let document = kioku_markdown::parse(text);
+    let mut found = Vec::new();
+    if let Some(frontmatter) = &document.frontmatter {
+        found.extend(scan(text, frontmatter.yaml, &[]));
+    }
+    for leaf in leaves(&document.blocks) {
+        found.extend(leaf.links(text));
+    }
+    found.sort();
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (start, target_end) in found {
+        // The heading runs from `#` to the label's `|` or the link's `]]`
+        let rest = &text[target_end..];
+        let end = target_end + rest.find(['|', ']']).unwrap_or(0);
+        let heading = text[target_end..end].strip_prefix('#');
+        let Some(next) = rename(links::target(&text[start..target_end]), heading) else {
+            continue;
+        };
+        out.push_str(&text[copied..start]);
+        out.push_str(&next);
+        copied = end;
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&text[copied..]);
+    return Some(out);
+}
+
 /// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
 /// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's
 /// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`kioku_format::media::resolve`). Links

@@ -2,12 +2,14 @@
 //! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
 //! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
 //! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
+//! A view an embed shows is edited in its original's page by its anchor (`in_page`), where its fence is.
 
 use super::views::{self, ViewPatch};
 use super::{lines, set_key, string, word};
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use kioku_format::yaml;
+use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
@@ -139,6 +141,38 @@ pub fn in_block(
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
     return Ok(written.trim_end().to_string());
+}
+
+/// The page `text` with a view block changed as `in_block` changes its YAML: the `view`th one in page order of the
+/// block anchored `anchor`, or of the whole page without one, as an embed shows them. The fence keeps every other
+/// line, and the page every other byte.
+pub fn in_page(
+    text: &str,
+    anchor: Option<&str>,
+    view: usize,
+    tab: Option<usize>,
+    schemas: &Schemas,
+    change: &ViewBlockChange,
+) -> Result<String, String> {
+    let document = kioku_markdown::parse(text);
+    let blocks = match anchor {
+        Some(anchor) => std::slice::from_ref(
+            kioku_markdown::anchored(&document.blocks, anchor)
+                .ok_or("The block holding this view isn't in its page any more.")?,
+        ),
+        None => document.blocks.as_slice(),
+    };
+    let fence = kioku_markdown::walk(blocks)
+        .filter(
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+        )
+        .nth(view)
+        .ok_or("This view isn't in its page any more.")?;
+    let BlockKind::FencedBlock { text: source, .. } = &fence.kind else {
+        return Err("This view isn't in its page any more.".to_string());
+    };
+    let written = in_block(source, tab, schemas, change)?;
+    return kioku_markdown::with_fenced_text(text, fence.span, &written).map_err(|e| e.to_string());
 }
 
 #[cfg(test)]

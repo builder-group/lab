@@ -114,7 +114,11 @@ url: https://github.com/example/repo/pull/1
 
 [notes.zip](https://example.com/files/notes.zip "Notes: all of them")
 
+:::synced ^synced-text
+
 Synced text
+
+:::
 
 | Item | Qty |
 | --- | --- |
@@ -152,5 +156,11 @@ Tab one
 :::toggle Details
 
 Tab two
+
+:::
+
+:::synced ^shared-commitment
+
+Shared commitment
 
 :::
