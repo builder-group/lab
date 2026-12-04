@@ -53,7 +53,9 @@ test.describe('big databases', () => {
 		await expect(page.getByRole('heading', { name: 'Big' })).toBeVisible();
 		await expect(page.getByLabel(`${ROWS} pages`, { exact: true })).toBeVisible();
 		const grid = page.getByRole('grid', { name: 'Pages' });
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
+		await expect(
+			grid.locator('[data-row-title]').getByText('Row 0001', { exact: true })
+		).toBeVisible();
 		// Only the rows near the visible part render
 		expect((await rowTitles(page)).length).toBeLessThan(150);
 
@@ -64,7 +66,9 @@ test.describe('big databases', () => {
 		const width = (await name.boundingBox())?.width ?? Number.NaN;
 		await grid.hover();
 		await page.mouse.wheel(0, 2400);
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
+		await expect(
+			grid.locator('[data-row-title]').getByText('Row 0001', { exact: true })
+		).not.toBeInViewport();
 		// Stuck at the top of the page's scrolling area, above the title's old place
 		await expect.poll(async () => (await box(header)).y).toBeLessThan(top);
 		await expect(header).toBeInViewport();

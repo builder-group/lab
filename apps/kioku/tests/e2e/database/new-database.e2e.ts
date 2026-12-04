@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { box, clickOnHover, editor, expect, sidebar, test } from '../test';
+import { box, clickOnHover, editor, expect, openRow, sidebar, test } from '../test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -146,7 +146,7 @@ test.describe('new databases', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page.getByRole('grid', { name: 'Pages' }).getByText('Piranesi').click();
+		await openRow(page, 'Piranesi');
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await editor(page).getByText('Notes').click();
 		await page.keyboard.press('End');

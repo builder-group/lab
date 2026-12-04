@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, settled, sidebar, test } from '../test';
+import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -265,7 +265,7 @@ test.describe('templates', () => {
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
-		await page.getByRole('button', { name: '2026-W44', exact: true }).click();
+		await openRow(page, '2026-W44');
 
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-W44');
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });

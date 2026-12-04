@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, clickOnHover, expect, openPage, overlaps, pageColumn, sidebar, test } from '../test';
+import { box, expect, openPage, openRow, overlaps, pageColumn, sidebar, test } from '../test';
 
 // A window with room for either surface beside a page's column, and one with room for neither, where they dock all the
 // same, as Notion's do
@@ -24,11 +24,6 @@ function sidePeek(page: Page): Locator {
 /** A row of the panel's History, a place the keys can be in it without a tooltip to take Escape first */
 function historyRow(panel: Locator): Locator {
 	return panel.getByRole('list', { name: 'Page history' }).getByRole('button').first();
-}
-
-async function openRow(page: Page, title: string): Promise<void> {
-	const row = page.getByRole('row').filter({ hasText: title });
-	await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 }
 
 /**

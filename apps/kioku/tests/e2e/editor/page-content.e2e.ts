@@ -4,6 +4,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	openRow,
 	openTitledPage,
 	sidebar,
 	test,
@@ -179,7 +180,7 @@ test.describe('page content', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		await openRow(page, 'Piranesi');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		const add = page
 			.getByRole('complementary', { name: 'Side peek' })

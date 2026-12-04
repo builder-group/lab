@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { box, editor, expect, sidebar, test } from '../test';
+import { box, editor, expect, openRow, sidebar, test } from '../test';
 
 /** Opens today's daily in the playground from search, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
@@ -243,7 +243,7 @@ test.describe('dates', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		await openRow(page, 'Piranesi');
 		const finished = page
 			.getByRole('complementary', { name: 'Side peek' })
 			.locator('[data-property="Finished"]');

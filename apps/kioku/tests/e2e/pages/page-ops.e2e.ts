@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, settled, sidebar, test } from '../test';
+import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -136,11 +136,7 @@ test.describe('page ops', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page
-			.getByRole('grid', { name: 'Pages' })
-			.getByRole('button', { name: 'Piranesi' })
-			.first()
-			.click();
+		await openRow(page, 'Piranesi');
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveText('Piranesi');
 
