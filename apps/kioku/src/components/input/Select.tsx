@@ -82,9 +82,15 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 											<CheckIcon strokeWidth={2.25} />
 										</SelectPrimitive.ItemIndicator>
 									</span>
+									{option.icon}
 									<SelectPrimitive.ItemText className="truncate">
 										{option.label}
 									</SelectPrimitive.ItemText>
+									{option.detail != null ? (
+										<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
+											{option.detail}
+										</span>
+									) : null}
 								</SelectPrimitive.Item>
 							))}
 						</SelectPrimitive.List>
@@ -112,4 +118,8 @@ export interface TSelectProps<GValue extends string> {
 export interface TSelectOption<GValue extends string> {
 	value: GValue;
 	label: string;
+	/** Before the label in the list, such as a database's icon */
+	icon?: React.ReactNode;
+	/** Quiet text after the label in the list, such as a folder that tells two of one name apart */
+	detail?: string;
 }

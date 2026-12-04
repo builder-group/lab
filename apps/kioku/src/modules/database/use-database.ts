@@ -446,8 +446,14 @@ export const PAGE_SIZE = 100;
 // a page with several big views opens fast
 export const VIEW_BLOCK_ROWS = 10;
 
-// The load limits Notion offers for a view in a page, "Show on first load"
+// The load limits Notion offers for a view in a page
 export const VIEW_BLOCK_LIMITS = [10, 25, 50, 100] as const;
+
+/** A view in a page's load limit, Notion's: the rows it shows before "Load more", and how View settings sets it */
+export interface TLoadLimit {
+	value: number;
+	onChange: (limit: number) => void;
+}
 
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;

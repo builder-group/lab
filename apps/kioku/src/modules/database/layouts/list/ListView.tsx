@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Row, RowGroup, RowPage } from '@/environment';
+import { cn } from '@/lib';
 import { PageIcon, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
 import { GroupHeader } from '../../rows/GroupHeader';
@@ -20,6 +21,8 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 		columns,
 		groupProperty,
 		groupName,
+		subGroupProperty,
+		subGroupName,
 		onShowRows,
 		onToggleGroup,
 		onOpenRow,
@@ -51,12 +54,19 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 						return null;
 					}
 					if (item.kind === 'group') {
+						// A sub-group's header sits one step in, under its group's
+						const isSub = item.parent != null;
 						return (
-							<div key={item.key} ref={measureElement} data-index={line.index} className="pt-2">
+							<div
+								key={item.key}
+								ref={measureElement}
+								data-index={line.index}
+								className={cn('pt-2', isSub && 'pl-5')}
+							>
 								<GroupHeader
 									group={item.group}
-									property={groupProperty}
-									name={groupName}
+									property={isSub ? subGroupProperty : groupProperty}
+									name={isSub ? subGroupName : groupName}
 									isCollapsed={item.isCollapsed}
 									onToggle={() => onToggleGroup(item.key)}
 								/>
@@ -64,11 +74,20 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 						);
 					}
 					if (item.kind === 'new') {
+						const label =
+							item.sub == null
+								? groupLabel(item.group.value, groupName)
+								: groupLabel(item.sub.value, subGroupName);
 						return (
-							<div key={item.key} ref={measureElement} data-index={line.index}>
+							<div
+								key={item.key}
+								ref={measureElement}
+								data-index={line.index}
+								className={cn(item.sub != null && 'pl-5')}
+							>
 								<NewRow
-									label={`New page in ${groupLabel(item.group.value, groupName)}`}
-									onCreate={(title) => onCreateIn(item.group, title)}
+									label={`New page in ${label}`}
+									onCreate={(title) => onCreateIn(item.group, title, item.sub ?? null)}
 								/>
 							</div>
 						);
@@ -102,11 +121,13 @@ interface TListViewProps {
 	page: RowPage;
 	/** Every line the list shows, see `rowItems` */
 	items: TRowItem[];
-	/** Adds a row named `title` in `group`, from its "New page" */
-	onCreateIn: (group: RowGroup, title: string) => Promise<void>;
+	/** Adds a row named `title` in `group`, and in its sub-group `sub`, from its "New page" */
+	onCreateIn: (group: RowGroup, title: string, sub: RowGroup | null) => Promise<void>;
 	columns: TProperty[];
 	groupProperty: TProperty | undefined;
 	groupName: string;
+	subGroupProperty: TProperty | undefined;
+	subGroupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
 	/** Opens a row as its view says, see `useOpenRow` */

@@ -1,5 +1,5 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import { useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	ChevronDownIcon,
@@ -16,7 +16,7 @@ import {
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
-import { PageView } from '../page';
+import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,
 	openMode,
@@ -24,7 +24,7 @@ import {
 	type TOpenPagesIn,
 	type TPeekTarget
 } from '../workspace';
-import { PAGE_VIEWS, PagePane } from './PagePane';
+import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
 import { sidePeekWidth, useSideWidth } from './side-placement';
 import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
@@ -212,6 +212,11 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	const { shell, target, setTarget, isSide } = props;
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
+	const isDatabase = useCompute(
+		workspace.tree.$files,
+		() => workspace.tree.entry(target.path)?.kind === 'database',
+		[target.path]
+	);
 	const at = target.rows.indexOf(target.path);
 	// A row of a view, rather than a page peeked on its own with ⌥-click
 	const isRow = target.rows.length > 1 || target.setMode != null;
@@ -320,16 +325,21 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
 					)
 				}
-				panel={{ path: target.path, views: PAGE_VIEWS }}
+				panel={{ path: target.path, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }}
 			>
-				{(panel) => (
-					<PageView
-						key={workspace.paths.pageKey(target.path)}
-						path={target.path}
-						isPeek
-						panel={panel}
-					/>
-				)}
+				{(panel) =>
+					// A database opened in the peek from a view block's menu shows as on its own page, as Notion's does
+					isDatabase ? (
+						<DatabasePage key={target.path} folder={target.path} panel={panel} />
+					) : (
+						<PageView
+							key={workspace.paths.pageKey(target.path)}
+							path={target.path}
+							isPeek
+							panel={panel}
+						/>
+					)
+				}
 			</PagePane>
 		</div>
 	);

@@ -19,7 +19,7 @@ import {
 } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
-import { DEFAULT_VIEW, type TView } from '../database';
+import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
@@ -80,6 +80,8 @@ interface TViewBlockViewProps {
 	 * it into its original; left out, the change is written into `source`
 	 */
 	writeChange?: (tab: number | null, change: ViewBlockChange) => Promise<void>;
+	/** Where the view puts how it runs its block menu's Open as page and Open in side peek */
+	actionsRef?: React.RefObject<((id: string) => boolean) | null>;
 }
 
 const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
@@ -90,7 +92,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 		isSelected = false,
 		onSourceChange,
 		onRemove,
-		writeChange
+		writeChange,
+		actionsRef
 	} = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
@@ -101,12 +104,36 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
 	const tab = tabs?.[tabIndex] ?? null;
 	const spec = tab?.view ?? block?.view ?? UNREAD;
-	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
+	// By title and icon, as Notion's "Link to a database" lists them
+	const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
 	const named = useDatabaseFolders(
 		[spec.database, ...(tabs ?? []).map((t) => t.view.database)],
 		schemas
 	);
 	const folder = folderOf(spec.database, named);
+	// The block menu's Open as page and Open in side peek open the database, as Notion's linked view's do
+	React.useEffect(() => {
+		if (actionsRef == null) {
+			return;
+		}
+		actionsRef.current = (id) => {
+			if (folder == null) {
+				return false;
+			}
+			if (id === 'open-page') {
+				workspace.tabs.open(folder);
+				return true;
+			}
+			if (id === 'open-peek') {
+				workspace.peek({ path: folder, rows: [folder], mode: 'side_peek' });
+				return true;
+			}
+			return false;
+		};
+		return () => {
+			actionsRef.current = null;
+		};
+	}, [actionsRef, folder, workspace]);
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
 	const { editSchema, reload: reloadSchema } = useDatabaseSchema(folder ?? '');
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
@@ -199,7 +226,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	if (folder == null || schema == null) {
 		return (
 			<DatabasePicker
-				folders={folders}
+				choices={choices}
 				missing={spec.database}
 				isLoading={!schemas.size || named == null}
 				readOnly={readOnly}
@@ -331,6 +358,10 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						isShown: !isTitleHidden,
 						onChange: (isShown) => change({ isTitleHidden: !isShown })
 					}}
+					loadLimit={{
+						value: limit,
+						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
+					}}
 					open={
 						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<ArrowUpRightIcon />
@@ -362,14 +393,6 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}
-				loadLimit={
-					readOnly
-						? null
-						: {
-								value: limit,
-								onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
-							}
-				}
 			/>
 		</section>
 	);
@@ -553,7 +576,7 @@ interface TViewBlockErrorBoundaryState {
  * and offers the same.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { folders, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
+	const { choices, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
@@ -577,16 +600,24 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				</>
 			)
 		},
-		...folders
-			.filter((folder) => needle === '' || rankMatch(folder, needle) != null)
-			.map((folder) => ({
-				value: folder,
-				label: folder,
+		...choices
+			.filter(
+				(c) =>
+					needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
+			)
+			.map((c) => ({
+				value: c.folder,
+				label: c.title,
 				group: 'Link to a database',
 				content: (
 					<>
-						<DatabaseIcon />
-						{folder}
+						<PageIcon path={c.folder} kind="database" />
+						<span className="truncate">{c.title}</span>
+						{c.detail != null ? (
+							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
+								{c.detail}
+							</span>
+						) : null}
 					</>
 				)
 			}))
@@ -636,7 +667,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 const NEW_DATABASE = '\u0000new';
 
 interface TDatabasePickerProps {
-	folders: string[];
+	/** The databases to link to, by title, see `databaseChoices` */
+	choices: TDatabaseChoice[];
 	missing: string | null;
 	isLoading: boolean;
 	readOnly: boolean;

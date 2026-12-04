@@ -11,6 +11,7 @@ import {
 	Select,
 	Switch,
 	SwitchMark,
+	Table2Icon,
 	Textarea,
 	type TInputVariant
 } from '@/components';
@@ -136,32 +137,66 @@ export const Fields: React.FC = () => (
 const SelectRows: React.FC = () => {
 	const [value, setValue] = React.useState<'automatic' | 'manual'>('automatic');
 	return (
-		<Row
-			label="Select"
-			rule="solid as a form field; ghost inside a line of text, such as a filter's condition; xs to base"
-		>
-			<Select
-				label="Make versions"
-				value={value}
-				onValueChange={setValue}
-				options={VERSION_OPTIONS}
-			/>
-			<Select
-				label="Make versions"
-				variant="ghost"
-				size="xs"
-				value={value}
-				onValueChange={setValue}
-				options={VERSION_OPTIONS}
-			/>
-			<Select
-				label="Empty"
-				value={null}
-				onValueChange={setValue}
-				options={VERSION_OPTIONS}
-				placeholder="Choose…"
-			/>
-		</Row>
+		<>
+			<Row
+				label="Select"
+				rule="solid as a form field; ghost inside a line of text, such as a filter's condition; xs to base"
+			>
+				<Select
+					label="Make versions"
+					value={value}
+					onValueChange={setValue}
+					options={VERSION_OPTIONS}
+				/>
+				<Select
+					label="Make versions"
+					variant="ghost"
+					size="xs"
+					value={value}
+					onValueChange={setValue}
+					options={VERSION_OPTIONS}
+				/>
+				<Select
+					label="Empty"
+					value={null}
+					onValueChange={setValue}
+					options={VERSION_OPTIONS}
+					placeholder="Choose…"
+				/>
+			</Row>
+			<Row
+				label="Select with icons"
+				rule="Things named by title, such as databases, show their icon, and a quiet detail only where two titles clash"
+			>
+				<DatabaseSelect />
+			</Row>
+		</>
+	);
+};
+
+const DatabaseSelect: React.FC = () => {
+	const [value, setValue] = React.useState<string>('reading-list');
+	return (
+		<Select
+			label="Related database"
+			value={value}
+			onValueChange={setValue}
+			options={[
+				{ value: 'projects', label: 'Projects', icon: <Table2Icon /> },
+				{
+					value: 'reading-list',
+					label: 'Reading list',
+					icon: <Table2Icon />,
+					detail: 'reading-list'
+				},
+				{
+					value: 'archive/reading-list',
+					label: 'Reading list',
+					icon: <Table2Icon />,
+					detail: 'archive/reading-list'
+				}
+			]}
+		/>
 	);
 };
 

@@ -38,6 +38,9 @@ pub struct ViewPatch {
     #[specta(optional, type = Option<ViewGroupBy>)]
     pub group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<ViewGroupBy>)]
+    pub sub_group: Option<Option<ViewGroupBy>>,
+    #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<Vec<String>>)]
     pub columns: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "some")]
@@ -83,6 +86,7 @@ impl ViewPatch {
         take(&mut next.groups, &self.groups);
         take(&mut next.sorts, &self.sorts);
         take(&mut next.group_by, &self.group_by);
+        take(&mut next.sub_group, &self.sub_group);
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
@@ -102,6 +106,7 @@ const VIEW_ORDER: &[&str] = &[
     "filter",
     "sort",
     "group_by",
+    "sub_group",
     "columns",
     "order",
     "wrap",
@@ -279,6 +284,9 @@ pub(super) fn write_patch(
     if next.group_by != view.group_by {
         set("group_by", next.group_by.as_ref().map(group_by_yaml));
     }
+    if next.sub_group != view.sub_group {
+        set("sub_group", next.sub_group.as_ref().map(group_by_yaml));
+    }
     if next.columns != view.columns {
         set("columns", next.columns.as_deref().map(names));
     }
@@ -339,9 +347,10 @@ pub(super) fn write_patch(
     }
 }
 
-/// `group_by: Status` stays the short form while the grouping is by a property alone
+/// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
 fn short_group_by(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    if key != "group_by" || !matches!(old, Some(Yaml::String(_))) {
+    let is_group = key == "group_by" || key == "sub_group";
+    if !is_group || !matches!(old, Some(Yaml::String(_))) {
         return value;
     }
     return match &value {
@@ -450,14 +459,15 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             }
         }
     }
-    let group_by = view.get(&string("group_by"));
-    let is_grouped = match group_by {
-        Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
-        Some(other) => is_it(other),
-        None => false,
-    };
-    if is_grouped {
-        view.remove(&string("group_by"));
+    for key in ["group_by", "sub_group"] {
+        let is_grouped = match view.get(&string(key)) {
+            Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
+            Some(other) => is_it(other),
+            None => false,
+        };
+        if is_grouped {
+            view.remove(&string(key));
+        }
     }
     if view.get(&string("preview")).is_some_and(is_it) {
         view.remove(&string("preview"));

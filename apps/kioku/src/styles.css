@@ -34,7 +34,6 @@
 :root {
 	/* Neutrals, from white to the darkest window background, with a trace of violet */
 	--gray-0: oklch(100% 0 0);
-	--gray-50: oklch(98.5% 0.0015 290);
 	--gray-100: oklch(96.2% 0.0025 290);
 	--gray-150: oklch(94.04% 0.0013 286.4);
 	--gray-200: oklch(93.2% 0.0028 290);
@@ -42,7 +41,8 @@
 	--gray-750: oklch(28.5% 0.0019 286.3);
 	--gray-800: oklch(25% 0.0019 286.2);
 	--gray-850: oklch(23.5% 0.0038 290);
-	--gray-900: oklch(21.5% 0.002 286.2);
+	/* Notion's dark page, #191919, without the trace of violet, as the page's surface reads as paper */
+	--gray-900: oklch(21.34% 0 0);
 	--gray-950: oklch(18.5% 0.0022 286.1);
 	--blue-300: oklch(70% 0.15 267.8);
 	--blue-450: oklch(58% 0.213 267.8);
@@ -72,10 +72,11 @@
 	/*
 	 * Surfaces, lightest to darkest in both themes: cards, inputs and buttons on the page (base-100), the page's
 	 * panel (base-200), and the window behind it with the sidebar and tabs (base-300). Text on all of them is
-	 * base-content, which also tints hovers, borders and washes through opacity modifiers.
+	 * base-content, which also tints hovers, borders and washes through opacity modifiers. The page's panel is page
+	 * content's paper, Notion's white, beside the chrome's off-white.
 	 */
 	--base-100: var(--gray-0);
-	--base-200: var(--gray-50);
+	--base-200: var(--gray-0);
 	--base-300: var(--gray-100);
 	--base-content: var(--gray-850);
 	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
@@ -284,6 +285,8 @@
 	 */
 	--content-body: 16px;
 	--content-line: 1.5;
+	/* Page content's text weight, Notion's 400, where the app's chrome keeps Capy's 450 */
+	--content-weight: 400;
 	--content-title: 40px;
 	--content-title-sm: 32px;
 	--content-h1: 30px;

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	AppWindowIcon,
+	ArrowUpRightIcon,
 	AudioLinesIcon,
 	BookmarkIcon,
 	CaptionsIcon,
@@ -32,6 +33,7 @@ import {
 	RefreshCwIcon,
 	RefreshCwOffIcon,
 	ReplaceIcon,
+	SidePeekIcon,
 	SigmaIcon,
 	SmileIcon,
 	SquareDashedIcon,
@@ -59,6 +61,7 @@ import {
  */
 export const BLOCK_ICONS = {
 	'app-window': AppWindowIcon,
+	'arrow-up-right': ArrowUpRightIcon,
 	'audio-lines': AudioLinesIcon,
 	'bookmark': BookmarkIcon,
 	'captions': CaptionsIcon,
@@ -90,6 +93,7 @@ export const BLOCK_ICONS = {
 	'refresh-cw': RefreshCwIcon,
 	'refresh-cw-off': RefreshCwOffIcon,
 	'replace': ReplaceIcon,
+	'side-peek': SidePeekIcon,
 	'sigma': SigmaIcon,
 	'smile': SmileIcon,
 	'square-dashed': SquareDashedIcon,

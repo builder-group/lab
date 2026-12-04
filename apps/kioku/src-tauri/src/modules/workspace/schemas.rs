@@ -108,6 +108,8 @@ struct View {
     filter: Option<Value>,
     sort: Option<Value>,
     group_by: Option<Value>,
+    /// Groups inside each group, Notion's Sub-group, in `group_by`'s forms
+    sub_group: Option<Value>,
     /// The properties shown, in order
     columns: Option<Vec<String>>,
     /// Rows' file names in the order they were dragged into

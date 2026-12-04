@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	block,
 	box,
 	clickOnHover,
 	expect,
@@ -217,7 +218,7 @@ test.describe('row peek', () => {
 		await expect(center).toBeHidden();
 	});
 
-	test('should place the peeks as Notion’s: the side peek’s title close under its bar, the center peek 72px from the window’s top and bottom @visual', async ({
+	test('should place the peeks as Notion’s: the side peek’s title close under its bar and a cover 190px tall, the center peek 72px from the window’s top and bottom @visual', async ({
 		page,
 		workspace
 	}) => {
@@ -229,6 +230,11 @@ test.describe('row peek', () => {
 		await expect(title).toHaveText('Piranesi');
 		// Below the line Add icon and Add cover show on
 		await expect.poll(async () => (await box(title)).y - (await box(peek)).y).toBeLessThan(100);
+		// A row's cover is Notion's 190px in a peek, so its properties stay in view
+		const row = await workspace.read('reading-list/piranesi.md');
+		await workspace.write('reading-list/piranesi.md', row.replace('---\n', '---\ncover: rose\n'));
+		const cover = peek.locator('[data-page-cover]');
+		await expect.poll(async () => Math.round((await box(cover)).height)).toBe(190);
 
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
@@ -368,5 +374,33 @@ test.describe('row peek', () => {
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
 			.toBe(JSON.stringify({ $schema: 'emoji-skin-tone@1', value: 'light' }));
+	});
+
+	test('should open a view block’s database in the side peek and as a page from its block menu, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const menu = async (action: string): Promise<void> => {
+			await clickOnHover(
+				block(page, 'view'),
+				page.getByRole('button', { name: 'Drag to move, click for block actions' })
+			);
+			await page.getByRole('option', { name: action }).click();
+		};
+		await menu('Open in side peek');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('columnheader', { name: 'Author' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await menu('Open as page');
+		// In the tab, in place of the page showing it
+		await expect(page.getByRole('tab', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'Shelf' })).toHaveCount(0);
 	});
 });

@@ -184,7 +184,7 @@ interface TPageHeaderProps {
  * policy. In dark mode the cover is dimmed, so a bright image doesn't glare above the dark page.
  */
 export const PageCover: React.FC<TPageCoverProps> = (props) => {
-	const { path, cover, position = null, readOnly, onSet } = props;
+	const { path, cover, position = null, readOnly, isInPeek = false, onSet } = props;
 	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(false);
 	// While repositioning, the position shown, which Save position keeps
@@ -217,8 +217,15 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 	};
 
 	return (
-		// eslint-disable-next-line design/no-raw-px -- Notion's cover: 30% of the window, between 160 and 280px
-		<div className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full">
+		// Notion's cover: 30% of the window, between 160 and 280px, and 190px in a peek, so its properties stay in view
+		<div
+			data-page-cover=""
+			className={cn(
+				'group/cover relative w-full',
+				// eslint-disable-next-line design/no-raw-px -- Notion's sizes, above
+				isInPeek ? 'h-[190px]' : 'h-[30vh] max-h-[280px] min-h-[160px]'
+			)}
+		>
 			{upload.input}
 			<div
 				className={cn(
@@ -363,6 +370,8 @@ interface TPageCoverProps {
 	/** `cover_position`, from 0 for the image's top to 1 for its bottom; the middle without one */
 	position?: number | null;
 	readOnly: boolean;
+	/** In a peek, where it is Notion's 190px so the row's properties show under it */
+	isInPeek?: boolean;
 	onSet: TPageHeaderProps['onSet'];
 }
 

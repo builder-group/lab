@@ -13,7 +13,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
-import { addDays, addMonths, decimal, isoDay, percent } from '@/lib';
+import { addDays, addMonths, decimal, foldText, isoDay, percent } from '@/lib';
 import type { TLayout } from './layouts/types';
 
 /*
@@ -213,6 +213,31 @@ export function groupedBy(view: TView, name: string, groups: TLayout['groups']):
 		...view,
 		groupBy: { property: name, hideEmpty: view.groupBy?.hideEmpty ?? groups === 'optional' }
 	};
+}
+
+/**
+ * Databases to pick from, as Notion lists them: by title, A to Z, each with its folder as `detail` only where another
+ * has the same title, so people pick by the names they know
+ */
+export function databaseChoices(
+	folders: Iterable<string>,
+	titleOf: (folder: string) => string
+): TDatabaseChoice[] {
+	const choices = [...folders].map((folder) => ({ folder, title: titleOf(folder) }));
+	const count = new Map<string, number>();
+	for (const { title } of choices) {
+		count.set(foldText(title), (count.get(foldText(title)) ?? 0) + 1);
+	}
+	return choices
+		.map((c) => ({ ...c, detail: (count.get(foldText(c.title)) ?? 0) > 1 ? c.folder : null }))
+		.sort((a, b) => a.title.localeCompare(b.title) || a.folder.localeCompare(b.folder));
+}
+
+export interface TDatabaseChoice {
+	folder: string;
+	title: string;
+	/** Its folder, where another database has its title */
+	detail: string | null;
 }
 
 /** A function of Notion's Calculate, a table's foot under a column, `calculate:` in the view by property name */

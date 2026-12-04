@@ -1,8 +1,26 @@
 import type { DateFormat } from '@/environment';
 import { currency, dateText, percent, type TDateRange } from '@/lib';
-import { isDateType, type TProperty } from '../database';
+import { isDateType, type TProperty, type TPropertyType } from '../database';
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;
+
+/**
+ * Whether a rollup by `fn` of a property of type `shown` gives a number, which a number format can show: counts,
+ * sums, averages and checked shares do, min and max unless of dates, and Show original only of numbers
+ */
+export function isNumberRollup(fn: string | null, shown: TPropertyType | null): boolean {
+	switch (fn) {
+		case null:
+			return false;
+		case 'show':
+			return shown === 'number';
+		case 'min':
+		case 'max':
+			return shown == null || !isDateType(shown);
+		default:
+			return true;
+	}
+}
 
 /** Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or `{ start, end }`, `null` when the value isn't a date */
 export function readDate(value: unknown): TDateRange | null {

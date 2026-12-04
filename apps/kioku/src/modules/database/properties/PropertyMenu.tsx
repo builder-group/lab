@@ -37,10 +37,11 @@ import {
 	type Setting
 } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
+	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
@@ -60,7 +61,7 @@ import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
-import { DATE_FORMATS } from './format';
+import { DATE_FORMATS, isNumberRollup } from './format';
 import { optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
@@ -623,12 +624,13 @@ const PropertySettings: React.FC<{
 	const workspace = useWorkspace();
 	const set = (settings: TSettings): void =>
 		void editSchema({ kind: 'setProperty', name: property.name, settings });
-	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
 	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
+		// By title and icon, as Notion's, the folder only where two share a title
+		const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
 		return (
 			<>
 				<div className={row}>
@@ -636,7 +638,13 @@ const PropertySettings: React.FC<{
 					<Select
 						value={target}
 						placeholder="Choose"
-						options={folders.map((f) => ({ value: f, label: f }))}
+						label="Related database"
+						options={choices.map((c) => ({
+							value: c.folder,
+							label: c.title,
+							icon: <PageIcon path={c.folder} kind="database" />,
+							...(c.detail != null ? { detail: c.detail } : {})
+						}))}
 						onValueChange={(database) => set({ database })}
 						className="min-w-0 flex-1"
 					/>
@@ -679,12 +687,11 @@ const PropertySettings: React.FC<{
 		const relations = properties.filter((p) => p.type === 'relation');
 		const relation = relations.find((p) => p.name === property.relation);
 		const targetFolder = relation?.databaseFolder ?? null;
-		const targetProperties = [
-			TITLE,
-			...((targetFolder != null ? schemas.get(targetFolder)?.properties : undefined) ?? []).map(
-				(p) => p.name
-			)
-		];
+		const targetSchema = targetFolder != null ? schemas.get(targetFolder) : undefined;
+		const targetProperties = [TITLE, ...(targetSchema?.properties ?? []).map((p) => p.name)];
+		// The type of the property the rollup reads, `null` for the title or one not known
+		const shownType =
+			targetSchema?.properties.find((p) => p.name === property.property)?.type ?? null;
 		return (
 			<>
 				<div className={row}>
@@ -717,7 +724,10 @@ const PropertySettings: React.FC<{
 						className="min-w-0 flex-1"
 					/>
 				</div>
-				<NumberFormat property={property} set={set} />
+				{/* As Notion's, a format only where the rollup's result is a number */}
+				{isNumberRollup(property.function ?? null, shownType) ? (
+					<NumberFormat property={property} set={set} />
+				) : null}
 			</>
 		);
 	}
@@ -919,7 +929,11 @@ const OptionRows: React.FC<{
 	);
 };
 
-/** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
+/**
+ * One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors. A board's column menu shows
+ * it as its own, `asColumn`: the column's actions in place of the way back and Delete, as Notion's column menu has
+ * them above its colors.
+ */
 export const OptionMenu: React.FC<{
 	folder: string;
 	property: TProperty;
@@ -928,8 +942,10 @@ export const OptionMenu: React.FC<{
 	reload: TDatabaseControls['reload'];
 	onBack: () => void;
 	onRenamed: (option: string) => void;
+	/** The column's actions, such as Hide group, for a board's column menu */
+	asColumn?: React.ReactNode;
 }> = (props) => {
-	const { folder, property, option, editSchema, reload, onBack, onRenamed } = props;
+	const { folder, property, option, editSchema, reload, onBack, onRenamed, asColumn } = props;
 	const workspace = useWorkspace();
 	const options = optionsOf(property);
 	const current = options.find((o) => o.name === option);
@@ -958,11 +974,11 @@ export const OptionMenu: React.FC<{
 
 	return (
 		<div className="flex flex-col">
-			<BackRow label={property.name} onBack={onBack} />
+			{asColumn == null ? <BackRow label={property.name} onBack={onBack} /> : null}
 			<div className="p-1">
 				<Input
 					size="sm"
-					autoFocus
+					autoFocus={asColumn == null}
 					defaultValue={option}
 					aria-label="Option name"
 					onBlur={(e) => void rename(e.currentTarget.value)}
@@ -988,17 +1004,19 @@ export const OptionMenu: React.FC<{
 					/>
 				</div>
 			) : null}
-			<PopoverItem
-				intent="error"
-				onClick={async () => {
-					if (await renameOption(null)) {
-						onBack();
-					}
-				}}
-			>
-				<Trash2Icon />
-				Delete
-			</PopoverItem>
+			{asColumn ?? (
+				<PopoverItem
+					intent="error"
+					onClick={async () => {
+						if (await renameOption(null)) {
+							onBack();
+						}
+					}}
+				>
+					<Trash2Icon />
+					Delete
+				</PopoverItem>
+			)}
 			<PopoverSeparator />
 			<PopoverLabel>Colors</PopoverLabel>
 			{OPTION_COLORS.map((c) => (

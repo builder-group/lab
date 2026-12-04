@@ -224,7 +224,7 @@ pub fn is_view_name(path: &[Seg], is_key: bool) -> bool {
     return match path {
         // Sorts, `group_by: { property }` and filters at any depth
         [.., Seg::Key(last)] if last == "property" => true,
-        [Seg::Key(key)] => key == "group_by" || key == "preview",
+        [Seg::Key(key)] => key == "group_by" || key == "sub_group" || key == "preview",
         [Seg::Key(key), Seg::Index(_)] => key == "columns" || key == "wrap",
         _ => false,
     };

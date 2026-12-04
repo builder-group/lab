@@ -52,7 +52,7 @@ Notion's API, version 2026-03-11, has no:
 And Kioku has no place for:
 
 - form, chart, map and dashboard views, also as a linked view's tab; the report counts them
-- sub-grouping, grouping a date by week or month, and grouping a status by its groups: views group by each value instead, and say so in a YAML comment above the view
+- grouping a date by week or month, grouping a status by its groups, and a gallery's sub-groups: views group by each value instead, or a gallery by its groups alone, and say so in a YAML comment above the view
 - filters on people whose name no row shows, created or edited times, `starts with`, `does not contain` and Notion's other conditions Kioku's filters don't have, and sorts by created or edited time: a YAML comment above the view names each, and the report counts them. A condition of an "or" filter Kioku can't say is left out while the others stay, so such a view shows fewer rows than Notion's until the condition is set again
 - formulas using what Kioku's formulas don't have, such as `formatNumber` or `id`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each
 - people, which become a multi-select of names, created-by properties, which become text, and buttons and verification, which are left out

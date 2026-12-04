@@ -145,13 +145,14 @@ test.describe('board', () => {
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
-		// Stage's options in order, and the column without a value last also while no project lacks a stage
+		// Stage's options in order. Matches Notion: a status, which every project has, shows no empty "No Stage"
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('Idea');
 		await expect(board.locator('[data-board-column]').last()).toHaveAttribute(
 			'aria-label',
-			'No Stage'
+			'Archived'
 		);
+		await expect(column(page, 'No Stage')).toHaveCount(0);
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 
@@ -216,18 +217,35 @@ test.describe('board', () => {
 			column(page, 'Planned').getByRole('link', { name: 'Garage shelves' })
 		).toBeVisible();
 
-		// A hidden group moves to the drawer at the end, and shows again from there
+		// Notion's ⋯ on a column renames its option in every row, keeping the color it showed, and recolors it
 		await clickOnHover(
 			column(page, 'Idea'),
-			column(page, 'Idea').getByRole('button', { name: 'Hide group' })
+			column(page, 'Idea').getByRole('button', { name: 'Group actions' })
 		);
-		await expect(column(page, 'Idea')).toBeHidden();
+		await page.getByRole('textbox', { name: 'Option name' }).fill('Ideas');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toContain('{ name: Ideas, group: todo, color: gray }');
+		await expect(column(page, 'Ideas')).toBeVisible();
+		await clickOnHover(
+			column(page, 'Ideas'),
+			column(page, 'Ideas').getByRole('button', { name: 'Group actions' })
+		);
+		await page.getByRole('button', { name: 'Blue' }).click();
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toContain('{ name: Ideas, group: todo, color: blue }');
+
+		// A hidden group moves to the drawer at the end, and shows again from there
+		await page.getByRole('button', { name: 'Hide group' }).click();
+		await expect(column(page, 'Ideas')).toBeHidden();
 		const drawer = page.getByRole('region', { name: 'Hidden groups' });
-		await expect(drawer).toContainText('Idea');
+		await expect(drawer).toContainText('Ideas');
 		// Written into the list as the file has it, `[…]` here
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
-			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
+			.toMatch(/hidden: \[.*\bIdeas\b.*\]/);
 		await clickOnHover(
 			drawer.getByText('Researching'),
 			drawer.getByRole('button', { name: 'Show Researching' })
@@ -455,6 +473,61 @@ test.describe('board', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
+	});
+
+	test('should show sub-groups as rows across the columns, a card dropped in another cell taking both values, as Notion’s sub-grouped board', async ({
+		page,
+		playground
+	}) => {
+		const schema = await playground.read('habits/database.yaml');
+		await playground.write(
+			'habits/database.yaml',
+			`${schema.trimEnd()}\n  - name: Routine\n    type: board\n    group_by: Frequency\n    sub_group:\n      property: Time of Day\n      hide_empty: true\n    columns: []\n`
+		);
+		playground.commit('Add the board');
+		await playground.open(page);
+		await openDatabase(page, 'Habits');
+		await page.getByRole('button', { name: 'Routine' }).click();
+
+		// The columns' headers once, then a row of cells per sub-group
+		await expect(page.locator('[data-board-column]').first()).toBeVisible();
+		await expect(page.getByRole('list', { name: 'Board' }).getByRole('group')).toHaveText([
+			/^Morning3/,
+			/^Afternoon1/,
+			/^Evening2/
+		]);
+		const cell = (name: string): Locator => page.getByRole('region', { name, exact: true });
+		await expect(cell('Daily, Evening').locator('[data-board-card]')).toHaveText([
+			'Journal',
+			'Read'
+		]);
+		await expect(cell('Weekly, Morning').locator('[data-board-card]')).toHaveText([
+			'Plan the week'
+		]);
+
+		// A card dropped in another column's cell of another row takes both values in one write
+		await drag(
+			page,
+			cell('Daily, Evening').getByRole('link', { name: 'Journal' }),
+			cell('Weekly, Morning')
+		);
+		await expect
+			.poll(() => playground.read('habits/journal.md'))
+			.toMatch(/^(?=[^]*Frequency: Weekly)(?=[^]*Time of Day: Morning)/);
+		await expect(cell('Weekly, Morning').locator('[data-board-card]')).toHaveText([
+			'Plan the week',
+			'Journal'
+		]);
+
+		// New in a cell gives the page both values
+		await cell('Daily, Afternoon')
+			.getByRole('button', { name: 'New page in Daily, Afternoon' })
+			.click();
+		await page.keyboard.type('Walk');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => playground.read('habits/walk.md').catch(() => ''))
+			.toMatch(/^(?=[^]*Frequency: Daily)(?=[^]*Time of Day: Afternoon)/);
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {

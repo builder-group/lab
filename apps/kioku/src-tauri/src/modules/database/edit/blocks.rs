@@ -59,6 +59,7 @@ const BLOCK_ORDER: &[&str] = &[
     "filter",
     "sort",
     "group_by",
+    "sub_group",
     "columns",
     "order",
     "widths",

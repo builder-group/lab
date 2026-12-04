@@ -320,6 +320,9 @@
           ]
         },
         "sort": true,
+        "sub_group": {
+          "description": "Groups inside each group, Notion's Sub-group, in `group_by`'s forms"
+        },
         "type": {
           "anyOf": [
             {

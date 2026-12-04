@@ -27,6 +27,8 @@ const TableLayout: React.FC<TLayoutProps> = (props) => {
 			schemas={props.schemas}
 			groupProperty={props.groupProperty}
 			groupName={props.groupName}
+			subGroupProperty={props.subGroupProperty}
+			subGroupName={props.subGroupName}
 			controls={controls}
 			wrapped={wrapped}
 			widths={view.widths}
@@ -68,6 +70,7 @@ export const table: TLayout = {
 	icon: Table2Icon,
 	View: TableLayout,
 	groups: 'optional',
+	subGroups: true,
 	newPage: 'groups',
 	rows: 'window',
 	calculates: true,

@@ -847,11 +847,11 @@ Rows of a database shown in a page, as Notion's linked view. It takes no attribu
 
 - `database`, required: the database's folder path from the workspace's root, as the workspace format [names a database](../kioku-format/SPEC.md#7-databases-and-templates). When it is ambiguous, the block says so and shows no rows.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
-- The keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views), for this block only: `filter` adds to the saved view's filter, and the others replace the saved view's. `group_by: none` turns grouping off, and `columns: []` hides every property.
+- The keys of a saved view, except `name`, as in the workspace format's [views](../kioku-format/SPEC.md#75-views), for this block only: `filter` adds to the saved view's filter, and the others replace the saved view's. `group_by: none` turns grouping off, sub-groups too, and `columns: []` hides every property.
 - `limit`: how many rows show before "Load more". 10 without it.
 - `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying, as Notion's "Show data source titles" turned off. The block's own, also with `tabs`. A writer writes it only as `false`.
 - `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
-- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `columns`, `wrap`, `open`, `widths`, `calculate`, `order`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
+- **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `sub_group`, `columns`, `wrap`, `open`, `widths`, `calculate`, `order`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
 - In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3), as a view in Notion's synced block filters by the page holding the original. A relation to this page is `contains: $this`. The word `this` is only a word.
 
 <a id="ex-view"></a>

@@ -226,6 +226,11 @@ export interface TDatabaseViewProps {
 	/** The page showing the block, which `$this` in its settings means */
 	pagePath: string;
 	readOnly: boolean;
+	/**
+	 * Where the view puts how it runs the block menu's own actions, `open-page` and `open-peek`, which open its
+	 * database; answers whether it ran one
+	 */
+	actionsRef: React.RefObject<((id: string) => boolean) | null>;
 }
 
 /** The `/` menu's group of the app's own blocks, named after the app */

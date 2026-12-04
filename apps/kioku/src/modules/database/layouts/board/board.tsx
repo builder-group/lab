@@ -57,6 +57,7 @@ export const board: TLayout = {
 	View: BoardLayout,
 	GroupSettings: BoardGroupSettings,
 	groups: 'columns',
+	subGroups: true,
 	newPage: 'groups',
 	rows: 'groups',
 	calculates: false,

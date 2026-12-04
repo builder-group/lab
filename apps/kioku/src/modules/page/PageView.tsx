@@ -249,6 +249,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						cover={cover}
 						position={coverPosition(file.properties['cover_position'])}
 						readOnly={isHeaderReadOnly}
+						isInPeek={isPeek}
 						onSet={setFrontmatter}
 					/>
 				) : null}

@@ -52,11 +52,12 @@ import {
 	type TDatabaseControls,
 	type TViews
 } from '../../properties/PropertyMenu';
-import { GroupHeader, groupKey } from '../../rows/GroupHeader';
+import { GroupHeader } from '../../rows/GroupHeader';
 import { NewRow } from '../../rows/NewRow';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import {
 	groupKeyAt,
+	groupSpanAt,
 	rowAt,
 	rowDropAt,
 	rowIndex,
@@ -81,7 +82,8 @@ const CELL_LINE = 'border-base-content/9 border-r';
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
 // The table's text is page content at Notion's 14px, its values too, which are the app's 13px elsewhere
-const TABLE_TEXT = 'text-(length:--content-table) [--value-text:var(--content-table)]';
+const TABLE_TEXT =
+	'text-(length:--content-table) [font-weight:var(--content-weight)] [--value-text:var(--content-table)]';
 /*
  * Whether a database's table has an outline: the Markdown table's rounded hairline frame around it, or none, as
  * Notion's database tables, ruled inside and open at their sides, with no line above the header and none under
@@ -143,6 +145,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		schemas,
 		groupProperty,
 		groupName,
+		subGroupProperty,
+		subGroupName,
 		controls,
 		wrapped,
 		widths,
@@ -399,7 +403,17 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		// The line shows only where the rows would move to
 		const own = item.rows.length === 1 ? grid.lineOf(item.rows[0]?.path ?? '') : -1;
 		const isInPlace = isWithin && own >= 0 && (line === own || line === own + 1);
-		if (isInPlace || (!isWithin && !isMovableGroup(groupProperty))) {
+		// Into another group or sub-group, the rows take its values, which each property must allow
+		const canMove = item.rows.every((row) => {
+			const from = groupSpanAt(page.groups, rowIndex(page, row.path));
+			const isOtherGroup = from?.group.value !== target.group?.value;
+			const isOtherSub = from?.sub?.value !== target.sub?.value;
+			return (
+				(!isOtherGroup || isMovableGroup(groupProperty)) &&
+				(!isOtherSub || isMovableGroup(subGroupProperty))
+			);
+		});
+		if (isInPlace || (!isWithin && !canMove)) {
 			return null;
 		}
 		return { top: edge - box.getBoundingClientRect().top, target };
@@ -449,13 +463,19 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 		// The rows' values and the order, which the view saves a moment later, undo as one
 		workspace.history.joinNext();
-		if (isMovableGroup(groupProperty)) {
-			for (const row of moving) {
-				const key = groupKeyAt(page.groups, rowIndex(page, row.path));
-				const fromGroup = page.groups?.find((g) => groupKey(g.value) === key);
+		for (const row of moving) {
+			const from = groupSpanAt(page.groups, rowIndex(page, row.path));
+			const fromGroup = from?.group.value ?? null;
+			const toGroup = target.group?.value ?? null;
+			if (isMovableGroup(groupProperty) && fromGroup !== toGroup) {
 				const value = row.properties[groupName];
-				const to = target.group?.value ?? null;
-				onSetValue(row, groupName, movedValue(groupProperty, value, fromGroup?.value ?? null, to));
+				onSetValue(row, groupName, movedValue(groupProperty, value, fromGroup, toGroup));
+			}
+			const fromSub = from?.sub?.value ?? null;
+			const toSub = target.sub?.value ?? null;
+			if (target.sub != null && isMovableGroup(subGroupProperty) && fromSub !== toSub) {
+				const value = row.properties[subGroupName];
+				onSetValue(row, subGroupName, movedValue(subGroupProperty, value, fromSub, toSub));
 			}
 		}
 		if (!rowOrder.isSorted) {
@@ -742,34 +762,45 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										return null;
 									}
 									if (item.kind === 'group') {
+										// A sub-group's header sits one step in, under its group's, without its fill
+										const isSub = item.parent != null;
 										return (
 											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
 												<th
 													colSpan={columnCount + 1}
 													scope="colgroup"
-													className="p-0 pt-2 text-left font-normal"
+													className={cn('p-0 pt-2 text-left font-normal', isSub && 'pl-5')}
 												>
 													<GroupHeader
 														group={item.group}
-														property={groupProperty}
-														name={groupName}
+														property={isSub ? subGroupProperty : groupProperty}
+														name={isSub ? subGroupName : groupName}
 														isCollapsed={item.isCollapsed}
 														onToggle={() => onToggleGroup(item.key)}
-														className="bg-base-content/4 hover:bg-base-content/8 mb-0.5 w-full rounded-(--radius-card)"
+														className={cn(
+															'mb-0.5 w-full rounded-(--radius-card)',
+															isSub
+																? 'hover:bg-base-content/5'
+																: 'bg-base-content/4 hover:bg-base-content/8'
+														)}
 													/>
 												</th>
 											</tr>
 										);
 									}
 									if (item.kind === 'new') {
+										const label =
+											item.sub == null
+												? groupLabel(item.group.value, groupName)
+												: groupLabel(item.sub.value, subGroupName);
 										return (
 											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
 												<td colSpan={columnCount + 1} className="p-0">
 													<div className="flex h-9 items-center px-2">
 														<NewRow
 															variant="button"
-															label={`New page in ${groupLabel(item.group.value, groupName)}`}
-															onCreate={(title) => onCreateIn(item.group, title)}
+															label={`New page in ${label}`}
+															onCreate={(title) => onCreateIn(item.group, title, item.sub ?? null)}
 														/>
 													</div>
 												</td>
@@ -1335,7 +1366,7 @@ interface TTableViewProps {
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
 	/** Adds a row named `title` in `group`, or outside groups, from a "New page" */
-	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
 	/**
 	 * The table's own "New page" for its rows outside groups: `first-row` across an empty table's first row, `button`
 	 * under its rows, `null` for none, where each group has its own or the filters hide every row
@@ -1348,6 +1379,8 @@ interface TTableViewProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	groupProperty: TProperty | undefined;
 	groupName: string;
+	subGroupProperty: TProperty | undefined;
+	subGroupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as a view block might */

@@ -8,6 +8,7 @@
 		position: relative;
 		font-family: var(--font-sans);
 		font-size: var(--content-body);
+		font-weight: var(--content-weight);
 		color: var(--content-text);
 	}
 
