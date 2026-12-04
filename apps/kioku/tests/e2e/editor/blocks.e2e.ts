@@ -647,6 +647,35 @@ test.describe('blocks', () => {
 		}
 	});
 
+	test('should mark nested numbered items 1., a. and i. by depth, as Notion does, keeping digits in the file', async ({
+		page,
+		workspace
+	}) => {
+		const source = '1. One\n   1. Two\n      1. Three\n         1. Four\n      2. Five\n';
+		await workspace.write('Lists.md', source);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Lists' }).click();
+
+		await expect(editor(page).locator('.kk-block[data-kind="numbered"]')).toHaveCount(5);
+		// The nth numbered item under the item at `parent`
+		const nested = (parent: string, n: number) =>
+			`${parent} > .kk-content > .kk-group > .kk-block:nth-child(${n} of [data-kind='numbered'])`;
+		const one = `.kioku-kernel .ProseMirror > .kk-block[data-kind='numbered']`;
+		const two = nested(one, 1);
+		const three = nested(two, 1);
+		for (const [item, text, marker] of [
+			[one, 'One', '1'],
+			[two, 'Two', 'a'],
+			[three, 'Three', 'i'],
+			[nested(three, 1), 'Four', '1'],
+			[nested(two, 2), 'Five', 'ii']
+		] as const) {
+			expect(await showsMarker(page, item, marker), `${text} shows ${marker}.`).toBe(true);
+		}
+		expect(await workspace.read('Lists.md')).toBe(source);
+	});
+
 	test('should insert callouts and toggles and read them back @smoke', async ({
 		page,
 		workspace
@@ -1314,11 +1343,19 @@ async function contentArea(page: Page): Promise<TBox> {
  * of text like the counter and its dot.
  */
 async function showsNumber(page: Page, index: number, number: number): Promise<boolean> {
-	const item = `.kioku-kernel .ProseMirror > .kk-block:nth-child(${index + 1} of [data-kind='numbered'])`;
+	return showsMarker(
+		page,
+		`.kioku-kernel .ProseMirror > .kk-block:nth-child(${index + 1} of [data-kind='numbered'])`,
+		String(number)
+	);
+}
+
+/** Whether the item at the CSS selector `item` draws `marker` and a period as its lead */
+async function showsMarker(page: Page, item: string, marker: string): Promise<boolean> {
 	const lead = page.locator(`${item} > .kk-lead`);
 	const drawn = await settledShot(lead);
 	const written = await page.addStyleTag({
-		content: `${item} > .kk-lead::before { content: '${number}' '.' !important; }`
+		content: `${item} > .kk-lead::before { content: '${marker}' '.' !important; }`
 	});
 	const expected = await settledShot(lead);
 	await written.evaluate((style) => style.parentNode?.removeChild(style));

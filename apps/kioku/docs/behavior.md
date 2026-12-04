@@ -168,6 +168,7 @@ At the start of a line, then a space.
 - A callout colored in Obsidian shows its color, and a color picked for it is written in Obsidian's form, see [callouts](../crates/kioku-markdown/SPEC.md#51-callouts): [built-in blocks › should read Obsidian’s `[!note|red]` as the callout’s color and write a new color in the same form](../src/modules/editor/blocks/blocks.test.ts)
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
 - A numbered list counts from the number its first item is written with, so `1.` and `2.` show as 1. and 2., and a list starting at `3.` as 3. and 4.: [blocks › should number a list from the number it is written with](../tests/e2e/editor/blocks.e2e.ts)
+- A numbered item nested in numbered items reads 1., a., then i. by depth, and again from 1. below that, as Notion's do, while the file keeps its digits: [blocks › should mark nested numbered items 1., a. and i. by depth, as Notion does, keeping digits in the file](../tests/e2e/editor/blocks.e2e.ts)
 - **Q1** A quote has a bar left of its text: **untested**
 - **V1** A divider is a hairline; a click selects it and Backspace deletes it: **untested**
 - **TC1** A table of contents lists the page's headings and toggle headings, indented by level and following the typing; a click scrolls to one, and "Table of contents" in the `/` menu adds one: [blocks › should list the page’s headings in a table of contents as they change](../tests/e2e/editor/blocks.e2e.ts)
