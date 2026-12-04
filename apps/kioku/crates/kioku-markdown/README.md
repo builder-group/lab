@@ -53,6 +53,8 @@ The crate turns on comrak's opt-in option `block_directive_require_name`, so a c
 - **The write guard runs on every save:** every byte outside the changed ranges must stay the same, and every block no change touched must read as the same block at the same bytes. `serialize_unchecked` leaves it out, for a caller that runs `check` itself.
 - **The answer's spans hold:** every block, row and cell it places is one the output reads as, at that span, in the edit tree's shape, and a tree in which a block names the same origin as a block it is in is refused before anything is written. So an editor that keeps the answer's spans never names a node its next save is refused for. `serialize_unchecked` checks the origins but not the places.
 
+Beside it, the edits of blocks that refer to blocks write through `serialize` too, so every other block keeps its bytes: `with_anchor` adds an anchor where the block's attributes go, `wrapped_in` and `unwrapped` put sibling blocks into a container such as a synced block and take them out, `blocks_markdown` gives blocks as Markdown of their own without their prefixes or anchors, and `replaced_by` puts such Markdown in place of a block at any depth. `anchored`, `embeds` and `anchor_words` read what they need.
+
 Errors are typed, `SerializeError` with an `Unwritable` and `GuardError` with a `GuardErrorKind`, with a neutral `Display`; the words a person reads belong to the caller.
 
 ## What it isn't
@@ -71,7 +73,7 @@ Two documents beside the crate are its normative spec, and `tests/spec.rs` runs 
 
 Where the crate doesn't follow them yet:
 
-- **Obsidian's embeds (COMPATIBILITY 4):** `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`, and an embed of a page, `![[Page]]`, is kept as that page link rather than as a reserved form.
+- **Obsidian's embeds (COMPATIBILITY 4):** `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`. An embed block (SPEC 6.3) is a paragraph holding one such link, which `embed_of` tells apart, rather than a block of its own kind.
 - **Versions (SPEC 9.2):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
 - **Inline blocks (SPEC 7.2):** a span whose first class is an identity reads as a span.
 - **Anchor lines (COMPATIBILITY 4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
