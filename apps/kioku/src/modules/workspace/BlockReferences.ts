@@ -1,19 +1,23 @@
 import {
 	commands,
+	type BlockRun,
 	type BlockSpan,
 	type EmbedTarget,
 	type Shown,
 	type ViewBlockChange
 } from '@/environment';
 import type { WorkspaceCx } from './WorkspaceCx';
-import type { TUndo, WriteGateway } from './WriteGateway';
+import type { WriteGateway } from './WriteGateway';
 
 /**
  * What refers to a block, written by Rust (`pages::blocks`): an anchor for a link to it, a synced block, its unsync and
  * deletion, blocks moved with their anchors, and a view an embed shows, changed in its original. A block's place comes
  * from the page's editor as a span in the page's text without its frontmatter, `TBlockPlace`; the page's typing is
- * written first, and the file on disk must hold that text, so the span names the block the person sees. A change
- * that writes more than an anchor is one ⌘Z step, which writes back every page it changed.
+ * written first, and the file on disk must hold that text, so the span names the block the person sees.
+ *
+ * A change that writes more than an anchor answers a `TPageChange` (`changePage`): the page's text after it, which the
+ * page's editor takes as one step of its history rather than reading the page again, and how that step takes back and
+ * does again what changed in the other pages.
  */
 export class BlockReferences {
 	constructor(
@@ -31,64 +35,52 @@ export class BlockReferences {
 		});
 	}
 
-	/** Wraps the sibling blocks from `first` to `last` in a synced block and answers its anchor */
-	async sync(path: string, blocks: TPlaces): Promise<string> {
+	/** Wraps the sibling blocks from `first` to `last` in a synced block */
+	async sync(path: string, blocks: TPlaces): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, blocks);
 		const [from, to] = spans as [BlockSpan, BlockSpan];
-		return this.undoable([path], {
-			send: () => commands.syncBlocks(this.workspace.root, path, from, to, base),
-			written: () => [path]
+		return this.changePage(path, [], async () => {
+			await commands.syncBlocks(this.workspace.root, path, from, to, base);
+			return [path];
 		});
 	}
 
 	/** Stops syncing the embed or synced block at `at`, see `commands::unsync_block` */
-	async unsync(path: string, at: TPlaces, anchor: string | null): Promise<void> {
+	async unsync(path: string, at: TPlaces, anchor: string | null): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		const showing = anchor != null ? await this.shownIn(path, anchor) : [];
-		await this.undoable([path, ...showing], {
-			send: () => commands.unsyncBlock(this.workspace.root, path, block, base),
-			written: (pages) => pages
-		});
+		return this.changePage(path, showing, () =>
+			commands.unsyncBlock(this.workspace.root, path, block, base)
+		);
 	}
 
 	/** Deletes the synced block at `at`, writing its blocks in place of every copy first, Delete and unsync copies */
-	async deleteOriginal(path: string, at: TPlaces, anchor: string): Promise<void> {
+	async deleteOriginal(path: string, at: TPlaces, anchor: string): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		const showing = await this.shownIn(path, anchor);
-		await this.undoable([path, ...showing], {
-			send: () => commands.deleteOriginal(this.workspace.root, path, block, true, base),
-			written: (pages) => pages
-		});
+		return this.changePage(path, showing, () =>
+			commands.deleteOriginal(this.workspace.root, path, block, true, base)
+		);
 	}
 
 	/**
-	 * Moves the sibling blocks from `first` to `last` of the page `path` to the end of the page `to`, with their
-	 * anchors, pointing every link and embed naming one at `to`, as Move to does. The editor of `path` takes the blocks
-	 * out itself, as one step of its history, so that page isn't read again; the answer takes back and does again what
-	 * changed in the other pages, from the texts they had and have.
+	 * Moves runs of sibling blocks of the page `path`, `runs` the places of each one's first and last block in pairs,
+	 * to the end of the page `to`, with their anchors, pointing every link and embed naming one at `to`, as Move to
+	 * does
 	 */
-	async moveBlocks(path: string, blocks: TPlaces, to: string): Promise<TElsewhere> {
-		const { base, spans } = await this.based(path, blocks);
-		const [from, until] = spans as [BlockSpan, BlockSpan];
-		await this.writes.flush([to]);
+	async moveBlocks(path: string, runs: TPlaces, to: string): Promise<TPageChange> {
+		const { base, spans } = await this.based(path, runs);
+		const pairs: BlockRun[] = [];
+		for (let i = 0; i + 1 < spans.length; i += 2) {
+			pairs.push({ first: spans[i] as BlockSpan, last: spans[i + 1] as BlockSpan });
+		}
 		// The pages whose links may name a moved block: those linking to this page
 		const linking = (await commands.backlinks(this.workspace.root, path)).map((link) => link.path);
-		const before = await this.texts([to, ...linking]);
-		const pages = await this.writes.run({
-			send: () => commands.moveBlocks(this.workspace.root, path, from, until, base, to),
-			refresh: (written) => ({
-				paths: written,
-				reload: written.filter((page) => page !== path)
-			})
-		});
-		const changed = pages.filter((page) => page !== path && before.has(page));
-		const after = await this.texts(changed);
-		return {
-			undo: () => this.writeAll(changed, before, after),
-			redo: () => this.writeAll(changed, after, before)
-		};
+		return this.changePage(path, [to, ...linking], () =>
+			commands.moveBlocks(this.workspace.root, path, pairs, base, to)
+		);
 	}
 
 	/**
@@ -153,32 +145,33 @@ export class BlockReferences {
 	}
 
 	/**
-	 * Runs a write that may change `pages`, with a ⌘Z step that writes back each page it changed as it was, merging
-	 * with what changed since, and its redo the texts it wrote
+	 * Runs a write of the page `path` that may change `others` too and answers the pages it wrote, and answers the
+	 * page's text after it, which its editor takes as one step of its history, so the page isn't read again, and how
+	 * that step writes back each other page it changed as it was, merging with what changed since, and its redo the
+	 * texts it wrote
 	 */
-	private async undoable<T>(
-		pages: readonly string[],
-		write: { send: () => Promise<T>; written: (answer: T) => string[] }
-	): Promise<T> {
-		const unique = [...new Set(pages)];
-		await this.writes.flush(unique);
-		const before = await this.texts(unique);
-		let after = new Map<string, string>();
-		let changed: string[] = [];
-		return this.writes.run({
-			send: async () => {
-				const answer = await write.send();
-				changed = write.written(answer).filter((page) => before.has(page));
-				after = await this.texts(changed);
-				return answer;
-			},
-			refresh: (answer) => ({ paths: write.written(answer) }),
-			undo: (): TUndo => ({
-				undo: () => this.writeAll(changed, before, after),
-				redo: () => this.writeAll(changed, after, before),
-				places: unique
-			})
+	private async changePage(
+		path: string,
+		others: readonly string[],
+		send: () => Promise<string[]>
+	): Promise<TPageChange> {
+		const pages = [...new Set(others)].filter((page) => page !== path);
+		await this.writes.flush(pages);
+		const before = await this.texts(pages);
+		const written = await this.writes.run({
+			send,
+			refresh: (wrote) => ({ paths: wrote, reload: wrote.filter((page) => page !== path) })
 		});
+		const changed = written.filter((page) => before.has(page));
+		const after = await this.texts(changed);
+		const { body } = await commands.readPageFile(await this.workspace.read(path));
+		return {
+			text: body,
+			elsewhere: {
+				undo: () => this.writeAll(changed, before, after),
+				redo: () => this.writeAll(changed, after, before)
+			}
+		};
 	}
 
 	private async texts(paths: readonly string[]): Promise<Map<string, string>> {
@@ -203,10 +196,14 @@ export class BlockReferences {
 	}
 }
 
-/** What a change wrote in other pages: `undo` writes back the texts they had, `redo` those it wrote */
-export interface TElsewhere {
-	undo: () => Promise<void>;
-	redo: () => Promise<void>;
+/**
+ * A change Rust wrote in a page and maybe others: the page's text after it, without its frontmatter, which its editor
+ * takes as one step of its history, and what that step's undo and redo write in the others, the texts they had and
+ * those it wrote
+ */
+export interface TPageChange {
+	text: string;
+	elsewhere: { undo: () => Promise<void>; redo: () => Promise<void> };
 }
 
 /** Where blocks are in their page's text, asked once the page's typing is written, `null` once one is gone */

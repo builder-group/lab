@@ -1,6 +1,12 @@
+import type { Transaction } from 'prosemirror-state';
 import type React from 'react';
 import type { TBlock } from '../ops/blocks';
-import type { TBlockHost, TReferencesCapability } from '../spec/host';
+import type {
+	TBlockHost,
+	TChangeElsewhere,
+	TPageChange,
+	TReferencesCapability
+} from '../spec/host';
 import type { TBlockPlaces } from '../spec/types';
 
 /** What the block chrome asks of the page it edits: opening and making page links, and moving blocks to another page */
@@ -8,12 +14,11 @@ export interface TBlockChromeHost {
 	/** Opens a page link, as written between its brackets, as a click on it does */
 	openLink: (value: string) => void;
 	/**
-	 * Moves blocks to the end of the page at `path`, Notion's Move to: one run of this page's blocks by its place, so
-	 * their anchors and every link to them follow, or several runs as their Markdown, added there. Either way the editor
-	 * takes the blocks out of this page itself, so the page doesn't read them back. Resolves to the other page's title
-	 * and how to take back and do again what changed outside this page.
+	 * Moves runs of this page's blocks to the end of the page at `path`, Notion's Move to, with their anchors, so every
+	 * link to them follows. `runs` are the places of each run's first and last block, in pairs. Resolves to the other
+	 * page's title and the change, which the editor takes as one step of its history.
 	 */
-	moveTo: (path: string, moving: TMoving) => Promise<TMoved>;
+	moveTo: (path: string, runs: TBlockPlaces) => Promise<TMoved>;
 	/** A page search for Move to, like the one `[[` opens */
 	PagePicker: React.FC<TPagePickerProps>;
 	/** The link field the selection toolbar's link button and ⌘K open */
@@ -50,21 +55,18 @@ export interface TBlockChromeEnv {
 	settings: TBlockHost['settings'];
 	/** Where `blocks` are in the page's text once every change is saved, `null` once one is gone */
 	places: (blocks: readonly TBlock[]) => TBlockPlaces;
+	/**
+	 * Takes `text`, the page's text as a change of the app wrote it, as one step of the editor's history that `step`
+	 * marks, see `KernelEditorCx.receiveStep`; `false` when the editor didn't take it
+	 */
+	receiveStep: (
+		text: string,
+		step: (tr: Transaction, before: string) => Transaction
+	) => Promise<boolean>;
+	/** Ties the document to a text of the page it shows, so its save writes that text as it was, see `KernelEditorCx.tieTo` */
+	tieTo: (text: string) => void;
 	/** Anchors and synced blocks, for Copy link to block and Turn into Synced block; left out, neither shows */
 	references?: TReferencesCapability;
-}
-
-/** Blocks Move to takes: a run of sibling blocks by its first and last block's places, or Markdown */
-export type TMoving = { blocks: TBlockPlaces } | { markdown: string };
-
-/**
- * A change an action of the editor made outside its page, such as Move to's blocks added to another page, which the
- * action's step of the editor's history takes back and does again
- */
-export interface TChangeElsewhere {
-	undo: () => Promise<void>;
-	/** Does again what `undo` took back */
-	redo: () => Promise<void>;
 }
 
 /** A page Turn into Page made: `undo` deletes it, wherever it went since, and `redo` brings it back as it was */
@@ -85,8 +87,8 @@ export interface TBlockEdit {
 	isUnsaved: boolean;
 }
 
-/** Blocks Move to added to another page: `undo` takes them out again, and `redo` adds them again */
-export interface TMoved extends TChangeElsewhere {
+/** Blocks Move to moved to another page, a change of this page and that one */
+export interface TMoved extends TPageChange {
 	/** The page's title */
 	title: string;
 }

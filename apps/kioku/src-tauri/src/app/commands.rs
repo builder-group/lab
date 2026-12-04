@@ -139,7 +139,6 @@ commands![
     index::commands::pages_by_edit,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
-    markdown::commands::with_blocks_appended,
     markdown::commands::block_settings,
     markdown::commands::with_block_settings,
     agents::commands::connect_agent,

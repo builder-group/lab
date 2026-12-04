@@ -368,11 +368,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								)
 							}
 							lastEdit={lastEdit}
-							moveTo={async (target, moving) => ({
+							moveTo={async (target, runs) => ({
 								title: workspace.tree.pageTitle(target),
-								...('markdown' in moving
-									? await workspace.content.appendBlocks(target, moving.markdown)
-									: await workspace.references.moveBlocks(path, moving.blocks, target))
+								...(await workspace.references.moveBlocks(path, runs, target))
 							})}
 							imageUrl={(src) => workspace.media.url(path, src) ?? src}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}

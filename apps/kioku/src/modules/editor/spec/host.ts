@@ -114,23 +114,24 @@ export interface TDatabaseCapability {
 /**
  * Blocks that refer to blocks, by the anchors that name them (the body spec's section 8.4): a block's anchor for a
  * link to it, a synced block and its copies, and what an embed shows. Rust writes each change, so the editor never
- * makes an id; a block's place comes from its part's `place`.
+ * makes an id; a block's place comes from its part's `place`. A change beyond an anchor answers a `TPageChange`,
+ * which the editor takes as one step of its history.
  */
 export interface TReferencesCapability {
 	/** Gives the block at `at` an anchor, or answers the one it has, as Copy link to block does */
 	anchor: (at: TBlockPlaces) => Promise<string>;
-	/** Wraps the sibling blocks from the first to the last of `blocks` in a synced block, and answers its anchor */
-	sync: (blocks: TBlockPlaces) => Promise<string>;
+	/** Wraps the sibling blocks from the first to the last of `blocks` in a synced block */
+	sync: (blocks: TBlockPlaces) => Promise<TPageChange>;
 	/**
 	 * Stops syncing: an embed's original's blocks take its place, and a synced block's own blocks, its anchor
 	 * `anchor`, take its place and every copy's, as Notion's Unsync and Unsync all
 	 */
-	unsync: (at: TBlockPlaces, anchor: string | null) => Promise<void>;
+	unsync: (at: TBlockPlaces, anchor: string | null) => Promise<TPageChange>;
 	/**
 	 * Deletes an original, its anchor `anchor`, after writing its blocks in place of every copy, as Notion's Delete and
 	 * unsync copies
 	 */
-	deleteOriginal: (at: TBlockPlaces, anchor: string) => Promise<void>;
+	deleteOriginal: (at: TBlockPlaces, anchor: string) => Promise<TPageChange>;
 	/**
 	 * Copies a link to the block anchored `anchor`, `[[page#^id]]`, or with `isEmbed` a copy of it that pastes as one,
 	 * `![[page#^id]]`: the block of this page, or with `target` of the page that link target names; with no anchor,
@@ -146,6 +147,27 @@ export interface TReferencesCapability {
 	ShownIn: React.FC<TShownInProps>;
 	/** What an embed shows, read from its original as it is now and again whenever that changes */
 	Embed: React.FC<TEmbedProps>;
+}
+
+/**
+ * A change Rust wrote in the page and maybe in other pages, such as a synced block's unsync or Move to: the page's text
+ * after it, which the editor takes as one step of its history, and how that step takes back and does again what
+ * changed in the other pages
+ */
+export interface TPageChange {
+	/** The page's text after the change, without its frontmatter */
+	text: string;
+	elsewhere: TChangeElsewhere;
+}
+
+/**
+ * What an action of the editor changed outside its page, such as Move to's blocks added to another page, which the
+ * action's step of the editor's history takes back and does again
+ */
+export interface TChangeElsewhere {
+	undo: () => Promise<void>;
+	/** Does again what `undo` took back */
+	redo: () => Promise<void>;
 }
 
 export interface TShownInProps {

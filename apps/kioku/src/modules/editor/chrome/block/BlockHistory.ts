@@ -3,7 +3,8 @@ import { PluginKey, type EditorState, type Transaction } from 'prosemirror-state
 import type { EditorView } from 'prosemirror-view';
 import { toasts, toastWithUndo, tryOrTell } from '@/components';
 import type { TBlockRange } from '../../ops/blocks';
-import type { TChangeElsewhere } from '../chrome-host';
+import type { TChangeElsewhere, TPageChange } from '../../spec/host';
+import type { TBlockChromeEnv } from '../chrome-host';
 import type { TAttached } from './attached';
 import { blockSelection, setBlockSelection } from './BlockSelection';
 
@@ -11,6 +12,10 @@ import { blockSelection, setBlockSelection } from './BlockSelection';
  * What the block chrome adds to each step of the editor's history: the blocks selected before and after it, so ⌘Z
  * and ⌘⇧Z select them again as Notion does and the next key acts on all of them, and for a step tied to a change
  * outside the page, such as Move to's, that change, which the step's undo takes back and its redo does again.
+ *
+ * A change Rust writes in the page, such as a synced block's unsync or Move to, is a tied step too (`take`): the
+ * page's new text goes into the document as the step, so ⌘Z in the editor right after it takes back the page's text
+ * and the other pages' as one step, wherever it was asked from.
  */
 export class BlockHistory {
 	// Each step of the editor's history, by its depth
@@ -20,18 +25,48 @@ export class BlockHistory {
 	// The ties' undos and redos, one after another, so a quick ⌘Z and ⌘⇧Z land in order
 	private tieQueue: Promise<unknown> = Promise.resolve();
 
-	constructor(private readonly attached: TAttached) {}
+	constructor(
+		private readonly attached: TAttached,
+		private readonly env: Pick<TBlockChromeEnv, 'receiveStep' | 'tieTo'>
+	) {}
 
 	/**
 	 * Dispatches `tr` as a step of the editor's history of its own, tied to `tie.change`, what the action changed
 	 * outside the page, so the step's undo, by ⌘Z or the toast, takes both back, and its redo does both again, as one
-	 * step, as Notion's Move to and Turn into Page are. The toast's Undo is that step's ⌘Z, so it shows only while the
-	 * step is the editor's latest. The caret stays in the editor, so ⌘Z reaches it.
+	 * step, as Notion's Turn into Page is. The toast's Undo is that step's ⌘Z, so it shows only while the step is the
+	 * editor's latest. The caret stays in the editor, so ⌘Z reaches it.
 	 */
 	dispatchTied(view: EditorView, tr: Transaction, tie: TTie): void {
-		closeHistory(tr);
-		view.dispatch(tr.setMeta(TIED, tie));
+		view.dispatch(tied(tr, tie));
+		this.tell(view, tie);
+	}
+
+	/**
+	 * Takes a change Rust wrote in the page, and maybe in others, as one step of the editor's history, as
+	 * `dispatchTied` does with a transaction: the page's text after it goes into the document as the step, tied to what
+	 * changed in the other pages, and the blocks selected let go. The step's undo and redo tie the document to the
+	 * page's text before and after it, so the page gets those texts back as Rust wrote them, anchors included. Resolves
+	 * to whether the editor took it; one gone meanwhile leaves the change done, without a step.
+	 */
+	async take(change: TPageChange, tie: Omit<TTie, 'change' | 'toast' | 'texts'>): Promise<boolean> {
+		const full: TTie = { ...tie, change: change.elsewhere };
+		const isTaken = await this.env.receiveStep(change.text, (tr, before) => {
+			full.texts = { before, after: change.text };
+			return setBlockSelection(tied(tr, full), null);
+		});
+		const view = this.attached.view;
+		if (isTaken && view != null) {
+			this.tell(view, full);
+		}
+		return isTaken;
+	}
+
+	// The caret back in the editor, so ⌘Z reaches the step, and its toast with Undo when it has a title
+	private tell(view: EditorView, tie: TTie): void {
 		view.focus();
+		if (tie.title == null) {
+			return;
+		}
 		tie.toast = toastWithUndo({
 			title: tie.title,
 			type: 'success',
@@ -58,6 +93,10 @@ export class BlockHistory {
 			// An undo takes the step at the new depth back; a redo does the one below it again
 			const isUndo = depth < before;
 			const step = this.steps[isUndo ? depth : depth - 1];
+			const texts = step?.tie?.texts;
+			if (texts != null) {
+				this.env.tieTo(isUndo ? texts.before : texts.after);
+			}
 			if (step?.tie != null) {
 				this.runTie(step.tie, isUndo ? 'undo' : 'redo');
 			}
@@ -124,16 +163,24 @@ export class BlockHistory {
 /** What an action of the editor changed outside its page, which its step takes back and does again */
 export interface TTie {
 	change: TChangeElsewhere;
-	/** The toast's title, such as "Moved to Garden plan" */
-	title: string;
+	/** The toast's title, such as "Moved to Garden plan"; left out, the step shows no toast */
+	title?: string;
 	/** The action, as "Couldn't undo …" names it */
 	what: string;
 	/** The toast's id, while it shows */
 	toast?: string;
+	/** The page's text before and after a step `take` made, which its undo and redo tie the document to again */
+	texts?: { before: string; after: string };
 }
 
 /** The meta of a transaction whose step of the history is tied to a change outside the page, see `dispatchTied` */
 const TIED = new PluginKey('tied');
+
+/** `tr` as a step of the editor's history of its own, tied to `tie` */
+function tied(tr: Transaction, tie: TTie): Transaction {
+	closeHistory(tr);
+	return tr.setMeta(TIED, tie);
+}
 
 /** A step of the editor's history, see `BlockHistory.steps` */
 interface TStep {

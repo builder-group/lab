@@ -8,7 +8,7 @@ use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::blocks::{self, BlockSpan, EmbedTarget, Shown};
+use crate::modules::pages::blocks::{self, BlockRun, BlockSpan, EmbedTarget, Shown};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
 use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
@@ -542,23 +542,24 @@ pub fn delete_original(
     return written_blocks(&root_path, op);
 }
 
-/// Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
-/// as Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages
-/// written; see `Op::MoveBlocks`
+/// Moves runs of sibling blocks of the page `path`, spans in `base`, to the end of the page `to` in their order, as
+/// Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages written;
+/// see `Op::MoveBlocks`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn move_blocks(
     root_path: String,
     path: String,
-    first: BlockSpan,
-    last: BlockSpan,
+    runs: Vec<BlockRun>,
     base: String,
     to: String,
 ) -> Result<Vec<String>, KiokuError> {
     let op = Op::MoveBlocks {
         path,
-        first: first.into(),
-        last: last.into(),
+        runs: runs
+            .into_iter()
+            .map(|run| (run.first.into(), run.last.into()))
+            .collect(),
         base: Base::Text(base),
         to,
     };

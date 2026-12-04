@@ -45,6 +45,13 @@ impl From<Span> for BlockSpan {
     }
 }
 
+/// A run of sibling blocks by its first and last block's places, as Move to takes each run of a selection
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+pub struct BlockRun {
+    pub first: BlockSpan,
+    pub last: BlockSpan,
+}
+
 /// A page or one of its blocks that an embed shows: the page's path, and the block's anchor, `None` for the page
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 pub struct Shown {
@@ -319,31 +326,41 @@ pub fn appended(text: &str, blocks: &str) -> String {
     return format!("{}{body}{gap}{}\n", &text[..body_at], blocks.trim());
 }
 
-/// A move of the sibling blocks from `first` to `last` of a page, `text` as read, to the end of another, `target`
-/// as read: both pages' new texts, and each anchor the blocks hold with the id it has there, `(id, new id)`. An id
-/// the other page has gets `-2` or more, as a new one does (the body spec's block anchors).
+/// A move of runs of sibling blocks of a page, `text` as read, to the end of another, `target` as read: both pages'
+/// new texts, and each anchor the blocks hold with the id it has there, `(id, new id)`. An id the other page has gets
+/// `-2` or more, as a new one does (the body spec's block anchors).
 pub struct BlocksMoved {
     pub from: String,
     pub to: String,
     pub anchors: Vec<(String, String)>,
 }
 
-pub fn moved(text: &str, first: Span, last: Span, target: &str) -> Result<BlocksMoved, String> {
+/// Moves the runs, each from its first to its last sibling block, in the order they have in `text`, after `target`'s
+/// last block
+pub fn moved(text: &str, runs: &[(Span, Span)], target: &str) -> Result<BlocksMoved, String> {
     let document = kioku_markdown::parse(text);
-    let mut spans = Vec::new();
-    let list = siblings(&document.blocks, first).ok_or_else(no_block)?;
-    let start = list
-        .iter()
-        .position(|b| b.span == first)
-        .ok_or_else(no_block)?;
-    for block in &list[start..] {
-        spans.push(block.span);
-        if block.span == last {
-            break;
-        }
-    }
-    if spans.last() != Some(&last) {
+    let mut runs = runs.to_vec();
+    runs.sort_by_key(|(first, _)| first.start);
+    if runs.is_empty() {
         return Err(no_block());
+    }
+    let mut spans = Vec::new();
+    for &(first, last) in &runs {
+        let list = siblings(&document.blocks, first).ok_or_else(no_block)?;
+        let start = list
+            .iter()
+            .position(|b| b.span == first)
+            .ok_or_else(no_block)?;
+        let count = spans.len();
+        for block in &list[start..] {
+            spans.push(block.span);
+            if block.span == last {
+                break;
+            }
+        }
+        if spans.len() == count || spans.last() != Some(&last) {
+            return Err(no_block());
+        }
     }
     let markdown = kioku_markdown::blocks_markdown(text, &spans).map_err(|e| e.to_string())?;
     let mut taken = kioku_markdown::anchor_ids(&kioku_markdown::parse(target));
@@ -359,7 +376,11 @@ pub fn moved(text: &str, first: Span, last: Span, target: &str) -> Result<Blocks
         .cloned()
         .collect();
     let markdown = kioku_markdown::with_anchors_renamed(&markdown, &renames);
-    let from = kioku_markdown::without_blocks(text, first, last).map_err(|e| e.to_string())?;
+    // From the last run, so the runs before it keep their places
+    let mut from = text.to_string();
+    for &(first, last) in runs.iter().rev() {
+        from = kioku_markdown::without_blocks(&from, first, last).map_err(|e| e.to_string())?;
+    }
     return Ok(BlocksMoved {
         from,
         to: appended(target, &markdown),
@@ -742,6 +763,17 @@ mod tests {
     }
 
     #[test]
+    fn moved_blocks_go_after_a_blank_line_keeping_the_frontmatter_as_written() {
+        let front = "---\nStatus:  Draft\n---\n";
+        assert_eq!(
+            appended(&format!("{front}Body\n\n"), "- Milk\n"),
+            format!("{front}Body\n\n- Milk\n")
+        );
+        assert_eq!(appended(front, "- Milk\n"), format!("{front}- Milk\n"));
+        assert_eq!(appended("", "- Milk\n"), "- Milk\n");
+    }
+
+    #[test]
     fn moving_anchored_blocks_carries_their_anchors_and_points_links_at_them() {
         let (dir, root) = workspace();
         write_text(
@@ -761,8 +793,10 @@ mod tests {
         let pages = move_blocks(
             root.clone(),
             "inbox.md".into(),
-            span(&text, "The fuse list. ^fuses"),
-            span(&text, "- Relays ^relays"),
+            vec![BlockRun {
+                first: span(&text, "The fuse list. ^fuses"),
+                last: span(&text, "- Relays ^relays"),
+            }],
             text.clone(),
             "life.md".into(),
         )
@@ -781,6 +815,46 @@ mod tests {
         assert_eq!(
             read(&dir, "daily/tuesday.md"),
             "![[life#^fuses]]\n\n[[life#^read-my-commitment]]\n"
+        );
+    }
+
+    #[test]
+    fn moving_several_runs_carries_them_in_their_order_with_their_anchors() {
+        let (dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "inbox.md".into(),
+            "One ^one\n\nStays\n\nTwo\n\nThree ^three\n\nSee [[#^three]].\n".into(),
+        )
+        .unwrap();
+        write_text(root.clone(), "notes.md".into(), "[[inbox#^one]]\n".into()).unwrap();
+        let text = read(&dir, "inbox.md");
+        let one = span(&text, "One ^one");
+
+        // In the selection's order, which needn't be the page's
+        let pages = move_blocks(
+            root.clone(),
+            "inbox.md".into(),
+            vec![
+                BlockRun {
+                    first: span(&text, "Two"),
+                    last: span(&text, "Three ^three"),
+                },
+                BlockRun {
+                    first: one,
+                    last: one,
+                },
+            ],
+            text.clone(),
+            "notes.md".into(),
+        )
+        .unwrap();
+
+        assert_eq!(pages, ["inbox.md", "notes.md"]);
+        assert_eq!(read(&dir, "inbox.md"), "Stays\n\nSee [[notes#^three]].\n");
+        assert_eq!(
+            read(&dir, "notes.md"),
+            "[[notes#^one]]\n\nOne ^one\n\nTwo\n\nThree ^three\n"
         );
     }
 

@@ -164,41 +164,4 @@ export class FileContent {
 			await this.write(path, next, text);
 		}
 	}
-
-	/**
-	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing. Resolves to how to
-	 * take them out again, which refuses when the page changed since, and add them again, for the editor's undo and
-	 * redo of the move.
-	 */
-	async appendBlocks(
-		path: string,
-		markdown: string
-	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const { paths, tree } = this.workspace;
-		const append = async (): Promise<() => Promise<void>> => {
-			const target = await paths.pathAfterMoves(path);
-			await this.writes.flush([target]);
-			const before = await this.workspace.read(target);
-			const after = await commands.withBlocksAppended(before, markdown);
-			await this.write(target, after, before);
-			return async () => {
-				await this.writes.flush([target]);
-				if ((await this.workspace.read(target)) !== after) {
-					throw new Error(`${tree.pageTitle(target)} changed since, so the blocks stay there too.`);
-				}
-				await this.write(target, before, after);
-			};
-		};
-		// How to take the blocks out while they are there; an undo that was refused leaves them, so a redo adds none
-		let takeOut: (() => Promise<void>) | null = await append();
-		return {
-			undo: async () => {
-				await takeOut?.();
-				takeOut = null;
-			},
-			redo: async () => {
-				takeOut ??= await append();
-			}
-		};
-	}
 }

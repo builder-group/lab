@@ -26,7 +26,7 @@ import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
 import type { MenuCatalog, TMenuEntry } from '../catalog';
-import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit, TMoving } from '../chrome-host';
+import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit } from '../chrome-host';
 import type { TColor, TColorAttrs } from '../colors';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
@@ -71,18 +71,15 @@ export class BlockActions {
 		return this.selection.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
 	}
 
-	/**
-	 * The block's own rows for the block menu, such as an image's Caption, when the range is one block, then Copy link
-	 * to block, which every block has where the page can give it an anchor
-	 */
+	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
 	actionsOf(range: TBlockRange): TBlockAction[] {
-		const blocks = this.selection.blocksOf(range);
-		const only = blocks.length === 1 ? blocks[0] : undefined;
-		if (only == null) {
-			return [];
-		}
-		const own = this.registry.get(blockAttrs(only.node).kind)?.actions ?? [];
-		return this.env.references != null ? [...own, COPY_LINK_ACTION] : own;
+		const only = this.onlyBlock(range);
+		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+	}
+
+	/** Whether the block menu offers Copy link to block: for one block, where the page can give it an anchor */
+	canCopyLink(range: TBlockRange): boolean {
+		return this.env.references != null && this.onlyBlock(range) != null;
 	}
 
 	/** The block's options the block menu shows, those placed there, when the range is one block */
@@ -155,12 +152,8 @@ export class BlockActions {
 
 	// MARK: - Actions
 
-	/** Has the block's parts carry out one of its actions, or the chrome Copy link to block; `false` when none did */
+	/** Has the block's parts carry out one of its actions; `false` when none did */
 	runAction(range: TBlockRange, id: string): boolean {
-		if (id === COPY_LINK_ACTION.id) {
-			void this.copyLink(range);
-			return true;
-		}
 		const dom = this.attached.view?.nodeDOM(range.from);
 		return dom instanceof HTMLElement && runBlockAction(dom, id);
 	}
@@ -313,7 +306,7 @@ export class BlockActions {
 
 	/**
 	 * Notion's Turn into Synced block: the run's blocks go into one synced block, which the host writes with its
-	 * anchor, so the page reads it back
+	 * anchor, as one step of the editor's history
 	 */
 	private async turnIntoSynced(range: TBlockRange): Promise<void> {
 		const references = this.env.references;
@@ -456,31 +449,25 @@ export class BlockActions {
 	}
 
 	/**
-	 * Notion's Move to: the blocks go to the end of the page at `path` and out of this one, as one step of the editor's
-	 * history, whose undo, by ⌘Z or the toast, takes them out there and puts them back here
+	 * Notion's Move to: every run of the blocks goes to the end of the page at `path`, in their order, with their
+	 * anchors, and out of this one, as one step of the editor's history, whose undo, by ⌘Z or the toast, takes them out
+	 * there and puts them back here
 	 */
 	async moveTo(range: TBlockRange, path: string): Promise<void> {
-		const view = this.attached.view;
-		if (view == null) {
+		const doc = this.attached.view?.state.doc;
+		if (doc == null) {
 			return;
 		}
+		// Each run by its first and last block
+		const ends = this.selection.runsFor(range).flatMap((run) => {
+			const blocks = rangeBlocks(doc, run);
+			const first = blocks[0];
+			const last = blocks.at(-1);
+			return first != null && last != null ? [first, last] : [];
+		});
 		try {
-			const moved = await this.host.moveTo(path, await this.moving(range));
-			if (this.attached.view !== view) {
-				await moved.undo();
-				return;
-			}
-			const tr = view.state.tr;
-			let at = range.from;
-			for (const run of [...this.selection.runsFor(range)].reverse()) {
-				at = removeRange(tr, run);
-			}
-			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
-			this.history.dispatchTied(view, setBlockSelection(tr, null).scrollIntoView(), {
-				change: moved,
-				title: `Moved to ${moved.title}`,
-				what: 'the move'
-			});
+			const moved = await this.host.moveTo(path, this.env.places(ends));
+			await this.history.take(moved, { title: `Moved to ${moved.title}`, what: 'the move' });
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't move the blocks",
@@ -547,22 +534,6 @@ export class BlockActions {
 		}
 	}
 
-	/**
-	 * What Move to takes: one run of blocks by its place in the page, so Rust carries their anchors and the links to
-	 * them along; several runs by their Markdown
-	 */
-	private async moving(range: TBlockRange): Promise<TMoving> {
-		const doc = this.attached.view?.state.doc;
-		const runs = this.selection.runsFor(range);
-		const blocks = doc != null && runs.length === 1 ? rangeBlocks(doc, range) : [];
-		const first = blocks[0];
-		const last = blocks.at(-1);
-		if (first != null && last != null) {
-			return { blocks: this.env.places([first, last]) };
-		}
-		return { markdown: await this.markdownOf(range) };
-	}
-
 	/** The blocks' Markdown, each run's as the file has it, or written by the engine when it changed */
 	private markdownOf(range: TBlockRange): Promise<string> {
 		const doc = this.attached.view?.state.doc;
@@ -609,13 +580,6 @@ function settingsText(block: Node): string {
 	const first = block.firstChild;
 	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
-
-/** Notion's Copy link to block, a row of every block's menu, which the chrome carries out */
-const COPY_LINK_ACTION: TBlockAction = {
-	id: 'copy-link',
-	label: 'Copy link to block',
-	icon: 'link'
-};
 
 /** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */
 const DELETE_ACTION = 'delete';

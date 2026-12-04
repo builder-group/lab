@@ -1,6 +1,6 @@
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import React from 'react';
-import { scrollParent } from '@/lib';
+import { SCROLL_HELD, scrollParent } from '@/lib';
 import type { TRowItem } from './row-window';
 
 /**
@@ -53,17 +53,18 @@ export function useVirtualRows(
 		enabled: scroller != null,
 		initialOffset: () => scroller?.scrollTop ?? 0
 	});
-	// A line measured above the page's top edge moves what shows; the page's scroll hold keeps it in place for a
-	// view wholly above the edge, so the virtualizer does only for one the edge runs through, and never both
+	// A line measured above the top edge moves what shows. In a page whose editor holds its scroll, the hold keeps in
+	// place the first block starting in view, so the virtualizer does only for a view that fills the page from above
+	// its top edge to below its foot, where no block starts in view, and never both; elsewhere, for a view the edge
+	// runs through.
 	virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
-		const box = boxRef.current;
-		const edge = scroller?.getBoundingClientRect().top;
-		return (
-			box != null &&
-			edge != null &&
-			box.getBoundingClientRect().bottom > edge &&
-			item.start < (instance.scrollOffset ?? 0)
-		);
+		const box = boxRef.current?.getBoundingClientRect();
+		const view = scroller?.getBoundingClientRect();
+		if (box == null || view == null || item.start >= (instance.scrollOffset ?? 0)) {
+			return false;
+		}
+		const isHeld = scroller?.hasAttribute(SCROLL_HELD) === true;
+		return isHeld ? box.top < view.top && box.bottom >= view.bottom : box.bottom > view.top;
 	};
 	const items = virtualizer.getVirtualItems();
 	const first = items[0];

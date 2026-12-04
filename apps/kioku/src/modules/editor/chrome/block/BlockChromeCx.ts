@@ -43,7 +43,8 @@ export class BlockChromeCx {
 	readonly menu: BlockMenuCx;
 	readonly actions: BlockActions;
 	private readonly attached: TAttached = { view: null, frame: null };
-	private readonly history: BlockHistory;
+	/** The chrome's part of the editor's history, which takes a change Rust wrote in the page as one step (`take`) */
+	readonly history: BlockHistory;
 	private readonly keys: BlockKeys;
 
 	constructor(
@@ -54,7 +55,7 @@ export class BlockChromeCx {
 		env: TBlockChromeEnv
 	) {
 		this.selection = new BlockSelection(this.attached);
-		this.history = new BlockHistory(this.attached);
+		this.history = new BlockHistory(this.attached, env);
 		const context: TBlockContext = {
 			attached: this.attached,
 			registry,
