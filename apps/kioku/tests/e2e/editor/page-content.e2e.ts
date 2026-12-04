@@ -146,6 +146,35 @@ test.describe('page content', () => {
 		await expect(callout.getByRole('button', { name: 'Change callout icon' })).toHaveText('🌱');
 	});
 
+	test('should match Notion: Remove in a callout’s emoji picker leaves it without one, and Edit icon adds one back', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(page, workspace, 'Content', '> [!note] Water early\n');
+		const callout = editor(page).locator('.kioku-callout');
+		const icon = callout.getByRole('button', { name: 'Change callout icon' });
+		await icon.click();
+		await page.getByRole('button', { name: 'Remove' }).click();
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '> [!note] Water early {icon=none}\n'));
+		await expect(icon).toHaveText('');
+		// The text takes the emoji's place, as Notion's moves left by the emoji's width
+		expect((await icon.boundingBox())?.width).toBe(0);
+		await clickOnHover(
+			editor(page).getByText('Water early'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		await page.getByRole('option', { name: 'Edit icon' }).click();
+		await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+		await page.getByRole('searchbox', { name: 'Filter emoji' }).fill('seedling');
+		await page.locator('button', { hasText: '🌱' }).first().click();
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '> [!note] Water early {icon=🌱}\n'));
+		await expect(icon).toHaveText('🌱');
+	});
+
 	test('should open a link row from anywhere on it with one click, without selecting it', async ({
 		page,
 		workspace

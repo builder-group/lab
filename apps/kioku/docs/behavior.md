@@ -165,6 +165,7 @@ At the start of a line, then a space.
 ## Other blocks
 
 - **C1** A callout's emoji sits in a 24px box left of its first line, a click on it opens the emoji picker, and Enter stays inside: [page content › should change a callout’s emoji from the emoji picker](../tests/e2e/editor/page-content.e2e.ts)
+- Remove in a callout's emoji picker leaves it without an emoji, its text taking the emoji's place, as Notion's, written `{icon=none}`; the block menu's Edit icon adds one back, see [callouts](../crates/kioku-markdown/SPEC.md#51-callouts): [page content › should match Notion: Remove in a callout’s emoji picker leaves it without one, and Edit icon adds one back](../tests/e2e/editor/page-content.e2e.ts)
 - A callout without a color is gray, as Notion's are, in light and dark, and Default background in its Color menu makes it a border with no fill, written `{background=default}`; Gray background writes no color again: [page content › should draw a callout gray without a color, as Notion’s, and with a border once Default](../tests/e2e/editor/page-content.e2e.ts)
 - A callout colored in Obsidian shows its color, and a color picked for it is written in Obsidian's form, see [callouts](../crates/kioku-markdown/SPEC.md#51-callouts): [built-in blocks › should read Obsidian’s `[!note|red]` as the callout’s color and write a new color in the same form](../src/modules/editor/blocks/blocks.test.ts)
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**

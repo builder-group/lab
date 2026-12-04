@@ -130,9 +130,10 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 
 - A quote is a callout when its first line, after `>` and one optional space, is a `callout-line`. Anything else is a quote, such as `> [!note]text`, `> [!]`, `> \[!note]`, or `[!note]` on a later line.
 - The callout's blocks follow on lines starting with `> `, and `>` alone on blank lines.
-- A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. The kind sets the callout's emoji. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
+- A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
 - The title is optional. A callout without a title but with attributes is `> [!note] {background=red}`. The title and attributes are split as a container's are (section 9.3).
 - A callout takes `color`, `background` and `icon`. Without a `background` it is gray, as Notion's callouts are, and `background=default` gives it none, Notion's callout without a color.
+- The kind sets the callout's emoji unless `icon` names another, and `icon=none` gives it none, Notion's callout after Remove: `> [!note] {icon=none}`.
 - **Its own line.** A callout's own line, Notion's callout text beside its emoji, is its title, or without a title its first paragraph. A callout whose own line is empty while it holds blocks is written with a blank line, `>` alone, between its first line and its first block, so that block isn't read as its line. A writer writes that blank line only then, and a reader reads a callout without a title whose first block follows a blank line as one whose own line is empty.
 
 <a id="ex-callout"></a>
@@ -428,7 +429,7 @@ Tree: `quote {color=green} [list [item [paragraph]]]`
 These keys are the whole vocabulary. A writer writes them in this order, then other keys as they were written, then ids it keeps (COMPATIBILITY), then classes. A key is added here once the app uses it, which doesn't change the version.
 
 - `color`, `background`: `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`, none by default. On a span, paragraph, heading, list item, to-do, quote, callout or toggle. A callout's `background` also takes `default`, and is `gray` by default (5.1).
-- `icon`: an emoji, the kind's by default. On a callout.
+- `icon`: an emoji, the kind's by default, or `none` for no emoji. On a callout.
 - `level`: 1 to 6. On a toggle, which makes it a toggle heading.
 - `ratio`: a number above 0, without a trailing `.0`, such as `2` or `1.5`, 1 by default. On a column.
 - `align`: `left` or `right`, centered by default. On an image, video or embed.

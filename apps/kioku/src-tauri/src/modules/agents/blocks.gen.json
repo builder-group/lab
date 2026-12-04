@@ -147,9 +147,10 @@
 			"native": "callout"
 		},
 		"identity": null,
-		"description": "A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
+		"description": "A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background. `icon=none` leaves out the emoji.",
 		"examples": [
-			"> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n"
+			"> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n",
+			"> [!note] {icon=none}\n> Without an emoji.\n"
 		],
 		"options": []
 	},
