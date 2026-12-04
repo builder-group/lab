@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import * as library from '@/components';
+import { DESIGN_CATEGORIES } from './categories';
+
+/**
+ * What the library exports that has no examples of its own: the providers and contexts the app mounts once, which
+ * every example already sits in, and a focus helper the overlays use inside
+ */
+const NOT_SHOWN = new Set<unknown>([
+	library.AppProvider,
+	library.ThemeProvider,
+	library.ToastProvider,
+	library.TooltipProvider,
+	library.PortalContainerContext,
+	library.RememberFocus
+]);
+
+describe('Settings › Components', () => {
+	it('should show every component the library exports in a category', async () => {
+		// Prepare
+		const contents = await Promise.all(DESIGN_CATEGORIES.map((category) => category.load()));
+		const covered = new Set(contents.flatMap((content) => content.covers));
+
+		// Act
+		const missing = Object.entries(library)
+			.filter(([name, value]) => isComponentName(name) && !NOT_SHOWN.has(value))
+			.filter(([, value]) => !covered.has(value))
+			.map(([name]) => name);
+
+		// Assert
+		expect(missing).toEqual([]);
+	});
+
+	it('should leave out only what the library exports', () => {
+		const exported = new Set<unknown>(Object.values(library));
+		expect([...NOT_SHOWN].filter((value) => !exported.has(value))).toEqual([]);
+	});
+});
+
+/** A component's name, such as `Button`, rather than a constant such as `OVERLAY_ROW` or a hook */
+function isComponentName(name: string): boolean {
+	return /^[A-Z][a-z]/.test(name);
+}

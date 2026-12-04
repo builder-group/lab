@@ -36,7 +36,7 @@ export const Fields: React.FC = () => (
 							variant={variant}
 							size={size}
 							placeholder={INPUT_PLACEHOLDERS[variant]}
-							className="w-36"
+							className="w-28"
 						/>
 					)}
 				/>
@@ -60,7 +60,7 @@ export const Fields: React.FC = () => (
 						key={font}
 						size="sm"
 						font={font}
-						defaultValue={font === 'mono' ? 'notes/daily.md' : '1,234.50'}
+						defaultValue={FONT_EXAMPLES[font]}
 						className="w-36"
 					/>
 				))}
@@ -191,6 +191,12 @@ const INPUT_PLACEHOLDERS: Record<TInputVariant, string> = {
 	blank: 'Search actions…',
 	ghost: 'Untitled',
 	cell: 'Empty'
+};
+
+const FONT_EXAMPLES: Record<(typeof INPUT_FONTS)[number], string> = {
+	sans: 'Field notes',
+	mono: 'notes/daily.md',
+	numeric: '1,234.50'
 };
 
 const VERSION_OPTIONS = [

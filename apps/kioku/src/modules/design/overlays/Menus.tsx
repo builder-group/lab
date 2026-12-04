@@ -30,7 +30,7 @@ import {
 	Trash2Icon,
 	TypeIcon
 } from '@/components';
-import { Row, Section } from '../kit/Section';
+import { Pinned, Row, Section } from '../kit/Section';
 
 /** `Menu` pinned open with every kind of row, then the menus that open at a point */
 export const Menus: React.FC = () => (
@@ -43,7 +43,7 @@ export const Menus: React.FC = () => (
 			rule="Every kind of row: action, shortcut, switch, checkbox, radio, submenu with its value, danger"
 			isWide
 		>
-			<div className="h-88">
+			<Pinned className="h-88">
 				<Menu open modal={false}>
 					<MenuTrigger render={<Button variant="ghost" data-popup-open="" />}>
 						Page actions
@@ -53,7 +53,7 @@ export const Menus: React.FC = () => (
 						<MenuRows />
 					</MenuContent>
 				</Menu>
-			</div>
+			</Pinned>
 		</Row>
 		<Row
 			label="Live"

@@ -125,6 +125,21 @@ const SURFACES = [
 	{ label: 'Overlay', className: 'bg-overlay border-base-content/11 shadow-overlay' }
 ] as const;
 
+/**
+ * A popup pinned open in place, such as a menu with every kind of row: it mounts inside this box rather than the
+ * window, and the box is inert, so the pinned popup never takes focus or the keys from the page around it, and two
+ * pinned in both themes never pass focus back and forth
+ */
+export const Pinned: React.FC<{ className?: string; children: React.ReactNode }> = (props) => {
+	const { className, children } = props;
+	const [element, setElement] = React.useState<HTMLDivElement | null>(null);
+	return (
+		<div ref={setElement} inert className={cn('relative', className)}>
+			<PortalContainerContext value={element}>{children}</PortalContainerContext>
+		</div>
+	);
+};
+
 /** Which theme the page shows its examples in: one, or both side by side */
 export type TThemeShown = 'light' | 'dark' | 'both';
 

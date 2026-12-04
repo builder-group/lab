@@ -32,6 +32,7 @@ import {
 	UnderlineIcon,
 	WindowHeader
 } from '@/components';
+import { cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
 import { Row, Section } from '../kit/Section';
 
@@ -43,7 +44,10 @@ const Layout: React.FC = () => (
 		>
 			{CARD_VARIANTS.map((variant) => (
 				<Row key={variant} label={variant} rule={CARD_RULES[variant]}>
-					<Card variant={variant} className="h-16 w-40 justify-center px-3 text-sm">
+					<Card
+						variant={variant}
+						className={cn('w-40 justify-center px-3 text-sm', variant !== 'rows' && 'h-16')}
+					>
 						{variant === 'rows' ? (
 							<>
 								<span className="py-1">Row</span>

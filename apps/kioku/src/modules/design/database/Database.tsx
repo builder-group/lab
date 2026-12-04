@@ -24,7 +24,12 @@ const Database: React.FC = () => (
 							<div key={place.label} className="flex min-w-0 flex-col gap-1">
 								<span className="text-subtle text-xs">{place.label}</span>
 								<span className={cn('flex h-8 min-w-0 items-center', place.className)}>
-									<PropertyValue property={VALUES[type].property} value={VALUES[type].value} />
+									<PropertyValue
+										property={VALUES[type].property}
+										value={VALUES[type].value}
+										// A checkbox as a row that can be ticked shows it, rather than disabled
+										onToggle={() => undefined}
+									/>
 								</span>
 							</div>
 						))}
@@ -186,7 +191,7 @@ const VALUES: Record<TPropertyType, { property: TProperty; value: unknown; rule:
 	},
 	relation: {
 		property: { name: 'Project', type: 'relation' },
-		value: [{ title: 'Field notes', path: null }],
+		value: [{ title: 'Field notes', path: 'design-preview/Field notes.md' }],
 		rule: 'A chip per related page, its icon and title'
 	},
 	rollup: {
