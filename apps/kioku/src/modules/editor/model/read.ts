@@ -160,7 +160,8 @@ export function readBlock(
 			);
 		case 'code':
 			return make(
-				{ data: withDefaults(spec, { info: block.info ?? '' }) },
+				// The info string as written, the attributes in it too, which the crate writes in place of those read
+				attrsOf(spec, { info: block.info ?? '' }, block.attrs),
 				nodeType('code_text').create(null, codeText(block.text)),
 				[]
 			);

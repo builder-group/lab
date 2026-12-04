@@ -2,7 +2,7 @@
 //! Kioku's form. What the format has no place for is counted for the report instead.
 //!
 //! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
-//!   first line, callout icons `{icon=…}`, and toggle headings `:::toggle Title {level=2}`.
+//!   first line, callout icons `{icon=…}` and `{icon=none}` without one, and toggle headings `:::toggle Title {level=2}`.
 //! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
 //! - Columns become `:::columns` with a `:::column` for each, tabs a toggle for each.
 //! - A synced block's original becomes a `:::synced ^id` container where it is, and each copy an embed of it,
@@ -191,6 +191,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             };
             return vec![node(EditKind::Code {
                 info: language(content["language"].as_str().unwrap_or_default()),
+                attrs: None,
                 text,
                 closed: true,
             })];
@@ -203,6 +204,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             if expression.lines().any(|l| l.trim() == "$$") {
                 return vec![node(EditKind::Code {
                     info: "latex".to_string(),
+                    attrs: None,
                     text: format!("{expression}\n"),
                     closed: true,
                 })];
@@ -449,11 +451,11 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         let is_kinds_own = crate::notion::callouts::plain(emoji)
             == crate::notion::callouts::plain(crate::notion::callouts::kind_icon(kind));
         if !is_kinds_own {
-            extra.push(Attr::Pair {
-                key: "icon".to_string(),
-                value: emoji.to_string(),
-            });
+            extra.push(pair("icon", emoji));
         }
+    } else if content["icon"].is_null() {
+        // Notion's callout after Remove, without an icon
+        extra.push(pair("icon", crate::notion::callouts::NO_ICON));
     }
     // Kioku's callouts are gray without a color, Notion's `default` is none
     let color = match content["color"].as_str() {

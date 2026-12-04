@@ -147,9 +147,10 @@
 			"native": "callout"
 		},
 		"identity": null,
-		"description": "A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
+		"description": "A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background. `icon=none` leaves out the emoji.",
 		"examples": [
-			"> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n"
+			"> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n",
+			"> [!note] {icon=none}\n> Without an emoji.\n"
 		],
 		"options": []
 	},
@@ -363,11 +364,35 @@
 			"code": "mermaid"
 		},
 		"identity": null,
-		"description": "A Mermaid diagram, drawn from its source.",
+		"description": "A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.",
 		"examples": [
-			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n"
+			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n",
+			"```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n"
 		],
-		"options": []
+		"options": [
+			{
+				"key": "show",
+				"label": "Show",
+				"type": "choice",
+				"choices": [
+					{
+						"value": "code",
+						"label": "Code"
+					},
+					{
+						"value": "preview",
+						"label": "Preview"
+					},
+					{
+						"value": "split",
+						"label": "Split"
+					}
+				],
+				"default": "split",
+				"stored": "attribute",
+				"place": "toolbar"
+			}
+		]
 	},
 	{
 		"id": "view",

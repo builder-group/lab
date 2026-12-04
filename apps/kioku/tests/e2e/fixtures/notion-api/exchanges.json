@@ -1229,6 +1229,36 @@
     },
     {
      "object": "block",
+     "id": "70000000-0000-0000-0000-000000000080",
+     "type": "callout",
+     "callout": {
+      "rich_text": [
+       {
+        "type": "text",
+        "text": {
+         "content": "Plain note",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Plain note",
+        "href": null
+       }
+      ],
+      "icon": null,
+      "color": "default"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
      "id": "70000000-0000-0000-0000-000000000010",
      "type": "toggle",
      "toggle": {

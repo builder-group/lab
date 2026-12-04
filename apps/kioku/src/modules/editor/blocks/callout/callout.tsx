@@ -1,15 +1,16 @@
 import type React from 'react';
 import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
-import { calloutIcon } from './callout-line';
+import { calloutIcon, NO_CALLOUT_ICON } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
 
-/** The callout's emoji, which opens the emoji picker and writes the pick as `{icon=…}` */
+/** The callout's emoji, which opens the emoji picker and writes the pick as `{icon=…}`, and Remove as `{icon=none}` */
 const CalloutIconPart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, pagePath, readOnly } = props;
 	return (
 		<CalloutIcon
 			emoji={calloutIcon(attrs)}
 			onPick={(icon) => setAttrs({ icon })}
+			onRemove={() => setAttrs({ icon: NO_CALLOUT_ICON })}
 			host={host}
 			pagePath={pagePath}
 			readOnly={readOnly}
@@ -22,8 +23,11 @@ export const callout = defineBlock({
 	id: 'callout',
 	label: 'Callout',
 	description:
-		"A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background.",
-	examples: ['> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n'],
+		"A callout, GitHub's and Obsidian's alert, with an emoji, a title and the blocks it holds, gray unless it has a background. `icon=none` leaves out the emoji.",
+	examples: [
+		'> [!tip] Budget {background=green icon=💶}\n> 600 € for both.\n',
+		'> [!note] {icon=none}\n> Without an emoji.\n'
+	],
 	icon: 'message-square-text',
 	markdown: { native: 'callout' },
 	content: { line: 'richText', holds: 'blocks' },

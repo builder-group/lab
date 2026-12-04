@@ -130,9 +130,10 @@ title        = ? inline Markdown up to the attributes or anchor ? ;
 
 - A quote is a callout when its first line, after `>` and one optional space, is a `callout-line`. Anything else is a quote, such as `> [!note]text`, `> [!]`, `> \[!note]`, or `[!note]` on a later line.
 - The callout's blocks follow on lines starting with `> `, and `>` alone on blank lines.
-- A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. The kind sets the callout's emoji. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
+- A writer writes one of the kinds `note`, `tip`, `important`, `warning` and `caution`, in lowercase, and no metadata or fold. COMPATIBILITY says how a reader takes other kinds, metadata and folds.
 - The title is optional. A callout without a title but with attributes is `> [!note] {background=red}`. The title and attributes are split as a container's are (section 9.3).
 - A callout takes `color`, `background` and `icon`. Without a `background` it is gray, as Notion's callouts are, and `background=default` gives it none, Notion's callout without a color.
+- The kind sets the callout's emoji unless `icon` names another, and `icon=none` gives it none, Notion's callout after Remove: `> [!note] {icon=none}`.
 - **Its own line.** A callout's own line, Notion's callout text beside its emoji, is its title, or without a title its first paragraph. A callout whose own line is empty while it holds blocks is written with a blank line, `>` alone, between its first line and its first block, so that block isn't read as its line. A writer writes that blank line only then, and a reader reads a callout without a title whose first block follows a blank line as one whose own line is empty.
 
 <a id="ex-callout"></a>
@@ -215,9 +216,9 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 ````
 
 - The language is a [GitHub Linguist](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml) name or alias, so `js` and `javascript` both work. A writer writes the language the person chose. Without a language, the code is plain text.
-- The rest of the info string is kept as written. When it reads as attributes, they are the block's, though no key is registered for code yet. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
+- The rest of the info string is kept as written. When it reads as attributes, they are the block's, written after the language and before an anchor. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
-- A ` ```mermaid ` block is a Mermaid diagram.
+- A ` ```mermaid ` block is a Mermaid diagram. It shows its code with the diagram below, as Notion's Split, `{show=code}` only its code and `{show=preview}` only the diagram.
 - A fence whose first word is a block's identity, such as `kioku-view@1`, is a block, not code (section 9.7).
 
 <a id="ex-code"></a>
@@ -225,6 +226,17 @@ info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 ````md
 ```bash
 rsync -a ~/Notes /Volumes/Backup/Notes
+```
+````
+
+A diagram showing only its diagram:
+
+<a id="ex-mermaid-show"></a>
+
+````md
+```mermaid {show=preview}
+graph TD
+  Seed --> Sprout
 ```
 ````
 
@@ -428,12 +440,13 @@ Tree: `quote {color=green} [list [item [paragraph]]]`
 These keys are the whole vocabulary. A writer writes them in this order, then other keys as they were written, then ids it keeps (COMPATIBILITY), then classes. A key is added here once the app uses it, which doesn't change the version.
 
 - `color`, `background`: `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` or `red`, none by default. On a span, paragraph, heading, list item, to-do, quote, callout or toggle. A callout's `background` also takes `default`, and is `gray` by default (5.1).
-- `icon`: an emoji, the kind's by default. On a callout.
+- `icon`: an emoji, the kind's by default, or `none` for no emoji. On a callout.
 - `level`: 1 to 6. On a toggle, which makes it a toggle heading.
 - `ratio`: a number above 0, without a trailing `.0`, such as `2` or `1.5`, 1 by default. On a column.
 - `align`: `left` or `right`, centered by default. On an image, video or embed.
 - `width`: pixels, the page's width by default. On an image, video or embed.
 - `height`: pixels, the block's own by default. On a PDF or embed.
+- `show`: `code`, `preview` or `split`, `split` by default. On a Mermaid diagram (5.3).
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.

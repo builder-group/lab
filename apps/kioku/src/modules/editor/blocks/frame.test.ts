@@ -113,7 +113,7 @@ describe('blocks declared beside the built-in ones', () => {
 			...change
 		});
 
-		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`, as code
+		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`, as an equation
 		expect(() => defineBlock(spec({ markdown: { directive: 'kanban' } }))).toThrow(
 			'a directive holds line and blocks, not none'
 		);
@@ -123,14 +123,14 @@ describe('blocks declared beside the built-in ones', () => {
 		expect(() =>
 			defineBlock(
 				spec({
-					markdown: { code: 'chart' },
+					markdown: { native: 'math' },
 					content: { code: true },
 					attrs: { theme: { type: 'string' } }
 				})
 			)
 		).toThrow('theme would never be written');
 		expect(() =>
-			defineBlock(spec({ markdown: { code: 'chart' }, content: { code: true }, colors: true }))
+			defineBlock(spec({ markdown: { native: 'math' }, content: { code: true }, colors: true }))
 		).toThrow('color, background would never be written');
 	});
 
