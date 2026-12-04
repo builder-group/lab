@@ -80,7 +80,9 @@ export interface TBlockFiles {
 /**
  * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
  * only an image, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
- * block, `code` a code fence by its language, `*` for any language not claimed by another block.
+ * block, `code` a code fence by its language, `*` for any language not claimed by another block. A third party's
+ * directive or fence names its `owner` and the `version` of its format, `:::acme-quiz@1` and ```` ```acme-chart@2 ````;
+ * Kioku's own leave both out, see `spec/identity.ts`.
  */
 export type TBlockMarkdown =
 	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
@@ -90,9 +92,17 @@ export type TBlockMarkdown =
 			extensions?: string[];
 	  }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
-	| { directive: string }
-	| { fence: string }
+	| ({ directive: string } & TBlockOwner)
+	| ({ fence: string } & TBlockOwner)
 	| { code: string };
+
+/** Who owns a directive or a fence, and the newest version of it the spec reads; Kioku's own leave both out */
+export interface TBlockOwner {
+	/** A third party's name, such as `acme`, letters and digits; never `kioku` */
+	owner?: string;
+	/** The newest version of the block's format the spec reads; a block written in a newer one stays as written */
+	version?: number;
+}
 
 /**
  * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, code, plain

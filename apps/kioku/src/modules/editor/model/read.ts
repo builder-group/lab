@@ -9,6 +9,7 @@ import type {
 	TMdRow,
 	TSpan
 } from '../markdown/ast';
+import { readIdentity } from '../spec/identity';
 import {
 	attrsSig,
 	entryAttrs,
@@ -128,7 +129,11 @@ export function readBlock(
 				{
 					...attrsOf(spec, {}, block.attrs),
 					// A block claiming every directive keeps the name it was read with, to write it back
-					form: { closed: block.closed, name: isAnyDirective(spec) ? block.name : undefined },
+					form: {
+						closed: block.closed,
+						name: isAnyDirective(spec) ? block.name : undefined,
+						version: readIdentity(block)?.version ?? undefined
+					},
 					lineFrom: 'title'
 				},
 				block.title != null ? titleLine(block.title) : emptyLine(),
@@ -163,7 +168,7 @@ export function readBlock(
 		}
 		case 'fenced_block':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { version: block.version } },
+				{ ...attrsOf(spec, {}, block.attrs), form: { version: readIdentity(block)?.version } },
 				nodeType('atom').create({ text: block.text }),
 				[]
 			);

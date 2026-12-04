@@ -1,4 +1,12 @@
 import type { TMdBlock } from '../markdown/ast';
+import {
+	directiveWritten,
+	formKey,
+	isClaimedBy,
+	KIOKU_OWNER,
+	partyIdentity,
+	readIdentity
+} from './identity';
 import type { TBlockAttrs, TBlockDefinition, TSlashEntry } from './types';
 
 /**
@@ -69,7 +77,11 @@ export class BlockRegistry {
 		return ranked[0]?.id ?? null;
 	}
 
-	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
+	/**
+	 * The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source. A directive or a
+	 * fence is claimed by its identity up to the version its spec knows, so one a newer version wrote is a frame or a
+	 * source block, kept byte for byte.
+	 */
 	claim(block: TMdBlock): TBlockDefinition | null {
 		const image = isImageOnly(block) ? this.imageSpec(imageUrl(block)) : undefined;
 		if (image != null) {
@@ -81,6 +93,7 @@ export class BlockRegistry {
 		if (file != null) {
 			return file;
 		}
+		const identity = readIdentity(block);
 		return (
 			this.specs.find((spec) => {
 				const form = spec.markdown;
@@ -96,10 +109,10 @@ export class BlockRegistry {
 					return form.list === list;
 				}
 				if ('directive' in form) {
-					return block.type === 'container' && block.name === form.directive;
+					return block.type === 'container' && isClaimedBy(spec, identity);
 				}
 				if ('fence' in form) {
-					return block.type === 'fenced_block' && block.name === form.fence;
+					return block.type === 'fenced_block' && isClaimedBy(spec, identity);
 				}
 				return block.type === 'code' && form.code === (block.lang ?? '');
 			}) ??
@@ -231,6 +244,30 @@ export function checkBlock(spec: TBlockDefinition): void {
 	if (check != null && spec.attrs?.[check]?.type !== 'boolean') {
 		throw new Error(`Block "${spec.id}": its check trait names ${check}, not a boolean attribute`);
 	}
+	checkOwner(spec);
+}
+
+/**
+ * Throws for a third party's directive or fence without a version or an identity's form, and for a Kioku one naming
+ * a version, which `kioku-format` owns for its fences and the workspace's version covers for its containers
+ */
+function checkOwner(spec: TBlockDefinition): void {
+	const form = spec.markdown;
+	if (!('directive' in form) && !('fence' in form)) {
+		return;
+	}
+	const name = 'directive' in form ? form.directive : form.fence;
+	const owner = form.owner ?? KIOKU_OWNER;
+	if (owner === KIOKU_OWNER) {
+		if (form.version != null) {
+			throw new Error(`Block "${spec.id}": Kioku's own blocks take their version from the format`);
+		}
+		return;
+	}
+	const written = `${owner}-${name}@${String(form.version)}`;
+	if (partyIdentity(written) == null) {
+		throw new Error(`Block "${spec.id}": ${written} isn't a third party's identity, owner-name@N`);
+	}
 }
 
 /** What each Markdown form holds, as the reader makes it and the writer saves it */
@@ -282,11 +319,8 @@ function contentKind(spec: TBlockDefinition): TContentKind {
 /** The Markdown nodes a spec claims, by which no two specs may be the same */
 function claimKeys(spec: TBlockDefinition): string[] {
 	const form = spec.markdown;
-	if ('directive' in form) {
-		return [`:::${form.directive}`];
-	}
-	if ('fence' in form) {
-		return [`\`\`\`kioku-${form.fence}`];
+	if ('directive' in form || 'fence' in form) {
+		return [formKey(spec) ?? ':::*'];
 	}
 	if ('code' in form) {
 		return [`\`\`\`${form.code}`];
@@ -355,20 +389,17 @@ export function isAnyDirective(spec: TBlockDefinition): boolean {
 }
 
 /**
- * The name a directive block is written with: its spec's, or for a spec claiming every directive the one it was read
- * with, kept in its `form`; `null` for a block of another form or a new one without a name
+ * The identity a directive block is written with: its spec's, in the version it was read with, or for a spec claiming
+ * every directive the one it was read with, kept in its `form`; `null` for a block of another form or a new frame
  */
 export function directiveName(
-	markdown: TBlockDefinition['markdown'],
+	spec: TBlockDefinition,
 	form: Record<string, unknown>
 ): string | null {
-	if (!('directive' in markdown)) {
-		return null;
+	if (isAnyDirective(spec)) {
+		return typeof form['name'] === 'string' ? form['name'] : null;
 	}
-	if (markdown.directive !== '*') {
-		return markdown.directive;
-	}
-	return typeof form['name'] === 'string' ? form['name'] : null;
+	return directiveWritten(spec, typeof form['version'] === 'number' ? form['version'] : null);
 }
 
 /** The native form's name, or the envelope's, such as `item`, `directive` or `code` */

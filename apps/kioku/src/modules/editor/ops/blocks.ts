@@ -3,6 +3,7 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
+import { fenceWritten } from '../spec/identity';
 import {
 	colorAttrs,
 	nativeOf,
@@ -181,10 +182,11 @@ export async function blockFromUrl(
 	url: string,
 	host: Pick<TBlockHost, 'withBlockSettings'>
 ): Promise<Node> {
-	if (!('fence' in spec.markdown)) {
+	const fence = fenceWritten(spec, null);
+	if (fence == null) {
 		throw new Error(`A ${spec.id} isn't made from a link`);
 	}
-	const body = await host.withBlockSettings(spec.markdown.fence, '', { url });
+	const body = await host.withBlockSettings(fence.name, '', { url });
 	const made = newBlock(spec);
 	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }

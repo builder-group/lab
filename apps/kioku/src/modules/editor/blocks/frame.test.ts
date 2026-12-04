@@ -10,12 +10,12 @@ import { defineBlock, type TBlockDefinition } from '../spec/types';
 import { crateHost } from '../testing/crate-host';
 import { openEditor } from '../testing/test-editor';
 
-// Blocks no built-in is, declared as a workspace's would be: a directive holding blocks and a fence of settings
+// A third party's blocks, declared as one would be: a directive holding blocks and a fence of settings
 const box = defineBlock({
 	id: 'box',
 	label: 'Box',
 	icon: SquareIcon,
-	markdown: { directive: 'box' },
+	markdown: { directive: 'box', owner: 'acme', version: 1 },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { tone: { type: 'string', default: 'plain' } },
 	slash: [
@@ -27,7 +27,7 @@ const chart = defineBlock({
 	id: 'chart',
 	label: 'Chart',
 	icon: ChartBarIcon,
-	markdown: { fence: 'chart' },
+	markdown: { fence: 'chart', owner: 'acme', version: 1 },
 	content: 'none',
 	slash: [{ id: 'chart', label: 'Chart' }],
 	// A part that edits its settings, which the tests drive as it would
@@ -42,11 +42,11 @@ afterAll(() => host.close());
 const PAGE = [
 	'Intro',
 	'',
-	':::box Plan {tone=warm}',
+	':::acme-box@1 Plan {tone=warm}',
 	'Inside',
 	':::',
 	'',
-	'```kioku-chart',
+	'```acme-chart@1',
 	'type: bar',
 	'```',
 	'',
@@ -99,7 +99,9 @@ describe('blocks declared beside the built-in ones', () => {
 
 		// Assert
 		expect(page.kinds()).toEqual(['text', 'chart', 'box']);
-		expect(await page.saved()).toBe('Intro\n\n```kioku-chart\n```\n\n:::box {tone=warm}\n:::\n');
+		expect(await page.saved()).toBe(
+			'Intro\n\n```acme-chart@1\n```\n\n:::acme-box@1 {tone=warm}\n:::\n'
+		);
 	});
 
 	it('should refuse a spec whose Markdown form can’t save what it declares', () => {
@@ -131,7 +133,7 @@ describe('blocks declared beside the built-in ones', () => {
 
 	it('should refuse two blocks with one id, Markdown form or / menu id', () => {
 		expect(() => new BlockRegistry([...BUILT_IN_BLOCKS, box, { ...box, id: 'box-2' }])).toThrow(
-			'claims the Markdown form :::box'
+			'claims the Markdown form :::acme-box'
 		);
 		expect(
 			() => new BlockRegistry([box, { ...chart, slash: [{ id: 'box', label: 'B' }] }])
@@ -153,8 +155,8 @@ const PARTY = [
 	'- Lyon',
 	':::',
 	'',
-	'```acme-chart@1',
-	'type: bar',
+	'```acme-map@1',
+	'place: Lisbon',
 	'```',
 	''
 ].join('\n');
@@ -186,6 +188,86 @@ describe('blocks from a third party this device doesn’t have', () => {
 		// Assert
 		expect(await page.saved()).toBe(
 			PARTY.replace('Capitals {', 'Capitals of Europe {').replace('- Lyon', '- Lyon and Nice')
+		);
+	});
+});
+
+// Blocks a newer version wrote than the specs here know, Kioku's and a third party's alike
+const NEWER = [
+	'Intro',
+	'',
+	':::acme-box@2 Plan {tone=warm}',
+	'Inside',
+	':::',
+	'',
+	'```acme-chart@2',
+	'type: bar',
+	'```',
+	'',
+	'```kioku-view@2',
+	'database: Notes',
+	'layout: someday',
+	'```',
+	''
+].join('\n');
+
+describe('blocks in a version newer than their spec knows', () => {
+	it('should leave them unclaimed, a container a frame and a fence its source, and write them as they were', async () => {
+		// Prepare
+		const { source, doc } = await open(NEWER);
+
+		// Act
+		const output = await host.serialize(source.write(doc).edit, NEWER);
+
+		// Assert
+		expect(kinds(doc)).toEqual(['text', 'frame', 'source', 'source']);
+		expect(blockAttrs(find(doc, 'frame').node).form['name']).toBe('acme-box@2');
+		expect(output.text).toBe(NEWER);
+	});
+
+	it('should keep them byte for byte when the page around them changes', async () => {
+		// Prepare
+		const page = await openEditor(NEWER, { host, registry });
+
+		// Act
+		page.caret('Intro');
+		page.type(' today');
+		page.caret('Inside');
+		page.type(' too');
+
+		// Assert
+		expect(await page.saved()).toBe(
+			NEWER.replace('Intro', 'Intro today').replace('Inside', 'Inside too')
+		);
+	});
+
+	it('should claim a version up to the one it knows and write it back in the version it was read with', async () => {
+		// Prepare
+		const newer = new BlockRegistry([
+			...BUILT_IN_BLOCKS,
+			{ ...box, markdown: { directive: 'box', owner: 'acme', version: 2 } },
+			{ ...chart, markdown: { fence: 'chart', owner: 'acme', version: 2 } }
+		]);
+		const page = await openEditor(PAGE, { host, registry: newer });
+
+		// Act
+		page.caret('Plan');
+		page.type(' today');
+		(await page.part('chart')).setSource('type: line\n');
+
+		// Assert
+		expect(page.kinds()).toEqual(['text', 'box', 'chart', 'frame']);
+		expect(await page.saved()).toBe(
+			PAGE.replace('Plan {', 'Plan today {').replace('type: bar', 'type: line')
+		);
+	});
+
+	it('should refuse a third party’s block without a version and a Kioku one naming one', () => {
+		expect(() => defineBlock({ ...chart, markdown: { fence: 'chart', owner: 'acme' } })).toThrow(
+			"acme-chart@undefined isn't a third party's identity"
+		);
+		expect(() => defineBlock({ ...chart, markdown: { fence: 'chart', version: 2 } })).toThrow(
+			"Kioku's own blocks take their version from the format"
 		);
 	});
 });
