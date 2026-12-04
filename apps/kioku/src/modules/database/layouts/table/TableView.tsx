@@ -49,6 +49,7 @@ import { PropertyField } from '../../properties/PropertyField';
 import {
 	AddPropertyButton,
 	ColumnHeader,
+	RollupSetup,
 	type TDatabaseControls,
 	type TViews
 } from '../../properties/PropertyMenu';
@@ -210,8 +211,22 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onRename,
 		onSelectRows,
 		onTrash: trash,
-		onOpen: (path) => onOpenRow(path)
+		onOpen: (path) => onOpenRow(path),
+		canSetUp: controls != null
 	});
+	// A rollup's setup over its cell, where the database can be changed
+	const setupOf = React.useCallback(
+		(property: TProperty): React.ReactNode =>
+			controls == null || property.type !== 'rollup' ? undefined : (
+				<RollupSetup
+					property={property}
+					properties={properties}
+					schemas={schemas}
+					editSchema={controls.editSchema}
+				/>
+			),
+		[controls, properties, schemas]
+	);
 	const cursor = useFeatureState(grid.$cursor);
 	const editing = useFeatureState(grid.$editing);
 	// Read so the range renders again when its far corner moves
@@ -851,6 +866,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 											onStopEditing={stopEditing}
 											onSetValue={onSetValue}
 											onRename={onRename}
+											setupOf={setupOf}
 											isPeeked={peeked === row.path}
 											openAs={openMode(openIn)}
 											onOpen={onOpenRow}
@@ -1443,6 +1459,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		onStopEditing,
 		onSetValue,
 		onRename,
+		setupOf,
 		onOpen
 	} = props;
 	// The columns near the visible part, and always the selected cell's, so a move or an edit finds it
@@ -1583,6 +1600,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								next ? onStartEditing({ path: row.path, column }, null) : onStopEditing()
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
+							setup={setupOf(property)}
 							className={cn(
 								'pl-2',
 								isWrapped && !isEditing ? 'min-h-9 py-2' : 'h-9',
@@ -1640,6 +1658,8 @@ interface TTableRowProps {
 	onStopEditing: () => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
+	/** What a click on a worked-out value's cell opens, see `TPropertyFieldProps.setup` */
+	setupOf: (property: TProperty) => React.ReactNode;
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
