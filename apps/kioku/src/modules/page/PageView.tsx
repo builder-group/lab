@@ -5,11 +5,11 @@ import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
 import { commands, isNative, videoPlayerOrigin } from '@/environment';
 import { cn, errorMessage, isoDay } from '@/lib';
 import {
-	EmbeddedView,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
-	useDatabaseSchema
+	useDatabaseSchema,
+	ViewBlockView
 } from '../database';
 import {
 	KernelEditor,
@@ -295,7 +295,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							readOnly={!isMarkdownMode}
 							autoFocus={modeSwitch != null}
 							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
-							handleRef={page.textRef}
+							onReady={(text) => page.setText(text)}
 							onChange={(text) => page.saveText(text)}
 							onDone={() => setMarkdownMode(false)}
 						/>
@@ -583,8 +583,8 @@ function linkTitle(workspace: WorkspaceCx, link: TWatchedLink): string | null {
 
 /**
  * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
- * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
- * the page glyph.
+ * more than one page fits, how many. A link to a database without an icon shows the table glyph, as Notion's
+ * always show the linked page's icon or its kind's glyph.
  */
 function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
 	const { target, icon, iconOwner, isDatabase } = link;
@@ -592,7 +592,7 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 		return { ambiguous: target.paths.length };
 	}
 	if (icon == null) {
-		return isDatabase ? { none: true } : null;
+		return isDatabase ? { database: true } : null;
 	}
 	if (!icon.isFile) {
 		return { emoji: icon.value };
@@ -626,7 +626,7 @@ function pageLinkForUrl(workspace: WorkspaceCx, url: string): string | null {
 /** The database module's view, for database view blocks */
 const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { pagePath, ...rest } = props;
-	return <EmbeddedView thisPath={pagePath} {...rest} />;
+	return <ViewBlockView thisPath={pagePath} {...rest} />;
 };
 
 /**
@@ -725,7 +725,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
 	// sit 2px inside the editor.
-	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
+	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-sm)');
 	return (
 		<>
 			<TitleEditor

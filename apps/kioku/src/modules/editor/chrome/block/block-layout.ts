@@ -251,5 +251,6 @@ export interface TMarquee {
 	y1: number;
 }
 
-export const GUTTER_WIDTH = 44;
+// The + and the handle, 24 and 18px, and Notion's 10px between them and the block
+export const GUTTER_WIDTH = 52;
 export const GUTTER_HEIGHT = 24;

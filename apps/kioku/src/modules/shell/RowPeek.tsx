@@ -26,14 +26,7 @@ import {
 } from '../workspace';
 import { PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
-import {
-	FLOATING_INSET,
-	pageColumnWidth,
-	sideForm,
-	sidePlacement,
-	useSideFit,
-	type TSideFit
-} from './side-placement';
+import { sidePeekWidth, useSideWidth } from './side-placement';
 import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
@@ -79,11 +72,11 @@ interface TPeekProps {
 }
 
 /**
- * The side peek, a side surface placed by the side surfaces' one rule, `sidePlacement`, against the tab's page: docked,
- * it is a pane of its own beside the tab's card, a temporary split view whose page narrows beside it; floating, it is the
- * floating surfaces' card over the tab's page below its header, the page keeping its width under it, and covering the
- * tab's page panel. Either way it is a page pane with a page panel of its own, by the same rule inside it. Its width is
- * kept per device. Closing it eases it shut, showing its last page until it is gone.
+ * The side peek, a side surface that always docks, as Notion's does: a pane of its own beside the tab's card, a
+ * temporary split view whose page narrows beside it, down to `PAGE_BESIDE_SURFACE` in a narrow window. It is a page pane
+ * with a page panel of its own, docked inside it, and it widens by the panel while that shows, so its page keeps its
+ * width, as Notion's peek does. Its width is kept per device. Closing it eases it shut, showing its last page until it
+ * is gone.
  */
 const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) => {
 	const { shell, room, target, setTarget } = props;
@@ -96,29 +89,43 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 	const [width, setWidth] = React.useState(() =>
 		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
 	);
-	const fit = useSideFit(room, width, peekFit);
-	// The shell's, for the rule that a floating peek covers the tab's page panel, see `isPanelShown`
-	React.useLayoutEffect(() => shell.$peekPlacement.set(fit.placement), [shell, fit.placement]);
+	// The page panel inside it, which widens it by its own width while it shows; and the tab's, beside the tab's page,
+	// which shares what a narrow window leaves with the peek's, see `sidePeekWidth`
+	const panel = useFeatureState(shell.$pagePanel);
+	const panelWidth = target != null && shell.showsPanel('peek') ? panel.width : 0;
+	const tabPanelWidth = shell.showsPanel('tab') ? panel.width : 0;
+	const fit = React.useCallback(
+		(roomWidth: number) =>
+			sidePeekWidth(roomWidth, {
+				page: width,
+				panel: panelWidth,
+				tabPanel: tabPanelWidth,
+				gap: PEEK_GAP
+			}),
+		[width, panelWidth, tabPanelWidth]
+	);
+	const shownWidth = useSideWidth(room, fit);
+	// Its edge sizes the peek's page, the panel keeping its own width beside it
 	const resize = React.useMemo<TSideResize>(
 		() => ({
 			label: 'Resize side peek',
-			min: PEEK_WIDTH_RANGE.min,
-			max: PEEK_WIDTH_RANGE.max,
-			onResize: setWidth,
+			min: PEEK_WIDTH_RANGE.min + panelWidth,
+			max: PEEK_WIDTH_RANGE.max + panelWidth,
+			onResize: (next) => setWidth(next - panelWidth),
 			onResizeEnd: (next) => {
-				setWidth(next);
-				PEEK_WIDTH.write(next);
+				setWidth(next - panelWidth);
+				PEEK_WIDTH.write(next - panelWidth);
 			}
 		}),
-		[]
+		[panelWidth]
 	);
 
 	return (
 		<SideSurface
 			label="Side peek"
-			form={sideForm('peek', fit.placement)}
+			kind="peek"
 			isShown={target != null}
-			width={fit.width}
+			width={shownWidth}
 			resize={resize}
 			onClose={() => setTarget(null)}
 			closeShortcut="Esc"
@@ -131,21 +138,10 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 	);
 };
 
-/**
- * The side peek's place in a room `roomWidth` wide, where its gap from the tab's card counts with its width. It shows
- * at its own width, but floating it leaves `PAGE_BESIDE_FLOATING` of the page in view.
- */
-function peekFit(roomWidth: number, peekWidth: number): TSideFit {
-	const width = Math.max(0, Math.min(peekWidth, roomWidth - FLOATING_INSET - PAGE_BESIDE_FLOATING));
-	return { placement: sidePlacement(roomWidth, pageColumnWidth(), width + PEEK_GAP), width };
-}
-
 // The widths it can be dragged to, kept on the device
 const PEEK_WIDTH_RANGE = { min: 360, max: 1200 } as const;
-// Its gap from the tab's card where it docks, the card form's `ml-2`
+// Its gap from the tab's card, the peek's `ml-2`
 const PEEK_GAP = 8;
-// What of the page shows left of a floating peek, at the least
-const PAGE_BESIDE_FLOATING = 48;
 
 const PEEK_WIDTH = deviceRecord({
 	name: 'peek-width',
@@ -156,8 +152,7 @@ const PEEK_WIDTH = deviceRecord({
 
 /**
  * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
- * wide. It floats over the window, so it covers the tab's page panel as a floating side peek does, and has a page
- * panel of its own. It fades and scales in as ⌘K does, and leaves the same way faster, showing its last page until it
+ * wide. It floats over the window, the tab's page and its panel dimmed under it, and has a page panel of its own. It fades and scales in as ⌘K does, and leaves the same way faster, showing its last page until it
  * is gone; without motion, under `prefers-reduced-motion`, it goes at once.
  */
 const CenterPeek: React.FC<TPeekProps> = (props) => {
@@ -187,7 +182,7 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 						aria-label="Center peek"
 						aria-hidden={isLeaving || undefined}
 						className={cn(
-							'bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+							'bg-base-200 text-base-content border-base-content/11 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
 							POPUP_MOTION
 						)}
 					>

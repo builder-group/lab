@@ -57,7 +57,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 									: `Opening ${name}…`}
 						</p>
 					) : (
-						<div role="alert" className="flex max-w-sm flex-col items-start gap-1">
+						<div role="alert" className="flex max-w-sm flex-col items-start gap-0.5">
 							<p className="text-base-content text-sm font-medium">
 								{error == null
 									? `Opening “${name}” is taking long`

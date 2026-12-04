@@ -1,5 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, cell, clickOnHover, expect, expectPage, openDatabase, test } from '../test';
+import {
+	box,
+	cell,
+	clickOnHover,
+	expect,
+	expectPage,
+	openDatabase,
+	openRow,
+	test,
+	windowTab
+} from '../test';
 
 /** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
 async function selectCell(page: Page, title: string, column: string): Promise<void> {
@@ -155,6 +165,31 @@ test.describe('table cells', () => {
 		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(true);
 	});
 
+	test('should select a cell’s row with Escape and move it to Trash with Backspace, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Bo Sample', 'Email');
+		await page.keyboard.press('Escape');
+		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
+		await expect(bar).toContainText('1 selected');
+		await expect(page.getByRole('row', { selected: true })).toContainText('Bo Sample');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(false);
+		await page.getByRole('grid', { name: 'Pages' }).focus();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(true);
+
+		// Escape again lets go of the row
+		await selectCell(page, 'Ada Example', 'Email');
+		await page.keyboard.press('Escape');
+		await expect(bar).toContainText('1 selected');
+		await page.keyboard.press('Escape');
+		await expect(bar).toBeHidden();
+	});
+
 	test('should tick a row from the checkbox left of it once hovered, as Notion does, and span cells with Shift-click', async ({
 		page,
 		playground
@@ -194,9 +229,8 @@ test.describe('table cells', () => {
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
 
-		// A cell, its text selected as it opens: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
+		// A cell: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
 		await (await cell(page, 'Piranesi', 'Author')).click();
-		await page.keyboard.press('ArrowRight');
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
@@ -213,12 +247,109 @@ test.describe('table cells', () => {
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await peek.locator('[data-property="Author"]').click();
-		await page.keyboard.press('ArrowRight');
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
 			.poll(() => workspace.read('reading-list/four-thousand-weeks.md'))
 			.toContain('Author: Oliver Burkeman zz\n');
 		await expect(peek).toBeVisible();
+	});
+
+	test('should rename a row from a click on its title, and open it from Open, ⌘Enter, ⌘-click and a middle click, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+
+		// A click on the title edits it in the cell, and opens nothing
+		await grid.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		await expect(grid.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type(' II');
+		await page.keyboard.press('Enter');
+		await expect(grid.locator('[data-row-title]', { hasText: 'Piranesi II' })).toBeVisible();
+		await expect(peek).toBeHidden();
+
+		// Open on the hovered row opens it in the side peek
+		await openRow(page, 'Piranesi II');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi II');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// ⌘Enter on a selected cell opens its row
+		await selectCell(page, 'The Dispossessed', 'Author');
+		await page.keyboard.press('Meta+Enter');
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		// ⌘-click and a middle click on a title open it in a tab behind
+		await grid
+			.locator('[data-row-title]', { hasText: 'Piranesi II' })
+			.click({ modifiers: ['Meta'] });
+		await expect(windowTab(page, 'Piranesi II')).toBeVisible();
+		await grid
+			.locator('[data-row-title]', { hasText: 'The Dispossessed' })
+			.click({ button: 'middle' });
+		await expect(windowTab(page, 'The Dispossessed')).toBeVisible();
+		await expect(grid).toBeVisible();
+	});
+
+	test('should open a cell and a row’s title with the caret after the text, so typing adds to it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+
+		await (await cell(page, 'Piranesi', 'Author')).click();
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toContain('Author: Susanna Clarke zz\n');
+
+		// Enter on the selected title, reached from the cell by the arrows
+		const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+		for (let i = 0; i < headers.indexOf('Author'); i++) {
+			await page.keyboard.press('ArrowLeft');
+		}
+		await page.keyboard.press('Enter');
+		await expect(
+			page.getByRole('grid', { name: 'Pages' }).getByRole('textbox', { name: 'Page title' })
+		).toBeFocused();
+		await page.keyboard.type(' II');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('row').filter({ hasText: 'Piranesi II' })).toBeVisible();
+	});
+
+	test('should edit a cell’s text in a box over the cell, as wide as it, that wraps a long value, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const target = await cell(page, 'Ada Example', 'Organization');
+		await target.click();
+		await page.keyboard.type(' and a much longer name that runs well past the width of its column');
+
+		// The whole value shows on more lines, where a one-line field would scroll its start out of view
+		const [at, field] = await Promise.all([
+			box(target),
+			box(page.getByRole('textbox', { name: 'Organization' }))
+		]);
+		expect(field.x).toBeGreaterThan(at.x);
+		expect(field.x + field.width).toBeLessThan(at.x + at.width);
+		expect(field.height).toBeGreaterThan(at.height);
+
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => playground.read('people/ada-example.md'))
+			.toContain(
+				'Organization: Example Labs and a much longer name that runs well past the width of its column\n'
+			);
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
 	});
 });

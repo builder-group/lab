@@ -27,7 +27,7 @@ import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
 import { SetupCx } from './setup/SetupCx';
 import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
-import { isPanelShown, type TPanelPane, type TSidePlacement } from './side-placement';
+import { isPanelShown, type TPanelPane } from './side-placement';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -118,8 +118,6 @@ export class ShellCx {
 	 * share, the person's preference rather than a page's; kept per device. Where each shows is `isPanelShown`'s.
 	 */
 	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
-	/** Where the side peek sits, which it sets as its room's width changes; see `peekPlacement` */
-	readonly $peekPlacement = createState<TSidePlacement>('docked');
 	/** Counts requests to show a page's history in its panel, and for which page, see `openPageHistory` */
 	readonly $historyFocus = createState<THistoryFocus>(NO_HISTORY_FOCUS);
 	/**
@@ -469,16 +467,10 @@ export class ShellCx {
 		}
 	}
 
-	/**
-	 * Shows the page panel of `pane`, by default the one with the keys, on Info or Contents. A floating peek covers the
-	 * tab's page, so the tab's asking for its panel closes it; a docked peek stays beside the tab's card.
-	 */
+	/** Shows the page panel of `pane`, by default the one with the keys, on Info or Contents */
 	showPagePanel(view: TPagePanelView, pane: TPanelPane = this.panelPane()): void {
 		if (!this.hasPanelIn(pane)) {
 			return;
-		}
-		if (pane === 'tab' && this.peekPlacement() === 'floating') {
-			this.workspace.peek(null);
 		}
 		this.setPagePanel({ open: { ...this.$pagePanel.get().open, [pane]: true }, view });
 	}
@@ -491,7 +483,7 @@ export class ShellCx {
 
 	/** Whether the page panel of `pane` shows, by the one rule, `isPanelShown` */
 	showsPanel(pane: TPanelPane): boolean {
-		return isPanelShown(pane, this.$pagePanel.get().open, this.peekPlacement());
+		return isPanelShown(pane, this.$pagePanel.get().open, this.workspace.$peek.get() != null);
 	}
 
 	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */
@@ -519,18 +511,6 @@ export class ShellCx {
 			this.showPagePanel('info', 'tab');
 		}
 		this.$historyFocus.set(({ count }) => ({ path, count: count + 1 }));
-	}
-
-	/**
-	 * Where the peek sits over the tab's page, `null` while none is open: the side peek where it set itself, the center
-	 * peek floating over the window
-	 */
-	private peekPlacement(): TSidePlacement | null {
-		const peek = this.workspace.$peek.get();
-		if (peek == null) {
-			return null;
-		}
-		return peek.mode === 'center_peek' ? 'floating' : this.$peekPlacement.get();
 	}
 
 	/** The pane with the keys, whose page panel a shortcut or the palette asks for */

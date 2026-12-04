@@ -87,7 +87,7 @@ test.describe('page menu', () => {
 		await editor(page).locator('[data-kind="toggle"] > .kk-lead').click();
 		await expect(find).toContainText('/3');
 		await find.getByRole('textbox').fill('pear');
-		await expect(find).toContainText('No matches');
+		await expect(find).toContainText('No results');
 		await find.getByRole('textbox').press('Escape');
 		await expect(find).toBeHidden();
 		expect(await workspace.read('Orchard.md')).toBe(`${text}\n`);

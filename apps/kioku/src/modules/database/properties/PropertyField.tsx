@@ -81,8 +81,36 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	const isEmpty = readList(value).length === 0 && property.type !== 'checkbox';
 
 	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
+	const textEditor = (isWrapping: boolean): React.ReactNode => (
+		<TextEditor
+			property={property}
+			value={value}
+			initialText={initialText}
+			isWrapping={isWrapping}
+			onCommit={(next) => {
+				close();
+				if (next !== undefined) {
+					onChange(next);
+				}
+			}}
+		/>
+	);
 	let editor: React.ReactNode = null;
-	if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
+	if (editing && variant === 'cell' && isTextType(property.type)) {
+		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole
+		editor = (
+			<Popover open>
+				<PopoverContent
+					anchor={anchorRef}
+					finalFocus={false}
+					sideOffset={({ anchor }) => -anchor.height}
+					className="w-(--anchor-width) px-2 py-2 text-(length:--content-table) transition-none"
+				>
+					{textEditor(true)}
+				</PopoverContent>
+			</Popover>
+		);
+	} else if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
 		editor = (
 			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
@@ -144,18 +172,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			}}
 			className={cn('group/cell flex min-w-0 items-center', className)}
 		>
-			{editing && isTextType(property.type) ? (
-				<TextEditor
-					property={property}
-					value={value}
-					initialText={initialText}
-					onCommit={(next) => {
-						close();
-						if (next !== undefined) {
-							onChange(next);
-						}
-					}}
-				/>
+			{editing && variant === 'property' && isTextType(property.type) ? (
+				textEditor(false)
 			) : isEmpty && variant === 'property' ? (
 				// Like Notion, also for values worked out, such as rollups
 				<span className="text-faint text-sm">Empty</span>
@@ -187,15 +205,20 @@ export interface TPropertyFieldProps {
 	className?: string;
 }
 
-/** Text, numbers and links typed in place. Enter, Escape and leaving the field save what was typed, as Notion's do. */
+/**
+ * Text, numbers and links typed in place, on one line or wrapping as a cell's box does. Enter, Escape and leaving
+ * the field save what was typed, as Notion's do.
+ */
 const TextEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
 	initialText: string | null;
+	/** Whether the text wraps and the field grows with it, one line of the value staying one line */
+	isWrapping: boolean;
 	/** The new value, or `undefined` when nothing changed */
 	onCommit: (value: unknown) => void;
 }> = (props) => {
-	const { property, value, initialText, onCommit } = props;
+	const { property, value, initialText, isWrapping, onCommit } = props;
 	const original = value == null ? '' : String(value);
 	const [draft, setDraft] = React.useState(initialText ?? original);
 	const doneRef = React.useRef(false);
@@ -206,27 +229,52 @@ const TextEditor: React.FC<{
 		doneRef.current = true;
 		onCommit(draft === original ? undefined : parseInput(property.type, draft));
 	};
+	const field = {
+		'autoFocus': true,
+		'value': draft,
+		'inputMode': property.type === 'number' ? ('decimal' as const) : undefined,
+		'aria-label': property.name,
+		// The caret after the text, as Notion's editors open, so a click and a key add to the value
+		'onFocus': (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+			const end = e.currentTarget.value.length;
+			e.currentTarget.setSelectionRange(end, end);
+		},
+		'onBlur': commit,
+		'onKeyDown': (e: React.KeyboardEvent) => {
+			e.stopPropagation();
+			if (e.key === 'Enter' || e.key === 'Escape') {
+				e.preventDefault();
+				commit();
+			}
+		}
+	};
+	if (!isWrapping) {
+		return (
+			<input
+				{...field}
+				onChange={(e) => setDraft(e.target.value)}
+				className="text-base-content text-value h-full w-full min-w-0 bg-transparent outline-none"
+			/>
+		);
+	}
+	const text = cn(
+		'col-start-1 row-start-1 leading-5 break-words whitespace-pre-wrap',
+		property.type === 'number' && 'text-right'
+	);
 	return (
-		<input
-			autoFocus
-			value={draft}
-			inputMode={property.type === 'number' ? 'decimal' : undefined}
-			aria-label={property.name}
-			onChange={(e) => setDraft(e.target.value)}
-			onFocus={(e) => {
-				if (initialText == null) {
-					e.currentTarget.select();
-				}
-			}}
-			onBlur={commit}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				if (e.key === 'Enter' || e.key === 'Escape') {
-					commit();
-				}
-			}}
-			className="text-base-content text-value h-full w-full min-w-0 bg-transparent outline-none"
-		/>
+		// As tall as its text: an unseen copy of it sizes the field, and a line break pasted in becomes a space
+		<span className="grid">
+			<span aria-hidden className={cn(text, 'invisible')}>{`${draft} `}</span>
+			<textarea
+				{...field}
+				rows={1}
+				onChange={(e) => setDraft(e.target.value.replace(/\r?\n/g, ' '))}
+				className={cn(
+					text,
+					'text-base-content resize-none overflow-hidden bg-transparent outline-none'
+				)}
+			/>
+		</span>
 	);
 };
 

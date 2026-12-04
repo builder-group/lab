@@ -56,8 +56,9 @@ impl<'a> Names<'a> {
     }
 }
 
-/// What is in `folder` on disk by the key names clash by (`names::name_key`), hidden files included
-fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
+/// What is in `folder` on disk by the key names clash by (`names::name_key`), hidden files included. Empty for a
+/// folder that isn't there. The app names its own files against it too.
+pub fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
     let Ok(entries) = std::fs::read_dir(root.join(folder)) else {
         return HashSet::new();
     };

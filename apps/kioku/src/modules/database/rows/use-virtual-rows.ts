@@ -5,7 +5,7 @@ import type { TRowItem } from './row-window';
 
 /**
  * Renders only the lines of a long view near the visible part of the page. The view scrolls with the page, a
- * database's own or one embedding it, so the virtualizer follows the nearest scrolling box above `boxRef`, with
+ * database's own or a view block of it, so the virtualizer follows the nearest scrolling box above `boxRef`, with
  * the view's distance from that box's top as its margin, measured again whenever the page's content resizes.
  */
 export function useVirtualRows(
@@ -31,7 +31,7 @@ export function useVirtualRows(
 			setMargin(Math.round(top));
 		};
 		measure();
-		// Blocks above the view, such as other embedded views loading, move it down the page
+		// Blocks above the view, such as other view blocks loading, move it down the page
 		const observer = new ResizeObserver(measure);
 		for (const child of parent.children) {
 			observer.observe(child);
@@ -53,6 +53,18 @@ export function useVirtualRows(
 		enabled: scroller != null,
 		initialOffset: () => scroller?.scrollTop ?? 0
 	});
+	// A line measured above the page's top edge moves what shows; the page's scroll hold keeps it in place for a
+	// view wholly above the edge, so the virtualizer does only for one the edge runs through, and never both
+	virtualizer.shouldAdjustScrollPositionOnItemSizeChange = (item, _delta, instance) => {
+		const box = boxRef.current;
+		const edge = scroller?.getBoundingClientRect().top;
+		return (
+			box != null &&
+			edge != null &&
+			box.getBoundingClientRect().bottom > edge &&
+			item.start < (instance.scrollOffset ?? 0)
+		);
+	};
 	const items = virtualizer.getVirtualItems();
 	const first = items[0];
 	const last = items.at(-1);

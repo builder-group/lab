@@ -2641,6 +2641,10 @@
     },
     {
      "object": "view",
+     "id": "80000000-0000-0000-0000-000000000012"
+    },
+    {
+     "object": "view",
      "id": "80000000-0000-0000-0000-000000000006"
     },
     {
@@ -2835,6 +2839,29 @@
       }
      }
     ]
+   },
+   "sorts": null,
+   "configuration": null
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/views/80000000000000000000000000000012",
+  "response": {
+   "object": "view",
+   "id": "80000000-0000-0000-0000-000000000012",
+   "parent": {
+    "type": "database_id",
+    "database_id": "20000000-0000-0000-0000-000000000001"
+   },
+   "data_source_id": "30000000-0000-0000-0000-000000000001",
+   "name": "This week",
+   "type": "list",
+   "filter": {
+    "property": "Due",
+    "date": {
+     "this_week": {}
+    }
    },
    "sorts": null,
    "configuration": null

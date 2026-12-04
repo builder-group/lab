@@ -9,6 +9,7 @@ import { isImageFile } from '../../properties/FilesField';
 import { readList } from '../../properties/format';
 import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
+import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
 
@@ -89,9 +90,9 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 											height={size.height}
 										/>
 										<div className="flex flex-col items-start gap-2 p-3">
-											<span className="text-base-content line-clamp-2 text-sm font-medium">
+											<CardTitle path={row.path} lines={2}>
 												<ShownTitle path={row.path} />
-											</span>
+											</CardTitle>
 											<RowProperties
 												row={row}
 												// The group already says it
@@ -144,7 +145,7 @@ const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (p
 		<button
 			type="button"
 			onClick={() => setIsAdding(true)}
-			className="text-subtle hover:bg-base-content/4 hover:text-muted border-base-content/13 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+			className="text-subtle hover:bg-base-content/5 hover:text-muted border-base-content/11 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
 		>
 			<PlusIcon className="size-(--icon-sm)" />
 			New page
@@ -189,7 +190,7 @@ const CardPicture: React.FC<{
 	}
 	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
 	const box = cn(
-		'bg-base-content/2.8 border-base-content/9 w-full shrink-0 border-b-[0.5px]',
+		'bg-base-content/4 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
 		height
 	);
 	if (filesProperty != null) {

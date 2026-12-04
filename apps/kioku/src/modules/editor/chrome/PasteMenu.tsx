@@ -53,7 +53,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			style={{ ...position, width: WIDTH }}
 			onPointerDown={(event) => event.preventDefault()}
 		>
-			<div className={cn(OVERLAY_LABEL, 'h-6')}>Paste as</div>
+			<div className={cn(OVERLAY_LABEL, 'h-(--h-row-sm)')}>Paste as</div>
 			<div role="listbox" aria-label="Paste as">
 				{menu.rows.map((row, index) => (
 					<div

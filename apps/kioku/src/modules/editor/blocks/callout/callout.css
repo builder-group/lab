@@ -1,19 +1,24 @@
 /*
- * Callouts: Notion's box, its emoji centered on its first line and the text beside it at body size. Its padding is
- * Notion's: the text sits 21px inside the top and bottom edges and 19px inside the right, the emoji 13px inside the
- * left. Without a color it is gray, as Notion's are; `background=default` makes it a 1px border with no fill, Notion's
- * Default background, so a box with a color is a fill and one without is a border. The fill is the content's
- * background, which a database view inside takes as its own, so its table doesn't stand out.
+ * Callouts: Notion's box, its emoji centered on its first line and the text beside it at body size. Its room is
+ * Notion's: the first line's text sits 27px inside the top edge and the last line's 31px inside the bottom one, its
+ * blocks 40px apart from line to line, and the emoji 13px inside the left. Without a color it is gray, as Notion's are; `background=default` makes it a 1px border
+ * with no fill, Notion's Default background, so a box with a color is a fill and one without is a border. The fill is
+ * the content's background, which a database view inside takes as its own, so its table doesn't stand out.
  */
 .kioku-kernel .ProseMirror .kioku-callout {
 	display: flex;
 	gap: 6px;
 	margin: 2px 0;
-	padding: 18px 16px 18px 12px;
+	padding: 22px 16px 24px 12px;
 	border: 1px solid transparent;
-	border-radius: var(--radius-card);
+	border-radius: var(--radius-content-box);
 	background: var(--content-background);
 	font-size: var(--content-body);
+}
+
+/* Its blocks start a little lower under its line than a page's, as Notion's do */
+.kioku-kernel .ProseMirror .kioku-callout > .kk-content > .kk-group {
+	padding-top: 6px;
 }
 
 .kioku-kernel .ProseMirror .kioku-callout:not([data-background]),

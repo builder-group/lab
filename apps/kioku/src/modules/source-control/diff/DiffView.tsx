@@ -90,8 +90,10 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 };
 
 // Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff color
-const ADDED = 'bg-success/12 dark:bg-success/16 rounded-sm no-underline box-decoration-clone';
-const ADDED_WORDS = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline box-decoration-clone';
+const ADDED =
+	'bg-success/12 dark:bg-success/16 rounded-(--radius-inline) no-underline box-decoration-clone';
+const ADDED_WORDS =
+	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
 const REMOVED = 'text-error-ink decoration-error-ink/70 line-through';
 
 /**
@@ -115,12 +117,12 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		<button
 			type="button"
 			onClick={() => setIsOpen(true)}
-			className="group/fold text-2xs text-subtle hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
+			className="group/fold text-2xs text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-(--h-row-sm) w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
 		>
 			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />
-			<span className="bg-base-content/9 h-px flex-1" />
+			<span className="bg-base-content/8 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
-			<span className="bg-base-content/9 h-px flex-1" />
+			<span className="bg-base-content/8 h-px flex-1" />
 		</button>
 	);
 };

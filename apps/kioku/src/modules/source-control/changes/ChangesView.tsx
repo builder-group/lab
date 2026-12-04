@@ -208,7 +208,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			data-active={isActive ? '' : undefined}
 			className={cn(
 				ROW,
-				'group/file hover:bg-base-content/7 data-active:bg-base-content/7 relative pr-1.5'
+				'group/file hover:bg-base-content/5 data-active:bg-base-content/5 relative pr-1.5'
 			)}
 		>
 			<button

@@ -1082,6 +1082,15 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
                 .to_string(),
         );
     };
+    // Whether the database's name shows over the block, Notion's "Show data source titles"
+    match spec.get("show_title") {
+        None | Some(Value::Null | Value::Bool(_)) => {}
+        Some(other) => {
+            return Err(format!(
+                "`show_title` is false to hide the database's name over the block, not {other}"
+            ))
+        }
+    }
     let Some(tabs) = spec.get("tabs") else {
         return check_view_spec(schemas, &spec);
     };
@@ -1159,6 +1168,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
     view.remove("database");
     view.remove("view");
     view.remove("limit");
+    view.remove("show_title");
     return filter_input::view(&schema, &folder, &Value::Object(view))
         .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"));
 }

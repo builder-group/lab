@@ -1,7 +1,8 @@
-//! Names on disk. How files are named is `kioku_format::names`; this adds what needs to read a folder.
+//! Names on disk. How files are named is `kioku_format::names`; this adds what needs to read a folder, with what a
+//! folder holds read by `kioku_interop::stage::taken_in`, which the import names its files against too.
 
 use kioku_format::names::{database_file, free_name, join, name_key};
-use std::collections::HashSet;
+use kioku_interop::stage::taken_in;
 use std::path::Path;
 
 /// Whether `folder` on disk is a database: it holds a `database.yaml`, and isn't the top level
@@ -21,16 +22,4 @@ pub fn free_path_except(root: &Path, folder: &str, name: &str, is_dir: bool, own
     let mut taken = taken_in(root, folder);
     taken.remove(&name_key(own));
     return join(folder, &free_name(name, is_dir, |key| taken.contains(key)));
-}
-
-/// What is in `folder` on disk by the key names clash by (`name_key`), hidden files included. Empty for a folder that
-/// isn't there.
-pub fn taken_in(root: &Path, folder: &str) -> HashSet<String> {
-    let Ok(entries) = std::fs::read_dir(root.join(folder)) else {
-        return HashSet::new();
-    };
-    return entries
-        .flatten()
-        .map(|entry| name_key(&entry.file_name().to_string_lossy()))
-        .collect();
 }

@@ -238,7 +238,7 @@ test.describe('filters and sorts', () => {
 			.toMatch(/- property: Date\n\s+on_or_after: one_week_ago/);
 	});
 
-	test('should filter an embedded view by its chips and write the block', async ({
+	test('should filter a view block by its chips and write the block', async ({
 		page,
 		workspace
 	}) => {

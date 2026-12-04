@@ -33,9 +33,9 @@ export const databaseView = defineBlock({
 			id: 'view',
 			label: 'Database - Inline',
 			// Its panel offers a new database or links one there is, Notion's linked view
-			keywords: ['database', 'database view', 'linked view', 'table', 'board', 'embed']
+			keywords: ['database', 'database view', 'linked view', 'view block', 'table', 'board']
 		}
 	],
 	// The handle sits on the view's name, its heading
-	view: { className: 'kioku-embed', preview: DatabaseViewPart, handle: { center: 'h3' } }
+	view: { className: 'kioku-view-block', preview: DatabaseViewPart, handle: { center: 'h3' } }
 });

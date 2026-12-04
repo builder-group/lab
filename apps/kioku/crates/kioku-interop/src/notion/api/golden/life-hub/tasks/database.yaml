@@ -93,6 +93,11 @@ views:
     filter:
       - property: Due
         within: past_7_days
+  - name: This week
+    type: list
+    filter:
+      - property: Due
+        within: this_week
   # From Notion: a timeline in Notion, a table here
   - name: Timeline
     type: table

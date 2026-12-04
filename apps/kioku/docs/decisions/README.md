@@ -19,7 +19,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
 - [Pages outside a database have properties, typed by name](plain-page-properties.md): values in the page, one type per name in `kioku.yaml` as in Obsidian, shown in the page panel
 - [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace; the window keeps them as versioned device records, until settings should follow a person
-- [A linked view's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
+- [A view block's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
 - [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page

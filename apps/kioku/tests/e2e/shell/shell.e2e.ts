@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, sidebar, test } from '../test';
+import { expect, openRow, sidebar, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup card’s steps from the workspace, and put it away and back', async ({
@@ -105,11 +105,7 @@ test.describe('shell', () => {
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		await page
-			.getByRole('grid', { name: 'Pages' })
-			.getByRole('button', { name: 'Piranesi' })
-			.first()
-			.click();
+		await openRow(page, 'Piranesi');
 		// From the side peek to the full page, which the breadcrumb follows
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');

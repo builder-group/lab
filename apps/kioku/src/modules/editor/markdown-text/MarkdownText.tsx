@@ -35,7 +35,8 @@ export interface TMarkdownTextProps {
 	autoFocus?: boolean;
 	/** Where `autoFocus` puts the caret, an offset into `initial`; the text's start without one */
 	caret?: number;
-	handleRef?: React.RefObject<TMarkdownTextHandle | null>;
+	/** Gets the text's handle once the editor is made, and `null` once it is gone */
+	onReady?: (handle: TMarkdownTextHandle | null) => void;
 	/** The whole text after each change the person made, never after `receive` */
 	onChange: (text: string) => void;
 	className?: string;

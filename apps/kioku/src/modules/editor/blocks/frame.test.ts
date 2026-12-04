@@ -65,7 +65,7 @@ describe('blocks declared beside the built-in ones', () => {
 		const output = await host.serialize(source.write(doc).edit, PAGE);
 
 		// Assert
-		expect(kinds(doc)).toEqual(['text', 'box', 'chart', 'source']);
+		expect(kinds(doc)).toEqual(['text', 'box', 'chart', 'frame']);
 		expect(blockAttrs(find(doc, 'box').node).data['tone']).toBe('warm');
 		expect(output.text).toBe(PAGE);
 	});
@@ -138,6 +138,54 @@ describe('blocks declared beside the built-in ones', () => {
 		).toThrow('/ menu id "box"');
 		expect(() => new BlockRegistry([chart, { ...box, id: 'chart' }])).toThrow(
 			'Two blocks have the id "chart"'
+		);
+	});
+});
+
+// A third party's blocks, `<owner>-<name>@N`, as a device without them reads them
+const PARTY = [
+	'Intro',
+	'',
+	':::acme-quiz@1 Capitals {acme-shuffle=true}',
+	'Which is the capital of **France**?',
+	'',
+	'- Paris',
+	'- Lyon',
+	':::',
+	'',
+	'```acme-chart@1',
+	'type: bar',
+	'```',
+	''
+].join('\n');
+
+describe('blocks from a third party this device doesn’t have', () => {
+	it('should show a container as a frame of its blocks and a fence as its source, and write both as they were', async () => {
+		// Prepare
+		const { source, doc } = await open(PARTY);
+
+		// Act
+		const output = await host.serialize(source.write(doc).edit, PARTY);
+
+		// Assert
+		expect(kinds(doc)).toEqual(['text', 'frame', 'source']);
+		expect(blockAttrs(find(doc, 'frame').node).form['name']).toBe('acme-quiz@1');
+		expect(output.text).toBe(PARTY);
+	});
+
+	it('should write an edit to a frame’s title and blocks with its identity and attributes kept', async () => {
+		// Prepare
+		const page = await openEditor(PARTY, { host, registry });
+
+		// Act
+		page.caret('Capitals');
+		page.type(' of Europe');
+		page.caret('Lyon');
+		page.type(' and Nice');
+
+		// Assert
+		expect(await page.saved()).toBe(
+			PARTY.replace('Capitals {', 'Capitals of Europe {').replace('- Lyon', '- Lyon and Nice')
 		);
 	});
 });

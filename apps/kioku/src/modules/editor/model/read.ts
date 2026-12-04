@@ -9,7 +9,14 @@ import type {
 	TMdRow,
 	TSpan
 } from '../markdown/ast';
-import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
+import {
+	attrsSig,
+	entryAttrs,
+	isAnyDirective,
+	nativeOf,
+	withDefaults,
+	type BlockRegistry
+} from '../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
 import { lineStartAt, sliceBytes, spanText } from './bytes';
 import { readInlines } from './inline';
@@ -118,7 +125,12 @@ export function readBlock(
 		}
 		case 'container':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { closed: block.closed }, lineFrom: 'title' },
+				{
+					...attrsOf(spec, {}, block.attrs),
+					// A block claiming every directive keeps the name it was read with, to write it back
+					form: { closed: block.closed, name: isAnyDirective(spec) ? block.name : undefined },
+					lineFrom: 'title'
+				},
 				block.title != null ? titleLine(block.title) : emptyLine(),
 				block.children
 			);

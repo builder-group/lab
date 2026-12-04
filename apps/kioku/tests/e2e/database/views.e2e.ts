@@ -15,7 +15,8 @@ test.describe('database views', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
-		await page.getByRole('button', { name: 'Group' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
@@ -33,6 +34,36 @@ test.describe('database views', () => {
 			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
 			.toContain('Status: Done');
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+	});
+
+	test('should fold the view tabs to the shown one once they don’t all fit, its menu listing the others, as Notion’s do', async ({
+		page,
+		workspace
+	}) => {
+		const more = [
+			'Reading this month',
+			'Finished last year',
+			'Waiting on the shelf',
+			'Lent to friends',
+			'Gifts to buy'
+		];
+		const definition = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			`${definition}${more.map((name) => `  - name: ${name}\n`).join('')}`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const main = page.getByRole('main');
+		await expect(main.getByRole('button', { name: /^All books/ })).toBeVisible();
+		await expect(main.getByRole('button', { name: 'Finished', exact: true })).toHaveCount(0);
+		await expect(main.getByRole('button', { name: /more views/ })).toHaveCount(0);
+
+		await main.getByRole('button', { name: /^All books/ }).click();
+		await page.getByRole('menuitem', { name: 'Gifts to buy' }).click();
+		await expect(main.getByRole('button', { name: /^Gifts to buy/ })).toBeVisible();
+		await expect(main.getByRole('button', { name: /^All books/ })).toHaveCount(0);
 	});
 
 	test('should link relations from both sides', async ({ page, playground }) => {
@@ -191,7 +222,8 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: /^Wind down/ }).click();
 		await expect(page.getByRole('link', { name: 'Journal' })).toBeHidden();
 		// Showing empty groups lists every option in order
-		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Group/ }).click();
 		await page.getByRole('switch').click();
 		await expect
 			.poll(() => playground.read('habits/database.yaml'))
@@ -254,7 +286,8 @@ test.describe('database views', () => {
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		// A toolbar button has the focus last, so a closing popover must not hand the focus back to it
-		await page.getByRole('button', { name: 'Properties' }).click();
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Properties/ }).click();
 		await page.keyboard.press('Escape');
 
 		await (await cell(page, 'Ada Example', 'Tags')).click();

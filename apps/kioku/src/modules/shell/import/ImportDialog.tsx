@@ -183,7 +183,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 					<p className="text-base-content text-sm tabular-nums">
 						{state.isStopping ? 'Stopping…' : `${state.phase}${progress}${requests}`}
 					</p>
-					<div className="bg-base-content/7 h-1 overflow-hidden rounded-full">
+					<div className="bg-base-content/5 h-1 overflow-hidden rounded-full">
 						<div
 							className="bg-primary duration-base h-full transition-[width]"
 							style={{ width: `${Math.round(share * 100)}%` }}

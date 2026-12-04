@@ -1,4 +1,4 @@
-import { box, expect, rowTitles, sidebar, test } from '../test';
+import { box, expect, openRow, rowTitles, sidebar, test } from '../test';
 
 test.describe('databases', () => {
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -9,6 +9,33 @@ test.describe('databases', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+		// The toolbar in Notion's order, every other option of the view in View settings
+		const toolbar = [
+			'Filter',
+			'Sort',
+			'Search in view',
+			'View settings',
+			'New page in Reading list'
+		];
+		await expect
+			.poll(() =>
+				page
+					.getByRole('main')
+					.getByRole('button')
+					.evaluateAll(
+						(buttons, names) =>
+							buttons
+								.map((button) => button.getAttribute('aria-label') ?? '')
+								.filter((name) => names.includes(name)),
+						toolbar
+					)
+			)
+			.toEqual(toolbar);
+		await page.getByRole('button', { name: 'View settings' }).click();
+		await expect(
+			page.getByRole('menu', { name: 'View settings' }).getByRole('menuitem')
+		).toHaveText([/^Layout/, /^Filter/, /^Sort/, /^Group/, /^Properties/]);
+		await page.keyboard.press('Escape');
 		await expect
 			.poll(async () => (await rowTitles(page)).sort())
 			.toEqual(['Four Thousand Weeks', 'Piranesi', 'The Dispossessed']);
@@ -255,6 +282,29 @@ test.describe('databases', () => {
 		await expect(add).toHaveValue('');
 	});
 
+	test('should keep a row added with New page at the table’s end, where it was typed, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		const before = await rowTitles(page);
+
+		// Its title sorts first, but the view has no sort, so it stays last
+		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('A new book');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toMatch(/order:[\s\S]*A new book/);
+
+		// And there when the table is read again from its files
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toEqual([...before, 'A new book']);
+	});
+
 	test('should give two options of a property different colors', async ({ page, playground }) => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
@@ -291,6 +341,7 @@ test.describe('frontmatter', () => {
 
 		const row = page.getByRole('row').filter({ hasText: 'The Dispossessed' });
 		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('Le Guin');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(ROW)).toContain('Author: "Le Guin"\n');
@@ -305,14 +356,12 @@ test.describe('frontmatter', () => {
 		}
 
 		// The row's page writes its properties the same way
-		await page
-			.getByRole('grid', { name: 'Pages' })
-			.getByRole('button', { name: 'The Dispossessed' })
-			.click();
+		await openRow(page, 'The Dispossessed');
 		// It opens in a side peek beside the table, like Notion's
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('The Dispossessed');
 		await peek.locator('[data-property="Rating"]').click();
+		await page.keyboard.press('Meta+a');
 		await page.keyboard.type('5');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(ROW)).toContain('Rating: 5 # out of 5\n');

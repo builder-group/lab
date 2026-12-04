@@ -1952,6 +1952,8 @@ export type ViewBlock = {
 	view: BlockView,
 	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
 	tabs?: BlockTab[] | null,
+	/**  `show_title: false`, which hides the database's name over the block, also with tabs */
+	isTitleHidden: boolean,
 };
 
 /**
@@ -1967,6 +1969,8 @@ export type ViewBlockChange = {
 	limit?: number | null,
 	/**  Turns the saved view's grouping off, `group_by: none` */
 	isUngrouped?: boolean,
+	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
+	isTitleHidden?: boolean | null,
 	/**
 	 *  The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
 	 *  since a table can replace a saved board.

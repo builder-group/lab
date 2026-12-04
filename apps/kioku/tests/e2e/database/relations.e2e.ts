@@ -1,5 +1,5 @@
 import type { RowPage, RowQuery } from '../../../src/environment';
-import { expect, invoke, openDatabase, sidebar, test, type TWorkspace } from '../test';
+import { expect, invoke, openDatabase, openRow, sidebar, test, type TWorkspace } from '../test';
 
 /** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */
 function query(
@@ -54,7 +54,7 @@ test.describe('relations', () => {
 		await page.keyboard.press('Enter');
 		const recipe = 'recipes/shakshuka.md';
 		await expect.poll(() => playground.read(recipe).catch(() => '')).toContain('contains: $this');
-		await page.getByRole('grid', { name: 'Pages' }).getByText('Shakshuka').click();
+		await openRow(page, 'Shakshuka');
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Shakshuka');
 		const view = page.getByRole('region', { name: 'Ingredients · All ingredients' });

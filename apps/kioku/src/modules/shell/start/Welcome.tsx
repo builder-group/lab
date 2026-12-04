@@ -61,7 +61,9 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 				</div>
 				{recent.length > 0 ? (
 					<div className="mt-8 flex flex-col gap-px">
-						<p className="text-subtle flex h-7 items-center px-2 text-xs font-medium">Recent</p>
+						<p className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-medium">
+							Recent
+						</p>
 						{recent.map((path) => (
 							<Tooltip key={path} content={path} side="right">
 								<SidebarRow onClick={() => onOpen(path)}>

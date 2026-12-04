@@ -92,7 +92,7 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 				newlineInCode,
 				deleteSelectionFirst(enter(registry))
 			),
-			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
+			'Shift-Enter': chainCommands(leaveCode(registry), newlineInCode, hardBreak),
 			[TOGGLE_AND_CHECK_KEYS.check.keys]: modEnter(registry),
 			[TOGGLE_AND_CHECK_KEYS.toggleAll.keys]: toggleAll(registry),
 			'Backspace': chainCommands(deleteSelection, backspace(registry, env)),
@@ -117,6 +117,23 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 }
 
 // MARK: - Enter
+
+/** Shift+Enter in code leaves it for a text line below, as Notion's does, where Enter types the new line */
+function leaveCode(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const { $from } = state.selection;
+		if ($from.parent.type.name !== 'code_text' || $from.depth < 2) {
+			return false;
+		}
+		if (registry.get(blockAttrs($from.node(-1)).kind)?.view?.source === 'popover') {
+			return false;
+		}
+		const at = $from.after(-1);
+		const tr = state.tr.insert(at, emptyBlock());
+		dispatch?.(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
+		return true;
+	};
+}
 
 /** Enter in a source edited in a popover, such as an equation's TeX, is Done: the block is selected, as in Notion */
 function sourceDone(registry: BlockRegistry): Command {
@@ -320,7 +337,12 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 		if ($from.parent.type.name !== 'line') {
 			return false;
 		}
-		if (kind !== 'text') {
+		// A callout holding nothing else joins the line above in one key, as Notion's does
+		const joinsAsText =
+			kind === 'callout' &&
+			groupOf(block) == null &&
+			lineAbove(state, block, registry)?.node.firstChild?.type.name === 'line';
+		if (kind !== 'text' && !joinsAsText) {
 			turnInto(tr, block.pos, registry.require('text'), {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
@@ -328,7 +350,7 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 		const parent = parentBlock(state.doc, block.pos);
 		const $block = state.doc.resolve(block.pos);
 		const isLastChild = $block.index() === $block.parent.childCount - 1;
-		if (parent != null && isLastChild && $block.index() > 0) {
+		if (!joinsAsText && parent != null && isLastChild && $block.index() > 0) {
 			const moved = outdent(tr, blockRange(block));
 			if (moved != null) {
 				dispatch?.(tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)));

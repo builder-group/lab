@@ -240,7 +240,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
 	// It grows in from nothing when it opens, and shrinks away when it closes.
 	const chip = cn(
-		'group/tab relative flex h-7 w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent

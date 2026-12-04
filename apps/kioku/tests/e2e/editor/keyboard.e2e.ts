@@ -51,6 +51,7 @@ interface TCase {
 const MOD = 'ControlOrMeta';
 const CODE = '```\ncode\n```\n';
 const TABLE = '| a | b |\n| - | - |\n| c | d |\n';
+const ROWS = '| a | b |\n| - | - |\n| c | d |\n| e | f |\n';
 
 // One row per line, as the spec's tables are
 // prettier-ignore
@@ -85,12 +86,19 @@ const CASES: TCase[] = [
 	{ id: 'Q4', does: 'Enter on an empty quote turns it into text', md: '> S\n', at: { line: 'S' }, keys: ['Backspace', 'Enter'], expect: 'X\n' },
 
 	// MARK: Callouts
-	{ id: 'CO3 I?', does: 'Enter at the start pushes the callout down', md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
+	{ id: 'CO3', does: "Enter at the start of a callout's line adds a line above", own: true, md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
 	{ id: 'CO12', does: "↓ from the last line of the page's last callout adds a line below", own: true, md: '> [!note]\n> Body\n>\n> Inner\n', at: { line: 'Inner' }, keys: ['ArrowDown'], expect: '> [!note]\n> Body\n>\n> Inner\n\nX\n' },
 
 	// MARK: Code
 	{ id: 'CD12', does: "↓ from the last line of the page's last code block adds a line below", own: true, md: CODE, at: { line: 'code' }, keys: ['ArrowDown'], expect: `${CODE}\nX\n` },
 	{ id: 'TB9', does: "↓ from the last row of the page's last table adds a line below", own: true, md: TABLE, at: { line: 'c' }, keys: ['ArrowDown'], expect: `${TABLE}\nX\n` },
+	{ id: 'TB2', does: 'Enter in the last row adds a row below', own: true, md: TABLE, at: { line: 'd' }, keys: ['Enter'], expect: `${TABLE}|  | X |\n` },
+	{ id: 'TB3', does: 'Shift+Enter in a cell does nothing', own: true, md: TABLE, at: { line: 'c' }, keys: ['Shift+Enter'], expect: '| a | b |\n| - | - |\n| cX | d |\n' },
+	{ id: 'TB8', does: 'Esc selects the cell, so typing replaces its text', md: TABLE, at: { line: 'c' }, keys: ['Escape'], expect: '| a | b |\n| - | - |\n| X | d |\n' },
+	{ id: 'TB8', does: 'Esc on a selected cell selects its row, and Backspace removes it', md: ROWS, at: { line: 'c' }, keys: ['Escape', 'Escape', 'Backspace'], expect: '| a | b |\n| - | - |\n| eX | f |\n' },
+	{ id: 'TB8 I?', does: 'Esc on a selected row selects the table', md: TABLE, at: { line: 'c' }, keys: ['Escape', 'Escape', 'Escape'], selected: 'table' },
+	{ id: 'TB8 I?', does: '→ on a selected cell selects the next one, and Backspace clears it', md: TABLE, at: { line: 'c' }, keys: ['Escape', 'ArrowRight', 'Backspace', 'Enter'], expect: '| a | b |\n| - | - |\n| c | X |\n' },
+	{ id: 'TB8 I?', does: 'Enter on a selected cell edits it with the caret at its end', md: TABLE, at: { line: 'c' }, keys: ['Escape', 'Enter'], expect: '| a | b |\n| - | - |\n| cX | d |\n' },
 
 	// MARK: Images, dividers, views and page links
 	{ id: 'IM1', does: '↓ onto an image selects it', own: true, md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'image' },

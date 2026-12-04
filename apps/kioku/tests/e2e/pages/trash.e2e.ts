@@ -46,13 +46,13 @@ test.describe('trash', () => {
 		await expect(trash.getByRole('listitem')).toHaveCount(1);
 		await trashRow(trash, 'Trips').getByRole('button', { name: 'Delete forever' }).click();
 		await trash.getByRole('button', { name: 'Delete forever' }).click();
-		await expect(trash.getByText('Trash is empty')).toBeVisible();
+		await expect(trash.getByText('No deleted pages yet')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toContain('Trips');
 		await page.reload();
 		await openTrash(page);
-		await expect(trash.getByText('Trash is empty')).toBeVisible();
+		await expect(trash.getByText('No deleted pages yet')).toBeVisible();
 		// History still has it
 		const saved = execFileSync('git', ['-C', workspace.root, 'show', 'HEAD~1:trips.md'], {
 			encoding: 'utf8'

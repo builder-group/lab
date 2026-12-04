@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, settled, sidebar, test } from '../test';
+import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -77,13 +77,49 @@ test.describe('templates', () => {
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
 		await expect(banner).toHaveText(/You're editing a template in Daily/);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Today');
-		// Stored properties are presets; relations, such as Week, are each row's own
+		// Stored properties are presets, a relation such as Week too; a reverse side is stored in the rows it lists
 		const presets = page.locator('.kioku-properties');
 		await expect(presets.getByText('Archived', { exact: true })).toBeVisible();
-		await expect(presets.getByText('Week', { exact: true })).toBeHidden();
+		await expect(presets.getByText('Week', { exact: true })).toBeVisible();
 
 		await banner.getByRole('button', { name: 'Back' }).click();
 		await expect(page.getByRole('heading', { name: 'Daily' })).toBeVisible();
+	});
+
+	test('should preset a relation to a page in a template, which a new row takes, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setFixedTime(NOW);
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		await page.getByRole('menuitem', { name: 'More for Today' }).click();
+		await page.getByRole('menuitem', { name: 'Edit' }).click();
+
+		const week = page.locator('.kioku-properties [data-property="Week"]');
+		await week.click();
+		await page.getByRole('textbox', { name: 'Link a page from Weekly reviews' }).fill('W45');
+		await page.getByRole('option', { name: '2026-W45' }).click();
+		await expect
+			.poll(() => playground.read('daily/_templates/today.md'))
+			.toContain('Week:\n  - "[[weekly-reviews/2026-w45]]"\n');
+		await page.keyboard.press('Escape');
+		await expect(week).toContainText('2026-W45');
+
+		await page
+			.getByRole('status')
+			.filter({ hasText: 'editing a template' })
+			.getByRole('button', { name: 'Back' })
+			.click();
+		await page.getByRole('button', { name: 'New page in Daily' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type('Long run');
+		await page.keyboard.press('Enter');
+		await expect(week).toContainText('2026-W45');
+		await expect
+			.poll(() => playground.read('daily/long-run.md').catch(() => ''))
+			.toContain('Week:\n  - "[[weekly-reviews/2026-w45]]"\n');
 	});
 
 	test('should keep templates out of the sidebar and search, and open them from links', async ({
@@ -111,9 +147,9 @@ test.describe('templates', () => {
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 		await search.fill('Hammock');
-		await expect(palette.getByText('No matches')).toBeVisible();
+		await expect(palette.getByText('No results')).toBeVisible();
 		await search.fill('quilt');
-		await expect(palette.getByText('No matches')).toBeVisible();
+		await expect(palette.getByText('No results')).toBeVisible();
 		await page.keyboard.press('Escape');
 
 		await sidebar(page).getByRole('treeitem', { name: 'Template links' }).click();
@@ -229,7 +265,7 @@ test.describe('templates', () => {
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
-		await page.getByRole('button', { name: '2026-W44', exact: true }).click();
+		await openRow(page, '2026-W44');
 
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('2026-W44');
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
