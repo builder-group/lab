@@ -19,6 +19,11 @@ export interface TEmbedTarget {
 	/** The height of a frame without a ratio, until the person drags it */
 	height: number;
 	/**
+	 * Width over height of a frame without a ratio until the person drags its height, so it grows with the column, as
+	 * a map does; `height` is then only where a drag starts from before the frame is measured
+	 */
+	startRatio?: number;
+	/**
 	 * The frame's address, a video's playing at once with `autoplay`. YouTube's needs the app's player page
 	 * (`TFramesCapability.playerOrigin`) as `player`, and is `null` without one, so the video plays in the browser
 	 * instead.
@@ -127,7 +132,9 @@ export function knownEmbed(url: string): TEmbedTarget | null {
 			isVideo: false,
 			noun: 'map',
 			ratio: null,
-			height: 400,
+			height: 900,
+			// Notion's map, 900px tall in its 704px column
+			startRatio: 704 / 900,
 			frame: () => `https://www.google.com/maps?q=${encodeURIComponent(query)}&output=embed`
 		};
 	}

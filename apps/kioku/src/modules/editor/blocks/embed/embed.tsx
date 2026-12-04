@@ -191,7 +191,13 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 	const player = usePlayer(target, host);
 	const [isAsked, setIsAsked] = React.useState(false);
 	const [hasLoaded, setHasLoaded] = React.useState(false);
-	const drag = useHeightDrag(height ?? target.height, target.height, onHeight);
+	// A map's height follows its width until the person drags it, as Notion's
+	const isFromWidth = height == null && target.startRatio != null;
+	const drag = useHeightDrag(
+		isFromWidth ? null : (height ?? target.height),
+		target.height,
+		onHeight
+	);
 	const name = title !== '' ? title : hostOf(url);
 	// A click plays a video at once; one that loads as it comes into view waits for its own play button
 	const src = player === undefined ? undefined : target.frame({ player, autoplay: isAsked });
@@ -221,7 +227,13 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 			className="kioku-media-frame kioku-embed-frame"
 			data-video={target.isVideo && isShown ? '' : undefined}
 			data-resizing={drag.isDragging ? '' : undefined}
-			style={hasShape ? { aspectRatio: String(target.ratio) } : { height: drag.height }}
+			style={
+				hasShape
+					? { aspectRatio: String(target.ratio) }
+					: isFromWidth && !drag.isDragging
+						? { aspectRatio: String(target.startRatio) }
+						: { height: drag.height }
+			}
 		>
 			{isShown ? (
 				<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />

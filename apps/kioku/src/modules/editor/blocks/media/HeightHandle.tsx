@@ -2,10 +2,11 @@ import React from 'react';
 
 /**
  * A frame's height that the bar along its bottom edge drags, as a PDF's or a map's: the height while dragged, and
- * the handle, which hands the new height to `onDone`, or `undefined` for the default
+ * the handle, which hands the new height to `onDone`, or `undefined` for the default. A `written` of `null` is a
+ * frame whose height its width sets, as a map's until dragged, and a drag starts from its height as drawn.
  */
 export function useHeightDrag(
-	written: number,
+	written: number | null,
 	fallback: number,
 	onDone: (height: number | undefined) => void
 ): {
@@ -23,8 +24,10 @@ export function useHeightDrag(
 		const handle = event.currentTarget;
 		handle.setPointerCapture(event.pointerId);
 		const startY = event.clientY;
+		// The handle sits in the frame it sizes
+		const from = written ?? handle.parentElement?.offsetHeight ?? fallback;
 		const heightAt = (y: number): number =>
-			Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, written + y - startY)));
+			Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, from + y - startY)));
 		const onMove = (move: PointerEvent): void => setDragged(heightAt(move.clientY));
 		const onUp = (up: PointerEvent): void => {
 			handle.removeEventListener('pointermove', onMove);
@@ -36,7 +39,7 @@ export function useHeightDrag(
 		handle.addEventListener('pointermove', onMove);
 		handle.addEventListener('pointerup', onUp);
 	};
-	return { height: dragged ?? written, isDragging: dragged != null, start };
+	return { height: dragged ?? written ?? fallback, isDragging: dragged != null, start };
 }
 
 /** The bar along a frame's bottom edge that drags its height, shown on hover, as the side pills of an image */

@@ -544,6 +544,46 @@ test.describe('embeds', () => {
 });
 
 test.describe('embeds', () => {
+	test('should draw a map as tall as Notion’s for its width until its height is dragged', async ({
+		page,
+		workspace
+	}) => {
+		// Offline, so the frame shows its waiting card at its size and no map loads
+		await page.addInitScript(() => {
+			Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false });
+		});
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				'```kioku-embed@1',
+				'url: https://www.google.com/maps/place/Kyoto+Station',
+				'title: Kyoto Station',
+				'```',
+				''
+			].join('\n')
+		);
+		const frame = block(page, 'embed').locator('.kioku-embed-frame');
+		await expect(frame).toBeVisible();
+		// Notion's map is 900px tall in its 704px column
+		const drawn = await box(frame);
+		expect(Math.abs(drawn.height - (drawn.width * 900) / 704)).toBeLessThanOrEqual(2);
+
+		const handle = block(page, 'embed').getByRole('separator', { name: 'Resize height' });
+		// The bar at the frame's foot, below the window's edge at first
+		await handle.scrollIntoViewIfNeeded();
+		await frame.hover();
+		const bar = await box(handle);
+		await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2 - 300, { steps: 5 });
+		await page.mouse.up();
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toMatch(new RegExp(`kioku-embed@1 \\{height=${Math.round(drawn.height - 300)}\\}`));
+	});
+
 	test('should make a video block given a YouTube link the embed of that video, as Notion does', async ({
 		page,
 		workspace
