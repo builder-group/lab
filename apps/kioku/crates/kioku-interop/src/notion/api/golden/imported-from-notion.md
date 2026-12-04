@@ -13,7 +13,7 @@ Imported from Notion's API on DATE.
 | View blocks | 4 |
 | Files | 7 |
 | Files that couldn't be downloaded | 1 |
-| Pages and databases the integration couldn't read | 1 |
+| Pages and databases the integration couldn't read | 2 |
 
 ## Left out or changed
 
@@ -21,7 +21,7 @@ Imported from Notion's API on DATE.
 - Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
-- Synced blocks' copies, each written as its own text, so an edit changes only that copy: 1
+- Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed: 1
 - Tabs, imported as a toggle for each tab: 1
 - Views Kioku has no layout for: form views: 1
 - Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view: 6
@@ -44,8 +44,12 @@ Notion still has these on its pages, and importing again into a new folder tries
 
 ## Not shared with the integration
 
-Share these with the integration in Notion, then import again into a new folder.
+Share these with the integration in Notion, then import again into a new folder. A synced block's original is on another page, which is the one to share.
 
 ### Page: 1
 
 - [90000000000000000000000000000001](https://www.notion.so/90000000000000000000000000000001) in `life-hub/weekly-review`
+
+### Synced block's original: 1
+
+- [72000000000000000000000000000001](https://www.notion.so/72000000000000000000000000000001) in `life-hub/weekly-review`

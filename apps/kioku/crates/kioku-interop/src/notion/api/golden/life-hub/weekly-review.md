@@ -6,6 +6,8 @@ locked: true
 ---
 Looking back at @2026-11-23/2026-11-29
 
-Synced text
+![[life-hub#^synced-text]]
 
 Private notes
+
+![[life-hub#^shared-commitment]]

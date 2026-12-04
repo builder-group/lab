@@ -11,7 +11,7 @@
 //! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
-use super::blocks::{self, Cx};
+use super::blocks::{self, Cx, SyncedAs};
 use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
 use super::schema::{self, Kind, Schema, Stored};
@@ -24,6 +24,7 @@ use crate::stage::{
     Names, Progress, Summary, REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
+use kioku_format::anchors;
 use kioku_format::database;
 use kioku_format::frontmatter::{CREATED_KEY, LOCKED_KEY};
 use kioku_format::layout::DATABASE_FILE;
@@ -114,6 +115,17 @@ pub struct Build<'a> {
     orders: HashMap<String, Vec<String>>,
     /// Where each page's subpages and databases are in its content, by page, see `content_order`
     content: RefCell<HashMap<String, HashMap<String, usize>>>,
+    /// Each synced block's original by its Notion id: where it is written, see `place_synced`
+    synced: HashMap<String, SyncedPlace>,
+}
+
+/// Where a synced block's original is written: the page, its anchor there, and the copy that holds it when the
+/// original's own page isn't imported
+#[derive(Debug, Clone)]
+struct SyncedPlace {
+    page: String,
+    anchor: String,
+    host: Option<String>,
 }
 
 impl<'a> Build<'a> {
@@ -150,6 +162,7 @@ impl<'a> Build<'a> {
             missing_files: Vec::new(),
             orders: HashMap::new(),
             content: RefCell::new(HashMap::new()),
+            synced: HashMap::new(),
         }
     }
 
@@ -158,6 +171,7 @@ impl<'a> Build<'a> {
         self.layout();
         self.read_schemas();
         self.write_databases()?;
+        self.place_synced();
         let mut pages: Vec<String> = self.path.keys().cloned().collect();
         pages.sort_by(|a, b| self.path[a].cmp(&self.path[b]));
         let total = pages.len();
@@ -168,6 +182,119 @@ impl<'a> Build<'a> {
             self.write_page(page)?;
         }
         write_manifest(self.root, &mut self.files)
+    }
+
+    // MARK: - Synced blocks
+
+    /// Places every synced block's original before a page is written, so each copy knows the page and anchor it
+    /// embeds: an original stays in its page, a `:::synced` container with an anchor from its first words, unique in
+    /// that page. An original whose page isn't imported but whose content a copy reads is kept in the first page
+    /// showing it, pages before templates, and the others embed it there. One nothing reads stays out, counted when
+    /// its copies are written.
+    fn place_synced(&mut self) {
+        let mut pages: Vec<String> = self.path.keys().cloned().collect();
+        pages.sort_by_key(|page| {
+            (
+                self.model.templates.contains_key(page),
+                self.path[page].clone(),
+            )
+        });
+        let mut found: Vec<(String, Value)> = Vec::new();
+        for page in &pages {
+            for block in self.synced_blocks(page) {
+                found.push((page.clone(), block));
+            }
+        }
+        let mut taken: HashMap<String, Vec<String>> = HashMap::new();
+        let mut place = |page: &str, words: &str| {
+            let ids = taken.entry(page.to_string()).or_default();
+            let anchor = anchors::new_id(words, blocks::SYNCED, ids);
+            ids.push(anchor.clone());
+            anchor
+        };
+        for (page, block) in &found {
+            let Some(block_id) = block["id"].as_str().map(id) else {
+                continue;
+            };
+            if !block["synced_block"]["synced_from"].is_null() {
+                continue;
+            }
+            let words = first_words(&self.children_of(&block_id));
+            let anchor = place(page, &words);
+            self.synced.insert(
+                block_id,
+                SyncedPlace {
+                    page: page.clone(),
+                    anchor,
+                    host: None,
+                },
+            );
+        }
+        for (page, block) in &found {
+            let (Some(block_id), Some(original)) = (
+                block["id"].as_str().map(id),
+                block["synced_block"]["synced_from"]["block_id"]
+                    .as_str()
+                    .map(id),
+            ) else {
+                continue;
+            };
+            if self.synced.contains_key(&original) {
+                continue;
+            }
+            let mut content = self.children_of(&block_id);
+            if content.is_empty() {
+                content = self.children_of(&original);
+            }
+            if content.is_empty() {
+                continue;
+            }
+            let anchor = place(page, &first_words(&content));
+            self.left_out_add("Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed");
+            self.synced.insert(
+                original,
+                SyncedPlace {
+                    page: page.clone(),
+                    anchor,
+                    host: Some(block_id),
+                },
+            );
+        }
+    }
+
+    /// The synced blocks of a page in page order, at any depth but in subpages and databases
+    fn synced_blocks(&mut self, block: &str) -> Vec<Value> {
+        let mut out = Vec::new();
+        for child in self.children_of(block) {
+            let kind = child["type"].as_str().unwrap_or_default();
+            if kind == "synced_block" {
+                out.push(child.clone());
+            }
+            let has_children = child["has_children"].as_bool() == Some(true);
+            if has_children && !matches!(kind, "child_page" | "child_database" | "synced_block") {
+                if let Some(child_id) = child["id"].as_str().map(id) {
+                    out.extend(self.synced_blocks(&child_id));
+                }
+            }
+        }
+        out
+    }
+
+    /// What the synced block `block` becomes in the page `page` is written as, by `place_synced`
+    fn synced_as(&self, block: &str, original: Option<&str>) -> SyncedAs {
+        let Some(place) = self.synced.get(original.unwrap_or(block)) else {
+            return SyncedAs::Content;
+        };
+        if original.is_none() || place.host.as_deref() == Some(block) {
+            return SyncedAs::Original(place.anchor.clone());
+        }
+        match self.link_to(&place.page) {
+            Some(target) => SyncedAs::Embed {
+                target,
+                anchor: place.anchor.clone(),
+            },
+            None => SyncedAs::Content,
+        }
     }
 
     // MARK: - Layout
@@ -1441,6 +1568,17 @@ fn with_extension(name: &str, bytes: &[u8]) -> String {
     }
 }
 
+/// The words of the first of `list` that has some, what a synced block's anchor is made from
+fn first_words(list: &[Value]) -> String {
+    list.iter()
+        .find_map(|block| {
+            let kind = block["type"].as_str()?;
+            let words = blocks::plain(&block[kind]["rich_text"]);
+            (!words.trim().is_empty()).then_some(words)
+        })
+        .unwrap_or_default()
+}
+
 /// The conversion's view of the import while it writes one page
 struct PageCx<'b, 'a> {
     build: &'b mut Build<'a>,
@@ -1519,5 +1657,9 @@ impl Cx for PageCx<'_, '_> {
 
     fn page(&self) -> Option<String> {
         Some(self.page.clone())
+    }
+
+    fn synced(&mut self, block: &str, original: Option<&str>) -> SyncedAs {
+        self.build.synced_as(block, original)
     }
 }
