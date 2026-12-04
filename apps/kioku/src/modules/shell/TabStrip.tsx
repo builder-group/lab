@@ -198,7 +198,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
 	const shownName = useShownTitle(
-		mode === 'home' ? tab.path : null,
+		mode === 'pages' ? tab.path : null,
 		tab.path == null ? '' : workspace.tree.pageTitle(tab.path)
 	);
 	const title =
@@ -206,12 +206,12 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			? 'New tab'
 			: review != null
 				? reviewTitle(review, (path) => workspace.tree.pageTitle(path))
-				: mode === 'home'
+				: mode === 'pages'
 					? pageName(shownName)
 					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {
-		if (tab.path == null || mode !== 'home') {
+		if (tab.path == null || mode !== 'pages') {
 			return;
 		}
 		void copyText(tab.path, 'path');
@@ -317,10 +317,10 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
-				<MenuItem disabled={mode !== 'home'} onClick={() => tabs.duplicate(tab.id)}>
+				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
 					Duplicate
 				</MenuItem>
-				<MenuItem disabled={tab.path == null || mode !== 'home'} onClick={copyPath}>
+				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>

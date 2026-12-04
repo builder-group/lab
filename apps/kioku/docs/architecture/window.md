@@ -70,7 +70,7 @@ Errors the person should see are told with `tellError` and `tryOrTell`, an actio
 
 ### Tabs and modes
 
-Every tab has a mode, Home, Versions or Settings, read from its place: a page, database, folder or empty tab is Home, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Home, remembers each mode's last place, and saves only Home tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).
+Every tab has a mode, Pages, Versions or Settings, read from its place: a page, database, folder or empty tab is Pages, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Pages, remembers each mode's last place, and saves only Pages tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).
 
 The sidebar's tree is the workspace's page tree, sorted by each folder's `order:`, with each database's views under it from the databases Rust reads, never its rows; the view a database shows is one state per database on the device (`database/views/shown-view.ts`), which the database's view bar and the sidebar both follow. Dragging a row places it through `WorkspaceCx`, and the expanded rows are kept per workspace on the device. The shell draws the peek, the page's own view in a [side surface](#side-surfaces) beside the tab's card or over it, or in a dialog as the center peek: a database view opens rows there, and any page opens there with ⌥-click. A page opening in the tab closes it.
 

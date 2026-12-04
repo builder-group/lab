@@ -27,7 +27,7 @@ test.describe('settings', () => {
 		await expect(sidebarTab(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
 		await page.keyboard.press('Meta+w');
 		await expect(settings).toBeHidden();
-		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
@@ -59,7 +59,7 @@ test.describe('settings', () => {
 		const weekStart = settings.getByRole('switch', { name: 'Start week on Monday' });
 		await expect(weekStart).toBeChecked();
 		await weekStart.click();
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 
 		// Today's daily, which its repeating template made
 		await page.keyboard.press('Meta+k');
@@ -155,7 +155,7 @@ test.describe('settings', () => {
 		await expect(page.locator('[data-slot="tooltip"]').locator('kbd')).toHaveText('⇧⌘S');
 	});
 
-	test('should find a setting with ⌘K first in Settings, below the pages in Home, and land on it', async ({
+	test('should find a setting with ⌘K first in Settings, below the pages in Pages, and land on it', async ({
 		page,
 		workspace
 	}) => {
@@ -170,11 +170,11 @@ test.describe('settings', () => {
 				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
 		};
 
-		// In Home the pages come first, and the setting is still found
-		const inHome = await search('dark');
-		expect(inHome[0]).not.toBe('Settings');
-		if (inHome.includes('Pages')) {
-			expect(inHome.indexOf('Settings')).toBeGreaterThan(inHome.indexOf('Pages'));
+		// In Pages the pages come first, and the setting is still found
+		const inPages = await search('dark');
+		expect(inPages[0]).not.toBe('Settings');
+		if (inPages.includes('Pages')) {
+			expect(inPages.indexOf('Settings')).toBeGreaterThan(inPages.indexOf('Pages'));
 		}
 		await page.keyboard.press('Escape');
 

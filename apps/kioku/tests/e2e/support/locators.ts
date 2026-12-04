@@ -4,8 +4,8 @@ export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }
 
-/** One of the sidebar's tabs, one per mode: Home, Versions or Settings */
-export function sidebarTab(page: Page, name: 'Home' | 'Versions' | 'Settings'): Locator {
+/** One of the sidebar's tabs, one per mode: Pages, Versions or Settings */
+export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Locator {
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 

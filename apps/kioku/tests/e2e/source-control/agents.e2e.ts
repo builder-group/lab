@@ -48,7 +48,7 @@ test.describe('agent edits', () => {
 		});
 		await expect(row).toBeHidden();
 		// Versions is a tab of its own, so the page shows again from Home
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		// The page's text shows, without the agent's line
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await expect(editor(page)).not.toContainText('Peppers');
@@ -91,7 +91,7 @@ test.describe('agent edits', () => {
 		// Still your change, no longer the agent's
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
 		await expect(row.getByLabel('Edited')).toBeVisible();
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(editor(page)).not.toContainText('Wednesdays');
 		await expect(editor(page)).toContainText('Beans.');
 	});

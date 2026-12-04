@@ -264,7 +264,7 @@ test.describe('page panel', () => {
 		await expect(
 			history.getByRole('button', { name: /^Edited · Move the tomatoes/ })
 		).toHaveAttribute('aria-current', 'true');
-		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 
 		await history.getByRole('button', { name: /^Created · Create workspace/ }).click();
 		await expect(page.getByRole('main').getByRole('toolbar', { name: 'Version' })).toBeVisible();
@@ -303,7 +303,7 @@ test.describe('page panel', () => {
 		await expect(editor(page)).toBeHidden();
 		await expect(older).toHaveAttribute('aria-current', 'true');
 		await expect(windowTabs(page)).toHaveCount(1);
-		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 
 		// Escape, the current version or the bar's close goes back to the page
 		await page.keyboard.press('Escape');
