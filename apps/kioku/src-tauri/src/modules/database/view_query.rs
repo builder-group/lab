@@ -672,7 +672,8 @@ mod tests {
         assert_eq!(list.columns, ["Status", "Rating", "Finished"]);
         assert_eq!(list.view.calculate, None);
         assert!(list.query.calculate.is_empty());
-        assert_eq!(shows(&books(), view("gallery")).columns.len(), 4);
+        // A gallery's cards show their title only, as Notion's
+        assert!(shows(&books(), view("gallery")).columns.is_empty());
         // Columns written in the view, without those the database no longer has
         let written = shown(json!({
             "name": "View", "type": "list", "filters": [], "sorts": [], "columns": ["Week", "Gone", "Status"],

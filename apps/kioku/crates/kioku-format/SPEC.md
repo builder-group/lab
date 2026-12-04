@@ -316,7 +316,7 @@ A view is a mapping. Every layout reads:
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
 - `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
 - `sub_group`: groups inside each group by a second property, Notion's Sub-group: `{ property, hide_empty, hidden, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
-- `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
+- `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three, and a gallery none, its cards showing their title only, as Notion's do. `columns: []` shows none.
 - `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
 

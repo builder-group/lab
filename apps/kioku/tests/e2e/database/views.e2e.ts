@@ -242,10 +242,11 @@ test.describe('database views', () => {
 		// With empty groups shown, the group without a value shows last also while empty, as Notion's does
 		await expect(page.getByRole('columnheader', { name: 'No Bundle' })).toBeVisible();
 
-		// Active pillars as cards grouped by Category
+		// Active pillars as cards grouped by Category, each its title only, as a Notion gallery's cards show without
+		// properties picked
 		await openDatabase(page, 'Pillars');
 		await expect(page.getByRole('button', { name: /^Personal/ })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Career' })).toContainText('Active');
+		await expect(page.getByRole('link', { name: 'Career' })).toHaveText('Career');
 	});
 
 	test('should sub-group each group from View settings, nested with their own New page, as Notion’s Sub-group', async ({
