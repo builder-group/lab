@@ -97,9 +97,11 @@ export interface TDatabaseViewProps {
 	readOnly: boolean;
 }
 
-/** The `/` menu's groups, in its order */
 /** The `/` menu's group of the app's own blocks, named after the app */
 export const APP_BLOCK_GROUP = appConfig.name;
 
-/** The `/` menu's groups */
-export type TBlockGroup = 'Basic blocks' | 'Media' | typeof APP_BLOCK_GROUP;
+/**
+ * A `/` menu group, such as `Basic blocks` or `Media`; a group the built-ins don't name follows theirs, see
+ * `blockGroups`
+ */
+export type TBlockGroup = string;

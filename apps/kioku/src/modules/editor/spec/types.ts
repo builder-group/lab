@@ -139,6 +139,11 @@ export interface TSlashEntry {
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
 	icon?: TIcon;
+	/**
+	 * Its place among the `/` menu's Suggested, which the blocks used last on the device fill first, for a block people
+	 * reach for most after text
+	 */
+	suggested?: number;
 }
 
 export interface TShortcut {
@@ -199,6 +204,12 @@ export interface TBlockTraits {
 	check?: string;
 	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
 	exitsWhenEmpty?: boolean;
+	/**
+	 * The number attribute that makes the block a heading of the page's outline at that level, as a heading's or a
+	 * toggle heading's `level`, which Contents, a table of contents and `[[Page#Heading]]` list. A block without it
+	 * set, nor a default for it, is no heading.
+	 */
+	heading?: string;
 	/**
 	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them and
 	 * has a width. Turn into skips them, blocks dropped beside a column join its row, and the `/` menu makes a row of

@@ -163,7 +163,7 @@ describe('KernelEditorCx class', () => {
 		// Prepare: a new empty line, saved while it writes nothing
 		const { editor, view, changes } = await mount('One\n\nTwo\n');
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
@@ -178,7 +178,7 @@ describe('KernelEditorCx class', () => {
 		// Prepare
 		const { editor, view, changes } = await mount('One\n\nTwo\n');
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
@@ -442,7 +442,7 @@ function heading(text: string, level: number): Node {
 	if (block == null) {
 		throw new Error('No heading block');
 	}
-	return newBlock(block, { level }, Fragment.from(emptyBlock().type.schema.text(text)));
+	return newBlock(block, { level }, Fragment.from(emptyBlock('text').type.schema.text(text)));
 }
 
 function lines(view: EditorView): string[] {

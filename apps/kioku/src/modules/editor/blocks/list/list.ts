@@ -13,7 +13,9 @@ export const bulleted = defineBlock({
 	markdown: { native: 'item', list: 'bullet' },
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,
-	slash: [{ id: 'bullet', label: 'Bulleted list', hint: '-', keywords: ['unordered', 'ul'] }],
+	slash: [
+		{ id: 'bullet', label: 'Bulleted list', hint: '-', keywords: ['unordered', 'ul'], suggested: 5 }
+	],
 	shortcuts: [{ typed: ['- ', '* ', '+ '], keys: 'Mod-Alt-5' }],
 	placeholder: 'List',
 	traits: { exitsWhenEmpty: true },
@@ -43,7 +45,9 @@ export const todo = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { checked: { type: 'boolean', default: false } },
 	colors: true,
-	slash: [{ id: 'todo', label: 'To-do list', hint: '[]', keywords: ['task', 'checkbox'] }],
+	slash: [
+		{ id: 'todo', label: 'To-do list', hint: '[]', keywords: ['task', 'checkbox'], suggested: 4 }
+	],
 	shortcuts: [{ typed: ['[] ', '[ ] '], keys: 'Mod-Alt-4' }],
 	placeholder: 'To-do',
 	isPlaceholderAtCaret: true,

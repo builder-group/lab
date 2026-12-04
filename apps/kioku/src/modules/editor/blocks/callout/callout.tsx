@@ -30,7 +30,14 @@ export const callout = defineBlock({
 	// Gray as Notion's are, and a border without a fill with `background=default`
 	defaultBackground: 'gray',
 	group: APP_BLOCK_GROUP,
-	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
+	slash: [
+		{
+			id: 'callout',
+			label: 'Callout',
+			keywords: ['note', 'tip', 'warning', 'admonition'],
+			suggested: 2
+		}
+	],
 	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: SmileIcon }],
 	view: {
 		className: 'kk-callout kioku-callout',

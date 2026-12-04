@@ -198,7 +198,7 @@ export function nextKind(
 ): { spec: TBlockDefinition; attrs: TBlockAttrs } {
 	const spec = registry.get(kind);
 	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
-	return isItem ? { spec, attrs: {} } : { spec: registry.require('text'), attrs: {} };
+	return isItem ? { spec, attrs: {} } : { spec: registry.defaultBlock, attrs: {} };
 }
 
 /** Flips the attribute a block's `check` trait names, as a to-do's box does; `false` for a block without one */

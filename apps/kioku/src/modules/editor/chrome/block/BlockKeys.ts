@@ -310,7 +310,7 @@ export class BlockKeys {
 		if (next == null) {
 			if (direction > 0) {
 				const end = tr.doc.content.size;
-				tr.insert(end, emptyBlock());
+				tr.insert(end, emptyBlock(this.registry.defaultBlock.id));
 				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, end + 2)).scrollIntoView());
 			}
 			return true;

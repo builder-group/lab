@@ -258,7 +258,7 @@ export class PasteMenuCx {
 		const after = line.pos + line.node.nodeSize;
 		// Its own step, so Undo gives the link back rather than the line before the paste
 		closeHistory(tr);
-		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.require('text'))]);
+		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.defaultBlock)]);
 		const caret = line.pos + block.nodeSize + 2;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 	}

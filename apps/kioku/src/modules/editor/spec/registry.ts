@@ -51,7 +51,26 @@ export class BlockRegistry {
 		return this.byId.get(id) ?? null;
 	}
 
-	/** A block the kernel can't work without, such as text */
+	/**
+	 * The block Enter, Backspace and new lines make, and a page without blocks starts with: the one claiming a
+	 * paragraph, text
+	 */
+	get defaultBlock(): TBlockDefinition {
+		const spec = this.specs.find(
+			(candidate) => 'native' in candidate.markdown && candidate.markdown.native === 'paragraph'
+		);
+		if (spec == null) {
+			throw new Error('No block claims a paragraph, which the editor makes by default');
+		}
+		return spec;
+	}
+
+	/** Whether a block of `kind` is the default block, text */
+	isDefault(kind: unknown): boolean {
+		return kind === this.defaultBlock.id;
+	}
+
+	/** A block the kernel can't work without */
 	require(id: string): TBlockDefinition {
 		const spec = this.byId.get(id);
 		if (spec == null) {
@@ -216,8 +235,9 @@ function isFileOnly(block: TMdBlock): boolean {
 
 /**
  * Throws for a spec whose Markdown form can't save what it declares: content other than what its form holds when
- * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` trait
- * naming no boolean attribute.
+ * read, or attributes on a form without `{attrs}`, which the writer would drop. Throws too for a `check` or
+ * `heading` trait naming no boolean or number attribute, and for an identity a third party's or Kioku's block can't
+ * have.
  */
 export function checkBlock(spec: TBlockDefinition): void {
 	const native = nativeOf(spec);
@@ -243,6 +263,12 @@ export function checkBlock(spec: TBlockDefinition): void {
 	const check = spec.traits?.check;
 	if (check != null && spec.attrs?.[check]?.type !== 'boolean') {
 		throw new Error(`Block "${spec.id}": its check trait names ${check}, not a boolean attribute`);
+	}
+	const heading = spec.traits?.heading;
+	if (heading != null && spec.attrs?.[heading]?.type !== 'number') {
+		throw new Error(
+			`Block "${spec.id}": its heading trait names ${heading}, not a number attribute`
+		);
 	}
 	checkOwner(spec);
 }

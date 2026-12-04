@@ -5,7 +5,7 @@ import React from 'react';
 import { toasts } from '@/components';
 import { commands, openLink } from '@/environment';
 import { cn, errorMessage } from '@/lib';
-import { BUILT_IN_BLOCKS } from './blocks';
+import { BUILT_IN_REGISTRY } from './built-in';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
 import { BlockGutter } from './chrome/block/BlockGutter';
 import { BlockMenu } from './chrome/block/BlockMenu';
@@ -34,7 +34,7 @@ import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx'
 import { markdownHost } from './markdown/host';
 import type { THeadingEntry } from './model/outline';
 import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } from './spec/host';
-import { BlockRegistry } from './spec/registry';
+import type { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
 import { holdScroll } from './view/hold-scroll';
@@ -74,6 +74,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		isTemplate = false,
 		hasTitleKey = false,
 		viewStateKey,
+		registry = BUILT_IN_REGISTRY,
 		DatabaseView = NoDatabaseView,
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker,
@@ -133,6 +134,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		initialRef.current = initial;
 	});
 
+	// The menus listing the editor's blocks, for the editor's life
+	const [menus] = React.useState(() => new MenuCatalog(registry, BUILT_IN_INLINES));
+
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
 		openLink: (value) => handleOpenLink(value),
@@ -158,8 +162,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const [slash] = React.useState(
 		() =>
 			new SlashMenuCx(
-				REGISTRY,
-				MENUS,
+				registry,
+				menus,
 				createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
 			)
 	);
@@ -182,8 +186,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 							: undefined,
 					onEscapeOut: () => handleEscapeOut()
 				},
-				REGISTRY,
-				MENUS,
+				registry,
+				menus,
 				{
 					bytesOf: (blocks) => link.editor?.bytesOf(blocks.map((b) => b.node)) ?? null,
 					writeBlocks: (blocks) =>
@@ -197,11 +201,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			)
 	);
 
-	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
+	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, menus));
 	const [pasteMenu] = React.useState(
 		() =>
 			new PasteMenuCx(
-				REGISTRY,
+				registry,
 				host,
 				linkPreview != null
 					? async (url) => (await handleLinkPreview(url, 'mention')).title
@@ -222,7 +226,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			return;
 		}
 		const editor = new KernelEditorCx({
-			registry: REGISTRY,
+			registry,
 			host: markdownHost,
 			// A part of a page in review keeps no open toggles, which would take the place of the page's
 			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
@@ -404,6 +408,8 @@ export interface TKernelEditorProps {
 	isTemplate?: boolean;
 	/** What the page's open toggles are kept by on this device, such as its workspace and path; `path` when left out */
 	viewStateKey?: string;
+	/** The blocks the editor knows, read once as it is made; the built-in ones when left out */
+	registry?: BlockRegistry;
 	/** The database module's view, for database view blocks */
 	DatabaseView?: TBlockHost['DatabaseView'];
 	/** The page search `[[` and `@` open */
@@ -444,9 +450,6 @@ export interface TKernelEditorHandle {
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';
 export type { THeadingEntry } from './model/outline';
-
-const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
-const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);
 
 /** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
 class EditorLink {

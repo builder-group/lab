@@ -16,6 +16,8 @@ export const heading = defineBlock({
 		attrs: { level },
 		hint: '#'.repeat(level),
 		keywords: ['title', `h${level}`],
+		// Heading 1 and 2 among Suggested, after Callout and around To-do
+		suggested: level === 1 ? 3 : level === 2 ? 6 : undefined,
 		icon: [Heading1Icon, Heading2Icon, Heading3Icon][level - 1]
 	})),
 	shortcuts: [1, 2, 3].map((level) => ({
@@ -24,5 +26,6 @@ export const heading = defineBlock({
 		attrs: { level }
 	})),
 	placeholder: (attrs) => `Heading ${String(attrs['level'] ?? 1)}`,
+	traits: { heading: 'level' },
 	view: { className: 'kk-heading' }
 });

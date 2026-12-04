@@ -8,7 +8,9 @@ export const quote = defineBlock({
 	markdown: { native: 'quote' },
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,
-	slash: [{ id: 'quote', label: 'Quote', hint: '"', keywords: ['blockquote', 'citation'] }],
+	slash: [
+		{ id: 'quote', label: 'Quote', hint: '"', keywords: ['blockquote', 'citation'], suggested: 1 }
+	],
 	// “ too, since a smart quote curls the " before the space arrives
 	shortcuts: [{ typed: ['" ', '“ ', '| '] }],
 	placeholder: 'Empty quote',

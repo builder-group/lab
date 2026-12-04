@@ -484,7 +484,7 @@ export class KernelEditorCx {
 			markArrived(tr, arrived);
 		}
 		if (tr.doc.childCount === 0) {
-			tr.insert(0, emptyBlock());
+			tr.insert(0, emptyBlock(this.options.registry.defaultBlock.id));
 		}
 		const now = this.applyPlaced(state, tr).doc;
 		for (const pos of pristine) {
@@ -564,7 +564,7 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
-			const isEmptyLine = selection.empty && isOnlyLine(view.state);
+			const isEmptyLine = selection.empty && isOnlyLine(view.state, this.options.registry);
 			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
 			if (isEmptyLine && /^https?:\/\//i.test(address)) {
@@ -632,7 +632,10 @@ export class KernelEditorCx {
 	private pasteBlocks(current: EditorView, blocks: readonly Node[]): void {
 		const tr = current.state.tr;
 		const only = blocks.length === 1 ? blocks[0] : null;
-		const isParagraph = only != null && blockAttrs(only).kind === 'text' && only.childCount === 1;
+		const isParagraph =
+			only != null &&
+			this.options.registry.isDefault(blockAttrs(only).kind) &&
+			only.childCount === 1;
 		if (isParagraph && isTextLine(tr.selection.$from.parent)) {
 			const line = only.firstChild?.content ?? Fragment.empty;
 			current.dispatch(tr.replaceSelection(new Slice(line, 0, 0)).scrollIntoView());
@@ -741,12 +744,12 @@ export class KernelEditorCx {
 			const first = tr.doc.firstChild;
 			const isEmptyText =
 				first != null &&
-				first.attrs['kind'] === 'text' &&
+				this.options.registry.isDefault(first.attrs['kind']) &&
 				first.childCount === 1 &&
 				first.firstChild?.type.name === 'line' &&
 				first.firstChild.content.size === 0;
 			if (!isEmptyText) {
-				tr.insert(0, emptyBlock());
+				tr.insert(0, emptyBlock(this.options.registry.defaultBlock.id));
 			}
 			// Inside the first block, then inside its line
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 2)).scrollIntoView());
@@ -821,7 +824,8 @@ export class KernelEditorCx {
 		const isEmptyTop =
 			$from.index(0) === 0 &&
 			$from.depth === 2 &&
-			block?.attrs['kind'] === 'text' &&
+			block != null &&
+			this.options.registry.isDefault(block.attrs['kind']) &&
 			block.childCount === 1 &&
 			$from.parent.content.size === 0;
 		if (isEmptyTop) {
@@ -839,7 +843,7 @@ export class KernelEditorCx {
 
 	/** The page's headings as the editor holds them now, typing included, see `pageOutline` */
 	outline(): THeadingEntry[] {
-		return this.state != null ? pageOutline(this.state.doc) : [];
+		return this.state != null ? pageOutline(this.state.doc, this.options.registry) : [];
 	}
 
 	/** How many words the page's text has as the editor holds it now */
@@ -1115,12 +1119,12 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 }
 
 /** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
-function isOnlyLine(state: EditorState): boolean {
+function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
 	const { $from } = state.selection;
 	const block = blockAround(state.doc, $from.pos);
 	return (
 		block != null &&
-		blockAttrs(block.node).kind === 'text' &&
+		registry.isDefault(blockAttrs(block.node).kind) &&
 		isTextLine($from.parent) &&
 		$from.parent.content.size === 0 &&
 		block.node.childCount === 1

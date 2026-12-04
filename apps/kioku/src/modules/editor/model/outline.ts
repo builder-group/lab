@@ -1,4 +1,5 @@
 import type { Node } from 'prosemirror-model';
+import type { BlockRegistry } from '../spec/registry';
 import { blockAttrs } from './schema';
 
 /** A heading of the page, for its Contents */
@@ -11,17 +12,17 @@ export interface THeadingEntry {
 }
 
 /**
- * The page's headings in page order: headings and toggle headings, also those nested in toggles, callouts and
- * columns, as the index reads them for `[[Page#Heading]]`
+ * The page's headings in page order: the blocks whose spec has the `heading` trait, such as headings and toggle
+ * headings, also those nested in toggles, callouts and columns, as the index reads them for `[[Page#Heading]]`
  */
-export function pageOutline(doc: Node): THeadingEntry[] {
+export function pageOutline(doc: Node, registry: BlockRegistry): THeadingEntry[] {
 	const headings: THeadingEntry[] = [];
 	doc.descendants((node, pos) => {
 		if (node.type.name !== 'block') {
 			// Groups hold blocks; lines, code and atoms hold no headings
 			return node.type.name === 'group';
 		}
-		const level = headingLevel(node);
+		const level = headingLevel(node, registry);
 		if (level != null) {
 			headings.push({ level, text: node.firstChild?.textContent ?? '', pos });
 		}
@@ -38,12 +39,14 @@ export function wordCount(doc: Node): number {
 
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 
-function headingLevel(node: Node): number | null {
+/** The outline level of a block with the `heading` trait: its attribute's number, else the attribute's default */
+function headingLevel(node: Node, registry: BlockRegistry): number | null {
 	const { kind, data } = blockAttrs(node);
-	const level = data['level'];
-	if (kind === 'heading') {
-		return typeof level === 'number' ? level : 1;
+	const spec = registry.get(kind);
+	const key = spec?.traits?.heading;
+	if (spec == null || key == null) {
+		return null;
 	}
-	// A toggle with a level is a toggle heading
-	return kind === 'toggle' && typeof level === 'number' ? level : null;
+	const level = data[key] ?? spec.attrs?.[key]?.default;
+	return typeof level === 'number' ? level : null;
 }

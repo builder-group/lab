@@ -149,7 +149,7 @@ export class PagePressCx {
 			return;
 		}
 		if (place === 'below') {
-			view.dispatch(setBlockSelection(lineAtEnd(view.state), null).scrollIntoView());
+			view.dispatch(setBlockSelection(lineAtEnd(view.state, this.registry), null).scrollIntoView());
 			view.focus();
 			return;
 		}
@@ -212,18 +212,18 @@ type TPressPlace = 'start' | 'end' | 'below';
  * An empty text line at the page's end with the caret in it, as a click below the page makes in Notion: the last
  * block when it is one already, else a new one
  */
-function lineAtEnd(state: EditorState): Transaction {
+function lineAtEnd(state: EditorState, registry: BlockRegistry): Transaction {
 	const { doc } = state;
 	const last = doc.lastChild;
 	const isEmptyText =
 		last != null &&
-		blockAttrs(last).kind === 'text' &&
+		registry.isDefault(blockAttrs(last).kind) &&
 		last.childCount === 1 &&
 		last.firstChild?.isTextblock === true &&
 		last.firstChild.content.size === 0;
 	if (isEmptyText) {
 		return state.tr.setSelection(TextSelection.create(doc, doc.content.size - 2));
 	}
-	const tr = state.tr.insert(doc.content.size, emptyBlock());
+	const tr = state.tr.insert(doc.content.size, emptyBlock(registry.defaultBlock.id));
 	return tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2));
 }

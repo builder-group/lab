@@ -94,7 +94,7 @@ function documentDecorations(
 				})
 			);
 		}
-		if (attrs.kind === 'text' && line != null && isLinkRow(line)) {
+		if (registry.isDefault(attrs.kind) && line != null && isLinkRow(line)) {
 			items.push(Decoration.node(pos + 1, pos + 1 + line.nodeSize, { class: 'kioku-link-row' }));
 		}
 		// Text and to-dos say their placeholder only at the caret, see `caretDecorations`
@@ -117,7 +117,7 @@ function documentDecorations(
 			items.push(
 				Decoration.widget(
 					pos + 1 + line.nodeSize,
-					(view, getPos) => emptyHint(view, getPos, hint),
+					(view, getPos) => emptyHint(view, getPos, hint, registry),
 					{ side: 1, key: `empty-${hint}`, ignoreSelection: true }
 				)
 			);
@@ -254,7 +254,12 @@ export function isLinkRow(line: Node): boolean {
 	return links === 1 && !isOther;
 }
 
-function emptyHint(view: EditorView, getPos: () => number | undefined, text: string): HTMLElement {
+function emptyHint(
+	view: EditorView,
+	getPos: () => number | undefined,
+	text: string,
+	registry: BlockRegistry
+): HTMLElement {
 	const element = document.createElement('div');
 	element.className = 'kk-empty-hint';
 	element.contentEditable = 'false';
@@ -269,7 +274,7 @@ function emptyHint(view: EditorView, getPos: () => number | undefined, text: str
 		const $at = view.state.doc.resolve(at);
 		const holder = $at.before($at.depth);
 		const tr = view.state.tr;
-		const range = insertInto(tr, holder, [emptyBlock()], true);
+		const range = insertInto(tr, holder, [emptyBlock(registry.defaultBlock.id)], true);
 		tr.setSelection(TextSelection.create(tr.doc, range.from + 2));
 		view.dispatch(tr.scrollIntoView());
 		view.focus();

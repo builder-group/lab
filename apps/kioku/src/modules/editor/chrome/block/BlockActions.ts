@@ -138,7 +138,11 @@ export class BlockActions {
 	/** Opens the page a line holding only a page link links to, `false` for any other block */
 	openLinkRow(block: TBlock): boolean {
 		const line = block.node.firstChild;
-		if (blockAttrs(block.node).kind !== 'text' || line?.type.name !== 'line' || !isLinkRow(line)) {
+		if (
+			!this.registry.isDefault(blockAttrs(block.node).kind) ||
+			line?.type.name !== 'line' ||
+			!isLinkRow(line)
+		) {
 			return false;
 		}
 		let value: string | null = null;
@@ -184,7 +188,7 @@ export class BlockActions {
 			return;
 		}
 		const isEmptyText =
-			blockAttrs(block.node).kind === 'text' &&
+			this.registry.isDefault(blockAttrs(block.node).kind) &&
 			block.node.firstChild?.content.size === 0 &&
 			block.node.childCount === 1;
 		if (isEmptyText) {
@@ -393,7 +397,7 @@ export class BlockActions {
 				return;
 			}
 			const replacement = newBlock(
-				this.registry.require('text'),
+				this.registry.defaultBlock,
 				{},
 				Fragment.from(nodeType('wiki_link').create(link))
 			);
