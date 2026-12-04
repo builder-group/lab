@@ -100,10 +100,10 @@ fn imports_a_zipped_export_with_its_parts() {
     assert_eq!(read(root, "kioku.yaml"), "$kioku: workspace@1\n");
     // Links in code stay as written
     assert!(home.contains("```\n[Health](Life%20Hub/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
-    // A callout's `<aside>`, with Notion's default emoji as a note's
+    // A callout's `<aside>`, with Notion's default emoji as a note's, and one without an emoji as a callout without
     assert_eq!(
         read(root, "café-notes.md"),
-        "---\ntitle: Café Notes\n---\nNotes from the café.\n\n> [!note]\n> Order the bowl for [[life-hub/pillars/health]]\n>\n> - oat milk\n"
+        "---\ntitle: Café Notes\n---\nNotes from the café.\n\n> [!note]\n> Order the bowl for [[life-hub/pillars/health]]\n>\n> - oat milk\n\n> [!note] {icon=none}\n> Pay at the counter.\n"
     );
     assert_eq!(
         read(root, "home-2/ideas.md"),

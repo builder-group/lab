@@ -17,6 +17,9 @@ Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @
 > [!warning]
 > Careful
 
+> [!note] {background=default icon=none}
+> Plain note
+
 :::toggle More {color=purple}
 
 - One
