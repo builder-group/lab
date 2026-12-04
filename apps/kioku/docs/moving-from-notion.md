@@ -46,7 +46,7 @@ Notion's API, version 2026-03-11, has no:
 - comments, page history, full-width and small-text settings, page fonts, and whether a toggle was open. A page shown full width in Notion, such as a dashboard, needs ⋯ › Full width again in Kioku, which writes `full_width: true` in its frontmatter
 - your Favorites: star them again in Kioku, or drag their rows into Favorites once there is one
 - the order of the pages at the top of your workspace, which lists by title until you drag them; pages inside them keep Notion's order
-- the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes. Links to pages it can't name, such as to a page in another workspace, are `unsupported` blocks of the type `alias`, Notion's own name for a link to page, without their target; the report counts them.
+- the content of buttons, forms, AI blocks, Google Drive files and other blocks it calls `unsupported`, and of meeting notes: a Google Drive file comes without its name or link, so add it again as a bookmark; the report counts them. Links to pages it can't name, such as to a page in another workspace, are `unsupported` blocks of the type `alias`, Notion's own name for a link to page, without their target; the report counts them.
 - a board's hidden groups and its cards' order; Kioku keeps each once it is set again in the app
 
 And Kioku has no place for:

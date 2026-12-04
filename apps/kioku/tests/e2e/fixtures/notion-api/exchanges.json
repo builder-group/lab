@@ -1839,6 +1839,16 @@
     },
     {
      "object": "block",
+     "id": "73000000-0000-0000-0000-000000000010",
+     "type": "unsupported",
+     "unsupported": {
+      "block_type": "drive"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
      "id": "70000000-0000-0000-0000-000000000025",
      "type": "synced_block",
      "synced_block": {
