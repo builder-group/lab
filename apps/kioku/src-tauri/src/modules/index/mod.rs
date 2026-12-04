@@ -260,8 +260,7 @@ fn refresh_paths(
         .map_err(sql)?;
     let mut written = Vec::new();
     for path in paths {
-        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
-        if is_hidden {
+        if files::is_hidden_path(path) {
             continue;
         }
         // Not through a link, like the walk
