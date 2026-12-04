@@ -56,9 +56,9 @@
 	position: static;
 }
 
-/* Room for the toolbar over the first line's end, as Notion's card */
+/* Notion's card: 36px above and below the code, which leaves room for the toolbar over the first line's end */
 .kioku-kernel .ProseMirror .kioku-code pre {
-	padding: 32px 22px 28px;
+	padding: 36px 22px 36px;
 }
 
 /*
