@@ -19,7 +19,7 @@ import {
 } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
-import { DEFAULT_VIEW, type TView } from '../database';
+import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, openFilters, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
@@ -101,7 +101,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
 	const tab = tabs?.[tabIndex] ?? null;
 	const spec = tab?.view ?? block?.view ?? UNREAD;
-	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
+	// By title and icon, as Notion's "Link to a database" lists them
+	const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
 	const named = useDatabaseFolders(
 		[spec.database, ...(tabs ?? []).map((t) => t.view.database)],
 		schemas
@@ -199,7 +200,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	if (folder == null || schema == null) {
 		return (
 			<DatabasePicker
-				folders={folders}
+				choices={choices}
 				missing={spec.database}
 				isLoading={!schemas.size || named == null}
 				readOnly={readOnly}
@@ -553,7 +554,7 @@ interface TViewBlockErrorBoundaryState {
  * and offers the same.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { folders, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
+	const { choices, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
@@ -577,16 +578,24 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				</>
 			)
 		},
-		...folders
-			.filter((folder) => needle === '' || rankMatch(folder, needle) != null)
-			.map((folder) => ({
-				value: folder,
-				label: folder,
+		...choices
+			.filter(
+				(c) =>
+					needle === '' || rankMatch(c.title, needle) != null || rankMatch(c.folder, needle) != null
+			)
+			.map((c) => ({
+				value: c.folder,
+				label: c.title,
 				group: 'Link to a database',
 				content: (
 					<>
-						<DatabaseIcon />
-						{folder}
+						<PageIcon path={c.folder} kind="database" />
+						<span className="truncate">{c.title}</span>
+						{c.detail != null ? (
+							<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
+								{c.detail}
+							</span>
+						) : null}
 					</>
 				)
 			}))
@@ -636,7 +645,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 const NEW_DATABASE = '\u0000new';
 
 interface TDatabasePickerProps {
-	folders: string[];
+	/** The databases to link to, by title, see `databaseChoices` */
+	choices: TDatabaseChoice[];
 	missing: string | null;
 	isLoading: boolean;
 	readOnly: boolean;

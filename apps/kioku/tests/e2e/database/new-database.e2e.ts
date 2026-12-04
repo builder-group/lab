@@ -17,6 +17,8 @@ test.describe('new databases', () => {
 		// Notion's panel: a new database, in the page or as a page, or a link to one there is
 		const picker = page.getByRole('region', { name: 'View block' });
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
+		// Matches Notion: a database to link to by its title, not its folder
+		await expect(picker.getByRole('option', { name: 'Reading list' })).toBeVisible();
 		await page.keyboard.type('Pantry');
 		await page.keyboard.press('Enter');
 

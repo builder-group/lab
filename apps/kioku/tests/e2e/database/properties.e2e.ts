@@ -236,6 +236,34 @@ test.describe('property menu', () => {
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Date\n    type: date');
 	});
 
+	test('should pick a relation’s database by its title, its folder shown only where two share one, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read(SCHEMA);
+		await workspace.write(
+			SCHEMA,
+			schema.replace('properties:\n', 'properties:\n  - name: Related\n    type: relation\n')
+		);
+		await workspace.write(
+			'archive/old-books/database.yaml',
+			'$kioku: database@1\ntitle: Reading list\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).first().click();
+		await header(page, 'Related').click();
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		await page.getByRole('combobox', { name: 'Related database' }).click();
+		const options = page.getByRole('option');
+		await expect(options).toHaveCount(2);
+		await expect(options.filter({ hasText: 'archive/old-books' })).toContainText('Reading list');
+		await options.filter({ hasText: /reading-list$/ }).click();
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toContain('  - name: Related\n    type: relation\n    database: reading-list\n');
+	});
+
 	test('should name the rollups a removed property breaks, and bring it back with Undo', async ({
 		page,
 		playground

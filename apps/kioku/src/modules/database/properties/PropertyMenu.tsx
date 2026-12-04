@@ -37,10 +37,11 @@ import {
 	type Setting
 } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
+	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
@@ -623,12 +624,13 @@ const PropertySettings: React.FC<{
 	const workspace = useWorkspace();
 	const set = (settings: TSettings): void =>
 		void editSchema({ kind: 'setProperty', name: property.name, settings });
-	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
 	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
+		// By title and icon, as Notion's, the folder only where two share a title
+		const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
 		return (
 			<>
 				<div className={row}>
@@ -636,7 +638,13 @@ const PropertySettings: React.FC<{
 					<Select
 						value={target}
 						placeholder="Choose"
-						options={folders.map((f) => ({ value: f, label: f }))}
+						label="Related database"
+						options={choices.map((c) => ({
+							value: c.folder,
+							label: c.title,
+							icon: <PageIcon path={c.folder} kind="database" />,
+							...(c.detail != null ? { detail: c.detail } : {})
+						}))}
 						onValueChange={(database) => set({ database })}
 						className="min-w-0 flex-1"
 					/>
