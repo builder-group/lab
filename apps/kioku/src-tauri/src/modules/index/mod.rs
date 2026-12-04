@@ -11,6 +11,7 @@
 //! or HTML counts.
 
 pub mod commands;
+pub mod created;
 pub mod folders;
 
 use crate::environment::{events, workspace};
@@ -35,7 +36,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 10;
+const VERSION: i64 = 11;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -105,6 +106,7 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              DROP TABLE IF EXISTS aliases;
              DROP TABLE IF EXISTS anchors;
              DROP TABLE IF EXISTS embeds;
+             DROP TABLE IF EXISTS created;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
@@ -173,6 +175,11 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              CREATE INDEX embeds_source ON embeds(source);
              CREATE INDEX embeds_key ON embeds(key);
              CREATE INDEX embeds_name ON embeds(name);
+             -- When each page was made, in nanoseconds since the epoch, by its path, looked up once (`created.rs`)
+             CREATE TABLE created (
+                 path TEXT PRIMARY KEY,
+                 at INTEGER NOT NULL
+             );
              -- Date mentions in page text by their first and last day, `YYYY-MM-DD`
              CREATE TABLE dates (
                  source INTEGER NOT NULL,
@@ -260,6 +267,7 @@ fn refresh_paths(
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql)?;
+    let mut written = Vec::new();
     for path in paths {
         let is_hidden = path.split('/').any(|part| part.starts_with('.'));
         if is_hidden {
@@ -298,13 +306,18 @@ fn refresh_paths(
                 continue;
             }
             match fs::read_to_string(root.join(&path)) {
-                Ok(text) => upsert_page(&tx, &path, &text, stamp)?,
+                Ok(text) => {
+                    upsert_page(&tx, &path, &text, stamp)?;
+                    written.push(path);
+                }
                 // A file that isn't UTF-8 text isn't a page
                 Err(_) => delete_page(&tx, &path)?,
             }
         }
     }
     relink_titles(&tx)?;
+    let written: Vec<&str> = written.iter().map(String::as_str).collect();
+    created::fill(&tx, root, &written)?;
     return tx.commit().map_err(sql);
 }
 
@@ -413,6 +426,8 @@ fn refresh_by_stamps(
     if is_changed {
         relink_titles(&tx)?;
     }
+    let read: Vec<&str> = stale.iter().map(|(path, _)| *path).collect();
+    created::fill(&tx, root, &read)?;
     return tx.commit().map_err(sql);
 }
 
@@ -908,6 +923,8 @@ fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
     )
     .map_err(sql)?;
     conn.execute("DELETE FROM pages WHERE path = ?1", params![path])
+        .map_err(sql)?;
+    conn.execute("DELETE FROM created WHERE path = ?1", params![path])
         .map_err(sql)?;
     return Ok(());
 }
@@ -1481,15 +1498,16 @@ mod tests {
     }
 
     #[test]
-    fn rows_sort_by_title_until_a_view_says_otherwise() {
+    fn rows_list_in_the_order_they_were_made_until_a_view_says_otherwise() {
         let (dir, mut conn) = indexed_books();
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![])).unwrap();
+        // In no version, by when their files were made, as they were written
         assert_eq!(
             titles(&page),
-            ["Ödön", "Piranesi", "The Dispossessed", "Untitled"]
+            ["Piranesi", "The Dispossessed", "Ödön", "Untitled"]
         );
         assert_eq!((page.matching, page.total), (4, 4));
-        assert_eq!(page.rows[1].properties["Rating"], json!(5));
+        assert_eq!(page.rows[0].properties["Rating"], json!(5));
     }
 
     #[test]
@@ -1527,7 +1545,7 @@ mod tests {
         // "is not" keeps rows without the property
         assert_eq!(
             run(&mut conn, filter("Status", FilterOp::IsNot, json!("Done"))),
-            ["Ödön", "The Dispossessed", "Untitled"]
+            ["The Dispossessed", "Ödön", "Untitled"]
         );
         // Case and accents are ignored, beyond ASCII too
         assert_eq!(
@@ -1636,7 +1654,7 @@ mod tests {
         fs::remove_file(dir.path().join("Books/Piranesi.md")).unwrap();
         write(dir.path(), "Books/Dune.md", "---\nStatus: Done\n---\n");
         let page = query_rows(&mut conn, dir.path(), &done()).unwrap();
-        assert_eq!(titles(&page), ["Dune", "Ödön"]);
+        assert_eq!(titles(&page), ["Ödön", "Dune"]);
 
         // Deleting the index file loses nothing
         drop(conn);

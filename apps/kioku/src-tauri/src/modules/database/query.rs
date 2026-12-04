@@ -197,6 +197,17 @@ pub struct RowGroup {
     pub groups: Option<Vec<RowGroup>>,
 }
 
+/// The order of rows nothing else orders, in every layout: after a view's groups, sorts and dragged order, rows go in
+/// the order they were made in, as Notion's do, by the index's `created` times, then by title and path, so the order
+/// never jumps between queries
+fn unsorted_order() -> [&'static str; 3] {
+    return [
+        "coalesce((SELECT at FROM created WHERE created.path = pages.path), 9223372036854775807)",
+        "pages.title COLLATE fold",
+        "pages.path",
+    ];
+}
+
 /// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
 pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
     let schemas = Schemas::load(root)?;
@@ -279,9 +290,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.title LIMIT 1), 1000000000)"
         ));
     }
-    // Ties and unsorted views go by title, then path, so the order never jumps between queries
-    order.push("pages.title COLLATE fold".to_string());
-    order.push("pages.path".to_string());
+    order.extend(unsorted_order().map(String::from));
 
     let Plan {
         mut args,
@@ -1954,14 +1963,15 @@ mod tests {
             let page = run(conn, dir.path(), &topics);
             return titles(&page).into_iter().map(String::from).collect();
         };
-        // Rows linking only Craft before the one linking Craft and Garden, ties by title, rows without a link last
+        // Rows linking only Craft before the one linking Craft and Garden, ties in the order they were made, rows
+        // without a link last
         assert_eq!(
             sorted(&mut conn, false),
-            ["Pottery", "Woodwork", "Knitting", "Compost", "Loose"]
+            ["Woodwork", "Pottery", "Knitting", "Compost", "Loose"]
         );
         assert_eq!(
             sorted(&mut conn, true),
-            ["Compost", "Knitting", "Pottery", "Woodwork", "Loose"]
+            ["Compost", "Knitting", "Woodwork", "Pottery", "Loose"]
         );
     }
 
