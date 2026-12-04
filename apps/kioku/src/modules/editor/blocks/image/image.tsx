@@ -13,7 +13,8 @@ import {
 	Maximize2Icon,
 	SquarePlayIcon,
 	tellError,
-	toasts
+	toasts,
+	ToolbarButton
 } from '@/components';
 import { keysLabel } from '@/lib';
 import {
@@ -25,7 +26,7 @@ import {
 	type TBlockPartProps,
 	type TChoiceOption
 } from '../../spec';
-import { BlockToolbar, ToolbarButton, ToolbarOption } from '../media/BlockToolbar';
+import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';

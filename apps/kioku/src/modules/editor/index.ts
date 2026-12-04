@@ -29,3 +29,4 @@ export {
 } from './title/TitleEditor';
 export type { TMdInline } from './markdown/ast';
 export { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch } from './chrome/ColorSwatch';
+export { SlashMenuPreview } from './chrome/SlashMenu';

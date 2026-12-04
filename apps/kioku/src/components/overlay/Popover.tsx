@@ -1,6 +1,9 @@
+import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
+import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { cn } from '@/lib';
+import { CheckIcon } from '../display/icons';
 import {
 	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
@@ -35,6 +38,9 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		align = 'start',
 		sideOffset = 4,
 		anchor,
+		collisionBoundary,
+		collisionPadding = 12,
+		collisionAvoidance = AVOID_COLLISIONS,
 		hasArrow = false,
 		finalFocus,
 		className,
@@ -49,8 +55,9 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 				align={align}
 				sideOffset={hasArrow && typeof sideOffset === 'number' ? sideOffset + 4 : sideOffset}
 				anchor={anchor}
-				collisionPadding={12}
-				collisionAvoidance={{ fallbackAxisSide: 'none' }}
+				collisionBoundary={collisionBoundary}
+				collisionPadding={collisionPadding}
+				collisionAvoidance={collisionAvoidance}
 				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
@@ -76,28 +83,51 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	);
 };
 
-/** `anchor` places the popover against another element than its trigger, such as a table cell */
+/**
+ * `anchor` places the popover against another element than its trigger, such as a table cell; the collision props
+ * keep it inside an area other than the window, such as the block menu inside the page
+ */
 export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
-	Pick<PopoverPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'anchor'> & {
+	Pick<
+		PopoverPrimitive.Positioner.Props,
+		| 'side'
+		| 'align'
+		| 'sideOffset'
+		| 'anchor'
+		| 'collisionBoundary'
+		| 'collisionPadding'
+		| 'collisionAvoidance'
+	> & {
 		hasArrow?: boolean;
 	};
 
-/** A 28px row in a popover that acts like a menu item, such as Sort or Hide in a column's popover */
+// Slides along its side and flips to the other, but never to another axis
+const AVOID_COLLISIONS = { fallbackAxisSide: 'none' } as const;
+
+/**
+ * A 28px row in a popover that acts like a menu item, such as Sort or Hide in a column's popover: a plain button,
+ * highlighted on hover and keyboard focus. `isChecked` marks the current choice with a check at its end.
+ */
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
-	const { intent = 'neutral', className, ...rest } = props;
+	const { intent = 'neutral', isChecked = false, className, children, ...rest } = props;
 	return (
 		<button
 			type="button"
 			data-slot="popover-item"
 			data-intent={intent}
-			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, className)}
+			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, isChecked && 'pr-7', className)}
 			{...rest}
-		/>
+		>
+			{children}
+			{isChecked ? <CheckIcon className="text-base-content absolute right-2" /> : null}
+		</button>
 	);
 };
 
 export interface TPopoverItemProps extends React.ComponentProps<'button'> {
 	intent?: 'neutral' | 'error';
+	/** The current choice, such as a filter's chosen value */
+	isChecked?: boolean;
 }
 
 export const PopoverSeparator: React.FC<{ className?: string }> = (props) => {
@@ -110,8 +140,12 @@ export const PopoverSeparator: React.FC<{ className?: string }> = (props) => {
 	);
 };
 
-/** A small heading above a group of rows in a popover */
-export const PopoverLabel: React.FC<React.ComponentProps<'div'>> = (props) => {
-	const { className, ...rest } = props;
-	return <div className={cn(OVERLAY_LABEL, className)} {...rest} />;
+/** A small heading above a group of rows in a popover; a `label` where it ticks the group, such as a status filter's */
+export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) => {
+	const { render, className, ...rest } = props;
+	return useRender({
+		defaultTagName: 'div',
+		render,
+		props: mergeProps<'div'>({ className: cn(OVERLAY_LABEL, className) }, rest)
+	});
 };

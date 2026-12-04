@@ -1,7 +1,9 @@
 import React from 'react';
 import {
 	ArrowUpRightIcon,
+	Button,
 	DatePicker,
+	DatePickerRow,
 	EllipsisIcon,
 	IconButton,
 	Popover,
@@ -12,7 +14,6 @@ import {
 	XIcon,
 	type TSearchListItem
 } from '@/components';
-import { OVERLAY_ROW } from '@/components/overlay';
 import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
 import { baseName, PageIcon, useWorkspace } from '../../workspace';
@@ -420,14 +421,15 @@ const OptionEditor: React.FC<{
 					? chosen.map((option) => (
 							<span key={option} className="inline-flex items-center">
 								<OptionBadge property={property} option={option} />
-								<button
-									type="button"
+								<Button
+									variant="bare"
+									size="auto"
 									aria-label={`Remove ${option}`}
 									onClick={() => remove(option)}
-									className="text-faint hover:text-base-content flex size-4 items-center justify-center"
+									className="text-faint size-4"
 								>
 									<XIcon className="size-(--icon-xs)" />
-								</button>
+								</Button>
 							</span>
 						))
 					: null
@@ -467,8 +469,7 @@ const DateEditor: React.FC<{
 			onDone={onDone}
 			settings={
 				folder != null ? (
-					<div className={cn(OVERLAY_ROW, 'pr-1')}>
-						<span className="flex-1">Date format</span>
+					<DatePickerRow label="Date format">
 						<Select
 							value={property.dateFormat ?? 'default'}
 							options={DATE_FORMATS}
@@ -478,7 +479,7 @@ const DateEditor: React.FC<{
 							label="Date format"
 							className="text-muted"
 						/>
-					</div>
+					</DatePickerRow>
 				) : null
 			}
 		/>
@@ -518,18 +519,18 @@ const RelationEditor: React.FC<{
 				<PageIcon path={link.path} />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
-					<button
-						type="button"
-						aria-label={`Open ${link.title}`}
+					<IconButton
+						label={`Open ${link.title}`}
+						size="2xs"
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
 							e.stopPropagation();
 							workspace.tabs.open(link.path);
 						}}
-						className="text-faint hover:text-base-content ml-auto flex size-5 shrink-0 items-center justify-center rounded"
+						className="text-faint ml-auto"
 					>
-						<ArrowUpRightIcon className="size-(--icon-sm)" />
-					</button>
+						<ArrowUpRightIcon />
+					</IconButton>
 				) : null}
 			</>
 		)

@@ -1,4 +1,3 @@
-import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
@@ -10,20 +9,20 @@ import {
 	CornerUpRightIcon,
 	FileCodeIcon,
 	Input,
+	ListRow,
+	MenuTrailing,
 	PaletteIcon,
+	Popover,
+	PopoverContent,
+	PopoverLabel,
+	PopoverSeparator,
+	PopupSurface,
 	Repeat2Icon,
 	TrashIcon,
+	useListNavigation,
 	type TIcon
 } from '@/components';
-import {
-	OVERLAY_LABEL,
-	OVERLAY_MOTION,
-	OVERLAY_ROW,
-	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE,
-	OVERLAY_TRAILING
-} from '@/components/overlay';
-import { cn, focusOnMount, keysLabel, relativeTime } from '@/lib';
+import { focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
 import { LAST_COLOR_KEYS } from '../../ops/marks';
 import { BlockIcon, blockIcon } from '../../spec/icons';
@@ -60,7 +59,7 @@ export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
 	const menu = useFeatureState(chrome.menu.$menu);
 	return (
-		<PopoverPrimitive.Root
+		<Popover
 			open={menu != null}
 			onOpenChange={(open) => {
 				if (!open) {
@@ -69,7 +68,7 @@ export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 			}}
 		>
 			{menu != null ? <BlockMenuPopup chrome={chrome} menu={menu} /> : null}
-		</PopoverPrimitive.Root>
+		</Popover>
 	);
 };
 
@@ -80,10 +79,8 @@ interface TBlockMenuProps {
 const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (props) => {
 	const { chrome, menu } = props;
 	const { range, anchor, query } = menu;
-	// No row is highlighted until an arrow key, the pointer or typing picks one
-	const [highlight, setHighlight] = React.useState<number | null>(null);
-	// Turn into's or Color's submenu while it shows, with its highlighted row
-	const [submenu, setSubmenu] = React.useState<{ kind: TSubmenu; index: number } | null>(null);
+	// Turn into's, Color's or an option's submenu while it shows
+	const [submenu, setSubmenu] = React.useState<TSubmenu | null>(null);
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 	const lastColor = useLastColorRow();
@@ -198,15 +195,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	const openSubmenu = (kind: TSubmenu): void => {
 		if (query !== '') {
 			chrome.menu.setQuery('');
-			setHighlight(actions.findIndex((action) => action.submenu === kind));
+			navigation.setActive(
+				actions.findIndex((action) => action.submenu === kind),
+				''
+			);
 		}
-		setSubmenu({
-			kind,
-			index: Math.max(
-				0,
-				subRows(kind).findIndex((row) => row.isCurrent)
-			)
-		});
+		// It opens on what the block is now
+		subNavigation.clear();
+		setSubmenu(kind);
 	};
 	const actions: TAction[] = [
 		...info.own.map((action) => ({
@@ -326,18 +322,27 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							run: () => run(() => chrome.actions.setColor(range, row.key, row.color))
 						}))
 				];
-	// Typing highlights the best match, as the / menu does
-	const active =
-		highlight == null
-			? needle !== ''
-				? 0
-				: null
-			: Math.min(highlight, Math.max(0, rows.length - 1));
-	const openKind = needle === '' ? (submenu?.kind ?? null) : null;
-	const sub = openKind != null ? subRows(openKind) : [];
-	const subActive = Math.min(submenu?.index ?? 0, Math.max(0, sub.length - 1));
-	// A submenu shows beside its row, wherever the actions are scrolled
+	// No row is highlighted until an arrow key, the pointer or typing picks one; typing highlights the best match, as
+	// the / menu does
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({
+		listRef,
+		count: rows.length,
+		resetKey: needle,
+		initial: needle !== '' ? 0 : -1
+	});
+	const active = navigation.active;
+	const openKind = needle === '' ? submenu : null;
+	const sub = openKind != null ? subRows(openKind) : [];
+	const subNavigation = useListNavigation({
+		count: sub.length,
+		resetKey: openKind,
+		initial: Math.max(
+			0,
+			sub.findIndex((row) => row.isCurrent)
+		)
+	});
+	// A submenu shows beside its row, wherever the actions are scrolled
 	const submenuRowsRef = React.useRef(new Map<TSubmenu, HTMLDivElement>());
 	const [subTop, setSubTop] = React.useState<number | null>(null);
 	React.useLayoutEffect(() => {
@@ -353,10 +358,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		}
 		if (openKind != null) {
 			if (key === 'ArrowDown' || key === 'ArrowUp') {
-				const step = key === 'ArrowDown' ? 1 : -1;
-				setSubmenu({ kind: openKind, index: (subActive + step + sub.length) % sub.length });
+				subNavigation.move(key === 'ArrowDown' ? 1 : -1);
 			} else if (key === 'Enter') {
-				sub[subActive]?.run();
+				sub[subNavigation.active]?.run();
 			} else if (key === 'ArrowLeft' || key === 'Escape') {
 				// Closes only the submenu, not the menu
 				event.nativeEvent.stopImmediatePropagation();
@@ -368,11 +372,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			event.preventDefault();
 			return;
 		}
-		const row = active != null ? rows[active] : undefined;
+		const row = rows[active];
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
-			const step = key === 'ArrowDown' ? 1 : -1;
-			const from = active ?? (step === 1 ? -1 : 0);
-			setHighlight((from + step + rows.length) % Math.max(1, rows.length));
+			navigation.move(key === 'ArrowDown' ? 1 : -1);
 		} else if ((key === 'Enter' && row != null) || (key === 'ArrowRight' && row?.submenu != null)) {
 			row?.run();
 		} else {
@@ -382,132 +384,116 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	};
 
 	return (
-		<PopoverPrimitive.Portal>
-			<PopoverPrimitive.Positioner
-				anchor={placement.anchor}
-				side={placement.side}
-				align="start"
-				sideOffset={BLOCK_MENU.gap}
-				collisionBoundary={placement.boundary}
-				collisionPadding={0}
-				// Left of the handle it only slides along it; below the blocks it flips above them, never over them
-				collisionAvoidance={
-					placement.isLeft
-						? { side: 'none', align: 'shift' }
-						: { side: 'flip', align: 'shift', fallbackAxisSide: 'none' }
-				}
-				className="z-(--z-overlay-content) outline-none"
-			>
-				<PopoverPrimitive.Popup
-					data-block-chrome=""
-					aria-label="Block actions"
-					finalFocus={false}
-					onKeyDown={onKeyDown}
-					className={cn(
-						OVERLAY_SURFACE,
-						OVERLAY_MOTION,
-						'relative flex max-h-(--available-height) w-(--w-menu) flex-col p-1'
-					)}
-				>
-					{isMoving ? (
-						<div className="-m-1 flex max-h-[min(var(--h-menu-blocks),var(--available-height))] flex-col">
-							<chrome.host.PagePicker
-								onPick={(path) => run(() => void chrome.actions.moveTo(range, path))}
-							/>
-						</div>
-					) : (
-						<>
-							<Input
-								ref={focusOnMount}
-								value={query}
-								onChange={(e) => {
-									chrome.menu.setQuery(e.target.value);
-									setHighlight(null);
-									setSubmenu(null);
-								}}
-								placeholder="Search actions…"
-								aria-label="Search actions"
-								size="sm"
-								className="mb-1"
-							/>
-							{/* Only the actions scroll when the content area is short, so Turn into's blocks can show beside them */}
-							<div
-								ref={listRef}
-								role="listbox"
-								aria-label="Block actions"
-								className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1"
-							>
-								{needle === '' ? <div className={OVERLAY_LABEL}>{info.label}</div> : null}
-								{rows.map((row, index) => (
-									<React.Fragment key={row.id}>
-										{needle === '' && row.id === 'copy' && index > 0 ? (
-											<div className={OVERLAY_SEPARATOR} />
+		<PopoverContent
+			anchor={placement.anchor}
+			side={placement.side}
+			align="start"
+			sideOffset={BLOCK_MENU.gap}
+			collisionBoundary={placement.boundary}
+			collisionPadding={0}
+			// Left of the handle it only slides along it; below the blocks it flips above them, never over them
+			collisionAvoidance={
+				placement.isLeft
+					? { side: 'none', align: 'shift' }
+					: { side: 'flip', align: 'shift', fallbackAxisSide: 'none' }
+			}
+			data-block-chrome=""
+			aria-label="Block actions"
+			finalFocus={false}
+			onKeyDown={onKeyDown}
+			// The submenu shows beside the menu, outside its edge
+			className="relative flex max-h-(--available-height) w-(--w-menu) flex-col overflow-visible p-1"
+		>
+			{isMoving ? (
+				<div className="-m-1 flex max-h-[min(var(--h-menu-blocks),var(--available-height))] flex-col">
+					<chrome.host.PagePicker
+						onPick={(path) => run(() => void chrome.actions.moveTo(range, path))}
+					/>
+				</div>
+			) : (
+				<>
+					<Input
+						ref={focusOnMount}
+						value={query}
+						onChange={(e) => {
+							chrome.menu.setQuery(e.target.value);
+							setSubmenu(null);
+						}}
+						placeholder="Search actions…"
+						aria-label="Search actions"
+						size="sm"
+						className="mb-1"
+					/>
+					{/* Only the actions scroll when the content area is short, so Turn into's blocks can show beside them */}
+					<div
+						ref={listRef}
+						role="listbox"
+						aria-label="Block actions"
+						className="-mx-1 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-1"
+					>
+						{needle === '' ? <PopoverLabel>{info.label}</PopoverLabel> : null}
+						{rows.map((row, index) => (
+							<React.Fragment key={row.id}>
+								{needle === '' && row.id === 'copy' && index > 0 ? <PopoverSeparator /> : null}
+								<ListRow
+									ref={(element: HTMLDivElement | null) => {
+										if (row.submenu != null && element != null) {
+											submenuRowsRef.current.set(row.submenu, element);
+										}
+									}}
+									aria-selected={index === active}
+									aria-label={row.label}
+									aria-haspopup={row.submenu != null ? 'listbox' : undefined}
+									{...navigation.row(index)}
+									onPointerMove={() => {
+										navigation.setActive(index);
+										if (row.submenu == null) {
+											setSubmenu(null);
+										} else if (submenu !== row.submenu) {
+											openSubmenu(row.submenu);
+										}
+									}}
+									onClick={row.run}
+									intent={row.isDanger === true ? 'error' : 'neutral'}
+								>
+									<row.icon />
+									<span className="min-w-0 flex-1 truncate">
+										{row.label}
+										{row.detail != null ? (
+											<span className="text-faint"> · {row.detail}</span>
 										) : null}
-										<div
-											ref={(element) => {
-												if (row.submenu != null && element != null) {
-													submenuRowsRef.current.set(row.submenu, element);
-												}
-											}}
-											role="option"
-											aria-selected={index === active}
-											aria-label={row.label}
-											aria-haspopup={row.submenu != null ? 'listbox' : undefined}
-											data-highlighted={index === active ? '' : undefined}
-											onPointerMove={() => {
-												setHighlight(index);
-												if (row.submenu == null) {
-													setSubmenu(null);
-												} else if (submenu?.kind !== row.submenu) {
-													openSubmenu(row.submenu);
-												}
-											}}
-											onClick={row.run}
-											data-intent={row.isDanger === true ? 'error' : undefined}
-											className={OVERLAY_ROW}
-										>
-											<row.icon />
-											<span className="min-w-0 flex-1 truncate">
-												{row.label}
-												{row.detail != null ? (
-													<span className="text-faint"> · {row.detail}</span>
-												) : null}
-											</span>
-											{row.submenu != null || row.shortcut != null || row.isOn === true ? (
-												<span className={OVERLAY_TRAILING}>
-													{row.shortcut}
-													{row.submenu != null ? <ChevronRightIcon /> : null}
-													{row.isOn === true ? <CheckIcon /> : null}
-												</span>
-											) : null}
-										</div>
-									</React.Fragment>
-								))}
-								{!rows.length ? (
-									<p className="text-subtle px-2 py-1.5 text-sm">No actions</p>
-								) : null}
-								{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
-							</div>
-							{openKind != null && subTop != null ? (
-								<Submenu
-									label={
-										openKind === 'turn'
-											? 'Turn into'
-											: openKind === 'color'
-												? 'Color'
-												: (optionOf(openKind)?.label ?? '')
-									}
-									top={subTop}
-									rows={sub}
-									highlight={subActive}
-									onHighlight={(index) => setSubmenu({ kind: openKind, index })}
-								/>
-							) : null}
-						</>
-					)}
-				</PopoverPrimitive.Popup>
-			</PopoverPrimitive.Positioner>
-		</PopoverPrimitive.Portal>
+									</span>
+									{row.submenu != null || row.shortcut != null || row.isOn === true ? (
+										<MenuTrailing>
+											{row.shortcut}
+											{row.submenu != null ? <ChevronRightIcon /> : null}
+											{row.isOn === true ? <CheckIcon /> : null}
+										</MenuTrailing>
+									) : null}
+								</ListRow>
+							</React.Fragment>
+						))}
+						{!rows.length ? <p className="text-subtle px-2 py-1.5 text-sm">No actions</p> : null}
+						{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
+					</div>
+					{openKind != null && subTop != null ? (
+						<Submenu
+							label={
+								openKind === 'turn'
+									? 'Turn into'
+									: openKind === 'color'
+										? 'Color'
+										: (optionOf(openKind)?.label ?? '')
+							}
+							top={subTop}
+							rows={sub}
+							highlight={subNavigation.active}
+							onHighlight={(index) => subNavigation.setActive(index)}
+						/>
+					) : null}
+				</>
+			)}
+		</PopoverContent>
 	);
 };
 
@@ -582,33 +568,33 @@ const Submenu: React.FC<{
 		setPlace({ top: shifted, maxHeight: bottom - menuTop - shifted });
 	}, [top, rows.length]);
 	return (
-		<div
+		<PopupSurface
 			ref={ref}
 			role="listbox"
 			aria-label={label}
 			style={place}
-			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-(--w-menu-sm) overflow-y-auto p-1')}
+			className="absolute left-full ml-2 w-(--w-menu-sm) overflow-y-auto p-1"
 		>
 			{rows.map((row, index) => (
 				<React.Fragment key={row.id}>
-					{row.section != null ? <div className={OVERLAY_LABEL}>{row.section}</div> : null}
-					<div
-						role="option"
+					{row.section != null ? <PopoverLabel>{row.section}</PopoverLabel> : null}
+					<ListRow
 						aria-selected={row.isCurrent}
 						aria-label={row.name ?? row.label}
 						data-highlighted={index === highlight ? '' : undefined}
 						onPointerMove={() => onHighlight(index)}
 						onClick={row.run}
-						className={cn(OVERLAY_ROW, 'pr-7')}
+						isChecked={row.isCurrent}
+						// Its check keeps the room at the end even on a row that isn't the current one
+						className="pr-7"
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-						{row.shortcut != null ? <span className={OVERLAY_TRAILING}>{row.shortcut}</span> : null}
-						{row.isCurrent ? <CheckIcon className="text-base-content absolute right-2" /> : null}
-					</div>
+						{row.shortcut != null ? <MenuTrailing>{row.shortcut}</MenuTrailing> : null}
+					</ListRow>
 				</React.Fragment>
 			))}
-		</div>
+		</PopupSurface>
 	);
 };
 

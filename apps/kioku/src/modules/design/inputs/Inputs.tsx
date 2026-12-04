@@ -4,8 +4,10 @@ import {
 	Calendar,
 	Checkbox,
 	DatePicker,
+	DatePickerRow,
 	DragHandle,
 	EmojiPicker,
+	GutterHint,
 	IconButton,
 	Input,
 	InputGroup,
@@ -14,6 +16,7 @@ import {
 	SegmentedControl,
 	Select,
 	Switch,
+	SwitchMark,
 	Textarea
 } from '@/components';
 import type { TCategoryContent } from '../categories';
@@ -40,12 +43,15 @@ export const INPUTS: TCategoryContent = {
 		Select,
 		SegmentedControl,
 		Switch,
+		SwitchMark,
 		Checkbox,
 		DatePicker,
+		DatePickerRow,
 		Calendar,
 		EmojiPicker,
 		SearchList,
 		Picker,
-		DragHandle
+		DragHandle,
+		GutterHint
 	]
 };

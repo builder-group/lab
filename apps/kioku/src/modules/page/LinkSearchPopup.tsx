@@ -1,11 +1,16 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { CalendarDaysIcon, matchEmoji, PlusIcon } from '@/components';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
+import {
+	CalendarDaysIcon,
+	ListRow,
+	matchEmoji,
+	PlusIcon,
+	PopoverLabel,
+	PopupSurface,
+	useListNavigation
+} from '@/components';
 import {
 	addDays,
-	cn,
 	foldText,
 	fullDay,
 	isoDay,
@@ -36,15 +41,13 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const needle = foldText(query?.query.trim() ?? '');
-	// The highlight goes back to the first row whenever the search changes
-	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
-	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
-	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
 	const options = React.useMemo(
 		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree)),
 		[query, pages, isTemplate, workspace.tree]
 	);
-	const active = Math.min(highlight, Math.max(0, options.length - 1));
+	// The highlight goes back to the first row whenever the search changes
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({ count: options.length, resetKey: needle, listRef });
 	// A mention menu that finds no day or page once a space is typed was likely just an @ in text, so it steps aside
 	const isHidden =
 		query?.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
@@ -62,12 +65,11 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 			return false;
 		}
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
-			const step = key === 'ArrowDown' ? 1 : -1;
-			setHighlight((active + step + options.length) % Math.max(1, options.length));
+			navigation.move(key === 'ArrowDown' ? 1 : -1);
 			return true;
 		}
 		if (key === 'Enter' || key === 'Tab') {
-			const option = options[active];
+			const option = options[navigation.active];
 			if (option == null) {
 				return false;
 			}
@@ -90,8 +92,12 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		gap: 4
 	});
 	const label = query.trigger === '@' ? 'Mention' : 'Link to page';
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			ref={listRef}
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			role="listbox"
 			aria-label={label}
 			style={
@@ -103,25 +109,18 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className={cn(
-				OVERLAY_SURFACE,
-				'fixed z-(--z-popup) w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1'
-			)}
-			onPointerDown={(e) => e.preventDefault()}
+			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1"
 		>
 			{options.map((option, index) => (
 				<React.Fragment key={`${option.kind}:${option.value}`}>
 					{option.group !== options[index - 1]?.group ? (
-						<div className={OVERLAY_LABEL}>{option.group}</div>
+						<PopoverLabel>{option.group}</PopoverLabel>
 					) : null}
-					<div
-						role="option"
-						aria-selected={index === active}
+					<ListRow
+						aria-selected={index === navigation.active}
 						aria-label={option.name}
-						data-highlighted={index === active ? '' : undefined}
-						onPointerMove={() => setHighlight(index)}
+						{...navigation.row(index)}
 						onClick={() => pick(option)}
-						className={OVERLAY_ROW}
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
@@ -141,7 +140,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						{option.detail !== '' ? (
 							<span className="text-faint max-w-36 shrink-0 truncate text-xs">{option.detail}</span>
 						) : null}
-					</div>
+					</ListRow>
 				</React.Fragment>
 			))}
 			{!options.length ? (
@@ -149,8 +148,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 					{query.trigger === '@' ? 'No results' : 'Type a page name'}
 				</p>
 			) : null}
-		</div>,
-		document.body
+		</PopupSurface>
 	);
 };
 
@@ -218,8 +216,11 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 		minBelow: 120,
 		gap: 4
 	});
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			role="listbox"
 			aria-label="Emoji"
 			aria-orientation="horizontal"
@@ -228,8 +229,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					? { left: place.left, bottom: window.innerHeight - place.edge }
 					: { left: place.left, top: place.edge }
 			}
-			className={cn(OVERLAY_SURFACE, 'fixed z-(--z-popup) grid grid-cols-10 gap-0.5 p-1.5')}
-			onPointerDown={(e) => e.preventDefault()}
+			className="grid grid-cols-10 gap-0.5 p-1.5"
 		>
 			{emoji.map((item, index) => (
 				<div
@@ -241,13 +241,13 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					data-highlighted={index === active ? '' : undefined}
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
-					className="data-highlighted:bg-base-content/4 flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none"
+					// The menu row's highlight, so every list of the editor highlights alike
+					className="flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none data-highlighted:bg-(color:--menu-row-highlight)"
 				>
 					{item.emoji}
 				</div>
 			))}
-		</div>,
-		document.body
+		</PopupSurface>
 	);
 };
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	BAR_PRIORITY,
+	BoldIcon,
 	Button,
 	Card,
 	CARD_VARIANTS,
@@ -12,6 +13,8 @@ import {
 	FloatingBarLead,
 	HistoryIcon,
 	IconButton,
+	ImageIcon,
+	ItalicIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
 	PlusIcon,
@@ -20,7 +23,13 @@ import {
 	SidebarRow,
 	SidebarSection,
 	Switch,
+	TextAlignCenterIcon,
+	Toolbar,
+	ToolbarButton,
+	ToolbarMenuButton,
+	ToolbarSeparator,
 	Trash2Icon,
+	UnderlineIcon,
 	WindowHeader
 } from '@/components';
 import type { TCategoryContent } from '../categories';
@@ -102,6 +111,52 @@ const Layout: React.FC = () => (
 				rule="Unseen until hovered; drag or Tab and the arrow keys resize in 16px steps"
 			>
 				<RailExample />
+			</Row>
+		</Section>
+		<Section
+			title="Toolbar"
+			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
+		>
+			<Row
+				label="base"
+				rule="36px over selected text: a menu button for Turn into, then 28px marks, groups split by hairlines"
+			>
+				<Toolbar size="base" aria-label="Format text">
+					<ToolbarMenuButton>Text</ToolbarMenuButton>
+					<ToolbarSeparator />
+					<ToolbarButton
+						size="sm"
+						label="Bold"
+						shortcut="⌘B"
+						data-selected=""
+						className="text-base-content"
+					>
+						<BoldIcon />
+					</ToolbarButton>
+					<ToolbarButton size="sm" label="Italic" shortcut="⌘I" className="text-base-content">
+						<ItalicIcon />
+					</ToolbarButton>
+					<ToolbarButton size="sm" label="Underline" shortcut="⌘U" className="text-base-content">
+						<UnderlineIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="sm"
+				rule="28px in a block's top-right corner, 24px buttons, ⋯ for the block menu last"
+			>
+				<Toolbar aria-label="Block tools">
+					<ToolbarButton label="Align">
+						<TextAlignCenterIcon />
+					</ToolbarButton>
+					<ToolbarButton label="Replace image">
+						<ImageIcon />
+					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
 			</Row>
 		</Section>
 		<Section
@@ -245,6 +300,10 @@ export const LAYOUT: TCategoryContent = {
 		FloatingBarHost,
 		FloatingBar,
 		FloatingBarLead,
-		SettingRow
+		SettingRow,
+		Toolbar,
+		ToolbarButton,
+		ToolbarMenuButton,
+		ToolbarSeparator
 	]
 };

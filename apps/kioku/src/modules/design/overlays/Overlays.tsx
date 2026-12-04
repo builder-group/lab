@@ -10,6 +10,7 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	ListRow,
 	Menu,
 	MenuCheckboxItem,
 	MenuContent,
@@ -33,15 +34,18 @@ import {
 	PopoverLabel,
 	PopoverSeparator,
 	PopoverTrigger,
+	PopupSurface,
 	Tooltip
 } from '@/components';
 import type { TCategoryContent } from '../categories';
 import { Floating } from './Floating';
+import { Lists } from './Lists';
 import { Menus } from './Menus';
 
 const Overlays: React.FC = () => (
 	<>
 		<Menus />
+		<Lists />
 		<Floating />
 	</>
 );
@@ -82,6 +86,8 @@ export const OVERLAYS: TCategoryContent = {
 		DialogDescription,
 		DialogBody,
 		DialogFooter,
-		Tooltip
+		Tooltip,
+		ListRow,
+		PopupSurface
 	]
 };

@@ -6,8 +6,10 @@ import {
 	BADGE_COLORS,
 	BADGE_SIZES,
 	BADGE_VARIANTS,
+	Chip,
 	EMPTY_STATE_VARIANTS,
 	EmptyState,
+	FileTextIcon,
 	Kbd,
 	KBD_VARIANTS,
 	Spinner,
@@ -53,6 +55,39 @@ const Display: React.FC = () => (
 						</Badge>
 					)}
 				/>
+			</Row>
+		</Section>
+		<Section
+			title="Chip"
+			doc="A thing named in a value, such as a related page: its icon and title on a quiet fill"
+		>
+			<Row
+				label="Kinds"
+				rule="Shows, opens what it names with an underline on hover, or comes off with ×; muted for a link to no page"
+			>
+				<Chip
+					title="Field notes"
+					icon={<PageIcon path="design-preview/Field notes.md" size="link" />}
+				/>
+				<Chip
+					title="Field notes"
+					icon={<PageIcon path="design-preview/Field notes.md" size="link" />}
+					onOpen={() => undefined}
+				/>
+				<Chip title="Errands" onRemove={() => undefined} />
+				<Chip
+					title="Gone page"
+					isMuted
+					icon={<FileTextIcon className="text-faint size-(--icon-link)" />}
+				/>
+			</Row>
+			<Row
+				label="Long titles"
+				rule="Cut at the end, but a last part in brackets stays whole; the whole title on hover"
+			>
+				<span className="flex w-40">
+					<Chip title="A very long page title that runs on (other device)" />
+				</span>
 			</Row>
 		</Section>
 		<Section title="Kbd" doc="A key or a shortcut, as the menus and tooltips show it">
@@ -140,5 +175,5 @@ const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as con
 
 export const DISPLAY: TCategoryContent = {
 	Examples: Display,
-	covers: [Badge, Kbd, Avatar, Spinner, EmptyState]
+	covers: [Badge, Chip, Kbd, Avatar, Spinner, EmptyState]
 };

@@ -10,6 +10,7 @@ import {
 	SegmentedControl,
 	Select,
 	Switch,
+	SwitchMark,
 	Textarea,
 	type TInputVariant
 } from '@/components';
@@ -116,6 +117,8 @@ export const Fields: React.FC = () => (
 				<Switch defaultChecked aria-label="On" />
 				<Switch aria-label="Off" />
 				<Switch disabled aria-label="Disabled" />
+				<span className="text-subtle text-xs">SwitchMark, as a menu row draws it</span>
+				<SwitchMark isOn />
 			</Row>
 			<Row
 				label="Checkbox"

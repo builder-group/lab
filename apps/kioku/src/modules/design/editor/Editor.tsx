@@ -1,5 +1,11 @@
 import React from 'react';
-import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, KernelEditor } from '../../editor';
+import {
+	COLOR_ROWS,
+	COLOR_SECTIONS,
+	ColorSwatch,
+	KernelEditor,
+	SlashMenuPreview
+} from '../../editor';
 import type { TCategoryContent } from '../categories';
 import { Row, Section } from '../kit/Section';
 
@@ -15,6 +21,25 @@ const Editor: React.FC = () => (
 				isWide
 			>
 				<LiveEditor />
+			</Row>
+		</Section>
+		<Section
+			title="The / menu"
+			doc="Blocks to add or turn the line into, on the list every editor popup shares: the editor keeps the caret and sends the keys"
+		>
+			<Row
+				label="Before typing"
+				rule="Suggested first, the blocks used last and common ones, then every block by group with its Markdown shortcut"
+				isWide
+			>
+				<SlashMenuPreview />
+			</Row>
+			<Row
+				label="Filtered"
+				rule="The best matches for what was typed, then on a line with text their Turn into rows"
+				isWide
+			>
+				<SlashMenuPreview query="head" hasText />
 			</Row>
 		</Section>
 		<Section

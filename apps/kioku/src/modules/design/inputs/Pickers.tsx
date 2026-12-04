@@ -4,10 +4,13 @@ import {
 	Calendar,
 	ChevronDownIcon,
 	DatePicker,
+	DatePickerRow,
 	DragHandle,
 	EmojiPicker,
+	GutterHint,
 	Picker,
 	SearchList,
+	Select,
 	type TSearchListItem
 } from '@/components';
 import { isoDay, type TDateRange } from '@/lib';
@@ -25,7 +28,7 @@ export const Pickers: React.FC = () => (
 				rule="Today is ringed, the day filled; the week starts as Preferences say"
 				isWide
 			>
-				<DateExample hasEnd hasTime />
+				<DateExample hasEnd hasTime hasFormat />
 			</Row>
 			<Row
 				label="Range"
@@ -96,15 +99,28 @@ export const Pickers: React.FC = () => (
 		>
 			<Row label="Idle and hovered" rule="Faint until hovered; its tooltip says both what it does">
 				<DragHandle menuKeys="⌘/" />
+				<span className="bg-overlay border-base-content/11 shadow-overlay rounded border-[0.5px] px-2 py-1 text-xs font-medium">
+					<GutterHint
+						lines={[
+							['Drag', 'to move'],
+							['Click', 'or ⌘/ to open menu']
+						]}
+					/>
+				</span>
 			</Row>
 		</Section>
 	</>
 );
 
-const DateExample: React.FC<{ hasEnd?: boolean; hasTime?: boolean; isRangeOnly?: boolean }> = (
-	props
-) => {
-	const { hasEnd, hasTime, isRangeOnly } = props;
+const DateExample: React.FC<{
+	hasEnd?: boolean;
+	hasTime?: boolean;
+	/** Shows a caller's setting, a property's Date format, among End date and Include time */
+	hasFormat?: boolean;
+	isRangeOnly?: boolean;
+}> = (props) => {
+	const { hasEnd, hasTime, hasFormat = false, isRangeOnly } = props;
+	const [format, setFormat] = React.useState('default');
 	const [value, setValue] = React.useState<TDateRange | null>({ start: TODAY, end: null });
 	return (
 		<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-menu-lg) rounded-(--radius-overlay) border-[0.5px] p-2">
@@ -115,6 +131,21 @@ const DateExample: React.FC<{ hasEnd?: boolean; hasTime?: boolean; isRangeOnly?:
 				hasTime={hasTime}
 				isRangeOnly={isRangeOnly}
 				today={TODAY}
+				settings={
+					hasFormat ? (
+						<DatePickerRow label="Date format">
+							<Select
+								label="Date format"
+								variant="ghost"
+								size="xs"
+								value={format}
+								onValueChange={setFormat}
+								options={DATE_FORMATS}
+								className="text-muted"
+							/>
+						</DatePickerRow>
+					) : null
+				}
 			/>
 		</div>
 	);
@@ -160,6 +191,11 @@ const PickerExample: React.FC<{ isMultiple?: boolean }> = (props) => {
 };
 
 const TODAY = isoDay(new Date());
+
+const DATE_FORMATS = [
+	{ value: 'default', label: 'Default' },
+	{ value: 'relative', label: 'Relative' }
+];
 
 const STATUSES: TSearchListItem<string>[] = [
 	{ value: 'todo', label: 'Not started', group: 'To-do' },
