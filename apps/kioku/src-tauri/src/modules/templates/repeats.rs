@@ -66,7 +66,7 @@ impl DatabaseRepeat {
         if let Some(property) = &self.date_property {
             set.insert(property.clone(), occurrence.value.clone());
         }
-        let text = templates::made_text(
+        let made = templates::made_text(
             root,
             &self.folder,
             &self.repeat.template,
@@ -74,7 +74,7 @@ impl DatabaseRepeat {
             &occurrence.title,
             &set,
         )?;
-        return templates::write_new(root, &Author::You, path, text, Vec::new());
+        return templates::write_new(root, &Author::You, path, made.text, made.links);
     }
 }
 

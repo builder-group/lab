@@ -3,12 +3,13 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
 /// window gives is text as typed, which a mention or link in it doesn't start.
@@ -39,14 +40,23 @@ pub struct StartFromTemplate {
     pub at: String,
 }
 
+/// A page started from a template, see `start_from_template`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Started {
+    pub text: String,
+    /// The links to the page its template presets from the other side, for the window to write into the rows they name
+    pub links: Vec<RowLink>,
+}
+
 /// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-/// template's body, and its presets where the page has no value. The window writes it through the page's own save.
+/// template's body, and its presets where the page has no value. The window writes it through the page's own save,
+/// then the links its template presets from the other side (`templates::reverse_presets`).
 #[tauri::command(async)]
 #[specta::specta]
 pub fn start_from_template(
     root_path: String,
     args: StartFromTemplate,
-) -> Result<String, KiokuError> {
+) -> Result<Started, KiokuError> {
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let folder = schemas
@@ -55,7 +65,10 @@ pub fn start_from_template(
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
-    return render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid);
+    let started =
+        render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid)?;
+    let (text, links) = templates::reverse_presets(&root, &folder, &template, started)?;
+    return Ok(Started { text, links });
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`

@@ -620,19 +620,22 @@ export class PageCx {
 			if (current == null) {
 				return;
 			}
-			const next = await commands.readPageFile(
-				await commands.startFromTemplate(this.workspace.root, {
-					database,
-					template,
-					path: this.path,
-					text: pageText(current),
-					at: isoDay(new Date())
-				})
-			);
+			const started = await commands.startFromTemplate(this.workspace.root, {
+				database,
+				template,
+				path: this.path,
+				text: pageText(current),
+				at: isoDay(new Date())
+			});
+			const next = await commands.readPageFile(started.text);
 			this.show(next);
 			this.saveFile(next);
 			// The editor takes the template's text in place
 			await this.editor?.receive(next.body);
+			// The rows its template presets from the other side list the page, written in those rows
+			for (const link of started.links) {
+				await this.workspace.content.linkRow(database, this.path, link.property, link.target, true);
+			}
 		});
 	}
 

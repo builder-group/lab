@@ -249,7 +249,7 @@ properties:
 
 - **Target.** `database:` names the target database (section 7).
 - **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
-- **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice.
+- **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice. A template is the one exception: it holds its reverse sides' presets itself (section 7.7).
 
 ```yaml
 - name: Pillar
@@ -390,6 +390,17 @@ templates:
 
 - **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty.
 - **A new row** takes the template's body and the frontmatter values it has no value for, with its variable filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page holding the view block; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page holding the view block when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A new row's values come only from these and the template's, as Notion's do.
+- **Presets from the other side.** A template's frontmatter MAY hold a value for a reverse side of its database (section 7.3), under its name: links to rows of the database declaring the relation, as Notion's templates preset a relation from either side. Only a template holds such a key. A new row from the template doesn't take it: each link that names a row of that database is written into that row's relation, in the same write as the new row, so the new row shows the link on its reverse side. A writer editing the reverse side of a template writes the template's key, never the rows it names.
+
+  ```md
+  ---
+  title: Weekly review
+  Goals:
+    - "[[goals/run-a-marathon]]"
+  ---
+  ```
+
+  Here `goals/database.yaml` declares a relation to the template's database with `reverse: Goals`, and a new row from the template is listed in `goals/run-a-marathon.md`'s relation.
 - **Titles.** A new row is untitled, unless its template's title holds the mention of the day a page is made from it, Notion's @Today: then the row takes the template's title with the day filled in, `@2026-11-28`, and is named by its words, `2026-11-28.md`.
 - **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
 - **A repeat's page** is titled by its day's mention, `@2026-11-27`, as Notion's daily pages are, or by its period, `2026-W48`, `2026-11`, `2026-Q4` or `2026`, and named by the slug of its words, `2026-11-27.md`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.

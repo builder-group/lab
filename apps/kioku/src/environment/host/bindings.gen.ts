@@ -553,9 +553,10 @@ export const commands = {
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save,
+	 *  then the links its template presets from the other side (`templates::reverse_presets`).
 	 */
-	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
+	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<Started, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
@@ -1886,6 +1887,13 @@ export type StartFromTemplate = {
 	text: string,
 	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
 	at: string,
+};
+
+/**  A page started from a template, see `start_from_template` */
+export type Started = {
+	text: string,
+	/**  The links to the page its template presets from the other side, for the window to write into the rows they name */
+	links: RowLink[],
 };
 
 /**  A status option's `group:` */

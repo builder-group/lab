@@ -21,12 +21,15 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType};
 use crate::modules::database::new_row::RowLink;
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::files::names::free_path;
+use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Op};
+use crate::modules::pages::resolve::IndexPages;
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
+use kioku_format::links::{self, Resolved};
 use kioku_format::names::{self, file_name, NameStyle};
 use kioku_format::title::{self, Days};
 use serde::{Deserialize, Serialize};
@@ -173,10 +176,16 @@ pub fn create_from_template(
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
     }
-    let text = made_text(root, &folder, &template, day, &title, &set)?;
-    let links = args.links.unwrap_or_default();
+    let made = made_text(root, &folder, &template, day, &title, &set)?;
+    // The view's links, then the template's presets from the other side, each once
+    let mut links = args.links.unwrap_or_default();
+    for link in made.links {
+        if !links.contains(&link) {
+            links.push(link);
+        }
+    }
     let linked = links.iter().map(|l| l.target.clone()).collect();
-    write_new(root, author, &path, text, links)?;
+    write_new(root, author, &path, made.text, links)?;
     return Ok(Made {
         path,
         is_new: true,
@@ -184,8 +193,15 @@ pub fn create_from_template(
     });
 }
 
+/// A page made from a template: its text, and the links to it its template presets from the other side, which the
+/// rows they name get in the same write
+pub struct MadeText {
+    pub text: String,
+    pub links: Vec<RowLink>,
+}
+
 /// The text of a page titled `title` made from `template` of the database at `folder` for `day`, with `set` set and
-/// `title:` first
+/// `title:` first, without the template's presets of reverse sides, which are its `links` (`reverse_presets`)
 pub fn made_text(
     root: &Path,
     folder: &str,
@@ -193,16 +209,71 @@ pub fn made_text(
     day: NaiveDate,
     title: &str,
     set: &Map<String, Value>,
-) -> Result<String, KiokuError> {
-    let text = files::read(root, &template_path(folder, template))
-        .map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
+) -> Result<MadeText, KiokuError> {
+    let path = template_path(folder, template);
+    let text = files::read(root, &path).map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
     let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
+    let (made, links) = reverse_presets(root, folder, &path, made)?;
     let made = frontmatter::set(&made, set, &[])
         .and_then(|made| title::with_title(&made, title, true))
         .map_err(|refusal| {
             KiokuError::invalid(crate::common::format_words::refusal(refusal, template))
         })?;
-    return Ok(made);
+    return Ok(MadeText { text: made, links });
+}
+
+/// `text`, a page made from the template at `template` of the database at `folder`, without the template's presets of
+/// the database's reverse sides, and the links they ask for: each link to a row of the database declaring the
+/// relation, written into that row (format spec, section 7.7). A link naming another page is left out.
+pub fn reverse_presets(
+    root: &Path,
+    folder: &str,
+    template: &str,
+    text: String,
+) -> Result<(String, Vec<RowLink>), KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let Some(schema) = schemas.get(folder) else {
+        return Ok((text, Vec::new()));
+    };
+    let (values, _) = frontmatter::parse(&text);
+    let preset: Vec<(&str, &str, &Value)> = schema
+        .properties
+        .iter()
+        .filter_map(|p| match (&p.kind, values.get(&p.name)) {
+            (Kind::Reverse { database, .. }, Some(value)) => {
+                Some((p.name.as_str(), database.as_str(), value))
+            }
+            _ => None,
+        })
+        .collect();
+    if preset.is_empty() {
+        return Ok((text, Vec::new()));
+    }
+    let links = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let mut links: Vec<RowLink> = Vec::new();
+        for (property, database, value) in &preset {
+            for target in links::in_value(value) {
+                let Resolved::Page(row) = links::resolve(&pages, template, &target) else {
+                    continue;
+                };
+                let link = RowLink {
+                    property: property.to_string(),
+                    target: row,
+                };
+                if names::parent(&link.target) == *database && !links.contains(&link) {
+                    links.push(link);
+                }
+            }
+        }
+        return pages.checked(links);
+    })?;
+    let keys: Vec<String> = preset.iter().map(|(name, ..)| name.to_string()).collect();
+    let text = frontmatter::set(&text, &Map::new(), &keys).map_err(|refusal| {
+        KiokuError::invalid(crate::common::format_words::refusal(refusal, template))
+    })?;
+    return Ok((text, links));
 }
 
 /// Writes a page made from a template at `path` as `author`, with the `links` of its row in the same op,
@@ -388,6 +459,51 @@ mod tests {
         let made = create_from_template(Path::new(&root), &Author::You, area, day("2026-12-03"));
         assert!(made.is_err());
         assert!(!dir.path().join("Pillars/rest.md").exists());
+    }
+
+    #[test]
+    fn a_template_presets_a_reverse_side_by_linking_the_new_row_from_the_rows_it_names() {
+        // Prepare: Pillars' `Goals` is the reverse side of Goals' `Pillar`, which a template of Pillars presets
+        let (dir, root) = crate::modules::testing::workspace();
+        write_text(
+            root.clone(),
+            "Pillars/_templates/Area.md".into(),
+            "---\nGoals:\n  - \"[[Goals/Run]]\"\n  - \"[[Journal]]\"\n---\nAn area\n".into(),
+        )
+        .unwrap();
+        let area = FromTemplate {
+            database: "Pillars".to_string(),
+            template: Some("Area".to_string()),
+            title: Some("Rest".to_string()),
+            ..FromTemplate::default()
+        };
+
+        // Act
+        let made =
+            create_from_template(Path::new(&root), &Author::You, area, day("2026-12-03")).unwrap();
+
+        // Assert: the row it names lists the new row, which holds no key of its own, and a page of no row is left out
+        assert_eq!(made.linked, vec!["Goals/Run.md".to_string()]);
+        assert_eq!(
+            read(&dir, "Pillars/rest.md"),
+            "---\ntitle: Rest\n---\nAn area\n"
+        );
+        assert!(read(&dir, "Goals/Run.md").contains("Pillar:\n  - \"[[Pillars/rest]]\"\n"));
+        // The template keeps the preset, edited from its own side
+        crate::modules::pages::apply::apply_one(
+            Path::new(&root),
+            &Author::You,
+            Op::Link {
+                database: "Pillars".into(),
+                path: "Pillars/_templates/Area.md".into(),
+                property: "Goals".into(),
+                target: "Goals/Squat.md".into(),
+                linked: true,
+            },
+        )
+        .unwrap();
+        assert!(read(&dir, "Pillars/_templates/Area.md").contains("  - \"[[Goals/Squat]]\"\n"));
+        assert!(!read(&dir, "Goals/Squat.md").contains("Area"));
     }
 
     #[test]

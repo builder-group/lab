@@ -59,8 +59,12 @@ pub(super) fn link(
         .get(database)
         .and_then(|s| s.property(property))
         .map(|p| p.kind.clone());
+    // A template holds its presets of reverse sides itself, which a row made from it links from the rows they name
+    let is_template =
+        path.starts_with(&format!("{}/", template_folder(database.trim_matches('/'))));
     let (file, relation, other) = match kind {
         Some(Kind::Relation { .. }) => (path, property.to_string(), target),
+        Some(Kind::Reverse { .. }) if is_template => (path, property.to_string(), target),
         Some(Kind::Reverse { relation, .. }) => (target, relation, path),
         _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
     };
