@@ -70,7 +70,7 @@ test.describe('markdown tables', () => {
 	}) => {
 		await openPage(page, workspace, 'Trip', PAGE);
 		await clickOnHover(cell(page, 'Tent'), page.getByRole('button', { name: 'Row actions' }));
-		await page.getByRole('menuitem', { name: 'Delete row' }).click();
+		await page.getByRole('menuitem', { name: 'Delete' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toBe(PAGE.replace('| Tent   |   1 |\n', ''));
 
 		await clickOnHover(cell(page, 'Qty'), page.getByRole('button', { name: 'Column actions' }));
@@ -82,6 +82,43 @@ test.describe('markdown tables', () => {
 		await page.getByRole('menuitemradio', { name: 'Align center' }).click();
 		await expect.poll(() => workspace.read('Trip.md')).toContain('| :-: | --: | --- |');
 		await expect(cell(page, 'Stove')).toHaveCSS('text-align', 'center');
+	});
+
+	test('should duplicate and clear a row and a column from their menus, and add a column beside the table, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const rowMenu = page.getByRole('menu', { name: 'Row actions' });
+		// The + that adds a column sits against the table's right edge, not the column's
+		const table = await editor(page).locator('table').boundingBox();
+		await cell(page, 'Tent').hover();
+		const add = await page.getByRole('button', { name: 'Add a column' }).boundingBox();
+		expect((add?.x ?? Infinity) - ((table?.x ?? 0) + (table?.width ?? 0))).toBeLessThan(12);
+
+		await clickOnHover(cell(page, 'Tent'), page.getByRole('button', { name: 'Row actions' }));
+		await expect(rowMenu.getByRole('menuitem')).toHaveText([
+			'Insert above',
+			'Insert below',
+			'Duplicate',
+			'Clear contents',
+			'Delete'
+		]);
+		await rowMenu.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect
+			.poll(() => workspace.read('Trip.md'))
+			.toBe(PAGE.replace('| Tent   |   1 |\n', '| Tent   |   1 |\n| Tent   |   1 |\n'));
+
+		await clickOnHover(cell(page, 'Stove'), page.getByRole('button', { name: 'Row actions' }));
+		await rowMenu.getByRole('menuitem', { name: 'Clear contents' }).click();
+		await expect.poll(() => workspace.read('Trip.md')).not.toContain('Stove');
+
+		await clickOnHover(cell(page, 'Qty'), page.getByRole('button', { name: 'Column actions' }));
+		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect.poll(() => workspace.read('Trip.md')).toContain('| Item   | Qty | Qty |');
+		await clickOnHover(cell(page, 'Item'), page.getByRole('button', { name: 'Column actions' }));
+		await page.getByRole('menuitem', { name: 'Clear contents' }).click();
+		await expect.poll(() => workspace.read('Trip.md')).not.toContain('Tent');
 	});
 
 	test('should format text in a cell and keep the other rows’ bytes', async ({
