@@ -37,6 +37,7 @@ The window, React under `src/`:
 - [docs/extending.md](docs/extending.md): adding a block, a view layout, a property type, a command or a setting.
 - [docs/testing.md](docs/testing.md): the kinds of tests and how to write a sturdy one.
 - [docs/writing-ui.md](docs/writing-ui.md): the words the app shows.
+- [docs/components.md](docs/components.md): the UI library, the rule that modules build from it, and Settings › Components, which shows it.
 
 Docs and comments say how Kioku works now, in plain present-tense sentences, and stay at the level of concepts and rules: no line numbers, counts or lists of files that a small change makes stale. History belongs in commits.
 
