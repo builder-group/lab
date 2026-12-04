@@ -6,7 +6,7 @@ A body is built in layers, and a construct takes the lowest layer that can hold 
 
 1. CommonMark and GFM (sections 3, 4)
 2. Forms GitHub and Obsidian both render: callouts, math and diagrams (5)
-3. Obsidian's forms: page links and highlights (6)
+3. Obsidian's forms: page links, highlights and embeds (6)
 4. Kioku's inline forms and attributes (7, 8)
 5. Kioku's blocks, in two envelopes: containers and fenced blocks (9, 10)
 
@@ -34,7 +34,7 @@ A body is built in layers, and a construct takes the lowest layer that can hold 
 ### 2.2 The block tree
 
 - A block is a leaf or holds blocks:
-  - Leaves: a paragraph, heading, divider, code block, fenced block, block equation, media block, file block, and a table's row. COMPATIBILITY adds the leaves a writer only keeps, such as an HTML block.
+  - Leaves: a paragraph, heading, divider, code block, fenced block, block equation, media block, file block, embed block, and a table's row. COMPATIBILITY adds the leaves a writer only keeps, such as an HTML block.
   - Holders: a list holds items, and a table holds rows. An item, a quote, a callout and a container hold blocks.
   - Frontmatter isn't a block, so a page's first block is the first one after it.
 - **Separators.** The page ends with one line ending. Between blocks:
@@ -232,7 +232,7 @@ label     = ? inline Markdown ? ;
 
 - A target MUST NOT hold `]]`, `|`, `#` or a line ending. A writer writes the page's path from the workspace's root without `.md`, `[[van/wiring]]`, by the workspace format's [links](../kioku-format/SPEC.md#8-links-and-paths), which also say which page a target names.
 - A link without a target names its own page: `[[#Fuses]]`.
-- A heading part names the first heading in the page whose plain text equals it, compared as the workspace format compares names. After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 8.4).
+- A heading part names the first heading in the page whose plain text equals it, compared as the workspace format compares names. After `#`, a part starting with `^` names the block holding that anchor, never a heading: `[[van/wiring#^fuses]]` (section 8.4). A link naming a block no page holds names its page, and a reader says the block is missing.
 - A writer writes a label only for text the person chose, since a link without one shows the page's title, or its target as written when it names no page. In a table cell, a page link's `|` is written `\|`.
 
 <a id="ex-page-link"></a>
@@ -258,6 +258,29 @@ Bring ==the receipt== to the shop.
 ```
 
 **Elsewhere.** GitHub shows the `==` as text. Obsidian highlights.
+
+### 6.3 Embedded pages and blocks
+
+```ebnf
+embed = "!" , page-link ;
+```
+
+- A paragraph holding only an embed, on one line, is an **embed block**. `![[target]]` shows that page's body, and `![[target#^id]]` the block holding that anchor (section 8.4), as they are now. It may stand wherever a paragraph may: in the body, a list item, a quote, a callout or a container.
+- **The original and its copies.** The page holding an embed holds none of what it shows. What it shows stays in its own page, the original, and each embed of it is a copy. An edit made through a copy changes the original, and every copy shows it. A view block (section 10.4) a copy shows keeps its settings in the original's fence.
+- A writer writes the target as a page link's (section 6.1), with no label. A reader keeps a label and gives it no meaning.
+- An embed block takes no attributes or anchor. To refer to what it shows, refer to its original.
+- A target with an extension other than `.md` is a media block (COMPATIBILITY). A heading part not starting with `^`, as in `![[van/wiring#Fuses]]`, and an embed inside a line of text are reserved.
+- **What a reader shows.** An embed of a page shows its body, without its frontmatter. One that names no page or a block its page doesn't hold, one that would show a page or block already shown around it, and one more than four embeds deep each show as a line saying why. The line is kept as written.
+
+<a id="ex-embeds"></a>
+
+```md
+![[van/wiring]]
+
+![[van/wiring#^fuses]]
+```
+
+**Elsewhere.** Obsidian shows the page or the block, and of a synced block (section 10.8) only its opening line. GitHub shows the text.
 
 ## 7. Kioku's inline forms
 
@@ -424,16 +447,20 @@ A calm paragraph. {color=blue}
 
 ### 8.4 Block anchors
 
-Reserved for block links and comments in a later version. Kioku writes no anchors yet, and keeps one it finds.
-
 ```ebnf
 anchor    = " ^" , anchor-id ;
 anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 ```
 
-- An anchor names one block, so a link's `#^id` can point at it (section 6.1). It ends the line its attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, and the first line of most other blocks.
+An anchor names one block, so a link or an embed can point at it by `#^id` (sections 6.1, 6.3).
+
+- **Where.** It ends the line the block's attributes go on (section 8.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, a heading's line, a list item's or quote's first paragraph's last line, a callout's first line, a media or file block's line, a container's opening line, and the opening fence of a code block or fenced block. On a list item it names the item with its nested blocks, and on a quote, callout or container everything inside.
+- **Blocks that take none:** a table, since text after its header row breaks GFM's table, a divider, a block equation, an embed block and a whole list. A writer that points at one of them wraps it in a synced block (section 10.8) and anchors that.
+- **When.** A writer adds an anchor only when it makes a link, an embed or a synced block that refers to the block, and never to a block nothing refers to.
+- **The id** is made from the block's words, its text or title, or for a block without them the words of the first block inside it that has some: decomposed (NFD) and lowercased, keeping ASCII letters and digits, with `-` for each run of anything else and none at the ends, cut after its third word and at 40 characters. When that leaves nothing, the id is the block's kind: `paragraph`, `heading`, `item`, `quote`, `callout`, `code`, `image`, `video`, `audio`, `pdf` or `file`, a container's name, a Kioku fenced block's family, such as `view`, or `block` for any other.
+- **Unique in its page,** compared without case. A writer making an id the page already has adds `-2`, or `-3` and so on. When two blocks share one anyway, the first in page order holds it.
+- **Never changed.** A writer keeps an anchor with its block when the block is edited or moved within the page, moves it with the block to another page (workspace format, section 8), and gives a copy of a block, such as a duplicate or pasted text, none.
 - A reader keeps an anchor and doesn't show it, as Obsidian does. Titles and info strings end before it.
-- A writer adds an anchor only when something comes to refer to the block, and keeps it with the block when the block is edited or moved.
 - `^id` is the one form. Other tools' forms, such as an id in attributes or an anchor on a line of its own, are in COMPATIBILITY.
 - A `^` is an anchor only there: after a space, at the very end of the line, followed by letters, digits and `-`. Anywhere else, as in `2^10` or `x ^y z`, it is text.
 
@@ -442,6 +469,29 @@ anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 ```md
 The fuse list is behind the seat. ^fuses
 ```
+
+Each block that takes an anchor, where it goes:
+
+<a id="ex-anchors"></a>
+
+````md
+## Fuses {background=gray} ^fuses
+
+- Test each fuse ^test-each-fuse
+  - Then the others
+
+> [!warning] Spare fuses inside ^spare-fuses-inside
+
+![Fuse box](wiring/fuses.png) ^image
+
+```bash ^code
+ls /dev/tty*
+```
+
+```kioku-view@1 ^view
+database: parts
+```
+````
 
 <a id="read-toggle-anchor"></a>
 
@@ -455,7 +505,7 @@ Book the van.
 
 Tree: `toggle "Plan" {color=red} ^plan [paragraph]`
 
-**Elsewhere.** Obsidian links to the anchor and hides it. GitHub shows it as text.
+**Elsewhere.** Obsidian links to the anchor of a paragraph or item and hides it. GitHub shows it as text.
 
 ## 9. Kioku's blocks
 
@@ -475,6 +525,7 @@ A block's **identity** names it, on its opening line. A Kioku container's identi
 | Toggle | container | `toggle` |
 | Columns | container | `columns` |
 | Column | container | `column` |
+| Synced block | container | `synced` |
 | View | fenced block | `kioku-view@1` |
 | Embed | fenced block | `kioku-embed@1` |
 | Bookmark | fenced block | `kioku-bookmark@1` |
@@ -790,7 +841,7 @@ Rows of a database shown in a page, as Notion's linked view. It takes no attribu
 - `show_title`: `false` hides the database's name over the block, its tabs and toolbar staying, as Notion's "Show data source titles" turned off. The block's own, also with `tabs`. A writer writes it only as `false`.
 - `tabs`: several views shown as tabs. Each tab is a mapping of `name`, its label, and the keys above but `show_title`. A tab without `database` shows the block's. With `tabs`, the block's top-level keys other than `database`, `show_title` and `tabs` apply to no tab, and a writer writes none.
 - **Order:** `database`, `view`, `type`, `filter`, `sort`, `group_by`, `columns`, `wrap`, `open`, `widths`, `calculate`, `order`, `preview`, `card_size`, `limit`, `show_title`, `tabs`. In a tab, `name` comes first.
-- In a filter, the value `$this` is the page holding the block. A relation to this page is `contains: $this`. The word `this` is only a word.
+- In a filter, the value `$this` is the page holding the block, also when an embed shows it in another page (section 6.3), as a view in Notion's synced block filters by the page holding the original. A relation to this page is `contains: $this`. The word `this` is only a word.
 
 <a id="ex-view"></a>
 
@@ -876,6 +927,36 @@ The page's headings and toggle headings, at any depth, in page order and kept up
 ```
 ````
 
+### 10.8 Synced block
+
+Blocks shown in other pages, as Notion's synced block: a `synced` container holding Markdown, with an anchor and no title or attributes. It is the original, and each embed of its anchor (section 6.3) is a copy, which shows the blocks inside it.
+
+- A writer wraps the blocks it turns into a synced block in one, even a single block, so a block added inside it is part of it, as in Notion. It writes one only with an anchor.
+- A synced block without an anchor is a frame around its blocks that nothing shows elsewhere.
+- A writer that stops syncing a copy writes the original's blocks in place of the embed, and one that stops syncing the original writes its blocks in place of the container, with every copy as its own blocks, as Notion's Unsync all. A writer that deletes an original that copies show either keeps their embeds, which then say the block is missing, or writes its blocks in place of each, as Notion's Delete and unsync copies.
+
+<a id="ex-synced"></a>
+
+```md
+:::synced ^read-my-commitment
+
+> [!tip] Read my commitment
+
+:::
+```
+
+Another page shows it:
+
+<a id="ex-synced-copy"></a>
+
+```md
+## Morning
+
+![[life/commitment#^read-my-commitment]]
+```
+
+**Elsewhere.** GitHub and Obsidian show the container's lines as text and its blocks as Markdown (section 9.7).
+
 ## 11. Escaping
 
 A writer escapes a character with `\` only where the text would otherwise read as syntax. Prose such as `snake_case`, `5 * 3`, `$5 and $10`, `[note] here`, `a ~ b` and `#tags` is written as typed. Beyond CommonMark's own cases, a writer escapes:
@@ -910,7 +991,7 @@ Where one input could read as two constructs:
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
 3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (7.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (6.1, 7.2).
-5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.7.
+5. The others are stated where their constructs are: media and inline in 4, callout and quote in 5.1, `$` and currency in 5.2, an embed and a media block in 6.3, attributes and braces in 8, `^` and anchors in 8.4, container lines and text in 9.3 and 9.4, title and attributes in 9.3, and block fences and code in 9.7.
 
 In a page without frontmatter:
 
@@ -926,13 +1007,13 @@ The page starts with a divider.
 
 The workspace format reserves the names of files, folders and frontmatter keys. In a body:
 
-- **Container names:** every name without a `-`, in use `toggle`, `columns` and `column`, and every name starting with `kioku-`.
+- **Container names:** every name without a `-`, in use `toggle`, `columns`, `column` and `synced`, and every name starting with `kioku-`.
 - **Fence words:** `kioku`, and every word starting with `kioku-`, in use `kioku-view`, `kioku-embed`, `kioku-bookmark` and `kioku-contents`.
 - **Attribute keys:** every key without a `-`, owned by the registry of section 8.3.
 - **Callout kinds:** `note`, `tip`, `important`, `warning` and `caution`.
 - **Span classes:** a first class `.kioku-…` or `.<owner>-<name>@N`, for inline blocks.
 - **Filter values:** `$this`.
-- **Anchors:** `^id` at the end of a block's line, and `#^` in a link (section 8.4).
+- **Anchors:** `^id` at the end of a block's line, and `#^` in a link or embed (section 8.4).
 - **Forms kept, not yet read:** the reserved forms of COMPATIBILITY.
 
 ## 14. Blocks from third parties

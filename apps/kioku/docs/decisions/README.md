@@ -27,6 +27,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
 - [A subpage is a link line in its parent](subpage-is-a-link-line.md): `/page` writes `[[Parent/Untitled]]` and makes the page in the parent's folder of subpages
 - [Bookmarks and embeds are fetched once, and YouTube plays through a local page](embeds-and-link-previews.md): fences with what the page said, previews kept beside the page, embeds loading as they come into view or on a click, a `127.0.0.1` page for YouTube's Referer
+- [Block ids are lazy anchors, and a synced block's copy is an embed](synced-blocks-are-embeds.md): `^id` written only where something refers, readable and unique per page; `![[page#^id]]` holds no copy of its original, a `:::synced ^id` container
 - [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links
 
 ## Code

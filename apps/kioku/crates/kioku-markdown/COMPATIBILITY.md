@@ -77,9 +77,9 @@ Tree: `toggle "Plan" [html, paragraph]`
 
 - **Embedded files.** `![[photo.png|300]]`, whose target has an extension other than `.md`, reads as the media block of that file (body spec, section 4), with `|300` as `width=300`.
 - **Callouts.** A kind a reader doesn't know shows as `note`, kept as written. Metadata, `[!note|red]`, and a fold, `[!note]-`, are kept and mean nothing.
-- **Embedded pages,** reserved: `![[Page]]`.
+- **Embedded headings and embeds in a line of text,** reserved: `![[Page#Heading]]` on a line of its own, and `see ![[Page]] here`. An embed of a page or a block on a line of its own is canonical (body spec, section 6.3).
 - **Comments,** reserved, as Obsidian reads them: in a line, from `%%` to the next `%%` on it, and an unpaired `%%` is text. As a block, from a line starting with `%%` and holding no other `%`, to the next `%%` on a later line, wherever on it that stands; the rest of that line is read as usual. A block comment that is never closed runs to the end of its container or the page.
-- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it.
+- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it. A writer wraps such a block in a synced block to anchor it (body spec, sections 8.4 and 10.8).
 - **Tags,** reserved: `#` directly followed by a word of letters, digits, `_`, `-` and `/`, at least one of them not a digit, as Obsidian reads a tag. A `#` after a letter or digit, as in `C#`, isn't one, and neither is `#` before a space, which starts a heading at a line's start. A writer keeps a tag exactly as typed and never escapes it, so a later version can read it as a tag.
 
 An Obsidian comment holding a colon line stays a comment inside a toggle with more colons:
