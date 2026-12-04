@@ -6,7 +6,7 @@ Whatever you add, give it a test of what a person sees and does, add its behavio
 
 ## A block
 
-A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. [Adding a block](blocks.md#adding-a-block) has the steps, and [a fixed grammar](decisions/fixed-grammar.md) the reasons.
+A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. [Adding a block](blocks.md#adding-a-block) has the steps, [a fixed grammar](decisions/fixed-grammar.md) the reasons, and [custom blocks](decisions/custom-blocks.md) the contract every block follows and the forms a block from outside the app will take.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait.
 

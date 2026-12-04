@@ -1,6 +1,6 @@
 # Blocks
 
-How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture/editor.md); the Markdown each block is written as is in the [body spec](../crates/kioku-markdown/SPEC.md).
+How blocks are declared for the editor, `src/modules/editor`, and how to add one. The editor itself is described under [editor](architecture/editor.md); the Markdown each block is written as is in the [body spec](../crates/kioku-markdown/SPEC.md). Every block, built in or custom, follows the contract of [custom blocks](decisions/custom-blocks.md).
 
 ## A block is a folder
 
