@@ -364,11 +364,35 @@
 			"code": "mermaid"
 		},
 		"identity": null,
-		"description": "A Mermaid diagram, drawn from its source.",
+		"description": "A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.",
 		"examples": [
-			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n"
+			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n",
+			"```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n"
 		],
-		"options": []
+		"options": [
+			{
+				"key": "show",
+				"label": "Show",
+				"type": "choice",
+				"choices": [
+					{
+						"value": "code",
+						"label": "Code"
+					},
+					{
+						"value": "preview",
+						"label": "Preview"
+					},
+					{
+						"value": "split",
+						"label": "Split"
+					}
+				],
+				"default": "split",
+				"stored": "attribute",
+				"place": "toolbar"
+			}
+		]
 	},
 	{
 		"id": "view",

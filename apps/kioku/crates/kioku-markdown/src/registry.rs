@@ -17,6 +17,7 @@ pub const ATTRIBUTE_KEYS: &[&str] = &[
     "align",
     "width",
     "height",
+    "show",
 ];
 
 /// The colors the attributes `color` and `background` take. A database option's colors are the workspace format's.

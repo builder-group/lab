@@ -191,6 +191,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             };
             return vec![node(EditKind::Code {
                 info: language(content["language"].as_str().unwrap_or_default()),
+                attrs: None,
                 text,
                 closed: true,
             })];
@@ -203,6 +204,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             if expression.lines().any(|l| l.trim() == "$$") {
                 return vec![node(EditKind::Code {
                     info: "latex".to_string(),
+                    attrs: None,
                     text: format!("{expression}\n"),
                     closed: true,
                 })];

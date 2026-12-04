@@ -324,7 +324,9 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 	const form = spec.markdown;
 	if ('code' in form) {
 		const info = String(attrs.data['info'] ?? '');
-		return { type: 'code', info: info || undefined, text: lines };
+		// No entries take out those the info string holds
+		const entries = writeAttrs(spec, node, isCurrent) ?? { entries: [] };
+		return { type: 'code', info: info || undefined, attrs: entries, text: lines };
 	}
 	if ('fence' in form) {
 		// The version it was read with, else the spec's. The crate keeps a line read without a version as it is unless

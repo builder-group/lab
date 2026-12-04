@@ -8,14 +8,20 @@ import {
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	IconButton,
-	Maximize2Icon
+	Maximize2Icon,
+	ToolbarButton,
+	ToolbarSeparator
 } from '@/components';
+import type { TBlockAttrs, TChoiceOption } from '../../spec';
+import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
 import { renderMermaid, type TMermaidResult } from './render-mermaid';
 
-/** The header above a diagram's source: its language, Expand into a dialog and Copy */
-export const MermaidHeader: React.FC<{ source: string }> = (props) => {
-	const { source } = props;
+/**
+ * A diagram's tools, Notion's hover toolbar in the card's top-right corner: its language, what it shows (Code, Preview
+ * or Split), Expand into a dialog, Copy and the block menu
+ */
+export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
+	const { source, show, onMore } = props;
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isCopied, setIsCopied] = React.useState(false);
 
@@ -29,19 +35,20 @@ export const MermaidHeader: React.FC<{ source: string }> = (props) => {
 
 	return (
 		<>
-			<span className="kioku-code-language">mermaid</span>
-			<div className="flex items-center gap-0.5">
-				<IconButton label="Expand" size="xs" onClick={() => setIsExpanded(true)}>
+			<BlockToolbar onMore={onMore}>
+				<span className="kioku-code-language">Mermaid</span>
+				<ToolbarSeparator />
+				{show != null ? <ToolbarOption {...show} /> : null}
+				<ToolbarButton label="Expand" onClick={() => setIsExpanded(true)}>
 					<Maximize2Icon />
-				</IconButton>
-				<IconButton
+				</ToolbarButton>
+				<ToolbarButton
 					label={isCopied ? 'Copied' : 'Copy code'}
-					size="xs"
 					onClick={() => void copyText(source).then(setIsCopied)}
 				>
 					{isCopied ? <CheckIcon /> : <CopyIcon />}
-				</IconButton>
-			</div>
+				</ToolbarButton>
+			</BlockToolbar>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>
 				<DialogContent className="h-[calc(100dvh-3rem)] w-[calc(100dvw-3rem)] max-w-none">
 					<DialogHeader>
@@ -57,6 +64,18 @@ export const MermaidHeader: React.FC<{ source: string }> = (props) => {
 		</>
 	);
 };
+
+interface TMermaidToolbarProps {
+	source: string;
+	/** What the diagram shows, its option with the block's attributes; none while read only */
+	show: {
+		option: TChoiceOption;
+		attrs: TBlockAttrs;
+		setAttrs: (change: TBlockAttrs) => void;
+	} | null;
+	/** The block menu, from ⋯ */
+	onMore?: (anchor: HTMLElement) => void;
+}
 
 /** A rendered diagram; `isDeferred` waits until it is within 300px of the screen */
 export const MermaidDiagram: React.FC<{ source: string; isDeferred?: boolean }> = (props) => {

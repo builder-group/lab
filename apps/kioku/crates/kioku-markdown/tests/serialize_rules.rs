@@ -164,6 +164,65 @@ fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
 }
 
 #[test]
+fn a_code_blocks_attributes_go_after_its_language_and_before_its_anchor() {
+    let edited = |original: &str, entries: Vec<Attr>| {
+        let span = parse(original).blocks[0].span;
+        let info = match &parse(original).blocks[0].kind {
+            BlockKind::Code { info, .. } => info.clone(),
+            other => panic!("not code: {other:?}"),
+        };
+        let block = EditBlock::Node(Box::new(EditNode {
+            span: Some(span),
+            kind: EditKind::Code {
+                info,
+                attrs: Some(EditAttrs {
+                    span: None,
+                    entries,
+                }),
+                text: "graph TD\n".into(),
+                closed: true,
+            },
+        }));
+        save(&page(vec![block]), original).expect("saves").text
+    };
+    let show = |value: &str| {
+        vec![Attr::Pair {
+            key: "show".into(),
+            value: value.into(),
+        }]
+    };
+    assert_eq!(
+        edited("```mermaid\ngraph TD\n```\n", show("code")),
+        "```mermaid {show=code}\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited(
+            "```mermaid {show=code} ^flow\ngraph TD\n```\n",
+            show("preview")
+        ),
+        "```mermaid {show=preview} ^flow\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited("```mermaid {show=code}\ngraph TD\n```\n", Vec::new()),
+        "```mermaid\ngraph TD\n```\n"
+    );
+    // The same attributes keep the line as written, and other text after the language can't take them
+    assert_eq!(
+        edited("```mermaid  {show=code}\ngraph TD\n```\n", show("code")),
+        "```mermaid  {show=code}\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited("```js title=a\ngraph TD\n```\n", show("code")),
+        "```js title=a\ngraph TD\n```\n"
+    );
+    // Braces in first place would be read as the language
+    assert_eq!(
+        edited("```\ngraph TD\n```\n", show("code")),
+        "```text {show=code}\ngraph TD\n```\n"
+    );
+}
+
+#[test]
 fn a_date_mention_is_written_from_its_days() {
     let mention = |start: Option<&str>, end: Option<&str>| {
         let (text, _) = write(vec![paragraph(vec![

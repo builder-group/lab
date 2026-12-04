@@ -1,4 +1,4 @@
-import { editor, expect, openPage, settled, test } from '../test';
+import { clickOnHover, editor, expect, openPage, settled, test } from '../test';
 
 test.describe('content blocks', () => {
 	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
@@ -143,10 +143,49 @@ test.describe('content blocks', () => {
 			timeout: 15_000
 		});
 		const card = editor(page).locator('.kioku-source[data-type="mermaid"]').first();
-		await expect(card.getByText('mermaid', { exact: true })).toBeVisible();
+		await expect(card.getByText('Mermaid', { exact: true })).toBeAttached();
 		await expect(card.locator('.kioku-mermaid-diagram svg')).toBeVisible({ timeout: 15_000 });
 		await expect(card.locator('.kioku-mermaid-diagram svg')).toContainText('Start');
-		await expect(card.getByRole('button', { name: 'Expand' })).toBeVisible();
+		await expect(card.getByRole('button', { name: 'Expand' })).toBeAttached();
+	});
+
+	test('should match Notion: switch a Mermaid diagram between Code, Preview and Split from its toolbar', async ({
+		page,
+		workspace
+	}) => {
+		const original = 'Flow:\n\n```mermaid\ngraph TD\n  A[Start] --> B[Done]\n```\n';
+		await openPage(page, workspace, 'Content', original);
+		const card = editor(page).locator('.kioku-source[data-type="mermaid"]');
+		const code = card.locator('pre.kioku-source-code');
+		const diagram = card.locator('.kioku-mermaid-diagram svg');
+		const show = async (choice: string): Promise<void> => {
+			await clickOnHover(card, card.getByRole('button', { name: 'Show', exact: true }));
+			await page.getByRole('button', { name: choice, exact: true }).click();
+			// Away from the diagram, so its code shows by the choice alone
+			await editor(page).getByText('Flow:', { exact: true }).click();
+		};
+		// Split, Notion's default: the code with the diagram under it
+		await expect(code).toBeVisible();
+		await expect(diagram).toBeVisible({ timeout: 15_000 });
+
+		await show('Code');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('```mermaid', '```mermaid {show=code}'));
+		await expect(code).toBeVisible();
+		await expect(diagram).toHaveCount(0);
+
+		await show('Preview');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(original.replace('```mermaid', '```mermaid {show=preview}'));
+		await expect(diagram).toBeVisible({ timeout: 15_000 });
+		await expect(code).toBeHidden();
+
+		await show('Split');
+		await expect.poll(() => workspace.read('Content.md')).toBe(original);
+		await expect(code).toBeVisible();
+		await expect(diagram).toBeVisible();
 	});
 
 	test('should turn a code block into a Mermaid diagram from its language picker', async ({

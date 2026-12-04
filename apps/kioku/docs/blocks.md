@@ -127,15 +127,16 @@ Everything but `view` and `fromUrl` is plain data: icons by name from the set in
 
 Each Markdown form holds one kind of `content`, the one the reader makes and the writer saves, and only some forms have `{attrs}`:
 
-| `markdown`                              | `content`                               | `{attrs}`                 |
-| --------------------------------------- | --------------------------------------- | ------------------------- |
-| `paragraph`, `heading`                  | `{ line: 'richText' }`                  | yes                       |
-| `item`, `quote`, `callout`, `directive` | `{ line: 'richText', holds: 'blocks' }` | yes                       |
-| `image`, `file`                         | `'none'`                                | yes                       |
-| `embed`                                 | `'none'`                                | none                      |
-| `code`, `math`                          | `{ code: true }`                        | none; code has its `info` |
-| `table`                                 | `{ table }`                             | none                      |
-| `rule`, `fence`                         | `'none'`                                | none                      |
+| `markdown`                              | `content`                               | `{attrs}`             |
+| --------------------------------------- | --------------------------------------- | --------------------- |
+| `paragraph`, `heading`                  | `{ line: 'richText' }`                  | yes                   |
+| `item`, `quote`, `callout`, `directive` | `{ line: 'richText', holds: 'blocks' }` | yes                   |
+| `image`, `file`                         | `'none'`                                | yes                   |
+| `embed`                                 | `'none'`                                | none                  |
+| `code`                                  | `{ code: true }`                        | yes, after its `info` |
+| `math`                                  | `{ code: true }`                        | none                  |
+| `table`                                 | `{ table }`                             | none                  |
+| `rule`, `fence`                         | `'none'`                                | none                  |
 
 `defineBlock` throws for any other pair, and for `attrs` or `colors` on a form without `{attrs}`, since the writer would drop them. `BlockRegistry` throws for two blocks with one id, one `/` id or one Markdown form, such as two `:::chart` directives or two images claiming `mp4`.
 
@@ -201,7 +202,7 @@ The `/` menu, Turn into, the block menu and the selection toolbar are the popups
 
 ## Media and their controls
 
-Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
+Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code; the language, Code, Preview or Split, Expand, copy and ⋯ for a Mermaid diagram), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
 
 Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `columns/columns.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 

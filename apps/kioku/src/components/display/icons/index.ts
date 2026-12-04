@@ -134,6 +134,7 @@ export {
 	RepeatIcon,
 	ReplaceIcon,
 	RotateCcwIcon,
+	Rows2Icon,
 	Rows3Icon,
 	SaveIcon,
 	SearchIcon,

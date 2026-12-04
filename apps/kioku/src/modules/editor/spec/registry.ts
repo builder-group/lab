@@ -373,10 +373,11 @@ const FORM_CONTENT: Record<string, TContentKind> = {
 };
 
 /**
- * The forms with `{key=value}`, ending their lead text or, for a fenced block, its opening line; on the others only
- * the form's own fields are attributes
+ * The forms with `{key=value}`, ending their lead text or, for a fenced block or code, its opening line; on the
+ * others only the form's own fields are attributes
  */
 const WITH_ATTRS = new Set([
+	'code',
 	'paragraph',
 	'heading',
 	'item',

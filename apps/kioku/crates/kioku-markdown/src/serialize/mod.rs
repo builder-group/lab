@@ -1018,7 +1018,16 @@ impl<'d> Writer<'d> {
             }
             EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
             EditKind::Container { children, .. } => self.directive(node, children, block, &ctx)?,
-            EditKind::Code { info, text, closed } => {
+            EditKind::Code {
+                info,
+                attrs,
+                text,
+                closed,
+            } => {
+                let info = match attrs {
+                    Some(attrs) => code_info(info, attrs)?,
+                    None => info.clone(),
+                };
                 match block {
                     // Indented code stays indented while its text is the same
                     Some(Block {
@@ -1033,7 +1042,7 @@ impl<'d> Writer<'d> {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
                         self.copy_moved(*span, &from, &ctx.own);
                     }
-                    _ => self.code(info, text, *closed, true, block, &ctx)?,
+                    _ => self.code(&info, text, *closed, true, block, &ctx)?,
                 }
                 Vec::new()
             }
@@ -1970,6 +1979,60 @@ fn fence_info(
         info.push_str(anchor);
     }
     Ok(info)
+}
+
+/// A code block's info string with `attrs` in place of the attributes it holds: as it is when they are the same, or
+/// when the text after its language isn't attributes, else its language, `attrs` and its anchor, with `text` for a
+/// language when it has none, since braces in first place break the language on GitHub (body spec, section 5.3)
+fn code_info(info: &str, attrs: &EditAttrs) -> Result<String> {
+    let trimmed = info.trim_matches([' ', '\t']);
+    let word_end = trimmed.find([' ', '\t']).unwrap_or(trimmed.len());
+    let (word, rest) = trimmed.split_at(word_end);
+    // `^id` alone is an anchor without a language
+    let is_anchor = rest.is_empty()
+        && word
+            .strip_prefix('^')
+            .is_some_and(crate::syntax::is_anchor_id);
+    let (word, before, anchor) = if is_anchor {
+        ("", "", Some(word))
+    } else {
+        match crate::syntax::trailing_anchor(rest) {
+            Some((caret, id_end, text_end)) => {
+                (word, &rest[..text_end], Some(&rest[caret..id_end]))
+            }
+            None => (word, rest, None),
+        }
+    };
+    let inner = before.trim_matches([' ', '\t']);
+    let read = if inner.is_empty() {
+        Some(Vec::new())
+    } else {
+        crate::attrs::parse_braced(inner, 0)
+            .filter(|(_, end)| *end == inner.len())
+            .map(|(found, _)| found.entries)
+    };
+    let Some(read) = read else {
+        return Ok(info.to_string());
+    };
+    if read == attrs.entries {
+        return Ok(info.to_string());
+    }
+    let mut out = if word.is_empty() && !attrs.entries.is_empty() {
+        "text".to_string()
+    } else {
+        word.to_string()
+    };
+    if !attrs.entries.is_empty() {
+        out.push(' ');
+        out.push_str(&attrs_text(&attrs.entries)?);
+    }
+    if let Some(anchor) = anchor {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(anchor);
+    }
+    Ok(out)
 }
 
 fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {
