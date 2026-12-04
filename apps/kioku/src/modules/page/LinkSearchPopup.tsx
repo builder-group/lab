@@ -23,14 +23,15 @@ import {
 	weekday
 } from '@/lib';
 import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName, PageIcon, parentPath, useWorkspace } from '../workspace';
+import { baseName, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
- * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and "in" the page or folder
- * it is in, "N more results" when more pages match than show, and last a new page by the typed title. Enter picks the
- * highlighted row; on "N more results" it shows the next pages in its place.
+ * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and where it is as a gray
+ * second line, "Projects / Garden" or the workspace's name at the top level, "N more results" when more pages match
+ * than show, and last a new page by the typed title. Enter picks the highlighted row; on "N more results" it shows the
+ * next pages in its place.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search } = props;
@@ -44,14 +45,22 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
+	const workspaceName = useFeatureState(workspace.tree.$name);
 	const needle = foldText(query?.query.trim() ?? '');
 	// How many more pages "N more results" showed for this search
 	const [more, setMore] = React.useState({ needle, count: 0 });
 	const moreCount = more.needle === needle ? more.count : 0;
-	const options = React.useMemo(
-		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree, moreCount)),
-		[query, pages, isTemplate, workspace.tree, moreCount]
-	);
+	const options = React.useMemo(() => {
+		if (query == null) {
+			return [];
+		}
+		// Where a page is, as Notion's second line says it: its parents' titles, or the workspace at the top
+		const where = (path: string): string => {
+			const ancestors = pageAncestors(path, workspace.tree);
+			return ancestors.length > 0 ? ancestors.map((a) => a.title).join(' / ') : workspaceName;
+		};
+		return searchOptions(query, pages, isTemplate, workspace.tree, where, moreCount);
+	}, [query, pages, isTemplate, workspace.tree, workspaceName, moreCount]);
 	// The highlight goes back to the first row whenever the search changes
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const navigation = useListNavigation({ count: options.length, resetKey: needle, listRef });
@@ -130,6 +139,8 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						aria-label={option.name}
 						{...navigation.row(index)}
 						onClick={() => pick(option)}
+						// A page's row has two lines, its title and where it is, as Notion's
+						className={cn(option.where != null && 'h-auto py-1')}
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
@@ -143,11 +154,21 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 								kind={
 									workspace.tree.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'
 								}
+								className="mt-0.5 self-start"
 							/>
 						)}
-						<span className={cn('min-w-0 flex-1 truncate', option.kind === 'more' && 'text-muted')}>
-							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
-						</span>
+						{option.where != null ? (
+							<span className="flex min-w-0 flex-1 flex-col">
+								<span className="truncate">{option.label}</span>
+								<span className="text-subtle truncate text-xs">{option.where}</span>
+							</span>
+						) : (
+							<span
+								className={cn('min-w-0 flex-1 truncate', option.kind === 'more' && 'text-muted')}
+							>
+								{option.kind === 'new' ? `New page “${option.value}”` : option.label}
+							</span>
+						)}
 						{option.detail !== '' ? (
 							<span className="text-faint max-w-36 shrink-0 truncate text-xs">{option.detail}</span>
 						) : null}
@@ -286,8 +307,10 @@ interface TOption {
 	label: string;
 	/** What the row is called for screen readers and tests: a page's title, a date as shown */
 	name: string;
-	/** Muted text at the row's end: where a page is, a date's day */
+	/** Muted text at the row's end, such as a date's day */
 	detail: string;
+	/** Where a page is, its second line */
+	where?: string;
 	/** A page's file, for its icon */
 	path?: string;
 	group: string;
@@ -302,6 +325,7 @@ function searchOptions(
 	pages: string[],
 	isTemplate: boolean,
 	tree: TLinkTree,
+	where: (path: string) => string,
 	more: number
 ): TOption[] {
 	const title = (path: string): string => tree.pageTitle(path);
@@ -328,7 +352,8 @@ function searchOptions(
 		value: linkOf(tree, path),
 		label: title(path),
 		name: title(path),
-		detail: parentPath(path) === '' ? '' : `in ${title(parentPath(path))}`,
+		detail: '',
+		where: where(path),
 		path,
 		group: 'Link to page'
 	}));

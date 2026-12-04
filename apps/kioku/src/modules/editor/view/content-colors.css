@@ -28,6 +28,11 @@
 	--content-table-rule: color-mix(in oklab, var(--base-content) 9%, transparent);
 	/* A row page's property names */
 	--content-property-label: var(--subtle);
+	/*
+	 * An empty block's name and an empty caption, a tint of the text so it reads alike on any background: Notion's
+	 * rgba(55, 53, 47, 0.3) on the white page, and its 28% of white in dark
+	 */
+	--content-placeholder: color-mix(in srgb, var(--base-content) 27%, transparent);
 
 	--content-gray: oklch(54% 0.0084 80.7);
 	--content-gray-bg: oklch(95% 0.0013 84.6);
@@ -72,4 +77,5 @@
 	--content-pink-bg: oklch(34% 0.0589 350);
 	--content-red: oklch(70% 0.1616 27.1);
 	--content-red-bg: oklch(34% 0.0582 25.4);
+	--content-placeholder: color-mix(in srgb, var(--base-content) 30%, transparent);
 }

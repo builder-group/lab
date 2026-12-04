@@ -466,7 +466,7 @@ test.describe('embeds', () => {
 		);
 	});
 
-	test('should show a web PDF whose site refuses frames as a placeholder that opens it in the browser, never blank', async ({
+	test('should show a web PDF whose site refuses frames in the app’s own viewer, as Notion does, and one it can’t fetch as a placeholder that opens it in the browser', async ({
 		page,
 		workspace
 	}) => {
@@ -475,18 +475,31 @@ test.describe('embeds', () => {
 			page,
 			workspace,
 			'Reading',
-			`![Refused](${site.origin}/refused.pdf)\n\n![Framed](${site.origin}/framed.pdf)\n`
+			[
+				`![Refused](${site.origin}/refused.pdf)`,
+				`![Framed](${site.origin}/framed.pdf)`,
+				`![Gone](${site.origin}/gone.pdf)`,
+				''
+			].join('\n\n')
 		);
+		// Fetched by the app and served from its own address, so the viewer shows it where the site's frame stays blank
 		const refused = block(page, 'pdf').filter({ hasText: 'Refused' });
-		await expect(
-			refused.getByText("The site doesn't let other apps show this PDF. It opens in the browser.")
-		).toBeVisible();
-		await expect(refused.getByRole('button', { name: 'Open in browser' })).toBeVisible();
-		await expect(refused.locator('iframe')).toHaveCount(0);
+		await expect(block(page, 'pdf').nth(0).locator('iframe')).toHaveAttribute(
+			'src',
+			/^http:\/\/127\.0\.0\.1:\d+\/pdf\/\d+$/
+		);
+		await expect(refused).toHaveCount(0);
 		await expect(block(page, 'pdf').nth(1).locator('iframe')).toHaveAttribute(
 			'src',
 			`${site.origin}/framed.pdf`
 		);
+		// What isn't a PDF, such as a page saying it is gone, keeps the placeholder
+		const gone = block(page, 'pdf').filter({ hasText: 'Gone' });
+		await expect(
+			gone.getByText("The site doesn't let other apps show this PDF. It opens in the browser.")
+		).toBeVisible();
+		await expect(gone.getByRole('button', { name: 'Open in browser' })).toBeVisible();
+		await expect(gone.locator('iframe')).toHaveCount(0);
 		site.close();
 	});
 
@@ -544,6 +557,46 @@ test.describe('embeds', () => {
 });
 
 test.describe('embeds', () => {
+	test('should draw a map as tall as Notion’s for its width until its height is dragged', async ({
+		page,
+		workspace
+	}) => {
+		// Offline, so the frame shows its waiting card at its size and no map loads
+		await page.addInitScript(() => {
+			Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false });
+		});
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				'```kioku-embed@1',
+				'url: https://www.google.com/maps/place/Kyoto+Station',
+				'title: Kyoto Station',
+				'```',
+				''
+			].join('\n')
+		);
+		const frame = block(page, 'embed').locator('.kioku-embed-frame');
+		await expect(frame).toBeVisible();
+		// Notion's map is 900px tall in its 704px column
+		const drawn = await box(frame);
+		expect(Math.abs(drawn.height - (drawn.width * 900) / 704)).toBeLessThanOrEqual(2);
+
+		const handle = block(page, 'embed').getByRole('separator', { name: 'Resize height' });
+		// The bar at the frame's foot, below the window's edge at first
+		await handle.scrollIntoViewIfNeeded();
+		await frame.hover();
+		const bar = await box(handle);
+		await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2 - 300, { steps: 5 });
+		await page.mouse.up();
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toMatch(new RegExp(`kioku-embed@1 \\{height=${Math.round(drawn.height - 300)}\\}`));
+	});
+
 	test('should make a video block given a YouTube link the embed of that video, as Notion does', async ({
 		page,
 		workspace
@@ -651,8 +704,13 @@ test.describe('embeds', () => {
 async function servePdfs(): Promise<{ origin: string; close: () => void }> {
 	const server = http.createServer((request, response) => {
 		const headers: Record<string, string> = { 'Content-Type': 'application/pdf' };
-		if (request.url === '/refused.pdf') {
+		if (request.url === '/refused.pdf' || request.url === '/gone.pdf') {
 			headers['Content-Security-Policy'] = "frame-ancestors 'self'";
+		}
+		if (request.url === '/gone.pdf') {
+			response.writeHead(404, { ...headers, 'Content-Type': 'text/html' });
+			response.end('<p>Gone</p>');
+			return;
 		}
 		response.writeHead(200, headers);
 		response.end('%PDF-1.4\n%%EOF\n');

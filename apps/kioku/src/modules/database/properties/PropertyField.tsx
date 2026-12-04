@@ -59,11 +59,12 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		isWrapped = false,
 		readOnly = false,
 		onCreateOption,
+		setup,
 		className
 	} = props;
 	const workspace = useWorkspace();
 	const anchorRef = React.useRef<HTMLDivElement>(null);
-	const canEdit = !readOnly && isEditable(property);
+	const canEdit = !readOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);
 
@@ -101,7 +102,22 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		/>
 	);
 	let editor: React.ReactNode = null;
-	if (editing && variant === 'cell' && isTextType(property.type)) {
+	if (editing && setup != null) {
+		// A worked-out value's setup under its cell, as Notion's rollup cell opens it
+		editor = (
+			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+				<PopoverContent
+					anchor={anchorRef}
+					finalFocus={variant === 'cell' ? false : undefined}
+					sideOffset={4}
+					aria-label={`${property.name} setup`}
+					className="flex w-(--w-menu) flex-col gap-2 p-2"
+				>
+					{setup}
+				</PopoverContent>
+			</Popover>
+		);
+	} else if (editing && variant === 'cell' && isTextType(property.type)) {
 		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole
 		editor = (
 			<Popover open>
@@ -207,6 +223,11 @@ export interface TPropertyFieldProps {
 	readOnly?: boolean;
 	/** Adds a new option where the row has no database to add it to, such as a page outside one */
 	onCreateOption?: (option: string) => Promise<void>;
+	/**
+	 * The setup of a value worked out, such as a rollup's Relation, Property and Calculate, which a click on it opens
+	 * as Notion's rollup cell does; left out, it opens nothing
+	 */
+	setup?: React.ReactNode;
 	className?: string;
 }
 

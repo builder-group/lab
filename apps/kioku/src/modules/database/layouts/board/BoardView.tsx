@@ -6,6 +6,7 @@ import {
 	EyeIcon,
 	EyeOffIcon,
 	IconButton,
+	PencilIcon,
 	PlusIcon,
 	Popover,
 	PopoverContent,
@@ -52,7 +53,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		views,
 		query: base,
 		reload,
-		onOpenRow
+		onOpenRow,
+		onRename
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -442,6 +444,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 										onOpenRow(row.path, e);
 									}
 								}}
+								onRename={(title) => onRename(row, title)}
 							/>
 						</React.Fragment>
 					))}
@@ -646,6 +649,7 @@ interface TBoardViewProps {
 	views: TViews | null;
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onRename: (row: Row, title: string) => void;
 }
 
 // The key of the column of rows without a value
@@ -864,7 +868,8 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		isHidden = false,
 		isLifted = false,
 		onPointerDown,
-		onOpen
+		onOpen,
+		onRename
 	} = props;
 	const workspace = useWorkspace();
 	// A card not written yet has no file to name it
@@ -877,6 +882,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		row.path,
 		isLifted
 	]);
+	// Notion's pencil on hover turns the title into a field, so a card is renamed without opening it
+	const [isRenaming, setIsRenaming] = React.useState(false);
+	const canRename = onRename != null && !isLifted && !row.path.startsWith(NEW_CARD);
 	return (
 		<div
 			// Not a button: url properties inside have their own open button
@@ -887,15 +895,19 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			data-row-path={row.path.startsWith(NEW_CARD) || isLifted ? undefined : row.path}
 			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
-			onPointerDown={onPointerDown}
-			onClick={(e) => onOpen?.(e)}
+			onPointerDown={isRenaming ? undefined : onPointerDown}
+			onClick={(e) => {
+				if (!isRenaming) {
+					onOpen?.(e);
+				}
+			}}
 			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' && !isRenaming) {
 					onOpen?.();
 				}
 			}}
 			className={cn(
-				'bg-base-100 shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',
@@ -903,10 +915,79 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			)}
 		>
 			<CardTitle path={row.path} lines={3}>
-				{title}
+				{isRenaming ? (
+					<CardTitleField
+						title={title}
+						onDone={(next) => {
+							setIsRenaming(false);
+							if (next != null) {
+								onRename?.(next);
+							}
+						}}
+					/>
+				) : (
+					title
+				)}
 			</CardTitle>
 			<RowProperties row={row} columns={columns} isStacked />
+			{canRename && !isRenaming ? (
+				<IconButton
+					label="Rename"
+					variant="solid"
+					size="xs"
+					// Its own press, so the card neither starts a drag nor opens
+					onPointerDown={(e) => e.stopPropagation()}
+					onClick={(e) => {
+						e.stopPropagation();
+						setIsRenaming(true);
+					}}
+					className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
+				>
+					<PencilIcon />
+				</IconButton>
+			) : null}
 		</div>
+	);
+};
+
+/** The card's title as a field: Enter, Escape and leaving save what was typed, as the table's title cell does */
+const CardTitleField: React.FC<{ title: string; onDone: (title: string | null) => void }> = (
+	props
+) => {
+	const { title, onDone } = props;
+	const [draft, setDraft] = React.useState(title);
+	const isDoneRef = React.useRef(false);
+	const done = (): void => {
+		if (isDoneRef.current) {
+			return;
+		}
+		isDoneRef.current = true;
+		const next = draft.trim();
+		onDone(next === '' || next === title ? null : next);
+	};
+	return (
+		<input
+			autoFocus
+			value={draft}
+			aria-label="Page title"
+			onChange={(e) => setDraft(e.target.value)}
+			// The caret after the text, as Notion's pencil puts it
+			onFocus={(e) => {
+				const end = e.currentTarget.value.length;
+				e.currentTarget.setSelectionRange(end, end);
+			}}
+			onBlur={done}
+			onPointerDown={(e) => e.stopPropagation()}
+			onClick={(e) => e.stopPropagation()}
+			onKeyDown={(e) => {
+				e.stopPropagation();
+				if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
+					e.preventDefault();
+					done();
+				}
+			}}
+			className="w-full min-w-0 bg-transparent outline-none"
+		/>
 	);
 };
 
@@ -925,4 +1006,6 @@ interface TBoardCardProps {
 	isLifted?: boolean;
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
 	onOpen?: (event?: React.MouseEvent) => void;
+	/** Renames the card's page, from Notion's pencil on hover */
+	onRename?: (title: string) => void;
 }

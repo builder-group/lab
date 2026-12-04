@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	ArrowDownIcon,
+	ArrowDownUpIcon,
 	ArrowLeftToLineIcon,
 	ArrowRightToLineIcon,
 	ArrowUpIcon,
@@ -249,7 +250,7 @@ export interface TColumnDrag {
 	line: 'left' | 'right' | null;
 }
 
-type TPanel = 'main' | 'edit' | 'type' | 'calculate' | { option: string };
+type TPanel = 'main' | 'edit' | 'type' | 'sort' | 'calculate' | { option: string };
 
 /**
  * Notion's property menu: the name, Edit property with its options and settings, Change type, then what the view
@@ -278,6 +279,8 @@ const PropertyMenu: React.FC<
 
 	const sortBy = (descending: boolean): void => {
 		views?.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
+		// The menu opens on its first panel next time, as it stays drawn while the table changes under it
+		setPanel('main');
 		onDone();
 	};
 	const rename = async (to: string): Promise<void> => {
@@ -381,6 +384,29 @@ const PropertyMenu: React.FC<
 			/>
 		);
 	}
+	// Notion's Sort, its two directions in a panel of their own, with the view's sort on this column checked
+	if (panel === 'sort' && views != null) {
+		const current = views.view.sorts?.find((s) => s.property === name);
+		return (
+			<div className="flex flex-col">
+				<BackRow label="Sort" onBack={() => setPanel('main')} />
+				<PopoverItem onClick={() => sortBy(false)}>
+					<ArrowUpIcon />
+					Sort ascending
+					{current?.descending === false ? (
+						<CheckIcon className="text-base-content! ml-auto" />
+					) : null}
+				</PopoverItem>
+				<PopoverItem onClick={() => sortBy(true)}>
+					<ArrowDownIcon />
+					Sort descending
+					{current?.descending === true ? (
+						<CheckIcon className="text-base-content! ml-auto" />
+					) : null}
+				</PopoverItem>
+			</div>
+		);
+	}
 	if (panel === 'calculate' && views != null) {
 		const current = views.view.calculate?.[name] ?? null;
 		const pick = (fn: TCalculationFunction | null): void => {
@@ -470,13 +496,10 @@ const PropertyMenu: React.FC<
 						<ListFilterIcon />
 						Filter
 					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(false)}>
-						<ArrowUpIcon />
-						Sort ascending
-					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(true)}>
-						<ArrowDownIcon />
-						Sort descending
+					<PopoverItem onClick={() => setPanel('sort')}>
+						<ArrowDownUpIcon />
+						Sort
+						<ChevronRightIcon className="text-faint ml-auto" />
 					</PopoverItem>
 					{property != null && isGroupableType(property.type) ? (
 						<PopoverItem
@@ -684,51 +707,13 @@ const PropertySettings: React.FC<{
 		);
 	}
 	if (property.type === 'rollup') {
-		const relations = properties.filter((p) => p.type === 'relation');
-		const relation = relations.find((p) => p.name === property.relation);
-		const targetFolder = relation?.databaseFolder ?? null;
-		const targetSchema = targetFolder != null ? schemas.get(targetFolder) : undefined;
-		const targetProperties = [TITLE, ...(targetSchema?.properties ?? []).map((p) => p.name)];
-		// The type of the property the rollup reads, `null` for the title or one not known
-		const shownType =
-			targetSchema?.properties.find((p) => p.name === property.property)?.type ?? null;
 		return (
-			<>
-				<div className={row}>
-					<span className={fieldLabel}>Relation</span>
-					<Select
-						value={property.relation ?? null}
-						placeholder="Choose"
-						options={relations.map((p) => ({ value: p.name, label: p.name }))}
-						onValueChange={(name) => set({ relation: name })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				<div className={row}>
-					<span className={fieldLabel}>Property</span>
-					<Select
-						value={property.property ?? null}
-						placeholder="Choose"
-						options={targetProperties.map((p) => ({ value: p, label: p }))}
-						onValueChange={(name) => set({ property: name })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				<div className={row}>
-					<span className={fieldLabel}>Calculate</span>
-					<Select
-						value={property.function ?? null}
-						placeholder="Choose"
-						options={ROLLUP_FUNCTIONS}
-						onValueChange={(fn) => set({ function: fn })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				{/* As Notion's, a format only where the rollup's result is a number */}
-				{isNumberRollup(property.function ?? null, shownType) ? (
-					<NumberFormat property={property} set={set} />
-				) : null}
-			</>
+			<RollupSetup
+				property={property}
+				properties={properties}
+				schemas={schemas}
+				editSchema={editSchema}
+			/>
 		);
 	}
 	if (property.type === 'number') {
@@ -749,6 +734,72 @@ const PropertySettings: React.FC<{
 		);
 	}
 	return null;
+};
+
+/**
+ * A rollup's setup, Notion's Relation, Property and Calculate, then a format where its result is a number: in Edit
+ * property, and over a rollup's cell, which a click on it opens, as Notion's does
+ */
+export const RollupSetup: React.FC<{
+	property: TProperty;
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	editSchema: TDatabaseControls['editSchema'];
+}> = (props) => {
+	const { property, properties, schemas, editSchema } = props;
+	const set = (settings: TSettings): void =>
+		void editSchema({ kind: 'setProperty', name: property.name, settings });
+	const row = 'flex items-center gap-2';
+	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
+	const relations = properties.filter((p) => p.type === 'relation');
+	const relation = relations.find((p) => p.name === property.relation);
+	const targetFolder = relation?.databaseFolder ?? null;
+	const targetSchema = targetFolder != null ? schemas.get(targetFolder) : undefined;
+	const targetProperties = [TITLE, ...(targetSchema?.properties ?? []).map((p) => p.name)];
+	// The type of the property the rollup reads, `null` for the title or one not known
+	const shownType =
+		targetSchema?.properties.find((p) => p.name === property.property)?.type ?? null;
+	return (
+		<>
+			<div className={row}>
+				<span className={fieldLabel}>Relation</span>
+				<Select
+					value={property.relation ?? null}
+					placeholder="Choose"
+					label="Rollup relation"
+					options={relations.map((p) => ({ value: p.name, label: p.name }))}
+					onValueChange={(name) => set({ relation: name })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			<div className={row}>
+				<span className={fieldLabel}>Property</span>
+				<Select
+					value={property.property ?? null}
+					placeholder="Choose"
+					label="Rollup property"
+					options={targetProperties.map((p) => ({ value: p, label: p }))}
+					onValueChange={(name) => set({ property: name })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			<div className={row}>
+				<span className={fieldLabel}>Calculate</span>
+				<Select
+					value={property.function ?? null}
+					placeholder="Choose"
+					label="Rollup calculation"
+					options={ROLLUP_FUNCTIONS}
+					onValueChange={(fn) => set({ function: fn })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			{/* As Notion's, a format only where the rollup's result is a number */}
+			{isNumberRollup(property.function ?? null, shownType) ? (
+				<NumberFormat property={property} set={set} />
+			) : null}
+		</>
+	);
 };
 
 const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) => void }> = (

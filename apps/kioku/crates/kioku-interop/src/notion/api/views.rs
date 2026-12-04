@@ -135,8 +135,10 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         match scope.schema.view_name(property) {
             Some(property) => {
                 let mut entries = vec![("property", text(&property))];
-                if group["hide_empty_groups"].as_bool() == Some(true) {
-                    entries.push(("hide_empty", Yaml::Boolean(true)));
+                // Written where Notion's differs from what the layout does without `hide_empty:`
+                let hide_empty = group["hide_empty_groups"].as_bool() == Some(true);
+                if hide_empty != kind.hides_empty_groups() {
+                    entries.push(("hide_empty", Yaml::Boolean(hide_empty)));
                 }
                 out.entries.push((key.to_string(), map(&entries)));
                 match group["group_by"].as_str() {
@@ -759,6 +761,15 @@ mod tests {
         let gallery = json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
         let view = convert(&gallery, &scope).unwrap();
         assert!(!view.entries.iter().any(|(k, _)| k == "sub_group"));
+        // A gallery hides empty groups unless it says, so Notion's showing them is written
+        let group_by = view.entries.iter().find(|(k, _)| k == "group_by");
+        assert_eq!(
+            group_by.map(|(_, v)| v.clone()),
+            Some(map(&[
+                ("property", text("Stage")),
+                ("hide_empty", Yaml::Boolean(false))
+            ]))
+        );
         assert_eq!(
             view.notes,
             ["sub-grouped in Notion, which a gallery here doesn't show"]

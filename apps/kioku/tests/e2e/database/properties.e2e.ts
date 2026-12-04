@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, rowTitles, sidebar, test } from '../test';
+import { box, cell, clickOnHover, expect, openDatabase, rowTitles, sidebar, test } from '../test';
 
 const SCHEMA = 'reading-list/database.yaml';
 
@@ -262,6 +262,25 @@ test.describe('property menu', () => {
 		await expect
 			.poll(() => workspace.read(SCHEMA))
 			.toContain('  - name: Related\n    type: relation\n    database: reading-list\n');
+	});
+
+	test('should open a rollup’s setup from a click on its cell, as Notion’s does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'Ingredients');
+		await (await cell(page, 'Butter', 'Used in')).click();
+		const setup = page.getByRole('dialog', { name: 'Used in setup' });
+		await expect(setup.getByRole('combobox', { name: 'Rollup relation' })).toHaveText(/Recipes/);
+		await expect(setup.getByRole('combobox', { name: 'Rollup property' })).toHaveText(/Name/);
+		await setup.getByRole('combobox', { name: 'Rollup calculation' }).click();
+		await page.getByRole('option', { name: 'Show original' }).click();
+		await expect
+			.poll(() => playground.read('ingredients/database.yaml'))
+			.toContain('    property: Name\n    function: show\n');
+		await page.keyboard.press('Escape');
+		await expect(setup).toBeHidden();
 	});
 
 	test('should name the rollups a removed property breaks, and bring it back with Undo', async ({

@@ -828,7 +828,8 @@ const GroupEditor: React.FC<{
 			>
 				<span className="flex-1">Hide empty groups</span>
 				<Switch
-					checked={grouping?.hideEmpty ?? false}
+					// Without a word of its own, as the layout does, see `TLayout.groups`
+					checked={grouping?.hideEmpty ?? (grouping != null && groups === 'optional')}
 					disabled={grouping == null}
 					onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
 				/>
@@ -864,7 +865,7 @@ function switchLayout(views: TViews, layout: TLayout): void {
 		views.updateView((v) => ({
 			...v,
 			type: next.type,
-			...(v.groupBy == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
+			...(v.groupBy?.hideEmpty == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
 		}));
 	});
 }

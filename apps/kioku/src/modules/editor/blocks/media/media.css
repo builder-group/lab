@@ -39,7 +39,7 @@
 
 .kioku-kernel .kioku-media-caption:empty::before {
 	content: attr(data-placeholder);
-	color: var(--faint);
+	color: var(--content-placeholder);
 	pointer-events: none;
 }
 

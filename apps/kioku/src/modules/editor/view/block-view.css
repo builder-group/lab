@@ -174,7 +174,7 @@
 .kioku-kernel .kk-line[data-placeholder]::before {
 	content: attr(data-placeholder);
 	position: absolute;
-	color: var(--faint);
+	color: var(--content-placeholder);
 	pointer-events: none;
 }
 

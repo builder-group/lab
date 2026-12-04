@@ -29,3 +29,4 @@ views:
         in_group: doing
     group_by:
       property: Category
+    columns: [Status, Outcomes, Routines]

@@ -42,6 +42,7 @@ test.describe('row peek', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
+		await page.getByRole('dialog').getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 
 		// A row opens beside its view, which stays usable, like Notion's default for tables

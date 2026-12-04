@@ -146,7 +146,7 @@ pub fn add(
         name: name.to_string(),
         ..base
     };
-    write_patch(&mut item, &base, patch, folder, schemas);
+    write_patch(&mut item, &base, patch, folder, schemas, false);
     list_mut(doc, "views", TOP_ORDER).push(Yaml::Hash(item));
     return Ok(());
 }
@@ -170,7 +170,7 @@ pub fn set(
     let Yaml::Hash(item) = &mut items[at] else {
         unreachable!("`written_views` lists mappings");
     };
-    write_patch(item, view, patch, folder, schemas);
+    write_patch(item, view, patch, folder, schemas, false);
     return Ok(());
 }
 
@@ -236,15 +236,34 @@ fn check_free(
     return Ok(());
 }
 
-/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block
+/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block.
+/// A block's layout may be its saved view's, which `view` doesn't know, so with `is_block` its groupings write
+/// `hide_empty:` whenever it is set.
 pub(super) fn write_patch(
     item: &mut Hash,
     view: &DatabaseView,
     patch: &ViewPatch,
     folder: &str,
     schemas: &Schemas,
+    is_block: bool,
 ) {
-    let next = patch.applied(view);
+    let mut next = patch.applied(view);
+    // A grouping that leaves hiding empty groups to its layout keeps what it did in the old one, as Notion's view keeps
+    // its setting when its layout changes
+    if next.kind != view.kind {
+        for (group, before) in [
+            (&mut next.group_by, &view.group_by),
+            (&mut next.sub_group, &view.sub_group),
+        ] {
+            if let (Some(group), Some(before)) = (group.as_mut(), before) {
+                if group.hide_empty.is_none() && group.property == before.property {
+                    group.hide_empty = Some(before.hides_empty(view.kind));
+                }
+            }
+        }
+    }
+    let layout = (!is_block).then(|| next.kind.unwrap_or(ViewType::Table));
+    let grouping = |group: &ViewGroupBy| group_by_yaml(group, layout);
     let mut set = |key: &str, value: Option<Yaml>| {
         let value = value.map(|value| short_group_by(key, item.get(&string(key)), value));
         set_key(item, key, value, VIEW_ORDER);
@@ -282,10 +301,10 @@ pub(super) fn write_patch(
         set("sort", (!sorts.is_empty()).then_some(Yaml::Array(sorts)));
     }
     if next.group_by != view.group_by {
-        set("group_by", next.group_by.as_ref().map(group_by_yaml));
+        set("group_by", next.group_by.as_ref().map(grouping));
     }
     if next.sub_group != view.sub_group {
-        set("sub_group", next.sub_group.as_ref().map(group_by_yaml));
+        set("sub_group", next.sub_group.as_ref().map(grouping));
     }
     if next.columns != view.columns {
         set("columns", next.columns.as_deref().map(names));
@@ -416,11 +435,14 @@ fn sort_yaml(sort: &ViewSort) -> Yaml {
     return Yaml::Hash(out);
 }
 
-fn group_by_yaml(group_by: &ViewGroupBy) -> Yaml {
+/// A grouping as `group_by:` or `sub_group:` writes it in a view of `layout`, `hide_empty:` only where it differs from
+/// what the layout does without it; where the layout isn't known, whenever it is set
+fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
     let mut out = Hash::new();
     out.insert(string("property"), string(&group_by.property));
-    if group_by.hide_empty {
-        out.insert(string("hide_empty"), Yaml::Boolean(true));
+    let default = layout.map(ViewType::hides_empty_groups);
+    if let Some(hide_empty) = group_by.hide_empty.filter(|hide| Some(*hide) != default) {
+        out.insert(string("hide_empty"), Yaml::Boolean(hide_empty));
     }
     if let Some(sort) = group_by.sort.filter(|s| *s != GroupSort::Manual) {
         out.insert(string("sort"), word(sort));

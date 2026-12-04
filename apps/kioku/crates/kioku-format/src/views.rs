@@ -11,6 +11,7 @@
 //! assert_eq!(ViewType::parse("gallery"), Some(ViewType::Gallery));
 //! assert_eq!(ViewType::Gallery.name(), "gallery");
 //! assert!(ViewType::Gallery.keys().contains(&"preview"));
+//! assert!(ViewType::Table.hides_empty_groups() && !ViewType::Board.hides_empty_groups());
 //! assert_eq!(ViewType::parse("kanban"), None);
 //! ```
 
@@ -69,13 +70,14 @@ impl ViewType {
     }
 
     /// How many properties the layout shows while a view lists no `columns:`, the first ones: every property in a
-    /// table (`None`), the first three in a list or board and the first four in a gallery
+    /// table (`None`), the first three in a list or board, and none in a gallery, whose cards show their title only,
+    /// as Notion's do
     #[must_use]
     pub fn default_columns(self) -> Option<usize> {
         match self {
             ViewType::Table => None,
             ViewType::Board | ViewType::List => Some(3),
-            ViewType::Gallery => Some(4),
+            ViewType::Gallery => Some(0),
         }
     }
 
@@ -90,6 +92,14 @@ impl ViewType {
     #[must_use]
     pub fn sub_groups(self) -> bool {
         self != ViewType::Gallery
+    }
+
+    /// Whether a grouping hides its empty groups while `hide_empty:` doesn't say: a table's, list's or gallery's, whose
+    /// groups are sections, as Notion's new groupings there do; a board's are its columns, which show to drag pages
+    /// into
+    #[must_use]
+    pub fn hides_empty_groups(self) -> bool {
+        self != ViewType::Board
     }
 
     /// The keys of a view that only this layout reads, beside those every view has, such as a gallery's `preview:`
@@ -128,7 +138,7 @@ mod tests {
         assert_eq!(ViewType::Table.default_columns(), None);
         assert_eq!(ViewType::List.default_columns(), Some(3));
         assert_eq!(ViewType::Board.default_columns(), Some(3));
-        assert_eq!(ViewType::Gallery.default_columns(), Some(4));
+        assert_eq!(ViewType::Gallery.default_columns(), Some(0));
         assert!(ViewType::Table.calculates() && !ViewType::Board.calculates());
     }
 

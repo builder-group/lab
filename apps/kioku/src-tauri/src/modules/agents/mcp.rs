@@ -137,7 +137,7 @@ views:
         order: ascending
     group_by:
       property: Status
-      hide_empty: true
+      hide_empty: false # a table, list or gallery hides empty groups without it, a board shows them
     columns: [Status, Date] # shown properties in order
   - name: By status
     type: board # a column per group_by value; hidden lists the groups left out, null for no value

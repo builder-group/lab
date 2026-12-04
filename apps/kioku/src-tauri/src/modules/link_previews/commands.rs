@@ -68,3 +68,11 @@ pub fn refuses_frames(url: String) -> Result<bool, KiokuError> {
 pub fn video_player_origin() -> Result<Option<String>, KiokuError> {
     return Ok(link_previews::player::origin());
 }
+
+/// Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, `None` when it can't be,
+/// see `link_previews::pdf`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn web_pdf(url: String) -> Result<Option<String>, KiokuError> {
+    return link_previews::pdf::served(&url);
+}

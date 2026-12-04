@@ -63,6 +63,7 @@ tabs:
         order: descending
     group_by:
       property: Status
+      hide_empty: false
   - name: Second tab
     type: table
 ```

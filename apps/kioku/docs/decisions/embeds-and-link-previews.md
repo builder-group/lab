@@ -1,7 +1,7 @@
-# Bookmarks and Embeds Are Fetched Once, and YouTube Plays Through a Local Page
+# Bookmarks and Embeds Are Fetched Once, and YouTube and Refused PDFs Show Through a Local Server
 
 Date: 2026-12-01
-Last reviewed: 2026-12-03
+Last reviewed: 2026-12-04
 Status: accepted
 
 ## Context
@@ -37,6 +37,7 @@ AFFiNE, an Electron app, adds a made-up `Referer` in `onBeforeSendHeaders`. WKWe
 - **An embed keeps the link, not the frame.** The window works out the frame from the link for the sites it knows, YouTube, Vimeo, Loom, Spotify, Google Maps and Figma, and `/embed` frames any `https` page as it is. The paste menu offers Embed only for the sites Kioku knows. Every frame is sandboxed, popups go to the browser, and nothing navigates the window.
 - **Embeds load as Notion's do, or on a click.** Every embed, a video included, loads its frame as it comes into view, and a video is the site's own player, which waits for its own play button. Settings › Preferences › Load embeds, a setting of this Mac, can make every embed wait for a click instead, so opening a page contacts no other site; a video then shows its stored poster, and the click plays it at once. An embed that waits, on click, offline or for a site that can't play here, says why and what to do in the same placeholder for every kind.
 - **A site that refuses frames says so.** As a frame of any page or a PDF on the web would load, Rust's `link_previews::refuses_frames` asks the site once per address while the window runs and reads its answer's `frame-ancestors`, or without one its `X-Frame-Options`. A site that refuses gets the same placeholder with Open in browser in the frame's place, never a blank frame. The sites Kioku knows are framed as they allow and aren't asked. The question contacts only the site the frame would load anyway.
+- **A refused PDF shows in the app's viewer.** Notion shows a PDF whose site refuses frames in its own viewer. Kioku's `link_previews::pdf` fetches it once the window asks, keeps it in memory, the last few only, and serves it from the player's server on `127.0.0.1` under a number, which only the app's window may frame, so the window's PDF viewer shows it as it shows a workspace's PDF. The server serves only PDFs the window asked for, never another address, and only what starts as a PDF, up to 48 MB; anything else keeps the placeholder.
 - **YouTube through a local page.** Kioku serves one page on `127.0.0.1`, at a port picked when it starts, from `link_previews::player`. It takes only a checked video id, a start in seconds and whether to play at once, builds YouTube's address in Rust, names the app in `widget_referrer`, and only the app's window may frame it (`frame-ancestors`). When it isn't running, a YouTube embed says the video plays in the browser and offers Open in browser.
 - **Files from Finder reach the page.** The window turns Tauri's drag-and-drop handler off, so a drop from Finder is the web's drop with the files' bytes, as in the browser build. Added files go to Rust as the request's raw body, `add_file_bytes`, so a large file isn't a list of numbers in JSON.
 
@@ -47,4 +48,4 @@ AFFiNE, an Electron app, adds a made-up `Referer` in `onBeforeSendHeaders`. WKWe
 - YouTube sees `http://127.0.0.1:<port>/` as the Referer, not the `https://<bundle id>` its terms ask of apps. It plays today; if YouTube refuses it, its player shows YouTube's error, and the toolbar's Open in browser plays it there. Its developer policies don't allow a nested frame used to hide where a player is shown; this one exists to send a Referer and names the app.
 - The port changes at every start, so YouTube's remembered volume and captions don't carry over. A fixed port is one any process could take first.
 - Embeds must be checked in a build with the frontend embedded, `cargo build --features tauri/custom-protocol`: `tauri dev` runs on http, where YouTube plays without the local page, and so do the e2e tests.
-- Any local process can fetch the player page. It serves no files, workspace data or commands, answers only by its own address, and builds its one frame from a checked id.
+- Any local process can fetch the player page and the PDFs the window asked for, by guessing their numbers. It serves no files, workspace data or commands, answers only by its own address, builds its one frame from a checked id, and a PDF it serves is one Rust fetched without cookies, which anyone could fetch from its site.

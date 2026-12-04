@@ -98,6 +98,12 @@ export interface TFramesCapability {
 	 * frames load as they are
 	 */
 	refuses?: (url: string) => Promise<boolean>;
+	/**
+	 * Where the app serves a PDF on the web whose site refuses frames, so it shows in the window's PDF viewer as a
+	 * workspace's PDF does; `null` when it can't, and left out, such a PDF shows a placeholder that opens it in the
+	 * browser
+	 */
+	pdf?: (url: string) => Promise<string | null>;
 	/** Opens the setting of when frames load, which a frame waiting for a click links; left out, it links nothing */
 	openSettings?: () => void;
 }

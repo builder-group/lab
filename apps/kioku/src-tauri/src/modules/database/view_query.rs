@@ -180,7 +180,7 @@ fn layout_view(database: &ViewDatabase, view: DatabaseView) -> DatabaseView {
             .find_map(|kind| all(database).find(|p| p.kind == *kind));
         view.group_by = first.map(|p| ViewGroupBy {
             property: p.name.clone(),
-            hide_empty: false,
+            hide_empty: None,
             hidden: None,
             sort: None,
             colors: None,
@@ -195,6 +195,13 @@ fn layout_view(database: &ViewDatabase, view: DatabaseView) -> DatabaseView {
     };
     if !is_sub_grouped {
         view.sub_group = None;
+    }
+    // Whether empty groups hide, as the view says or else its layout does, so the window shows what it decided
+    for group in [&mut view.group_by, &mut view.sub_group]
+        .into_iter()
+        .flatten()
+    {
+        group.hide_empty = Some(group.hides_empty(Some(layout)));
     }
     if !layout.calculates() {
         view.calculate = None;
@@ -256,7 +263,7 @@ fn row_query(
         .collect();
     let grouping = |g: &ViewGroupBy| GroupBy {
         property: property(&g.property),
-        hide_empty: g.hide_empty,
+        hide_empty: g.hides_empty(view.kind),
         // In option order unless the view sorts its groups by their text
         descending: match g.sort {
             Some(GroupSort::Ascending) => Some(false),
@@ -455,6 +462,26 @@ mod tests {
     }
 
     #[test]
+    fn a_grouping_that_doesnt_say_hides_empty_groups_as_its_layout_does() {
+        let grouped = |kind: Value| {
+            let view = shows(
+                &books(),
+                shown(
+                    json!({ "name": "By status", "type": kind, "filters": [], "sorts": [],
+                    "groupBy": { "property": "Status" } }),
+                ),
+            );
+            let hides = view.view.group_by.and_then(|g| g.hide_empty);
+            assert_eq!(view.query.group_by.map(|g| g.hide_empty), hides);
+            return hides;
+        };
+        // A table's groups are sections, which hide while empty; a board's are its columns, which show
+        assert_eq!(grouped(Value::Null), Some(true));
+        assert_eq!(grouped(json!("list")), Some(true));
+        assert_eq!(grouped(json!("board")), Some(false));
+    }
+
+    #[test]
     fn a_condition_without_a_value_and_a_removed_property_hide_nothing() {
         let q = query(
             &books(),
@@ -645,7 +672,8 @@ mod tests {
         assert_eq!(list.columns, ["Status", "Rating", "Finished"]);
         assert_eq!(list.view.calculate, None);
         assert!(list.query.calculate.is_empty());
-        assert_eq!(shows(&books(), view("gallery")).columns.len(), 4);
+        // A gallery's cards show their title only, as Notion's
+        assert!(shows(&books(), view("gallery")).columns.is_empty());
         // Columns written in the view, without those the database no longer has
         let written = shown(json!({
             "name": "View", "type": "list", "filters": [], "sorts": [], "columns": ["Week", "Gone", "Status"],

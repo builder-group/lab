@@ -3,9 +3,10 @@
 //! YouTube refuses to play in a frame whose page sends no `Referer` ("Error 153"), and WebKit sends none from the
 //! app's `tauri://` page. So the embed block frames this page instead, served by Kioku on `127.0.0.1` at a port picked
 //! when it starts, and this page frames YouTube, which then sees an http Referer. It serves one page, built here from
-//! a checked video id, that only the app's window may frame. See `docs/decisions/embeds-and-link-previews.md`.
+//! a checked video id, that only the app's window may frame. It also serves the PDFs on the web the window asked
+//! [`super::pdf`] for. See `docs/decisions/embeds-and-link-previews.md`.
 
-use super::youtube;
+use super::{pdf, youtube};
 use std::sync::OnceLock;
 
 /// Where the player's server listens, `http://127.0.0.1:<port>`, once it started
@@ -33,14 +34,17 @@ pub fn start(ancestors: Vec<String>) {
                 .find(|h| h.field.equiv("Host"))
                 .map(|h| h.value.to_string());
             // Only asked for by this address, so a web page can't reach it under another name
-            let answer = if host_header.as_deref() == Some(host.as_str()) {
-                answer(request.url(), &ancestors)
-            } else {
+            let answer = if host_header.as_deref() != Some(host.as_str()) {
                 None
+            } else if request.url().starts_with(pdf::PATH) {
+                pdf::answer(request.url()).map(|bytes| pdf_answer(&bytes, &ancestors))
+            } else {
+                answer(request.url(), &ancestors)
+                    .map(|(html, headers)| (html.into_bytes(), headers))
             };
             let response = match answer {
-                Some((html, headers)) => {
-                    let mut response = tiny_http::Response::from_string(html);
+                Some((body, headers)) => {
+                    let mut response = tiny_http::Response::from_data(body);
                     for (name, value) in headers {
                         if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
                             response = response.with_header(header);
@@ -110,6 +114,19 @@ fn answer(url: &str, ancestors: &[String]) -> Option<(String, Vec<(&'static str,
     return Some((html, headers));
 }
 
+/// A PDF the window asked for, which only the app's window may frame. The PDF viewer runs none of a file's scripts
+/// and is a plugin, which `default-src 'none'` would refuse, as for a workspace's PDF in `workspace::media`.
+fn pdf_answer(bytes: &[u8], ancestors: &[String]) -> (Vec<u8>, Vec<(&'static str, String)>) {
+    let policy = format!("frame-ancestors {}", ancestors.join(" "));
+    let headers = vec![
+        ("Content-Type", "application/pdf".to_string()),
+        ("Content-Security-Policy", policy),
+        ("X-Content-Type-Options", "nosniff".to_string()),
+        ("Cache-Control", "no-store".to_string()),
+    ];
+    return (bytes.to_vec(), headers);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -138,6 +155,23 @@ mod tests {
             .unwrap()
             .0
             .contains("autoplay=1&"));
+    }
+
+    #[test]
+    fn serves_a_pdf_as_a_pdf_for_the_apps_window_only() {
+        let (body, headers) = pdf_answer(b"%PDF-1.4", &ancestors());
+        assert_eq!(body, b"%PDF-1.4");
+        let header = |name: &str| {
+            headers
+                .iter()
+                .find(|(n, _)| *n == name)
+                .map(|(_, v)| v.as_str())
+        };
+        assert_eq!(header("Content-Type"), Some("application/pdf"));
+        assert_eq!(
+            header("Content-Security-Policy"),
+            Some("frame-ancestors tauri://localhost")
+        );
     }
 
     #[test]

@@ -126,8 +126,10 @@ export class TableGridCx {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
 		}
-		if (property == null || isEditable(property)) {
-			this.$editing.set({ ...cell, initialText });
+		// A rollup's cell opens its setup where the table can change the database, as Notion's does
+		const opensSetup = property?.type === 'rollup' && this.input.canSetUp === true;
+		if (property == null || isEditable(property) || opensSetup) {
+			this.$editing.set({ ...cell, initialText: opensSetup ? null : initialText });
 		}
 	}
 
@@ -568,6 +570,8 @@ export interface TTableGridInput {
 	onTrash: (paths: string[]) => void;
 	/** Opens a row as a click on its Open does */
 	onOpen: (path: string) => void;
+	/** Whether a rollup's cell opens its setup, on a database's own page */
+	canSetUp?: boolean;
 }
 
 const EMPTY_INPUT: TTableGridInput = {

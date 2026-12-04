@@ -123,7 +123,7 @@ pub fn in_block(
         kind: None,
         ..change.patch.clone()
     };
-    views::write_patch(item, &own, &patch, &folder, schemas);
+    views::write_patch(item, &own, &patch, &folder, schemas, true);
     if change.is_ungrouped {
         set_key(item, "group_by", Some(string("none")), BLOCK_ORDER);
     }
