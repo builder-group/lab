@@ -28,6 +28,7 @@ export interface TOptionData {
 	choices: { value: string; label: string }[];
 	default: string | boolean;
 	stored: TBlockOption['stored'];
+	place: NonNullable<TBlockOption['place']>;
 }
 
 /** The registry's blocks as data, in its order */
@@ -54,7 +55,8 @@ function blockData(spec: TBlockDefinition): TBlockData {
 					? option.choices.map((choice) => ({ value: choice.value, label: choice.label }))
 					: [],
 			default: option.default,
-			stored: option.stored
+			stored: option.stored,
+			place: option.place ?? 'menu'
 		}))
 	};
 }

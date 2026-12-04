@@ -65,5 +65,11 @@ describe('block options', () => {
 		expect(() => defineBlock({ ...block, options: [{ ...ALIGN, default: 'right' }] })).toThrow(
 			"has a default that isn't one of its choices"
 		);
+		expect(() =>
+			defineBlock({ ...block, options: [{ ...ALIGN, place: 'toolbar' }] })
+		).not.toThrow();
+		expect(() => defineBlock({ ...block, options: [{ ...WIDE, place: 'toolbar' }] })).toThrow(
+			'is in the toolbar, which draws a choice stored as an attribute'
+		);
 	});
 });

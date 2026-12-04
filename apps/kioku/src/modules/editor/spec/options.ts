@@ -30,7 +30,12 @@ export function withOption(
 	option: TBlockOption,
 	value: TOptionValue
 ): TBlockAttrs {
-	return { ...data, [option.key]: value === option.default ? undefined : value };
+	return { ...data, ...optionChange(option, value) };
+}
+
+/** The change of a block's attributes that sets an attribute's option to `value`, the default as none */
+export function optionChange(option: TBlockOption, value: TOptionValue): TBlockAttrs {
+	return { [option.key]: value === option.default ? undefined : value };
 }
 
 /** The change of a fence's YAML that sets a setting's option to `value`, the default removing its key */

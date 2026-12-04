@@ -78,10 +78,11 @@ export class BlockActions {
 		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
 	}
 
-	/** The block's options for the block menu, such as an image's Align, when the range is one block */
+	/** The block's options the block menu shows, those placed there, when the range is one block */
 	optionsOf(range: TBlockRange): TBlockOption[] {
 		const only = this.onlyBlock(range);
-		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.options ?? []) : [];
+		const options = only != null ? this.registry.get(blockAttrs(only.node).kind)?.options : null;
+		return (options ?? []).filter((option) => (option.place ?? 'menu') === 'menu');
 	}
 
 	/** The values of the block's options by key, those stored in a fence's YAML as the format reads it */

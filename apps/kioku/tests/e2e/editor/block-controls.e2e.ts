@@ -119,27 +119,10 @@ test.describe('image controls', () => {
 			await expect(menu.getByRole('option', { name: row, exact: true })).toBeVisible();
 		}
 		await expect(menu.getByRole('option', { name: 'Turn into' })).toHaveCount(0);
+		// Align is the toolbar's, as Notion's, so the menu doesn't offer it again
+		await expect(menu.getByRole('option', { name: 'Align', exact: true })).toHaveCount(0);
 		await menu.getByRole('option', { name: 'Full screen', exact: true }).click();
 		await expect(page.getByRole('dialog', { name: 'Photo' })).toBeVisible();
-	});
-
-	test('should align the image from its block menu’s Align, an option the menu draws for every block', async ({
-		page,
-		workspace
-	}) => {
-		const image = await openImage(page, workspace);
-		await clickOnHover(image.locator('img'), image.getByRole('button', { name: 'More actions' }));
-		const menu = page.getByRole('listbox', { name: 'Block actions' });
-		await menu.getByRole('option', { name: 'Align', exact: true }).click();
-		const choices = page.getByRole('listbox', { name: 'Align' });
-		await expect(choices.getByRole('option', { name: 'Align center' })).toHaveAttribute(
-			'aria-selected',
-			'true'
-		);
-		await choices.getByRole('option', { name: 'Align right' }).click();
-		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Before\n\n![Photo](Content/photo.png) {align=right}\n\nAfter\n');
 	});
 });
 

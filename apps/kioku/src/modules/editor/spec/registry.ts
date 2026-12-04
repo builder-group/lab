@@ -279,13 +279,17 @@ export function checkBlock(spec: TBlockDefinition): void {
 }
 
 /**
- * Throws for an option its block can't store: an attribute it doesn't declare with the option's type, a setting of a
- * block that isn't a fence, or a choice whose default isn't among its values
+ * Throws for an option its block can't store or show: an attribute it doesn't declare with the option's type, a
+ * setting of a block that isn't a fence, a choice whose default isn't among its values, or a toolbar option other
+ * than a choice stored as an attribute
  */
 function checkOption(spec: TBlockDefinition, option: TBlockOption): void {
 	const where = `Block "${spec.id}": its option ${option.key}`;
 	if (option.stored === 'setting' && !('fence' in spec.markdown)) {
 		throw new Error(`${where} is a setting, which only a fence's YAML holds`);
+	}
+	if (option.place === 'toolbar' && (option.type !== 'choice' || option.stored !== 'attribute')) {
+		throw new Error(`${where} is in the toolbar, which draws a choice stored as an attribute`);
 	}
 	const type = option.type === 'choice' ? 'string' : 'boolean';
 	if (option.stored === 'attribute' && spec.attrs?.[option.key]?.type !== type) {

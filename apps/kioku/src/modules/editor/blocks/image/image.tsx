@@ -11,16 +11,12 @@ import {
 	ExternalLinkIcon,
 	ImageIcon,
 	Maximize2Icon,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
 	SquarePlayIcon,
 	tellError,
 	toasts
 } from '@/components';
 import { keysLabel } from '@/lib';
 import {
-	BlockIcon,
 	CAPTION_ACTION,
 	defineBlock,
 	optionValue,
@@ -29,7 +25,7 @@ import {
 	type TBlockPartProps,
 	type TChoiceOption
 } from '../../spec';
-import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
+import { BlockToolbar, ToolbarButton, ToolbarOption } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
@@ -142,9 +138,6 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		);
 	}
 
-	const alignIcon =
-		ALIGN.choices.find((choice) => choice.value === align)?.icon ?? 'text-align-center';
-
 	return (
 		<figure ref={rootRef} className="kioku-media" data-align={align}>
 			<div
@@ -173,40 +166,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 					)}
 					{!readOnly ? <WidthHandles onPointerDown={drag.start} /> : null}
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
-						{!readOnly ? (
-							<Popover>
-								<PopoverTrigger
-									render={
-										<ToolbarButton label={ALIGN.label}>
-											<BlockIcon name={alignIcon} />
-										</ToolbarButton>
-									}
-								/>
-								<PopoverContent
-									align="center"
-									className="flex items-center p-0.5"
-									data-block-chrome=""
-								>
-									{ALIGN.choices.map(({ value, label, icon = 'text-align-center' }, index) => {
-										return (
-											<React.Fragment key={value}>
-												{index > 0 ? <ToolbarSeparator /> : null}
-												<ToolbarButton
-													label={label}
-													aria-pressed={align === value}
-													data-selected={align === value ? '' : undefined}
-													onClick={() =>
-														setAttrs({ align: value === ALIGN.default ? undefined : value })
-													}
-												>
-													<BlockIcon name={icon} />
-												</ToolbarButton>
-											</React.Fragment>
-										);
-									})}
-								</PopoverContent>
-							</Popover>
-						) : null}
+						{!readOnly ? <ToolbarOption option={ALIGN} attrs={attrs} setAttrs={setAttrs} /> : null}
 						{!readOnly ? (
 							<ToolbarButton
 								label="Caption"
@@ -281,7 +241,7 @@ const MIN_WIDTH = 80;
 // The handle lines up with the media's top, or the empty bar's while there is none
 const MEDIA_HANDLE = { top: '.kioku-media-box, .kioku-media-bar' };
 
-/** Where an image or a video stands in the page, centered unless written; the toolbar's Align and the block menu's */
+/** Where an image or a video stands in the page, centered unless written; Align in its hover toolbar, as Notion's */
 const ALIGN: TChoiceOption = {
 	key: 'align',
 	label: 'Align',
@@ -293,7 +253,8 @@ const ALIGN: TChoiceOption = {
 		{ value: 'right', label: 'Align right', icon: 'text-align-end' }
 	],
 	default: 'center',
-	stored: 'attribute'
+	stored: 'attribute',
+	place: 'toolbar'
 };
 
 const IMAGE_KIND: TMediaKind = {

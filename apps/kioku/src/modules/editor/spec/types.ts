@@ -66,8 +66,8 @@ export interface TBlockDefinition {
 	 */
 	actions?: TBlockAction[];
 	/**
-	 * The settings a person changes, which the block menu shows the same for every block, after the block's own rows,
-	 * such as an image's Align; a part may offer them too, as the image's toolbar does
+	 * The settings a person changes, each drawn the same for every block where its `place` says: the block menu, after
+	 * the block's own rows, or the block's hover toolbar, as an image's Align
 	 */
 	options?: TBlockOption[];
 	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
@@ -262,9 +262,14 @@ export type TBlockOption = TChoiceOption | TSwitchOption;
 interface TOptionBase {
 	/** The attribute's key, or the key in the fence's YAML */
 	key: string;
-	/** Its row in the block menu, such as Align */
+	/** Its row in the block menu or its button in the toolbar, such as Align */
 	label: string;
 	icon: TBlockIcon;
+	/**
+	 * Where it shows, in one place: `menu`, the block menu (the default), or `toolbar`, the hover toolbar a block's part
+	 * draws with `ToolbarOption`, as Notion has an image's Align
+	 */
+	place?: 'menu' | 'toolbar';
 }
 
 export interface TChoiceOption extends TOptionBase {

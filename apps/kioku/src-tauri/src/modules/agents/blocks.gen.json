@@ -216,7 +216,8 @@
 					}
 				],
 				"default": "center",
-				"stored": "attribute"
+				"stored": "attribute",
+				"place": "toolbar"
 			}
 		]
 	},
@@ -260,7 +261,8 @@
 					}
 				],
 				"default": "center",
-				"stored": "attribute"
+				"stored": "attribute",
+				"place": "toolbar"
 			}
 		]
 	},

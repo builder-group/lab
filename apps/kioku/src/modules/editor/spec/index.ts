@@ -10,7 +10,7 @@ export { useCodeWrap } from '../state/code-wrap';
 export { CAPTION_ACTION, useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
 export { BlockIcon, blockIcon, type TBlockIcon } from './icons';
-export { optionValue, type TOptionValue } from './options';
+export { optionChange, optionValue, type TOptionValue } from './options';
 export type {
 	TBlockGroup,
 	TBlockHost,
