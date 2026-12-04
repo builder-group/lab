@@ -1289,6 +1289,8 @@ export type FromTemplate = {
 	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
 	 */
 	alwaysNew?: boolean | null,
+	/**  An empty row without a template, as New's Empty page, whatever `template` and the default say */
+	empty?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
 	/**

@@ -63,6 +63,10 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub always_new: Option<bool>,
+    /// An empty row without a template, as New's Empty page, whatever `template` and the default say
+    #[serde(default)]
+    #[specta(optional)]
+    pub empty: Option<bool>,
     /// Values that win over the template's presets, such as the ones the shown view filters for
     #[serde(default)]
     #[specta(optional, type = std::collections::HashMap<String, specta_typescript::Unknown>)]
@@ -109,7 +113,8 @@ pub fn create_from_template(
         .template
         .or_else(|| definition.default_template.clone())
     {
-        Some(template) => template.trim().to_string(),
+        _ if args.empty == Some(true) => None,
+        Some(template) => Some(template.trim().to_string()),
         None => {
             return Err(KiokuError::invalid(format!(
                 "{folder} has no default template, so name one. {}",
@@ -117,7 +122,7 @@ pub fn create_from_template(
             )))
         }
     };
-    if !names.contains(&template) {
+    if let Some(template) = template.as_ref().filter(|t| !names.contains(t)) {
         return Err(KiokuError::not_found(format!(
             "{folder} has no template {template}. {}",
             listed(&folder, &names)
@@ -136,11 +141,11 @@ pub fn create_from_template(
     let repeat = definition
         .repeats
         .iter()
-        .find(|r| r.template == template)
+        .find(|r| Some(&r.template) == template.as_ref())
         .filter(|_| args.always_new != Some(true));
     // Like Notion's, a page from a template titled with its day, @Today, is titled and named by that day
-    let day_title = match (args.title.is_none(), repeat.is_none()) {
-        (true, true) => day_title(root, &folder, &template, day),
+    let day_title = match (args.title.is_none(), repeat.is_none(), &template) {
+        (true, true, Some(template)) => day_title(root, &folder, template, day),
         _ => None,
     };
     let (path, date, title) = match (args.title.as_deref(), repeat) {
@@ -176,7 +181,7 @@ pub fn create_from_template(
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
     }
-    let made = made_text(root, &folder, &template, day, &title, &set)?;
+    let made = made_text(root, &folder, template.as_deref(), day, &title, &set)?;
     // The view's links, then the template's presets from the other side, each once
     let mut links = args.links.unwrap_or_default();
     for link in made.links {
@@ -200,25 +205,52 @@ pub struct MadeText {
     pub links: Vec<RowLink>,
 }
 
-/// The text of a page titled `title` made from `template` of the database at `folder` for `day`, with `set` set and
-/// `title:` first, without the template's presets of reverse sides, which are its `links` (`reverse_presets`)
+/// The text of a row titled `title` of the database at `folder`, made from `template` for `day` or empty without one,
+/// with `title:` first and `set` set, the keys its template lacks in the database's order (format spec, section 5),
+/// without the template's presets of reverse sides, which are its `links` (`reverse_presets`)
 pub fn made_text(
     root: &Path,
     folder: &str,
-    template: &str,
+    template: Option<&str>,
     day: NaiveDate,
     title: &str,
     set: &Map<String, Value>,
 ) -> Result<MadeText, KiokuError> {
-    let path = template_path(folder, template);
-    let text = files::read(root, &path).map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
-    let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
-    let (made, links) = reverse_presets(root, folder, &path, made)?;
-    let made = frontmatter::set(&made, set, &[])
-        .and_then(|made| title::with_title(&made, title, true))
-        .map_err(|refusal| {
-            KiokuError::invalid(crate::common::format_words::refusal(refusal, template))
-        })?;
+    let schemas = Schemas::load(root)?;
+    let (made, links) = match template {
+        Some(template) => {
+            let path = template_path(folder, template);
+            let text =
+                files::read(root, &path).map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
+            let made = render::instantiate(&text, day).map_err(KiokuError::invalid)?;
+            reverse_presets(root, &schemas, folder, &path, made)?
+        }
+        None => (String::new(), Vec::new()),
+    };
+    let refused = |refusal| {
+        KiokuError::invalid(crate::common::format_words::refusal(
+            refusal,
+            template.unwrap_or(title),
+        ))
+    };
+    // One key at a time, since a key new to the frontmatter goes at its end
+    let order = schemas
+        .get(folder)
+        .map(|s| s.properties.as_slice())
+        .unwrap_or(&[]);
+    let mut keys: Vec<&String> = set.keys().collect();
+    keys.sort_by_key(|key| {
+        order
+            .iter()
+            .position(|p| &p.name == *key)
+            .unwrap_or(usize::MAX)
+    });
+    let mut made = made;
+    for key in keys {
+        let one = Map::from_iter([(key.clone(), set[key].clone())]);
+        made = frontmatter::set(&made, &one, &[]).map_err(refused)?;
+    }
+    let made = title::with_title(&made, title, true).map_err(refused)?;
     return Ok(MadeText { text: made, links });
 }
 
@@ -227,11 +259,11 @@ pub fn made_text(
 /// relation, written into that row (format spec, section 7.7). A link naming another page is left out.
 pub fn reverse_presets(
     root: &Path,
+    schemas: &Schemas,
     folder: &str,
     template: &str,
     text: String,
 ) -> Result<(String, Vec<RowLink>), KiokuError> {
-    let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(folder) else {
         return Ok((text, Vec::new()));
     };
@@ -251,7 +283,7 @@ pub fn reverse_presets(
     }
     let links = index::with_index(root, |conn| {
         index::refresh(conn, root, None)?;
-        let pages = IndexPages::new(conn, &schemas);
+        let pages = IndexPages::new(conn, schemas);
         let mut links: Vec<RowLink> = Vec::new();
         for (property, database, value) in &preset {
             for target in links::in_value(value) {
@@ -651,6 +683,31 @@ mod tests {
         assert_eq!(
             read(&dir, "Journal/plan-2.md"),
             "---\ntitle: Plan\nMood: \"Happy\"\n---\nAn idea\n"
+        );
+    }
+
+    #[test]
+    fn an_empty_row_gets_its_values_in_the_databases_order_whatever_the_default() {
+        let (dir, root) = journal();
+        let values = Map::from_iter([
+            ("Date".to_string(), Value::from("2026-12-03")),
+            ("Mood".to_string(), Value::from("Calm")),
+            ("Other".to_string(), Value::from("Kept")),
+        ]);
+        let empty = FromTemplate {
+            title: Some("Walk".to_string()),
+            empty: Some(true),
+            properties: Some(values),
+            ..args(None)
+        };
+
+        let made = create_from_template(Path::new(&root), &Author::You, empty, day("2026-12-03"));
+
+        // Mood comes before Date in the database, and a key it doesn't name after them
+        assert_eq!(made.unwrap().path, "Journal/walk.md");
+        assert_eq!(
+            read(&dir, "Journal/walk.md"),
+            "---\ntitle: Walk\nMood: Calm\nDate: 2026-12-03\nOther: Kept\n---\n"
         );
     }
 

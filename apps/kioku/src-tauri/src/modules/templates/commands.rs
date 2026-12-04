@@ -67,7 +67,7 @@ pub fn start_from_template(
     let title = kioku_format::names::stem_of(&args.path);
     let started =
         render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid)?;
-    let (text, links) = templates::reverse_presets(&root, &folder, &template, started)?;
+    let (text, links) = templates::reverse_presets(&root, &schemas, &folder, &template, started)?;
     return Ok(Started { text, links });
 }
 

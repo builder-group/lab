@@ -1,9 +1,13 @@
-import { commands, type NewRowValues, type Row, type RowPage } from '@/environment';
+import { tellError } from '@/components';
+import { commands, type NewRowValues, type Row, type RowGroup, type RowPage } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type WorkspaceCx } from '../../workspace';
 import type { TDatabaseSchema, TView } from '../database';
+import type { TViews } from '../properties/PropertyMenu';
 import { templateNamed } from '../templates/template-actions';
 import { shownViews, viewRequest } from '../views/view-query';
+import { groupKey } from './GroupHeader';
+import { orderAfterDrop, type TRowRun } from './row-order';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
@@ -48,6 +52,91 @@ export async function createRow(
 		showing: place?.thisPath ?? null
 	};
 	return workspace.maker.createRow(row, open ?? false);
+}
+
+/**
+ * Adds a page named `title` where it was typed in a view, the same in every layout, a board's column, a table's or
+ * list's group or foot and a gallery's card alike, as Notion's do: it starts with the values the view's filters ask
+ * for and its group's value (`createRow`), and in a view without a sort it stays where it was typed, last among the
+ * rows of its group shown, `run`, in the view's order, as a drop at the group's end would put it. Where `run` doesn't
+ * reach the group's last row, the order takes it at its end. `onShown` gets its values as soon as they are known,
+ * before its file is written, for a layout that shows the new row at once. Resolves to its path, `null` when it
+ * couldn't be made, which is told.
+ */
+export async function addRowIn(
+	workspace: WorkspaceCx,
+	at: TAddRowAt,
+	title: string
+): Promise<string | null> {
+	const { folder, schema, view, views, group, run, thisPath = null, onShown } = at;
+	const placeLast = (): void => {
+		if (view.sorts.length > 0 || views == null) {
+			return;
+		}
+		const others = { ...run, titles: run.titles.filter((t) => t !== title) };
+		views.updateView((v) => {
+			const placed = others.isToEnd
+				? orderAfterDrop(v.order ?? [], others, [title], others.titles.length)
+				: null;
+			const order = placed ?? v.order?.filter((t) => t !== title).concat(title);
+			return order == null ? v : { ...v, order };
+		});
+	};
+	const place = { view, group, thisPath };
+	const onValues = (values: Record<string, unknown>): void => {
+		onShown?.(values);
+		placeLast();
+	};
+	return createRow(workspace, folder, schema, title, place, { onValues }).catch(
+		(error: unknown) => {
+			tellError("Couldn't add the page", error);
+			return null;
+		}
+	);
+}
+
+/** Where `addRowIn` adds a row: the view, the group it was typed in and the rows of that group shown */
+export interface TAddRowAt {
+	folder: string;
+	/** The database, with its properties then the reverse sides */
+	schema: TDatabaseSchema;
+	view: TView;
+	/** The views, whose order keeps the row where it was typed; `null` where it can't change */
+	views: TViews | null;
+	/** The group it was typed in, by the query's value, `null` outside groups */
+	group: { property: string; value: unknown } | null;
+	/** The rows of its group, or of the view outside groups, as they show */
+	run: TRowRun;
+	/** The page showing the view, which `contains: $this` means */
+	thisPath?: string | null;
+	onShown?: (values: Record<string, unknown>) => void;
+}
+
+/**
+ * The rows of `group` among `page`'s fetched rows, in the order they show, or of the whole view without a group: a
+ * grouped query sends its rows group after group, in `page.groups`' order
+ */
+export function groupRun(page: RowPage, group: RowGroup | null): TRowRun {
+	const end = page.offset + page.rows.length;
+	if (group == null || page.groups == null) {
+		return {
+			titles: page.rows.map((row) => row.title),
+			isFromStart: page.offset === 0,
+			isToEnd: end >= page.matching
+		};
+	}
+	const key = groupKey(group.value);
+	const index = page.groups.findIndex((g) => groupKey(g.value) === key);
+	const start = page.groups.slice(0, Math.max(0, index)).reduce((sum, g) => sum + g.count, 0);
+	const rows = page.rows.slice(
+		Math.max(0, start - page.offset),
+		Math.max(0, start + group.count - page.offset)
+	);
+	return {
+		titles: rows.map((row) => row.title),
+		isFromStart: page.offset <= start,
+		isToEnd: end >= start + group.count
+	};
 }
 
 /**

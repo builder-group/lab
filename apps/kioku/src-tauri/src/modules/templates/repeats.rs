@@ -69,7 +69,7 @@ impl DatabaseRepeat {
         let made = templates::made_text(
             root,
             &self.folder,
-            &self.repeat.template,
+            Some(&self.repeat.template),
             occurrence.day,
             &occurrence.title,
             &set,
