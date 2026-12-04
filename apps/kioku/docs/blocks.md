@@ -151,7 +151,7 @@ A part is a React component taking `TBlockPartProps`: the block's attributes and
 - `files`: `add` saves an uploaded file beside the page, `reveal` shows a linked one in Finder, `open` opens it in its app and `info` reads its size and whether it can go to the backup, each left out where the place can't
 - `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, and where the app serves the page YouTube plays through
 - `database`: `View`, the database module's view a ` ```kioku-view ` block shows
-- `references`: what refers to a block by its anchor, written by Rust: `anchor`, `sync`, `unsync` and `deleteOriginal` of blocks by their places, `copyLink` of a link to a block or a copy of it, `shownIn`, the pages showing a block, and two parts of the page module, `Embed`, what an embed shows, read from its original as it is now, and `ShownIn`, the label over a synced block listing the pages showing it
+- `references`: what refers to a block by its anchor, written by Rust: `anchor`, `sync`, `unsync` and `deleteOriginal` of blocks by their places, each change beyond an anchor one step of the editor's history, `copyLink` of a link to a block or a copy of it, `shownIn`, the pages showing a block, and two parts of the page module, `Embed`, what an embed shows, read from its original as it is now, and `ShownIn`, the label over a synced block listing the pages showing it
 
 A block that needs something new gets a capability, or a member of one, named for what it does, rather than a member for itself. A custom block will be granted the capabilities it declares.
 

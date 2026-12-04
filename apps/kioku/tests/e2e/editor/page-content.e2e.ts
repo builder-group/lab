@@ -422,6 +422,8 @@ test.describe('text formatting', () => {
 		await page.getByRole('option', { name: 'Garden plan' }).click();
 		await expect.poll(() => workspace.read('content.md')).toBe(titled('Content', 'One\n\nThree\n'));
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(moved);
+		// ⌘Z once the page shows the move
+		await expect(editor(page).getByText('Two', { exact: true })).toHaveCount(0);
 
 		await page.keyboard.press('Meta+z');
 		await expect

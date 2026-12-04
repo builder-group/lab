@@ -265,13 +265,13 @@ pub enum Op {
         unsync: bool,
         base: Base,
     },
-    /// Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
-    /// as Move to does, with the anchors they hold: an id `to` has gets `-2` or more, and every link and embed naming
-    /// one, in any page, is pointed at `to` in the same op (format spec, links to blocks; `Done::Blocks`)
+    /// Moves runs of sibling blocks of the page `path`, each from its first to its last block, spans in `base`, to the
+    /// end of the page `to` in their order, as Move to does, with the anchors they hold: an id `to` has gets `-2` or
+    /// more, and every link and embed naming one, in any page, is pointed at `to` in the same op (format spec, links to
+    /// blocks; `Done::Blocks`)
     MoveBlocks {
         path: String,
-        first: Span,
-        last: Span,
+        runs: Vec<(Span, Span)>,
         base: Base,
         to: String,
     },
@@ -638,11 +638,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         } => blocks::edit_embedded_view(root, author, path, anchor, view, tab, &change),
         Op::MoveBlocks {
             path,
-            first,
-            last,
+            runs,
             base,
             to,
-        } => blocks::move_blocks(root, author, path, first, last, base, to),
+        } => blocks::move_blocks(root, author, path, &runs, base, to),
 
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;

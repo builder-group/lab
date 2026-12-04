@@ -38,6 +38,7 @@ import {
 	type TFileInfo,
 	type TLinkPreview,
 	type TLinksCapability,
+	type TPageChange,
 	type TPreviewImages,
 	type TReferencesCapability
 } from './spec/host';
@@ -148,6 +149,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// The menus listing the editor's blocks, for the editor's life
 	const [menus] = React.useState(() => new MenuCatalog(registry, BUILT_IN_INLINES));
 
+	// The page's editor and its chrome once made, and whether it is read-only, for the callbacks made before them
+	const [link] = React.useState(() => new EditorLink(readOnly));
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
 		links: {
@@ -177,7 +180,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			}
 		},
 		database: DatabaseView != null ? { View: DatabaseView } : undefined,
-		references: references != null ? liveReferences(handleReferences) : undefined
+		references:
+			references != null
+				? liveReferences(handleReferences, (change, what) => link.take(change, what))
+				: undefined
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -190,8 +196,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
 			)
 	);
-	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
-	const [link] = React.useState(() => new EditorLink(readOnly));
 	const [chrome] = React.useState(
 		() =>
 			new BlockChromeCx(
@@ -225,6 +229,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 						const places = await link.editor?.placesAt(blocks.map((b) => b.pos));
 						return places?.every((place) => place != null) === true ? places : null;
 					},
+					receiveStep: (text, step) =>
+						link.editor?.receiveStep(text, step) ?? Promise.resolve(false),
+					tieTo: (text) => link.editor?.tieTo(text),
 					references: link.isReadOnly ? undefined : host.references
 				}
 			)
@@ -245,8 +252,16 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
-		return frame != null ? chrome.mount(frame) : undefined;
-	}, [chrome]);
+		if (frame == null) {
+			return undefined;
+		}
+		const unmount = chrome.mount(frame);
+		link.attachChrome(chrome);
+		return () => {
+			link.detachChrome(chrome);
+			unmount();
+		};
+	}, [chrome, link]);
 
 	// The editor is made once per page from `initial`; new text reaches it through the handle's `receive`
 	React.useEffect(() => {
@@ -488,14 +503,30 @@ export interface TKernelEditorHandle {
 export type { TFocusAt, TReceived } from './KernelEditorCx';
 export type { THeadingEntry } from './model/outline';
 
-/** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
+/** The page's editor and its chrome once they are made, and whether it is read-only, for callbacks made before them */
 class EditorLink {
 	editor: KernelEditorCx | null = null;
+	private chrome: BlockChromeCx | null = null;
 
 	constructor(public isReadOnly: boolean) {}
 
 	attach(editor: KernelEditorCx): void {
 		this.editor = editor;
+	}
+
+	attachChrome(chrome: BlockChromeCx): void {
+		this.chrome = chrome;
+	}
+
+	detachChrome(chrome: BlockChromeCx): void {
+		if (this.chrome === chrome) {
+			this.chrome = null;
+		}
+	}
+
+	/** Takes a change Rust wrote in the page as one step of the editor's history, see `BlockHistory.take` */
+	async take(change: TPageChange, what: string): Promise<void> {
+		await this.chrome?.history.take(change, { what });
 	}
 
 	detach(editor: KernelEditorCx): void {
@@ -509,8 +540,14 @@ class EditorLink {
 	}
 }
 
-/** The references `get` answers now, for a host made once */
-function liveReferences(get: () => TReferencesCapability | undefined): TReferencesCapability {
+/**
+ * The references `get` answers now, for a host made once. A change they write in the page is one step of the editor's
+ * history, which `take` makes.
+ */
+function liveReferences(
+	get: () => TReferencesCapability | undefined,
+	take: (change: TPageChange, what: string) => Promise<void>
+): TReferencesCapability {
 	const current = (): TReferencesCapability => {
 		const references = get();
 		if (references == null) {
@@ -522,11 +559,17 @@ function liveReferences(get: () => TReferencesCapability | undefined): TReferenc
 		React.createElement(current().ShownIn, props);
 	const Embed: TReferencesCapability['Embed'] = (props) =>
 		React.createElement(current().Embed, props);
+	const taken = async (changing: Promise<TPageChange>, what: string): Promise<TPageChange> => {
+		const change = await changing;
+		await take(change, what);
+		return change;
+	};
 	return {
 		anchor: (at) => current().anchor(at),
-		sync: (blocks) => current().sync(blocks),
-		unsync: (at, anchor) => current().unsync(at, anchor),
-		deleteOriginal: (at, anchor) => current().deleteOriginal(at, anchor),
+		sync: (blocks) => taken(current().sync(blocks), 'turning it into a synced block'),
+		unsync: (at, anchor) => taken(current().unsync(at, anchor), 'the unsync'),
+		deleteOriginal: (at, anchor) =>
+			taken(current().deleteOriginal(at, anchor), 'deleting the original'),
 		copyLink: (link) => current().copyLink(link),
 		shownIn: (anchor) => current().shownIn(anchor),
 		ShownIn,

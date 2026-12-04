@@ -26,7 +26,7 @@ import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
 import type { MenuCatalog, TMenuEntry } from '../catalog';
-import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit, TMoving } from '../chrome-host';
+import type { TBlockChromeEnv, TBlockChromeHost, TBlockEdit } from '../chrome-host';
 import type { TColor, TColorAttrs } from '../colors';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
@@ -313,7 +313,7 @@ export class BlockActions {
 
 	/**
 	 * Notion's Turn into Synced block: the run's blocks go into one synced block, which the host writes with its
-	 * anchor, so the page reads it back
+	 * anchor, as one step of the editor's history
 	 */
 	private async turnIntoSynced(range: TBlockRange): Promise<void> {
 		const references = this.env.references;
@@ -456,31 +456,25 @@ export class BlockActions {
 	}
 
 	/**
-	 * Notion's Move to: the blocks go to the end of the page at `path` and out of this one, as one step of the editor's
-	 * history, whose undo, by ⌘Z or the toast, takes them out there and puts them back here
+	 * Notion's Move to: every run of the blocks goes to the end of the page at `path`, in their order, with their
+	 * anchors, and out of this one, as one step of the editor's history, whose undo, by ⌘Z or the toast, takes them out
+	 * there and puts them back here
 	 */
 	async moveTo(range: TBlockRange, path: string): Promise<void> {
-		const view = this.attached.view;
-		if (view == null) {
+		const doc = this.attached.view?.state.doc;
+		if (doc == null) {
 			return;
 		}
+		// Each run by its first and last block
+		const ends = this.selection.runsFor(range).flatMap((run) => {
+			const blocks = rangeBlocks(doc, run);
+			const first = blocks[0];
+			const last = blocks.at(-1);
+			return first != null && last != null ? [first, last] : [];
+		});
 		try {
-			const moved = await this.host.moveTo(path, await this.moving(range));
-			if (this.attached.view !== view) {
-				await moved.undo();
-				return;
-			}
-			const tr = view.state.tr;
-			let at = range.from;
-			for (const run of [...this.selection.runsFor(range)].reverse()) {
-				at = removeRange(tr, run);
-			}
-			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
-			this.history.dispatchTied(view, setBlockSelection(tr, null).scrollIntoView(), {
-				change: moved,
-				title: `Moved to ${moved.title}`,
-				what: 'the move'
-			});
+			const moved = await this.host.moveTo(path, this.env.places(ends));
+			await this.history.take(moved, { title: `Moved to ${moved.title}`, what: 'the move' });
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't move the blocks",
@@ -545,22 +539,6 @@ export class BlockActions {
 				type: 'error'
 			});
 		}
-	}
-
-	/**
-	 * What Move to takes: one run of blocks by its place in the page, so Rust carries their anchors and the links to
-	 * them along; several runs by their Markdown
-	 */
-	private async moving(range: TBlockRange): Promise<TMoving> {
-		const doc = this.attached.view?.state.doc;
-		const runs = this.selection.runsFor(range);
-		const blocks = doc != null && runs.length === 1 ? rangeBlocks(doc, range) : [];
-		const first = blocks[0];
-		const last = blocks.at(-1);
-		if (first != null && last != null) {
-			return { blocks: this.env.places([first, last]) };
-		}
-		return { markdown: await this.markdownOf(range) };
 	}
 
 	/** The blocks' Markdown, each run's as the file has it, or written by the engine when it changed */

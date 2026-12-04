@@ -145,8 +145,7 @@ pub(super) fn move_blocks(
     root: &Path,
     author: &Author,
     path: String,
-    first: Span,
-    last: Span,
+    runs: &[(Span, Span)],
     base: Base,
     to: String,
 ) -> Result<Step, Failed> {
@@ -157,7 +156,7 @@ pub(super) fn move_blocks(
     }
     let text = base_text(root, &path, &base)?;
     let target = files::read(root, &to).map_err(KiokuError::not_found)?;
-    let moved = blocks::moved(&text, first, last, &target).map_err(KiokuError::invalid)?;
+    let moved = blocks::moved(&text, runs, &target).map_err(KiokuError::invalid)?;
     let schemas = Schemas::load(root)?;
     let writes = index::with_index(root, |conn| {
         index::refresh(conn, root, None)?;

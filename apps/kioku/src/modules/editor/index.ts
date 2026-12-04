@@ -21,11 +21,11 @@ export type {
 	TFileInfo,
 	TLinkIcon,
 	TLinkPreview,
+	TPageChange,
 	TReferencesCapability,
 	TShownInProps
 } from './spec/host';
 export type { TBlockPlace } from './spec/types';
-export type { TMoving } from './chrome/chrome-host';
 export { linkValue } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';

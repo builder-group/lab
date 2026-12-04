@@ -60,7 +60,10 @@ test.describe('synced blocks', () => {
 		expect(await workspace.read('Home.md')).toBe('![[Shelf#^shelf]]\n');
 	});
 
-	test('should unsync a copy into the original’s blocks', async ({ page, workspace }) => {
+	test('should unsync a copy into the original’s blocks, one step of ⌘Z and ⌘⇧Z in the editor', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.write('Commitment.md', ORIGINAL);
 		await openPage(page, workspace, 'Daily', `Morning\n\n${COPY}\n`);
 		await expect(block(page, 'embedded')).toContainText('Read my commitment');
@@ -73,9 +76,17 @@ test.describe('synced blocks', () => {
 			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 		await expect(block(page, 'callout')).toContainText('Read my commitment');
 		expect(await workspace.read('Commitment.md')).toBe(ORIGINAL);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Daily.md')).toBe(`Morning\n\n${COPY}\n`);
+		await expect(block(page, 'embedded')).toContainText('Read my commitment');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect
+			.poll(() => workspace.read('Daily.md'))
+			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 	});
 
-	test('should ask before deleting an original other pages show, and unsync its copies', async ({
+	test('should ask before deleting an original other pages show, and unsync its copies, one step of ⌘Z and ⌘⇧Z in the editor', async ({
 		page,
 		workspace
 	}) => {
@@ -94,9 +105,19 @@ test.describe('synced blocks', () => {
 		await expect.poll(() => workspace.read('Commitment.md')).toBe('Kept here.\n');
 		expect(await workspace.read('Daily.md')).toBe('Morning\n\n> [!tip] Read my commitment\n');
 		await expect(block(page, 'synced')).toHaveCount(0);
+
+		// Both pages come back from the editor's ⌘Z, and go again with ⌘⇧Z
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Commitment.md')).toBe(`Kept here.\n\n${ORIGINAL}`);
+		await expect.poll(() => workspace.read('Daily.md')).toBe(`Morning\n\n${COPY}\n`);
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.read('Commitment.md')).toBe('Kept here.\n');
+		await expect
+			.poll(() => workspace.read('Daily.md'))
+			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 	});
 
-	test('should turn blocks into a synced block and paste a copy that stays synced', async ({
+	test('should turn blocks into a synced block, one step of ⌘Z and ⌘⇧Z, and paste a copy that stays synced', async ({
 		page,
 		workspace
 	}) => {
@@ -110,14 +131,19 @@ test.describe('synced blocks', () => {
 			.getByRole('listbox', { name: 'Turn into' })
 			.getByRole('option', { name: 'Synced block' })
 			.click();
-		await expect
-			.poll(() => workspace.read('Notes.md'))
-			.toBe(':::synced ^call-the-garage\n\nCall the garage\n\n:::\n\nBook the ferry\n');
+		const synced = ':::synced ^call-the-garage\n\nCall the garage\n\n:::\n\nBook the ferry\n';
+		await expect.poll(() => workspace.read('Notes.md')).toBe(synced);
+		await expect(block(page, 'synced')).toContainText('Call the garage');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Notes.md')).toBe('Call the garage\n\nBook the ferry\n');
+		await expect(block(page, 'synced')).toHaveCount(0);
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.read('Notes.md')).toBe(synced);
 		await expect(block(page, 'synced')).toContainText('Call the garage');
 
-		const synced = await syncedMenu(page);
-		await expect(synced.getByText('Synced block', { exact: true })).toBeVisible();
-		await synced.getByRole('option', { name: 'Copy and sync' }).click();
+		const syncedRows = await syncedMenu(page);
+		await expect(syncedRows.getByText('Synced block', { exact: true })).toBeVisible();
+		await syncedRows.getByRole('option', { name: 'Copy and sync' }).click();
 		await expect.poll(() => copied(page)).toEqual(['![[Notes#^call-the-garage]]']);
 
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly', exact: true }).click();
@@ -218,6 +244,40 @@ test.describe('block links', () => {
 		await expect(editor(page).locator('.kk-block', { hasText: 'The fuse list.' })).toHaveClass(
 			/kioku-block-selected/
 		);
+	});
+
+	test('should move several runs of selected blocks with their anchors, one step of ⌘Z and ⌘⇧Z', async ({
+		page,
+		workspace
+	}) => {
+		const wiring = 'The fuse list. ^fuses\n\nIntro\n\nRelays ^relays\n';
+		const moved = 'Parts\n\nThe fuse list. ^fuses\n\nRelays ^relays\n';
+		await workspace.write('Van.md', 'Parts\n');
+		await workspace.write('Links.md', 'See [[Wiring#^relays]].\n');
+		await openPage(page, workspace, 'Wiring', wiring);
+		await editor(page).getByText('The fuse list.').click();
+		await page.keyboard.press('Escape');
+		await editor(page)
+			.getByText('Relays', { exact: true })
+			.click({ modifiers: ['Meta', 'Shift'] });
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveCount(2);
+		await page.keyboard.press('Meta+Shift+p');
+		await page.keyboard.type('Van');
+		await page.getByRole('option', { name: 'Van' }).click();
+		await expect.poll(() => workspace.read('Van.md')).toBe(moved);
+		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
+		expect(await workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
+		// ⌘Z once the page shows the move
+		await expect(editor(page).getByText('Relays', { exact: true })).toHaveCount(0);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Wiring.md')).toBe(wiring);
+		await expect.poll(() => workspace.read('Van.md')).toBe('Parts\n');
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Wiring#^relays]].\n');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.read('Wiring.md')).toBe('Intro\n');
+		await expect.poll(() => workspace.read('Van.md')).toBe(moved);
+		await expect.poll(() => workspace.read('Links.md')).toBe('See [[Van#^relays]].\n');
 	});
 });
 

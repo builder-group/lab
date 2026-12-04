@@ -157,11 +157,11 @@ export const commands = {
 	 */
 	deleteOriginal: (rootPath: string, path: string, block: BlockSpan, unsync: boolean, base: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("delete_original", { rootPath, path, block, unsync, base })),
 	/**
-	 *  Moves the sibling blocks from `first` to `last` of the page `path`, spans in `base`, to the end of the page `to`,
-	 *  as Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages
-	 *  written; see `Op::MoveBlocks`
+	 *  Moves runs of sibling blocks of the page `path`, spans in `base`, to the end of the page `to` in their order, as
+	 *  Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages written;
+	 *  see `Op::MoveBlocks`
 	 */
-	moveBlocks: (rootPath: string, path: string, first: BlockSpan, last: BlockSpan, base: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("move_blocks", { rootPath, path, first, last, base, to })),
+	moveBlocks: (rootPath: string, path: string, runs: BlockRun[], base: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("move_blocks", { rootPath, path, runs, base, to })),
 	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
 	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is
@@ -572,11 +572,6 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	/**
-	 *  The page's text with `blocks`, Markdown as the editor's moved blocks write it, after its body's last block and a
-	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
-	 */
-	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
 	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
 	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
 	/**
@@ -730,6 +725,12 @@ export type BackupProgress = {
 	bytes: number,
 	/**  How much is sent, 0 to 100, `None` while git is still getting the upload ready */
 	percent: number | null,
+};
+
+/**  A run of sibling blocks by its first and last block's places, as Move to takes each run of a selection */
+export type BlockRun = {
+	first: BlockSpan,
+	last: BlockSpan,
 };
 
 /**  A block's place in a page's text as the caller read it: its byte span, as `parse_page` gives it */
