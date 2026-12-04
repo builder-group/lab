@@ -82,6 +82,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		linkPreview,
 		playerOrigin,
 		refusesFrames,
+		webPdf,
 		openFrameSettings,
 		isTemplate = false,
 		hasTitleKey = false,
@@ -186,6 +187,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				loading: EMBED_LOADING,
 				playerOrigin: () => playerOrigin?.() ?? Promise.resolve(null),
 				refuses: refusesFrames,
+				pdf: webPdf,
 				openSettings: openFrameSettings
 			}
 		},
@@ -461,6 +463,8 @@ export interface TKernelEditorProps {
 	playerOrigin?: () => Promise<string | null>;
 	/** See `TFramesCapability.refuses` */
 	refusesFrames?: (url: string) => Promise<boolean>;
+	/** See `TFramesCapability.pdf` */
+	webPdf?: (url: string) => Promise<string | null>;
 	/** See `TFramesCapability.openSettings` */
 	openFrameSettings?: () => void;
 	/** See `TKernelEditorOptions.linkForUrl` */

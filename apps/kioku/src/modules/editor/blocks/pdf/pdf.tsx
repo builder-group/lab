@@ -21,7 +21,8 @@ import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
  * A PDF shown in the page, as Notion's PDF block: the window's own PDF viewer in a framed box that scrolls through
  * the pages, as tall as its `height`, which the bar under it drags. On hover, the toolbar has Caption, Open in its
  * default app, and Reveal in Finder. Empty, the bar that asks for a PDF. A PDF on the web whose site refuses to be
- * framed says so in its place, with Open in browser, rather than showing blank.
+ * framed is fetched by the app and shown in the same viewer, as Notion shows it; where that fails it says so in its
+ * place, with Open in browser, rather than showing blank.
  */
 const PdfPart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, readOnly, isNew, imageUrl, openMenu, select } = props;
@@ -37,6 +38,7 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 	const isRemote = isWebLink(src);
 	const name = alt !== '' ? alt : fileName(src);
 	const refusal = useFrameRefusal(host, isRemote ? src : null);
+	const served = useServedPdf(host, refusal === true ? src : null);
 
 	const open = (): boolean => {
 		if (isRemote) {
@@ -100,7 +102,10 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 				data-resizing={drag.isDragging ? '' : undefined}
 			>
 				<div className="kioku-media-frame kioku-pdf-frame">
-					{refusal === true ? (
+					{refusal === true && served !== null ? (
+						// The app's copy, once it is served; nothing before, so the card never flashes first
+						<iframe src={served} title={name} style={{ height: drag.height }} />
+					) : refusal === true ? (
 						<div style={{ height: drag.height }}>
 							<FrameWaiting
 								mark={FileTextIcon}
@@ -158,6 +163,36 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 		</figure>
 	);
 };
+
+/**
+ * Where the app serves the PDF at `url`, whose site refuses frames: `undefined` while it is asked, `null` when it
+ * can't be, so the block says so instead
+ */
+function useServedPdf(
+	host: TBlockPartProps['host'],
+	url: string | null
+): string | null | undefined {
+	const serve = host.web?.frames.pdf;
+	const [answer, setAnswer] = React.useState<{ url: string; served: string | null } | null>(null);
+	React.useEffect(() => {
+		if (url == null || serve == null) {
+			return;
+		}
+		let isLive = true;
+		void serve(url).then((served) => {
+			if (isLive) {
+				setAnswer({ url, served });
+			}
+		});
+		return () => {
+			isLive = false;
+		};
+	}, [url, serve]);
+	if (url == null || serve == null) {
+		return null;
+	}
+	return answer?.url === url ? answer.served : undefined;
+}
 
 // Notion's PDF block opens about this tall; the bar under it makes it taller or shorter
 const DEFAULT_HEIGHT = 480;

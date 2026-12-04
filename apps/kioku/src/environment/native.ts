@@ -64,6 +64,21 @@ export function refusesFrames(url: string): Promise<boolean> {
 const frameRefusals = new Map<string, Promise<boolean>>();
 
 /**
+ * Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, fetched once per address
+ * while the window runs; `null` when it can't be. See `link_previews::pdf` in Rust.
+ */
+export function webPdf(url: string): Promise<string | null> {
+	let served = webPdfs.get(url);
+	if (served == null) {
+		served = commands.webPdf(url).catch(() => null);
+		webPdfs.set(url, served);
+	}
+	return served;
+}
+
+const webPdfs = new Map<string, Promise<string | null>>();
+
+/**
  * Calls `handler` when files of the workspace at `root` changed: written by the app, or seen by the workspace's
  * watcher with `external` set. See `FilesChanged` in src-tauri/src/modules/pages/apply.rs and
  * src-tauri/src/modules/files/watcher.rs.

@@ -79,6 +79,11 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
+	 *  Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, `None` when it can't be,
+	 *  see `link_previews::pdf`
+	 */
+	webPdf: (url: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("web_pdf", { url })),
+	/**
 	 *  Whether the page at `url` refuses to be shown in a frame, so the window shows a placeholder that opens it in the
 	 *  browser instead of a blank frame, see `link_previews::refuses_frames`
 	 */

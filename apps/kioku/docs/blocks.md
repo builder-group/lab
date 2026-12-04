@@ -150,7 +150,7 @@ A part is a React component taking `TBlockPartProps`: the block's attributes and
 - `links`: `openPage` opens the page a `[[link]]` names, `openUrl` a web link in the browser, and `watchIcon` follows a link's page icon and title
 - `settings`: a fenced block's YAML, read and changed line by line by the format's writer in Rust, never by the window
 - `files`: `add` saves an uploaded file beside the page, `reveal` shows a linked one in Finder, `open` opens it in its app and `info` reads its size and whether it can go to the backup, each left out where the place can't
-- `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, where the app serves the page YouTube plays through, and whether a site refuses frames
+- `web`: `preview` fetches once what a link's page says, keeping the images a card or a poster needs beside the page, and `frames` says when frames of other sites load, the device's Load embeds, where the app serves the page YouTube plays through, whether a site refuses frames, and where the app serves a refused PDF for the window's viewer
 - `database`: `View`, the database module's view a ` ```kioku-view ` block shows
 - `references`: what refers to a block by its anchor, written by Rust: `anchor`, `sync`, `unsync` and `deleteOriginal` of blocks by their places, each change beyond an anchor one step of the editor's history, `copyLink` of a link to a block or a copy of it, `shownIn`, the pages showing a block, and two parts of the page module, `Embed`, what an embed shows, read from its original as it is now, and `ShownIn`, the label over a synced block listing the pages showing it
 

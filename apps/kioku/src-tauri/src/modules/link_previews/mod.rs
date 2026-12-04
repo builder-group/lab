@@ -4,6 +4,7 @@
 
 pub mod commands;
 mod html;
+pub mod pdf;
 pub mod player;
 pub mod youtube;
 
