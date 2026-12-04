@@ -45,8 +45,9 @@ import type { TBlockMenu } from './BlockMenuCx';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
- * the block's own rows such as an image's Caption, its options such as Align, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
- * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters
+ * the block's own rows such as an image's Caption, its options such as Align, Turn into, Color, Copy as Markdown,
+ * Duplicate, Move to, Move up and down, and Delete, with who last edited the blocks and their word count at its foot,
+ * as Notion's. Typing filters
  * actions, Turn into and Color among them, Turn into's blocks and colors together; nothing is highlighted until an
  * arrow key or typing. Like Notion's it opens left of the handle, over the sidebar when it must. Where the window has
  * no room there, it opens below the blocks while it fits there whole, else above them when there is more room,

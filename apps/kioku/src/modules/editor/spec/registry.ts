@@ -17,6 +17,8 @@ export class BlockRegistry {
 	readonly specs: readonly TBlockDefinition[];
 	private readonly byId = new Map<string, TBlockDefinition>();
 	private readonly bySlash = new Map<string, { spec: TBlockDefinition; entry: TSlashEntry }>();
+	// Found once asked, since a registry of a test's blocks may have none
+	private paragraph: TBlockDefinition | undefined;
 
 	/** Throws for a spec the writer couldn't save, and for two specs with the same id, form or `/` id */
 	constructor(specs: readonly TBlockDefinition[]) {
@@ -56,13 +58,13 @@ export class BlockRegistry {
 	 * paragraph, text
 	 */
 	get defaultBlock(): TBlockDefinition {
-		const spec = this.specs.find(
+		this.paragraph ??= this.specs.find(
 			(candidate) => 'native' in candidate.markdown && candidate.markdown.native === 'paragraph'
 		);
-		if (spec == null) {
+		if (this.paragraph == null) {
 			throw new Error('No block claims a paragraph, which the editor makes by default');
 		}
-		return spec;
+		return this.paragraph;
 	}
 
 	/** Whether a block of `kind` is the default block, text */

@@ -20,7 +20,8 @@ export interface TEmbedTarget {
 	height: number;
 	/**
 	 * The frame's address, a video's playing at once with `autoplay`. YouTube's needs the app's player page
-	 * (`TFramesCapability.playerOrigin`) as `player`, and is `null` without one, so the video plays in the browser instead.
+	 * (`TFramesCapability.playerOrigin`) as `player`, and is `null` without one, so the video plays in the browser
+	 * instead.
 	 */
 	frame: (options: { player: string | null; autoplay: boolean }) => string | null;
 }
