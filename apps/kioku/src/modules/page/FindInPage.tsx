@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronDownIcon, ChevronUpIcon, IconButton, Input, SearchIcon, XIcon } from '@/components';
+import { useWhileShown } from '@/hooks';
 import { findRanges } from './find-ranges';
 
 /**
@@ -37,8 +38,9 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 		};
 	}, [root]);
 
-	// ⌘F while the bar is open, such as from the page's text, goes back to its field with what was typed selected
-	React.useEffect(() => {
+	// ⌘F while the bar is open, such as from the page's text, goes back to its field with what was typed selected; not
+	// in a tab kept hidden
+	useWhileShown(() => {
 		const onKeyDown = (e: KeyboardEvent): void => {
 			if (e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
 				e.preventDefault();

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
@@ -75,10 +76,11 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 	}, [register, unregister, id, priority]);
 
 	// Escape leaves the shown bar, once a menu or field open over it has had the key. Not the Escape that brought it,
-	// such as the one that turns a table's range into selected rows, which reaches the window after React showed it.
-	React.useEffect(() => {
+	// such as the one that turns a table's range into selected rows, which reaches the window after React showed it. A
+	// bar in a tab kept hidden leaves Escape to the tab shown.
+	useWhileShown(() => {
 		if (!isShown || onClose == null) {
-			return;
+			return undefined;
 		}
 		const shownAt = performance.now();
 		const onKeyDown = (e: KeyboardEvent): void => {

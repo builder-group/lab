@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { newTemplate, useTemplates } from './template-actions';
@@ -38,10 +39,11 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	const templates = useTemplates(folder);
 	const hasTemplates = templates.length > 0;
 
-	// Enter continues with an empty page, unless something took it, such as the title, whose Enter goes into the text
-	React.useEffect(() => {
+	// Enter continues with an empty page, unless something took it, such as the title, whose Enter goes into the text;
+	// not in a tab kept hidden
+	useWhileShown(() => {
 		if (!hasTemplates) {
-			return;
+			return undefined;
 		}
 		const onKey = (event: KeyboardEvent): void => {
 			const target = event.target instanceof Element ? event.target : null;

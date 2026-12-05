@@ -37,6 +37,41 @@ test.describe('tabs', () => {
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 	});
 
+	test('should show a tab again as it was left, its page kept while hidden taking no keys', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openTwoTabs(page);
+		await editor(page).getByText('one jar of marmalade').click();
+
+		await windowTab(page, 'Garden plan').click();
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		// The page left stays mounted, out of sight, so showing it again needs no read
+		const texts = page.locator('[aria-label="Page text"]');
+		await expect(texts).toHaveCount(2);
+		await expect(texts.filter({ hasText: 'one jar of marmalade' })).toBeHidden();
+
+		// ⌘F and typing reach the page shown, and nothing of the hidden one
+		await page.keyboard.press('Meta+f');
+		await expect(page.getByRole('textbox', { name: 'Find in page' })).toHaveCount(1);
+		await page.keyboard.press('Escape');
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans too.');
+		await settled(page);
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans too.');
+		expect(await workspace.read('welcome.md')).not.toContain('Beans');
+
+		// Back, its text has the keys again, where they were
+		await windowTab(page, 'Welcome').click();
+		await expect(editor(page)).toContainText('one jar of marmalade');
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.type('Plums');
+		await expect.poll(() => workspace.read('welcome.md')).toContain('Plums');
+		expect(await workspace.read('garden-plan.md')).not.toContain('Plums');
+	});
+
 	test('should close a tab with ⌘W and reopen it with ⌘⇧T', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await openTwoTabs(page);
