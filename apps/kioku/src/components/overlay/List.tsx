@@ -208,13 +208,14 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 		}
 		const menu = (element.offsetParent ?? element).getBoundingClientRect();
 		const bottom = window.innerHeight - SUBMENU_EDGE;
-		const shifted = Math.max(
-			SUBMENU_EDGE - menu.top,
-			Math.min(top, bottom - element.scrollHeight - menu.top)
-		);
 		const side: TSubmenuPlace['side'] =
 			menu.right + element.offsetWidth + SUBMENU_EDGE <= window.innerWidth ? 'right' : 'left';
-		const maxHeight = bottom - menu.top - shifted;
+		// A menu out of the window, such as a specimen in Settings › Components scrolled away, keeps it at its row
+		const isShown = menu.top < bottom && menu.bottom > SUBMENU_EDGE;
+		const shifted = isShown
+			? Math.max(SUBMENU_EDGE - menu.top, Math.min(top, bottom - element.scrollHeight - menu.top))
+			: top;
+		const maxHeight = isShown ? bottom - menu.top - shifted : undefined;
 		setPlace((current) =>
 			current.top === shifted && current.maxHeight === maxHeight && current.side === side
 				? current

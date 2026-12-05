@@ -72,7 +72,7 @@ export const Lists: React.FC = () => (
 			rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit"
 			isWide
 		>
-			<PopupSurface className="relative w-(--w-menu) p-1">
+			<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-1">
 				<ListRow>
 					<FilePlusIcon />
 					Duplicate
