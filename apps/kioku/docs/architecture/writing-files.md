@@ -21,7 +21,7 @@ No op changes a path with a hidden part, such as `.git/config`, whose settings c
 
 ### Adding a change
 
-A new kind of change of files is a new op, never a command that writes on its own. Its checks go in the op's body, worded for both authors, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads what it gets back.
+A new kind of change of files is a new op, never a command that writes on its own. Its checks go in the op's body, worded for both authors, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads what it gets back; a command whose op makes, moves or deletes pages or folders answers the window with how the file list changed there too (`listing::Listed`).
 
 ## Guarantees
 
@@ -59,7 +59,7 @@ A rename or move is one op, the same for the window and agents, in `pages/apply/
 
 - **Plan, then carry out.** `rename::plan` works out under the lock, from the files as they are, every move and the new text of every file that changes: links to the moved pages, found through the index and rewritten where `kioku-markdown` reads a link; relative paths in the moved pages; `database:` names; a renamed template in `templates:`; `favorites:`; and the parent's `order:`. Any refusal comes here, so nothing has moved. `rename::carry_out` then moves the folders and files and writes the new texts, undoing the steps before a failing one in reverse.
 - **What refuses it.** A name a file or folder has there, a folder of the new name already there, and a page or folder moving into itself. The moved files' credits go with them.
-- **What the window gets** is the new path, the moves, for tabs to follow, and the files rewritten in place, so an open page among them reloads. The window writes the typing of every open page first, since any may link to or show what moves.
+- **What the window gets** is the new path, the moves, for tabs to follow, the files rewritten in place, so an open page among them reloads, and how the file list changed (`pages::listing`), which the window lists at once. The window writes the typing of every open page first, since any may link to or show what moves.
 
 ## Resolving links
 

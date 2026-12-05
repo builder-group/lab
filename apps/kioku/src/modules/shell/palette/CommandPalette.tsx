@@ -103,7 +103,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	useFeatureState(workspace.tree.$tree);
 	const recent = useFeatureState(workspace.$recent);
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
-		workspace.isPage(path) ? path : null
+		workspace.tree.isPage(path) ? path : null
 	);
 	// The pane that had the keys as ⌘K opened, whose page panel its commands are for, read before the field takes them
 	const [pane] = React.useState(() => shell.panelPane());
@@ -360,7 +360,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			onOpenPage();
 		}
 		shell.$isPaletteOpen.set(false);
-		if (isPeek && item.path != null && workspace.isPage(item.path)) {
+		if (isPeek && item.path != null && workspace.tree.isPage(item.path)) {
 			workspace.peekPage(item.path);
 		} else {
 			item.run();

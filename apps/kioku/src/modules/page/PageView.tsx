@@ -583,7 +583,7 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	const { target, anchor } = splitBlockLink(value);
 	void workspace.links.resolve(from, target).then(
 		(found) => {
-			if (found.kind === 'page' && workspace.isPage(found.path)) {
+			if (found.kind === 'page' && workspace.tree.isPage(found.path)) {
 				workspace.peekPage(found.path, anchor);
 			} else {
 				void workspace.openLink(value, 'current-tab', from);
@@ -622,7 +622,7 @@ function pageLinkForUrl(workspace: WorkspaceCx, url: string): string | null {
 		return null;
 	}
 	const page = path.slice(root.length);
-	return workspace.exists(page) ? page.replace(/\.md$/i, '') : null;
+	return workspace.tree.has(page) ? page.replace(/\.md$/i, '') : null;
 }
 
 /** The database module's view, for database view blocks */

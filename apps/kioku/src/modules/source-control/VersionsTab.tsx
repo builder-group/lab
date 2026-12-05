@@ -186,7 +186,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 						</DialogTitle>
 						<DialogDescription>
 							{discardAllWarning(toDiscard, {
-								isPage: (path) => workspace.isPage(path),
+								isPage: (path) => workspace.tree.isPage(path),
 								title: (path) => workspace.tree.pageTitle(path)
 							})}
 						</DialogDescription>

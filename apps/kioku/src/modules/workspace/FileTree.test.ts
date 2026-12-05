@@ -101,6 +101,46 @@ describe('FileTree class', () => {
 		expect(tree.writtenTitleOf('ideas/garden-plan.md')).toBe('Garden plan');
 	});
 
+	it("should list a write's change at once, with titles following moves, and drop a read asked before it", async () => {
+		// Prepare: a read on its way when a move answers
+		const listed: number[] = [];
+		const tree = new FileTree('/workspace', 'Workspace', (read) => listed.push(read));
+		fileEntries.mockResolvedValueOnce([page('Ideas.md'), page('garden.md')]);
+		vi.mocked(commands.pageTitles).mockResolvedValueOnce({
+			shown: { 'Ideas.md': 'Ideas', 'garden.md': 'Garden' },
+			written: {}
+		});
+		await tree.refresh();
+		let answerRead = (_files: FileEntry[]): void => {};
+		fileEntries.mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)));
+		const before = tree.refresh();
+
+		// Act: `garden.md` moved into `Ideas`, a folder new beside its page
+		tree.take(
+			{
+				gone: ['garden.md'],
+				entries: [
+					{ ...page('Ideas'), isDir: true, kind: 'folder', after: null },
+					{ ...page('Ideas/garden.md'), after: null }
+				]
+			},
+			[{ from: 'garden.md', to: 'Ideas/garden.md' }]
+		);
+		const taken = tree.$files.get().map((file) => file.path);
+		answerRead([page('Ideas.md'), page('garden.md')]);
+		await before;
+
+		// Assert
+		expect(taken).toEqual(['Ideas', 'Ideas/garden.md', 'Ideas.md']);
+		expect(tree.$files.get().map((file) => file.path)).toEqual(taken);
+		expect(tree.isPage('Ideas/garden.md')).toBe(true);
+		expect(tree.isPage('Ideas')).toBe(false);
+		expect(tree.has('garden.md')).toBe(false);
+		expect(tree.titleOf('Ideas/garden.md')).toBe('Garden');
+		expect(tree.titleOf('garden.md')).toBe('Garden');
+		expect(listed).toEqual([1, 3]);
+	});
+
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
 		fileEntries.mockResolvedValue([]);

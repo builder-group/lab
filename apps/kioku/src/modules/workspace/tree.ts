@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/environment';
+import type { FileEntry, TreeChange } from '@/environment';
 import { baseName, parentPath } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
@@ -85,6 +85,73 @@ function mergeCompanions(node: TTreeNode): void {
 	}
 	node.children = node.children.filter((child) => !merged.has(child));
 	node.children.forEach(mergeCompanions);
+}
+
+/**
+ * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
+ * (`TreeChange`): the paths gone leave with everything below them, an entry listed already takes the answer's fields
+ * in its place, and a new one goes where Rust placed it, right after the entry before it in its folder and what is
+ * below that, or first in its folder. It takes time in proportion to the list and the change, also for a folder of
+ * thousands of rows moved: the list is split by folder once, each entry goes into its folder's list, and the folders
+ * are put together again in the list's order.
+ */
+export function withChange(files: readonly FileEntry[], change: TreeChange): FileEntry[] {
+	const gone = new Set(change.gone);
+	const byPath = new Map<string, FileEntry>();
+	// The paths in each folder, `''` the top level, in the sidebar's order
+	const inFolder = new Map<string, string[]>();
+	const folderOf = (folder: string): string[] => {
+		let paths = inFolder.get(folder);
+		if (paths == null) {
+			paths = [];
+			inFolder.set(folder, paths);
+		}
+		return paths;
+	};
+	for (const file of files) {
+		if (gone.size === 0 || !isBelowAny(file.path, gone)) {
+			byPath.set(file.path, file);
+			folderOf(parentPath(file.path)).push(file.path);
+		}
+	}
+	for (const { after, ...entry } of change.entries) {
+		const isListed = byPath.has(entry.path);
+		byPath.set(entry.path, entry);
+		if (isListed) {
+			continue;
+		}
+		const paths = folderOf(parentPath(entry.path));
+		// Rust answers a folder's new entries in order, so most go last, after the one placed just before
+		if (after != null && paths[paths.length - 1] === after) {
+			paths.push(entry.path);
+		} else {
+			paths.splice(after == null ? 0 : paths.indexOf(after) + 1, 0, entry.path);
+		}
+	}
+	const out: FileEntry[] = [];
+	const pushFolder = (folder: string): void => {
+		for (const path of inFolder.get(folder) ?? []) {
+			const entry = byPath.get(path);
+			if (entry != null) {
+				out.push(entry);
+				if (entry.isDir) {
+					pushFolder(path);
+				}
+			}
+		}
+	};
+	pushFolder('');
+	return out;
+}
+
+// Whether `path` is one of `folders` or below one
+function isBelowAny(path: string, folders: ReadonlySet<string>): boolean {
+	for (let at = path; at !== ''; at = parentPath(at)) {
+		if (folders.has(at)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */

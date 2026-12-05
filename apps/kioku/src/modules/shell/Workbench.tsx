@@ -66,7 +66,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		<VersionsEmpty />
 	) : null;
 	const isDatabase = openKind === 'database';
-	const isPage = openKind === 'page' || workspace.isPage(openPath);
+	const isPage = openKind === 'page' || workspace.tree.isPage(openPath);
 	const isFolder = openKind === 'folder';
 	const shownPath = review == null && (isPage || isDatabase || isFolder) ? openPath : null;
 	// By who the page is, which a rename keeps, so renaming it never scrolls it

@@ -1,5 +1,11 @@
 import { tellError } from '@/components';
-import { commands, type Relocated, type TitleInput, type TrashItem } from '@/environment';
+import {
+	commands,
+	type Listed,
+	type Relocated,
+	type TitleInput,
+	type TrashItem
+} from '@/environment';
 import { isoDay } from '@/lib';
 import { baseName, parentPath } from './page-file';
 import { findHolder } from './tree';
@@ -206,7 +212,7 @@ export class PageFiles {
 	async removeWhole(path: string): Promise<() => Promise<void>> {
 		const companion = this.workspace.tree.entry(path)?.companion;
 		const restores = [await this.removeNow(path)];
-		if (companion != null && this.workspace.exists(companion)) {
+		if (companion != null && this.workspace.tree.has(companion)) {
 			restores.push(await this.removeNow(companion));
 		}
 		return async () => {
@@ -224,7 +230,9 @@ export class PageFiles {
 		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
 		let below: string[];
 		try {
-			below = await commands.removePath(root, path);
+			const removed = await commands.removePath(root, path);
+			this.workspace.tree.take(removed.tree);
+			below = removed.files;
 		} finally {
 			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
 			// halfway, whose files gone are in Changes
@@ -242,7 +250,7 @@ export class PageFiles {
 					}),
 				refresh: { paths: below, isTreeChanged: true }
 			});
-			const missing = below.filter((file) => !this.workspace.exists(file));
+			const missing = below.filter((file) => !this.workspace.tree.has(file));
 			if (back != null && missing.length > 0) {
 				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
 				tellError(
@@ -281,14 +289,14 @@ export class PageFiles {
 	 */
 	async relocate(
 		moving: string | readonly string[],
-		send: () => Promise<Relocated>
+		send: () => Promise<Listed<Relocated>>
 	): Promise<string> {
 		const { paths, tree, tabs, openPages, repeats } = this.workspace;
 		const moved = typeof moving === 'string' ? [moving] : moving;
 		const stopMoving = paths.startMoving(
 			moved.flatMap((path) => [path, tree.entry(path)?.companion ?? path])
 		);
-		let relocated: Relocated | null = null;
+		let relocated: Listed<Relocated> | null = null;
 		let settle = (_done: Relocated | null): void => {};
 		try {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
@@ -309,7 +317,11 @@ export class PageFiles {
 				stopMoving();
 			}
 		}
-		// Before the files refresh, which would close tabs on the old paths
+		// A renamed template keeps repeating under its new name
+		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
+		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
+		// Listed while the old paths still count as moving, so their tabs stay until they follow
+		tree.take(relocated.tree, relocated.moves);
 		const old: string[] = [];
 		for (const { from, to } of relocated.moves) {
 			old.push(...paths.follow(from, to));
@@ -323,9 +335,6 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
-		// A renamed template keeps repeating under its new name; its old path is listed until the refresh
-		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
-		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
 		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }

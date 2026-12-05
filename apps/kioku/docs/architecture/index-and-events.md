@@ -44,7 +44,7 @@ Without a watcher, as in `kioku mcp`, which runs for hours as its own process, e
 The window subscribes through the owners of what changes, rather than polling, and each change has one way in:
 
 - **Open pages** read their file again only after a write they didn't make: `WorkspaceCx` tells its open pages the paths a write changed, from the watcher's `external` `FilesChanged` and from its own writes, leaving out the page whose write it was. So typing saves read nothing back, and an agent's write reaches the page it names, see [outside changes](editor.md#outside-changes).
-- **The file tree** is read again when files come or go. Reads are serialized, and an answer older than one applied is dropped, so the tree never goes back in time.
+- **The file tree** is read again when files come or go. Reads are serialized, and an answer older than one applied is dropped, so the tree never goes back in time. The app's own writes that make, move or delete pages also answer how the list changed, which it takes at once, see [the open workspace](window.md#the-open-workspace).
 - **Database views** query again only when a change touches what they read, see [databases](databases.md#views-in-the-window).
 - **The change list** is read again by `VersionsCx` on every `FilesChanged`, and on `VersionsChanged` also the sync status and the history. Breaks for versions are timers set from the last edit, not checks on an interval. Only a workspace without a watcher polls the change list, which then also tells open pages of outside changes.
 - Components listen to every `FilesChanged` through `useFilesChanged` from the workspace module.

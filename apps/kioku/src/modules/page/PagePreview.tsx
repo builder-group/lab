@@ -95,7 +95,7 @@ const PreviewHead: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
-	const isDatabase = !workspace.isPage(path);
+	const isDatabase = !workspace.tree.isPage(path);
 	const ancestors = pageAncestors(path, workspace.tree).map((a) => a.title);
 	const where =
 		ancestors.length > 2 ? [ancestors[0], '…', ancestors[ancestors.length - 1]] : ancestors;

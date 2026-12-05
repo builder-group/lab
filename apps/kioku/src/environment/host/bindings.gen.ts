@@ -32,7 +32,7 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
-	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
+	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::listing` */
 	fileEntries: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("file_entries", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -72,7 +72,7 @@ export const commands = {
 	 *  database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null, links: RowLink[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong, links })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null, links: RowLink[] | null) => typedError<Listed<Created>, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong, links })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
 	 *  is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
@@ -99,7 +99,7 @@ export const commands = {
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
-	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Listed<Created>, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
 	 *  Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, with a view
 	 *  of it in the table's place, as Notion's Turn into database, and answers the database's folder; see
@@ -111,31 +111,28 @@ export const commands = {
 	 *  and returns the copy's path, see `Op::Duplicate`
 	 */
 	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
-	/**
-	 *  Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
-	 *  back (`bring_back`)
-	 */
-	removePath: (rootPath: string, path: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
+	/**  Deletes a page or folder with everything in it, and answers the files it deleted */
+	removePath: (rootPath: string, path: string) => typedError<Listed<Removed>, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
-	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 	 *  has there is refused with `createdMeanwhile`.
 	 */
-	renamePath: (rootPath: string, from: string, to: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
+	renamePath: (rootPath: string, from: string, to: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
 	/**
 	 *  Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 	 *  added when that is taken there
 	 */
-	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
+	movePath: (rootPath: string, path: string, folder: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
 	/**
 	 *  Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
 	 *  `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
 	 *  order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
 	 *  the pages the folder lists.
 	 */
-	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
+	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
@@ -572,7 +569,7 @@ export const commands = {
 	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
 	 *  window gives is text as typed, which a mention or link in it doesn't start.
 	 */
-	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
+	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Listed<Made>, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
 	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save,
@@ -1152,6 +1149,8 @@ export type DiscardedFile = {
 export type DiscardedRename = {
 	relocated: Relocated,
 	discarded: Discarded,
+	/**  How the file list changed, see `pages::listing` */
+	tree: TreeChange,
 };
 
 /**  What an embed shows */
@@ -1455,6 +1454,11 @@ export type LinkTarget =
 /**  No page fits. `target` is the page the link names, as read from it, which opening it makes. */
 { kind: "missing"; target: string };
 
+/**  A write's answer for the window, with how it changed the file list */
+export type Listed<T> = {
+	tree: TreeChange,
+} & T;
+
 /**  The page `create_from_template` made, or found */
 export type Made = {
 	/**  Workspace-relative */
@@ -1656,6 +1660,12 @@ export type Piece = { kind: "same"; text: string;
 /**  Unchanged frontmatter, which the review doesn't show as text */
 isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
 
+/**  A file or folder, and where the sidebar's order puts it in its folder */
+export type PlacedEntry = {
+	/**  The path of the entry before it in its folder, `None` for the first */
+	after: string | null,
+} & FileEntry;
+
 /**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
 export type PreviewFor = "mention" | "bookmark" | "embed";
 
@@ -1749,6 +1759,14 @@ export type Relocations = {
 	moves: Moved[],
 	/**  Files whose links a rename rewrote in place */
 	rewritten: string[],
+	/**  How the file list changed, see `pages::listing` */
+	tree: TreeChange,
+};
+
+/**  What a delete removed */
+export type Removed = {
+	/**  Every file it deleted, which the window's Undo brings back (`bring_back`) */
+	files: string[],
 };
 
 /**  A template that makes a page every period, from `templates: repeat:` */
@@ -2065,6 +2083,20 @@ export type TrashItem = {
 	isOutside: boolean,
 	/**  Pages and rows that went with it */
 	pagesInside: number,
+};
+
+/**
+ *  How a write changed the file list, for the window to list at once. The window still reads the list after it, for
+ *  titles, icons and orders that changed beside it, such as a parent's `order:`.
+ */
+export type TreeChange = {
+	/**  Paths no longer there, each with everything below it */
+	gone: string[],
+	/**
+	 *  Files and folders there, in the order the sidebar lists them: those the write made or moved there, everything
+	 *  below such a folder, and the folders they are in, which the window keeps where it lists them
+	 */
+	entries: PlacedEntry[],
 };
 
 /**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */

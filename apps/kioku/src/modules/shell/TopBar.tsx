@@ -48,13 +48,13 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
 	const ancestors = pageAncestors(path, workspace.tree);
 	const kind: TTreeKind =
-		findNode(tree, path)?.kind ?? (workspace.isPage(path) ? 'page' : 'database');
+		findNode(tree, path)?.kind ?? (workspace.tree.isPage(path) ? 'page' : 'database');
 	const crumbs: TCrumb[] = [
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
 		{
 			folder: path,
 			title,
-			target: trailing != null && workspace.isPage(path) ? path : null,
+			target: trailing != null && workspace.tree.isPage(path) ? path : null,
 			kind,
 			icon: path,
 			companion: findNode(tree, path)?.companion ?? undefined

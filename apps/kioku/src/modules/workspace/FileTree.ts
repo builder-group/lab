@@ -4,17 +4,23 @@ import {
 	SETTINGS_FILE,
 	type DatabaseProperty,
 	type FileEntry,
-	type Icon
+	type Icon,
+	type Moved,
+	type TreeChange
 } from '@/environment';
 import { isoDay } from '@/lib';
 import { titleOrUntitled } from './page-file';
-import { buildTree } from './tree';
+import { movedPath } from './PathFollower';
+import { buildTree, withChange } from './tree';
 
 /**
  * The workspace's files as Rust last listed them, in the sidebar's order, and what is read beside them: the titles and
  * icons of pages and databases, and kioku.yaml's favorites and name. Reads can overlap, such as one after a write and
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
+ *
+ * A write that makes, moves or deletes pages and folders answers how it changed the list, which is taken at once
+ * (`take`), so the list is the one answer to what is there and what it is, also before the read after the write.
  *
  * The window's titles are the ones read here: every page and database has one from Rust, a plain folder is called by
  * its name, and a path gone since keeps the title it had, see `titleOf`.
@@ -53,7 +59,8 @@ export class FileTree {
 		(files) => new Map(files.map((file) => [file.path, file]))
 	);
 	// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
-	// toast, its row in Changes or its review, names it by its title; the oldest go first past `FORMER_TITLES`
+	// toast, its row in Changes or its review, names it by its title; the oldest go first past `FORMER_TITLES`. They
+	// say only what a path was called, never whether it is there, which the file list alone answers.
 	private readonly formerTitles = new Map<string, string>();
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
@@ -86,6 +93,14 @@ export class FileTree {
 	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
 	entry(path: string): FileEntry | null {
 		return this.$entries.get().get(path) ?? null;
+	}
+
+	/**
+	 * Whether `path` is a page as Rust listed it: what opens in the editor with a page panel, rather than a database, a
+	 * folder or another file
+	 */
+	isPage(path: string | null | undefined): boolean {
+		return path != null && this.entry(path)?.kind === 'page';
 	}
 
 	/**
@@ -150,6 +165,26 @@ export class FileTree {
 		this.$name.set(name ?? this.folderName);
 	}
 
+	/**
+	 * Takes how a write changed the files, from its answer, at once: a read asked before it is dropped, as an older
+	 * answer, and the read after the write brings titles, icons and orders. `moves` are what the write moved, whose
+	 * titles and icons go with them until then, unless a title is known at the new path already, such as a retitle's.
+	 */
+	take(change: TreeChange, moves: readonly Moved[] = []): void {
+		const read = ++this.asked;
+		this.applied = read;
+		if (moves.length > 0) {
+			this.written = followed(this.written, moves);
+			this.$icons.set(followed(this.$icons.get(), moves));
+			this.takeTitles(followed(this.$fileTitles.get(), moves));
+		}
+		const files = withChange(this.$files.get(), change);
+		if (!isSameList(files, this.$files.get())) {
+			this.$files.set(files);
+		}
+		this.onListed(read);
+	}
+
 	/** Reads again once more after a read in progress, so a burst of changes costs at most two */
 	refreshSoon(): void {
 		if (this.refreshing != null) {
@@ -204,6 +239,24 @@ export class FileTree {
 
 // Titles of paths gone kept at most, more than a session renames or deletes
 const FORMER_TITLES = 2000;
+
+// `byPath` with each path at or below a move's `from` at its `to`, where nothing is known at `to` yet
+function followed<T>(
+	byPath: Readonly<Record<string, T>>,
+	moves: readonly Moved[]
+): Record<string, T> {
+	const kept: [string, T][] = [];
+	const moved: [string, T][] = [];
+	for (const [path, value] of Object.entries(byPath)) {
+		const to = movedPath(path, moves);
+		if (to === path) {
+			kept.push([path, value]);
+		} else if (!Object.hasOwn(byPath, to)) {
+			moved.push([to, value]);
+		}
+	}
+	return Object.fromEntries([...kept, ...moved]);
+}
 
 // Every field of a `FileEntry`; the type below fails to compile when Rust adds one that isn't listed here
 const ENTRY_FIELDS = [

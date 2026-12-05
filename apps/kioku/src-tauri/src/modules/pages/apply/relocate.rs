@@ -822,7 +822,10 @@ mod tests {
         );
         assert_eq!(read(&dir, "books-2/_templates/review.md"), "Verdict:\n");
         assert_eq!(read(&dir, "books/_templates/review.md"), "Verdict:\n");
-        assert_eq!(duplicate_path(root.clone(), books.path).unwrap(), "books-3");
+        assert_eq!(
+            duplicate_path(root.clone(), books.answer.path).unwrap(),
+            "books-3"
+        );
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
         assert!(duplicate_path(root, "Plain".into()).is_err());
     }

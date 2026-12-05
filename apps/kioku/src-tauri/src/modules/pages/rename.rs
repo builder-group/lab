@@ -1043,6 +1043,7 @@ mod tests {
             None,
         )
         .unwrap()
+        .answer
         .path;
         assert_eq!(
             read(&dir, "Trips.md"),
@@ -1320,7 +1321,7 @@ mod tests {
         assert!(read(&dir, "Journal.md").contains("[[Pillars/body-mind]]"));
 
         // The same title again changes nothing
-        let again = retitle_page(root.clone(), same.path, "Body & mind".into()).unwrap();
+        let again = retitle_page(root.clone(), same.answer.path, "Body & mind".into()).unwrap();
         assert!(again.moves.is_empty() && again.rewritten.is_empty());
 
         // A file renamed outside Kioku keeps its name until its title next changes
@@ -1413,6 +1414,7 @@ mod tests {
         let (dir, root) = workspace();
         let first = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
             .unwrap()
+            .answer
             .path;
         let second = create_page(
             root.clone(),
@@ -1423,6 +1425,7 @@ mod tests {
             None,
         )
         .unwrap()
+        .answer
         .path;
         assert_eq!(
             (first.as_str(), second.as_str()),
@@ -1434,7 +1437,7 @@ mod tests {
         let titled = retitle_page(root.clone(), second, "Plan".into()).unwrap();
         assert_eq!(titled.path, "plan.md");
         assert_eq!(read(&dir, "plan.md"), "---\ntitle: Plan\n---\nOne\n");
-        let untitled = retitle_page(root.clone(), titled.path, "".into()).unwrap();
+        let untitled = retitle_page(root.clone(), titled.answer.path, "".into()).unwrap();
         assert_eq!(untitled.path, "untitled-2.md");
     }
 
@@ -1547,6 +1550,7 @@ mod tests {
         let (dir, root) = workspace();
         let made = create_database(root.clone(), "".into(), "Reading list".into(), None)
             .unwrap()
+            .answer
             .path;
         assert_eq!(made, "reading-list");
         assert_eq!(
@@ -1603,7 +1607,7 @@ mod tests {
             ],
         );
 
-        let relocated = retitle_page(root.clone(), made.path, "2026".into()).unwrap();
+        let relocated = retitle_page(root.clone(), made.answer.path, "2026".into()).unwrap();
 
         // Written plain, `2026` would read as a number; quoted values keep their quotes
         assert_eq!(relocated.path, "2026");

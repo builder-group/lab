@@ -16,7 +16,7 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-#[derive(Debug, Clone, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct FileEntry {
     /// Path relative to the workspace root, with `/` separators
@@ -100,13 +100,34 @@ pub struct FilesChanged {
 
 /// Lists every file and folder below `root`, skipping hidden entries such as `.git`
 pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
+    return list_in(root, "");
+}
+
+/// Lists every file and folder below `folder`, `""` for the whole workspace, as `list` does
+pub fn list_in(root: &Path, folder: &str) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
-    walk(root, root, &mut entries)?;
+    walk(root, &root.join(folder), true, &mut entries)?;
     entries.sort_by_key(|entry| entry.path.to_lowercase());
     return Ok(entries);
 }
 
-fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String> {
+/// The files and folders right in `folder`, `""` for the top level, as `list` lists them
+pub fn children(root: &Path, folder: &str) -> Result<Vec<FileEntry>, String> {
+    let mut entries = Vec::new();
+    walk(root, &root.join(folder), false, &mut entries)?;
+    return Ok(entries);
+}
+
+/// The file or folder at `path` as `list` lists it, `None` when there is none or `list` skips it
+pub fn entry(root: &Path, path: &str) -> Option<FileEntry> {
+    let meta = fs::symlink_metadata(root.join(path)).ok()?;
+    if path.is_empty() || is_hidden_path(path) || meta.file_type().is_symlink() {
+        return None;
+    }
+    return Some(FileEntry::new(root, path.to_string(), meta.is_dir()));
+}
+
+fn walk(root: &Path, dir: &Path, deep: bool, out: &mut Vec<FileEntry>) -> Result<(), String> {
     let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
@@ -118,8 +139,8 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String>
         let path = entry.path();
         let is_dir = path.is_dir();
         out.push(FileEntry::new(root, relative(root, &path), is_dir));
-        if is_dir {
-            walk(root, &path, out)?;
+        if is_dir && deep {
+            walk(root, &path, deep, out)?;
         }
     }
     return Ok(());
@@ -381,7 +402,7 @@ pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
         return Ok(vec![rel.to_string()]);
     }
     let mut entries = Vec::new();
-    walk(root, &path, &mut entries)?;
+    walk(root, &path, true, &mut entries)?;
     return Ok(entries
         .into_iter()
         .filter(|e| !e.is_dir)

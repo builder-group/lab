@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { commands, type Relocated } from '@/environment';
+import { commands, type Listed, type Relocated } from '@/environment';
 import { PageFiles } from './PageFiles';
 import { PathFollower } from './PathFollower';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -25,6 +25,7 @@ function workspace() {
 		tree: {
 			writtenTitleOf: () => null,
 			knowTitle: vi.fn(),
+			take: vi.fn(),
 			entry: () => undefined,
 			lastAsked: 1
 		},
@@ -46,8 +47,8 @@ function writes(): WriteGateway {
 	return fake as typeof fake & WriteGateway;
 }
 
-function renamed(from: string, to: string): Relocated {
-	return { path: to, moves: [{ from, to }], rewritten: [] };
+function renamed(from: string, to: string): Listed<Relocated> {
+	return { path: to, moves: [{ from, to }], rewritten: [], tree: { gone: [from], entries: [] } };
 }
 
 async function settled(): Promise<void> {
@@ -58,8 +59,10 @@ describe('PageFiles class', () => {
 	it('should rename a page where the rename on its way leaves it, when the second names its old path', async () => {
 		// Prepare: the first rename held in Rust
 		const retitle = vi.mocked(commands.retitlePage);
-		let land: (relocated: Relocated) => void = () => {};
-		retitle.mockImplementationOnce(() => new Promise<Relocated>((resolve) => (land = resolve)));
+		let land: (relocated: Listed<Relocated>) => void = () => {};
+		retitle.mockImplementationOnce(
+			() => new Promise<Listed<Relocated>>((resolve) => (land = resolve))
+		);
 		retitle.mockImplementationOnce((_root, path) => Promise.resolve(renamed(path, 'untitled.md')));
 		const files = new PageFiles(workspace(), writes());
 

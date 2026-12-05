@@ -42,8 +42,10 @@ export class WriteGateway {
 
 	/**
 	 * Every write ends here, and only here is the change list asked for again after one. The edit moves the next version's break, and open pages the write changed read their file again,
-	 * but the one whose own write it was. The tree is read again before the write resolves when a path is new or
-	 * `isTreeChanged`, such as after a delete or a revert, and after it otherwise, for icons, orders and kioku.yaml. The
+	 * but the one whose own write it was. The tree is read again before the write resolves when a path is new to it or
+	 * `isTreeChanged`, such as after a delete or a revert, and after it otherwise, for icons, orders and kioku.yaml. A
+	 * write whose answer says how the files changed has the tree take that first (`FileTree.take`), so what it made,
+	 * moved or deleted is listed while that read is on its way. The
 	 * change list is read without waiting: Changes, the sidebar's marks and the views follow `versions.$changes`, and a
 	 * write that waited for git's status would show its own result later, such as a property just set.
 	 *

@@ -69,7 +69,7 @@ export function usePageVersion(
 				? { before, after, parts }
 				: null,
 		isSameAsNow,
-		canRestore: after != null && workspace.exists(file.path) && !isSameAsNow,
+		canRestore: after != null && workspace.tree.has(file.path) && !isSameAsNow,
 		restore
 	};
 }
