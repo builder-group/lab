@@ -679,13 +679,13 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
-/// `text` with `properties` set line by line, like the app's property edits, see `kioku_format::frontmatter`
+/// `text` with `properties` set line by line as the window sets them, its dates included (`apply::with_properties`)
 fn with_properties(
     path: &str,
     text: &str,
     properties: &Map<String, Value>,
 ) -> Result<String, String> {
-    return frontmatter::set(text, properties, &[])
+    return apply::with_properties(text, properties.clone(), &[], &[], &[])
         .map_err(|refusal| format_words::refusal(refusal, path));
 }
 
@@ -1711,6 +1711,62 @@ mod tests {
             text,
             "---\nStatus: Done\nAuthor: Frank Herbert\nRating: 5\n---\nGreat book.\n"
         );
+    }
+
+    // The window writes a date it was handed as `{ start, end }` as the format writes it, and an agent's goes the same
+    // way, whether it makes a page or writes one's text with properties
+    #[test]
+    fn agents_dates_are_written_as_the_windows_are() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let properties = Map::from_iter([
+            (
+                "Started".to_string(),
+                json!({ "start": "2026-03-01", "end": null }),
+            ),
+            (
+                "Read".to_string(),
+                json!({ "start": "2026-03-01T09:00", "end": "2026-03-02" }),
+            ),
+        ]);
+        let window = crate::modules::pages::commands::with_properties(
+            "Great book.\n".to_string(),
+            crate::modules::pages::commands::PropertyChanges {
+                set: properties.clone(),
+                remove: Vec::new(),
+                empty: Vec::new(),
+                rename: Vec::new(),
+            },
+        )
+        .unwrap();
+        assert!(window.contains("Started: 2026-03-01\n"), "{window}");
+        assert!(window.contains("2026-03-02T00:00"), "{window}");
+
+        let created = CreatePageArgs {
+            path: Some("Started.md".to_string()),
+            database: None,
+            title: None,
+            properties: Some(properties.clone()),
+            body: Some("Great book.\n".to_string()),
+            reason: "Test".to_string(),
+            summary: None,
+        };
+        create_page(root, &agent(), created).unwrap();
+        assert_eq!(read(root, "Started.md")["text"], json!(window));
+
+        let page = read(root, "Garden.md");
+        let edited = EditPageArgs {
+            path: "Garden.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: None,
+            allow_removing: None,
+            text: Some("Great book.\n".to_string()),
+            properties: Some(properties),
+            reason: "Test".to_string(),
+            summary: None,
+        };
+        edit_page(root, &agent(), edited).unwrap();
+        assert_eq!(read(root, "Garden.md")["text"], json!(window));
     }
 
     #[test]

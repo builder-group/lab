@@ -833,12 +833,12 @@ pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String,
     let refused = |refusal: frontmatter::Refusal| {
         KiokuError::invalid(format_words::refusal(refusal, "the page"))
     };
-    let mut text = text;
-    for PropertyRename { from, to } in &changes.rename {
-        text = frontmatter::rename_key(&text, from, to).map_err(refused)?;
-    }
-    let set = apply::written_dates(changes.set);
-    return frontmatter::set_with_empty(&text, &set, &changes.remove, &changes.empty)
+    let rename: Vec<(String, String)> = changes
+        .rename
+        .into_iter()
+        .map(|PropertyRename { from, to }| (from, to))
+        .collect();
+    return apply::with_properties(&text, changes.set, &changes.remove, &changes.empty, &rename)
         .map_err(refused);
 }
 

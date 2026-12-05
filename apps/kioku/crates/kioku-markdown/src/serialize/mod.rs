@@ -19,7 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ast::{Attr, Attrs, Block, BlockKind, Document, ListKind, Span};
 use crate::edit::{
-    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditNode, EditRow,
+    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditKind,
+    EditNode, EditRow,
 };
 use crate::error::{NodeKind, SaveError, SerializeError, Unwritable};
 use crate::guard::check_parsed;
@@ -414,7 +415,13 @@ impl<'d> Writer<'d> {
                     first_lead = info.lead;
                 }
             }
-            _ => self.copy(0, bom),
+            _ => {
+                self.copy(0, bom);
+                if edit.frontmatter.is_none() && starts_with_anchor_line(&edit.blocks, &self.ix) {
+                    let nl = self.nl();
+                    self.push(nl);
+                }
+            }
         }
         let mut frontmatter = None;
         let mut prev = None;
@@ -691,14 +698,9 @@ impl<'d> Writer<'d> {
                 }
                 most
             }
-            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => content
-                .iter()
-                .map(|inline| match inline {
-                    EditInline::Keep(keep) => colon_floor(keep.span.of(self.text())),
-                    EditInline::Node(_) => 0,
-                })
-                .max()
-                .unwrap_or(0),
+            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => {
+                self.inline_floor(content)
+            }
             EditKind::Code { text, .. }
             | EditKind::FencedBlock { text, .. }
             | EditKind::Math { text, .. }
@@ -712,6 +714,34 @@ impl<'d> Writer<'d> {
             | EditKind::Table { .. }
             | EditKind::Rule => 0,
         })
+    }
+
+    /// `floor` of inline content: what it keeps of the page, and the nodes written as they are, such as HTML or a
+    /// code span over lines, whose lines can be colons alone. Text is escaped where it would be.
+    fn inline_floor(&self, content: &[EditInline]) -> usize {
+        content
+            .iter()
+            .map(|inline| match inline {
+                EditInline::Keep(keep) => colon_floor(keep.span.of(self.text())),
+                EditInline::Node(node) => match &node.kind {
+                    EditInlineKind::Code { text }
+                    | EditInlineKind::Math { text, .. }
+                    | EditInlineKind::Html { text }
+                    | EditInlineKind::Comment { text }
+                    | EditInlineKind::Footnote { text } => colon_floor(text),
+                    EditInlineKind::Emph { children }
+                    | EditInlineKind::Strong { children }
+                    | EditInlineKind::Strike { children }
+                    | EditInlineKind::Underline { children }
+                    | EditInlineKind::Highlight { children }
+                    | EditInlineKind::Link { children, .. }
+                    | EditInlineKind::Image { children, .. }
+                    | EditInlineKind::Span { children, .. } => self.inline_floor(children),
+                    _ => 0,
+                },
+            })
+            .max()
+            .unwrap_or(0)
     }
 
     /// `floor` of a block as the page had it
@@ -1298,7 +1328,15 @@ impl<'d> Writer<'d> {
             return Ok(0);
         }
         if !children.is_empty() {
-            self.push(canonical);
+            if starts_with_anchor_line(children, &self.ix) {
+                let nl = self.nl();
+                self.push(canonical.trim_end());
+                self.push(nl);
+                let prefix = chain.render();
+                self.push(&prefix);
+            } else {
+                self.push(canonical);
+            }
         }
         Ok(0)
     }
@@ -1442,7 +1480,7 @@ impl<'d> Writer<'d> {
         if !copied && !children.is_empty() {
             let nl = self.nl();
             self.push(nl);
-            if is_line_empty {
+            if is_line_empty || starts_with_anchor_line(children, &self.ix) {
                 let blank = chain.render_blank();
                 self.push(&blank);
                 self.push(nl);
@@ -1459,6 +1497,15 @@ impl<'d> Writer<'d> {
         };
         let (placed, last) = self.children(children, &container, None)?;
         self.tail(origin, orig_children, last, ctx, &chain);
+        // A callout left without blocks keeps the lines after its last one, such as a `>` line that ends it before
+        // text that would otherwise continue its line
+        if let (Some((span, ..)), Some(orig), true) = (orig, orig_children, children.is_empty()) {
+            let from = orig.last().map_or(line_end(span.start), |b| b.span.end);
+            if from < span.end {
+                let inner = self.orig_inner(ctx, Seg::Quote);
+                self.copy_moved(Span::new(from, span.end), &inner, &chain);
+            }
+        }
         Ok(placed)
     }
 
@@ -1897,6 +1944,19 @@ fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
             Some(BlockKind::Paragraph { .. })
         ),
         EditBlock::Node(node) => matches!(node.kind, EditKind::Paragraph { .. }),
+    }
+}
+
+/// Whether the first block written of `edits` is an anchor line, which reads as one only after a blank line in its
+/// container (COMPATIBILITY, "Anchor lines")
+fn starts_with_anchor_line(edits: &[EditBlock], ix: &Index) -> bool {
+    match edits.iter().find(|edit| !is_empty_paragraph(edit)) {
+        Some(EditBlock::Keep(keep)) => matches!(
+            ix.block(keep.span).and_then(|i| i.block).map(|b| &b.kind),
+            Some(BlockKind::AnchorLine { .. })
+        ),
+        Some(EditBlock::Node(node)) => matches!(node.kind, EditKind::AnchorLine { .. }),
+        None => false,
     }
 }
 

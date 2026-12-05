@@ -161,7 +161,12 @@ export class WorkspaceCx {
 		const unmountSync = this.sync.mount();
 		const stopFiles = onFilesChanged(this.root, (change) => this.filesChanged(change));
 		const unlisten = this.info.isWatched ? () => {} : this.followPolledChanges();
-		const unlistenPulls = this.versions.$pulls.listen(() => void this.refreshFiles());
+		// A sync or branch switch changed files, which the open pages read again at once rather than when the watcher
+		// tells of them, or never while the window polls, since a pulled file isn't a change
+		const unlistenPulls = this.versions.$pulls.listen(() => {
+			void this.refreshFiles();
+			this.openPages.reload(['']);
+		});
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
