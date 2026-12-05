@@ -126,7 +126,8 @@ impl Ctx<'_> {
         let Some(bar) = source.find('|') else {
             return Vec::new();
         };
-        let end = span.start + source.trim_end_matches(']').len();
+        // Only the closing `]]`, so a label ending in an escaped bracket, `[[a|\[Q\]]]`, keeps it
+        let end = span.start + source.strip_suffix("]]").unwrap_or(source).len();
         let start = span.start + bar + 1;
         if start >= end {
             return Vec::new();

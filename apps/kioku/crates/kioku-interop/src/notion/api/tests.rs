@@ -775,8 +775,8 @@ impl blocks::Cx for Plain {
 }
 
 /// Rich text as the Markdown of a paragraph
-fn paragraph_text(rich: &Value) -> String {
-    let content = blocks::rich_text(&mut Plain, rich);
+fn paragraph_text(cx: &mut dyn blocks::Cx, rich: &Value) -> String {
+    let content = blocks::rich_text(cx, rich);
     let edit = kioku_markdown::EditDocument {
         frontmatter: None,
         blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
@@ -847,6 +847,42 @@ fn a_title_keeps_its_date_and_page_mentions_as_the_texts_and_drops_its_formattin
     assert_eq!(written, "Elsewhere \\*draft\\*");
 }
 
+#[test]
+fn a_text_link_to_a_page_keeps_its_text_as_the_label_and_the_next_runs_space_outside() {
+    let linked = |text: &str| {
+        json!({ "type": "text", "plain_text": text, "annotations": { "bold": false },
+                "text": { "content": text, "link": { "url": "/10000000000000000000000000000099" } } })
+    };
+    // Brackets are the label's own characters, and the bold run's leading space stays between the two
+    let rich = json!([
+        linked("[T]"),
+        run(" “Water the beans at dawn.”", true, false, "default")
+    ]);
+    let text = paragraph_text(&mut OnePage, &rich);
+    assert_eq!(
+        text,
+        "[[garden-plan|\\[T\\]]] **“Water the beans at dawn.”**\n"
+    );
+    let parsed = kioku_markdown::parse(&text);
+    let kioku_markdown::BlockKind::Paragraph { content, .. } = &parsed.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    let kioku_markdown::InlineKind::WikiLink { children, .. } = &content[0].kind else {
+        panic!("a page link: {content:?}");
+    };
+    assert_eq!(kioku_markdown::plain_text(children), "[T]");
+    // Spaces at a linked text's edges go outside the link, and a `|` stays in the label
+    let rich = json!([
+        run("See", false, false, "default"),
+        linked(" beds | rows "),
+        run("now", false, false, "default")
+    ]);
+    assert_eq!(
+        paragraph_text(&mut OnePage, &rich),
+        "See [[garden-plan|beds | rows]] now\n"
+    );
+}
+
 fn run(text: &str, bold: bool, italic: bool, color: &str) -> Value {
     json!({ "type": "text", "text": { "content": text }, "plain_text": text,
             "annotations": { "bold": bold, "italic": italic, "color": color } })
@@ -869,7 +905,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         { "type": "mention", "plain_text": "y",
           "mention": { "type": "date", "date": { "start": "2026-12-02", "end": "2026-12-03T10:00:00.000+00:00" } } },
     ]);
-    let text = paragraph_text(&rich);
+    let text = paragraph_text(&mut Plain, &rich);
     assert_eq!(
         text,
         "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
@@ -891,7 +927,7 @@ fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
         run("weed\n\n", false, false, "default"),
     ]);
 
-    let text = paragraph_text(&rich);
+    let text = paragraph_text(&mut Plain, &rich);
 
     // Breaks at a bold run's edges go outside it, and those at the paragraph's end have nothing to break before
     assert_eq!(
