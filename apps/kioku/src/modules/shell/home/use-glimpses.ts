@@ -42,7 +42,13 @@ export function useGlimpses(
 			isCurrent = false;
 		};
 	}, [key]);
-	return glimpses;
+	// Only the workspaces asked for now, so one removed from Home is let go with its pages
+	return React.useMemo(() => {
+		const listed = new Set(key.split('\n'));
+		return Object.fromEntries(
+			Object.entries(glimpses).filter(([workspace]) => listed.has(workspace))
+		);
+	}, [glimpses, key]);
 }
 
 // A workspace's pages Home reads, enough to fill Recent from one workspace

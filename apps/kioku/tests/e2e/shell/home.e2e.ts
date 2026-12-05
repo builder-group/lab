@@ -103,9 +103,14 @@ test.describe('home', () => {
 			await chip.click();
 			const firstName = path.basename(workspace.root);
 			const firstCard = workspaces.getByRole('button', { name: firstName, exact: true });
+			const firstPages = recent.getByRole('button').filter({ hasText: firstName });
+			await expect(firstPages).not.toHaveCount(0);
 			await firstCard.click({ button: 'right' });
 			await page.getByRole('menuitem', { name: 'Remove from list' }).click();
 			await expect(firstCard).toHaveCount(0);
+			// Its pages leave Recent with it
+			await expect(firstPages).toHaveCount(0);
+			await expect(page2).toBeVisible();
 			expect(await workspace.exists('welcome.md')).toBe(true);
 			// The open one can't be removed, since it would come back at once
 			await workspaces

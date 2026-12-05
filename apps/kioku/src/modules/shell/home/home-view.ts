@@ -12,16 +12,21 @@ export interface THomeRecent {
 }
 
 /**
- * Home's Recent: the pages visited last in the workspaces Home lists, newest first, `limit` at most, each as its
- * workspace's glimpse read it. A page that is gone, or of a workspace not read yet, is left out.
+ * Home's Recent: the pages visited last in `workspaces`, those Home lists, newest first, `limit` at most, each as its
+ * workspace's glimpse read it. A page that is gone, of a workspace not read yet or of one Home no longer lists, is
+ * left out.
  */
 export function homeRecents(
 	recent: readonly TRecentPage[],
+	workspaces: readonly string[],
 	glimpses: Readonly<Record<string, TGlimpseState>>,
 	limit: number
 ): THomeRecent[] {
 	const out: THomeRecent[] = [];
 	for (const { workspace, path } of recent) {
+		if (!workspaces.includes(workspace)) {
+			continue;
+		}
 		const state = glimpses[workspace];
 		const card =
 			state?.status === 'ready' ? state.glimpse.pages.find((p) => p.path === path) : null;

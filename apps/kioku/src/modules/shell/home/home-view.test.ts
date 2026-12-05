@@ -29,10 +29,12 @@ describe('Home', () => {
 			'/b': ready([card('Two.md'), card('Three.md')]),
 			'/c': { status: 'loading' } as const
 		};
+		const listed = ['/a', '/b', '/c'];
 
 		// Act
-		const all = homeRecents(recent, glimpses, 12);
-		const two = homeRecents(recent, glimpses, 2);
+		const all = homeRecents(recent, listed, glimpses, 12);
+		const two = homeRecents(recent, listed, glimpses, 2);
+		const withoutB = homeRecents(recent, ['/a', '/c'], glimpses, 12);
 
 		// Assert
 		expect(all.map((r) => `${r.workspace}/${r.card.path}`)).toEqual([
@@ -41,6 +43,8 @@ describe('Home', () => {
 			'/b/Three.md'
 		]);
 		expect(two).toHaveLength(2);
+		// A workspace removed from Home takes its pages out of Recent, though its glimpse was read
+		expect(withoutB.map((r) => `${r.workspace}/${r.card.path}`)).toEqual(['/a/One.md']);
 	});
 
 	it('should preview the page visited last, else the one edited last', () => {
