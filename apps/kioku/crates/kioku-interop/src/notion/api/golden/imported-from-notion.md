@@ -25,7 +25,7 @@ Imported from Notion's API on DATE.
 - Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed: 1
 - Tabs, imported as a toggle for each tab: 1
 - Views Kioku has no layout for: form views: 1
-- Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view: 6
+- Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view: 5
 
 ## Repeating templates
 

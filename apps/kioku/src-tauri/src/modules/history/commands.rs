@@ -11,7 +11,8 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
-use kioku_format::frontmatter::{self, CREATED_KEY};
+use crate::modules::index::created;
+use kioku_format::frontmatter;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -444,21 +445,11 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
     }));
 }
 
-/// The page's `created:`, a local day or day and time, in Unix seconds
+/// When the page's `created:` says it was made, in Unix seconds
 fn recorded_creation(file: &Path) -> Option<i64> {
     let text = std::fs::read_to_string(file).ok()?;
     let (properties, _) = frontmatter::parse(&text);
-    let value = properties.get(CREATED_KEY)?.as_str()?.trim();
-    let moment = chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M")
-        .or_else(|_| chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S"))
-        .ok()
-        .or_else(|| {
-            chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d")
-                .ok()?
-                .and_hms_opt(0, 0, 0)
-        })?;
-    let local = moment.and_local_timezone(chrono::Local).earliest()?;
-    return Some(local.timestamp());
+    return created::recorded(&properties).map(|nanos| nanos.div_euclid(1_000_000_000));
 }
 
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the

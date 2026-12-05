@@ -5,6 +5,7 @@
 
 use super::client::ApiError;
 use super::store::{Api, FileRef, Request};
+use super::views;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -33,6 +34,8 @@ pub struct Model {
     pub data_sources: HashMap<String, Value>,
     /// Each database's views in Notion's order
     pub views: HashMap<String, Vec<Value>>,
+    /// The rows each view shows, by view id, in the order Notion shows them, see `view_rows`
+    pub view_rows: HashMap<String, Vec<String>>,
     /// Each data source's rows in the order Notion made them
     pub rows: HashMap<String, Vec<String>>,
     /// Relation values longer than a page object holds, by page and property id
@@ -472,21 +475,33 @@ impl<'a> Walk<'a> {
         match self.api.list(request, "results", &|_| Vec::new()) {
             Ok(references) => {
                 for reference in references {
-                    let Some(view) = reference["id"].as_str() else {
+                    let Some(view_id) = reference["id"].as_str() else {
                         continue;
                     };
                     match self
                         .api
-                        .call(&Request::get(format!("/v1/views/{}", id(view))))
+                        .call(&Request::get(format!("/v1/views/{}", id(view_id))))
                     {
                         Ok(view) => {
                             // A linked view's database lists no data sources; the view names the one it shows
                             if let Some(source) = view["data_source_id"].as_str() {
                                 self.add(Task::DataSource(id(source)));
                             }
+                            let shows_rows = view["type"]
+                                .as_str()
+                                .is_some_and(|t| views::layout(t).is_some());
+                            if shows_rows {
+                                if let Some(rows) = self.view_rows(&id(view_id))? {
+                                    self.model
+                                        .lock()
+                                        .unwrap_or_else(|e| e.into_inner())
+                                        .view_rows
+                                        .insert(id(view_id), rows);
+                                }
+                            }
                             views.push(view);
                         }
-                        Err(error) => self.missing("View", view, None, error)?,
+                        Err(error) => self.missing("View", view_id, None, error)?,
                     }
                 }
             }
@@ -557,6 +572,50 @@ impl<'a> Walk<'a> {
             Err(error) => self.missing("Templates", source, None, error)?,
         }
         Ok(())
+    }
+
+    /// The ids of the rows `view` shows, in the order Notion shows them. Notion's query of a view applies its filter
+    /// and sorts, and gives the rows they tie, or every row of a view without sorts, in the view's manual order,
+    /// which each view keeps of its own; a data source's query answers no such order. The query keeps its rows for
+    /// later pages for a few minutes. `None` where Notion doesn't answer it, such as for a query that expired before
+    /// a resumed import read on.
+    fn view_rows(&self, view: &str) -> Result<Option<Vec<String>>, ApiError> {
+        let ids = |answer: &Value| -> Vec<String> {
+            answer["results"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|r| r["id"].as_str().map(id))
+                .collect()
+        };
+        let request = Request::post(
+            format!("/v1/views/{view}/queries"),
+            json!({ "page_size": 100 }),
+        );
+        let mut answer = match self.api.call(&request) {
+            Ok(answer) => answer,
+            Err(error) if error.is_missing() => return Ok(None),
+            Err(error) => return Err(error),
+        };
+        let Some(query) = answer["id"].as_str().map(str::to_string) else {
+            return Ok(None);
+        };
+        let mut rows = ids(&answer);
+        while let Some(cursor) = answer["next_cursor"]
+            .as_str()
+            .filter(|_| answer["has_more"].as_bool() != Some(false))
+        {
+            let request = Request::get(format!("/v1/views/{view}/queries/{query}"))
+                .with_query("start_cursor", cursor)
+                .with_query("page_size", "100");
+            answer = match self.api.call(&request) {
+                Ok(answer) => answer,
+                Err(error) if error.is_missing() => return Ok(None),
+                Err(error) => return Err(error),
+            };
+            rows.extend(ids(&answer));
+        }
+        Ok(Some(rows))
     }
 
     /// Every row, oldest first. A query answers 10,000 rows at most, so after that many the next query starts at

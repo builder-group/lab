@@ -26,6 +26,7 @@
 //! assert_eq!(frontmatter::read(&changed).unwrap()["Tags"], json!(["a", "b"]));
 //! ```
 
+use crate::dates::{self, DateValue};
 use crate::order;
 use crate::title::{ALIASES_KEY, TITLE_KEY};
 use crate::yaml::{self, scalar, Dates, Quote};
@@ -141,6 +142,23 @@ pub fn parse(text: &str) -> (Map<String, Value>, &str) {
         Some(split) => (properties(split.yaml).unwrap_or_default(), split.body),
         None => (Map::new(), text),
     }
+}
+
+/// When the page was made by its `created:`, a day or a local day and time, read as a date value reads it. It wins
+/// over anything else a reader knows of when the page was made, such as the version that added it. `None` without
+/// the key or for a value that isn't one day or moment.
+///
+/// ```
+/// use kioku_format::frontmatter;
+/// use serde_json::{json, Map};
+///
+/// let page = Map::from_iter([("created".to_string(), json!("2026-11-27T10:00"))]);
+/// assert!(frontmatter::created(&page).unwrap().has_time);
+/// assert_eq!(frontmatter::created(&Map::from_iter([("created".to_string(), json!("soon"))])), None);
+/// ```
+#[must_use]
+pub fn created(properties: &Map<String, Value>) -> Option<DateValue> {
+    dates::parse_text(properties.get(CREATED_KEY)?.as_str()?)
 }
 
 /// The properties of a page's text

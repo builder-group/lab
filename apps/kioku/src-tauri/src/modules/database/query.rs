@@ -6,7 +6,7 @@ use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
-use crate::modules::index::{self, refresh, sql};
+use crate::modules::index::{self, created, refresh, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::{links, names};
@@ -198,13 +198,13 @@ pub struct RowGroup {
 }
 
 /// The order of rows nothing else orders, in every layout: after a view's groups, sorts and dragged order, rows go in
-/// the order they were made in, as Notion's do, by the index's `created` times, then by title and path, so the order
-/// never jumps between queries
-fn unsorted_order() -> [&'static str; 3] {
+/// the order they were made in, as Notion's do, by `created:` or else the version that added them
+/// (`index::created::MADE_AT`), then by title and path, so the order never jumps between queries
+fn unsorted_order() -> [String; 3] {
     return [
-        "coalesce((SELECT at FROM created WHERE created.path = pages.path), 9223372036854775807)",
-        "pages.title COLLATE fold",
-        "pages.path",
+        format!("coalesce({}, 9223372036854775807)", created::MADE_AT),
+        "pages.title COLLATE fold".to_string(),
+        "pages.path".to_string(),
     ];
 }
 
@@ -290,7 +290,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.title LIMIT 1), 1000000000)"
         ));
     }
-    order.extend(unsorted_order().map(String::from));
+    order.extend(unsorted_order());
 
     let Plan {
         mut args,
@@ -1854,6 +1854,46 @@ mod tests {
             return page.groups.iter().flatten().map(|g| g.count).collect();
         };
         assert_eq!(counts(&window), counts(&all));
+    }
+
+    #[test]
+    fn rows_come_in_the_order_their_created_key_says_they_were_made_which_a_created_property_shows()
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join(".git")).unwrap();
+        fs::create_dir_all(root.join("trips")).unwrap();
+        fs::write(
+            root.join("trips/database.yaml"),
+            "$kioku: database@1\ntitle: Trips\nproperties:\n  - name: Made\n    type: created\n",
+        )
+        .unwrap();
+        let page = |name: &str, created: &str| {
+            let created = match created {
+                "" => String::new(),
+                at => format!("created: {at}\n"),
+            };
+            fs::write(
+                root.join(format!("trips/{name}.md")),
+                format!("---\ntitle: {name}\n{created}---\n"),
+            )
+            .unwrap();
+        };
+        page("Alps", "2026-03-02T09:30");
+        page("Baltic", "2026-03-01");
+        page("Coast", "");
+        page("Delta", "not a day");
+        let mut conn = open(root).unwrap();
+        let trips = run(&mut conn, root, &query("trips", json!([])));
+        // Rows whose `created:` says when they were made come by it, before those made by their files today
+        assert_eq!(&titles(&trips)[..2], ["Baltic", "Alps"]);
+        assert_eq!(row(&trips, "Alps")["Made"], json!("2026-03-02T09:30"));
+        assert_eq!(row(&trips, "Baltic")["Made"], json!("2026-03-01"));
+        assert_ne!(row(&trips, "Delta")["Made"], json!("not a day"));
+        // A changed `created:` moves the row
+        page("Alps", "2026-02-28");
+        let trips = run(&mut conn, root, &query("trips", json!([])));
+        assert_eq!(&titles(&trips)[..2], ["Alps", "Baltic"]);
     }
 
     #[test]

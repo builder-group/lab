@@ -838,11 +838,13 @@ impl<'a> Build<'a> {
             }
             let row_ref = |page: &str| self.row_ref(page);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: None,
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(view, &scope) {
                 Ok(mut converted) => {
@@ -893,6 +895,23 @@ impl<'a> Build<'a> {
             ));
         }
         Ok(out)
+    }
+
+    /// The imported rows a view shows, in Notion's order, by the view's id
+    fn shown_rows(&self, view: &str) -> Option<Vec<views::Row<'_>>> {
+        let rows = self.model.view_rows.get(&id(view))?;
+        let shown = rows.iter().filter_map(|row| {
+            Some(views::Row {
+                title: self.titles.get(row)?,
+                path: self.path.get(row)?,
+                made: self
+                    .created(row)
+                    .and_then(|created| kioku_format::dates::parse_text(&created))
+                    .map(|made| made.start),
+                properties: &self.model.pages.get(row)?["properties"],
+            })
+        });
+        Some(shown.collect())
     }
 
     /// A row as a view's filter names it: its full path, as a link to it names it
@@ -948,20 +967,7 @@ impl<'a> Build<'a> {
             let names: Vec<String> = order.iter().map(|n| yaml::string_scalar(n, true)).collect();
             frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
         }
-        // When the page was made in Notion, which the page's Info shows over the import's version. A template
-        // has none, since a page made from it would take it, and neither has a row of a database with a property
-        // of that name.
-        let created = object["created_time"]
-            .as_str()
-            .and_then(|t| local_date(t, self.zone))
-            .map(|created| yaml_date(&created));
-        let is_taken = row_source.as_ref().is_some_and(|source| {
-            self.schemas[source]
-                .props
-                .iter()
-                .any(|p| p.name.eq_ignore_ascii_case(CREATED_KEY))
-        });
-        if let Some(created) = created.filter(|_| !is_template && !is_taken) {
+        if let Some(created) = self.created(page) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
         }
         // Notion's Lock page, which the API answers as `is_locked`. Full width it doesn't answer, see
@@ -1014,6 +1020,30 @@ impl<'a> Build<'a> {
             self.summary.pages += 1;
         }
         Ok(())
+    }
+
+    /// The page's `created:`, when it was made in Notion, which Kioku takes over the import's version. A template has
+    /// none, since a page made from it would take it, and neither has a row of a database with a property of that
+    /// name.
+    fn created(&self, page: &str) -> Option<String> {
+        let object = self.model.pages.get(page)?;
+        if self.model.templates.contains_key(page) {
+            return None;
+        }
+        let is_taken = self
+            .row_source(object)
+            .and_then(|source| self.schemas.get(&source))
+            .is_some_and(|schema| {
+                schema
+                    .props
+                    .iter()
+                    .any(|p| p.name.eq_ignore_ascii_case(CREATED_KEY))
+            });
+        if is_taken {
+            return None;
+        }
+        let created = local_date(object["created_time"].as_str()?, self.zone)?;
+        Some(yaml_date(&created))
     }
 
     fn row_source(&self, page: &Value) -> Option<String> {
@@ -1255,11 +1285,13 @@ impl<'a> Build<'a> {
             };
             let row_ref = |p: &str| self.row_ref(p);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(notion_view, &scope) {
                 Ok(view) => {
