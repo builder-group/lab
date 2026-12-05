@@ -4,20 +4,19 @@ import {
 	FileCodeIcon,
 	FileInputIcon,
 	FilePlusIcon,
+	FolderClosedIcon,
 	FolderOpenIcon,
 	HistoryIcon,
-	InfoIcon,
 	Link2Icon,
 	MonitorIcon,
 	MoonIcon,
-	PagePanelIcon,
 	PanelLeftIcon,
+	PLACE_ICONS,
 	SaveIcon,
 	SettingsIcon,
 	SquarePlusIcon,
 	SunMediumIcon,
 	Table2Icon,
-	TableOfContentsIcon,
 	Trash2Icon,
 	tryOrTell,
 	type TIcon,
@@ -60,7 +59,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	{ id: 'sidebar', icon: PanelLeftIcon, label: 'Toggle sidebar', menu: 'toggle_sidebar' },
 	{
 		id: 'page-info',
-		icon: InfoIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Show page info',
 		menu: 'toggle_page_panel',
 		keywords: ['page panel', 'properties', 'backlinks', 'linked from', 'history', 'words'],
@@ -70,7 +69,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'page-contents',
-		icon: TableOfContentsIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Show contents',
 		keywords: ['page panel', 'outline', 'headings', 'table of contents'],
 		isSearchOnly: true,
@@ -79,7 +78,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'page-panel-hide',
-		icon: PagePanelIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Hide page panel',
 		menu: 'toggle_page_panel',
 		isSearchOnly: true,
@@ -137,6 +136,15 @@ export const APP_COMMANDS: TAppCommand[] = [
 		icon: FileInputIcon,
 		label: 'Import from Notion…',
 		run: ({ shell }) => shell.$isImportOpen.set(true)
+	},
+	{
+		id: 'close-workspace',
+		icon: FolderClosedIcon,
+		label: 'Close workspace',
+		menu: 'close_workspace',
+		// Rare, releasing the folder, so it shows only when asked for
+		keywords: ['release folder', 'leave workspace'],
+		isSearchOnly: true
 	},
 	...(
 		[

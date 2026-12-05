@@ -10,9 +10,9 @@ import {
 	MoveHorizontalIcon,
 	PanelTopOpenIcon,
 	PencilIcon,
+	PLACE_ICONS,
 	PlusIcon,
 	SearchIcon,
-	SidePeekIcon,
 	StarIcon,
 	StarOffIcon,
 	Table2Icon,
@@ -53,7 +53,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 					{
 						id: 'peek',
 						label: 'Open in side peek',
-						icon: SidePeekIcon,
+						icon: PLACE_ICONS.side_peek,
 						shortcut: '⌥-click',
 						run: () => workspace.peekPage(path)
 					}

@@ -83,7 +83,12 @@ export const Home: React.FC<THomeProps> = (props) => {
 			}
 		/>
 	);
-	const workspaces = home.workspaces.map((path) => (
+	// The open workspace leads, the way back to its tabs
+	const listed =
+		here == null || !home.workspaces.includes(here.path)
+			? home.workspaces
+			: [here.path, ...home.workspaces.filter((path) => path !== here.path)];
+	const workspaces = listed.map((path) => (
 		<WorkspaceTile
 			key={path}
 			path={path}

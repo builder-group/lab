@@ -45,7 +45,7 @@ export const databaseView = defineBlock({
 	icon: 'table-2',
 	// Notion's linked view's menu opens its database as a page or in the side peek
 	actions: [
-		{ id: 'open-page', label: 'Open as page', icon: 'arrow-up-right' },
+		{ id: 'open-page', label: 'Open as page', icon: 'full-page' },
 		{ id: 'open-peek', label: 'Open in side peek', icon: 'side-peek' }
 	],
 	markdown: { fence: 'view' },

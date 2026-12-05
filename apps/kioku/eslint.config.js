@@ -48,6 +48,24 @@ export default [
 		}
 	},
 	{
+		// A place a page opens in shows one icon wherever it is opened from, taken from `PLACE_ICONS`, see
+		// docs/decisions/icons.md
+		files: ['src/modules/**/*.{ts,tsx}'],
+		// TODO: Move the database module's openers to `PLACE_ICONS` with its cards work: a row's Open and Open in side
+		// peek, and the view block's Open
+		ignores: ['src/modules/database/**'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name=/^(SidePeek|CenterPeek|FullPage|PagePanel)Icon$/]",
+					message: "Show a place's icon as `PLACE_ICONS.<place>` from @/components."
+				}
+			]
+		}
+	},
+	{
 		// What the window keeps on the device goes through one versioned store, see src/environment/device-storage.ts
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['src/environment/device-storage.ts', 'src/environment/device-storage.test.ts'],

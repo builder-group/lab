@@ -8,6 +8,7 @@ import { findNode, reviewPlace, useWorkspace, type TabsCx } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
 import { FolderView } from './FolderView';
 import { Home, type THomeActions } from './home/Home';
+import { HomeBand } from './home/HomeWindow';
 import { ImportDialog } from './import/ImportDialog';
 import { NewTab } from './NewTab';
 import { MoveDialog } from './page-menu/MoveDialog';
@@ -27,7 +28,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onImportNew, home, onClose } = props;
 	const workspace = useWorkspace();
-	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
+	const shell = React.useMemo(() => new ShellCx(workspace, onClose), [workspace, onClose]);
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const review = useFeatureState(workspace.tabs.$review);
 	const mode = useFeatureState(workspace.tabs.$mode);
@@ -78,7 +79,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const hasPanel = shownPath != null && !isFolder;
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
-			<TabStrip shell={shell} />
+			{/* Home is a place of the whole window, so its band takes the tab strip's place */}
+			{isHomeShown ? <HomeBand onBack={() => shell.hideHome()} /> : <TabStrip shell={shell} />}
 
 			{isHomeShown ? (
 				<main className="flex min-h-0 flex-1 px-2 pb-2">
@@ -103,7 +105,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					recent={home.workspaces.filter((path) => path !== workspace.root)}
 					onOpen={home.onOpen}
 					onSwitch={home.onOpenFolder}
-					onClose={onClose}
 				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
 					{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
@@ -185,6 +186,7 @@ interface TWorkbenchProps {
 	onImportNew: () => void;
 	/** What Home starts, opens and forgets, see `Home` */
 	home: THomeActions;
+	/** Closes the workspace for Home, from the File menu and ⌘K; the same function while the workspace is open */
 	onClose: () => void;
 }
 

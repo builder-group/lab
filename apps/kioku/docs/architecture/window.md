@@ -70,7 +70,7 @@ Errors the person should see are told with `tellError` and `tryOrTell`, an actio
 
 ### Home
 
-Home is the place above workspaces, `shell/home/`, see [Home is above workspaces](../decisions/home.md). The app owns the flows it starts, the remembered workspaces and opening one, and hands them to Home as `THomeActions`; the workbench adds the open workspace, which Home goes back to rather than opens. `ShellCx.$isHomeShown` says whether Home shows, and a change of the tab shown hides it. While it shows, the sidebar and the tab's card stay mounted and hidden, so going back is instant. `useGlimpses` reads each listed workspace through `workspace_glimpse` whenever Home shows, after writing the open pages' typing, and the pages visited come from `recent-pages`, one device record across workspaces.
+Home is the place above workspaces, `shell/home/`, see [Home is above workspaces](../decisions/home.md). The app owns the flows it starts, the remembered workspaces and opening one, and hands them to Home as `THomeActions`; the workbench adds the open workspace, which Home goes back to rather than opens. `ShellCx.$isHomeShown` says whether Home shows, and a change of the tab shown hides it, as do ⌘[ and Escape. While it shows, `HomeBand` takes the tab strip's place, and the sidebar and the tab's card stay mounted and hidden, so going back is instant. `useGlimpses` reads each listed workspace through `workspace_glimpse` whenever Home shows, after writing the open pages' typing, and the pages visited come from `recent-pages`, one device record across workspaces.
 
 ### Tabs and modes
 

@@ -25,7 +25,8 @@ const MENU_NAMES: Record<AppMenu, string> = {
 	toggle_markdown_mode: 'Edit as Markdown',
 	next_tab: 'Next tab',
 	previous_tab: 'Previous tab',
-	open_settings: 'Settings'
+	open_settings: 'Settings',
+	close_workspace: 'Close workspace'
 };
 
 /** ⌘[ and ⌘] like Notion, and ⌃Tab and ⌃⇧Tab like browsers, beside the menu's ⇧⌘[ and ⇧⌘] */
