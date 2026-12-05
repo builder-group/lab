@@ -16,6 +16,7 @@ import { RowProperties } from '../parts/RowProperties';
  */
 export const ListView: React.FC<TListViewProps> = (props) => {
 	const {
+		folder,
 		page,
 		items,
 		columns,
@@ -26,6 +27,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 		onShowRows,
 		onToggleGroup,
 		onOpenRow,
+		onSetValue,
 		onCreateIn
 	} = props;
 	const boxRef = React.useRef<HTMLDivElement>(null);
@@ -105,9 +107,11 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							key={row.path}
 							line={line.index}
 							measureRef={measureElement}
+							folder={folder}
 							row={row}
 							columns={shown}
 							onOpen={onOpenRow}
+							onSetValue={onSetValue}
 						/>
 					);
 				})}
@@ -117,6 +121,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 };
 
 interface TListViewProps {
+	folder: string;
 	/** The fetched rows, those around the part in view */
 	page: RowPage;
 	/** Every line the list shows, see `rowItems` */
@@ -132,6 +137,7 @@ interface TListViewProps {
 	onToggleGroup: (key: string) => void;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
 }
 
 // Heights before a line is measured
@@ -139,7 +145,7 @@ const ROW_HEIGHT = 32;
 const GROUP_HEIGHT = 40;
 
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
-	const { line, measureRef, row, columns, onOpen } = props;
+	const { line, measureRef, folder, row, columns, onOpen, onSetValue } = props;
 	const workspace = useWorkspace();
 	return (
 		<div
@@ -163,7 +169,13 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			<span className="text-base-content label-fade flex-1 text-sm font-medium">
 				<ShownTitle path={row.path} />
 			</span>
-			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />
+			<RowProperties
+				folder={folder}
+				row={row}
+				columns={columns}
+				onSetValue={onSetValue}
+				className="max-w-[60%] justify-end"
+			/>
 		</div>
 	);
 });
@@ -172,7 +184,9 @@ interface TListRowProps {
 	/** The row's place among the list's lines, which the virtualizer measures it by */
 	line: number;
 	measureRef: (element: HTMLDivElement | null) => void;
+	folder: string;
 	row: Row;
 	columns: TProperty[];
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
 }

@@ -23,6 +23,7 @@ import { optionColor, optionStyle } from '../../properties/option-colors';
 import { OptionMenu, optionsOf, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
+import { withEdits, type TPendingEdit } from '../../rows/row-window';
 import { addRowIn, groupLabel, setRowValues } from '../../rows/rows';
 import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
@@ -52,8 +53,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		thisPath,
 		views,
 		query: base,
+		edits,
 		reload,
 		onOpenRow,
+		onSetValue,
 		onRename
 	} = props;
 	const workspace = useWorkspace();
@@ -116,6 +119,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		[base, caps, openGroups, isMulti, groupName, lanes, subName]
 	);
 	const fetched = useRowQueries(queries, page, revision);
+	// A value changed on a card shows at once, until the columns read after its write arrive
+	const shownEdits = React.useMemo(
+		() => edits.filter((edit) => edit.until > fetched.revision),
+		[edits, fetched.revision]
+	);
 	// Each column's fetched rows by its key
 	const pages = React.useMemo(() => {
 		const byKey = new Map<string, RowPage>();
@@ -123,11 +131,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		for (const group of openGroups) {
 			const fetchedPage = isMulti || group.count > 0 ? fetched.pages?.[i++] : undefined;
 			if (fetchedPage != null) {
-				byKey.set(group.key, fetchedPage);
+				byKey.set(group.key, withEdits(fetchedPage, shownEdits));
 			}
 		}
 		return byKey;
-	}, [openGroups, isMulti, fetched.pages]);
+	}, [openGroups, isMulti, fetched.pages, shownEdits]);
 	// Each column's count: its option's rows for a multi-select, else the index's group count
 	const counts = React.useMemo(() => {
 		const byKey = new Map<string, number>();
@@ -433,6 +441,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								<DropSlot height={carried?.height} />
 							) : null}
 							<BoardCard
+								folder={folder}
 								row={row}
 								columns={shown}
 								isCarried={carried?.item.row.path === row.path}
@@ -444,6 +453,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 										onOpenRow(row.path, e);
 									}
 								}}
+								onSetValue={onSetValue}
 								onRename={(title) => onRename(row, title)}
 							/>
 						</React.Fragment>
@@ -624,7 +634,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			{rowOrder.dialog}
 			{carried != null ? (
 				<div style={carriedStyle(carried)}>
-					<BoardCard row={carried.item.row} columns={shown} isLifted />
+					<BoardCard folder={folder} row={carried.item.row} columns={shown} isLifted />
 				</div>
 			) : null}
 		</div>
@@ -647,8 +657,11 @@ interface TBoardViewProps {
 	thisPath: string | null;
 	/** The views, for hiding groups and saving a dragged order; `null` where the view can't be changed */
 	views: TViews | null;
+	/** Values changed on cards but not read back yet, which show over the fetched cards, see `TLayoutProps.edits` */
+	edits: readonly TPendingEdit[];
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 }
 
@@ -862,6 +875,7 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 
 const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	const {
+		folder,
 		row,
 		columns,
 		isCarried = false,
@@ -869,6 +883,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		isLifted = false,
 		onPointerDown,
 		onOpen,
+		onSetValue,
 		onRename
 	} = props;
 	const workspace = useWorkspace();
@@ -907,7 +922,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',
@@ -929,7 +944,14 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 					title
 				)}
 			</CardTitle>
-			<RowProperties row={row} columns={columns} isStacked />
+			<RowProperties
+				folder={folder}
+				row={row}
+				columns={columns}
+				isStacked
+				// A card not written yet has no file to change, and the carried copy is only a picture
+				onSetValue={isLifted || row.path.startsWith(NEW_CARD) ? undefined : onSetValue}
+			/>
 			{canRename && !isRenaming ? (
 				<IconButton
 					label="Rename"
@@ -996,6 +1018,7 @@ const PEEKED =
 	'bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-100))]';
 
 interface TBoardCardProps {
+	folder: string;
 	row: Row;
 	columns: TProperty[];
 	/** The card's place while its copy is carried */
@@ -1006,6 +1029,7 @@ interface TBoardCardProps {
 	isLifted?: boolean;
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
 	onOpen?: (event?: React.MouseEvent) => void;
+	onSetValue?: (row: Row, name: string, value: unknown) => void;
 	/** Renames the card's page, from Notion's pencil on hover */
 	onRename?: (title: string) => void;
 }

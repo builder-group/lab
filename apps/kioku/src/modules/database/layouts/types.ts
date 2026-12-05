@@ -2,7 +2,7 @@ import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
-import type { TRowItem } from '../rows/row-window';
+import type { TPendingEdit, TRowItem } from '../rows/row-window';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -108,6 +108,12 @@ export interface TLayoutProps {
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
+	/**
+	 * Values changed but not read back yet, already laid over `page`; a layout fetching its own rows lays those its
+	 * rows don't show yet over them, see `withEdits`
+	 */
+	edits: readonly TPendingEdit[];
+	/** Changes a row's value, which shows at once, until the rows read after its write show it */
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 	/**
