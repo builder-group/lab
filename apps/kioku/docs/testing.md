@@ -170,7 +170,12 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 
 ```sh
 node scripts/time-action.ts <workspace> move <page> <folder> [--rounds 2] [--port 1470]
+node scripts/time-action.ts <workspace>          # lists every action and what it takes
 ```
+
+The actions are the day-to-day ones: launching cold and with the index, opening a page with its view blocks, a database's view and scrolling it, a sort and a filter, typing and its undo, search per key, a new page and a new row, a rename that links follow, a delete with its undo and Trash, a version, Home and a move. The clone's git index is refreshed after cloning, as a version leaves the person's, since a fresh clone's makes every `git status` read the files it wrote in the same second again, many times as long on a big workspace.
+
+What the person waits for in the window, from the key or click until the screen shows the result, is timed in WebKit on the same clone through the dev bridge and Vite, as the e2e suites run: the time-action numbers are Rust's share of it. The targets: under 100 ms for a key or a click that changes what shows, under about 300 ms to open something, and feedback for anything longer, without blocking typing.
 
 ### What keeps the editor fast
 

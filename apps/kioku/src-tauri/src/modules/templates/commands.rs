@@ -1,6 +1,7 @@
 //! The app's commands for templates. The window passes its own local time as `now` or `at`, so a page is made for
 //! the day the person sees.
 
+use crate::common::timing::lap;
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::new_row::RowLink;
@@ -28,6 +29,7 @@ pub fn create_from_template(
     };
     let made = templates::create_from_template(&root, &Author::You, args, today)?;
     let at = [made.path.clone()];
+    let _listing = lap("template: file list change");
     return Ok(Listed::at(&root, made, &at));
 }
 

@@ -3,6 +3,7 @@
 
 use super::parts::{self, Credit, Piece, Session};
 use super::renames;
+use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
@@ -522,7 +523,10 @@ impl From<Attribution> for AgentEdit {
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     let root = root(&root_path)?;
+    let listing = lap("changes: list");
     let mut list = trust::changes(&root)?;
+    drop(listing);
+    let crediting = lap("changes: credits");
     let mut attribution = workspace::locked(&root, || {
         if list.iter().any(|c| c.origin == trust::Origin::Outside) {
             list = trust::recheck_outside(&root, std::mem::take(&mut list))?;
@@ -531,6 +535,8 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
         }
         return agent_edits::attribution(&root);
     })?;
+    drop(crediting);
+    let _pairing = lap("changes: renames and titles");
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
