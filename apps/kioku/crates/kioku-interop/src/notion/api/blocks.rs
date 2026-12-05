@@ -313,6 +313,10 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             }
             // Kioku has no button block, and Notion's API gives no button's label or actions
             "button" => cx.left_out("Buttons, whose label and actions Notion's API doesn't give"),
+            // Notion's API answers a Google Drive file with its kind only, no name or link to write a bookmark from
+            "drive" => cx.left_out(
+                "Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks",
+            ),
             what => cx.left_out(&format!("Blocks the API doesn't read: {what}")),
         },
         other => cx.left_out(&format!("Blocks of type {other}")),

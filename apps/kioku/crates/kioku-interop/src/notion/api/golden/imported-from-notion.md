@@ -10,14 +10,15 @@ Imported from Notion's API on DATE.
 | Rows | 12 |
 | Relation links | 5 resolved, 0 to pages not imported |
 | Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
-| View blocks | 4 |
+| View blocks | 5 |
 | Files | 7 |
-| Files that couldn't be downloaded | 1 |
+| Files that couldn't be downloaded | 2 |
 | Pages and databases the integration couldn't read | 2 |
 
 ## Left out or changed
 
 - Buttons, whose label and actions Notion's API doesn't give: 1
+- Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks: 1
 - Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
@@ -41,6 +42,7 @@ Notion's API doesn't say which templates repeat, so none of the imported ones do
 Notion still has these on its pages, and importing again into a new folder tries them again.
 
 - lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403
+- cover in `life-hub/weekly-review`: images.example.com refused the connection
 
 ## Not shared with the integration
 

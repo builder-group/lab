@@ -28,7 +28,7 @@ mod views;
 mod tests;
 
 pub use build::Zone;
-pub use client::{ApiError, Http, Secret, Transport, API_URL};
+pub use client::{ApiError, Http, Secret, Transport, Unreached, API_URL};
 pub use fetch::Start;
 
 use crate::stage::{Files, Progress, Staged};

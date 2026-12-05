@@ -153,19 +153,28 @@ pub fn embeds(document: &Document) -> Vec<Embed> {
 }
 
 /// What a new anchor of the block is made from: the block's words, its text or title, or for a block without them
-/// the words of the first block inside it that has some, and its kind, which names it when it has no words
+/// the words of the first block inside it that has some, and its kind, which names it when it has no words. A fenced
+/// block's words are what `settings` reads from its family and YAML, such as a view's name, since this crate reads
+/// no YAML: `kioku_format::anchors::words_of` passes the format's.
 #[must_use]
-pub fn anchor_words(block: &Block) -> (String, String) {
-    (words_of(block).unwrap_or_default(), kind_of(block))
+pub fn anchor_words(
+    block: &Block,
+    settings: &dyn Fn(&str, &str) -> Option<String>,
+) -> (String, String) {
+    (
+        words_of(block, settings).unwrap_or_default(),
+        kind_of(block),
+    )
 }
 
-fn words_of(block: &Block) -> Option<String> {
+fn words_of(block: &Block, settings: &dyn Fn(&str, &str) -> Option<String>) -> Option<String> {
     let own = match &block.kind {
         BlockKind::Paragraph { content, .. } if !is_media(block) => Some(plain_text(content)),
         BlockKind::Heading { content, .. } => Some(plain_text(content)),
         BlockKind::Callout { title, .. } | BlockKind::Container { title, .. } => {
             title.as_ref().map(|t| plain_text(&t.content))
         }
+        BlockKind::FencedBlock { name, text, .. } => settings(name, text),
         _ => None,
     }
     .filter(|words| !words.trim().is_empty());
@@ -173,7 +182,9 @@ fn words_of(block: &Block) -> Option<String> {
         BlockKind::Item { .. }
         | BlockKind::Quote { .. }
         | BlockKind::Callout { .. }
-        | BlockKind::Container { .. } => own.or_else(|| block.children().iter().find_map(words_of)),
+        | BlockKind::Container { .. } => {
+            own.or_else(|| block.children().iter().find_map(|b| words_of(b, settings)))
+        }
         _ => own,
     }
 }
@@ -702,8 +713,21 @@ mod tests {
 
     #[test]
     fn words_come_from_the_block_or_the_first_block_inside_it() {
-        let words = |text: &str| anchor_words(&parse(text).blocks[0]);
+        // A stand-in for the format's reading of a view's YAML
+        let named = |family: &str, yaml: &str| {
+            let name = yaml.strip_prefix("name: ")?.trim();
+            (family == "view").then(|| name.to_string())
+        };
+        let words = |text: &str| anchor_words(&parse(text).blocks[0], &named);
         assert_eq!(words("Read *my* commitment\n").0, "Read my commitment");
+        assert_eq!(
+            words(":::synced\n\n```kioku-view@1\nname: Inbox\n```\n\n:::\n").0,
+            "Inbox"
+        );
+        assert_eq!(
+            words(":::synced\n\n::::columns\n:::column\n\nLeft side\n\n:::\n::::\n\n:::\n").0,
+            "Left side"
+        );
         assert_eq!(words(":::synced\n\n> [!tip] Read it\n\n:::\n").0, "Read it");
         assert_eq!(
             words(":::synced\n\n| a |\n| --- |\n\n:::\n"),

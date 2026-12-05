@@ -187,7 +187,7 @@ impl<'a> Build<'a> {
     // MARK: - Synced blocks
 
     /// Places every synced block's original before a page is written, so each copy knows the page and anchor it
-    /// embeds: an original stays in its page, a `:::synced` container with an anchor from its first words, unique in
+    /// embeds: an original stays in its page, a `:::synced` container with an anchor from its words, unique in
     /// that page. An original whose page isn't imported but whose content a copy reads is kept in the first page
     /// showing it, pages before templates, and the others embed it there. One nothing reads stays out, counted when
     /// its copies are written.
@@ -219,7 +219,8 @@ impl<'a> Build<'a> {
             if !block["synced_block"]["synced_from"].is_null() {
                 continue;
             }
-            let words = first_words(&self.children_of(&block_id));
+            let children = self.children_of(&block_id);
+            let words = self.first_words(&children);
             let anchor = place(page, &words);
             self.synced.insert(
                 block_id,
@@ -249,7 +250,8 @@ impl<'a> Build<'a> {
             if content.is_empty() {
                 continue;
             }
-            let anchor = place(page, &first_words(&content));
+            let words = self.first_words(&content);
+            let anchor = place(page, &words);
             self.left_out_add("Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed");
             self.synced.insert(
                 original,
@@ -260,6 +262,50 @@ impl<'a> Build<'a> {
                 },
             );
         }
+    }
+
+    /// The words of the first of `list` that has some, which a synced block's anchor is made from, by the body
+    /// spec's block anchors as `kioku_format::anchors::words_of` reads them in a page: a block's text, a linked
+    /// view's first view's name, or for a list item, quote, callout, toggle or column without them the words of the
+    /// first block inside it that has some
+    fn first_words(&mut self, list: &[Value]) -> String {
+        for block in list {
+            let kind = block["type"].as_str().unwrap_or_default();
+            let own = match kind {
+                "child_database" => block["id"]
+                    .as_str()
+                    .and_then(|database| self.model.views.get(&id(database))?.first())
+                    .and_then(|view| view["name"].as_str())
+                    .map(str::to_string),
+                _ => Some(blocks::plain(&block[kind]["rich_text"])),
+            };
+            if let Some(words) = own.filter(|w| !w.trim().is_empty()) {
+                return words;
+            }
+            let holds_blocks = matches!(
+                kind,
+                "bulleted_list_item"
+                    | "numbered_list_item"
+                    | "to_do"
+                    | "quote"
+                    | "callout"
+                    | "toggle"
+                    | "column_list"
+                    | "column"
+                    | "synced_block"
+            );
+            if holds_blocks && block["has_children"].as_bool() == Some(true) {
+                let Some(block_id) = block["id"].as_str().map(id) else {
+                    continue;
+                };
+                let children = self.children_of(&block_id);
+                let words = self.first_words(&children);
+                if !words.is_empty() {
+                    return words;
+                }
+            }
+        }
+        String::new()
     }
 
     /// The synced blocks of a page in page order, at any depth but in subpages and databases
@@ -1566,17 +1612,6 @@ fn with_extension(name: &str, bytes: &[u8]) -> String {
         Some(ext) if !has_extension => format!("{name}.{ext}"),
         _ => name.to_string(),
     }
-}
-
-/// The words of the first of `list` that has some, what a synced block's anchor is made from
-fn first_words(list: &[Value]) -> String {
-    list.iter()
-        .find_map(|block| {
-            let kind = block["type"].as_str()?;
-            let words = blocks::plain(&block[kind]["rich_text"]);
-            (!words.trim().is_empty()).then_some(words)
-        })
-        .unwrap_or_default()
 }
 
 /// The conversion's view of the import while it writes one page

@@ -316,6 +316,8 @@ pub struct Api {
 pub struct FileRef {
     pub key: String,
     pub url: String,
+    /// The site holding the file when it isn't Notion's, such as an icon linked from elsewhere: `example.com`
+    pub site: Option<String>,
 }
 
 impl Api {
@@ -421,10 +423,15 @@ impl Api {
                 self.mark_recorded(key);
             }
             Err(ApiError::Stopped) => return Err(ApiError::Stopped),
-            Err(error) => self
-                .store
-                .put_file_failure(&file.key, &error.to_string())
-                .map_err(ApiError::Network)?,
+            Err(error) => {
+                let reason = match &file.site {
+                    Some(site) => error.at_site(site),
+                    None => error.to_string(),
+                };
+                self.store
+                    .put_file_failure(&file.key, &reason)
+                    .map_err(ApiError::Network)?;
+            }
         }
         Ok(())
     }
