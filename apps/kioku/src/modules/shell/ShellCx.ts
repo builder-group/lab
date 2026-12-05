@@ -28,7 +28,7 @@ import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
 import { SetupCx } from './setup/SetupCx';
 import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
-import type { TPanelPane } from './side-placement';
+import { sidebarGivesWay, type TPanelPane, type TPeekRoom } from './side-placement';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -136,10 +136,12 @@ export class ShellCx {
 	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;
-	/** Whether the side peek needs the sidebar's room, see `fitSidebarToPeek` */
-	private peekNeedsRoom = false;
-	/** Whether the sidebar is collapsed for the side peek, rather than by the person, so it comes back once the peek is done */
-	private isSidebarCollapsedForPeek = false;
+	/** What the side peek takes of the window, `null` while none shows, see `setPeekRoom` */
+	private peekRoom: TPeekRoom | null = null;
+	/** Whether the window or the side peek needs the sidebar's room, as `fitSidebar` last answered */
+	private needsRoom = false;
+	/** Whether the sidebar is collapsed for the room, rather than by the person, so it comes back once there is room */
+	private isSidebarCollapsedForRoom = false;
 	/** Keys typed after ⌘K opened search, before its field shows to take them */
 	private paletteKeys: KeyHold | null = null;
 	private paletteTyped = '';
@@ -200,6 +202,10 @@ export class ShellCx {
 			this.run(command);
 		};
 		window.addEventListener('keydown', onKeyDown);
+		// The sidebar gives way in a window too narrow for it, and comes back as the window widens
+		const fit = (): void => this.fitSidebar();
+		fit();
+		window.addEventListener('resize', fit);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
 		// A request to show a page's history is for the panel showing then, not for one that shows later
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
@@ -228,6 +234,7 @@ export class ShellCx {
 		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('resize', fit);
 			unlistenPalette();
 			unlistenMenu();
 			unlistenPath();
@@ -445,30 +452,44 @@ export class ShellCx {
 		}
 	}
 
-	/** Shows or hides the sidebar for the person, which is theirs from then on, also while the side peek needs its room */
+	/**
+	 * Shows or hides the sidebar for the person, which is theirs from then on, also while the window or the side peek
+	 * needs its room, until the window crosses that line again, see `fitSidebar`
+	 */
 	toggleSidebar(): void {
 		const next = !this.$isSidebarOpen.get();
-		this.isSidebarCollapsedForPeek = false;
+		this.isSidebarCollapsedForRoom = false;
 		SIDEBAR_OPEN.write(next);
 		this.$isSidebarOpen.set(next);
 	}
 
+	/** Tells the shell what the side peek takes of the window, `null` while none shows, for `fitSidebar` */
+	setPeekRoom(peek: TPeekRoom | null): void {
+		this.peekRoom = peek;
+		this.fitSidebar();
+	}
+
 	/**
-	 * Collapses the sidebar while the side peek needs its room, `needsRoom` by `sidebarGivesWay`, as Notion's does, and
-	 * brings it back once the peek closes or has room again, only if it collapsed it: a sidebar the person collapsed
-	 * stays collapsed, and one they showed beside the peek stays until the peek needs the room anew. Kept off the device,
-	 * so the sidebar opens as the person left it.
+	 * Collapses the sidebar while the window is too narrow for it beside a readable page, or beside the page and the
+	 * side peek, by `sidebarGivesWay`, as Notion's does, and brings it back once there is room again, only if it
+	 * collapsed it. It acts only as the answer changes, when the window or the peek crosses the line, so the person's
+	 * own choice in between stands: a sidebar they collapsed stays collapsed, and one they showed in a narrow window
+	 * stays until the window narrows past the line anew. Kept off the device, so the sidebar opens as the person left it.
 	 */
-	fitSidebarToPeek(needsRoom: boolean): void {
-		if (needsRoom === this.peekNeedsRoom) {
+	private fitSidebar(): void {
+		const needsRoom = sidebarGivesWay(window.innerWidth, {
+			sidebar: this.$sidebarWidth.get(),
+			peek: this.peekRoom
+		});
+		if (needsRoom === this.needsRoom) {
 			return;
 		}
-		this.peekNeedsRoom = needsRoom;
+		this.needsRoom = needsRoom;
 		if (needsRoom && this.$isSidebarOpen.get()) {
-			this.isSidebarCollapsedForPeek = true;
+			this.isSidebarCollapsedForRoom = true;
 			this.$isSidebarOpen.set(false);
-		} else if (!needsRoom && this.isSidebarCollapsedForPeek) {
-			this.isSidebarCollapsedForPeek = false;
+		} else if (!needsRoom && this.isSidebarCollapsedForRoom) {
+			this.isSidebarCollapsedForRoom = false;
 			this.$isSidebarOpen.set(true);
 		}
 	}

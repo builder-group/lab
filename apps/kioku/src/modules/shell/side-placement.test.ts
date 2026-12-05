@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
 	PAGE_BESIDE_PEEK,
+	PAGE_BESIDE_SIDEBAR,
 	PAGE_BESIDE_SURFACE,
 	PEEK_BESIDE_PANEL,
+	ROOM_INSET,
 	sidebarGivesWay,
 	sidePeekWidth,
 	sideWidth
@@ -83,14 +85,24 @@ describe('sidePeekWidth', () => {
 });
 
 describe('sidebarGivesWay', () => {
-	const WIDTHS = { sidebar: 240, peek: 560, tabPanel: 0, gap: 8 };
-	it.each<[string, number, Partial<typeof WIDTHS>, boolean]>([
-		['a wide window keeps the sidebar beside the peek', 1800, {}, false],
-		['a laptop window keeps it while the page keeps its room', 1280, {}, false],
-		['a narrow window gives its room to the peek', 1000, {}, true],
-		['a wider peek takes it sooner', 1280, { peek: 800 }, true],
-		['the tab’s panel takes room too', 1280, { tabPanel: 320 }, true]
-	])('should answer whether %s', (_, window, widths, gives) => {
-		expect(sidebarGivesWay(window, { ...WIDTHS, ...widths })).toBe(gives);
+	const PEEK = { width: 560, tabPanel: 0, gap: 8 };
+	it.each<[string, number, number, Partial<typeof PEEK> | null, boolean]>([
+		['a wide window keeps the sidebar beside the peek', 1800, 240, {}, false],
+		['a laptop window keeps it while the page keeps its room', 1280, 240, {}, false],
+		['a narrow window gives its room to the peek', 1000, 240, {}, true],
+		['a wider peek takes it sooner', 1280, 240, { width: 800 }, true],
+		['the tab’s panel takes room too', 1280, 240, { tabPanel: 320 }, true],
+		['a window without a peek keeps it beside a readable page', 1000, 240, null, false],
+		['a window too narrow for it and a readable page gives way', 840, 240, null, true],
+		['a wider sidebar gives way sooner', 900, 330, null, true]
+	])('should answer whether %s', (_, window, sidebar, peek, gives) => {
+		expect(sidebarGivesWay(window, { sidebar, peek: peek && { ...PEEK, ...peek } })).toBe(gives);
+	});
+
+	it('should keep a readable page at the threshold without a peek', () => {
+		const sidebar = 240;
+		const least = sidebar + ROOM_INSET + PAGE_BESIDE_SIDEBAR;
+		expect(sidebarGivesWay(least, { sidebar, peek: null })).toBe(false);
+		expect(sidebarGivesWay(least - 1, { sidebar, peek: null })).toBe(true);
 	});
 });

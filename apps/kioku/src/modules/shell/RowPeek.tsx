@@ -26,7 +26,7 @@ import {
 } from '../workspace';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
-import { sidebarGivesWay, sidePeekWidth, useSideWidth } from './side-placement';
+import { sidePeekWidth, useSideWidth } from './side-placement';
 import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
@@ -141,29 +141,17 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 };
 
 /**
- * Collapses the sidebar while the side peek, `peekWidth` wide with its panel or `null` while closed, needs its room in
- * the window, and brings it back once it doesn't, see `sidebarGivesWay`. It follows the window's width, telling the
- * shell only when the answer changes.
+ * Tells the shell what the side peek, `peekWidth` wide with its panel or `null` while closed, takes of the window, so
+ * the sidebar gives way while the peek needs its room, see `ShellCx.fitSidebar`
  */
 function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWidth: number): void {
-	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 	React.useEffect(() => {
-		const fit = (): void =>
-			shell.fitSidebarToPeek(
-				peekWidth != null &&
-					sidebarGivesWay(window.innerWidth, {
-						sidebar: sidebarWidth,
-						peek: peekWidth,
-						tabPanel: tabPanelWidth,
-						gap: PEEK_GAP
-					})
-			);
-		fit();
-		window.addEventListener('resize', fit);
-		return () => window.removeEventListener('resize', fit);
-	}, [shell, peekWidth, tabPanelWidth, sidebarWidth]);
+		shell.setPeekRoom(
+			peekWidth == null ? null : { width: peekWidth, tabPanel: tabPanelWidth, gap: PEEK_GAP }
+		);
+	}, [shell, peekWidth, tabPanelWidth]);
 	// Gone with the peek, such as for Settings, the sidebar comes back
-	React.useEffect(() => () => shell.fitSidebarToPeek(false), [shell]);
+	React.useEffect(() => () => shell.setPeekRoom(null), [shell]);
 }
 
 // The widths it can be dragged to, kept on the device
