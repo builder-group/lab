@@ -450,6 +450,10 @@
 	--animate-tooltip-in: fade-in 0.14s var(--ease-out);
 	/* Appears after a moment, so something that finishes fast never flashes */
 	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
+	/* A sidebar row whose move is still on its way dims after a moment, so a fast move never flickers */
+	--animate-moving: moving 0.2s var(--ease-out) 0.3s both;
+	/* Its spinner, which comes in as the row dims */
+	--animate-moving-in: fade-in 0.2s var(--ease-out) 0.3s both;
 	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
 	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
 	/* A floating bar rises a little into place from the page's foot */
@@ -471,6 +475,12 @@
 		from {
 			opacity: 0;
 			scale: 0.97;
+		}
+	}
+
+	@keyframes moving {
+		to {
+			opacity: 0.5;
 		}
 	}
 

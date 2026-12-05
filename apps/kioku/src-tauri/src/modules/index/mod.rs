@@ -16,6 +16,7 @@ pub mod folders;
 
 use crate::environment::{events, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
+use kioku_format::database;
 use kioku_format::frontmatter;
 use kioku_format::links::{self, Pages, Resolved};
 use kioku_format::media::Icon;
@@ -36,7 +37,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 13;
+const VERSION: i64 = 14;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -105,6 +106,7 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              DROP TABLE IF EXISTS aliases;
              DROP TABLE IF EXISTS anchors;
              DROP TABLE IF EXISTS embeds;
+             DROP TABLE IF EXISTS views;
              DROP TABLE IF EXISTS created;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
@@ -159,6 +161,13 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              CREATE INDEX anchors_key ON anchors(key);
              -- Embed blocks, `![[target#^id]]`, with their target as `links` keeps it and the anchor lowercased,
              -- NULL for a whole page
+             -- The databases ` ```kioku-view ` blocks name, by `database:` as names compare, whose move rewrites them
+             CREATE TABLE views (
+                 source INTEGER NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX views_source ON views(source);
+             CREATE INDEX views_key ON views(key);
              CREATE TABLE embeds (
                  source INTEGER NOT NULL,
                  target TEXT NOT NULL,
@@ -652,6 +661,8 @@ struct PageEntry {
     anchors: Vec<String>,
     /// Embed blocks' targets and anchors' ids, lowercased
     embeds: Vec<(String, Option<String>)>,
+    /// The databases its view blocks name, as names compare
+    views: Vec<String>,
 }
 
 impl PageEntry {
@@ -685,6 +696,7 @@ impl PageEntry {
             dates: Vec::new(),
             anchors: Vec::new(),
             embeds: Vec::new(),
+            views: Vec::new(),
         };
     }
 
@@ -761,6 +773,16 @@ impl PageEntry {
                     return (target, embed.anchor.map(|id| id.to_ascii_lowercase()));
                 })
                 .filter(|(target, _)| !target.is_empty())
+                .collect(),
+            views: kioku_markdown::walk(&document.blocks)
+                .filter_map(|block| match &block.kind {
+                    kioku_markdown::BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+                        Some(database::view_block_databases(text))
+                    }
+                    _ => None,
+                })
+                .flatten()
+                .map(|name| fold(name.trim_matches('/')))
                 .collect(),
         };
     }
@@ -883,11 +905,17 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
             ])
             .map_err(sql)?;
     }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO views (source, key) VALUES (?1, ?2)")
+        .map_err(sql)?;
+    for key in &page.views {
+        insert.execute(params![id, key]).map_err(sql)?;
+    }
     return Ok(());
 }
 
 // Tables of what a page holds, by the page's id as `source`
-const PAGE_FACTS: [&str; 5] = ["links", "dates", "aliases", "anchors", "embeds"];
+const PAGE_FACTS: [&str; 6] = ["links", "dates", "aliases", "anchors", "embeds", "views"];
 
 /// The `YYYY-MM-DD` a mention's start or end begins with
 fn day_of(value: &str) -> Option<&str> {
@@ -996,6 +1024,31 @@ pub fn links_in(conn: &Connection, path: &str) -> Result<Vec<(Option<String>, St
         .collect::<Result<Vec<(Option<String>, String)>, _>>()
         .map_err(sql)?;
     return Ok(targets);
+}
+
+/// The pages whose ` ```kioku-view ` blocks may show one of the databases at `folders`: those naming one by its
+/// folder or by its folder's name, sorted by path. Run `refresh` first.
+pub fn pages_viewing(conn: &Connection, folders: &[String]) -> Result<Vec<String>, String> {
+    let keys: HashSet<String> = folders
+        .iter()
+        .flat_map(|folder| [fold(folder), fold(names::name_of(folder))])
+        .collect();
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT DISTINCT pages.path FROM views JOIN pages ON pages.id = views.source
+             WHERE views.key = ?1",
+        )
+        .map_err(sql)?;
+    let mut pages = std::collections::BTreeSet::new();
+    for key in keys {
+        let found = statement
+            .query_map(params![key], |r| r.get::<_, String>(0))
+            .map_err(sql)?
+            .collect::<Result<Vec<String>, _>>()
+            .map_err(sql)?;
+        pages.extend(found);
+    }
+    return Ok(pages.into_iter().collect());
 }
 
 /// The pages holding a block anchor `id`, compared without case, sorted by path. Run `refresh` first.
@@ -1409,6 +1462,51 @@ mod tests {
         });
         assert!(panicked.is_err());
         assert_eq!(found("felt"), ["Journal.md"]);
+    }
+
+    // A database's move reads only the pages whose views name it, which keeps it fast in a workspace of thousands of
+    // pages, rather than every page with a view block
+    #[test]
+    fn finds_the_pages_whose_views_name_a_database_by_its_folder_or_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::modules::testing::opened(root);
+        write(
+            root,
+            "By path.md",
+            "```kioku-view@1\ndatabase: garden/beds\n```\n",
+        );
+        write(
+            root,
+            "By name.md",
+            "- Beds\n\n  ```kioku-view\n  database: Beds\n  ```\n",
+        );
+        write(
+            root,
+            "In a tab.md",
+            "```kioku-view@1\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+        );
+        write(root, "Other.md", "```kioku-view@1\ndatabase: tools\n```\n");
+        write(
+            root,
+            "Code.md",
+            "````md\n```kioku-view@1\ndatabase: garden/beds\n```\n````\n",
+        );
+        write(root, "Years.md", "```kioku-view@1\ndatabase: 2026\n```\n");
+        let viewing = |folder: &str| -> Vec<String> {
+            return with_index(root, |conn| {
+                refresh(conn, root, None)?;
+                return pages_viewing(conn, &[folder.to_string()]);
+            })
+            .unwrap();
+        };
+
+        assert_eq!(
+            viewing("garden/beds"),
+            ["By name.md", "By path.md", "In a tab.md"]
+        );
+        assert_eq!(viewing("tools"), ["In a tab.md", "Other.md"]);
+        assert_eq!(viewing("log/2026"), ["Years.md"]);
     }
 
     fn write(root: &Path, path: &str, text: &str) {

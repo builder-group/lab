@@ -8,6 +8,7 @@ use super::{
     found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
     Moved, Relocated, Reverted, Step, Touched,
 };
+use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
@@ -87,7 +88,9 @@ pub(super) fn rename(
         eprintln!("Couldn't read when the moved pages were made: {e}");
         return Vec::new();
     });
+    let carrying = lap("move: carry out");
     rename::carry_out(root, &plan)?;
+    drop(carrying);
     if let Err(e) = index::created::carry(root, &made) {
         eprintln!("Couldn't carry when the moved pages were made: {e}");
     }
@@ -172,7 +175,9 @@ fn prepare(
         text,
         is_written: *is_written,
     });
+    let planning = lap("move: plan");
     let plan = rename::plan(root, &from, &to, title)?;
+    drop(planning);
     for rewrite in &plan.rewrites {
         check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
     }
@@ -182,6 +187,7 @@ fn prepare(
         .map(|(from, _)| from.clone())
         .chain(plan.rewrites.iter().map(|r| r.from.clone()))
         .collect();
+    let _crediting = lap("move: credit outside changes");
     agent_edits::credit_outside_at(root, &touched)?;
     return Ok(Some(plan));
 }

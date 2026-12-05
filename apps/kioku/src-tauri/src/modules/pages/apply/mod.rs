@@ -37,6 +37,7 @@ mod write;
 
 pub use properties::{with_properties, written_dates};
 
+use crate::common::timing::lap;
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
@@ -457,10 +458,15 @@ pub struct Applied {
 pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, KiokuError> {
     let mut applied = Applied::default();
     let _writing = watcher::writing(root);
+    let waiting = lap("apply: waiting for the lock");
     let result = workspace::locked(root, || {
+        drop(waiting);
         for op in ops {
             check_workspace_format(root)?;
-            let step = match run(root, author, op) {
+            let running = lap("apply: op");
+            let ran = run(root, author, op);
+            drop(running);
+            let step = match ran {
                 Ok(step) => step,
                 Err(Failed { error, touched }) => {
                     return match took(root, author, &touched, &mut applied.paths) {
@@ -475,6 +481,7 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
                     };
                 }
             };
+            let _recording = lap("apply: record");
             took(root, author, &step.touched, &mut applied.paths)?;
             applied.done.push(step.done);
         }

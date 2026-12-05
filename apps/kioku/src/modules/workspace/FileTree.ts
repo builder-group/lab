@@ -11,7 +11,7 @@ import {
 import { isoDay } from '@/lib';
 import { titleOrUntitled } from './page-file';
 import { movedPath } from './PathFollower';
-import { buildTree, withChange } from './tree';
+import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
 /**
  * The workspace's files as Rust last listed them, in the sidebar's order, and what is read beside them: the titles and
@@ -20,12 +20,16 @@ import { buildTree, withChange } from './tree';
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
  *
  * A write that makes, moves or deletes pages and folders answers how it changed the list, which is taken at once
- * (`take`), so the list is the one answer to what is there and what it is, also before the read after the write.
+ * (`take`), so the list is the one answer to what is there and what it is, also before the read after the write. A
+ * move the window asks for shows in the tree where it goes before that answer (`showMove`), as Notion shows a move at
+ * once; the list itself changes only with Rust's answer.
  *
  * The window's titles are the ones read here: every page and database has one from Rust, a plain folder is called by
  * its name, and a path gone since keeps the title it had, see `titleOf`.
  */
 export class FileTree {
+	// Moves on their way, by the path moved, shown in the tree where they go, see `showMove`
+	private readonly $shownMoves = createState<ReadonlyMap<string, TShownMove>>(new Map());
 	readonly $files = createState<FileEntry[]>([]);
 	/** Titles of pages and databases by path, in words as they show today, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
@@ -36,8 +40,13 @@ export class FileTree {
 	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
 	 * from its New menu.
 	 */
-	readonly $tree = createComputed([this.$files, this.$fileTitles], ([files]) =>
-		buildTree(files, (path) => this.pageTitle(path))
+	readonly $tree = createComputed(
+		[this.$files, this.$fileTitles, this.$shownMoves],
+		([files, , moves]) =>
+			withMoves(
+				buildTree(files, (path) => this.pageTitle(path)),
+				moves
+			)
 	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
@@ -183,6 +192,24 @@ export class FileTree {
 			this.$files.set(files);
 		}
 		this.onListed(read);
+	}
+
+	/**
+	 * Shows the page or folder at `path` in the tree where a move on its way puts it, marked as moving, until the
+	 * returned function is called. The move calls it as it takes Rust's answer, so the tree goes on to show the files,
+	 * or as it fails, which shows it back where it is.
+	 */
+	showMove(path: string, to: TShownMove): () => void {
+		const shown = { ...to };
+		this.$shownMoves.set(new Map([...this.$shownMoves.get(), [path, shown]]));
+		return () => {
+			const moves = this.$shownMoves.get();
+			if (moves.get(path) === shown) {
+				const rest = new Map(moves);
+				rest.delete(path);
+				this.$shownMoves.set(rest);
+			}
+		};
 	}
 
 	/** Reads again once more after a read in progress, so a burst of changes costs at most two */

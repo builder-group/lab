@@ -51,6 +51,35 @@ async function drag(
 	await page.mouse.up();
 }
 
+/**
+ * Holds the bridge's answers to `command` until the returned function is called, as a slow disk would, so a test sees
+ * the window before Rust has moved anything
+ */
+async function hold(page: Page, command: string): Promise<() => void> {
+	let release = (): void => undefined;
+	const released = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(`**/invoke/${command}`, async (route) => {
+		await released;
+		await route.continue();
+	});
+	return release;
+}
+
+/** Answers `command` as a write the disk refused, without running it */
+async function refuse(page: Page, command: string): Promise<void> {
+	const origin = new URL(page.url()).origin;
+	await page.route(`**/invoke/${command}`, (route) =>
+		route.fulfill({
+			status: 500,
+			contentType: 'application/json',
+			headers: { 'Access-Control-Allow-Origin': origin },
+			body: JSON.stringify({ error: { kind: 'io', message: 'The disk is full.' } })
+		})
+	);
+}
+
 const TRIPS = '---\ntitle: Trips\n---\nWhere we went.\n';
 
 async function trips(workspace: TWorkspace): Promise<void> {
@@ -265,6 +294,70 @@ test.describe('sidebar drag', () => {
 		// Favorites reorder among themselves
 		await drag(page, row(favorites, 'Welcome'), row(favorites, 'Garden plan'), 'after');
 		await expect.poll(() => titles(favorites)).toEqual(['Garden plan', 'Welcome']);
+	});
+
+	test('should show a dragged page in its new place before Rust moves it, then follow its links, and ⌘Z', async ({
+		page,
+		workspace
+	}) => {
+		await trips(workspace);
+		await workspace.write('notes.md', '---\ntitle: Notes\n---\nSee [[trips/lisbon]].\n');
+		workspace.commit('Link Lisbon');
+		await workspace.open(page);
+		const tree = pages(page);
+		await clickOnHover(
+			row(tree, 'Trips'),
+			row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' })
+		);
+		await expect(row(tree, 'Lisbon')).toBeVisible();
+		const release = await hold(page, 'place_path');
+
+		// Out to the top level, before Notes: shown there while the write waits, as moving
+		await drag(page, row(tree, 'Lisbon'), row(tree, 'Notes'), 'before');
+		await expect(row(tree, 'Lisbon')).toHaveAttribute('aria-busy', 'true');
+		await expect
+			.poll(async () => {
+				const shown = await titles(tree);
+				return shown.indexOf('Notes') - shown.indexOf('Lisbon');
+			})
+			.toBe(1);
+		await expect(row(tree, 'Lisbon')).toHaveAttribute('aria-level', '1');
+		expect(await workspace.exists('trips/lisbon.md')).toBe(true);
+
+		release();
+		await expect.poll(() => workspace.exists('lisbon.md')).toBe(true);
+		await expect(row(tree, 'Lisbon')).not.toHaveAttribute('aria-busy');
+		await expect.poll(() => workspace.read('notes.md')).toContain('See [[lisbon]].');
+		await page.unroute('**/invoke/place_path');
+
+		// ⌘Z puts it back with its link, outside the page's text, which keeps its own undo
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.exists('trips/lisbon.md')).toBe(true);
+		// Its name names it there again, so the link stays as the move wrote it
+		expect(await workspace.read('notes.md')).toContain('See [[lisbon]].');
+		await expect(row(tree, 'Lisbon')).toHaveAttribute('aria-level', '2');
+	});
+
+	test('should put a page back with a toast when its move fails', async ({ page, workspace }) => {
+		await trips(workspace);
+		await workspace.open(page);
+		const tree = pages(page);
+		// Open, as the drop opens it
+		await clickOnHover(
+			row(tree, 'Trips'),
+			row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' })
+		);
+		await expect(row(tree, 'Lisbon')).toBeVisible();
+		const before = await titles(tree);
+		await refuse(page, 'place_path');
+
+		await drag(page, row(tree, 'Notes'), row(tree, 'Trips'), 'inside');
+
+		await expect(page.getByText("Couldn't move the page")).toBeVisible();
+		await expect.poll(() => titles(tree)).toEqual(before);
+		await expect(row(tree, 'Notes')).not.toHaveAttribute('aria-busy');
+		expect(await workspace.exists('notes.md')).toBe(true);
 	});
 
 	test('should keep expanded pages open after a reload', async ({ page, workspace }) => {

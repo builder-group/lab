@@ -346,7 +346,7 @@ pub(super) fn rename_property(
         Vec::new()
     };
     let in_blocks = |text: &str| view_blocks::rename_property(text, &schemas, database, from, to);
-    let pages = in_view_blocks(root, rows, in_blocks)?;
+    let pages = in_view_blocks(root, database, rows, in_blocks)?;
     return write_whole(root, author, pages, schema_texts);
 }
 
@@ -542,7 +542,7 @@ pub(super) fn rename_option(
             let in_blocks = |text: &str| {
                 return view_blocks::rename_option(text, &schemas, database, property, from, to);
             };
-            in_view_blocks(root, rows, in_blocks)?
+            in_view_blocks(root, database, rows, in_blocks)?
         }
         // A view block's filter on an option no row has any more matches nothing, as a saved view's does
         None => rows,
@@ -550,26 +550,30 @@ pub(super) fn rename_option(
     return write_whole(root, author, pages, schema_texts);
 }
 
-/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks `change` changes, a row
-/// among them changed further, all read under the lock and checked before any is written, for `write_whole`
+/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks of `database` `change`
+/// changes, a row among them changed further, all read under the lock and checked before any is written, for
+/// `write_whole`
 fn in_view_blocks(
     root: &Path,
+    database: &str,
     mut pages: Vec<NewText>,
     change: impl Fn(&str) -> Result<Option<String>, String>,
 ) -> Result<Vec<NewText>, KiokuError> {
-    let mut index: HashMap<String, usize> = pages
+    let mut positions: HashMap<String, usize> = pages
         .iter()
         .enumerate()
         .map(|(i, page)| (page.path.clone(), i))
         .collect();
-    for entry in files::list(root)? {
-        if entry.is_dir || !is_page(&entry.path) {
-            continue;
-        }
-        let at = index.get(&entry.path).copied();
+    // Only the pages whose views the index finds naming the database are read, not every page of the workspace
+    let viewing = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        return index::pages_viewing(conn, &[database.to_string()]);
+    })?;
+    for path in viewing {
+        let at = positions.get(&path).copied();
         let text = match at {
             Some(at) => String::from_utf8_lossy(&pages[at].after).to_string(),
-            None => match std::fs::read_to_string(root.join(&entry.path)) {
+            None => match std::fs::read_to_string(root.join(&path)) {
                 Ok(text) => text,
                 Err(_) => continue,
             },
@@ -583,9 +587,9 @@ fn in_view_blocks(
         match at {
             Some(at) => pages[at].after = next.into_bytes(),
             None => {
-                index.insert(entry.path.clone(), pages.len());
+                positions.insert(path.clone(), pages.len());
                 pages.push(NewText {
-                    path: entry.path,
+                    path,
                     before: text,
                     after: next.into_bytes(),
                 });
