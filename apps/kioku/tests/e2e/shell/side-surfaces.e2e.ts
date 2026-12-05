@@ -337,6 +337,8 @@ test.describe('side surfaces', () => {
 		page,
 		workspace
 	}) => {
+		// Among the narrowest windows the app allows, too narrow for the sidebar at its first width and a readable page
+		const NARROW = 844;
 		const resize = async (width: number): Promise<void> => {
 			await page.setViewportSize({ width, height: 800 });
 			// The window has drawn at its new width, so the sidebar has answered the resize
@@ -349,7 +351,7 @@ test.describe('side surfaces', () => {
 		await expect(hide).toBeVisible();
 
 		// Too narrow for the sidebar beside a readable page, it gives way, and the page keeps its room
-		await resize(800);
+		await resize(NARROW);
 		await expect(show).toBeVisible();
 		await expect.poll(async () => (await box(tabCard(page))).width).toBeGreaterThan(700);
 		// With room again, it comes back
@@ -357,14 +359,14 @@ test.describe('side surfaces', () => {
 		await expect(hide).toBeVisible();
 
 		// Shown by hand in the narrow window, it stays while the window stays narrow, until it narrows past the line anew
-		await resize(800);
+		await resize(NARROW);
 		await expect(show).toBeVisible();
 		await show.click();
 		await expect(hide).toBeVisible();
-		await resize(760);
+		await resize(NARROW - 4);
 		await expect(hide).toBeVisible();
 		await resize(1280);
-		await resize(800);
+		await resize(NARROW);
 		await expect(show).toBeVisible();
 
 		// Collapsed by hand in a wide window, it stays collapsed as the window narrows and widens
@@ -372,7 +374,7 @@ test.describe('side surfaces', () => {
 		await expect(hide).toBeVisible();
 		await hide.click();
 		await expect(show).toBeVisible();
-		await resize(800);
+		await resize(NARROW);
 		await resize(1280);
 		await expect(show).toBeVisible();
 	});
@@ -383,7 +385,7 @@ test.describe('side surfaces', () => {
 	}) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		// A window just wide enough for the peek at its width beside the page's strip, with the sidebar given way
+		// The app's least width, where the peek keeps its width beside the page's strip
 		await page.setViewportSize({ width: 840, height: 700 });
 		const card = tabCard(page);
 		const peek = sidePeek(page);
@@ -392,8 +394,8 @@ test.describe('side surfaces', () => {
 		await expect.poll(async () => Math.round((await box(peek)).width)).toBe(560);
 		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
 
-		// Narrower still, at the app's least width, the peek narrows so the page keeps its strip
-		await page.setViewportSize({ width: 720, height: 700 });
+		// Narrower still, only in a browser, the peek narrows so the page keeps its strip
+		await page.setViewportSize({ width: 700, height: 700 });
 		await expect.poll(async () => Math.round((await box(peek)).width)).toBeLessThan(560);
 		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
 	});

@@ -13,8 +13,9 @@ export const PAGE_BESIDE_SURFACE = 120;
 export const PEEK_BESIDE_PANEL = 280;
 
 /**
- * What of the tab's page stays in view beside the side peek at the least, Notion's strip: a peek too wide for it, by
- * its own width or in a narrow window, narrows to keep it
+ * What of the tab's page stays in view beside the side peek at the least, Notion's strip: the window's least width,
+ * `min_inner_size` in Rust's `app/window.rs`, keeps it beside a peek at its first width, and a wider peek narrows to
+ * keep it
  */
 export const PAGE_BESIDE_PEEK = 240;
 
@@ -56,7 +57,8 @@ export function sidePeekWidth(
 /**
  * What of the tab's card stays beside the sidebar at the least, without a side peek: 600px keeps 504px of a page's
  * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column is 708px.
- * With less, the sidebar gives way.
+ * With less, the sidebar gives way: at its first width only in the narrowest windows the app allows, and sooner as the
+ * person widens it.
  */
 export const PAGE_BESIDE_SIDEBAR = 600;
 
