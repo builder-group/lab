@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@/environment';
 import { parentPath } from './page-file';
-import { buildTree, withChange } from './tree';
+import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
 // Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when it holds a database.yaml
 const entries = (paths: string[]): FileEntry[] =>
@@ -126,5 +126,57 @@ describe('withChange', () => {
 			'Life',
 			'Life.md'
 		]);
+	});
+});
+
+describe('withMoves', () => {
+	const tree = () =>
+		buildTree(
+			entries([
+				'Books',
+				'Books/database.yaml',
+				'Books.md',
+				'Trips',
+				'Trips/Faro.md',
+				'Trips/Porto.md',
+				'Trips.md',
+				'Notes.md',
+				'Apples.md'
+			]),
+			title
+		);
+	const shown = (moves: [string, TShownMove][]) => {
+		const nodes = withMoves(tree(), new Map(moves));
+		const rows = (list: typeof nodes): string[] =>
+			list.flatMap((n) => [`${n.path}${n.isMoving === true ? ' …' : ''}`, ...rows(n.children)]);
+		return rows(nodes);
+	};
+
+	it('should show a page where a drop puts it, marked as moving, and leave the rest as they are', () => {
+		expect(shown([['Notes.md', { folder: 'Trips', index: 1 }]])).toEqual([
+			'Books',
+			'Trips.md',
+			'Trips/Faro.md',
+			'Notes.md …',
+			'Trips/Porto.md',
+			'Apples.md'
+		]);
+	});
+
+	it('should show a page moved without a place where the title order puts it', () => {
+		expect(shown([['Apples.md', { folder: 'Trips', index: null }]])).toEqual([
+			'Books',
+			'Trips.md',
+			'Apples.md …',
+			'Trips/Faro.md',
+			'Trips/Porto.md',
+			'Notes.md'
+		]);
+	});
+
+	it('should show nothing of a move into a database, into the page itself or of a path no longer there', () => {
+		expect(shown([['Notes.md', { folder: 'Books', index: null }]])).not.toContain('Notes.md');
+		expect(shown([['Trips.md', { folder: 'Trips', index: 0 }]])).toEqual(shown([]));
+		expect(shown([['Gone.md', { folder: '', index: 0 }]])).toEqual(shown([]));
 	});
 });

@@ -29,6 +29,7 @@ import {
 	SettingsIcon,
 	SidebarRow,
 	SidebarSection,
+	Spinner,
 	Table2Icon,
 	toasts,
 	Tooltip,
@@ -58,6 +59,7 @@ import {
 	PageIcon,
 	pageName,
 	parentPath,
+	showsMovingBelow,
 	usePageIcon,
 	useShownTitle,
 	useWorkspace,
@@ -737,10 +739,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// rows aren't in the tree, as in Notion, so opening one doesn't expand the database.
 	const holder =
 		node.kind === 'page' ? (node.companion ?? null) : node.kind === 'folder' ? node.path : null;
+	// Also while the open page moves inside it, so the move shows at once where the page goes
 	const holdsOpenPage = useCompute(
 		workspace.tabs.$path,
-		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
-		[holder]
+		(p) =>
+			p != null && ((holder != null && p.startsWith(`${holder}/`)) || showsMovingBelow(node, p)),
+		[holder, node]
 	);
 	// Kept on this device, so a reload opens the same rows
 	const isExpanded = useCompute(shell.$expanded, (list) => list.includes(key), [key]);
@@ -879,6 +883,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						aria-level={depth + 1}
 						aria-expanded={canExpand ? isExpanded : undefined}
 						aria-selected={isActive}
+						aria-busy={node.isMoving === true ? true : undefined}
 					/>
 				}
 				isActive={isActive}
@@ -920,6 +925,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				className={cn(
 					'pr-1',
 					isDragged && 'opacity-40',
+					node.isMoving === true && 'animate-moving',
 					isDropInside &&
 						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
 				)}
@@ -983,6 +989,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				) : (
 					<span className="label-fade flex-1">{title}</span>
 				)}
+				{/* A move still on its way after a moment, see `FileTree.showMove` */}
+				{node.isMoving === true ? (
+					<span className="animate-moving-in mr-1 flex">
+						<Spinner />
+					</span>
+				) : null}
 				{dot != null ? (
 					<span
 						data-state={dot}

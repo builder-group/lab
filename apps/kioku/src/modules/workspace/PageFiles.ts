@@ -8,7 +8,7 @@ import {
 } from '@/environment';
 import { isoDay } from '@/lib';
 import { baseName, parentPath } from './page-file';
-import { findHolder } from './tree';
+import type { TShownMove } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
 
@@ -104,7 +104,10 @@ export class PageFiles {
 	}
 
 	private moveNow(path: string, folder: string): Promise<string> {
-		return this.relocate(path, () => commands.movePath(this.workspace.root, path, folder));
+		return this.relocate(path, () => commands.movePath(this.workspace.root, path, folder), {
+			folder,
+			index: null
+		});
 	}
 
 	/**
@@ -129,22 +132,22 @@ export class PageFiles {
 		return run;
 	}
 
-	private async placeNow(path: string, to: TPlace): Promise<string> {
-		const { root, tree } = this.workspace;
-		// The page whose subpages the folder holds keeps the order
-		const parent = to.folder === '' ? null : findHolder(tree.$tree.get(), to.folder);
-		const holder = parent?.kind === 'page' ? parent.path : null;
-		if (holder != null) {
-			await this.writes.flush([holder]);
-		}
-		return this.relocate(path, () =>
-			commands.placePath(root, path, to.folder, to.others, to.index)
+	// The page whose subpages the folder holds keeps the order, its typing written first by `relocate`, with every
+	// open page's
+	private placeNow(path: string, to: TPlace): Promise<string> {
+		const { root } = this.workspace;
+		return this.relocate(
+			path,
+			() => commands.placePath(root, path, to.folder, to.others, to.index),
+			{ folder: to.folder, index: to.index }
 		);
 	}
 
 	// Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path
 	private renameTo(path: string, to: string): Promise<string> {
-		return this.relocate(path, () => commands.renamePath(this.workspace.root, path, to));
+		const folder = parentPath(to);
+		const shown = folder === parentPath(path) ? undefined : { folder, index: null };
+		return this.relocate(path, () => commands.renamePath(this.workspace.root, path, to), shown);
 	}
 
 	/**
@@ -286,13 +289,20 @@ export class PageFiles {
 	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
 	 * written first, the tabs and the peek follow, and an open page whose links changed reloads. `moving` are the
 	 * pages or folders `send` moves, several for Discard all, which takes back several renames in one op.
+	 *
+	 * A move into another folder or to another place, `shown`, shows there in the sidebar at once (`FileTree.showMove`)
+	 * and keeps its old path until Rust's answer, which the tree then takes in the same moment; a move that fails shows
+	 * back where it was, and its caller tells why. So every move, a drag, Move to and their ⌘Z, shows the same way.
 	 */
 	async relocate(
 		moving: string | readonly string[],
-		send: () => Promise<Listed<Relocated>>
+		send: () => Promise<Listed<Relocated>>,
+		shown?: TShownMove
 	): Promise<string> {
 		const { paths, tree, tabs, openPages, repeats } = this.workspace;
 		const moved = typeof moving === 'string' ? [moving] : moving;
+		const stopShowing =
+			shown != null && typeof moving === 'string' ? tree.showMove(moving, shown) : () => {};
 		const stopMoving = paths.startMoving(
 			moved.flatMap((path) => [path, tree.entry(path)?.companion ?? path])
 		);
@@ -315,12 +325,14 @@ export class PageFiles {
 			settle(relocated);
 			if (relocated == null) {
 				stopMoving();
+				stopShowing();
 			}
 		}
 		// A renamed template keeps repeating under its new name
 		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
 		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
 		// Listed while the old paths still count as moving, so their tabs stay until they follow
+		stopShowing();
 		tree.take(relocated.tree, relocated.moves);
 		const old: string[] = [];
 		for (const { from, to } of relocated.moves) {

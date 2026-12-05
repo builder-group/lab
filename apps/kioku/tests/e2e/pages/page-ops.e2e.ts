@@ -242,6 +242,50 @@ test.describe('page ops', () => {
 		expect(await workspace.exists('garden-plan.md')).toBe(true);
 	});
 
+	test('should show a page moved with Move to in its new place before Rust moves it, with its tab, and ⌘Z', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveText('Garden plan');
+		let release = (): void => undefined;
+		const released = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route('**/invoke/move_path', async (route) => {
+			await released;
+			await route.continue();
+		});
+
+		await page.keyboard.press('Meta+Shift+p');
+		const dialog = page.getByRole('dialog', { name: 'Move to' });
+		await page.keyboard.type('Welcome');
+		await dialog.getByRole('option', { name: 'Welcome', exact: true }).click();
+
+		// Inside Welcome, which opens to show it, while the write waits; the tab keeps the page
+		const moved = sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true });
+		await expect(moved).toHaveAttribute('aria-busy', 'true');
+		await expect(moved).toHaveAttribute('aria-level', '2');
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true })
+		).toHaveAttribute('aria-expanded', 'true');
+		await expect(title).toHaveText('Garden plan');
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
+
+		release();
+		await expect.poll(() => workspace.exists('welcome/garden-plan.md')).toBe(true);
+		await expect(moved).not.toHaveAttribute('aria-busy');
+		await expect(title).toHaveText('Garden plan');
+		await page.unroute('**/invoke/move_path');
+
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
+		await expect(moved).toHaveAttribute('aria-level', '1');
+	});
+
 	test('should find a database’s row by typing in Move to, which the sidebar doesn’t list, and move a page inside it, as Notion does', async ({
 		page,
 		workspace

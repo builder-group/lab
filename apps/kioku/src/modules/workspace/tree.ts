@@ -15,6 +15,18 @@ export interface TTreeNode {
 	 * a page next to its folder that introduces it, as Notion's wrapper pages do.
 	 */
 	companion?: string;
+	/** Shown where a move the window asked for puts it, while Rust still moves it, see `withMoves` */
+	isMoving?: boolean;
+}
+
+/**
+ * Where a move on its way shows its page or folder: in the tree holding `folder`, `''` for the top level, at `index`
+ * among the rest of its children, or with `null` where the title order puts it, as Rust places a page moved into a
+ * folder after the pages its order lists
+ */
+export interface TShownMove {
+	folder: string;
+	index: number | null;
 }
 
 /**
@@ -85,6 +97,81 @@ function mergeCompanions(node: TTreeNode): void {
 	}
 	node.children = node.children.filter((child) => !merged.has(child));
 	node.children.forEach(mergeCompanions);
+}
+
+/**
+ * The tree `nodes` with each of `moves`' page or folder, by its path now, taken out of its place and shown where the
+ * move puts it, marked `isMoving`, so the sidebar shows a move at once, as Notion does, while Rust moves its files.
+ * A move into a database shows nowhere, since the sidebar lists no rows, and one whose path or place isn't in the
+ * tree, such as after the move landed, changes nothing. `nodes` must be fresh from `buildTree`, since it is changed.
+ */
+export function withMoves(nodes: TTreeNode[], moves: ReadonlyMap<string, TShownMove>): TTreeNode[] {
+	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: nodes, folder: '' };
+	for (const [path, move] of moves) {
+		const node = findIn(root.children, (n) => n.path === path);
+		const holder =
+			move.folder === '' ? root : findIn(root.children, (n) => n.folder === move.folder);
+		// Rust refuses a move into itself, so it shows none
+		if (node == null || holder == null || isWithin(holder.folder, node.folder)) {
+			continue;
+		}
+		takeOut(root, path);
+		if (holder.kind === 'database') {
+			continue;
+		}
+		const shown: TTreeNode = { ...node, isMoving: true };
+		const { children } = holder;
+		let at = move.index ?? children.length;
+		// After the last child whose title sorts before it, as Rust lists the folder's pages its order doesn't list
+		while (
+			move.index == null &&
+			at > 0 &&
+			byTitle(children[at - 1]?.title ?? '', shown.title) > 0
+		) {
+			at--;
+		}
+		children.splice(Math.min(at, children.length), 0, shown);
+	}
+	return root.children;
+}
+
+/** Whether the page or folder at `path` shows below `node` as a move on its way, see `withMoves` */
+export function showsMovingBelow(node: TTreeNode, path: string): boolean {
+	return node.children.some(
+		(child) => (child.isMoving === true && child.path === path) || showsMovingBelow(child, path)
+	);
+}
+
+// The first node in `nodes` or below them that `test` picks
+function findIn(nodes: TTreeNode[], test: (node: TTreeNode) => boolean): TTreeNode | null {
+	for (const node of nodes) {
+		const found = test(node) ? node : findIn(node.children, test);
+		if (found != null) {
+			return found;
+		}
+	}
+	return null;
+}
+
+// Whether `folder` is `outer` or below it
+function isWithin(folder: string, outer: string): boolean {
+	return folder === outer || folder.startsWith(`${outer}/`);
+}
+
+// Takes the node at `path` out of its parent's children, at or below `parent`
+function takeOut(parent: TTreeNode, path: string): boolean {
+	const at = parent.children.findIndex((child) => child.path === path);
+	if (at >= 0) {
+		parent.children.splice(at, 1);
+		return true;
+	}
+	return parent.children.some((child) => takeOut(child, path));
+}
+
+const titleOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function byTitle(a: string, b: string): number {
+	return titleOrder.compare(a, b);
 }
 
 /**
