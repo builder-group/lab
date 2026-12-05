@@ -40,6 +40,25 @@ test.describe('synced blocks', () => {
 		expect(await workspace.read('Daily.md')).toBe(`## Morning\n\n${COPY}\n`);
 	});
 
+	test('should keep a copy inside a copy as it is while its original changes around it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Inner.md', ':::synced ^inner\n\nInner words\n\n:::\n');
+		const outer = ':::synced ^outer\n\nOuter words\n\n![[Inner#^inner]]\n\n:::\n';
+		await workspace.write('Outer.md', outer);
+		await openPage(page, workspace, 'Daily', '![[Outer#^outer]]\n');
+		const copy = block(page, 'embedded').first();
+		const inner = copy.locator('.kioku-embed .kioku-embed .ProseMirror');
+		await expect(inner).toContainText('Inner words');
+		const shown = await inner.elementHandle();
+
+		await workspace.write('Outer.md', outer.replace('Outer words', 'Outer words, changed'));
+		await expect(copy).toContainText('Outer words, changed');
+		// The inner copy's editor is the one it had, not made again
+		expect(await shown?.evaluate((element) => element.isConnected)).toBe(true);
+	});
+
 	test('should write a view changed in a copy into the original’s fence', async ({
 		page,
 		workspace

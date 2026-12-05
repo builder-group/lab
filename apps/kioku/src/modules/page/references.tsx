@@ -184,11 +184,17 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 	const link = block != null ? `${target}#^${block}` : target;
 	const [shown, setShown] = React.useState<TShown | null>(null);
 	const shownPath = shown != null && 'path' in shown.target ? shown.target.path : null;
+	const shownAnchor = shown?.target.kind === 'block' ? shown.target.anchor : null;
 	// The page it shows, whose changes it reads again; while it shows nothing, any change may be what it waits for
 	const shownPathRef = React.useRef(shownPath);
 	React.useEffect(() => {
 		shownPathRef.current = shownPath;
 	});
+	// What its text shows inside, the same while it shows the same, so the embeds in it aren't made again
+	const inside = React.useMemo(
+		() => (shownPath != null ? [...around, { path: shownPath, anchor: shownAnchor }] : around),
+		[around, shownPath, shownAnchor]
+	);
 
 	React.useEffect(() => {
 		let isCurrent = true;
@@ -197,7 +203,12 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 			const next = await workspace.references.readEmbed(hostPath, link, around);
 			const markdown = await shownMarkdown(next);
 			if (isCurrent) {
-				setShown({ target: next, markdown });
+				// A read that finds what shows already, such as after a change elsewhere in its page, changes nothing
+				setShown((current) =>
+					current != null && isSameShown(current, next, markdown)
+						? current
+						: { target: next, markdown }
+				);
 			}
 		};
 		const readSoon = (paths: readonly string[]): void => {
@@ -247,7 +258,7 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 					anchor={anchor}
 					text={what.text}
 					markdown={markdown ?? ''}
-					around={[...around, { path: what.path, anchor }]}
+					around={inside}
 					readOnly={readOnly}
 				/>
 			</div>
@@ -274,6 +285,10 @@ interface TShown {
 	target: EmbedTarget;
 	/** What it shows as Markdown, `null` while it shows nothing */
 	markdown: string | null;
+}
+
+function isSameShown(shown: TShown, target: EmbedTarget, markdown: string | null): boolean {
+	return shown.markdown === markdown && JSON.stringify(shown.target) === JSON.stringify(target);
 }
 
 // What a click in a copy's text leaves to itself rather than opening the original
