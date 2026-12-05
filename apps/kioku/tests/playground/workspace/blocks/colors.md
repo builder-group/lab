@@ -52,6 +52,31 @@ A paragraph on pink {background=pink}
 
 A paragraph on red {background=red}
 
+## Colored blocks together
+
+Colored blocks of every kind line up at both edges, with room between their colors.
+
+> A quote on yellow {background=yellow}
+
+:::toggle A toggle on blue {background=blue}
+Inside the blue toggle.
+:::
+
+:::toggle A toggle on green {background=green}
+Inside the green toggle.
+:::
+
+:::toggle A toggle on pink {background=pink}
+Inside the pink toggle.
+:::
+
+- An item on purple {background=purple}
+- An item on orange {background=orange}
+
+A paragraph on gray {background=gray}
+
+> [!note] A callout below them
+
 ## Kept as written
 
 A Pandoc class reads as a color: [classed red]{.red}

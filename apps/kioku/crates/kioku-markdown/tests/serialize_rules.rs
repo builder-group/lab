@@ -751,6 +751,26 @@ fn a_closing_sequence_typed_into_a_heading_is_escaped() {
 }
 
 #[test]
+fn a_page_links_label_with_brackets_is_escaped_and_reads_back() {
+    let link = inline(EditInlineKind::WikiLink {
+        target: "notes/tide-table".into(),
+        heading: None,
+        embed: false,
+        children: vec![text("[T]")],
+    });
+    let (written, document) = write(vec![paragraph(vec![link, text(" after")])]);
+    assert_eq!(written, "[[notes/tide-table|\\[T\\]]] after\n");
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    let InlineKind::WikiLink { children, .. } = &content[0].kind else {
+        panic!("a page link: {content:?}");
+    };
+    assert_eq!(kioku_markdown::plain_text(children), "[T]");
+    assert_eq!(first_text(&document), "[T] after");
+}
+
+#[test]
 fn nested_toggles_get_longer_outer_fences() {
     let toggle = |title: &str, children| {
         node(EditKind::Container {

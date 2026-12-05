@@ -16,6 +16,14 @@
 	font-size: var(--content-body);
 }
 
+/*
+ * Its color is its box, which sets the width every colored block's color spans, so it draws no color of a colored
+ * block, see "Colored blocks" in block-view.css
+ */
+.kioku-kernel .ProseMirror .kioku-callout::before {
+	content: none;
+}
+
 /* Its blocks start a little lower under its line than a page's, as Notion's do */
 .kioku-kernel .ProseMirror .kioku-callout > .kk-content > .kk-group {
 	padding-top: 6px;

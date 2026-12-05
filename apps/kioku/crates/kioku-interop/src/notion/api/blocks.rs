@@ -805,11 +805,15 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                 let notion = url.and_then(notion_page);
                 let page = notion.as_deref().and_then(|p| cx.page_link(p));
                 if let Some(target) = page {
-                    // A link to a page is a page link, with its text when that isn't the page's name. The app
+                    // A link to a page is a page link, with its text as the label, brackets and all, when that
+                    // isn't the page's name. Spaces at the text's edges stay outside the link, as text. The app
                     // shows the page's icon before the link, so the text loses a leading copy of that emoji.
                     let stem = target.rsplit('/').next().unwrap_or(&target);
                     let icon = notion.as_deref().and_then(|p| cx.page_icon(p));
                     let text = content.trim();
+                    let (before, after) =
+                        content.split_at(content.len() - content.trim_start().len());
+                    let after = &after[text.len()..];
                     let text = icon
                         .as_deref()
                         .and_then(|icon| text.strip_prefix(icon))
@@ -817,13 +821,23 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
                         .filter(|rest| !rest.is_empty())
                         .unwrap_or(text);
                     let label = (text != stem && !text.is_empty()).then(|| text.to_string());
+                    let marks = Marks {
+                        link: None,
+                        ..marks
+                    };
+                    let edge = |space: &str| Run {
+                        leaf: Leaf::Text(space.to_string()),
+                        marks: marks.clone(),
+                    };
+                    if !before.is_empty() {
+                        runs.push(edge(before));
+                    }
+                    let after = (!after.is_empty()).then(|| edge(after));
                     runs.push(Run {
                         leaf: Leaf::Wiki(target, label),
-                        marks: Marks {
-                            link: None,
-                            ..marks
-                        },
+                        marks,
                     });
+                    runs.extend(after);
                     continue;
                 }
                 if notion.is_some() {
@@ -1120,12 +1134,12 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
             display: false,
         })),
         Leaf::Wiki(target, None) => out.push(wiki(target)),
-        // `|` and brackets can't stand in a link's text
+        // The label is text: the writer escapes its brackets and `|` as the body spec says
         Leaf::Wiki(target, Some(label)) => out.push(inline(EditInlineKind::WikiLink {
             target: target.clone(),
             heading: None,
             embed: false,
-            children: vec![text_node(&label.replace(['|', '[', ']'], " "))],
+            children: vec![text_node(label)],
         })),
         Leaf::Date(date) => {
             let after_word = match out.last() {
