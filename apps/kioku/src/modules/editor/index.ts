@@ -26,7 +26,8 @@ export type {
 	TReferencesCapability,
 	TShownInProps
 } from './spec/host';
-export type { TBlockPlace } from './spec/types';
+export type { TBlockPlace, TBlockPlaces } from './spec/types';
+export { byteLength, sliceBytes } from './model/bytes';
 export { linkValue } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading } from './state/embed-loading';

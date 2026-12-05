@@ -6,6 +6,7 @@ import {
 	type Shown,
 	type ViewBlockChange
 } from '@/environment';
+import { byteLength, type TBlockPlaces, type TPageChange } from '../editor';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
 
@@ -26,7 +27,7 @@ export class BlockReferences {
 	) {}
 
 	/** Gives the block at `at` of the page `path` an anchor, or answers the one it has, see `commands::anchor_block` */
-	async anchor(path: string, at: TPlaces): Promise<string> {
+	async anchor(path: string, at: TBlockPlaces): Promise<string> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		return this.writes.run({
@@ -36,7 +37,7 @@ export class BlockReferences {
 	}
 
 	/** Wraps the sibling blocks from `first` to `last` in a synced block */
-	async sync(path: string, blocks: TPlaces): Promise<TPageChange> {
+	async sync(path: string, blocks: TBlockPlaces): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, blocks);
 		const [from, to] = spans as [BlockSpan, BlockSpan];
 		return this.changePage(path, [], async () => {
@@ -46,7 +47,7 @@ export class BlockReferences {
 	}
 
 	/** Stops syncing the embed or synced block at `at`, see `commands::unsync_block` */
-	async unsync(path: string, at: TPlaces, anchor: string | null): Promise<TPageChange> {
+	async unsync(path: string, at: TBlockPlaces, anchor: string | null): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		const showing = anchor != null ? await this.shownIn(path, anchor) : [];
@@ -56,7 +57,7 @@ export class BlockReferences {
 	}
 
 	/** Deletes the synced block at `at`, writing its blocks in place of every copy first, Delete and unsync copies */
-	async deleteOriginal(path: string, at: TPlaces, anchor: string): Promise<TPageChange> {
+	async deleteOriginal(path: string, at: TBlockPlaces, anchor: string): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		const showing = await this.shownIn(path, anchor);
@@ -70,7 +71,7 @@ export class BlockReferences {
 	 * to the end of the page `to`, with their anchors, pointing every link and embed naming one at `to`, as Move to
 	 * does
 	 */
-	async moveBlocks(path: string, runs: TPlaces, to: string): Promise<TPageChange> {
+	async moveBlocks(path: string, runs: TBlockPlaces, to: string): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, runs);
 		const pairs: BlockRun[] = [];
 		for (let i = 0; i + 1 < spans.length; i += 2) {
@@ -88,7 +89,7 @@ export class BlockReferences {
 	 * it in the table's place, as Notion's Turn into database, see `commands::table_to_database`. The step's undo
 	 * deletes the database, wherever it went since, and its redo brings it back.
 	 */
-	async tableToDatabase(path: string, at: TPlaces): Promise<TPageChange> {
+	async tableToDatabase(path: string, at: TBlockPlaces): Promise<TPageChange> {
 		const { base, spans } = await this.based(path, at);
 		const [block] = spans as [BlockSpan];
 		const { root, tree, paths, pages } = this.workspace;
@@ -154,7 +155,7 @@ export class BlockReferences {
 	 */
 	private async based(
 		path: string,
-		places: TPlaces
+		places: TBlockPlaces
 	): Promise<{ base: string; spans: BlockSpan[] }> {
 		for (let tries = 0; tries < 3; tries++) {
 			await this.writes.flush([path]);
@@ -229,27 +230,4 @@ export class BlockReferences {
 			}
 		}
 	}
-}
-
-/**
- * A change Rust wrote in a page and maybe others: the page's text after it, without its frontmatter, which its editor
- * takes as one step of its history, and what that step's undo and redo write in the others, the texts they had and
- * those it wrote
- */
-export interface TPageChange {
-	text: string;
-	elsewhere: { undo: () => Promise<void>; redo: () => Promise<void> };
-}
-
-/** Where blocks are in their page's text, asked once the page's typing is written, `null` once one is gone */
-export type TPlaces = () => Promise<readonly TPlace[] | null>;
-
-/** A block's place in its page's text without the frontmatter, as the page's editor gives it */
-export interface TPlace {
-	span: readonly [number, number];
-	text: string;
-}
-
-function byteLength(text: string): number {
-	return new TextEncoder().encode(text).length;
 }

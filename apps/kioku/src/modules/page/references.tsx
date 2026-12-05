@@ -16,6 +16,7 @@ import { cn } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
 	KernelEditor,
+	sliceBytes,
 	type TDatabaseViewProps,
 	type TEmbedProps,
 	type TKernelEditorHandle,
@@ -473,9 +474,4 @@ function useFollowed<T>(read: () => Promise<T>, deps: React.DependencyList): T |
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, ...deps]);
 	return value;
-}
-
-function sliceBytes(text: string, from: number, to: number): string {
-	const bytes = new TextEncoder().encode(text);
-	return new TextDecoder().decode(bytes.slice(from, to));
 }
