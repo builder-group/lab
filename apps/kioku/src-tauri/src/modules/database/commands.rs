@@ -279,13 +279,11 @@ pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuE
 #[specta::specta]
 pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
-        query::query_rows(conn, &root, &query)
-    })?);
+    return Ok(query::rows(&root, &query)?);
 }
 
 /// The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries
-/// that differ only in their window of rows sort their rows once, see `query::query_rows_many`
+/// that differ only in their window of rows sort their rows once, see `query::rows_many`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn query_rows_many(
@@ -293,9 +291,7 @@ pub fn query_rows_many(
     queries: Vec<RowQuery>,
 ) -> Result<Vec<RowPage>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
-        query::query_rows_many(conn, &root, &queries)
-    })?);
+    return Ok(query::rows_many(&root, &queries)?);
 }
 
 /// What a new row added in a view starts with, the same for every layout: its properties, and the links other rows

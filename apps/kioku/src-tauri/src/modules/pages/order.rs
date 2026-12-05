@@ -192,7 +192,8 @@ mod tests {
 
         // As the sidebar lists them, from the index
         let mut conn = crate::modules::index::open(dir.path()).unwrap();
-        let titles = crate::modules::index::titles(&mut conn, dir.path()).unwrap();
+        crate::modules::index::refresh(&mut conn, dir.path(), None).unwrap();
+        let titles = crate::modules::index::titles(&conn).unwrap();
         let entries = listing::listed(dir.path(), files::list(dir.path()).unwrap(), &titles);
         let top: Vec<&str> = entries
             .iter()

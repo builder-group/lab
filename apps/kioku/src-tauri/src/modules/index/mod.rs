@@ -54,12 +54,102 @@ pub struct SearchHit {
     pub partial: bool,
 }
 
-// One connection per workspace, kept in its entry of the registry, so queries take turns instead of racing to
-// create or lock the index
+// The one connection that writes the index, kept in the workspace's entry of the registry, so refreshes and writes
+// take turns instead of racing to create or lock the index
 #[derive(Default)]
 struct IndexConnection(Mutex<Option<Connection>>);
 
-/// Runs `work` with the workspace's index connection, opening it on first use
+// Read connections not in use, each another connection to the same file, which WAL lets read while the write
+// connection writes
+#[derive(Default)]
+struct IndexReaders(Mutex<Vec<Connection>>);
+
+/// Read connections kept open for the next reads; more open while more reads run at once, and close after
+const READERS_KEPT: usize = 4;
+
+/// Which pages a read needs current: every page, or those right in some folders, such as a database's rows
+#[derive(Debug, Clone, Copy)]
+pub enum Scope<'a> {
+    All,
+    Folders(&'a [String]),
+}
+
+/// Runs `work` on one of the workspace's read connections, once the pages in `scope` are current in the index.
+///
+/// The refresh runs on the write connection, in turn with every other write, and commits before `work` starts, so
+/// `work` sees every write committed before it: its own refresh's, and those of any write that ran before it. In WAL a
+/// read connection reads the index as it was when its read began, so a write committing meanwhile neither waits for it
+/// nor shows halfway; the next read sees it. A read never holds the write connection while it reads, so a write, such
+/// as a new row's, never waits behind a long query.
+pub fn read<T>(
+    root: &Path,
+    scope: Scope<'_>,
+    work: impl FnOnce(&Connection) -> Result<T, String>,
+) -> Result<T, String> {
+    with_index(root, |conn| {
+        return match scope {
+            Scope::All => refresh(conn, root, None),
+            Scope::Folders(folders) => folders
+                .iter()
+                .try_for_each(|folder| refresh(conn, root, Some(folder))),
+        };
+    })?;
+    let readers = workspace::get(root).state::<IndexReaders>();
+    let taken = readers
+        .0
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .pop();
+    let reader = ReadConnection {
+        conn: Some(match taken {
+            Some(conn) => conn,
+            None => open_reader(root)?,
+        }),
+        readers: &readers,
+    };
+    return work(
+        reader
+            .conn
+            .as_ref()
+            .expect("a reader holds its connection until it drops"),
+    );
+}
+
+// A read connection in use, which goes back to the kept ones once the read is done, unless the read panicked and may
+// have left it in a transaction
+struct ReadConnection<'a> {
+    conn: Option<Connection>,
+    readers: &'a IndexReaders,
+}
+
+impl Drop for ReadConnection<'_> {
+    fn drop(&mut self) {
+        let Some(conn) = self.conn.take() else {
+            return;
+        };
+        if std::thread::panicking() {
+            return;
+        }
+        let mut kept = self
+            .readers
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if kept.len() < READERS_KEPT {
+            kept.push(conn);
+        }
+    }
+}
+
+// A read connection to the index the write connection opened and set up, with the functions queries call
+fn open_reader(root: &Path) -> Result<Connection, String> {
+    let conn = Connection::open(workspace::local_dir(root)?.join("index.sqlite")).map_err(sql)?;
+    conn.busy_timeout(Duration::from_secs(5)).map_err(sql)?;
+    register_functions(&conn)?;
+    return Ok(conn);
+}
+
+/// Runs `work` with the workspace's write connection, opening it on first use. Reads go through `read`.
 pub fn with_index<T>(
     root: &Path,
     work: impl FnOnce(&mut Connection) -> Result<T, String>,
@@ -1192,8 +1282,7 @@ pub fn written_titles(conn: &Connection) -> Result<Vec<(String, String)>, String
 
 /// Every page's title by its words, with its days as written (`kioku_format::title::words`); `pages::shown` adds
 /// databases'
-pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
-    refresh(conn, root, None)?;
+pub fn titles(conn: &Connection) -> Result<HashMap<String, String>, String> {
     let mut statement = conn.prepare("SELECT path, title FROM pages").map_err(sql)?;
     return statement
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -1203,12 +1292,7 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
 }
 
 /// The titles of the pages right in `folders`, as `titles` gives them, for a list of a few folders rather than all
-pub fn titles_in(
-    conn: &mut Connection,
-    root: &Path,
-    folders: &[&str],
-) -> Result<HashMap<String, String>, String> {
-    refresh(conn, root, None)?;
+pub fn titles_in(conn: &Connection, folders: &[&str]) -> Result<HashMap<String, String>, String> {
     let mut statement = conn
         .prepare_cached("SELECT path, title FROM pages WHERE folder = ?1")
         .map_err(sql)?;
@@ -1226,8 +1310,7 @@ pub fn titles_in(
 }
 
 /// Every page's icon by path, `icon:` in its frontmatter, an emoji or a file; `pages::shown` adds databases'
-pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
-    refresh(conn, root, None)?;
+pub fn icons(conn: &Connection) -> Result<HashMap<String, Icon>, String> {
     let mut icons = HashMap::new();
     let mut statement = conn
         .prepare(
@@ -1250,8 +1333,7 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>
 /// Pages and databases by when they were last edited, the latest first, which ⌘K ranks by after the pages opened
 /// lately. A page was edited when its file last changed, which a Notion import sets to Notion's last edit; a
 /// database when its latest row was.
-pub fn by_edit(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String> {
-    refresh(conn, root, None)?;
+pub fn by_edit(conn: &Connection, root: &Path) -> Result<Vec<String>, String> {
     let databases: HashSet<String> = folders::databases(root)?.into_iter().collect();
     let mut statement = conn
         .prepare("SELECT path, folder FROM pages ORDER BY modified DESC, path")
@@ -1284,17 +1366,11 @@ pub fn match_terms(text: &str) -> String {
 /// Full-text search over titles, headings, property values and page text, best matches first: a word in the title
 /// counts most, then in a heading, a property and the text. When no page has every word, the pages with most of them
 /// come instead, as Notion lists its best matches, marked `partial`.
-pub fn search(
-    conn: &mut Connection,
-    root: &Path,
-    text: &str,
-    limit: u32,
-) -> Result<Vec<SearchHit>, String> {
+pub fn search(conn: &Connection, text: &str, limit: u32) -> Result<Vec<SearchHit>, String> {
     let terms = match_terms(text);
     if terms.is_empty() {
         return Ok(vec![]);
     }
-    refresh(conn, root, None)?;
     let mut statement = conn
         .prepare(
             "SELECT pages.path, pages.title, snippet(page_text, -1, ?2, ?3, '…', 12)
@@ -1407,7 +1483,7 @@ mod tests {
         write(root, "Cable list.md", "Solar cable, 6 mm\n");
         write(root, "Groceries.md", "Bread\n");
         let found = |text: &str| -> Vec<(String, bool)> {
-            let hits = with_index(root, |conn| search(conn, root, text, 10)).unwrap();
+            let hits = read(root, Scope::All, |conn| search(conn, text, 10)).unwrap();
             return hits
                 .into_iter()
                 .map(|hit| (hit.path, hit.partial))
@@ -1440,7 +1516,7 @@ mod tests {
             write(root, page, "Beans\n");
         }
         let found = |text: &str| -> usize {
-            return with_index(root, |conn| search(conn, root, text, 1000))
+            return read(root, Scope::All, |conn| search(conn, text, 1000))
                 .unwrap()
                 .len();
         };
@@ -1466,7 +1542,7 @@ mod tests {
         write(root, "Journal.md", "Felt rested\n");
         write(root, "Broken.md", &format!("Beans {PARSE_PANICS}\n"));
         let found = |text: &str| -> Vec<String> {
-            let hits = with_index(root, |conn| search(conn, root, text, 10)).unwrap();
+            let hits = read(root, Scope::All, |conn| search(conn, text, 10)).unwrap();
             return hits.into_iter().map(|hit| hit.path).collect();
         };
 
@@ -1485,6 +1561,42 @@ mod tests {
         });
         assert!(panicked.is_err());
         assert_eq!(found("felt"), ["Journal.md"]);
+    }
+
+    // New in a view, while the view's query reads the index after the last write: the new row is made, and its file
+    // list read, while the query still reads, rather than after it
+    #[test]
+    fn a_new_row_never_waits_behind_a_running_query() {
+        use crate::modules::pages::commands::create_page;
+        use std::sync::mpsc;
+
+        // Prepare: a read that holds its connection until it is let go
+        let (_dir, root) = crate::modules::testing::workspace();
+        let path = Path::new(&root).to_path_buf();
+        let (started, has_started) = mpsc::channel();
+        let (release, released) = mpsc::channel::<()>();
+        let query = std::thread::spawn(move || {
+            return read(&path, Scope::All, |conn| {
+                started.send(()).unwrap();
+                released.recv().unwrap();
+                return search(conn, "body", 10);
+            });
+        });
+        has_started.recv().unwrap();
+
+        // Act: a new row, as the window's New makes it in a database without templates
+        let (made, has_made) = mpsc::channel();
+        std::thread::spawn(move || {
+            let row = create_page(root, "Goals".into(), "Swim".into(), "".into(), None, None);
+            made.send(row).unwrap();
+        });
+        let created = has_made.recv_timeout(Duration::from_secs(10));
+        release.send(()).unwrap();
+
+        // Assert
+        let created = created.expect("the new row is made while the query reads");
+        assert_eq!(created.unwrap().path, "Goals/swim.md");
+        assert_eq!(query.join().unwrap().unwrap().len(), 1);
     }
 
     // A database's move reads only the pages whose views name it, which keeps it fast in a workspace of thousands of
@@ -1530,6 +1642,17 @@ mod tests {
         );
         assert_eq!(viewing("tools"), ["In a tab.md", "Other.md"]);
         assert_eq!(viewing("log/2026"), ["Years.md"]);
+    }
+
+    // `search` on an index brought up to date first, as `read` brings it
+    fn search_in(
+        conn: &mut Connection,
+        root: &Path,
+        text: &str,
+        limit: u32,
+    ) -> Result<Vec<SearchHit>, String> {
+        refresh(conn, root, None)?;
+        return search(conn, text, limit);
     }
 
     fn write(root: &Path, path: &str, text: &str) {
@@ -1734,11 +1857,11 @@ mod tests {
             ["2026-12-02/2026-12-02", "2026-12-05/2026-12-09"]
         );
         // Search reads the text a reader sees, code included, without Markdown's syntax
-        let hits = search(&mut conn, dir.path(), "arrive", 10).unwrap();
+        let hits = search_in(&mut conn, dir.path(), "arrive", 10).unwrap();
         assert_eq!(hits[0].path, "Trip.md");
         assert!(!hits[0].snippet.contains(":::"), "{}", hits[0].snippet);
         assert_eq!(
-            search(&mut conn, dir.path(), "fenced", 10).unwrap()[0].path,
+            search_in(&mut conn, dir.path(), "fenced", 10).unwrap()[0].path,
             "Trip.md"
         );
     }
@@ -1851,7 +1974,7 @@ mod tests {
         );
         write(dir.path(), ".hidden/Secret.md", "infinite\n");
 
-        let hits = search(&mut conn, dir.path(), "infin", 10).unwrap();
+        let hits = search_in(&mut conn, dir.path(), "infin", 10).unwrap();
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].path, "Books/Piranesi.md");
         assert!(
@@ -1860,20 +1983,20 @@ mod tests {
             hits[0].snippet
         );
 
-        let hits = search(&mut conn, dir.path(), "le guin", 10).unwrap();
+        let hits = search_in(&mut conn, dir.path(), "le guin", 10).unwrap();
         assert_eq!(hits[0].title, "The Dispossessed");
         // Diacritics don't need typing
         assert_eq!(
-            search(&mut conn, dir.path(), "odon", 10).unwrap()[0].title,
+            search_in(&mut conn, dir.path(), "odon", 10).unwrap()[0].title,
             "Ödön"
         );
-        let house: Vec<String> = search(&mut conn, dir.path(), "house", 10)
+        let house: Vec<String> = search_in(&mut conn, dir.path(), "house", 10)
             .unwrap()
             .into_iter()
             .map(|h| h.path)
             .collect();
         assert_eq!(house.len(), 2);
-        assert!(search(&mut conn, dir.path(), "  \"  ", 10)
+        assert!(search_in(&mut conn, dir.path(), "  \"  ", 10)
             .unwrap()
             .is_empty());
     }
@@ -1892,7 +2015,7 @@ mod tests {
             "## Orchard\n\nPrune in February, before the sap rises.\n",
         );
         write(dir.path(), "Notes/Orchard.md", "Apples and pears.\n");
-        let order: Vec<String> = search(&mut conn, dir.path(), "orch", 10)
+        let order: Vec<String> = search_in(&mut conn, dir.path(), "orch", 10)
             .unwrap()
             .into_iter()
             .map(|h| h.title)
@@ -1969,7 +2092,7 @@ mod tests {
             "zzz",
         ] {
             let start = Instant::now();
-            let hits = search(&mut conn, &root, text, 20).unwrap();
+            let hits = search_in(&mut conn, &root, text, 20).unwrap();
             let took = start.elapsed();
             slowest = slowest.max(took);
             eprintln!("search {text:?}: {took:?} ({} hits)", hits.len());
@@ -2066,7 +2189,7 @@ mod tests {
         );
         assert_eq!(page.rows[0].properties["Count"], json!(200));
         let start = Instant::now();
-        let hits = search(&mut conn, dir.path(), "author 42", 20).unwrap();
+        let hits = search_in(&mut conn, dir.path(), "author 42", 20).unwrap();
         eprintln!("search: {:?} ({} hits)", start.elapsed(), hits.len());
     }
 }

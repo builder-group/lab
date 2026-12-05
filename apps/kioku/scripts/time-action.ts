@@ -226,18 +226,29 @@ const ACTIONS: Record<string, TAction> = {
 	},
 	'new-row': {
 		usage:
-			"new-row <folder>: New in a database's first view, from its default template, then its delete",
+			"new-row <folder>: New in a database's first view, from its default template, while the view queries its rows again, then its delete",
 		run: async ({ call, root, args: [folder], rounds }) => {
 			const database = need(folder, 'new-row needs a folder');
+			const read = (await call('read_database', { rootPath: root, database })) as TDatabase;
+			const query = await viewQuery(call, read, {
+				kind: 'saved',
+				name: read.views[0]?.name ?? null
+			});
 			for (let round = 1; round <= rounds; round++) {
 				await call('new_row_values', {
 					rootPath: root,
 					place: { database, filters: [], today: TODAY }
 				});
+				// As in the window, where the last write's change has the view query its rows again meanwhile
+				const requery = call('query_rows', {
+					rootPath: root,
+					query: { ...query, offset: 0, limit: TABLE_ROWS }
+				});
 				const made = (await call('create_from_template', {
 					rootPath: root,
 					args: { database, alwaysNew: true, at: TODAY }
 				})) as TPage;
+				await requery;
 				await windowReads(call, root);
 				await openPage(call, root, made.path);
 				await call('remove_path', { rootPath: root, path: made.path });

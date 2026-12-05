@@ -88,13 +88,16 @@ fn sort(entries: &mut [FileEntry], order: &[String], titles: &HashMap<String, St
 
 // The titles the list sorts by; without the index, pages sort by their names rather than fail to list
 fn titles(root: &Path) -> HashMap<String, String> {
-    return index::with_index(root, |conn| shown::titles(conn, root)).unwrap_or_default();
+    return index::read(root, index::Scope::All, |conn| shown::titles(conn, root))
+        .unwrap_or_default();
 }
 
 // `titles` of what is right in `folders`
 fn titles_in(root: &Path, folders: &[&str]) -> HashMap<String, String> {
-    return index::with_index(root, |conn| shown::titles_in(conn, root, folders))
-        .unwrap_or_default();
+    return index::read(root, index::Scope::All, |conn| {
+        shown::titles_in(conn, root, folders)
+    })
+    .unwrap_or_default();
 }
 
 /// How a write changed the file list, for the window to list at once. The window still reads the list after it, for

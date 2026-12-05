@@ -8,8 +8,8 @@ use crate::modules::index::{self, SearchHit};
 #[specta::specta]
 pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
-        index::search(conn, &root, &text, limit)
+    return Ok(index::read(&root, index::Scope::All, |conn| {
+        index::search(conn, &text, limit)
     })?);
 }
 
@@ -18,7 +18,7 @@ pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchH
 #[specta::specta]
 pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
+    return Ok(index::read(&root, index::Scope::All, |conn| {
         index::by_edit(conn, &root)
     })?);
 }

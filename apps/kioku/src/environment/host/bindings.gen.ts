@@ -515,7 +515,7 @@ export const commands = {
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
 	/**
 	 *  The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries
-	 *  that differ only in their window of rows sort their rows once, see `query::query_rows_many`
+	 *  that differ only in their window of rows sort their rows once, see `query::rows_many`
 	 */
 	queryRowsMany: (rootPath: string, queries: RowQuery[]) => typedError<RowPage[], KiokuError>(__TAURI_INVOKE("query_rows_many", { rootPath, queries })),
 	/**

@@ -578,7 +578,9 @@ fn missing_embed(target: &EmbedTarget) -> String {
 
 pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
     let limit = args.limit.unwrap_or(20).min(100);
-    let hits = index::with_index(root, |conn| index::search(conn, root, &args.text, limit))?;
+    let hits = index::read(root, index::Scope::All, |conn| {
+        index::search(conn, &args.text, limit)
+    })?;
     let hits: Vec<Value> = hits
         .into_iter()
         .map(|h| {
@@ -652,7 +654,7 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         query = view;
         columns = Some(shown.columns);
     }
-    let page = index::with_index(root, |conn| query::query_rows(conn, root, &query))?;
+    let page = query::rows(root, &query)?;
     let mut answer = json!({
         "matching": page.matching,
         "total": page.total,
