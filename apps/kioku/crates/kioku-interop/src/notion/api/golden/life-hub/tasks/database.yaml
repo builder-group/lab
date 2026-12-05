@@ -75,7 +75,6 @@ views:
   # From Notion: a calendar in Notion, a table here
   - name: Calendar
     type: table
-  # From Notion: sorted by {"direction":"descending","timestamp":"created_time"}
   - name: Due soon
     type: table
     filter:
@@ -89,6 +88,8 @@ views:
     sort:
       - property: Due
         order: ascending
+      - property: Created
+        order: descending
   # From Notion: filtered by Name starts_with "W"
   - name: Odd
     type: list

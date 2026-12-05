@@ -4,12 +4,14 @@
 
 use super::blocks::plain;
 use super::schema::{group_named, Kind, Schema};
+use chrono::NaiveDateTime;
 use kioku_format::database;
 use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
 use kioku_format::order;
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
+use std::cmp::Ordering;
 use std::collections::HashSet;
 
 /// A string as YAML
@@ -57,6 +59,8 @@ pub struct Row<'a> {
     pub title: &'a str,
     /// Its path, which orders rows of one title
     pub path: &'a str,
+    /// When its `created:` says it was made, which orders rows before their titles do
+    pub made: Option<NaiveDateTime>,
     /// Notion's values of its properties, by their names in Notion
     pub properties: &'a Value,
 }
@@ -112,13 +116,17 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     let mut sorts = Vec::new();
     // The Notion names of the properties Kioku's sorts sort by, in which rows they tie have equal values
     let mut sorted_by = Vec::new();
+    // Whether a sort is only noted, so Kioku's order isn't Notion's whatever `order:` says
+    let mut is_sort_noted = false;
     for sort in view["sorts"].as_array().into_iter().flatten() {
         let order = if sort["direction"] == "descending" {
             "descending"
         } else {
             "ascending"
         };
-        let key = sort["property"].as_str();
+        let key = sort["property"]
+            .as_str()
+            .or_else(|| timestamp_property(sort, scope.schema));
         // Notion keeps a sort on a property since deleted, and ignores it
         if key.is_some_and(|key| scope.schema.find(key).is_none()) {
             continue;
@@ -131,7 +139,10 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
                 ]));
                 sorted_by.push(prop.source.clone());
             }
-            None => out.notes.push(format!("sorted by {}", describe(sort))),
+            None => {
+                out.notes.push(format!("sorted by {}", describe(sort)));
+                is_sort_noted = true;
+            }
         }
     }
     if !sorts.is_empty() {
@@ -213,8 +224,11 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     if kind == ViewType::Gallery {
         gallery_settings(config, scope, &mut out);
     }
+    // With a sort Kioku can't say, a list would hold the rows in Notion's order on the day of the import and put rows
+    // made since after them
     let rows = view["id"]
         .as_str()
+        .filter(|_| !is_sort_noted)
         .and_then(|view| (scope.rows_of)(view))
         .unwrap_or_default();
     let order = manual_order(&rows, &sorted_by);
@@ -225,16 +239,40 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     Ok(out)
 }
 
+/// The property a sort by Notion's created or edited time sorts by: the database's own property of that Notion type,
+/// whose values the import keeps as Notion's times
+fn timestamp_property<'s>(sort: &Value, schema: &'s Schema) -> Option<&'s str> {
+    let timestamp = sort["timestamp"].as_str()?;
+    schema
+        .props
+        .iter()
+        .find(|p| p.def["type"] == timestamp)
+        .map(|p| p.id.as_str())
+}
+
 /// `order:` for the rows a view shows, given in Notion's order, as far as Kioku wouldn't order them so anyway. Rows
 /// Kioku's sorts tie, the properties `sorted_by` names having equal values, come in `order:`'s order, and the rows it
-/// doesn't name after them in title order, since an import makes every row in one version. So of each run of tied
-/// rows, every row of a view without sorts, it lists the rows before those already in title order.
+/// doesn't name after them in the order they were made, by `created:`, then by title and path, a row without
+/// `created:` last, as the import's version made it. So of each run of tied rows, every row of a view without sorts,
+/// it lists the rows before those already in that order.
 fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
     let key = |row: &Row| -> Vec<Value> {
         sorted_by
             .iter()
             .map(|name| sort_value(&row.properties[name.as_str()]))
             .collect()
+    };
+    // Whether Kioku puts `a` before `b`, or either first, without `order:`
+    let is_in_order = |a: &Row, b: &Row| {
+        let made = |row: &Row| (row.made.is_none(), row.made);
+        match made(a).cmp(&made(b)) {
+            Ordering::Less => true,
+            Ordering::Greater => false,
+            Ordering::Equal => order::is_by_title(&[
+                order::Child::new(a.path, a.title),
+                order::Child::new(b.path, b.title),
+            ]),
+        }
     };
     let mut order: Vec<String> = Vec::new();
     let mut listed = HashSet::new();
@@ -245,16 +283,12 @@ fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
             .iter()
             .position(|row| key(row) != run_key)
             .map_or(rows.len(), |n| start + n);
-        let run: Vec<order::Child> = rows[start..end]
-            .iter()
-            .map(|row| order::Child::new(row.path, row.title))
-            .collect();
-        // Where the run's last stretch in title order starts
-        let mut sorted_from = run.len() - 1;
-        while sorted_from > 0 && order::is_by_title(&run[sorted_from - 1..=sorted_from]) {
-            sorted_from -= 1;
+        // Where the run's last stretch in Kioku's own order starts
+        let mut in_order_from = end - 1;
+        while in_order_from > start && is_in_order(&rows[in_order_from - 1], &rows[in_order_from]) {
+            in_order_from -= 1;
         }
-        for row in &rows[start..start + sorted_from] {
+        for row in &rows[start..in_order_from] {
             if !row.title.is_empty() && listed.insert(row.title) {
                 order.push(row.title.to_string());
             }
@@ -813,24 +847,39 @@ mod tests {
             .map(|(_, columns)| columns)
     }
 
-    /// The `order:` Kioku writes for a view of Days whose rows, `(title, stage)`, Notion shows in this order
-    fn order(sorts: Value, rows: &[(&str, &str)]) -> Vec<String> {
-        let schema = days();
+    /// Days with Notion's created time kept as the date `Made`
+    fn days_made() -> Schema {
+        let mut schema = days();
+        schema.props.push(Prop {
+            id: "m".into(),
+            source: "Made".into(),
+            name: "Made".into(),
+            kind: Kind::Stored("date", "made in Notion".into()),
+            def: json!({ "type": "created_time" }),
+        });
+        schema
+    }
+
+    /// A view of Days, `sorts` and `id` `v1`, as Kioku writes it, with rows, `(title, stage, created)`, that Notion
+    /// shows in this order; `created` is the row's `created:`, `""` for none
+    fn days_view(schema: &Schema, sorts: Value, rows: &[(&str, &str, &str)]) -> View {
         let properties: Vec<Value> = rows
             .iter()
-            .map(|(title, stage)| {
+            .map(|(title, stage, created)| {
                 json!({
                     "Name": { "type": "title", "title": [{ "plain_text": title }] },
                     "Stage": { "type": "status", "status": { "name": stage, "color": "blue" } },
+                    "Made": { "type": "created_time", "created_time": created },
                 })
             })
             .collect();
         let shown: Vec<Row> = rows
             .iter()
             .zip(&properties)
-            .map(|((title, _), properties)| Row {
+            .map(|((title, _, created), properties)| Row {
                 title,
                 path: title,
+                made: NaiveDateTime::parse_from_str(created, "%Y-%m-%dT%H:%M").ok(),
                 properties,
             })
             .collect();
@@ -838,14 +887,19 @@ mod tests {
         let person_of = |_: &str| None;
         let rows_of = |view: &str| (view == "v1").then(|| shown.clone());
         let scope = Scope {
-            schema: &schema,
+            schema,
             this: None,
             row_ref: &row_ref,
             person_of: &person_of,
             rows_of: &rows_of,
         };
         let view = json!({ "id": "v1", "name": "Routine", "type": "table", "sorts": sorts });
-        let view = convert(&view, &scope).unwrap();
+        convert(&view, &scope).unwrap()
+    }
+
+    /// The `order:` Kioku writes for a view of Days whose rows Notion shows in this order, see `days_view`
+    fn order(sorts: Value, rows: &[(&str, &str, &str)]) -> Vec<String> {
+        let view = days_view(&days_made(), sorts, rows);
         let order = view.entries.into_iter().find(|(key, _)| key == "order");
         match order.map(|(_, order)| order) {
             Some(Yaml::Array(titles)) => titles
@@ -857,45 +911,77 @@ mod tests {
     }
 
     #[test]
-    fn a_views_manual_order_lists_only_the_rows_title_order_wouldnt_place() {
-        // Without sorts, the rows before the last stretch in title order
-        assert_eq!(
-            order(
-                Value::Null,
-                &[
-                    ("Water plants", ""),
-                    ("Stretch", ""),
-                    ("Coffee", ""),
-                    ("Journal", "")
-                ]
-            ),
-            ["Water plants", "Stretch"]
-        );
-        // Rows already in title order need no `order:`
+    fn a_views_manual_order_lists_only_the_rows_kiokus_own_order_wouldnt_place() {
+        // Without sorts or `created:`, Kioku orders by title: the rows before the last stretch in title order
+        let untimed = [
+            ("Water plants", "", ""),
+            ("Stretch", "", ""),
+            ("Coffee", "", ""),
+            ("Journal", "", ""),
+        ];
+        assert_eq!(order(Value::Null, &untimed), ["Water plants", "Stretch"]);
         assert!(order(
             Value::Null,
-            &[("Coffee", ""), ("journal", ""), ("Stretch", "")]
+            &[("Coffee", "", ""), ("journal", "", ""), ("Stretch", "", "")]
         )
         .is_empty());
+        // By `created:` first: rows Notion shows in the order they were made need no list, whatever their titles
+        let made = [
+            ("Water plants", "", "2026-01-01T08:00"),
+            ("Coffee", "", "2026-01-02T08:00"),
+            ("Stretch", "", "2026-01-02T08:00"),
+            ("Journal", "", ""),
+        ];
+        assert!(order(Value::Null, &made).is_empty());
+        // Rows made in one minute go by title
+        let swapped = [made[0], made[2], made[1], made[3]];
+        assert_eq!(order(Value::Null, &swapped), ["Water plants", "Stretch"]);
+        // A row without `created:` comes after those with one
+        let first = [made[3], made[0], made[1], made[2]];
+        assert_eq!(order(Value::Null, &first), ["Journal"]);
     }
 
     #[test]
     fn a_views_manual_order_orders_only_the_rows_its_sorts_tie() {
         let by_stage = json!([{ "property": "s", "direction": "ascending" }]);
         let rows = [
-            ("Water plants", "In progress"),
-            ("Stretch", "In progress"),
-            ("Coffee", "In progress"),
-            ("Archive notes", "Done"),
-            ("Budget review", "Done"),
+            ("Water plants", "In progress", ""),
+            ("Stretch", "In progress", ""),
+            ("Coffee", "In progress", ""),
+            ("Archive notes", "Done", ""),
+            ("Budget review", "Done", ""),
         ];
         assert_eq!(order(by_stage.clone(), &rows), ["Water plants", "Stretch"]);
         // Rows the sort sets apart keep their place by it, whatever their titles
-        let apart = [("Water plants", "Not started"), ("Coffee", "Done")];
+        let apart = [("Water plants", "Not started", ""), ("Coffee", "Done", "")];
         assert!(order(by_stage, &apart).is_empty());
-        // A sort Kioku can't say doesn't set rows apart, so the order holds them in Notion's order
+    }
+
+    #[test]
+    fn a_sort_by_notions_created_time_sorts_by_the_property_that_keeps_it_else_no_order_is_written()
+    {
         let by_created = json!([{ "timestamp": "created_time", "direction": "descending" }]);
-        assert_eq!(order(by_created, &apart), ["Water plants"]);
+        let rows = [
+            ("Water plants", "", "2026-01-02T08:00"),
+            ("Coffee", "", "2026-01-01T08:00"),
+        ];
+        let view = days_view(&days_made(), by_created.clone(), &rows);
+        let sort = view.entries.iter().find(|(key, _)| key == "sort");
+        assert_eq!(
+            sort.map(|(_, sort)| sort.clone()),
+            Some(Yaml::Array(vec![map(&[
+                ("property", text("Made")),
+                ("order", text("descending"))
+            ])]))
+        );
+        assert!(view.notes.is_empty());
+        // Without such a property the sort is noted, and an order of the day of the import isn't written
+        let view = days_view(&days(), by_created, &rows);
+        assert!(!view.notes.is_empty());
+        assert!(!view
+            .entries
+            .iter()
+            .any(|(key, _)| key == "order" || key == "sort"));
     }
 
     #[test]
