@@ -99,8 +99,8 @@ export class BlockHistory {
 	): Promise<void> {
 		const full: TTie = { ...tie, change: change.elsewhere };
 		try {
-			const isTaken = await this.env.receiveStep(change.text, (tr, before) => {
-				full.texts = { before, after: change.text };
+			const isTaken = await this.env.receiveStep(change.text, (tr, before, after) => {
+				full.texts = { before, after };
 				return setBlockSelection(tied(tr, full), null);
 			});
 			const view = this.attached.view;

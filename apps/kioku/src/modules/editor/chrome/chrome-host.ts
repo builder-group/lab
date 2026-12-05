@@ -67,7 +67,7 @@ export interface TBlockChromeEnv {
 	 */
 	receiveStep: (
 		text: string,
-		step: (tr: Transaction, before: string) => Transaction
+		step: (tr: Transaction, before: string, after: string) => Transaction
 	) => Promise<boolean>;
 	/** Ties the document to a text of the page it shows, so its save writes that text as it was, see `KernelEditorCx.tieTo` */
 	tieTo: (text: string) => void;
