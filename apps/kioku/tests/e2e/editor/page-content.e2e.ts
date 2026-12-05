@@ -90,6 +90,104 @@ test.describe('page content', () => {
 		await expect.poll(fill).toBe(gray);
 	});
 
+	test('should paint colored blocks of every kind across one width, with room between their colors', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(
+			page,
+			workspace,
+			'Content',
+			[
+				'Plain text',
+				'',
+				'> A quote on yellow {background=yellow}',
+				'',
+				':::toggle A toggle on blue {background=blue}',
+				':::',
+				'',
+				':::toggle A toggle on green {background=green}',
+				':::',
+				'',
+				'- An item on pink {background=pink}',
+				'',
+				'Text on gray {background=gray}',
+				'',
+				'> [!note] A callout',
+				''
+			].join('\n')
+		);
+		await expect(editor(page).locator('.kk-block[data-background]')).toHaveCount(5);
+		// Each colored block's color, its `::before`, and a callout's box, in page order
+		const colors = (): Promise<
+			{ kind: string; left: number; right: number; top: number; bottom: number }[]
+		> =>
+			editor(page)
+				.locator('.kk-block[data-background], .kioku-callout')
+				.evaluateAll((blocks) =>
+					blocks.map((block) => {
+						const rect = block.getBoundingClientRect();
+						const kind = (block as HTMLElement).dataset['kind'] ?? '';
+						if (block.classList.contains('kioku-callout')) {
+							return {
+								kind,
+								left: rect.left,
+								right: rect.right,
+								top: rect.top,
+								bottom: rect.bottom
+							};
+						}
+						const color = getComputedStyle(block, '::before');
+						return {
+							kind,
+							left: rect.left + Number.parseFloat(color.left),
+							right: rect.right - Number.parseFloat(color.right),
+							top: rect.top + Number.parseFloat(color.top),
+							bottom: rect.bottom - Number.parseFloat(color.bottom)
+						};
+					})
+				);
+		const [quote, blue, green, item, text, callout] = await colors();
+		if (
+			quote == null ||
+			blue == null ||
+			green == null ||
+			item == null ||
+			text == null ||
+			callout == null
+		) {
+			throw new Error('Five colored blocks and a callout');
+		}
+		// Every color, the callout's box too, spans one width, where Notion's quote is 2px narrower than its toggle
+		for (const color of [blue, green, item, text, callout]) {
+			expect(color.left).toBe(quote.left);
+			expect(color.right).toBe(quote.right);
+		}
+		// Notion's 2px between colored toggles, and the room between other kinds' contents
+		expect(green.top - blue.bottom).toBe(2);
+		expect(item.top - green.bottom).toBe(2);
+		expect(blue.top - quote.bottom).toBeGreaterThan(2);
+		expect(text.top - item.bottom).toBeGreaterThan(2);
+		// A toggle's color is its 28px line, Notion's, and the quote's bar is the color's left edge, as tall
+		expect(blue.bottom - blue.top).toBe(28);
+		const bar = await editor(page)
+			.locator('.kk-quote > .kk-content')
+			.evaluate((content) => {
+				const rect = content.getBoundingClientRect();
+				return {
+					left: rect.left,
+					height: rect.height,
+					width: getComputedStyle(content).borderLeftWidth
+				};
+			});
+		expect(bar).toEqual({ left: quote.left, height: quote.bottom - quote.top, width: '3px' });
+
+		// A block moves nowhere when it takes a color: its text stays where the plain line's is
+		const plain = await box(editor(page).getByText('Plain text'));
+		const gray = await box(editor(page).getByText('Text on gray'));
+		expect(gray.x).toBe(plain.x);
+	});
+
 	test('should format and color selected text from the selection toolbar', async ({
 		page,
 		workspace

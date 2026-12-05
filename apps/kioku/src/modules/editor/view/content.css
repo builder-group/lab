@@ -143,8 +143,8 @@
 }
 
 /*
- * Notion's colors on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
- * Notion's 4px corners, text's follows the lines.
+ * Notion's colors on blocks and text, `{color=red}` and `{background=red}`: a block's background is drawn as
+ * "Colored blocks" in block-view.css say, text's follows the lines.
  */
 .kioku-kernel .ProseMirror [data-color='gray'] {
 	color: var(--content-gray);
@@ -218,15 +218,15 @@
 	--content-background: var(--content-red-bg);
 }
 
-.kioku-kernel .ProseMirror [data-background] {
-	background: var(--content-background, transparent);
-}
-
 .kioku-kernel .ProseMirror span[data-background],
 .kioku-kernel .ProseMirror mark.kioku-highlight {
 	border-radius: var(--radius-inline);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
+}
+
+.kioku-kernel .ProseMirror span[data-background] {
+	background: var(--content-background);
 }
 
 .kioku-kernel .ProseMirror mark.kioku-highlight {

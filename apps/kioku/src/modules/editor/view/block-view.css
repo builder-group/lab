@@ -6,20 +6,22 @@
 /*
  * Notion's rhythm: a block pads 6px above and below its line, which pads 2px more, so a line of text is a 40px
  * block; media and cards pad 8px. A block holding blocks ends 1px under its last one, which brings its own padding.
- * Lists are denser, see "The list family" below.
+ * Lists are denser, see "The list family" below. A block that can take a color sets its room above and below as
+ * `--kk-room-top` and `--kk-room-bottom`, which its color leaves out, see "Colored blocks" below.
  */
 .kioku-kernel .kk-block {
+	--kk-room-top: 6px;
+	--kk-room-bottom: 6px;
 	position: relative;
 	display: flex;
 	align-items: flex-start;
 	gap: 2px;
-	padding-block: 6px;
+	padding-block: var(--kk-room-top) var(--kk-room-bottom);
 	border-radius: var(--radius-handle);
-	background: var(--content-background, transparent);
 }
 
 .kioku-kernel .kk-block[data-nested] {
-	padding-bottom: 1px;
+	--kk-room-bottom: 1px;
 }
 
 /*
@@ -30,19 +32,40 @@
  */
 .kioku-kernel [data-list]:has(+ [data-list]),
 .kioku-kernel [data-list]:has(+ [data-list]) .kk-group > [data-list]:last-child {
-	padding-bottom: 1px;
+	--kk-room-bottom: 1px;
 }
 
 .kioku-kernel [data-list] + [data-list] {
-	padding-top: 1px;
+	--kk-room-top: 1px;
 }
 
 .kioku-kernel [data-list] > .kk-content > .kk-group > [data-list]:first-child {
-	padding-top: 2px;
+	--kk-room-top: 2px;
 }
 
 .kioku-kernel [data-list][data-nested]:has(> .kk-content > .kk-group > [data-list]:last-child) {
-	padding-bottom: 0;
+	--kk-room-bottom: 0px;
+}
+
+/*
+ * Colored blocks, `{background=red}` on text, a heading, a list item, a to-do, a quote or a toggle: the color is one
+ * rectangle, the block's content without its room above and below, across the block's whole width as a callout's box
+ * is, with one radius. So colored blocks of every kind line up at both edges, with each other and with callouts, and
+ * neighbors keep their room between their colors: 2px in a run of list items or toggles, as in Notion. The color only
+ * paints, so a block takes one without moving. A callout's color is its box, see callout.css.
+ */
+.kioku-kernel .kk-block[data-background] {
+	isolation: isolate;
+}
+
+.kioku-kernel .kk-block[data-background]::before {
+	content: '';
+	position: absolute;
+	inset: var(--kk-room-top) 0 var(--kk-room-bottom);
+	z-index: -1;
+	border-radius: var(--content-block-color-radius);
+	background: var(--content-background);
+	pointer-events: none;
 }
 
 .kioku-kernel .kk-content {
