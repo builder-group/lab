@@ -78,7 +78,7 @@ import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { shell, recent, onOpen, onSwitch, onClose } = props;
+	const { shell, onClose } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
@@ -283,13 +283,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={footerRef}
 					className="border-base-content/8 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
-					<WorkspaceMenu
-						shell={shell}
-						recent={recent}
-						onOpen={onOpen}
-						onSwitch={onSwitch}
-						onClose={onClose}
-					/>
+					<WorkspaceMenu shell={shell} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
@@ -313,9 +307,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 interface TSidebarProps {
 	shell: ShellCx;
-	recent: string[];
-	onOpen: (path: string) => void;
-	onSwitch: () => void;
 	onClose: () => void;
 }
 
@@ -457,13 +448,13 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 }
 
 /**
- * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
- * other workspaces opened lately to switch to, and the few actions on the whole workspace that have no place of their
- * own, Trash, a branch and closing it. Everything set once, the backup, agents, an import and the folder, is in
- * Settings, and making a sample is the open screen's. It names the branch only off the main one.
+ * The workspace's menu at the bottom of the sidebar: the workspace's icon and name, and the few actions on the whole
+ * workspace that have no place of their own, Trash, a branch and closing it. Switching to another workspace is Home's,
+ * the chip at the tab strip's start, and everything set once, the backup, agents, an import and the folder, is in
+ * Settings. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
-	const { shell, recent, onOpen, onSwitch, onClose } = props;
+	const { shell, onClose } = props;
 	const workspace = useWorkspace();
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, so the usual case shows nothing about git
@@ -497,17 +488,6 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					<span className="truncate">{name}</span>
 				</div>
 				<MenuSeparator />
-				{recent.map((path) => {
-					const folder = folderName(path);
-					return (
-						<MenuItem key={path} title={path} onClick={() => onOpen(path)}>
-							<Avatar name={folder} size="xs" />
-							<span className="truncate">{folder}</span>
-						</MenuItem>
-					);
-				})}
-				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
-				<MenuSeparator />
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem
@@ -526,11 +506,6 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 		</Menu>
 	);
 };
-
-/** A workspace's folder name, which names a workspace that isn't open, as on the open screen */
-function folderName(path: string): string {
-	return path.split('/').findLast((part) => part !== '') ?? path;
-}
 
 /**
  * Switching branch, shown only once the workspace has more than one. Only versions move between branches, so edits
@@ -578,11 +553,6 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 
 interface TWorkspaceMenuProps {
 	shell: ShellCx;
-	/** The other workspaces opened lately on this device, newest first */
-	recent: string[];
-	onOpen: (path: string) => void;
-	/** Chooses another folder to open */
-	onSwitch: () => void;
 	onClose: () => void;
 }
 

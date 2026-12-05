@@ -68,6 +68,10 @@ Errors the person should see are told with `tellError` and `tryOrTell`, an actio
 
 ## The frame
 
+### Home
+
+Home is the place above workspaces, `shell/home/`, see [Home is above workspaces](../decisions/home.md). The app owns the flows it starts, the remembered workspaces and opening one, and hands them to Home as `THomeActions`; the workbench adds the open workspace, which Home goes back to rather than opens. `ShellCx.$isHomeShown` says whether Home shows, and a change of the tab shown hides it. While it shows, the sidebar and the tab's card stay mounted and hidden, so going back is instant. `useGlimpses` reads each listed workspace through `workspace_glimpse` whenever Home shows, after writing the open pages' typing, and the pages visited come from `recent-pages`, one device record across workspaces.
+
 ### Tabs and modes
 
 Every tab has a mode, Pages, Versions or Settings, read from its place: a page, database, folder or empty tab is Pages, a review or `kioku:versions` Versions, and `kioku:settings/<section>` Settings. The sidebar shows the current tab's mode, so it never keeps a state of its own. `TabsCx` keeps one tab per mode besides Pages, remembers each mode's last place, and saves only Pages tabs, so a restart opens on the pages. See [every tab has a mode](../decisions/tabs-and-modes.md).

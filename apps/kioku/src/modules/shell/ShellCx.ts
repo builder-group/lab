@@ -19,6 +19,7 @@ import {
 	pageAncestors,
 	type TSettingsSection,
 	type TTabMode,
+	type TTabs,
 	type WorkspaceCx
 } from '../workspace';
 import { AgentActivityCx } from './agents/AgentActivityCx';
@@ -97,6 +98,11 @@ export class ShellCx {
 	 * them and kept per device; `null` for about half the sidebar
 	 */
 	readonly $changesHeight = createState<number | null>(CHANGES_HEIGHT.read());
+	/**
+	 * Whether Home shows in place of the workspace, the place above workspaces, see `showHome`. Not kept, so the app opens
+	 * on the pages.
+	 */
+	readonly $isHomeShown = createState(false);
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
@@ -199,6 +205,16 @@ export class ShellCx {
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
 		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
+		// Whatever moves the tabs, a tab selected, opened or closed, a page opened or a mode shown, leaves Home for them; a
+		// page renamed elsewhere doesn't
+		let shown = tabsShown(this.workspace.tabs.$tabs.get());
+		const unlistenTabs = this.workspace.tabs.$tabs.listen(({ value }) => {
+			const next = tabsShown(value);
+			if (next !== shown) {
+				shown = next;
+				this.hideHome();
+			}
+		});
 		const unmountActivity = this.agentActivity.mount();
 		const unmountImport = this.notionApi.mount();
 		const unmountSetup = this.setup.mount();
@@ -216,6 +232,7 @@ export class ShellCx {
 			unlistenMenu();
 			unlistenPath();
 			unlistenPeek();
+			unlistenTabs();
 			unmountActivity();
 			unmountImport();
 			unmountSetup();
@@ -412,6 +429,16 @@ export class ShellCx {
 		return true;
 	}
 
+	/** Shows Home, the place above workspaces, over the workspace, which stays as it is underneath */
+	showHome(): void {
+		this.$isHomeShown.set(true);
+	}
+
+	/** Goes back from Home to the workspace's current tab */
+	hideHome(): void {
+		this.$isHomeShown.set(false);
+	}
+
 	openSidebar(): void {
 		if (!this.$isSidebarOpen.get()) {
 			this.toggleSidebar();
@@ -568,6 +595,12 @@ export class ShellCx {
 		PAGE_PANEL.write(next);
 		this.$pagePanel.set(next);
 	}
+}
+
+/** What the tabs show, as far as Home cares: which tab is current, on which place, among how many */
+function tabsShown(tabs: TTabs): string {
+	const current = tabs.list.find((tab) => tab.id === tabs.currentId);
+	return `${tabs.currentId}\n${current?.path ?? ''}\n${tabs.list.length}`;
 }
 
 /** Whether `path` has a page panel: a page or a database, not a folder */

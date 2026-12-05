@@ -101,6 +101,25 @@ test.describe('visual', { tag: '@visual' }, () => {
 			await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
 			await expect(page).toHaveScreenshot(`settings-${scheme}.png`, WINDOW);
 		});
+
+		test(`should draw Home, ${scheme}`, async ({ page, visual }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			// A name of its own, since the folder's is made up for each run
+			await visual.write('kioku.yaml', 'name: Field journal\n');
+			await open(page, visual, 'Reading list');
+			await sidebar(page).getByRole('treeitem', { name: 'Field notes', exact: true }).click();
+			await page.getByRole('button', { name: 'Home', exact: true }).click();
+			const workspaces = page.getByRole('region', { name: 'Workspaces' });
+			await expect(workspaces.getByRole('button', { name: 'Field journal' })).toContainText(
+				'Field notes'
+			);
+			await expect(page.getByRole('region', { name: 'Recent' }).getByRole('button')).toHaveCount(2);
+			// The folder's path, which differs from run to run
+			await expect(page).toHaveScreenshot(`home-${scheme}.png`, {
+				...WINDOW,
+				mask: [workspaces.getByText(visual.root)]
+			});
+		});
 	}
 
 	test('should draw a synced block and its copy, light', async ({ page, visual }) => {

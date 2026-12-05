@@ -2,9 +2,6 @@ import { createState } from 'feature-state';
 import { copyText, toasts } from '@/components';
 import {
 	commands,
-	deviceRecord,
-	isListOf,
-	isString,
 	onFilesChanged,
 	type FileKind,
 	type FilesChanged,
@@ -26,6 +23,7 @@ import { PageCx, type TPageOptions } from './PageCx';
 import { PageFiles } from './PageFiles';
 import { PageMaker } from './PageMaker';
 import { PathFollower } from './PathFollower';
+import { recentPagesIn, visitPage } from './recent-pages';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
@@ -90,7 +88,7 @@ export class WorkspaceCx {
 	/** The files pages link, such as images and PDFs, see `WorkspaceMedia` */
 	readonly media: WorkspaceMedia;
 
-	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
+	/** Pages and databases opened lately in this workspace, the latest first, kept on this device, see `recent-pages` */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
@@ -131,7 +129,7 @@ export class WorkspaceCx {
 		this.links = new LinkResolver(info.path, this.tree);
 		this.media = new WorkspaceMedia(info.path, (paths) => this.writes.refresh(paths));
 		this.tabs = new TabsCx(info.path);
-		this.$recent = createState(RECENT_PAGES.at(info.path).read());
+		this.$recent = createState(recentPagesIn(info.path));
 		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
@@ -173,8 +171,7 @@ export class WorkspaceCx {
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
-				this.$recent.set((list) => [path, ...list.filter((p) => p !== path)].slice(0, 20));
-				RECENT_PAGES.at(this.root).write(this.$recent.get());
+				this.$recent.set(visitPage(this.root, path));
 			}
 		};
 		visit(this.tabs.$path.get());
@@ -414,11 +411,3 @@ export class WorkspaceCx {
 		void copyText(url, 'link');
 	}
 }
-
-// The pages visited last, per workspace, newest first
-const RECENT_PAGES = deviceRecord<string[]>({
-	name: 'recent',
-	version: 1,
-	is: isListOf(isString),
-	fallback: []
-});

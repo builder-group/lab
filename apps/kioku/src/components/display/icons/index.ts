@@ -73,6 +73,7 @@ export {
 	FileUpIcon,
 	FolderIcon,
 	FolderOpenIcon,
+	FolderXIcon,
 	FrameIcon,
 	GitCompareArrowsIcon,
 	GlobeIcon,

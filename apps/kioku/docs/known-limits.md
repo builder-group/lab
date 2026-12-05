@@ -52,5 +52,5 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## The browser build and imports
 
-- In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
+- In the browser, Home's New workspace…, Open folder…, Import from Notion… and Take the tour need the Tauri folder dialogs and do nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
 - Notion's export leaves out property types, select options and their order, status groups, view filters, formulas and rollups, which the import through Notion's API brings; [moving from Notion](moving-from-notion.md) says what each import leaves out.
