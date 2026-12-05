@@ -143,6 +143,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											? { path: shownPath, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }
 											: null
 									}
+									isPage={isPage && !isDatabase && !isFolder}
 								>
 									{(panel) =>
 										isDatabase && openPath != null ? (

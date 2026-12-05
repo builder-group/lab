@@ -264,46 +264,139 @@ test.describe('side surfaces', () => {
 		});
 	}
 
-	test('should keep a page’s column beside the side peek and scroll it sideways once its card is narrower, as Notion does', async ({
+	test('should lay a page out at a normal page’s width beside the side peek and scroll it sideways, its header in view, full width or not', async ({
 		page,
 		workspace
 	}) => {
+		const body = [
+			'Read the [[Garden plan]] first.',
+			'',
+			'::::columns',
+			':::column',
+			'### Knowledge Lab',
+			'Notes on reading and remembering.',
+			':::',
+			'',
+			':::column',
+			'### Garden Journal',
+			'Seedlings and watering days.',
+			':::',
+			'',
+			':::column',
+			'> [!tip] Weekly review',
+			'> Look back on Sunday.',
+			':::',
+			'::::',
+			'',
+			// Long enough to scroll down too, whose bar mustn't take the sideways bar's room
+			...Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of the page.\n`)
+		].join('\n');
+		await workspace.write('columns.md', `---\ntitle: Columns\n---\n${body}`);
 		await workspace.write(
-			'welcome.md',
-			'---\ntitle: Welcome\n---\nRead the [[Garden plan]] first.\n'
+			'wide-columns.md',
+			`---\ntitle: Wide columns\nfull_width: true\n---\n${body}`
 		);
-		workspace.commit('Link the plan');
-		// A laptop window, whose page has its whole column until the peek opens beside it
-		await page.setViewportSize({ width: 1280, height: 800 });
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		workspace.commit('Add the pages');
 		const pane = tabPane(page);
-		const title = pane.getByRole('textbox', { name: 'Page title' });
-		const column = Math.round((await box(title)).width);
-		await pane
-			.getByRole('textbox', { name: 'Page text' })
-			.getByText('Garden plan')
-			.click({ modifiers: ['Alt'] });
-		const peek = sidePeek(page);
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
-		await expect.poll(() => placeIn(peek, pane)).toBe('beside');
+		const scroll = pane.locator('[data-page-sideways]');
+		const layout = pane.locator('[data-page-scroll]');
+		const columnWidths = (): Promise<number[]> =>
+			pane
+				.locator('[data-kind="column"]')
+				.evaluateAll((columns) => columns.map((c) => Math.round(c.getBoundingClientRect().width)));
+		const peekLink = async (): Promise<void> => {
+			await pane
+				.getByRole('textbox', { name: 'Page text' })
+				.getByText('Garden plan')
+				.click({ modifiers: ['Alt'] });
+			await expect(sidePeek(page).getByRole('textbox', { name: 'Page title' })).toHaveText(
+				'Garden plan'
+			);
+		};
 
-		// The card narrows below the column, and its page keeps the column, scrolling sideways rather than wrapping
-		const scroll = pane.locator('[data-page-scroll]').first();
-		await expect
-			.poll(async () => Math.round((await box(scroll)).width))
-			.toBeLessThan(await pageColumn(page));
-		await expect.poll(async () => Math.round((await box(title)).width)).toBe(column);
+		// A normal page's columns in a wide window, at its whole column
+		await page.setViewportSize({ width: 1800, height: 900 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Columns', exact: true }).click();
+		await expect(pane.locator('[data-kind="column"]')).toHaveCount(3);
+		const normal = await columnWidths();
+
+		// Beside the peek in a narrow window, the page keeps a normal page's width, so its columns keep theirs, and
+		// scrolls sideways under a scroll bar that keeps its room, while its header keeps to the width in view
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await peekLink();
+		const column = await pageColumn(page);
+		await expect.poll(async () => Math.round((await box(scroll)).width)).toBeLessThan(column);
+		await expect.poll(async () => Math.round((await box(layout)).width)).toBe(column);
+		await expect.poll(columnWidths).toEqual(normal);
 		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
 			true
 		);
-
-		// Closed, the page has the whole width again and nothing to scroll sideways
-		await peek.getByRole('button', { name: 'Close side peek' }).click();
-		await expect(peek).toBeHidden();
+		expect(
+			await scroll.evaluate(
+				(element) => (element as HTMLElement).offsetHeight - element.clientHeight
+			)
+		).toBeGreaterThan(0);
+		const header = pane.locator('header').first();
+		const peekBox = await box(sidePeek(page));
 		await expect
-			.poll(() => scroll.evaluate((element) => element.scrollWidth > element.clientWidth))
-			.toBe(false);
+			.poll(async () => (await box(header)).x + (await box(header)).width)
+			.toBeLessThanOrEqual(peekBox.x + 1);
+		for (const name of ['Page info', 'Page actions']) {
+			const button = pane.getByRole('button', { name }).first();
+			await expect(button).toBeInViewport();
+			expect(overlaps(await box(button), peekBox)).toBe(false);
+		}
+
+		// Scrolled to the cut part and closed, the page fits its pane again, back at its start
+		await scroll.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+		await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+		await sidePeek(page).getByRole('button', { name: 'Close side peek' }).click();
+		await expect(sidePeek(page)).toBeHidden();
+		await expect
+			.poll(() =>
+				scroll.evaluate((element) => [
+					element.scrollWidth > element.clientWidth,
+					element.scrollLeft
+				])
+			)
+			.toEqual([false, 0]);
+
+		// A full-width page lays out at the same normal width beside the peek
+		await sidebar(page).getByRole('treeitem', { name: 'Wide columns', exact: true }).click();
+		await expect(pane.getByRole('textbox', { name: 'Page title' })).toHaveText('Wide columns');
+		await peekLink();
+		await expect.poll(async () => Math.round((await box(layout)).width)).toBe(column);
+		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+			true
+		);
+	});
+
+	test('should leave a database’s own page to narrow beside the side peek, its views scrolling sideways themselves', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await expect(sidePeek(page).getByRole('textbox', { name: 'Page title' })).toHaveText(
+			'Piranesi'
+		);
+
+		// One scroll for each thing: the table's own, never the page's too
+		const scroll = tabPane(page).locator('[data-page-sideways]');
+		await expect
+			.poll(async () => Math.round((await box(scroll)).width))
+			.toBeLessThan(await pageColumn(page));
+		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+			false
+		);
+		const table = page.getByRole('grid', { name: 'Pages' });
+		await expect(table).toBeVisible();
+		await expect
+			.poll(async () => (await box(table)).x + (await box(table)).width)
+			.toBeLessThanOrEqual((await box(scroll)).x + (await box(scroll)).width + 1);
 	});
 
 	test('should collapse the sidebar for a side peek in a window too narrow for both, and bring it back when the peek closes, as Notion does', async ({
