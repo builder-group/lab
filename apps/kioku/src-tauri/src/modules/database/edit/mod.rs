@@ -11,7 +11,7 @@ mod lines;
 mod properties;
 mod views;
 
-pub use blocks::{in_block, ViewBlockChange};
+pub use blocks::{in_block, in_page, ViewBlockChange};
 pub use properties::{PropertyOption, Setting};
 pub use views::ViewPatch;
 

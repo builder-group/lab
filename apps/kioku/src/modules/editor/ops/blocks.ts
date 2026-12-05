@@ -3,7 +3,14 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
-import { nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
+import { fenceWritten } from '../spec/identity';
+import {
+	colorAttrs,
+	nativeOf,
+	shownColors,
+	withDefaults,
+	type BlockRegistry
+} from '../spec/registry';
 import {
 	hasLine,
 	holdsBlocks,
@@ -167,18 +174,29 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 }
 
 /**
+ * A new block of `spec`, a block whose line never shows such as a synced block, holding `blocks` under its empty line
+ */
+export function newHolding(spec: TBlockDefinition, blocks: readonly Node[]): Node {
+	return nodeType('block').create({ kind: spec.id, data: withDefaults(spec) }, [
+		emptyLine(),
+		nodeType('group').create(null, blocks)
+	]);
+}
+
+/**
  * A new block of the fenced `spec`, such as a bookmark, made from the web address `url`: its settings are `url:`,
  * written by the format's writer
  */
 export async function blockFromUrl(
 	spec: TBlockDefinition,
 	url: string,
-	host: Pick<TBlockHost, 'withBlockSettings'>
+	settings: TBlockHost['settings']
 ): Promise<Node> {
-	if (!('fence' in spec.markdown)) {
+	const fence = fenceWritten(spec, null);
+	if (fence == null) {
 		throw new Error(`A ${spec.id} isn't made from a link`);
 	}
-	const body = await host.withBlockSettings(spec.markdown.fence, '', { url });
+	const body = await settings.write(fence.name, '', { url });
 	const made = newBlock(spec);
 	return made.copy(made.content.replaceChild(0, nodeType('atom').create({ text: body })));
 }
@@ -190,7 +208,7 @@ export function nextKind(
 ): { spec: TBlockDefinition; attrs: TBlockAttrs } {
 	const spec = registry.get(kind);
 	const isItem = spec != null && 'native' in spec.markdown && spec.markdown.native === 'item';
-	return isItem ? { spec, attrs: {} } : { spec: registry.require('text'), attrs: {} };
+	return isItem ? { spec, attrs: {} } : { spec: registry.defaultBlock, attrs: {} };
 }
 
 /** Flips the attribute a block's `check` trait names, as a to-do's box does; `false` for a block without one */
@@ -463,9 +481,12 @@ export function turnInto(
 	) {
 		return false;
 	}
+	// Colors given in the file carry over as they show, so a callout without a fill stays one; a block without any
+	// takes the new one's own, so text turns into a gray callout and a gray callout into plain text
+	const isColored = current.data['color'] != null || current.data['background'] != null;
 	const colors =
-		spec.colors === true
-			? { color: current.data['color'], background: current.data['background'] }
+		spec.colors === true && from.colors === true && isColored
+			? colorAttrs(spec, shownColors(from, current.data))
 			: {};
 	const data = withDefaults(spec, { ...colors, ...attrs });
 	const isCallout = 'native' in spec.markdown && spec.markdown.native === 'callout';

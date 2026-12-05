@@ -56,7 +56,7 @@ fn title_when_gone(root: &Path, group: &Group) -> String {
             .title
             .unwrap_or_else(|| name_of(&group.path).to_string());
     }
-    return title::read(&group.path, &text).text;
+    return title::read(&group.path, &text).words(crate::modules::pages::shown::today());
 }
 
 /// Where a restore put a page or database
@@ -73,7 +73,7 @@ pub struct Restored {
 /// what Delete forever took off on this device.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
+pub fn trash_items(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
     let root = root(&root_path)?;
     let record = record::read(&root)?;
     let (changes, attribution) = workspace::locked(&root, || {
@@ -178,12 +178,14 @@ pub fn restore_from_trash(
     } else {
         let mut files = Vec::new();
         for (file, target) in group.files.iter().zip(&targets) {
-            let bytes = git::read_blob_bytes(&root, &file.blob)?.ok_or_else(|| {
-                KiokuError::from(format!(
-                    "Can't find {} as it was deleted, so nothing was restored",
-                    file.path
-                ))
-            })?;
+            let bytes = git::read_blob_bytes(&root, &file.blob)
+                .map_err(KiokuError::git)?
+                .ok_or_else(|| {
+                    KiokuError::from(format!(
+                        "Can't find {} as it was deleted, so nothing was restored",
+                        file.path
+                    ))
+                })?;
             files.push((target.clone(), bytes));
         }
         vec![Op::Restore { files }]
@@ -309,7 +311,7 @@ mod tests {
     use crate::modules::testing::{agent, agent_write, read, saved_plan, write_text, Edit, PLAN};
 
     fn paths(root: &str) -> Vec<String> {
-        return list_trash(root.to_string())
+        return trash_items(root.to_string())
             .unwrap()
             .into_iter()
             .map(|item| item.path)
@@ -317,7 +319,7 @@ mod tests {
     }
 
     fn item(root: &str, path: &str) -> TrashItem {
-        return list_trash(root.to_string())
+        return trash_items(root.to_string())
             .unwrap()
             .into_iter()
             .find(|item| item.path == path)
@@ -347,6 +349,17 @@ mod tests {
         );
         assert_eq!(read(&dir, "Plan.md"), PLAN);
         assert!(!paths(&root).contains(&"Plan.md".to_string()));
+    }
+
+    #[test]
+    fn git_failing_to_read_a_deleted_version_is_a_git_error() {
+        let (_dir, root) = saved_plan();
+        remove_path(root.clone(), "Plan.md".into()).unwrap();
+        make_version(root.clone(), None).unwrap();
+        let version = item(&root, "Plan.md").version;
+        let _failing = git::faults::fail(&["cat-file", "blob"]);
+        let refused = restore_from_trash(root.clone(), "Plan.md".into(), version).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Git);
     }
 
     #[test]

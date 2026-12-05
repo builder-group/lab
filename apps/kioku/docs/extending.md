@@ -6,7 +6,7 @@ Whatever you add, give it a test of what a person sees and does, add its behavio
 
 ## A block
 
-A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus and drops are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. [Adding a block](blocks.md#adding-a-block) has the steps, and [a fixed grammar](decisions/fixed-grammar.md) the reasons.
+A block is data: a spec made with `defineBlock` and registered in the block registry, which the editor's reading, writing, keys, menus, drops and `kioku mcp`'s guide are derived from. It picks one of the grammar's fixed Markdown forms, so the Markdown crate never changes. A built-in takes its folder, a line in `BUILT_IN_BLOCKS`, its look in `kernel.css`, the generated `blocks.gen.json`, its section of the body spec, with a fence's family in `kioku-format`, and its line in behavior. A custom block will take the same spec, with its owner and version, but none of the built-ins' native forms, families or in-process parts. [Adding a block](blocks.md#adding-a-block) has the steps, [a fixed grammar](decisions/fixed-grammar.md) the reasons, and [custom blocks](decisions/custom-blocks.md) the contract every block follows and the forms a block from outside the app will take.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait.
 
@@ -14,8 +14,8 @@ Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a tra
 
 A layout, such as a table or a board, is how a database's view shows its rows. Rust's `ViewType` in `kioku-format` names the layouts, and everything that names one asks it: the reader of `database.yaml`, its checks, `kioku mcp`'s guide, the JSON schema and the importers. The window has a descriptor for each, a `TLayout` listed in `LAYOUTS`, and `DatabaseContent`, the view menu, the review's words and ⌘K ask it rather than the layout's name.
 
-1. **Rust.** Add a variant to `ViewType` with its name, in `keys` any keys of a view only it reads, in `default_columns` how many properties it shows without `columns:`, and in `calculates` whether its foot calculates; what it fills in, as a board its grouping, goes in `database::view_query`. The bindings' `ViewType` and `VIEW_TYPES`, and the schema in `schemas/`, are written again by `test:rust`; commit them. A Notion view of the same name then imports as it.
-2. **Its folder.** Make `src/modules/database/layouts/<name>/` with its component and a `<name>.tsx` exporting its `TLayout`: its label and icon, the component drawn from the props every layout gets, how it fetches rows, whether its groups are optional sections or its columns, where New page goes, and its parts of the view menu. Build it from the shared parts in `layouts/parts/` and the database module, never from another layout.
+1. **Rust.** Add a variant to `ViewType` with its name, in `keys` any keys of a view only it reads, in `default_columns` how many properties it shows without `columns:`, and in `calculates` whether its foot calculates; what it fills in, as a board its grouping, goes in `database::view_query`. The bindings' `ViewType` and `VIEW_TYPES`, and the schema in `crates/kioku-format/schemas/`, are written again by `test:rust`; commit them. A Notion view of the same name then imports as it.
+2. **Its folder.** Make `src/modules/database/layouts/<name>/` with its component and a `<name>.tsx` exporting its `TLayout`: its label and icon, the component drawn from the props every layout gets, how it fetches rows, whether its groups are optional sections or its columns, whether it shows sub-groups (as Rust's `ViewType::sub_groups` says), where New page goes, and its parts of the view menu. Build it from the shared parts in `layouts/parts/` and the database module, never from another layout.
 3. **The registry.** Add it to `LAYOUTS`, in `VIEW_TYPES`'s order; a unit test checks the two agree.
 4. **Its words.** Name it in the spec's [views](../crates/kioku-format/SPEC.md#75-views) and [behavior](behavior.md) with a test of what a person sees.
 
@@ -31,7 +31,7 @@ A property type is a value in a row's frontmatter that the whole app agrees on: 
 4. **Writing values.** Values are written through the frontmatter writer by `set_properties`, as for every type, so a new type needs no writer of its own; its form goes in the writer's rules only when YAML alone can't hold it.
 5. **Imports**, when Notion has the same type: map it in the importers.
 
-Example: Files & media, `files`, which went through each of these steps in one change, with `e2e/database/files-property.e2e.ts` as its test.
+Example: Files & media, `files`, which went through each of these steps in one change, with `tests/e2e/database/files-property.e2e.ts` as its test.
 
 ## A command
 
@@ -51,4 +51,4 @@ First decide whose it is.
 - **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](../crates/kioku-format/SPEC.md#11-settings). Example: the workspace's name, `set_workspace_name`.
 - **The person's on this device**, such as the theme or the week's first day: a small owner in the window that defines one `deviceRecord`, with a name, a version and a validator, and reads it at once at start, and never in the workspace's files, see [personal state stays on the device](decisions/personal-state-stays-on-the-device.md). Example: the week's start, `src/components/date-picker/week-start.ts`.
 
-Then show it: a row in Settings, in its section, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as Changes' ⋯ menu opens Versions in Settings.
+Then show it: a `SettingRow` in Settings, in the `SettingsGroup` of its section it belongs to, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as History's ⋯ menu opens Versions and backup at Make versions.

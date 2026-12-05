@@ -1,23 +1,20 @@
 import { createState } from 'feature-state';
-import { copyText, toasts, tryOrTell } from '@/components';
+import { copyText, toasts } from '@/components';
 import {
 	commands,
-	deviceRecord,
-	isListOf,
-	isString,
 	onFilesChanged,
-	type FileKind,
 	type FilesChanged,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
-import { blurActive } from '@/lib';
+import { isoDay } from '@/lib';
+import { BlockReferences } from './BlockReferences';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
 import { DataHistory } from './DataHistory';
 import { FileContent } from './FileContent';
 import { FileTree } from './FileTree';
-import { LinkResolver } from './LinkResolver';
+import { LinkResolver, splitBlockLink } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
 import { baseName, parentPath } from './page-file';
@@ -25,6 +22,7 @@ import { PageCx, type TPageOptions } from './PageCx';
 import { PageFiles } from './PageFiles';
 import { PageMaker } from './PageMaker';
 import { PathFollower } from './PathFollower';
+import { recentPagesIn, visitPage } from './recent-pages';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
@@ -42,8 +40,8 @@ import { WriteGateway } from './WriteGateway';
  * pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys held for a new page
  * (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup and repeats. Every
  * write goes through one of its write groups, grouped by what they write (`settings`, `maker`, `content`,
- * `databases`, `pages`, `changes`), and each through its `WriteGateway`; see "Calling Rust" in
- * docs/architecture/window.md. It also opens pages, today's and those links name, and the peek.
+ * `databases`, `pages`, `changes`, `references`), and each through its `WriteGateway`; see "Calling Rust" in
+ * docs/architecture/window.md. It also opens the pages links name, and the peek.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
@@ -62,7 +60,7 @@ export class WorkspaceCx {
 	readonly links: LinkResolver;
 	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
 	readonly paths = new PathFollower(
-		(path) => this.isOnDisk(path),
+		(path) => this.tree.has(path),
 		(folder) => this.pageOfFolder(folder),
 		(path) => this.showTitle(path, null)
 	);
@@ -89,10 +87,15 @@ export class WorkspaceCx {
 	/** The files pages link, such as images and PDFs, see `WorkspaceMedia` */
 	readonly media: WorkspaceMedia;
 
-	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
+	/** Pages and databases opened lately in this workspace, the latest first, kept on this device, see `recent-pages` */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
+	/**
+	 * A block a link to it or a copy's original opens its page at, by its anchor: the page selects and shows it once
+	 * its text is in, then sets this back to `null`
+	 */
+	readonly $reveal = createState<{ path: string; anchor: string } | null>(null);
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
@@ -114,6 +117,8 @@ export class WorkspaceCx {
 	readonly pages = new PageFiles(this, this.writes);
 	/** Changes taken back from Changes, review and history: reverts, discards and their undo, see `ChangeWrites` */
 	readonly changes = new ChangeWrites(this, this.writes);
+	/** Anchors, synced blocks, embeds and blocks moved with them, see `BlockReferences` */
+	readonly references = new BlockReferences(this, this.writes);
 
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 
@@ -123,7 +128,7 @@ export class WorkspaceCx {
 		this.links = new LinkResolver(info.path, this.tree);
 		this.media = new WorkspaceMedia(info.path, (paths) => this.writes.refresh(paths));
 		this.tabs = new TabsCx(info.path);
-		this.$recent = createState(RECENT_PAGES.at(info.path).read());
+		this.$recent = createState(recentPagesIn(info.path));
 		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
@@ -147,9 +152,7 @@ export class WorkspaceCx {
 		if (made === 0) {
 			await cx.refreshFiles();
 		}
-		// A workspace just set up opens on its first page, the example's welcome, rather than today's
-		const today = info.isNew ? null : cx.repeats.$today.get();
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
+		cx.tabs.load((p) => cx.tree.has(p), cx.firstPage());
 		return cx;
 	}
 
@@ -158,23 +161,36 @@ export class WorkspaceCx {
 		const unmountSync = this.sync.mount();
 		const stopFiles = onFilesChanged(this.root, (change) => this.filesChanged(change));
 		const unlisten = this.info.isWatched ? () => {} : this.followPolledChanges();
-		const unlistenPulls = this.versions.$pulls.listen(() => void this.refreshFiles());
+		// A sync or branch switch changed files, which the open pages read again at once rather than when the watcher
+		// tells of them, or never while the window polls, since a pulled file isn't a change
+		const unlistenPulls = this.versions.$pulls.listen(() => {
+			void this.refreshFiles();
+			this.openPages.reload(['']);
+		});
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.tree.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
+			this.tabs.keepExisting((p) => this.tree.has(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
-				this.$recent.set((list) => [path, ...list.filter((p) => p !== path)].slice(0, 20));
-				RECENT_PAGES.at(this.root).write(this.$recent.get());
+				this.$recent.set(visitPage(this.root, path));
 			}
 		};
 		visit(this.tabs.$path.get());
 		const unlistenRecent = this.tabs.$path.listen(({ value }) => visit(value));
 		const unlistenPeek = this.tabs.$path.listen(() => this.$peek.set(null));
+		// Titles say a mention's day in words, Today while it is one, so they are read again when the day changes
+		let day = isoDay(new Date());
+		const dayTimer = window.setInterval(() => {
+			if (isoDay(new Date()) !== day) {
+				day = isoDay(new Date());
+				this.tree.refreshSoon();
+			}
+		}, 60_000);
 		return () => {
+			window.clearInterval(dayTimer);
 			unlistenRecent();
 			unlistenPeek();
 			unmountVersions();
@@ -243,54 +259,17 @@ export class WorkspaceCx {
 
 	// Once a read's file list is applied, before its icons, titles and settings
 	private afterListed(read: number): void {
-		this.writes.dropListedDrafts();
 		this.paths.forgetListed(read);
 		this.links.filesListed();
 	}
 
 	/**
-	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
-	 * that isn't there, which would show as an empty editor.
+	 * The page to show when no saved tab is left: the first page in the sidebar. Never a page that isn't there, which
+	 * would show as an empty editor.
 	 */
-	private firstPage(today: string | null): string | null {
-		if (today != null && this.exists(today)) {
-			return today;
-		}
+	private firstPage(): string | null {
 		const first = this.tree.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
-	}
-
-	/**
-	 * Whether a file or folder is there, today's page waits unwritten, see `WriteGateway.keepDraft`, or a page just
-	 * made opens
-	 */
-	exists(path: string): boolean {
-		return (
-			this.writes.draftOf(path) != null || this.maker.madeKind(path) != null || this.isOnDisk(path)
-		);
-	}
-
-	/**
-	 * Whether `path` is a page, as Rust listed it, or as it waits in memory or was just made: what opens in the editor
-	 * with a page panel, rather than a database, a folder or another file
-	 */
-	isPage(path: string | null | undefined): boolean {
-		if (path == null) {
-			return false;
-		}
-		const kind =
-			this.tree.entry(path)?.kind ?? this.maker.madeKind(path) ?? this.kindBeforeMoves(path);
-		return kind === 'page' || this.writes.draftOf(path) != null;
-	}
-
-	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
-	private kindBeforeMoves(path: string): FileKind | 'page' | 'database' | null {
-		const at = this.paths.listedPath(path);
-		return at === path ? null : (this.tree.entry(at)?.kind ?? this.maker.madeKind(at) ?? null);
-	}
-
-	private isOnDisk(path: string): boolean {
-		return this.tree.has(path);
 	}
 
 	// A folder's page beside it, as Rust names it; `null` for a path that is no folder the tree lists
@@ -319,58 +298,22 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** Opens any page in the side peek, as ⌥-click on a link does in Notion. It has no rows to move between. */
-	peekPage(path: string): void {
+	/**
+	 * Opens any page in the side peek, as ⌥-click on a link does in Notion, at its block anchored `anchor` when given.
+	 * It has no rows to move between.
+	 */
+	peekPage(path: string, anchor: string | null = null): void {
+		this.$reveal.set(anchor != null ? { path, anchor } : null);
 		this.peek({ path, rows: [path], mode: 'side_peek' });
 	}
 
 	read(path: string): Promise<string> {
-		const draft = this.writes.draftOf(path);
-		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
-	}
-
-	/**
-	 * Opens today's page of the template that repeats daily. Like a page opened from search or the sidebar, and like
-	 * Notion's, it opens without a caret, so keys typed before a click go nowhere rather than to a place out of sight.
-	 * One its repeat hasn't made yet starts from the template and waits in memory until its first edit. A template
-	 * whose frontmatter can't be read is told rather than starting the page without its properties.
-	 */
-	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		// The page left gives up the caret at once, so keys typed while today's page is read don't reach it
-		const isShown = target === 'current-tab' && this.tabs.$path.get() === this.repeats.$today.get();
-		if (!isShown && target !== 'background-tab') {
-			blurActive();
-		}
-		const isStill = this.whileOnTab(target);
-		await tryOrTell("Couldn't open today's page", async () => {
-			const page = await this.repeats.todayPage();
-			if (page == null) {
-				toasts.add({
-					title: 'No template repeats daily',
-					description:
-						"In a database, open the menu next to New, then a template's ⋯ › Repeat › Daily."
-				});
-				return;
-			}
-			const { path, text: content } = page;
-			if (!this.exists(path)) {
-				this.tree.knowTitle(path, page.title);
-				// Such as a page with a view of its own rows, a day's tracking, which finds them only once it is a file
-				if (page.isWrittenAtOnce) {
-					await this.content.write(path, content, null);
-				} else {
-					this.writes.keepDraft(path, content);
-				}
-			}
-			if (isStill()) {
-				this.tabs.open(path, target);
-			}
-		});
+		return commands.readText(this.root, path);
 	}
 
 	/**
 	 * For an open that waits on Rust: whether the person is still where they asked for it. One into the current tab
-	 * that answers after they went elsewhere, such as a click in the sidebar during a slow ⌘J, would take them back.
+	 * that answers after they went elsewhere, such as a click in the sidebar during a slow link, would take them back.
 	 */
 	private whileOnTab(target: TOpenTarget): () => boolean {
 		if (target !== 'current-tab') {
@@ -384,10 +327,11 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`. A link to no page creates it at the
-	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`, and a link to a block, `page#^id`,
+	 * at that block. A link to no page creates it at the top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
-	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
+	async openLink(link: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
+		const { target: value, anchor } = splitBlockLink(link);
 		if (value.trim() === '') {
 			return;
 		}
@@ -395,6 +339,7 @@ export class WorkspaceCx {
 		const found = await this.links.resolve(from, value);
 		if (found.kind === 'page') {
 			if (isStill()) {
+				this.$reveal.set(anchor != null ? { path: found.path, anchor } : null);
 				this.tabs.open(found.path, openIn);
 			}
 			return;
@@ -442,11 +387,3 @@ export class WorkspaceCx {
 		void copyText(url, 'link');
 	}
 }
-
-// The pages visited last, per workspace, newest first
-const RECENT_PAGES = deviceRecord<string[]>({
-	name: 'recent',
-	version: 1,
-	is: isListOf(isString),
-	fallback: []
-});

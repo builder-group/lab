@@ -3,6 +3,7 @@
 //! Each is checked against the database, so a typo is an error naming it rather than a filter that quietly
 //! matches nothing or is skipped.
 
+use crate::common::format_words;
 use crate::modules::database::dates;
 use crate::modules::database::definition::{GroupSort, OpenPagesIn, ViewType};
 use crate::modules::database::query::FilterOp;
@@ -170,7 +171,8 @@ fn checked_filter(
         {
             if !is_day(text) {
                 return Err(format!(
-                    "{value} isn't a day for {label}. Write YYYY-MM-DD, or today, yesterday or tomorrow; for a period use within."
+                    "{value} isn't a day for {label}. Write YYYY-MM-DD, or {}; for a period use within.",
+                    format_words::listed(&relative_days(), "or")
                 ));
             }
         }
@@ -190,10 +192,14 @@ fn checked_filter(
     return Ok(json!({ "property": property, "op": op, "value": value }));
 }
 
-/// A day a date filter takes: `YYYY-MM-DD`, or today, yesterday or tomorrow
+/// A day a date filter takes: `YYYY-MM-DD`, or a relative day such as today or one_week_ago
 fn is_day(text: &str) -> bool {
-    let is_relative = dates::RELATIVE_DAYS.iter().any(|(day, _)| *day == text);
-    return is_relative || dates::parse_text(text).is_some();
+    return relative_days().contains(&text) || dates::parse_text(text).is_some();
+}
+
+/// The words of the relative days a date filter takes
+fn relative_days() -> Vec<&'static str> {
+    return dates::RELATIVE_DAYS.iter().map(|day| day.name).collect();
 }
 
 /// A sort in the index's form, from `order: descending` or `descending: true`
@@ -307,53 +313,8 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             ))
         }
     }
-    match view.get("group_by") {
-        None | Some(Value::Null) => {}
-        Some(Value::String(none)) if none == "none" => {}
-        Some(name @ Value::String(_)) => {
-            property(schema, folder, Some(name))?;
-        }
-        Some(Value::Object(group)) => {
-            if group.get("property").is_none_or(Value::is_null) {
-                return Err("`group_by` names a property, such as `property: Status`".to_string());
-            }
-            property(schema, folder, group.get("property"))?;
-            if !matches!(group.get("sort"), None | Some(Value::Null))
-                && group
-                    .get("sort")
-                    .and_then(Value::as_str)
-                    .and_then(GroupSort::parse)
-                    .is_none()
-            {
-                return Err("`sort` in `group_by` is manual, ascending or descending".to_string());
-            }
-            if !matches!(
-                group.get("colors"),
-                None | Some(Value::Null | Value::Bool(_))
-            ) {
-                return Err("`colors` in `group_by` is true or false".to_string());
-            }
-            if !matches!(
-                group.get("show_no_value"),
-                None | Some(Value::Null | Value::Bool(_))
-            ) {
-                return Err("`show_no_value` in `group_by` is true or false".to_string());
-            }
-            if !matches!(
-                group.get("hidden"),
-                None | Some(Value::Null | Value::Array(_))
-            ) {
-                return Err(
-                    "`hidden` in `group_by` is a list of the groups a board hides, such as [Done, null]"
-                        .to_string(),
-                );
-            }
-        }
-        Some(other) => {
-            return Err(format!(
-                "`group_by` is a property name, `property: Status` or none, not {other}"
-            ))
-        }
+    for key in ["group_by", "sub_group"] {
+        grouping(schema, folder, key, view.get(key))?;
     }
     match view.get("open") {
         None | Some(Value::Null) => {}
@@ -384,6 +345,56 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         Some(other) => {
             return Err(format!(
                 "`widths` maps property names to widths in px, such as {{ Name: 280, Status: 120 }}, not {other}"
+            ))
+        }
+    }
+    return Ok(());
+}
+
+/// A view's `group_by:` or `sub_group:`, `key`, names a property the database has, in one of its forms
+fn grouping(schema: &Schema, folder: &str, key: &str, value: Option<&Value>) -> Result<(), String> {
+    match value {
+        None | Some(Value::Null) => {}
+        Some(Value::String(none)) if none == "none" => {}
+        Some(name @ Value::String(_)) => {
+            property(schema, folder, Some(name))?;
+        }
+        Some(Value::Object(group)) => {
+            if group.get("property").is_none_or(Value::is_null) {
+                return Err(format!(
+                    "`{key}` names a property, such as `property: Status`"
+                ));
+            }
+            property(schema, folder, group.get("property"))?;
+            if !matches!(group.get("sort"), None | Some(Value::Null))
+                && group
+                    .get("sort")
+                    .and_then(Value::as_str)
+                    .and_then(GroupSort::parse)
+                    .is_none()
+            {
+                return Err(format!(
+                    "`sort` in `{key}` is manual, ascending or descending"
+                ));
+            }
+            if !matches!(
+                group.get("colors"),
+                None | Some(Value::Null | Value::Bool(_))
+            ) {
+                return Err(format!("`colors` in `{key}` is true or false"));
+            }
+            if !matches!(
+                group.get("hidden"),
+                None | Some(Value::Null | Value::Array(_))
+            ) {
+                return Err(format!(
+                    "`hidden` in `{key}` is a list of the groups a view hides, such as [Done, null]"
+                ));
+            }
+        }
+        Some(other) => {
+            return Err(format!(
+                "`{key}` is a property name, `property: Status` or none, not {other}"
             ))
         }
     }
@@ -483,7 +494,7 @@ mod tests {
             error.contains("\"equals\"") && error.contains("on_or_after"),
             "{error}"
         );
-        let error = check(json!({ "property": "Date", "within": "next_year" })).unwrap_err();
+        let error = check(json!({ "property": "Date", "within": "next_decade" })).unwrap_err();
         assert!(error.contains("past_year"), "{error}");
         let error = check(json!({ "property": "Date", "after": "next week" })).unwrap_err();
         assert!(error.contains("today"), "{error}");
@@ -546,15 +557,6 @@ mod tests {
             .contains("`widths`"));
         assert!(check(json!({ "widths": { "Status": "wide" } })).is_err());
         assert!(check(json!({ "group_by": { "property": "Status", "sort": "newest" } })).is_err());
-        check(
-            json!({ "type": "board", "group_by": { "property": "Status", "show_no_value": true } }),
-        )
-        .unwrap();
-        assert!(
-            check(json!({ "group_by": { "property": "Status", "show_no_value": "yes" } }))
-                .unwrap_err()
-                .contains("`show_no_value`")
-        );
         // A filter just added waits for its value without a problem, inside groups too
         check(json!({ "filter": [{ "property": "Status", "is": null },
             { "any": [{ "property": "Rating", "above": "" }] }] }))

@@ -1,122 +1,14 @@
-//! Dates as the database engine works with them: period titles such as `2026-W48`, a filter's relative windows,
-//! and formulas' date formats. Weeks start on Monday. How a row stores a date is the format's, `kioku_format::dates`.
+//! Dates as the database engine works with them: formulas' date formats. Weeks start on Monday. How a row stores a
+//! date, and the relative days and periods a filter takes, are the format's, `kioku_format::dates`.
 
 use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Timelike};
-pub use kioku_format::dates::{from_json, parse_text, DateValue};
+pub use kioku_format::dates::{
+    from_json, parse_text, relative_day, window, DateValue, RELATIVE_DAYS, WINDOWS,
+};
 
 /// Text that sorts and compares like the date, for SQL
 pub fn sort_key(date: DateValue) -> String {
     return date.start.format("%Y-%m-%dT%H:%M").to_string();
-}
-
-/// The days a period title covers: `2026`, `2026-Q4`, `2026-11`, `2026-W48` or `2026-11-27`
-pub fn period(title: &str) -> Option<(NaiveDate, NaiveDate)> {
-    let title = title.trim();
-    let (year_text, rest) = title.split_once('-').unwrap_or((title, ""));
-    if year_text.len() != 4 {
-        return None;
-    }
-    let year: i32 = year_text.parse().ok()?;
-    if rest.is_empty() {
-        return Some((
-            NaiveDate::from_ymd_opt(year, 1, 1)?,
-            NaiveDate::from_ymd_opt(year, 12, 31)?,
-        ));
-    }
-    if let Some(quarter) = rest.strip_prefix('Q') {
-        let q: u32 = quarter.parse().ok().filter(|q| (1..=4).contains(q))?;
-        let start = NaiveDate::from_ymd_opt(year, (q - 1) * 3 + 1, 1)?;
-        return Some((start, add_months(start, 3)? - Duration::days(1)));
-    }
-    if let Some(week) = rest.strip_prefix('W') {
-        let start = NaiveDate::from_isoywd_opt(year, week.parse().ok()?, chrono::Weekday::Mon)?;
-        return Some((start, start + Duration::days(6)));
-    }
-    if rest.len() == 2 {
-        let start = NaiveDate::from_ymd_opt(year, rest.parse().ok()?, 1)?;
-        return Some((start, add_months(start, 1)? - Duration::days(1)));
-    }
-    let day = NaiveDate::parse_from_str(title, "%Y-%m-%d").ok()?;
-    return Some((day, day));
-}
-
-fn add_months(date: NaiveDate, months: u32) -> Option<NaiveDate> {
-    return date.checked_add_months(chrono::Months::new(months));
-}
-
-/// Relative dates `within` takes, in the order the filter editor offers them. The window gets the list as the
-/// constant `WINDOWS` and words each name, "past_7_days" as "Past 7 days".
-pub const WINDOWS: &[&str] = &[
-    "today",
-    "yesterday",
-    "tomorrow",
-    "this_week",
-    "last_week",
-    "next_week",
-    "this_month",
-    "last_month",
-    "this_quarter",
-    "last_quarter",
-    "past_7_days",
-    "past_30_days",
-    "past_90_days",
-    "next_7_days",
-    "next_30_days",
-    "this_year",
-    "past_year",
-];
-
-/// Days `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date, with how many days they are
-/// from today. The window gets them as the constant `RELATIVE_DAYS` and counts from the person's own day.
-pub const RELATIVE_DAYS: &[(&str, i64)] = &[("today", 0), ("yesterday", -1), ("tomorrow", 1)];
-
-/// The days a relative date filter covers, both ends included
-pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
-    let monday = today - Duration::days(today.weekday().num_days_from_monday() as i64);
-    let month = today.with_day(1)?;
-    let quarter = NaiveDate::from_ymd_opt(today.year(), (today.month0() / 3) * 3 + 1, 1)?;
-    let days =
-        |back: i64, ahead: i64| (today - Duration::days(back), today + Duration::days(ahead));
-    return Some(match name {
-        "today" | "yesterday" | "tomorrow" => {
-            let day = relative_day(name, today)?;
-            (day, day)
-        }
-        "this_week" => (monday, monday + Duration::days(6)),
-        "last_week" => (monday - Duration::days(7), monday - Duration::days(1)),
-        "next_week" => (monday + Duration::days(7), monday + Duration::days(13)),
-        "this_month" => (month, add_months(month, 1)? - Duration::days(1)),
-        "last_month" => (
-            month.checked_sub_months(chrono::Months::new(1))?,
-            month - Duration::days(1),
-        ),
-        "this_quarter" => (quarter, add_months(quarter, 3)? - Duration::days(1)),
-        "last_quarter" => (
-            quarter.checked_sub_months(chrono::Months::new(3))?,
-            quarter - Duration::days(1),
-        ),
-        "past_7_days" => days(6, 0),
-        "past_30_days" => days(29, 0),
-        "past_90_days" => days(89, 0),
-        "next_7_days" => days(0, 6),
-        "next_30_days" => days(0, 29),
-        "this_year" => (
-            today.with_ordinal(1)?,
-            NaiveDate::from_ymd_opt(today.year(), 12, 31)?,
-        ),
-        // The day after the same day a year ago, so it covers 365 or 366 days like the other windows
-        "past_year" => (
-            today.checked_sub_months(chrono::Months::new(12))? + Duration::days(1),
-            today,
-        ),
-        _ => return None,
-    });
-}
-
-/// `today`, `yesterday` or `tomorrow` as a day, see `RELATIVE_DAYS`
-pub fn relative_day(name: &str, today: NaiveDate) -> Option<NaiveDate> {
-    let (_, offset) = RELATIVE_DAYS.iter().find(|(day, _)| *day == name)?;
-    return Some(today + Duration::days(*offset));
 }
 
 /// Local date and time of a Unix timestamp in seconds
@@ -274,69 +166,6 @@ mod tests {
 
     fn day(text: &str) -> NaiveDate {
         return NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
-    }
-
-    #[test]
-    fn period_titles_cover_their_days() {
-        assert_eq!(
-            period("2026-W48"),
-            Some((day("2026-11-23"), day("2026-11-29")))
-        );
-        assert_eq!(
-            period("2026-Q4"),
-            Some((day("2026-10-01"), day("2026-12-31")))
-        );
-        assert_eq!(
-            period("2026-02"),
-            Some((day("2026-02-01"), day("2026-02-28")))
-        );
-        assert_eq!(period("2026"), Some((day("2026-01-01"), day("2026-12-31"))));
-        assert_eq!(period("Health"), None);
-    }
-
-    #[test]
-    fn weeks_start_on_monday() {
-        // 27 Nov 2026 is a Friday
-        let today = day("2026-11-27");
-        assert_eq!(
-            window("this_week", today),
-            Some((day("2026-11-23"), day("2026-11-29")))
-        );
-        assert_eq!(
-            window("last_week", today),
-            Some((day("2026-11-16"), day("2026-11-22")))
-        );
-        assert_eq!(
-            window("past_7_days", today),
-            Some((day("2026-11-21"), today))
-        );
-    }
-
-    #[test]
-    fn quarters_and_longer_windows_cover_their_days() {
-        let today = day("2026-11-27");
-        assert_eq!(
-            window("this_quarter", today),
-            Some((day("2026-10-01"), day("2026-12-31")))
-        );
-        assert_eq!(
-            window("last_quarter", day("2026-02-10")),
-            Some((day("2025-10-01"), day("2025-12-31")))
-        );
-        assert_eq!(
-            window("next_30_days", today),
-            Some((today, day("2026-12-26")))
-        );
-        assert_eq!(
-            window("past_90_days", today),
-            Some((day("2026-08-30"), today))
-        );
-        assert_eq!(window("past_year", today), Some((day("2025-11-28"), today)));
-        for name in WINDOWS {
-            assert!(window(name, today).is_some(), "{name}");
-        }
-        assert_eq!(relative_day("tomorrow", today), Some(day("2026-11-28")));
-        assert_eq!(relative_day("2026-11-27", today), None);
     }
 
     #[test]

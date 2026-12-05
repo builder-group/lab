@@ -1,4 +1,5 @@
 import React from 'react';
+import type { TBlockAction } from './types';
 
 /*
  * A block's own actions, such as an image's Caption, reach its parts as a DOM event on the block's element: the block
@@ -41,6 +42,17 @@ export function useBlockAction(
 }
 
 const BLOCK_ACTION_EVENT = 'kioku-block-action';
+
+/**
+ * Caption, as Notion's media and links have it, the one action every block with a caption shares: its row and key in
+ * the block menu, its toolbar button's hint and Settings › Shortcuts read it
+ */
+export const CAPTION_ACTION = {
+	id: 'caption',
+	label: 'Caption',
+	icon: 'captions',
+	keys: 'Mod-Alt-m'
+} as const satisfies TBlockAction;
 
 /**
  * Whether a key event is `keys`, in ProseMirror's notation such as `Mod-Alt-m`; letters and digits match by their key

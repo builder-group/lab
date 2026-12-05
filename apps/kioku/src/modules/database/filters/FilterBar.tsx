@@ -91,6 +91,15 @@ export function openFilterChip(
 	chips.setOpen(`filter:${at < 0 ? views.view.filters.length : at}`);
 }
 
+/**
+ * Shows the chips and opens the view's first filter, its simple ones before its advanced one, as Notion's Edit filters
+ * does where the filters hide every row
+ */
+export function openFilters(views: TViews, chips: TChipBar): void {
+	chips.setIsHidden(false);
+	chips.setOpen(views.view.filters.length > 0 ? 'filter:0' : 'advanced');
+}
+
 /** Adds an empty advanced filter, or opens the one there */
 function openAdvanced(views: TViews, chips: TChipBar, properties: TProperty[]): void {
 	if (countRules(views.view) === 0) {
@@ -240,7 +249,7 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
-	<div className="border-base-content/9 border-t-[0.5px] p-1">
+	<div className="border-base-content/8 border-t-[0.5px] p-1">
 		<Button variant="ghost" size="xs" className="w-full justify-start" onClick={props.onClick}>
 			<PlusIcon />
 			Add advanced filter
@@ -296,13 +305,13 @@ export const PropertyPicker: React.FC<{
 
 // A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-base-content/13 bg-base-100 shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-base-content/11 bg-base-100 shadow-plate flex h-(--h-control-xs) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
-	'border-base-content/13 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
+	'border-base-content/11 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
 const SEGMENT_BUTTON =
-	'cursor-pointer outline-none transition-colors duration-100 hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/7';
+	'cursor-pointer outline-none transition-colors duration-100 hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/5';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -347,7 +356,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 				</RuleChip>
 			) : null}
 			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
-				<span aria-hidden className="bg-base-content/13 mx-0.5 h-4 w-px" />
+				<span aria-hidden className="bg-base-content/11 mx-0.5 h-4 w-px" />
 			) : null}
 			{rules > 0 ? (
 				<RuleChip
@@ -403,7 +412,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-subtle hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -573,7 +582,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
 				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
-					<div className="flex h-7 items-center gap-1 pl-2">
+					<div className="flex h-(--h-row) items-center gap-1 pl-2">
 						<span className="text-subtle truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (
 							<span className="text-subtle text-xs">is</span>
@@ -654,7 +663,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						style={{ height: SORT_ROW }}
 						className={cn(
 							'flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/6'
+							reorder.target === at && 'bg-base-content/5'
 						)}
 					>
 						<span

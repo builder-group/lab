@@ -1,11 +1,11 @@
 import React from 'react';
 import {
 	ArrowDownIcon,
+	ArrowDownUpIcon,
 	ArrowLeftToLineIcon,
 	ArrowRightToLineIcon,
 	ArrowUpIcon,
-	CheckIcon,
-	ChevronLeftIcon,
+	Button,
 	ChevronRightIcon,
 	CopyIcon,
 	EyeOffIcon,
@@ -19,15 +19,20 @@ import {
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	PopoverTrigger,
 	RefreshCwIcon,
 	Rows3Icon,
 	Select,
 	Settings2Icon,
 	SigmaIcon,
+	SUBMENU_OFFSET,
 	Trash2Icon,
 	tryOrTell,
-	WrapTextIcon
+	WrapTextIcon,
+	type TPopoverContentProps
 } from '@/components';
 import {
 	OPTION_COLORS,
@@ -37,16 +42,18 @@ import {
 	type Setting
 } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../../workspace';
+import { PageIcon, useWorkspace } from '../../workspace';
 import {
 	calculationNamed,
 	calculationsFor,
+	databaseChoices,
 	freeName,
 	groupedBy,
 	isDateType,
 	isGroupableType,
 	STATUS_GROUPS,
 	TITLE,
+	withCalculation,
 	type TDatabaseSchema,
 	type TNumberFormat,
 	type TProperty,
@@ -58,7 +65,7 @@ import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
-import { DATE_FORMATS } from './format';
+import { DATE_FORMATS, isNumberRollup } from './format';
 import { optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
@@ -81,6 +88,30 @@ export interface TDatabaseControls {
 	reload: () => Promise<void>;
 	/** Adds a filter chip on a property, or opens the one there */
 	openFilter: (property: string) => void;
+	/** Shows the filter chips and opens the first */
+	editFilters: () => void;
+}
+
+/**
+ * Changes `folder`'s database.yaml through Rust, telling a refusal as a failure to change `name`, for an option edited
+ * where the database's page isn't, such as a cell's picker or a board's column; the database reads it again once it
+ * is written
+ */
+export function tellingEdit(
+	workspace: ReturnType<typeof useWorkspace>,
+	folder: string,
+	name: string
+): TSchemaControls {
+	return {
+		editSchema: async (edit) => {
+			let edited: DatabaseEdited | null = null;
+			await tryOrTell(`Couldn't change ${name}`, async () => {
+				edited = await workspace.databases.edit(folder, edit);
+			});
+			return edited;
+		},
+		reload: () => Promise.resolve()
+	};
 }
 
 /** What a row's page can change of its database: its database.yaml, without a view to sort, filter or hide in */
@@ -104,7 +135,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-base-content/7 data-popup-open:bg-base-content/7 rounded text-left transition-colors duration-100',
+					'hover:bg-base-content/5 data-popup-open:bg-base-content/5 rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
@@ -143,31 +174,17 @@ interface TPropertyNameProps {
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	const { folder, property, properties, schemas, controls, edge, drag, className } = props;
 	const name = property?.name ?? TITLE;
-	const view = controls?.views.view;
-	const sort = view?.sorts.find((s) => s.property === name);
-	const isFiltered = view?.filters.some((f) => f.property === name) ?? false;
 	const [isOpen, setIsOpen] = React.useState(false);
+	// Only the type's icon and the name, as Notion's: a sort or filter shows on the toolbar's icons and chips
 	const label = (
 		<>
-			<PropertyIcon property={property} />
+			<PropertyIcon property={property} className="size-(--icon-row)" />
 			<span className="truncate">{name}</span>
-			{sort != null ? (
-				sort.descending ? (
-					<ArrowDownIcon className="size-(--icon-xs) shrink-0" />
-				) : (
-					<ArrowUpIcon className="size-(--icon-xs) shrink-0" />
-				)
-			) : null}
-			{isFiltered ? (
-				<ListFilterIcon className="text-primary-ink size-(--icon-xs) shrink-0" />
-			) : null}
 		</>
 	);
-	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's, and only
-	// the title column, first in the row, rounds its outer side with the header's rounded edge.
+	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's
 	const trigger = cn(
-		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
-		property == null && 'rounded-l-(--radius-card)',
+		'flex h-9 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
 		property?.type === 'number' && 'justify-end'
 	);
 
@@ -176,7 +193,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		<th
 			aria-label={name}
 			data-column={drag != null ? '' : undefined}
-			className={cn('relative h-8 p-0 font-normal', className)}
+			className={cn('relative h-9 p-0 font-normal', className)}
 		>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
@@ -190,7 +207,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 						onPointerDown={drag?.start}
 						className={cn(
 							trigger,
-							'hover:bg-base-content/7 data-popup-open:bg-base-content/7',
+							'hover:bg-base-content/5 data-popup-open:bg-base-content/5',
 							drag?.carried != null && 'opacity-40'
 						)}
 					>
@@ -224,7 +241,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				<div
 					aria-hidden
 					style={carriedStyle(drag.carried)}
-					className={cn(trigger, 'bg-overlay text-muted rounded shadow-md')}
+					className={cn(trigger, 'bg-overlay text-muted shadow-overlay rounded')}
 				>
 					{label}
 				</div>
@@ -257,13 +274,12 @@ export interface TColumnDrag {
 	line: 'left' | 'right' | null;
 }
 
-type TPanel = 'main' | 'edit' | 'type' | 'calculate' | { option: string };
-
 /**
- * Notion's property menu: the name, Edit property with its options and settings, Change type, then what the view
- * does with the column, and Insert left and right, Duplicate and Delete. The title column renames nothing and
- * changes no type; reverse sides belong to the database that declares them. Opened from a row's page, which has no
- * view, it leaves out what a view does with the column.
+ * Notion's property menu, a floating menu: the name, Edit property with its options and settings, Change type, then
+ * what the view does with the column, and Insert left and right, Duplicate and Delete. Edit property, Change type,
+ * Sort and Calculate open beside it, as Notion's submenus do. The title column renames nothing and changes no type;
+ * reverse sides belong to the database that declares them. Opened from a row's page, which has no view, it leaves out
+ * what a view does with the column.
  */
 const PropertyMenu: React.FC<
 	Omit<TColumnHeaderProps, 'className' | 'controls'> & {
@@ -278,7 +294,6 @@ const PropertyMenu: React.FC<
 	// A row's page has no views, so the menu leaves out what a view does with the column
 	const viewControls = 'views' in controls ? controls : null;
 	const views = viewControls?.views ?? null;
-	const [panel, setPanel] = React.useState<TPanel>('main');
 	const name = property?.name ?? TITLE;
 	const isOwn = property != null && property.isReverse !== true;
 	const isWrapped = views?.view.wrap?.includes(name) ?? false;
@@ -351,84 +366,9 @@ const PropertyMenu: React.FC<
 		await editSchema({ kind: 'duplicateProperty', name, copy });
 		placeColumn(copy, name);
 	};
+	const sort = views?.view.sorts?.find((s) => s.property === name);
+	const calculation = views?.view.calculate?.[name] ?? null;
 
-	if (panel === 'edit' && property != null) {
-		return (
-			<div className="flex flex-col">
-				<BackRow label="Edit property" onBack={() => setPanel('main')} />
-				<div className="flex flex-col gap-1 p-1 empty:hidden">
-					<PropertySettings
-						property={property}
-						properties={properties}
-						schemas={schemas}
-						editSchema={editSchema}
-					/>
-				</div>
-				{OPTION_TYPES.has(property.type) ? (
-					<OptionsEditor
-						folder={folder}
-						property={property}
-						editSchema={editSchema}
-						onOpen={(option) => setPanel({ option })}
-					/>
-				) : null}
-			</div>
-		);
-	}
-	if (typeof panel === 'object' && property != null) {
-		return (
-			<OptionMenu
-				key={panel.option}
-				folder={folder}
-				property={property}
-				option={panel.option}
-				editSchema={editSchema}
-				reload={reload}
-				onBack={() => setPanel('edit')}
-				onRenamed={(option) => setPanel({ option })}
-			/>
-		);
-	}
-	if (panel === 'calculate' && views != null) {
-		const current = views.view.calculate?.[name] ?? null;
-		const pick = (fn: string | null): void => {
-			views.updateView((v) => {
-				const { [name]: _old, ...rest } = v.calculate ?? {};
-				const calculate = fn == null ? rest : { ...rest, [name]: fn };
-				return { ...v, calculate: Object.keys(calculate).length > 0 ? calculate : null };
-			});
-			onDone();
-		};
-		return (
-			<div className="flex flex-col">
-				<BackRow label="Calculate" onBack={() => setPanel('main')} />
-				<PopoverItem onClick={() => pick(null)}>
-					None
-					{current == null ? <CheckIcon className="text-base-content! ml-auto" /> : null}
-				</PopoverItem>
-				{calculationsFor(property?.type ?? null).map((c) => (
-					<PopoverItem key={c.id} onClick={() => pick(c.id)}>
-						{c.label}
-						{c.id === current ? <CheckIcon className="text-base-content! ml-auto" /> : null}
-					</PopoverItem>
-				))}
-			</div>
-		);
-	}
-	if (panel === 'type' && property != null) {
-		return (
-			<div className="flex flex-col">
-				<BackRow label="Change type" onBack={() => setPanel('main')} />
-				{PROPERTY_TYPES.map((t) => (
-					<PopoverItem key={t.type} onClick={() => changeType(t.type)}>
-						<PropertyIcon property={{ name: t.label, type: t.type }} />
-						{t.label}
-						{t.type === property.type ? <CheckIcon className="text-base-content! ml-auto" /> : null}
-					</PopoverItem>
-				))}
-			</div>
-		);
-	}
 	return (
 		<div className="flex flex-col">
 			<div className="flex items-center gap-1 p-1">
@@ -455,19 +395,48 @@ const PropertyMenu: React.FC<
 			</div>
 			{isOwn ? (
 				<>
-					<PopoverItem onClick={() => setPanel('edit')}>
-						<Settings2Icon />
-						Edit property
-						<ChevronRightIcon className="text-faint ml-auto" />
-					</PopoverItem>
-					<PopoverItem onClick={() => setPanel('type')}>
-						<RefreshCwIcon />
-						Change type
-						<span className="text-muted ml-auto flex items-center gap-1.5">
-							{PROPERTY_TYPES.find((t) => t.type === property.type)?.label}
-							<ChevronRightIcon className="text-faint" />
-						</span>
-					</PopoverItem>
+					<PopoverSubmenu>
+						<PopoverSubTrigger>
+							<Settings2Icon />
+							Edit property
+						</PopoverSubTrigger>
+						<PopoverSubContent aria-label="Edit property" className="w-(--w-menu-xl)">
+							<div className="flex flex-col gap-1 p-1 empty:hidden">
+								<PropertySettings
+									property={property}
+									properties={properties}
+									schemas={schemas}
+									editSchema={editSchema}
+								/>
+							</div>
+							{OPTION_TYPES.has(property.type) ? (
+								<OptionsEditor
+									folder={folder}
+									property={property}
+									editSchema={editSchema}
+									reload={reload}
+								/>
+							) : null}
+						</PopoverSubContent>
+					</PopoverSubmenu>
+					<PopoverSubmenu>
+						<PopoverSubTrigger value={PROPERTY_TYPES.find((t) => t.type === property.type)?.label}>
+							<RefreshCwIcon />
+							Change type
+						</PopoverSubTrigger>
+						<PopoverSubContent aria-label="Change type" className="w-(--w-menu-sm)">
+							{PROPERTY_TYPES.map((t) => (
+								<PopoverItem
+									key={t.type}
+									isChecked={t.type === property.type}
+									onClick={() => changeType(t.type)}
+								>
+									<PropertyIcon property={{ name: t.label, type: t.type }} />
+									{t.label}
+								</PopoverItem>
+							))}
+						</PopoverSubContent>
+					</PopoverSubmenu>
 					<PopoverSeparator />
 				</>
 			) : null}
@@ -482,14 +451,23 @@ const PropertyMenu: React.FC<
 						<ListFilterIcon />
 						Filter
 					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(false)}>
-						<ArrowUpIcon />
-						Sort ascending
-					</PopoverItem>
-					<PopoverItem onClick={() => sortBy(true)}>
-						<ArrowDownIcon />
-						Sort descending
-					</PopoverItem>
+					{/* Notion's Sort, its two directions beside it, with the view's sort on this column checked */}
+					<PopoverSubmenu>
+						<PopoverSubTrigger>
+							<ArrowDownUpIcon />
+							Sort
+						</PopoverSubTrigger>
+						<PopoverSubContent aria-label="Sort" className="w-(--w-menu-sm)">
+							<PopoverItem isChecked={sort?.descending === false} onClick={() => sortBy(false)}>
+								<ArrowUpIcon />
+								Sort ascending
+							</PopoverItem>
+							<PopoverItem isChecked={sort?.descending === true} onClick={() => sortBy(true)}>
+								<ArrowDownIcon />
+								Sort descending
+							</PopoverItem>
+						</PopoverSubContent>
+					</PopoverSubmenu>
 					{property != null && isGroupableType(property.type) ? (
 						<PopoverItem
 							onClick={() => {
@@ -518,14 +496,28 @@ const PropertyMenu: React.FC<
 						</PopoverItem>
 					) : null}
 					{viewControls.views.layout.calculates ? (
-						<PopoverItem onClick={() => setPanel('calculate')}>
-							<SigmaIcon />
-							Calculate
-							<span className="text-muted ml-auto flex items-center gap-1.5">
-								{calculationNamed(views?.view.calculate?.[name])?.label}
-								<ChevronRightIcon className="text-faint" />
-							</span>
-						</PopoverItem>
+						<PopoverSubmenu>
+							<PopoverSubTrigger value={calculationNamed(calculation)?.label}>
+								<SigmaIcon />
+								Calculate
+							</PopoverSubTrigger>
+							<PopoverSubContent aria-label="Calculate" className="w-(--w-menu-sm)">
+								{[{ id: null, label: 'None' }, ...calculationsFor(property?.type ?? null)].map(
+									(c) => (
+										<PopoverItem
+											key={c.id ?? 'none'}
+											isChecked={c.id === calculation}
+											onClick={() => {
+												viewControls.views.updateView((v) => withCalculation(v, name, c.id));
+												onDone();
+											}}
+										>
+											{c.label}
+										</PopoverItem>
+									)
+								)}
+							</PopoverSubContent>
+						</PopoverSubmenu>
 					) : null}
 					<PopoverItem
 						onClick={() => {
@@ -596,16 +588,6 @@ function listed(items: string[]): string {
 		: `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 }
 
-const BackRow: React.FC<{ label: string; onBack: () => void }> = (props) => (
-	<>
-		<PopoverItem aria-label={`Back from ${props.label}`} onClick={props.onBack}>
-			<ChevronLeftIcon />
-			<span className="font-medium">{props.label}</span>
-		</PopoverItem>
-		<PopoverSeparator />
-	</>
-);
-
 const FORMATS: { value: TNumberFormat; label: string }[] = [
 	{ value: 'number', label: 'Number' },
 	{ value: 'percent', label: 'Percent' },
@@ -636,12 +618,13 @@ const PropertySettings: React.FC<{
 	const workspace = useWorkspace();
 	const set = (settings: TSettings): void =>
 		void editSchema({ kind: 'setProperty', name: property.name, settings });
-	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
 	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
+		// By title and icon, as Notion's, the folder only where two share a title
+		const choices = databaseChoices(schemas.keys(), (f) => workspace.tree.titleOf(f));
 		return (
 			<>
 				<div className={row}>
@@ -649,24 +632,28 @@ const PropertySettings: React.FC<{
 					<Select
 						value={target}
 						placeholder="Choose"
-						options={folders.map((f) => ({ value: f, label: f }))}
+						label="Related database"
+						options={choices.map((c) => ({
+							value: c.folder,
+							label: c.title,
+							icon: <PageIcon path={c.folder} kind="database" />,
+							...(c.detail != null ? { detail: c.detail } : {})
+						}))}
 						onValueChange={(database) => set({ database })}
 						className="min-w-0 flex-1"
 					/>
 				</div>
-				{property.matchDate == null ? (
-					<div className={row}>
-						<span className={fieldLabel}>Shown as</span>
-						<Input
-							size="sm"
-							defaultValue={property.reverse ?? ''}
-							placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
-							aria-label="Name on the related database"
-							onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
-							className="min-w-0 flex-1"
-						/>
-					</div>
-				) : null}
+				<div className={row}>
+					<span className={fieldLabel}>Shown as</span>
+					<Input
+						size="sm"
+						defaultValue={property.reverse ?? ''}
+						placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
+						aria-label="Name on the related database"
+						onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
+						className="min-w-0 flex-1"
+					/>
+				</div>
 			</>
 		);
 	}
@@ -691,49 +678,13 @@ const PropertySettings: React.FC<{
 		);
 	}
 	if (property.type === 'rollup') {
-		const relations = properties.filter((p) => p.type === 'relation');
-		const relation = relations.find((p) => p.name === property.relation);
-		const targetFolder = relation?.databaseFolder ?? null;
-		const targetProperties = [
-			TITLE,
-			...((targetFolder != null ? schemas.get(targetFolder)?.properties : undefined) ?? []).map(
-				(p) => p.name
-			)
-		];
 		return (
-			<>
-				<div className={row}>
-					<span className={fieldLabel}>Relation</span>
-					<Select
-						value={property.relation ?? null}
-						placeholder="Choose"
-						options={relations.map((p) => ({ value: p.name, label: p.name }))}
-						onValueChange={(name) => set({ relation: name })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				<div className={row}>
-					<span className={fieldLabel}>Property</span>
-					<Select
-						value={property.property ?? null}
-						placeholder="Choose"
-						options={targetProperties.map((p) => ({ value: p, label: p }))}
-						onValueChange={(name) => set({ property: name })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				<div className={row}>
-					<span className={fieldLabel}>Calculate</span>
-					<Select
-						value={property.function ?? null}
-						placeholder="Choose"
-						options={ROLLUP_FUNCTIONS}
-						onValueChange={(fn) => set({ function: fn })}
-						className="min-w-0 flex-1"
-					/>
-				</div>
-				<NumberFormat property={property} set={set} />
-			</>
+			<RollupSetup
+				property={property}
+				properties={properties}
+				schemas={schemas}
+				editSchema={editSchema}
+			/>
 		);
 	}
 	if (property.type === 'number') {
@@ -754,6 +705,72 @@ const PropertySettings: React.FC<{
 		);
 	}
 	return null;
+};
+
+/**
+ * A rollup's setup, Notion's Relation, Property and Calculate, then a format where its result is a number: in Edit
+ * property, and over a rollup's cell, which a click on it opens, as Notion's does
+ */
+export const RollupSetup: React.FC<{
+	property: TProperty;
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	editSchema: TDatabaseControls['editSchema'];
+}> = (props) => {
+	const { property, properties, schemas, editSchema } = props;
+	const set = (settings: TSettings): void =>
+		void editSchema({ kind: 'setProperty', name: property.name, settings });
+	const row = 'flex items-center gap-2';
+	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
+	const relations = properties.filter((p) => p.type === 'relation');
+	const relation = relations.find((p) => p.name === property.relation);
+	const targetFolder = relation?.databaseFolder ?? null;
+	const targetSchema = targetFolder != null ? schemas.get(targetFolder) : undefined;
+	const targetProperties = [TITLE, ...(targetSchema?.properties ?? []).map((p) => p.name)];
+	// The type of the property the rollup reads, `null` for the title or one not known
+	const shownType =
+		targetSchema?.properties.find((p) => p.name === property.property)?.type ?? null;
+	return (
+		<>
+			<div className={row}>
+				<span className={fieldLabel}>Relation</span>
+				<Select
+					value={property.relation ?? null}
+					placeholder="Choose"
+					label="Rollup relation"
+					options={relations.map((p) => ({ value: p.name, label: p.name }))}
+					onValueChange={(name) => set({ relation: name })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			<div className={row}>
+				<span className={fieldLabel}>Property</span>
+				<Select
+					value={property.property ?? null}
+					placeholder="Choose"
+					label="Rollup property"
+					options={targetProperties.map((p) => ({ value: p, label: p }))}
+					onValueChange={(name) => set({ property: name })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			<div className={row}>
+				<span className={fieldLabel}>Calculate</span>
+				<Select
+					value={property.function ?? null}
+					placeholder="Choose"
+					label="Rollup calculation"
+					options={ROLLUP_FUNCTIONS}
+					onValueChange={(fn) => set({ function: fn })}
+					className="min-w-0 flex-1"
+				/>
+			</div>
+			{/* As Notion's, a format only where the rollup's result is a number */}
+			{isNumberRollup(property.function ?? null, shownType) ? (
+				<NumberFormat property={property} set={set} />
+			) : null}
+		</>
+	);
 };
 
 const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) => void }> = (
@@ -803,16 +820,19 @@ const OPTION_ROW = 28;
 
 /**
  * A select, multi-select or status property's options in Notion's Edit property: dragged by their handle to
- * reorder, opened to rename, recolor or delete, and added at the end. A status lists them under its groups.
+ * reorder, clicked to open the option's menu below its row, and added at the end. A status lists them under its
+ * groups.
  */
 const OptionsEditor: React.FC<{
 	folder: string;
 	property: TProperty;
 	editSchema: TDatabaseControls['editSchema'];
-	onOpen: (option: string) => void;
+	reload: TDatabaseControls['reload'];
 }> = (props) => {
-	const { property, editSchema, onOpen } = props;
+	const { folder, property, editSchema, reload } = props;
 	const [draft, setDraft] = React.useState('');
+	// The option whose menu is open, kept by name so a rename keeps it open on the renamed row
+	const [open, setOpen] = React.useState<string | null>(null);
 	const options = optionsOf(property);
 	const save = async (options: PropertyOption[]): Promise<void> => {
 		await editSchema({ kind: 'setProperty', name: property.name, options });
@@ -842,33 +862,39 @@ const OptionsEditor: React.FC<{
 			)
 		);
 	};
+	const rows = (subset: PropertyOption[]): React.ReactNode => (
+		<OptionRows
+			property={property}
+			options={subset}
+			onReorder={(from, to) => reorder(subset, from, to)}
+			menu={(option, trigger) => (
+				<OptionPopover
+					place="below"
+					trigger={trigger}
+					isOpen={open === option}
+					onOpenChange={(isOpen) => setOpen(isOpen ? option : null)}
+					folder={folder}
+					property={property}
+					option={option}
+					editSchema={editSchema}
+					reload={reload}
+					onRenamed={setOpen}
+				/>
+			)}
+		/>
+	);
 
 	return (
 		<div className="flex flex-col">
 			<PopoverLabel>Options</PopoverLabel>
-			{property.type === 'status' ? (
-				STATUS_GROUPS.map((g) => {
-					const subset = options.filter((o) => o.group === g.group);
-					return (
+			{property.type === 'status'
+				? STATUS_GROUPS.map((g) => (
 						<React.Fragment key={g.group}>
 							<div className="text-subtle px-2 pt-1 text-xs">{g.label}</div>
-							<OptionRows
-								property={property}
-								options={subset}
-								onOpen={onOpen}
-								onReorder={(from, to) => reorder(subset, from, to)}
-							/>
+							{rows(options.filter((o) => o.group === g.group))}
 						</React.Fragment>
-					);
-				})
-			) : (
-				<OptionRows
-					property={property}
-					options={options}
-					onOpen={onOpen}
-					onReorder={(from, to) => reorder(options, from, to)}
-				/>
-			)}
+					))
+				: rows(options)}
 			<div className="p-1">
 				<Input
 					size="sm"
@@ -890,10 +916,11 @@ const OptionsEditor: React.FC<{
 const OptionRows: React.FC<{
 	property: TProperty;
 	options: PropertyOption[];
-	onOpen: (option: string) => void;
 	onReorder: (from: number, to: number) => void;
+	/** The option's menu, opened by `trigger`, its row */
+	menu: (option: string, trigger: React.ReactElement) => React.ReactNode;
 }> = (props) => {
-	const { property, options, onOpen, onReorder } = props;
+	const { property, options, onReorder, menu } = props;
 	const reorder = useReorder(options.length, OPTION_ROW, onReorder);
 	return (
 		<div className="flex flex-col">
@@ -907,8 +934,8 @@ const OptionRows: React.FC<{
 						key={option.name}
 						style={{ height: OPTION_ROW }}
 						className={cn(
-							'hover:bg-base-content/6 flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/6'
+							'hover:bg-base-content/4 has-data-popup-open:bg-base-content/4 flex items-center gap-1 rounded px-1',
+							reorder.target === at && 'bg-base-content/5'
 						)}
 					>
 						<span
@@ -918,15 +945,18 @@ const OptionRows: React.FC<{
 						>
 							<GripVerticalIcon className="size-(--icon-sm)" />
 						</span>
-						<button
-							type="button"
-							aria-label={`Edit ${option.name}`}
-							onClick={() => onOpen(option.name)}
-							className="flex h-full min-w-0 flex-1 items-center gap-1 text-left"
-						>
-							<OptionBadge property={property} option={option.name} className="min-w-0" />
-							<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0" />
-						</button>
+						{menu(
+							option.name,
+							<Button
+								variant="bare"
+								size="auto"
+								aria-label={`Edit ${option.name}`}
+								className="h-full min-w-0 flex-1 justify-start gap-1 font-normal"
+							>
+								<OptionBadge property={property} option={option.name} className="min-w-0" />
+								<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0" />
+							</Button>
+						)}
 					</div>
 				);
 			})}
@@ -934,17 +964,82 @@ const OptionRows: React.FC<{
 	);
 };
 
-/** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
-export const OptionMenu: React.FC<{
-	folder: string;
-	property: TProperty;
-	option: string;
-	editSchema: TDatabaseControls['editSchema'];
-	reload: TDatabaseControls['reload'];
-	onBack: () => void;
-	onRenamed: (option: string) => void;
-}> = (props) => {
-	const { folder, property, option, editSchema, reload, onBack, onRenamed } = props;
+/**
+ * An option's menu as a popover at the option, as Notion's: below its row in Edit property and on a board's column,
+ * beside the picker's row in a cell's picker, which stays open behind it. One part for every place an option is
+ * edited, so it opens the same way in each. `trigger` opens it from its row; `anchor` places it at a row a picker
+ * highlights, opened by `isOpen`.
+ */
+export const OptionPopover: React.FC<TOptionPopoverProps> = (props) => {
+	const { place, trigger, anchor, isOpen, onOpenChange, finalFocus, onRenamed, ...menu } = props;
+	// A rename answers once Rust has written the rows and database.yaml, so the menu may have closed meanwhile, such as
+	// by Escape right after Enter. It follows the option's new name only while it is still open, and never opens again.
+	const isOpenRef = React.useRef(isOpen);
+	React.useEffect(() => {
+		isOpenRef.current = isOpen;
+		return () => {
+			isOpenRef.current = false;
+		};
+	}, [isOpen]);
+	const openChange = (next: boolean): void => {
+		isOpenRef.current = next;
+		onOpenChange(next);
+	};
+	return (
+		<Popover open={isOpen} onOpenChange={openChange}>
+			{trigger != null ? <PopoverTrigger render={trigger} /> : null}
+			<PopoverContent
+				anchor={anchor}
+				side={place === 'beside' ? 'right' : 'bottom'}
+				align="start"
+				sideOffset={place === 'beside' ? SUBMENU_OFFSET.side : 4}
+				alignOffset={place === 'beside' ? SUBMENU_OFFSET.align : 0}
+				finalFocus={finalFocus}
+				aria-label={`${menu.option} option`}
+				// ← goes back to the picker's row as it does from a submenu; in the name field it moves the caret
+				onKeyDown={(event) => {
+					if (
+						place === 'beside' &&
+						event.key === 'ArrowLeft' &&
+						!(event.target instanceof HTMLInputElement)
+					) {
+						event.preventDefault();
+						openChange(false);
+					}
+				}}
+				className="flex w-(--w-menu-sm) flex-col p-1"
+			>
+				<OptionMenu
+					{...menu}
+					onDone={() => openChange(false)}
+					onRenamed={(option) => {
+						if (isOpenRef.current) {
+							onRenamed(option);
+						}
+					}}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+type TOptionPopoverProps = Omit<TOptionMenuProps, 'onDone'> & {
+	/** Below its row in a panel or on a column, beside its row in a picker */
+	place: 'below' | 'beside';
+	trigger?: React.ReactElement;
+	anchor?: TPopoverContentProps['anchor'];
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+	finalFocus?: TPopoverContentProps['finalFocus'];
+};
+
+/**
+ * One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors. A board's column menu shows
+ * it as its own, `asColumn`: the column's actions in place of Delete, as Notion's column menu has them above its
+ * colors.
+ */
+const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
+	const { folder, property, option, editSchema, reload, onDone, onRenamed, asColumn } = props;
 	const workspace = useWorkspace();
 	const options = optionsOf(property);
 	const current = options.find((o) => o.name === option);
@@ -973,11 +1068,10 @@ export const OptionMenu: React.FC<{
 
 	return (
 		<div className="flex flex-col">
-			<BackRow label={property.name} onBack={onBack} />
 			<div className="p-1">
 				<Input
 					size="sm"
-					autoFocus
+					autoFocus={asColumn == null}
 					defaultValue={option}
 					aria-label="Option name"
 					onBlur={(e) => void rename(e.currentTarget.value)}
@@ -1003,39 +1097,54 @@ export const OptionMenu: React.FC<{
 					/>
 				</div>
 			) : null}
-			<PopoverItem
-				intent="error"
-				onClick={async () => {
-					if (await renameOption(null)) {
-						onBack();
-					}
-				}}
-			>
-				<Trash2Icon />
-				Delete
-			</PopoverItem>
+			{asColumn ?? (
+				<PopoverItem
+					intent="error"
+					onClick={async () => {
+						if (await renameOption(null)) {
+							onDone();
+						}
+					}}
+				>
+					<Trash2Icon />
+					Delete
+				</PopoverItem>
+			)}
 			<PopoverSeparator />
 			<PopoverLabel>Colors</PopoverLabel>
 			{OPTION_COLORS.map((c) => (
 				<PopoverItem
 					key={c}
 					aria-pressed={c === color}
+					isChecked={c === color}
 					onClick={() =>
 						void save(options.map((o) => (o.name === option ? { ...o, color: c } : o)))
 					}
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-base-content/13 size-4 shrink-0 rounded-sm border-[0.5px] bg-(--option-bg)"
+						className="border-base-content/11 size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}
-					{c === color ? <CheckIcon className="text-base-content! ml-auto" /> : null}
 				</PopoverItem>
 			))}
 		</div>
 	);
 };
+
+interface TOptionMenuProps {
+	folder: string;
+	property: TProperty;
+	option: string;
+	editSchema: TDatabaseControls['editSchema'];
+	reload: TDatabaseControls['reload'];
+	/** After Delete, which leaves nothing to show */
+	onDone: () => void;
+	onRenamed: (option: string) => void;
+	/** The column's actions, such as Hide group, for a board's column menu */
+	asColumn?: React.ReactNode;
+}
 
 /**
  * The "+" after the last column, or "Add a property" under a row page's properties, like Notion's: a name, then

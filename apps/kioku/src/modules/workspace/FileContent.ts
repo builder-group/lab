@@ -26,12 +26,11 @@ export class FileContent {
 	async write(path: string, content: string, base: string | null): Promise<void> {
 		const { root } = this.workspace;
 		await this.writes.run({
-			send: () =>
-				this.writes.sendText(path, base, (from) => commands.writeText(root, path, content, from)),
+			send: () => commands.writeText(root, path, content, base),
 			refresh: { paths: [path] },
 			// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
 			undo:
-				base != null && !this.workspace.isPage(path)
+				base != null && !this.workspace.tree.isPage(path)
 					? () => ({
 							undo: () => this.write(path, base, content),
 							redo: () => this.write(path, content, base),
@@ -57,10 +56,7 @@ export class FileContent {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
 		const target = await paths.pathAfterMoves(page.path);
 		const wrote = await this.writes.run({
-			send: () =>
-				this.writes.sendText(target, base, (from) =>
-					commands.savePage(root, target, content, from)
-				),
+			send: () => commands.savePage(root, target, content, base),
 			refresh: { paths: [target], isTyping: true, by: page }
 		});
 		// Such as an icon or an order the sidebar shows
@@ -94,7 +90,6 @@ export class FileContent {
 		const run = this.writes.run({
 			after: (this.updates.get(path) ?? Promise.resolve()).catch(() => {}),
 			flush: [path],
-			drafts: [path],
 			send: () => commands.setProperties(this.workspace.root, path, changes, seen),
 			refresh: { paths: [path], by },
 			undo: isUndoable ? () => this.propertiesUndo(path, changes, shown, seen) : undefined
@@ -145,7 +140,6 @@ export class FileContent {
 	): Promise<void> {
 		await this.writes.run({
 			flush: [path, target],
-			drafts: [path, target],
 			send: () =>
 				commands.linkRow(this.workspace.root, {
 					database: folder,
@@ -169,42 +163,5 @@ export class FileContent {
 		if (next !== text) {
 			await this.write(path, next, text);
 		}
-	}
-
-	/**
-	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing. Resolves to how to
-	 * take them out again, which refuses when the page changed since, and add them again, for the editor's undo and
-	 * redo of the move.
-	 */
-	async appendBlocks(
-		path: string,
-		markdown: string
-	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
-		const { paths, tree } = this.workspace;
-		const append = async (): Promise<() => Promise<void>> => {
-			const target = await paths.pathAfterMoves(path);
-			await this.writes.flush([target]);
-			const before = await this.workspace.read(target);
-			const after = await commands.withBlocksAppended(before, markdown);
-			await this.write(target, after, before);
-			return async () => {
-				await this.writes.flush([target]);
-				if ((await this.workspace.read(target)) !== after) {
-					throw new Error(`${tree.pageTitle(target)} changed since, so the blocks stay there too.`);
-				}
-				await this.write(target, before, after);
-			};
-		};
-		// How to take the blocks out while they are there; an undo that was refused leaves them, so a redo adds none
-		let takeOut: (() => Promise<void>) | null = await append();
-		return {
-			undo: async () => {
-				await takeOut?.();
-				takeOut = null;
-			},
-			redo: async () => {
-				takeOut ??= await append();
-			}
-		};
 	}
 }

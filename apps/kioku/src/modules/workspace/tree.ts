@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/environment';
+import type { FileEntry, TreeChange } from '@/environment';
 import { baseName, parentPath } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
@@ -15,10 +15,22 @@ export interface TTreeNode {
 	 * a page next to its folder that introduces it, as Notion's wrapper pages do.
 	 */
 	companion?: string;
+	/** Shown where a move the window asked for puts it, while Rust still moves it, see `withMoves` */
+	isMoving?: boolean;
 }
 
 /**
- * Builds the sidebar tree from the files as Rust lists them, in the sidebar's order (`list_files`): folders, pages
+ * Where a move on its way shows its page or folder: in the tree holding `folder`, `''` for the top level, at `index`
+ * among the rest of its children, or with `null` where the title order puts it, as Rust places a page moved into a
+ * folder after the pages its order lists
+ */
+export interface TShownMove {
+	folder: string;
+	index: number | null;
+}
+
+/**
+ * Builds the sidebar tree from the files as Rust lists them, in the sidebar's order (`file_entries`): folders, pages
  * and databases, without the files at the root that are for the workspace's tools, each named by `title`
  */
 export function buildTree(entries: FileEntry[], title: (path: string) => string): TTreeNode[] {
@@ -85,6 +97,148 @@ function mergeCompanions(node: TTreeNode): void {
 	}
 	node.children = node.children.filter((child) => !merged.has(child));
 	node.children.forEach(mergeCompanions);
+}
+
+/**
+ * The tree `nodes` with each of `moves`' page or folder, by its path now, taken out of its place and shown where the
+ * move puts it, marked `isMoving`, so the sidebar shows a move at once, as Notion does, while Rust moves its files.
+ * A move into a database shows nowhere, since the sidebar lists no rows, and one whose path or place isn't in the
+ * tree, such as after the move landed, changes nothing. `nodes` must be fresh from `buildTree`, since it is changed.
+ */
+export function withMoves(nodes: TTreeNode[], moves: ReadonlyMap<string, TShownMove>): TTreeNode[] {
+	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: nodes, folder: '' };
+	for (const [path, move] of moves) {
+		const node = findIn(root.children, (n) => n.path === path);
+		const holder =
+			move.folder === '' ? root : findIn(root.children, (n) => n.folder === move.folder);
+		// Rust refuses a move into itself, so it shows none
+		if (node == null || holder == null || isWithin(holder.folder, node.folder)) {
+			continue;
+		}
+		takeOut(root, path);
+		if (holder.kind === 'database') {
+			continue;
+		}
+		const shown: TTreeNode = { ...node, isMoving: true };
+		const { children } = holder;
+		let at = move.index ?? children.length;
+		// After the last child whose title sorts before it, as Rust lists the folder's pages its order doesn't list
+		while (
+			move.index == null &&
+			at > 0 &&
+			byTitle(children[at - 1]?.title ?? '', shown.title) > 0
+		) {
+			at--;
+		}
+		children.splice(Math.min(at, children.length), 0, shown);
+	}
+	return root.children;
+}
+
+/** Whether the page or folder at `path` shows below `node` as a move on its way, see `withMoves` */
+export function showsMovingBelow(node: TTreeNode, path: string): boolean {
+	return node.children.some(
+		(child) => (child.isMoving === true && child.path === path) || showsMovingBelow(child, path)
+	);
+}
+
+// The first node in `nodes` or below them that `test` picks
+function findIn(nodes: TTreeNode[], test: (node: TTreeNode) => boolean): TTreeNode | null {
+	for (const node of nodes) {
+		const found = test(node) ? node : findIn(node.children, test);
+		if (found != null) {
+			return found;
+		}
+	}
+	return null;
+}
+
+// Whether `folder` is `outer` or below it
+function isWithin(folder: string, outer: string): boolean {
+	return folder === outer || folder.startsWith(`${outer}/`);
+}
+
+// Takes the node at `path` out of its parent's children, at or below `parent`
+function takeOut(parent: TTreeNode, path: string): boolean {
+	const at = parent.children.findIndex((child) => child.path === path);
+	if (at >= 0) {
+		parent.children.splice(at, 1);
+		return true;
+	}
+	return parent.children.some((child) => takeOut(child, path));
+}
+
+const titleOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function byTitle(a: string, b: string): number {
+	return titleOrder.compare(a, b);
+}
+
+/**
+ * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
+ * (`TreeChange`): the paths gone leave with everything below them, an entry listed already takes the answer's fields
+ * in its place, and a new one goes where Rust placed it, right after the entry before it in its folder and what is
+ * below that, or first in its folder. It takes time in proportion to the list and the change, also for a folder of
+ * thousands of rows moved: the list is split by folder once, each entry goes into its folder's list, and the folders
+ * are put together again in the list's order.
+ */
+export function withChange(files: readonly FileEntry[], change: TreeChange): FileEntry[] {
+	const gone = new Set(change.gone);
+	const byPath = new Map<string, FileEntry>();
+	// The paths in each folder, `''` the top level, in the sidebar's order
+	const inFolder = new Map<string, string[]>();
+	const folderOf = (folder: string): string[] => {
+		let paths = inFolder.get(folder);
+		if (paths == null) {
+			paths = [];
+			inFolder.set(folder, paths);
+		}
+		return paths;
+	};
+	for (const file of files) {
+		if (gone.size === 0 || !isBelowAny(file.path, gone)) {
+			byPath.set(file.path, file);
+			folderOf(parentPath(file.path)).push(file.path);
+		}
+	}
+	for (const { after, ...entry } of change.entries) {
+		const isListed = byPath.has(entry.path);
+		byPath.set(entry.path, entry);
+		if (isListed) {
+			continue;
+		}
+		const paths = folderOf(parentPath(entry.path));
+		// Rust answers a folder's new entries in order, so most go last, after the one placed just before
+		if (after != null && paths[paths.length - 1] === after) {
+			paths.push(entry.path);
+		} else {
+			paths.splice(after == null ? 0 : paths.indexOf(after) + 1, 0, entry.path);
+		}
+	}
+	const out: FileEntry[] = [];
+	const pushFolder = (folder: string): void => {
+		for (const path of inFolder.get(folder) ?? []) {
+			const entry = byPath.get(path);
+			if (entry != null) {
+				out.push(entry);
+				if (entry.isDir) {
+					pushFolder(path);
+				}
+			}
+		}
+	};
+	pushFolder('');
+	return out;
+}
+
+// Whether `path` is one of `folders` or below one
+function isBelowAny(path: string, folders: ReadonlySet<string>): boolean {
+	for (let at = path; at !== ''; at = parentPath(at)) {
+		if (folders.has(at)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */

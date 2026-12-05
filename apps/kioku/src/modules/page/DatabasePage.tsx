@@ -1,13 +1,18 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema } from '../database';
 import { useWorkspace, type TPageIcon } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
+import { DatabasePanel, type TPagePanelSlot } from './PagePanel';
 
-/** A database folder's page: its cover, icon and title like a page's, then its views and rows */
+/**
+ * A database folder's page: its cover, icon and title like a page's, then its views and rows. With `panel`, it also
+ * renders its page panel there.
+ */
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
-	const { folder } = props;
+	const { folder, panel = null } = props;
 	const workspace = useWorkspace();
 	const database = useDatabaseSchema(folder);
 	const { schema, editSchema } = database;
@@ -42,13 +47,14 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					onSet={setKey}
 				/>
 			) : null}
-			<PageFrame width="full" className={schema.cover != null ? 'pt-0' : 'pt-4'}>
+			<PageFrame width="full" className="pt-0">
 				<PageHeader
 					owner={folder}
 					icon={schema.icon ?? null}
 					hasCover={schema.cover != null}
 					readOnly={false}
 					layout="inline"
+					isTight
 					onSet={setKey}
 					onSetIcon={setIcon}
 				>
@@ -56,12 +62,17 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
+			{panel != null
+				? createPortal(<DatabasePanel folder={folder} slot={panel} />, panel.element)
+				: null}
 		</>
 	);
 };
 
 interface TDatabasePageProps {
 	folder: string;
+	/** Where the page panel shows, while it does */
+	panel?: TPagePanelSlot | null;
 }
 
 /**
@@ -118,7 +129,9 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 	};
 
 	if (readOnly) {
-		return <h1 className={PAGE_TITLE}>{title === '' ? 'New database' : title}</h1>;
+		return (
+			<h1 className={cn(PAGE_TITLE, DATABASE_TITLE)}>{title === '' ? 'New database' : title}</h1>
+		);
 	}
 	// The heading names the database for screen readers, as a page's title does
 	return (
@@ -141,7 +154,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 				aria-label="Database title"
 				aria-invalid={refusal != null}
 				aria-describedby={refusal != null ? 'database-title-refusal' : undefined}
-				className={cn(PAGE_TITLE, 'w-full')}
+				className={cn(PAGE_TITLE, DATABASE_TITLE)}
 			/>
 			{refusal != null ? (
 				<span
@@ -155,6 +168,9 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 		</h1>
 	);
 };
+
+// Notion's full-page database title, 32px against a page's 40px, so its views come up sooner
+const DATABASE_TITLE = 'text-(length:--content-title-sm)';
 
 interface TDatabaseTitleProps {
 	folder: string;

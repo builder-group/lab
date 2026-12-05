@@ -1,14 +1,11 @@
 # Kioku
 
-Kioku is a local-first notes app in the spirit of Notion, built on plain files and git. Pages, a daily journal, weekly reviews and databases live as Markdown and YAML in a folder you own. Every edit is saved to disk at once, versions are git commits, and sync is push and pull to any git remote. Agents connected through Kioku's MCP server edit the files directly, and their changes show under their name until they are in a version.
+Kioku is a local-first notes app in the spirit of Notion, built on plain files and git. Pages and databases live as Markdown and YAML in a folder you own. Every edit is saved to disk at once, versions are git commits, and sync is push and pull to any git remote. Agents connected through Kioku's MCP server edit the files directly, and their changes show under their name until they are in a version.
 
 ```txt
 notes/
 ├── AGENTS.md                  how the workspace is organized, for agents
 ├── welcome-to-kioku.md        a page, named by its title's slug, with title: in its frontmatter
-├── journal/
-│   ├── 2026-11-27.md          one page per day, from the database's daily template
-│   └── _templates/daily.md
 └── reading-list/              a database: a folder with database.yaml
     ├── database.yaml          its title, properties, views and templates
     └── piranesi.md            a row: properties in YAML frontmatter, notes below
@@ -40,7 +37,7 @@ KIOKU_WORKSPACE=~/Notes pnpm start:dev  # open a folder directly
 KIOKU_WORKSPACE=~/Notes pnpm dev:web    # in a plain browser, through the dev bridge
 ```
 
-The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which "New sample workspace…" on the open screen and in the workspace menu also makes, while an import into an empty folder starts it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
+The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which Home's Take the tour also makes, while a new workspace, an empty folder chosen on Home and an import start it bare; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
 
 `dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
 
@@ -59,7 +56,7 @@ pnpm check                              # typecheck, lint, unit, Rust when it ch
 pnpm build
 ```
 
-The app bundle lands in `target/release/bundle/`. The built app opens a folder given as its first argument, and otherwise the last workspace, or the open screen when that folder is gone or Settings › Preferences › Open on start says to choose. `kioku serve` is part of debug builds only.
+The app bundle lands in `target/release/bundle/`. The built app opens a folder given as its first argument, and otherwise the last workspace, or Home when that folder is gone or Settings › Preferences › Open on start says to choose. `kioku serve` is part of debug builds only.
 
 The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export and `kioku import-notion-api <workspace>` a workspace through Notion's API, and `kioku notion-record --out <folder>` records the API's answers ([moving from Notion](docs/moving-from-notion.md)).
 

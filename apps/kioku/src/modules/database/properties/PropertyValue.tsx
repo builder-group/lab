@@ -6,11 +6,13 @@ import {
 	CalendarIcon,
 	Checkbox,
 	CheckSquareIcon,
+	Chip,
 	CircleAlertIcon,
 	CircleDotIcon,
 	ClockIcon,
 	FileTextIcon,
 	HashIcon,
+	IconButton,
 	LinkIcon,
 	ListIcon,
 	MailIcon,
@@ -20,8 +22,7 @@ import {
 	SquareFunctionIcon,
 	TagsIcon,
 	Tooltip,
-	TypeIcon,
-	XIcon
+	TypeIcon
 } from '@/components';
 import { openLink } from '@/environment';
 import { cn, dateText } from '@/lib';
@@ -52,6 +53,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		isClipped = true,
 		isFullLink = false,
 		onOpenRow,
+		isChipOpenedByModifier = false,
 		onToggle,
 		rowPath,
 		className
@@ -68,7 +70,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		return (
 			<Tooltip content={error}>
 				<span
-					className={cn('text-faint inline-flex items-center gap-1 text-sm', className)}
+					className={cn('text-faint text-value inline-flex items-center gap-1', className)}
 					aria-label={`Error: ${error}`}
 				>
 					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
@@ -113,9 +115,14 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			return (
 				<span className={cn('flex min-w-0 items-center gap-1', wrap, className)}>
 					{links.map((link, i) => (
-						// Links have no identity beyond their place; two can name the same page
-						// eslint-disable-next-line @eslint-react/no-array-index-key
-						<RowChip key={`${link.title}:${i}`} link={link} onOpen={onOpenRow} />
+						<RowChip
+							// Links have no identity beyond their place; two can name the same page
+							// eslint-disable-next-line @eslint-react/no-array-index-key
+							key={`${link.title}:${i}`}
+							link={link}
+							onOpen={onOpenRow}
+							isOpenedByModifier={isChipOpenedByModifier}
+						/>
 					))}
 				</span>
 			);
@@ -125,7 +132,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>
+				<span className={cn('text-base-content text-value', clip, className)}>
 					{dateText(date, property.dateFormat ?? null)}
 				</span>
 			);
@@ -140,7 +147,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			const type = property.type;
 			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
 			const label = (
-				<span className="text-base-content decoration-base-content/17 truncate text-sm underline underline-offset-2">
+				<span className="text-base-content decoration-base-content/17 text-value truncate underline underline-offset-2">
 					{shown}
 				</span>
 			);
@@ -153,17 +160,18 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 							{label}
 						</Tooltip>
 					)}
-					<button
-						type="button"
-						aria-label={`Open ${text}`}
+					<IconButton
+						label={`Open ${text}`}
+						size="2xs"
 						onClick={(e) => {
 							e.stopPropagation();
 							openLink(type, text);
 						}}
-						className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
+						// Shown while its cell is hovered or it has the keys
+						className="text-faint opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
-						<ArrowUpRightIcon className="size-(--icon-sm)" />
-					</button>
+						<ArrowUpRightIcon />
+					</IconButton>
 				</span>
 			);
 		}
@@ -186,12 +194,13 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 						isWrapped={isWrapped}
 						isClipped={isClipped}
 						onOpenRow={onOpenRow}
+						isChipOpenedByModifier={isChipOpenedByModifier}
 						className={className}
 					/>
 				);
 			}
 			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-value tabular-nums', clip, className)}>
 					{typeof value === 'number'
 						? formatNumber(value, numberFormat(property))
 						: formatValue(value)}
@@ -199,15 +208,15 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 		case 'number':
 			return typeof value === 'number' ? (
-				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-value tabular-nums', clip, className)}>
 					{formatNumber(value, property)}
 				</span>
 			) : value == null ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>{String(value)}</span>
+				<span className={cn('text-base-content text-value', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
 			return value == null || value === '' ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>
+				<span className={cn('text-base-content text-value', clip, className)}>
 					{formatValue(value)}
 				</span>
 			);
@@ -228,8 +237,10 @@ interface TPropertyValueProps {
 	isClipped?: boolean;
 	/** Shows a link's whole address; otherwise its site, with the address on hover */
 	isFullLink?: boolean;
-	/** Makes related pages open on click */
-	onOpenRow?: (path: string) => void;
+	/** Makes related pages open on click, or with `isChipOpenedByModifier` on ⌘-click */
+	onOpenRow?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** A table cell's chips, which leave a click to the cell and open only on ⌘-click or a middle click */
+	isChipOpenedByModifier?: boolean;
 	/** Makes a checkbox toggle in place */
 	onToggle?: (checked: boolean) => void;
 	className?: string;
@@ -245,12 +256,15 @@ function numberFormat(property: TProperty): TProperty {
 /**
  * An option as a badge in its color, see `optionColor`. Status options also have a dot in the badge's color
  * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colors: an
- * empty ring, half filled, then full.
+ * empty ring, half filled, then full. With `onRemove`, a picker's chosen option, its × sits inside it.
  */
-export const OptionBadge: React.FC<{ property: TProperty; option: string; className?: string }> = (
-	props
-) => {
-	const { property, option, className } = props;
+export const OptionBadge: React.FC<{
+	property: TProperty;
+	option: string;
+	onRemove?: () => void;
+	className?: string;
+}> = (props) => {
+	const { property, option, onRemove, className } = props;
 	const isStatus = property.type === 'status';
 	const group = property.groups?.[option] ?? 'todo';
 	return (
@@ -258,8 +272,16 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 			variant="ghost"
 			size="sm"
 			style={optionStyle(optionColor(property, option))}
-			// From the left, so a long value ends in an ellipsis rather than being cut at both ends
-			className={cn(OPTION_PILL, 'justify-start', isStatus && 'gap-1.5', className)}
+			onRemove={onRemove}
+			removeLabel={`Remove ${option}`}
+			// From the left, so a long value ends in an ellipsis rather than being cut at both ends. At the value's size,
+			// a table's 14px, on Notion's 3px corners
+			className={cn(
+				OPTION_PILL,
+				'text-value justify-start rounded-(--radius-inline)',
+				isStatus && 'gap-1.5',
+				className
+			)}
 		>
 			{isStatus ? (
 				<span
@@ -276,89 +298,58 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 	);
 };
 
-/** A related page; opens it when `onOpen` is given and the link names a row */
+/**
+ * A related page as a chip: its icon and title, which opens it when the value allows. In a table's cell a click is
+ * the cell's, which opens the relation's picker as Notion's does, and only ⌘-click or a middle click opens the page,
+ * in a tab behind, so a click meant for the cell never leaves the table.
+ */
 const RowChip: React.FC<{
 	link: TLinkedRow;
-	onOpen?: (path: string) => void;
-	onRemove?: () => void;
+	onOpen?: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	isOpenedByModifier: boolean;
 }> = (props) => {
-	const { link, onOpen, onRemove } = props;
+	const { link, onOpen, isOpenedByModifier } = props;
 	const workspace = useWorkspace();
 	const { path } = link;
 	// A day's page reads as the day, also through a link to none
 	const title = workspace.tree.pageTitle(path ?? link.title);
-	const content = (
-		<>
-			{path == null ? (
-				<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
-			) : (
-				<PageIcon path={path} size="link" />
-			)}
-			<ChipTitle title={title} />
-		</>
-	);
-	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
-	const chip = cn(
-		'bg-base-content/7 inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5 text-sm',
-		path == null ? 'text-subtle' : 'text-base-content'
-	);
-	return (
-		// Chips keep their width and a full cell clips the last one, like Notion, rather than squeezing every
-		// chip down to its icon
-		<span className="inline-flex max-w-56 shrink-0 items-center">
-			{onOpen != null && path != null ? (
-				<button
-					type="button"
-					onClick={(e) => {
-						e.stopPropagation();
-						onOpen(path);
-					}}
-					title={title}
-					className={cn(
-						chip,
-						'hover:bg-base-content/10 decoration-base-content/17 underline-offset-2 transition-colors duration-100 hover:underline'
-					)}
-				>
-					{content}
-				</button>
-			) : (
-				<span title={title} className={chip}>
-					{content}
-				</span>
-			)}
-			{onRemove != null ? (
-				<button
-					type="button"
-					aria-label={`Remove ${link.title}`}
-					onClick={(e) => {
-						e.stopPropagation();
-						onRemove();
-					}}
-					className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-4 items-center justify-center rounded-sm"
-				>
-					<XIcon className="size-(--icon-xs)" />
-				</button>
-			) : null}
-		</span>
-	);
-};
-
-/**
- * A chip's title, cut at its end like every chip's, except that a last part in brackets stays whole, so Keep both's
- * "Monday, 30 November 2026 (other device)" reads apart from the day it copies. The whole title shows on hover.
- */
-const ChipTitle: React.FC<{ title: string }> = (props) => {
-	const { title } = props;
-	const parts = /^(.+?) (\([^()]+\))$/.exec(title);
-	if (parts == null) {
-		return <span className="truncate">{title}</span>;
+	const icon =
+		path == null ? (
+			<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
+		) : (
+			<PageIcon path={path} size="link" />
+		);
+	if (isOpenedByModifier && onOpen != null && path != null) {
+		const openFrom = (event: React.MouseEvent): void => {
+			event.stopPropagation();
+			event.preventDefault();
+			onOpen(path, { metaKey: true, shiftKey: event.shiftKey });
+		};
+		return (
+			<span
+				className="inline-flex min-w-0 shrink-0"
+				onClick={(event) => {
+					if (event.metaKey || event.ctrlKey) {
+						openFrom(event);
+					}
+				}}
+				onAuxClick={(event) => {
+					if (event.button === 1) {
+						openFrom(event);
+					}
+				}}
+			>
+				<Chip title={title} icon={icon} />
+			</span>
+		);
 	}
 	return (
-		<span className="flex min-w-0">
-			<span className="truncate">{parts[1]}</span>
-			{/* A space's width that stays after the ellipsis, which a trailing space wouldn't */}
-			<span className="ml-[0.25em] shrink-0">{parts[2]}</span>
-		</span>
+		<Chip
+			title={title}
+			isMuted={path == null}
+			icon={icon}
+			onOpen={onOpen != null && path != null ? () => onOpen(path) : undefined}
+		/>
 	);
 };
 

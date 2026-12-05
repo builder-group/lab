@@ -2,11 +2,12 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon, ChevronRightIcon } from '../display/icons';
+import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
 import {
 	CHECKBOX_BOX,
+	OVERLAY_FOOT,
 	OVERLAY_FRAME,
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LABEL,
@@ -18,6 +19,9 @@ import {
 	OVERLAY_TRAILING
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { SUBMENU_OFFSET } from './Popover';
+import { usePortalContainer } from './portal-container';
+import { SubmenuTrailing } from './submenu-trailing';
 
 /**
  * A dropdown menu. Compose it as
@@ -39,6 +43,8 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		side = 'bottom',
 		align = 'start',
 		sideOffset = 4,
+		alignOffset,
+		collisionAvoidance,
 		finalFocus,
 		className,
 		children,
@@ -47,11 +53,13 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	return (
-		<MenuPrimitive.Portal>
+		<MenuPrimitive.Portal container={usePortalContainer()}>
 			<MenuPrimitive.Positioner
 				side={side}
 				align={align}
 				sideOffset={sideOffset}
+				alignOffset={alignOffset}
+				collisionAvoidance={collisionAvoidance}
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
@@ -72,7 +80,10 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 };
 
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
-	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset'>;
+	Pick<
+		MenuPrimitive.Positioner.Props,
+		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'
+	>;
 
 const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
@@ -184,6 +195,29 @@ export const MenuShortcut: React.FC<{ children: string }> = (props) => {
 	);
 };
 
+/**
+ * The menu's last line, small and muted under a `MenuSeparator`, for what the menu says rather than does, such as the
+ * app's version, with at most a link or two as `MenuFootLink`s. One line, as Notion's menus end in "Last edited by".
+ */
+export const MenuFoot: React.FC<React.ComponentProps<'div'>> = (props) => {
+	const { className, ...rest } = props;
+	return <div data-slot="menu-foot" className={cn(OVERLAY_FOOT, className)} {...rest} />;
+};
+
+/** A link in a `MenuFoot`, muted as the line until highlighted, and reached by ↓ as the menu's rows are */
+export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
+	const { className, ...rest } = props;
+	return (
+		<MenuPrimitive.Item
+			className={cn(
+				'hover:text-base-content data-highlighted:text-base-content cursor-pointer rounded-(--radius-inline) outline-none data-highlighted:underline',
+				className
+			)}
+			{...rest}
+		/>
+	);
+};
+
 /** A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`. */
 export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) => {
 	return <MenuPrimitive.SubmenuRoot {...props} />;
@@ -194,10 +228,7 @@ export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 	return (
 		<MenuPrimitive.SubmenuTrigger className={cn(OVERLAY_ROW, className)} {...rest}>
 			{children}
-			<MenuTrailing>
-				{value}
-				<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-			</MenuTrailing>
+			<SubmenuTrailing value={value} />
 		</MenuPrimitive.SubmenuTrigger>
 	);
 };
@@ -207,8 +238,18 @@ export type TMenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
 	value?: React.ReactNode;
 };
 
-export const MenuSubContent: React.FC<Omit<TMenuContentProps, 'side' | 'align'>> = (props) => {
-	return <MenuContent side="right" align="start" sideOffset={-4} {...props} />;
+export const MenuSubContent: React.FC<
+	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset'>
+> = (props) => {
+	return (
+		<MenuContent
+			side="right"
+			align="start"
+			sideOffset={SUBMENU_OFFSET.side}
+			alignOffset={SUBMENU_OFFSET.align}
+			{...props}
+		/>
+	);
 };
 
 /**
@@ -230,7 +271,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 				}
 			}}
 		>
-			<MenuPrimitive.Portal>
+			<MenuPrimitive.Portal container={usePortalContainer()}>
 				<MenuPrimitive.Positioner
 					anchor={anchor}
 					side="bottom"
@@ -270,7 +311,7 @@ export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<ContextMenuPrimitive.Portal>
+		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"

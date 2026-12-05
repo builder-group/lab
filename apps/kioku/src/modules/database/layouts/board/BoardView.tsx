@@ -2,33 +2,42 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
+	EllipsisIcon,
 	EyeIcon,
 	EyeOffIcon,
 	IconButton,
+	PencilIcon,
 	PlusIcon,
-	tellError,
+	Popover,
+	PopoverContent,
+	PopoverItem,
+	PopoverTrigger,
 	tryOrTell
 } from '@/components';
-import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
-import { IconGlyph, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
+import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
-import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
-import type { TViews } from '../../properties/PropertyMenu';
-import { groupKey, GroupLabel } from '../../rows/GroupHeader';
-import { createRow, groupLabel, setRowValue } from '../../rows/rows';
+import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
+import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
+import { isMovableGroup, movedValue } from '../../rows/row-order';
+import { withEdits, type TPendingEdit } from '../../rows/row-window';
+import { addRowIn, groupLabel, setRowValues } from '../../rows/rows';
+import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
+import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
  * Rows as cards in a column per group, like Notion's board: each column has its option's color and count, the
  * first `BOARD_ROWS` cards with "Load more" below, and "New" at its foot. Dragging a card to another column sets
- * the grouping property, and within a column, while the view has no sort, it saves the view's `order`. Hidden
+ * the grouping property, and within a column it saves the view's `order`, asking first to remove a sort, see
+ * `useRowOrder`. Hidden
  * groups sit in a drawer at the end. Each column fetches its own window of the rows, which the index sends in
  * group order.
  */
@@ -44,8 +53,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		thisPath,
 		views,
 		query: base,
+		edits,
 		reload,
-		onOpenRow
+		onOpenRow,
+		onSetValue,
+		onRename
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -57,17 +69,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// Counts the cards added with a column's New, for the keys of those not written yet
 	const newCardsRef = React.useRef(0);
 
-	const groups = React.useMemo(() => boardGroups(page, groupProperty), [page, groupProperty]);
-	// The groups the view hides, and the column of rows without a value while it is empty, unless the view keeps it
-	const hiddenByView = React.useMemo(
+	const groups = React.useMemo(() => boardGroups(page), [page]);
+	// The groups the view hides
+	const hidden = React.useMemo(
 		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
 		[view.groupBy?.hidden]
-	);
-	const isNoValueLeftOut =
-		view.groupBy?.showNoValue !== true && groups.some((g) => g.key === NO_VALUE && g.count === 0);
-	const hidden = React.useMemo(
-		() => (isNoValueLeftOut ? new Set([...hiddenByView, NO_VALUE]) : hiddenByView),
-		[hiddenByView, isNoValueLeftOut]
 	);
 	// A card with several options shows in each of their columns, like Notion's, so each column asks for the rows
 	// that have its option rather than taking its window of the rows in group order
@@ -76,8 +82,16 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		() => groups.filter((g) => !hidden.has(g.key)),
 		[groups, hidden]
 	);
+	// Notion's sub-groups: rows across the columns, one per sub-group, each holding a cell of every column
+	const subName = view.subGroup?.property ?? '';
+	const subProperty = properties.find((p) => p.name === subName);
+	const lanes = React.useMemo(
+		() => boardLanes(page, view.subGroup?.hidden),
+		[page, view.subGroup?.hidden]
+	);
+	const [foldedLanes, setFoldedLanes] = React.useState<ReadonlySet<string>>(() => new Set());
 
-	// One query per shown column with rows: its window of the rows in group order
+	// One query per shown column with rows: its window of the rows in group order, then sub-group order
 	const queries = React.useMemo(
 		() =>
 			isMulti
@@ -89,7 +103,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								? { property: groupName, op: 'is_empty', value: null }
 								: { property: groupName, op: 'contains', value: g.value }
 						],
-						groupBy: null,
+						// Its own rows in sub-group order, counted by sub-group
+						groupBy: lanes == null ? null : { property: subName, hideEmpty: false },
+						subGroup: null,
 						offset: 0,
 						limit: caps.get(g.key) ?? BOARD_ROWS
 					}))
@@ -100,17 +116,34 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							offset: g.offset,
 							limit: Math.min(g.count, caps.get(g.key) ?? BOARD_ROWS)
 						})),
-		[base, caps, openGroups, isMulti, groupName]
+		[base, caps, openGroups, isMulti, groupName, lanes, subName]
 	);
 	const fetched = useRowQueries(queries, page, revision);
+	// A value changed on a card shows at once, until the columns read after its write arrive
+	const shownEdits = React.useMemo(
+		() => edits.filter((edit) => edit.until > fetched.revision),
+		[edits, fetched.revision]
+	);
+	// Each column's fetched rows by its key
+	const pages = React.useMemo(() => {
+		const byKey = new Map<string, RowPage>();
+		let i = 0;
+		for (const group of openGroups) {
+			const fetchedPage = isMulti || group.count > 0 ? fetched.pages?.[i++] : undefined;
+			if (fetchedPage != null) {
+				byKey.set(group.key, withEdits(fetchedPage, shownEdits));
+			}
+		}
+		return byKey;
+	}, [openGroups, isMulti, fetched.pages, shownEdits]);
 	// Each column's count: its option's rows for a multi-select, else the index's group count
 	const counts = React.useMemo(() => {
 		const byKey = new Map<string, number>();
-		openGroups.forEach((g, i) =>
-			byKey.set(g.key, isMulti ? (fetched.pages?.[i]?.matching ?? g.count) : g.count)
-		);
+		for (const g of openGroups) {
+			byKey.set(g.key, isMulti ? (pages.get(g.key)?.matching ?? g.count) : g.count);
+		}
 		return byKey;
-	}, [openGroups, isMulti, fetched.pages]);
+	}, [openGroups, isMulti, pages]);
 	const shownGroups = React.useMemo(
 		() =>
 			// Hide empty groups goes by the columns' own counts, since a card can sit in several
@@ -119,16 +152,44 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				: openGroups,
 		[openGroups, isMulti, view.groupBy?.hideEmpty, fetched.pages, counts]
 	);
-	const isSorted = view.sorts.length > 0;
-	const canOrder = !isSorted && views != null;
+	// The places cards sit in: a column, or with sub-groups a column's cell in each sub-group's row
+	const cells = React.useMemo(() => {
+		const byKey = new Map<string, TBoardCell>();
+		for (const group of openGroups) {
+			for (const lane of lanes ?? [null]) {
+				const key = cellKey(lane, group);
+				// A column's rows come sub-group after sub-group, as its own counts say
+				const own = isMulti ? pages.get(group.key)?.groups : group.groups;
+				const count =
+					lane == null
+						? (counts.get(group.key) ?? group.count)
+						: (own?.find((s) => groupKey(s.value) === lane.key)?.count ?? 0);
+				byKey.set(key, { key, group, lane, count });
+			}
+		}
+		return byKey;
+	}, [openGroups, lanes, isMulti, pages, counts]);
+	const rowOrder = useRowOrder(view, views);
+	const { isSorted } = rowOrder;
+	const canOrder = !isSorted && rowOrder.canOrder;
 
 	const shownMoves = moves.filter((m) => m.until > fetched.revision);
 	const cards = React.useMemo(() => {
 		const byKey = new Map<string, Row[]>();
-		let i = 0;
+		const order = isSorted ? null : (view.order ?? null);
 		for (const group of openGroups) {
-			const rows = isMulti || group.count > 0 ? (fetched.pages?.[i++]?.rows ?? []) : [];
-			byKey.set(group.key, ordered(rows, isSorted ? null : (view.order ?? null)));
+			const rows = pages.get(group.key)?.rows ?? [];
+			if (lanes == null) {
+				byKey.set(group.key, ordered(rows, order));
+				continue;
+			}
+			// The column's rows split by its sub-groups' counts, in the order the index sends them
+			let at = 0;
+			for (const sub of (isMulti ? pages.get(group.key)?.groups : group.groups) ?? []) {
+				const key = cellKey({ key: groupKey(sub.value) }, group);
+				byKey.set(key, ordered(rows.slice(at, at + sub.count), order));
+				at += sub.count;
+			}
 		}
 		// Cards moved or added but not read back yet show where they were dropped or typed
 		for (const move of shownMoves) {
@@ -152,11 +213,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			}
 		}
 		return byKey;
-	}, [openGroups, isMulti, fetched.pages, shownMoves, isSorted, view.order]);
+	}, [openGroups, lanes, isMulti, pages, shownMoves, isSorted, view.order]);
 
 	// MARK: - Moving cards
 
-	const isMovable = groupProperty != null && MOVABLE.has(groupProperty.type);
+	const isMovable = isMovableGroup(groupProperty);
 	const drag = usePointerDrag<{ row: Row; from: string }>({
 		onMove: (_item, x, y) => setTarget(dropAt(x, y)),
 		onDrop: (item, x, y) => {
@@ -169,27 +230,66 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		onCancel: () => setTarget(null)
 	});
 
+	/*
+	 * A card dropped in another column takes its group's value, and in another sub-group's row that one's too; within
+	 * its own cell it takes its place in the view's order
+	 */
 	const move = async (row: Row, from: string, to: string, index: number): Promise<void> => {
-		const toGroup = groups.find((g) => g.key === to);
-		if (toGroup == null || (from !== to && !isMovable) || (from === to && !canOrder)) {
+		const fromCell = cells.get(from);
+		const toCell = cells.get(to);
+		if (fromCell == null || toCell == null) {
 			return;
 		}
-		// The card's value and its column's order, which the view saves a moment later, undo as one
+		const isOtherColumn = fromCell.group.key !== toCell.group.key;
+		const isOtherLane = fromCell.lane?.key !== toCell.lane?.key;
+		const canMove = (!isOtherColumn || isMovable) && (!isOtherLane || isMovableGroup(subProperty));
+		if (!canMove || (from === to && !rowOrder.canOrder)) {
+			return;
+		}
+		const cell = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
+		const run = {
+			titles: cell.map((r) => r.title),
+			isFromStart: true,
+			isToEnd: cell.length + (from === to ? 1 : 0) >= toCell.count
+		};
+		const drop: TRowDrop = {
+			moved: [row.title],
+			run,
+			at: index,
+			// Each column's cards come from its first, so the cells' cards are every row known
+			widen: () =>
+				Promise.resolve({
+					titles: [...cells.keys()].flatMap((key) =>
+						key === to ? run.titles : (cards.get(key) ?? []).map((r) => r.title)
+					),
+					run,
+					at: index
+				})
+		};
+		// Within a sorted cell the drop asks to remove the sort first, and the card stays until it does
+		if (from === to && isSorted) {
+			rowOrder.place(drop);
+			return;
+		}
+		// The card's values and its cell's order, which the view saves a moment later, undo as one
 		workspace.history.joinNext();
-		const column = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
-		const titles = column.map((r) => r.title);
-		titles.splice(Math.min(index, titles.length), 0, row.title);
-		const value =
-			from === to || groupProperty == null
-				? null
-				: movedValue(
-						groupProperty,
-						row.properties[groupName],
-						fromValue(groups, from),
-						toGroup.value
-					);
+		const changes: [string, unknown][] = [];
+		if (isOtherColumn && groupProperty != null) {
+			const value = row.properties[groupName];
+			changes.push([
+				groupName,
+				movedValue(groupProperty, value, fromCell.group.value, toCell.group.value)
+			]);
+		}
+		if (isOtherLane && subProperty != null) {
+			const value = row.properties[subName];
+			changes.push([
+				subName,
+				movedValue(subProperty, value, fromCell.lane?.value ?? null, toCell.lane?.value ?? null)
+			]);
+		}
 		const moved: TMove = {
-			row: from === to ? row : { ...row, properties: { ...row.properties, [groupName]: value } },
+			row: { ...row, properties: { ...row.properties, ...Object.fromEntries(changes) } },
 			from,
 			to,
 			index,
@@ -197,13 +297,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		};
 		setMoves((list) => [...list.filter((m) => m.row.path !== row.path), moved]);
 		if (canOrder) {
-			// The column's new order replaces its titles in the view's; other columns' stay
-			const kept = (view.order ?? []).filter((t) => !titles.includes(t));
-			views.updateView((v) => ({ ...v, order: [...kept, ...titles] }));
+			rowOrder.place(drop);
 		}
-		if (from !== to) {
-			await tryOrTell(`Couldn't change ${groupName}`, () =>
-				setRowValue(workspace, row, groupName, value)
+		if (changes.length > 0) {
+			const names = changes.map(([name]) => name).join(' and ');
+			await tryOrTell(`Couldn't change ${names}`, () =>
+				setRowValues(workspace, row, Object.fromEntries(changes))
 			);
 		}
 		const until = reload();
@@ -216,30 +315,22 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (views == null || view.groupBy == null) {
 			return;
 		}
-		const values = groups.filter((g) => (g.key === key ? isHidden : hiddenByView.has(g.key)));
+		const values = groups.filter((g) => (g.key === key ? isHidden : hidden.has(g.key)));
 		const groupBy = { ...view.groupBy, hidden: values.map((g) => g.value) };
-		// Showing the column without a value keeps it while it is empty; hiding it lets it go again
-		if (key === NO_VALUE) {
-			groupBy.showNoValue = isHidden ? null : true;
-		}
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 
 	/*
-	 * Like Notion's, a card added with a column's New stays where it was typed, at the column's end, rather than
-	 * moving to its title's place: it shows there at once, and on a board without a sort, whose order is the person's,
-	 * the view's `order` gets it last among the column's cards, as a drag would put it
+	 * A card added with a column's New is added as every layout adds a row (`addRowIn`): it shows at once at the
+	 * column's end, where it was typed, and stays there in the view's order on a board without a sort
 	 */
-	const create = async (group: TBoardGroup, title: string): Promise<void> => {
-		const column = (cards.get(group.key) ?? []).map((row) => row.title);
-		const placeLast = (name: string, before?: string): void => {
-			if (canOrder) {
-				const titles = [...column.filter((t) => t !== name && t !== before), name];
-				views.updateView((v) => ({
-					...v,
-					order: [...(v.order ?? []).filter((t) => !titles.includes(t) && t !== before), ...titles]
-				}));
-			}
+	const create = async (cell: TBoardCell, title: string): Promise<void> => {
+		const { group, lane } = cell;
+		const column = (cards.get(cell.key) ?? []).map((row) => row.title);
+		const run = {
+			titles: column,
+			isFromStart: true,
+			isToEnd: column.length >= cell.count
 		};
 		// The card shows as soon as its values are known, before its file is written
 		const shown: { move: TMove | null } = { move: null };
@@ -247,22 +338,25 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			const move: TMove = {
 				row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: values },
 				from: NEW_CARD,
-				to: group.key,
+				to: cell.key,
 				index: column.length,
 				until: Number.POSITIVE_INFINITY
 			};
 			shown.move = move;
 			setMoves((list) => [...list, move]);
-			placeLast(title);
 		};
-		const place = { view, group: { property: groupName, value: group.value }, thisPath };
-		const full = { ...schema, properties };
-		const path = await createRow(workspace, folder, full, title, place, { onValues: show }).catch(
-			(error: unknown) => {
-				tellError("Couldn't add the page", error);
-				return null;
-			}
-		);
+		const at = {
+			folder,
+			schema: { ...schema, properties },
+			view,
+			views: canOrder ? views : null,
+			group: { property: groupName, value: group.value },
+			subGroup: lane == null ? null : { property: subName, value: lane.value },
+			run,
+			thisPath,
+			onShown: show
+		};
+		const path = await addRowIn(workspace, at, title);
 		const until = reload();
 		setMoves((list) =>
 			list.flatMap((m) =>
@@ -277,9 +371,165 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const boardRef = React.useRef<HTMLDivElement>(null);
 	const edges = useScrollEdges(boardRef, 'x');
 	const breakOut = useBreakOut(boardRef, thisPath != null);
-	const shown = columns.filter((p) => p !== groupProperty);
-	const hiddenGroups = groups.filter((g) => hiddenByView.has(g.key));
+	const shown = columns.filter((p) => p !== groupProperty && p !== subProperty);
+	const hiddenGroups = groups.filter((g) => hidden.has(g.key));
 	const carried = drag.dragging;
+	const isColored = view.groupBy?.colors !== false;
+	const colorOf = (group: TBoardGroup): OptionColor =>
+		groupProperty != null && typeof group.value === 'string' && hasOptions(groupProperty)
+			? optionColor(groupProperty, group.value)
+			: 'default';
+	// The column a move's cell is in, for the counts of cards moved or added but not read back yet
+	const columnOf = (key: string): string | undefined => cells.get(key)?.group.key;
+	const isMoved = (m: TMove): boolean => m.from !== m.to && columnOf(m.from) !== columnOf(m.to);
+
+	const columnHeader = (group: TBoardGroup): React.ReactNode => {
+		const total = counts.get(group.key) ?? group.count;
+		const count =
+			total +
+			shownMoves.filter((m) => isMoved(m) && columnOf(m.to) === group.key).length -
+			shownMoves.filter((m) => isMoved(m) && columnOf(m.from) === group.key).length;
+		// With sub-groups, + adds in the first sub-group's row
+		const first = cellKey(lanes?.[0] ?? null, group);
+		return (
+			<header className="flex h-(--h-row) items-center gap-1.5 pr-0.5 pl-1">
+				{page.groups == null ? (
+					<span className="text-muted text-sm">All</span>
+				) : (
+					<GroupLabel group={group} property={groupProperty} name={groupName} />
+				)}
+				<span className="text-subtle text-xs tabular-nums">{count}</span>
+				<span className="flex-1" />
+				{views != null && page.groups != null ? (
+					<ColumnMenu
+						folder={folder}
+						property={groupProperty}
+						group={group}
+						onHide={() => setHidden(group.key, true)}
+					/>
+				) : null}
+				<IconButton
+					label={`New page in ${columnLabel(group, groupName)}`}
+					size="2xs"
+					className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
+					onClick={() => setAdding(first)}
+				>
+					<PlusIcon />
+				</IconButton>
+			</header>
+		);
+	};
+
+	// A cell's cards, "Load more" while its column holds more than it fetched, and New at its foot
+	const cellBody = (cell: TBoardCell): React.ReactNode => {
+		const { group, lane } = cell;
+		const rows = cards.get(cell.key) ?? [];
+		const total = counts.get(group.key) ?? group.count;
+		const loaded = Math.min(total, caps.get(group.key) ?? BOARD_ROWS);
+		const isCut = total > loaded && (lane == null || rows.length < cell.count);
+		const color = colorOf(group);
+		const label =
+			lane == null
+				? columnLabel(group, groupName)
+				: `${columnLabel(group, groupName)}, ${laneLabel(lane, subName)}`;
+		return (
+			<>
+				<div role="list" aria-label="Pages" className="flex flex-col gap-1.5">
+					{rows.map((row, i) => (
+						<React.Fragment key={row.path}>
+							{target?.key === cell.key && target.index === i ? (
+								<DropSlot height={carried?.height} />
+							) : null}
+							<BoardCard
+								folder={folder}
+								row={row}
+								columns={shown}
+								isCarried={carried?.item.row.path === row.path}
+								// Its place goes to the slot while the pointer is over a column, so no column holds it twice
+								isHidden={carried?.item.row.path === row.path && target != null}
+								onPointerDown={(e) => drag.start({ row, from: cell.key }, e)}
+								onOpen={(e) => {
+									if (!drag.wasDropped()) {
+										onOpenRow(row.path, e);
+									}
+								}}
+								onSetValue={onSetValue}
+								onRename={(title) => onRename(row, title)}
+							/>
+						</React.Fragment>
+					))}
+					{target?.key === cell.key && target.index >= rows.length ? (
+						<DropSlot height={carried?.height} />
+					) : null}
+				</div>
+				{isCut ? (
+					<Button
+						variant="ghost"
+						size="xs"
+						className="text-muted justify-start"
+						onClick={() =>
+							setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
+						}
+					>
+						{lane == null ? `Load ${Math.min(BOARD_ROWS, total - loaded)} more` : 'Load more'}
+					</Button>
+				) : null}
+				{adding === cell.key ? (
+					<NewCard onCreate={(title) => void create(cell, title)} onDone={() => setAdding(null)} />
+				) : (
+					<Button
+						variant="ghost"
+						size="xs"
+						aria-label={lane == null ? undefined : `New page in ${label}`}
+						className={cn(
+							'text-subtle justify-start',
+							// In the column's color, as Notion's New page is
+							isColored &&
+								color !== 'default' &&
+								'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'
+						)}
+						onClick={() => setAdding(cell.key)}
+					>
+						<PlusIcon />
+						New
+					</Button>
+				)}
+			</>
+		);
+	};
+
+	// A column's box, or with sub-groups its cell in a sub-group's row, tinted with its option's color
+	const boxClass = cn(
+		'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-(--radius-card) p-1.5',
+		// Notion's Color columns, on unless the view turns it off
+		isColored && 'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
+	);
+
+	const hiddenDrawer =
+		hiddenGroups.length > 0 ? (
+			<section aria-label="Hidden groups" className="flex w-56 shrink-0 flex-col gap-0.5 p-1.5">
+				<h3 className="text-subtle flex h-(--h-row) items-center px-1 text-sm">Hidden groups</h3>
+				{hiddenGroups.map((group) => (
+					<div
+						key={group.key}
+						className="group/hidden hover:bg-base-content/5 flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
+					>
+						<GroupLabel group={group} property={groupProperty} name={groupName} />
+						<span className="text-subtle text-xs tabular-nums">{group.count}</span>
+						<span className="flex-1" />
+						<IconButton
+							label={`Show ${columnLabel(group, groupName)}`}
+							size="2xs"
+							className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
+							onClick={() => setHidden(group.key, false)}
+						>
+							<EyeIcon />
+						</IconButton>
+					</div>
+				))}
+			</section>
+		) : null;
+
 	return (
 		<div
 			ref={boardRef}
@@ -288,7 +538,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			{...edges}
 			style={breakOut}
 			className={cn(
-				'scroll-fade-x scrollbar-x flex items-start gap-3 overflow-x-auto py-3 transition-opacity',
+				'scroll-fade-x scrollbar-x flex overflow-x-auto py-3 transition-opacity',
+				lanes == null ? 'items-start gap-3' : 'flex-col gap-1',
 				fetched.isStale && 'opacity-70'
 			)}
 		>
@@ -297,148 +548,93 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					Couldn't show these pages: {fetched.error}
 				</p>
 			) : null}
-			{shownGroups.map((group) => {
-				const rows = cards.get(group.key) ?? [];
-				const total = counts.get(group.key) ?? group.count;
-				const loaded = Math.min(total, caps.get(group.key) ?? BOARD_ROWS);
-				// Moves not read back yet count where they were dropped
-				const count =
-					total +
-					shownMoves.filter((m) => m.from !== m.to && m.to === group.key).length -
-					shownMoves.filter((m) => m.from !== m.to && m.from === group.key).length;
-				const color =
-					groupProperty != null && typeof group.value === 'string' && hasOptions(groupProperty)
-						? optionColor(groupProperty, group.value)
-						: 'default';
-				return (
-					<section
-						key={group.key}
-						role="listitem"
-						aria-label={columnLabel(group, groupName)}
-						data-board-column={group.key}
-						style={optionStyle(color)}
-						className={cn(
-							'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-lg p-1.5',
-							// Notion's Color columns, on unless the view turns it off
-							view.groupBy?.colors !== false &&
-								'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
-						)}
-					>
-						<header className="flex h-7 items-center gap-1.5 pr-0.5 pl-1">
-							{page.groups == null ? (
-								<span className="text-muted text-sm">All</span>
-							) : (
-								<GroupLabel group={group} property={groupProperty} name={groupName} />
-							)}
-							<span className="text-subtle text-xs tabular-nums">{count}</span>
-							<span className="flex-1" />
-							{views != null && page.groups != null ? (
-								<IconButton
-									label="Hide group"
-									size="2xs"
-									className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-									onClick={() => setHidden(group.key, true)}
-								>
-									<EyeOffIcon />
-								</IconButton>
-							) : null}
-							<IconButton
-								label={`New page in ${columnLabel(group, groupName)}`}
-								size="2xs"
-								className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
-								onClick={() => setAdding(group.key)}
-							>
-								<PlusIcon />
-							</IconButton>
-						</header>
-						<div role="list" aria-label="Pages" className="flex flex-col gap-1.5">
-							{rows.map((row, i) => (
-								<React.Fragment key={row.path}>
-									{target?.key === group.key && target.index === i ? (
-										<DropSlot height={carried?.height} />
-									) : null}
-									<BoardCard
-										row={row}
-										columns={shown}
-										isCarried={carried?.item.row.path === row.path}
-										// Its place goes to the slot while the pointer is over a column, so no column holds it twice
-										isHidden={carried?.item.row.path === row.path && target != null}
-										onPointerDown={(e) => drag.start({ row, from: group.key }, e)}
-										onOpen={(e) => {
-											if (!drag.wasDropped()) {
-												onOpenRow(row.path, e);
-											}
-										}}
-									/>
-								</React.Fragment>
-							))}
-							{target?.key === group.key && target.index >= rows.length ? (
-								<DropSlot height={carried?.height} />
-							) : null}
-						</div>
-						{total > loaded ? (
-							<Button
-								variant="ghost"
-								size="xs"
-								className="text-muted justify-start"
-								onClick={() =>
-									setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
-								}
-							>
-								Load {Math.min(BOARD_ROWS, total - loaded)} more
-							</Button>
-						) : null}
-						{adding === group.key ? (
-							<NewCard
-								onCreate={(title) => void create(group, title)}
-								onDone={() => setAdding(null)}
-							/>
-						) : (
-							<Button
-								variant="ghost"
-								size="xs"
-								className={cn(
-									'text-subtle justify-start',
-									// In the column's color, as Notion's New page is
-									view.groupBy?.colors !== false &&
-										color !== 'default' &&
-										'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'
-								)}
-								onClick={() => setAdding(group.key)}
-							>
-								<PlusIcon />
-								New
-							</Button>
-						)}
-					</section>
-				);
-			})}
-			{hiddenGroups.length > 0 ? (
-				<section aria-label="Hidden groups" className="flex w-56 shrink-0 flex-col gap-0.5 p-1.5">
-					<h3 className="text-subtle flex h-7 items-center px-1 text-sm">Hidden groups</h3>
-					{hiddenGroups.map((group) => (
-						<div
+			{lanes == null ? (
+				<>
+					{shownGroups.map((group) => (
+						<section
 							key={group.key}
-							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
+							role="listitem"
+							aria-label={columnLabel(group, groupName)}
+							data-board-column={group.key}
+							style={optionStyle(colorOf(group))}
+							className={boxClass}
 						>
-							<GroupLabel group={group} property={groupProperty} name={groupName} />
-							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
-							<span className="flex-1" />
-							<IconButton
-								label={`Show ${columnLabel(group, groupName)}`}
-								size="2xs"
-								className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
-								onClick={() => setHidden(group.key, false)}
-							>
-								<EyeIcon />
-							</IconButton>
-						</div>
+							{columnHeader(group)}
+							{cellBody(cells.get(group.key) ?? { key: group.key, group, lane: null, count: 0 })}
+						</section>
 					))}
-				</section>
-			) : null}
+					{hiddenDrawer}
+				</>
+			) : (
+				<>
+					{/* The columns' headers once, over the sub-groups' rows, as Notion's sub-grouped board has them */}
+					<div className="flex w-max items-start gap-3">
+						{shownGroups.map((group) => (
+							<div
+								key={group.key}
+								role="listitem"
+								aria-label={columnLabel(group, groupName)}
+								style={optionStyle(colorOf(group))}
+								className={boxClass}
+							>
+								{columnHeader(group)}
+							</div>
+						))}
+						{hiddenDrawer}
+					</div>
+					{lanes.map((lane) => {
+						const isFolded = foldedLanes.has(lane.key);
+						return (
+							<div
+								key={lane.key}
+								role="group"
+								aria-label={laneLabel(lane, subName)}
+								className="flex w-max flex-col gap-1"
+							>
+								<GroupHeader
+									group={lane}
+									property={subProperty}
+									name={subName}
+									isCollapsed={isFolded}
+									onToggle={() =>
+										setFoldedLanes((current) => {
+											const next = new Set(current);
+											if (!next.delete(lane.key)) {
+												next.add(lane.key);
+											}
+											return next;
+										})
+									}
+									className="sticky left-0 mt-2 self-start"
+								/>
+								{isFolded ? null : (
+									<div className="flex items-start gap-3">
+										{shownGroups.map((group) => {
+											const key = cellKey(lane, group);
+											const cell = cells.get(key) ?? { key, group, lane, count: 0 };
+											return (
+												<section
+													key={key}
+													aria-label={`${columnLabel(group, groupName)}, ${laneLabel(lane, subName)}`}
+													data-board-column={key}
+													style={optionStyle(colorOf(group))}
+													className={boxClass}
+												>
+													{cellBody(cell)}
+												</section>
+											);
+										})}
+									</div>
+								)}
+							</div>
+						);
+					})}
+				</>
+			)}
+			{rowOrder.dialog}
 			{carried != null ? (
 				<div style={carriedStyle(carried)}>
-					<BoardCard row={carried.item.row} columns={shown} isLifted />
+					<BoardCard folder={folder} row={carried.item.row} columns={shown} isLifted />
 				</div>
 			) : null}
 		</div>
@@ -461,21 +657,21 @@ interface TBoardViewProps {
 	thisPath: string | null;
 	/** The views, for hiding groups and saving a dragged order; `null` where the view can't be changed */
 	views: TViews | null;
+	/** Values changed on cards but not read back yet, which show over the fetched cards, see `TLayoutProps.edits` */
+	edits: readonly TPendingEdit[];
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
 }
 
 // The key of the column of rows without a value
-const NO_VALUE = groupKey(null);
 
 // Cards a column shows before "Load more", like Notion's load limit
 const BOARD_ROWS = 50;
 
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
-
-// Group types a card can be dragged between: the value it gets is the column's
-const MOVABLE = new Set(['select', 'status', 'multi_select', 'checkbox']);
 
 interface TMove {
 	/** The row with its new value */
@@ -497,7 +693,7 @@ interface TBoardGroup extends RowGroup {
  * The board's columns: the index's groups with where each one's rows start, and the column without a value last,
  * as Notion's "No Status" is, so the first column holds work. Without grouping, one column holds every row.
  */
-function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGroup[] {
+function boardGroups(page: RowPage): TBoardGroup[] {
 	if (page.groups == null) {
 		return [{ value: null, title: null, count: page.matching, key: 'all', offset: 0 }];
 	}
@@ -507,13 +703,10 @@ function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGrou
 		offset += g.count;
 		return group;
 	});
+	// Rows without a value last, as Notion's "No Status", also while it is empty unless the view hides empty groups
 	const empty = groups.find((g) => g.value == null);
 	const rest = groups.filter((g) => g !== empty);
-	if (empty != null) {
-		return [...rest, empty];
-	}
-	const hasEmpty = property != null && property.type !== 'checkbox';
-	return hasEmpty ? [...rest, { value: null, title: null, count: 0, key: NO_VALUE, offset }] : rest;
+	return empty != null ? [...rest, empty] : rest;
 }
 
 function hasOptions(property: TProperty): boolean {
@@ -527,26 +720,41 @@ function columnLabel(group: TBoardGroup, name: string): string {
 	return group.key === 'all' ? 'All' : (group.title ?? groupLabel(group.value, name));
 }
 
-function fromValue(groups: TBoardGroup[], key: string): unknown {
-	return groups.find((g) => g.key === key)?.value ?? null;
+/** A sub-group's row across the board's columns, Notion's sub-group of a board */
+interface TBoardLane extends RowGroup {
+	key: string;
 }
 
-/**
- * The value a card dropped into the column of `to` gets: the option itself, or for a multi-select the list with
- * the value of the column it left swapped for it, like Notion
- */
-function movedValue(property: TProperty, current: unknown, from: unknown, to: unknown): unknown {
-	if (property.type === 'checkbox') {
-		return to === true || to === 1;
+/** Where cards sit: a column, or with sub-groups a column's cell in a sub-group's row, with the count of its rows */
+interface TBoardCell {
+	key: string;
+	group: TBoardGroup;
+	lane: TBoardLane | null;
+	count: number;
+}
+
+/** A cell's key: its column's, with sub-groups after its sub-group's */
+function cellKey(lane: Pick<TBoardLane, 'key'> | null, group: TBoardGroup): string {
+	return lane == null ? group.key : `${lane.key}\u0001${group.key}`;
+}
+
+/** The board's sub-groups, the rows of its columns, `null` when it has none; those the view hides are left out */
+function boardLanes(
+	page: RowPage,
+	hidden: readonly unknown[] | null | undefined
+): TBoardLane[] | null {
+	if (page.subGroups == null) {
+		return null;
 	}
-	if (property.type !== 'multi_select') {
-		return to;
-	}
-	const list = readList(current).filter((item) => item !== from);
-	if (to != null && !list.includes(String(to))) {
-		list.push(String(to));
-	}
-	return list.length > 0 ? list : null;
+	const hiddenKeys = new Set((hidden ?? []).map(groupKey));
+	return page.subGroups
+		.map((g) => ({ ...g, key: groupKey(g.value) }))
+		.filter((g) => !hiddenKeys.has(g.key));
+}
+
+/** A sub-group's name for its row's label: a relation's page by its title, as its header shows it */
+function laneLabel(lane: TBoardLane, name: string): string {
+	return lane.title ?? groupLabel(lane.value, name);
 }
 
 /** Rows in a dragged order, as the index orders them, so a drop shows before the rows are read again */
@@ -583,6 +791,71 @@ function dropAt(x: number, y: number): { key: string; index: number } | null {
 }
 
 /**
+ * Notion's ⋯ on a column's header: Hide group, and for an option's column its name, which renames it in every row,
+ * and its color, from the option menu Edit property has. A status's column also sets the option's group.
+ */
+const ColumnMenu: React.FC<{
+	folder: string;
+	property: TProperty | undefined;
+	group: TBoardGroup;
+	onHide: () => void;
+}> = (props) => {
+	const { folder, property, group, onHide } = props;
+	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const option = typeof group.value === 'string' ? group.value : null;
+	const trigger = (
+		<IconButton
+			label="Group actions"
+			size="2xs"
+			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+		>
+			<EllipsisIcon />
+		</IconButton>
+	);
+	const hide = (
+		<PopoverItem
+			onClick={() => {
+				setIsOpen(false);
+				onHide();
+			}}
+		>
+			<EyeOffIcon />
+			Hide group
+		</PopoverItem>
+	);
+	if (
+		property != null &&
+		option != null &&
+		hasOptions(property) &&
+		optionsOf(property).some((o) => o.name === option)
+	) {
+		return (
+			<OptionPopover
+				place="below"
+				trigger={trigger}
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				folder={folder}
+				property={property}
+				option={option}
+				{...tellingEdit(workspace, folder, property.name)}
+				onRenamed={() => setIsOpen(false)}
+				asColumn={hide}
+			/>
+		);
+	}
+	return (
+		<Popover open={isOpen} onOpenChange={setIsOpen}>
+			<PopoverTrigger render={trigger} />
+			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-1">
+				{hide}
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+/**
  * Where a carried card lands: a space of its height in the column under the pointer, so the column grows to hold it
  * and the card never hangs past its foot
  */
@@ -591,22 +864,24 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-base-content/6 shrink-0 rounded-(--radius-card)"
+		className="bg-base-content/5 shrink-0 rounded-(--radius-card)"
 	/>
 );
 
 const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	const {
+		folder,
 		row,
 		columns,
 		isCarried = false,
 		isHidden = false,
 		isLifted = false,
 		onPointerDown,
-		onOpen
+		onOpen,
+		onSetValue,
+		onRename
 	} = props;
 	const workspace = useWorkspace();
-	const icon = usePageIcon(row.path);
 	// A card not written yet has no file to name it
 	const title = useShownTitle(
 		row.path,
@@ -617,6 +892,9 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		row.path,
 		isLifted
 	]);
+	// Notion's pencil on hover turns the title into a field, so a card is renamed without opening it
+	const [isRenaming, setIsRenaming] = React.useState(false);
+	const canRename = onRename != null && !isLifted && !row.path.startsWith(NEW_CARD);
 	return (
 		<div
 			// Not a button: url properties inside have their own open button
@@ -627,27 +905,106 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			data-row-path={row.path.startsWith(NEW_CARD) || isLifted ? undefined : row.path}
 			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
-			onPointerDown={onPointerDown}
-			onClick={(e) => onOpen?.(e)}
+			onPointerDown={isRenaming ? undefined : onPointerDown}
+			onClick={(e) => {
+				if (!isRenaming) {
+					onOpen?.(e);
+				}
+			}}
 			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' && !isRenaming) {
 					onOpen?.();
 				}
 			}}
 			className={cn(
-				'bg-base-100 shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',
 				isPeeked && PEEKED
 			)}
 		>
-			<span className="text-base-content flex max-w-full items-start gap-1.5 text-sm font-medium">
-				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
-				<span className="line-clamp-3 min-w-0 break-words">{title}</span>
-			</span>
-			<RowProperties row={row} columns={columns} isStacked />
+			<CardTitle path={row.path} lines={3}>
+				{isRenaming ? (
+					<CardTitleField
+						title={title}
+						onDone={(next) => {
+							setIsRenaming(false);
+							if (next != null) {
+								onRename?.(next);
+							}
+						}}
+					/>
+				) : (
+					title
+				)}
+			</CardTitle>
+			<RowProperties
+				folder={folder}
+				row={row}
+				columns={columns}
+				isStacked
+				// A card not written yet has no file to change, and the carried copy is only a picture
+				onSetValue={isLifted || row.path.startsWith(NEW_CARD) ? undefined : onSetValue}
+			/>
+			{canRename && !isRenaming ? (
+				<IconButton
+					label="Rename"
+					variant="solid"
+					size="xs"
+					// Its own press, so the card neither starts a drag nor opens
+					onPointerDown={(e) => e.stopPropagation()}
+					onClick={(e) => {
+						e.stopPropagation();
+						setIsRenaming(true);
+					}}
+					className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
+				>
+					<PencilIcon />
+				</IconButton>
+			) : null}
 		</div>
+	);
+};
+
+/** The card's title as a field: Enter, Escape and leaving save what was typed, as the table's title cell does */
+const CardTitleField: React.FC<{ title: string; onDone: (title: string | null) => void }> = (
+	props
+) => {
+	const { title, onDone } = props;
+	const [draft, setDraft] = React.useState(title);
+	const isDoneRef = React.useRef(false);
+	const done = (): void => {
+		if (isDoneRef.current) {
+			return;
+		}
+		isDoneRef.current = true;
+		const next = draft.trim();
+		onDone(next === '' || next === title ? null : next);
+	};
+	return (
+		<input
+			autoFocus
+			value={draft}
+			aria-label="Page title"
+			onChange={(e) => setDraft(e.target.value)}
+			// The caret after the text, as Notion's pencil puts it
+			onFocus={(e) => {
+				const end = e.currentTarget.value.length;
+				e.currentTarget.setSelectionRange(end, end);
+			}}
+			onBlur={done}
+			onPointerDown={(e) => e.stopPropagation()}
+			onClick={(e) => e.stopPropagation()}
+			onKeyDown={(e) => {
+				e.stopPropagation();
+				if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
+					e.preventDefault();
+					done();
+				}
+			}}
+			className="w-full min-w-0 bg-transparent outline-none"
+		/>
 	);
 };
 
@@ -656,6 +1013,7 @@ const PEEKED =
 	'bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-100))]';
 
 interface TBoardCardProps {
+	folder: string;
 	row: Row;
 	columns: TProperty[];
 	/** The card's place while its copy is carried */
@@ -666,4 +1024,7 @@ interface TBoardCardProps {
 	isLifted?: boolean;
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
 	onOpen?: (event?: React.MouseEvent) => void;
+	onSetValue?: (row: Row, name: string, value: unknown) => void;
+	/** Renames the card's page, from Notion's pencil on hover */
+	onRename?: (title: string) => void;
 }

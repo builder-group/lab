@@ -1,4 +1,4 @@
-import { Schema, type MarkType, type Node, type NodeType } from 'prosemirror-model';
+import { Schema, type MarkType, type Node, type NodeSpec, type NodeType } from 'prosemirror-model';
 import { wikiLinkLabel } from '../inline/link-icon';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
@@ -49,6 +49,11 @@ export interface TBlockNodeAttrs {
 	lineFrom: 'title' | 'child' | null;
 	/** A source block's own tree, for writing it when it lost its origin */
 	md: unknown;
+	/**
+	 * The anchor's id it was read with, ` ^id` ending its lead line, by which links and embeds name it; `null` without
+	 * one. Its origin keeps it in the file, and the window never writes one: Rust gives a block its anchor.
+	 */
+	anchor: string | null;
 }
 
 /** Nodes that keep a span of their own and are copied by it while unchanged: blocks, lines, table rows and cells */
@@ -104,7 +109,8 @@ export const schema = new Schema({
 				read: { default: null },
 				attrsOrigin: { default: null },
 				lineFrom: { default: null },
-				md: { default: null }
+				md: { default: null },
+				anchor: { default: null }
 			},
 			toDOM: (node) => [
 				'div',
@@ -263,6 +269,28 @@ export const schema = new Schema({
 		code: { excludes: '_', code: true, toDOM: () => ['code', 0] }
 	}
 });
+
+/**
+ * A page's title: one line of the text's inline nodes a title holds, text, date mentions and page links, without
+ * marks, as the workspace format's "Titles" says. The nodes are the kernel's own, so they draw and edit alike.
+ */
+export const titleSchema = new Schema({
+	nodes: {
+		doc: { content: 'inline*' },
+		text: nodeSpec('text'),
+		date: nodeSpec('date'),
+		wiki_link: nodeSpec('wiki_link')
+	},
+	marks: {}
+});
+
+function nodeSpec(name: string): NodeSpec {
+	const spec = schema.spec.nodes.get(name);
+	if (spec == null) {
+		throw new Error(`The kernel's schema has no node "${name}"`);
+	}
+	return spec;
+}
 
 /** A page link's parts as the engine read them: the page it names, the heading after `#` and the label after `|` */
 export interface TPageLink {

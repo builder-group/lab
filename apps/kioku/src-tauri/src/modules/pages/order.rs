@@ -12,11 +12,10 @@ pub use kioku_format::order::{kept, renamed, shortest, unlisted, without, Child}
 
 use crate::modules::database::definition;
 use crate::modules::files::names::is_database;
-use crate::modules::files::FileEntry;
 use crate::modules::pages::settings;
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{database_file, fold, is_page, join, name_of, parent, strip_md};
+use kioku_format::names::{database_file, fold, is_page, join, strip_md};
 use kioku_format::order::KEY;
 use kioku_format::title;
 use serde_json::Value;
@@ -97,7 +96,7 @@ pub fn children(root: &Path, folder: &str) -> Vec<Child> {
         } else {
             fs::read_to_string(root.join(&path))
                 .ok()
-                .map(|text| title::read(&path, &text).text)
+                .map(|text| title::read(&path, &text).words(title::Days::Written))
         };
         let child = Child::new(name, title.unwrap_or_else(|| name.to_string()));
         match at.get(&fold(name)) {
@@ -145,110 +144,30 @@ pub fn all(root: &Path) -> HashMap<String, Vec<String>> {
     return out;
 }
 
-/// `entries`, every file and folder of the workspace, in the order the sidebar lists them: each folder's entries
-/// sorted as its `order:` and title order say (`kioku_format::order::sort`), right after the folder, and a page's
-/// folder of subpages next to the page, which share a name and its title. `titles` are the pages' and databases'
-/// titles by path, as `index::titles` reads them; an entry without one sorts by its name.
-pub fn listed(
-    root: &Path,
-    entries: Vec<FileEntry>,
-    titles: &HashMap<String, String>,
-) -> Vec<FileEntry> {
-    let orders = all(root);
-    let mut by_folder: HashMap<String, Vec<FileEntry>> = HashMap::new();
-    for entry in entries {
-        by_folder
-            .entry(parent(&entry.path).to_string())
-            .or_default()
-            .push(entry);
-    }
-    let mut out = Vec::new();
-    push_folder(&mut out, &mut by_folder, &orders, titles, "");
-    return out;
-}
-
-fn push_folder(
-    out: &mut Vec<FileEntry>,
-    by_folder: &mut HashMap<String, Vec<FileEntry>>,
-    orders: &HashMap<String, Vec<String>>,
-    titles: &HashMap<String, String>,
-    folder: &str,
-) {
-    let Some(mut entries) = by_folder.remove(folder) else {
-        return;
-    };
-    let order = orders.get(folder).map(Vec::as_slice).unwrap_or_default();
-    kioku_format::order::sort(&mut entries, order, |entry| {
-        let name = match entry.is_dir {
-            true => name_of(&entry.path),
-            false => strip_md(name_of(&entry.path)),
-        };
-        // A folder sorts as its page, which shares its name, else as the database it is
-        let title = match entry.is_dir {
-            true => titles
-                .get(&format!("{}.md", entry.path))
-                .or_else(|| titles.get(&entry.path)),
-            false => titles.get(&entry.path),
-        };
-        return Child::new(name, title.map_or(name, String::as_str));
-    });
-    for entry in entries {
-        let (path, is_dir) = (entry.path.clone(), entry.is_dir);
-        out.push(entry);
-        if is_dir {
-            push_folder(out, by_folder, orders, titles, &path);
+/// The order kept for what is in `folder`, as `all` reads it: empty for a folder that keeps none, and for a database
+/// and what is below it, which the sidebar doesn't list
+pub fn of(root: &Path, folder: &str) -> Vec<String> {
+    let mut at = String::new();
+    for part in folder.split('/').filter(|part| !part.is_empty()) {
+        at = join(&at, part);
+        if is_database(root, &at) {
+            return Vec::new();
         }
     }
+    let Some(path) = holder(root, folder) else {
+        return Vec::new();
+    };
+    return fs::read_to_string(root.join(&path))
+        .ok()
+        .and_then(|text| read(&path, &text).ok())
+        .unwrap_or_default();
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modules::files;
-
-    #[test]
-    fn lists_each_folder_as_its_order_and_title_order_say_after_the_folder() {
-        let dir = tempfile::tempdir().unwrap();
-        for (path, text) in [
-            ("kioku.yaml", "order: [Trips, Reading]\n"),
-            ("Notes.md", ""),
-            ("Reading/Book.md", ""),
-            ("Trips.md", "---\norder: [porto, Gone, évora]\n---\n"),
-            ("Trips/Lisbon.md", ""),
-            ("Trips/Porto.md", ""),
-            ("Trips/Faro.md", ""),
-            ("Trips/Évora.md", ""),
-            ("Trips/2026-12-01.md", ""),
-        ] {
-            let file = dir.path().join(path);
-            fs::create_dir_all(file.parent().unwrap()).unwrap();
-            fs::write(file, text).unwrap();
-        }
-
-        let entries = listed(
-            dir.path(),
-            files::list(dir.path()).unwrap(),
-            &HashMap::new(),
-        );
-
-        let paths: Vec<&str> = entries.iter().map(|e| e.path.as_str()).collect();
-        assert_eq!(
-            paths,
-            [
-                "Trips",
-                "Trips/Porto.md",
-                "Trips/Évora.md",
-                "Trips/2026-12-01.md",
-                "Trips/Faro.md",
-                "Trips/Lisbon.md",
-                "Trips.md",
-                "Reading",
-                "Reading/Book.md",
-                "kioku.yaml",
-                "Notes.md"
-            ]
-        );
-    }
+    use crate::modules::pages::listing;
 
     #[test]
     fn lists_unlisted_pages_by_title_without_case_or_accents() {
@@ -274,7 +193,7 @@ mod tests {
         // As the sidebar lists them, from the index
         let mut conn = crate::modules::index::open(dir.path()).unwrap();
         let titles = crate::modules::index::titles(&mut conn, dir.path()).unwrap();
-        let entries = listed(dir.path(), files::list(dir.path()).unwrap(), &titles);
+        let entries = listing::listed(dir.path(), files::list(dir.path()).unwrap(), &titles);
         let top: Vec<&str> = entries
             .iter()
             .filter(|e| !e.path.contains('/'))

@@ -1,5 +1,4 @@
 export * from './ActorMark';
-export * from './history/page-history';
 export * from './history/PageHistory';
 export * from './diff/page-marks';
 export * from './review/PageConflictBar';

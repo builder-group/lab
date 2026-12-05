@@ -10,7 +10,8 @@
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
-//!   or change properties line by line through `kioku_format::frontmatter`: of one page, or a property's or option's name
+//!   or change properties line by line through `kioku_format::frontmatter`, or blocks that refer to blocks, anchored,
+//!   synced and unsynced through `pages::blocks`: of one page, or a property's or option's name
 //!   in every row of a database at once, or a `database.yaml` line by line through `database::edit`. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -27,28 +28,33 @@
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
 //! gone without a way back, see `Failed`.
 
+mod blocks;
 mod properties;
 mod relocate;
 mod remove;
 mod settings;
 mod write;
 
-pub use properties::written_dates;
+pub use properties::{with_properties, written_dates};
 
+use crate::common::timing::lap;
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
-use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited, ViewBlockChange};
+use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, watcher, FilesChanged};
+use crate::modules::pages::rename as pages_rename;
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::NameStyle;
+use kioku_format::names::{stem_of, NameStyle};
 use kioku_format::versions::{Family, Tag};
-use properties::{edit_database, rename_option, rename_property, set_properties};
+use kioku_markdown::Span;
+use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
+    duplicate, move_into, new_title, place, put_last, rename, retitle, with_title, write_with_title,
 };
 use remove::{delete, restore, revert_changes, undiscard};
 use serde::Serialize;
@@ -82,14 +88,19 @@ pub enum Op {
         merge: Merge,
     },
     /// A new page in `folder` with `text` and `title:` as its first key, named for `title` (`names::file_name`), with
-    /// `-2` added when that name or its folder of subpages is taken there. With `last_among`, the names of the rest
-    /// of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a new
-    /// page at the end; a folder that keeps no order lists it by title.
+    /// `-2` added when that name or its folder of subpages is taken there, or at `at`, a path the caller named, such
+    /// as a template's page for its day, refused when a file is there. With `last_among`, the names of the rest of
+    /// what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a new page
+    /// at the end; a folder that keeps no order lists it by title. A row of the database at `folder` gets each of
+    /// `links` as `Link` adds one, in the same op, all or nothing: when a link fails, the links before it are taken
+    /// back and the page is taken away again, so no row is left without its links.
     Create {
         folder: String,
         title: String,
         text: String,
+        at: Option<String>,
         last_among: Option<Vec<String>>,
+        links: Vec<RowLink>,
     },
     /// A new database in `folder`: a folder named for `title` as a page is (`untitled` for none), with `-2` added
     /// when that name or the page of its name is taken there, holding a `database.yaml` with its `title:`, no
@@ -157,6 +168,18 @@ pub enum Op {
         rename: Vec<(String, String)>,
         base: Base,
     },
+    /// Adds or removes a link between the row `path` of the database at `database` and the row `target`, through
+    /// `property`, a relation that stores links or the reverse side another database adds. The link is written in the
+    /// row that holds the relation, `path`'s or on a reverse side `target`'s, so it is never stored twice (format
+    /// spec, section 7.3): the links there that name the other row are taken out, and an added one is written by its
+    /// full path, changing only the relation's lines.
+    Link {
+        database: String,
+        path: String,
+        property: String,
+        target: String,
+        linked: bool,
+    },
     /// Renames a property of a database: its key in every row and template, changing only that key in each, and
     /// every `database.yaml` that names it, its own and those whose rollups and formulas read it through a
     /// relation (`database::property_rename`)
@@ -207,6 +230,76 @@ pub enum Op {
         folder: String,
         others: Vec<String>,
         index: Option<usize>,
+    },
+    /// Gives the block at `block` of the page `path`, its span in `base`, an anchor so a link or an embed can name
+    /// it, made from its words by `kioku_format::anchors` and unique in the page, or answers the one it has
+    /// (`Done::Anchored`). A block that takes none, such as a table, is refused; it is wrapped in a synced block.
+    Anchor {
+        path: String,
+        block: Span,
+        base: Base,
+    },
+    /// Wraps the sibling blocks from `first` to `last` of the page `path`, spans in `base`, in a synced block, a
+    /// `:::synced` container with a new anchor, as Notion's Turn into synced block does even for one block, or answers
+    /// the anchor of the synced block they already are (`Done::Anchored`)
+    Sync {
+        path: String,
+        first: Span,
+        last: Span,
+        base: Base,
+    },
+    /// Stops syncing the block at `block` of the page `path`, its span in `base`. An embed gets a copy of what it
+    /// shows in its place, without anchors. A synced block's original becomes its blocks, and every embed of it, in
+    /// any page, a copy of them, as Notion's Unsync all. All pages are planned before one is written, and each is
+    /// refused where it changed in the same lines (`Done::Blocks`).
+    Unsync {
+        path: String,
+        block: Span,
+        base: Base,
+    },
+    /// Deletes the block at `block` of the page `path`, its span in `base`. With `unsync`, every embed of it in any
+    /// page first gets a copy of it, as Notion's Delete and unsync copies; without, the embeds stay and say the
+    /// block is missing (`Done::Blocks`).
+    DeleteOriginal {
+        path: String,
+        block: Span,
+        unsync: bool,
+        base: Base,
+    },
+    /// Moves runs of sibling blocks of the page `path`, each from its first to its last block, spans in `base`, to the
+    /// end of the page `to` in their order, as Move to does, with the anchors they hold: an id `to` has gets `-2` or
+    /// more, and every link and embed naming one, in any page, is pointed at `to` in the same op (format spec, links to
+    /// blocks; `Done::Blocks`)
+    MoveBlocks {
+        path: String,
+        runs: Vec<(Span, Span)>,
+        base: Base,
+        to: String,
+    },
+    /// Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, as
+    /// Notion's Turn into database: an untitled database whose Name is the table's first column and whose other
+    /// columns are text properties named by the header, a row page for each row below the header, in the table
+    /// view's `order:` as the table had them, and a view block of it in the table's place (`Done::Added`, the
+    /// database's folder). The page is checked before anything is written, and a write that fails takes the
+    /// database away again.
+    TableToDatabase {
+        path: String,
+        block: Span,
+        base: Base,
+        folder: String,
+    },
+    /// Changes the `view`th view block, in page order, of the block anchored `anchor` in the page `path`, or of the
+    /// whole page without one, as `database::edit::in_block` does, for a view an embed shows: the original's fence
+    /// holds its settings. The view is found in `base`, the text the embed showed, and the change is merged with the
+    /// page as it is now, refused where the page changed since in the same lines, as other block ops are.
+    EditEmbeddedView {
+        path: String,
+        anchor: Option<String>,
+        view: usize,
+        tab: Option<usize>,
+        base: Base,
+        // Boxed, as most ops are much smaller
+        change: Box<ViewBlockChange>,
     },
 }
 
@@ -312,10 +405,14 @@ pub enum Done {
         wrote: Wrote,
         text: String,
     },
-    /// The rows a rename across a database changed
+    /// The rows an op changed: a rename across a database, or the row a link was written in
     Rows(Vec<String>),
     /// A database's file before and after an edit, and what it left broken
     Database(DatabaseEdited),
+    /// The anchor of the block an op anchored or synced
+    Anchored(String),
+    /// The pages an op on blocks wrote, the block's own first
+    Blocks(Vec<String>),
 }
 
 /// What a revert did to one file
@@ -361,10 +458,15 @@ pub struct Applied {
 pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, KiokuError> {
     let mut applied = Applied::default();
     let _writing = watcher::writing(root);
+    let waiting = lap("apply: waiting for the lock");
     let result = workspace::locked(root, || {
+        drop(waiting);
         for op in ops {
             check_workspace_format(root)?;
-            let step = match run(root, author, op) {
+            let running = lap("apply: op");
+            let ran = run(root, author, op);
+            drop(running);
+            let step = match ran {
                 Ok(step) => step,
                 Err(Failed { error, touched }) => {
                     return match took(root, author, &touched, &mut applied.paths) {
@@ -379,6 +481,7 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
                     };
                 }
             };
+            let _recording = lap("apply: record");
             took(root, author, &step.touched, &mut applied.paths)?;
             applied.done.push(step.done);
         }
@@ -490,8 +593,28 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             folder,
             title,
             text,
+            at,
             last_among,
-        } => Ok(create(root, author, &folder, &title, &text, last_among)?),
+            links,
+        } => {
+            let mut step = create(root, author, &folder, &title, &text, at)?;
+            let Done::Added(path) = &step.done else {
+                return Ok(step);
+            };
+            let path = path.clone();
+            with_links(root, author, &folder, &path, links, &mut step)?;
+            if let Some(others) = last_among {
+                let placed = put_last(
+                    root,
+                    author,
+                    folder.trim_matches('/'),
+                    others,
+                    stem_of(&path),
+                );
+                step.touched.extend(placed);
+            }
+            Ok(step)
+        }
         Op::CreateDatabase {
             folder,
             title,
@@ -513,6 +636,40 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
+        Op::Anchor { path, block, base } => blocks::anchor(root, author, path, block, base),
+        Op::Sync {
+            path,
+            first,
+            last,
+            base,
+        } => blocks::sync(root, author, path, first, last, base),
+        Op::Unsync { path, block, base } => blocks::unsync(root, author, path, block, base),
+        Op::DeleteOriginal {
+            path,
+            block,
+            unsync,
+            base,
+        } => blocks::delete_original(root, author, path, block, unsync, base),
+        Op::EditEmbeddedView {
+            path,
+            anchor,
+            view,
+            tab,
+            base,
+            change,
+        } => blocks::edit_embedded_view(root, author, path, (anchor, view, tab), base, &change),
+        Op::MoveBlocks {
+            path,
+            runs,
+            base,
+            to,
+        } => blocks::move_blocks(root, author, path, &runs, base, to),
+        Op::TableToDatabase {
+            path,
+            block,
+            base,
+            folder,
+        } => blocks::table_to_database(root, author, path, block, base, &folder),
 
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -574,6 +731,13 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 );
             })
         }
+        Op::Link {
+            database,
+            path,
+            property,
+            target,
+            linked,
+        } => Ok(link(root, author, &database, &path, &property, &target, linked)?.step),
         Op::RenameProperty { database, from, to } => {
             Ok(rename_property(root, author, &database, &from, &to)?)
         }
@@ -609,6 +773,50 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
     };
 }
 
+/// Adds each of `links` to the new row `path` of the database at `database`, all or nothing: when one fails, the rows
+/// the links before it wrote in get their text back and the row is taken away again, so the create fails having
+/// changed nothing
+fn with_links(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    path: &str,
+    links: Vec<RowLink>,
+    step: &mut Step,
+) -> Result<(), KiokuError> {
+    // The other rows the links wrote in, with their text before, oldest first
+    let mut before: Vec<(String, String)> = Vec::new();
+    for row_link in links {
+        let linked = link(
+            root,
+            author,
+            database,
+            path,
+            &row_link.property,
+            &row_link.target,
+            true,
+        );
+        match linked {
+            Ok(linked) => {
+                if linked.row != path {
+                    before.push((linked.row, linked.before));
+                }
+                step.touched.extend(linked.step.touched);
+            }
+            Err(error) => {
+                let undone = before
+                    .iter()
+                    .rev()
+                    .try_for_each(|(row, text)| files::write(root, row, text))
+                    .and_then(|_| files::remove(root, path));
+                let message = pages_rename::after_undo(error.message, undone);
+                return Err(KiokuError::new(error.kind, message));
+            }
+        }
+    }
+    return Ok(());
+}
+
 /// Hidden files and folders are git's and other apps', such as `.git/config`, whose settings can run commands, so
 /// no op changes one. Setting a workspace up writes its `.gitignore`, see `workspace::set_up`.
 fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
@@ -617,11 +825,22 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::Delete { path }
         | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
-        | Op::SetFavorite { path, .. } => vec![path],
+        | Op::SetFavorite { path, .. }
+        | Op::Anchor { path, .. }
+        | Op::Sync { path, .. }
+        | Op::Unsync { path, .. }
+        | Op::DeleteOriginal { path, .. }
+        | Op::EditEmbeddedView { path, .. } => vec![path],
+        Op::MoveBlocks { path, to, .. } => vec![path, to],
+        Op::TableToDatabase { path, folder, .. } => vec![path, folder],
         // `add` refuses a hidden name itself
-        Op::Add { folder, .. } | Op::Create { folder, .. } | Op::CreateDatabase { folder, .. } => {
-            vec![folder]
-        }
+        Op::Add { folder, .. } | Op::CreateDatabase { folder, .. } => vec![folder],
+        Op::Create {
+            folder, at, links, ..
+        } => std::iter::once(folder)
+            .chain(at)
+            .chain(links.iter().map(|l| &l.target))
+            .collect(),
         Op::Rename { from, to }
         | Op::Undiscard {
             path: from,
@@ -630,6 +849,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
+        Op::Link { path, target, .. } => vec![path, target],
         Op::RenameProperty { database, .. }
         | Op::RenameOption { database, .. }
         | Op::EditDatabase { database, .. } => vec![database],
@@ -800,6 +1020,49 @@ mod tests {
         agent, agent_writes, origin_of, read, saved_plan, seen, workspace, PLAN,
     };
     use std::path::PathBuf;
+
+    #[test]
+    fn a_create_whose_link_fails_writes_nothing_and_takes_back_the_links_before_it() {
+        let (dir, root) = workspace();
+        let root = Path::new(&root);
+        let run = read(&dir, "Goals/Run.md");
+        let link = |target: &str| RowLink {
+            property: "Goals".into(),
+            target: target.into(),
+        };
+        let op = Op::Create {
+            folder: "Pillars".into(),
+            title: "Rest".into(),
+            text: String::new(),
+            at: None,
+            last_among: None,
+            // The first is written in Run, the row holding the relation; the second names no row
+            links: vec![link("Goals/Run.md"), link("Goals/Missing.md")],
+        };
+        let error = apply_one(root, &Author::You, op).unwrap_err();
+        assert!(
+            error.message.contains("Goals/Missing.md"),
+            "{}",
+            error.message
+        );
+        assert!(!dir.path().join("Pillars/rest.md").exists());
+        assert_eq!(read(&dir, "Goals/Run.md"), run);
+
+        // Whole, the row and each link are written
+        let op = Op::Create {
+            folder: "Pillars".into(),
+            title: "Rest".into(),
+            text: String::new(),
+            at: None,
+            last_among: None,
+            links: vec![link("Goals/Run.md")],
+        };
+        assert_eq!(
+            apply_one(root, &Author::You, op).unwrap(),
+            Done::Added("Pillars/rest.md".into())
+        );
+        assert!(read(&dir, "Goals/Run.md").contains("[[Pillars/rest]]"));
+    }
 
     /// An agent's `read_page`, for its base_id
     fn base_id(root: &Path, path: &str) -> String {
@@ -1459,7 +1722,10 @@ mod tests {
             assert_eq!(read(&dir, rel), format!("{rel}\n"));
         }
 
-        let mut deleted = remove_path(root.clone(), "Trip".into()).unwrap();
+        let mut deleted = remove_path(root.clone(), "Trip".into())
+            .unwrap()
+            .answer
+            .files;
         deleted.sort();
         assert_eq!(deleted, files);
         bring_back(root.clone(), deleted).unwrap();

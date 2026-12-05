@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
+import type { Node } from 'prosemirror-model';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '.';
+import { PageSource } from '../model/page-source';
+import { blockAttrs } from '../model/schema';
 import { BlockRegistry } from '../spec/registry';
 import { crateHost } from '../testing/crate-host';
 import { openEditor } from '../testing/test-editor';
@@ -105,6 +108,42 @@ describe('built-in blocks', () => {
 
 		// Assert
 		expect(await page.saved()).toBe(original.replace('Edit me here.', 'Edit me here. Done'));
+	});
+
+	it('should read an embed alone on its line as a synced block’s copy, and keep an empty synced block’s line for typing', async () => {
+		// Prepare: embeds of a block and a page, embeds that are no block of their own, and an empty original
+		const original = [
+			'![[van/wiring#^fuses]]',
+			'',
+			'![[van/wiring]]',
+			'',
+			'See ![[van/wiring]] here.',
+			'',
+			'![[van/photo.png]]',
+			'',
+			':::synced ^empty',
+			':::',
+			'',
+			'Edit me.',
+			''
+		].join('\n');
+		const page = await open(original);
+
+		// Act
+		page.caret('Edit me.');
+		page.type('!');
+
+		// Assert
+		expect(page.kinds()).toEqual(['embedded', 'embedded', 'text', 'text', 'synced', 'text']);
+		expect((await page.part('embedded')).attrs).toMatchObject({
+			target: 'van/wiring',
+			block: 'fuses'
+		});
+		expect((await page.part('embedded', 1)).attrs).toMatchObject({
+			target: 'van/wiring',
+			block: ''
+		});
+		expect(await page.saved()).toBe(original.replace('Edit me.', 'Edit me.!'));
 	});
 
 	it('should hide a leading heading that is the page’s title and keep its bytes as the text is edited', async () => {
@@ -243,6 +282,22 @@ describe('built-in blocks', () => {
 		// Assert
 		expect(page.kinds()).toEqual(['mermaid']);
 		expect(await page.saved()).toBe('```mermaid\ngraph LR\n  A --> B\n```\n');
+	});
+
+	it('should write what a Mermaid diagram shows after its language, and nothing for Split', async () => {
+		// Prepare
+		const text = 'Intro\n\n```mermaid ^flow\ngraph LR\n  A --> B\n```\n';
+		const page = await open(text);
+		const diagram = await page.part('mermaid');
+
+		// Act
+		diagram.setAttrs({ show: 'code' });
+		const shown = await page.saved();
+		diagram.setAttrs({ show: undefined });
+
+		// Assert
+		expect(shown).toBe(text.replace('mermaid ^flow', 'mermaid {show=code} ^flow'));
+		expect(await page.saved()).toBe(text);
 	});
 
 	it('should write new blocks the / menu makes in their Markdown forms', async () => {
@@ -387,6 +442,47 @@ describe('table of contents', () => {
 		expect(await page.saved()).toContain('Intro\n\n```kioku-contents@1\n```\n');
 	});
 });
+
+// Each spec's examples, which `kioku mcp`'s guide teaches, read as the spec's block and written back byte for byte
+describe('the built-in blocks’ examples', () => {
+	const examples = BUILT_IN_BLOCKS.flatMap((spec) =>
+		spec.examples.map((example) => [spec.id, example] as const)
+	);
+
+	it('should give every built-in block a description and an example', () => {
+		for (const spec of BUILT_IN_BLOCKS) {
+			expect(spec.description, spec.id).toMatch(/^[A-Z].*\.$/);
+			expect(spec.examples.length, spec.id).toBeGreaterThan(0);
+		}
+	});
+
+	it.each(examples)(
+		'should read the %s block’s example as one and write it back as it was',
+		async (id, example) => {
+			// Prepare
+			const source = new PageSource(registry);
+			const doc = source.read(await host.parse(example), example);
+
+			// Act
+			const output = await host.serialize(source.write(doc).edit, example);
+
+			// Assert
+			expect(kindsIn(doc)).toContain(id);
+			expect(output.text).toBe(example);
+		}
+	);
+});
+
+/** The kinds of `doc`'s blocks at any depth */
+function kindsIn(doc: Node): string[] {
+	const kinds: string[] = [];
+	doc.descendants((node) => {
+		if (node.type.name === 'block') {
+			kinds.push(blockAttrs(node).kind);
+		}
+	});
+	return kinds;
+}
 
 function open(text: string): ReturnType<typeof openEditor> {
 	return openEditor(text, { host, registry });

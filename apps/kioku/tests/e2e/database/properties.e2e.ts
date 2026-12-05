@@ -1,0 +1,318 @@
+import type { Page } from '@playwright/test';
+import { box, cell, clickOnHover, expect, openDatabase, rowTitles, sidebar, test } from '../test';
+
+const SCHEMA = 'reading-list/database.yaml';
+
+function header(page: Page, name: string): ReturnType<Page['getByRole']> {
+	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
+}
+
+test.describe('property menu', () => {
+	test("should color and reorder options in Edit property, like Notion's", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await header(page, 'Status').click();
+		await page.getByRole('button', { name: 'Edit property' }).click();
+
+		await page.getByRole('button', { name: 'Edit Reading' }).click();
+		await page.getByRole('button', { name: 'Blue' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Reading, color: blue }');
+		// Escape closes the option's menu, under its row, and Edit property stays
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
+
+		// Done dragged by its handle above To read
+		const from = await box(page.getByLabel('Move Done'));
+		const above = await box(page.getByLabel('Move To read'));
+		await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+		await page.mouse.down();
+		// Onto the top of To read's row, so it drops before it
+		await page.mouse.move(above.x + above.width / 2, above.y + 2, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => {
+				const text = await workspace.read(SCHEMA);
+				return text.indexOf('Done') < text.indexOf('To read');
+			})
+			.toBe(true);
+	});
+
+	test('should open a select over its cell, recolor and rename an option from its ⋯, and preview a new one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const cell = page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.locator('[data-property="Status"]');
+		await cell.click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeFocused();
+		// Over the cell, as Notion's: the picker's top is the cell's
+		await expect
+			.poll(async () => {
+				const [cellBox, fieldBox] = [await box(cell), await box(search)];
+				return Math.abs(fieldBox.y - cellBox.y) < cellBox.height;
+			})
+			.toBe(true);
+		await expect(page.getByText('Select an option or create one')).toBeVisible();
+
+		// Typing a new name shows the chip it will be
+		await search.fill('Abandoned');
+		await expect(
+			page.getByRole('option').filter({ hasText: 'Create' }).locator('[data-slot="badge"]')
+		).toHaveText('Abandoned');
+		await search.fill('');
+
+		// ⋯ on an option opens its menu beside the picker, which stays open: a color, then a new name for the rows that
+		// have it
+		const option = page.getByRole('option', { name: 'Done' });
+		await clickOnHover(option, option.getByRole('button', { name: 'Edit Done' }));
+		const [picker, menu] = [
+			await box(search),
+			await box(page.getByRole('dialog', { name: 'Done option' }))
+		];
+		expect(menu.x >= picker.x + picker.width || menu.x + menu.width <= picker.x).toBe(true);
+		await page.getByRole('button', { name: 'Green' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Done, color: green }');
+		const name = page.getByRole('textbox', { name: 'Option name' });
+		await name.fill('Finished');
+		await name.press('Enter');
+		await expect
+			.poll(() => workspace.read('reading-list/piranesi.md'))
+			.toContain('Status: Finished');
+		// Escape closes the option's menu alone, giving the keys back to the picker's search
+		await page.keyboard.press('Escape');
+		await expect(name).toBeHidden();
+		await expect(search).toBeFocused();
+	});
+
+	test('should calculate a column in the table’s foot from its menu, kept in the view, as Notion’s Calculate', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const menu = page.getByRole('dialog');
+		await header(page, 'Rating').click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Sum' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('calculate:\n      Rating: sum\n');
+		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
+		// 5 + 4 + the third book's rating, whatever it is, so read it from the files
+		const ratings = await Promise.all(
+			['piranesi', 'the-dispossessed', 'four-thousand-weeks'].map(async (name) =>
+				Number(/Rating: (\d+)/.exec(await workspace.read(`reading-list/${name}.md`))?.[1] ?? 0)
+			)
+		);
+		await expect(foot).toContainText(`Sum${ratings.reduce((a, b) => a + b, 0)}`);
+
+		// The title column counts
+		await header(page, 'Name').click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Count all' }).click();
+		await expect(foot).toContainText('Count3');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('Name: count');
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect(foot).not.toContainText('Count3');
+	});
+
+	test('should show the table’s foot only once a column calculates, then pick more from it, as Notion’s does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect.poll(() => rowTitles(page)).toHaveLength(3);
+		// No calculation, no foot
+		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
+		await expect(foot).toHaveCount(0);
+
+		// One picked from a column's menu shows the foot
+		const menu = page.getByRole('dialog');
+		await header(page, 'Rating').click();
+		await menu.getByRole('button', { name: /^Calculate/ }).click();
+		await menu.getByRole('button', { name: 'Count all' }).click();
+		await expect(foot).toContainText('Count3');
+
+		// Then a column without one shows Calculate while the pointer is over its cell
+		const calculate = foot.getByRole('button', { name: 'Calculate Author' });
+		await expect(calculate).toHaveCSS('opacity', '0');
+		await calculate.hover();
+		await expect(calculate).toHaveCSS('opacity', '1');
+		await calculate.click();
+		await page.getByRole('menuitemradio', { name: 'Count empty' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('Author: empty');
+		await expect(foot).toContainText('Empty0');
+
+		// A calculation opens the same menu, where None takes it away, and the foot goes with the last
+		for (const shown of [/^Empty/, /^Count/]) {
+			await foot.getByRole('button', { name: shown }).click();
+			await page.getByRole('menuitemradio', { name: 'None' }).click();
+			// The menu closes before the next opens
+			await expect(page.getByRole('menu')).toHaveCount(0);
+		}
+		await expect.poll(() => workspace.read(SCHEMA)).not.toContain('calculate:');
+		await expect(foot).toHaveCount(0);
+	});
+
+	test('should wrap, insert, duplicate, hide and delete from a column header', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const yaml = (): Promise<string> => workspace.read(SCHEMA);
+
+		await header(page, 'Author').click();
+		await page.getByRole('button', { name: 'Wrap content' }).click();
+		await expect.poll(yaml).toMatch(/- name: All books\n[\s\S]*wrap:\n\s+- Author/);
+
+		await header(page, 'Author').click();
+		await page.getByRole('button', { name: 'Insert left' }).click();
+		await expect.poll(yaml).toContain('- name: Property\n    type: text');
+		await expect
+			.poll(yaml)
+			.toMatch(/columns:\n\s+- Status\n\s+- Property\n\s+- Author\n\s+- Rating/);
+		await expect(page.getByRole('columnheader', { name: 'Property', exact: true })).toBeVisible();
+
+		await header(page, 'Rating').click();
+		await page.getByRole('button', { name: 'Duplicate property' }).click();
+		await expect.poll(yaml).toContain('- name: Rating 2\n    type: number');
+		await expect(page.getByRole('columnheader', { name: 'Rating 2' })).toBeVisible();
+
+		await header(page, 'Rating 2').click();
+		await page.getByRole('button', { name: 'Delete property' }).click();
+		await expect.poll(yaml).not.toContain('Rating 2');
+
+		await header(page, 'Author').click();
+		await page.getByRole('button', { name: 'Hide', exact: true }).click();
+		await expect(page.getByRole('columnheader', { name: 'Author' })).toBeHidden();
+		await expect.poll(yaml).toMatch(/columns:\n\s+- Status\n\s+- Property\n\s+- Rating\n/);
+	});
+
+	test("should rename a property from a row's properties under its title and from its column", async ({
+		page,
+		workspace
+	}) => {
+		const piranesi = 'reading-list/piranesi.md';
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.getByRole('button', { name: 'Open', exact: true })
+			.click({ modifiers: ['Meta'] });
+		await page.getByRole('tab', { name: 'Piranesi' }).click();
+
+		// The name under the title opens the property's menu, without what a view does with a column
+		const properties = page.locator('.kioku-properties');
+		await properties.getByRole('button', { name: 'Status property' }).click();
+		await expect(page.getByRole('button', { name: 'Sort ascending' })).toHaveCount(0);
+		const name = page.getByRole('textbox', { name: 'Property name', exact: true });
+		await name.fill('Stage');
+		await name.press('Enter');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Stage\n    type: select');
+		await expect.poll(() => workspace.read(piranesi)).toContain('\nStage: Done\n');
+		await expect(properties.getByRole('button', { name: 'Stage property' })).toBeVisible();
+		await expect(properties.locator('[data-property="Stage"]')).toContainText('Done');
+		await page.keyboard.press('Escape');
+
+		// And from the table's column, every row with it
+		await page.getByRole('tab', { name: 'Reading list' }).click();
+		await header(page, 'Stage').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Phase');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Phase\n    type: select');
+		await expect.poll(() => workspace.read(piranesi)).toContain('\nPhase: Done\n');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('columnheader', { name: 'Phase' })).toBeVisible();
+	});
+
+	test('should add a property from the type grid, Enter taking the type typed', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('textbox', { name: 'New property name' }).fill('Date');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Date\n    type: date');
+	});
+
+	test('should pick a relation’s database by its title, its folder shown only where two share one, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read(SCHEMA);
+		await workspace.write(
+			SCHEMA,
+			schema.replace('properties:\n', 'properties:\n  - name: Related\n    type: relation\n')
+		);
+		await workspace.write(
+			'archive/old-books/database.yaml',
+			'$kioku: database@1\ntitle: Reading list\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).first().click();
+		await header(page, 'Related').click();
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		await page.getByRole('combobox', { name: 'Related database' }).click();
+		const options = page.getByRole('option');
+		await expect(options).toHaveCount(2);
+		await expect(options.filter({ hasText: 'archive/old-books' })).toContainText('Reading list');
+		await options.filter({ hasText: /reading-list$/ }).click();
+		await expect
+			.poll(() => workspace.read(SCHEMA))
+			.toContain('  - name: Related\n    type: relation\n    database: reading-list\n');
+	});
+
+	test('should open a rollup’s setup from a click on its cell, as Notion’s does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'Ingredients');
+		await (await cell(page, 'Butter', 'Used in')).click();
+		const setup = page.getByRole('dialog', { name: 'Used in setup' });
+		await expect(setup.getByRole('combobox', { name: 'Rollup relation' })).toHaveText(/Recipes/);
+		await expect(setup.getByRole('combobox', { name: 'Rollup property' })).toHaveText(/Name/);
+		await setup.getByRole('combobox', { name: 'Rollup calculation' }).click();
+		await page.getByRole('option', { name: 'Show original' }).click();
+		await expect
+			.poll(() => playground.read('ingredients/database.yaml'))
+			.toContain('    property: Name\n    function: show\n');
+		await page.keyboard.press('Escape');
+		await expect(setup).toBeHidden();
+	});
+
+	test('should name the rollups a removed property breaks, and bring it back with Undo', async ({
+		page,
+		playground
+	}) => {
+		const path = 'property-types/database.yaml';
+		const schema = await playground.read(path);
+		await playground.open(page);
+		await sidebar(page)
+			.getByRole('tree', { name: 'Pages' })
+			.getByRole('treeitem', { name: 'Property types', exact: true })
+			.click();
+		await header(page, 'Count').click();
+		await page.getByRole('button', { name: 'Delete property' }).click();
+		await expect.poll(() => playground.read(path)).not.toContain('- name: Count\n');
+
+		// Notion leaves a rollup or formula reading it broken; the toast says which
+		const toast = page.getByRole('dialog').filter({ hasText: 'Deleted Count' });
+		await expect(toast).toContainText('Related total and Total read it and show an error now.');
+		await toast.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => playground.read(path)).toBe(schema);
+	});
+});

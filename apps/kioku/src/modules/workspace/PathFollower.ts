@@ -21,8 +21,6 @@ export class PathFollower {
 	 * title, `movedTo` and page key stay until a later read lists a file there again, see `forgetListed`
 	 */
 	private readonly oldPaths = new Map<string, number>();
-	// Moves followed here whose new paths the file tree doesn't list yet, latest last, see `listedPath`
-	private unlisted: { from: string; to: string }[] = [];
 
 	/**
 	 * `isListed` says whether the file tree lists a file at a path, `pageOf` names a folder's page, which moves with it,
@@ -105,11 +103,10 @@ export class PathFollower {
 
 	/**
 	 * Follows one move of a page or folder: where it went, and who the pages below it are at their new paths. The old
-	 * paths keep who they are too until every list shows the new ones, such as the sidebar before its tree is read
+	 * paths keep who they are too until every list shows the new ones, such as a database's rows before they are read
 	 * again, so their rows stay; answers those old paths, `from` first, for `keepOld`.
 	 */
 	follow(from: string, to: string): string[] {
-		this.unlisted.push({ from, to });
 		// A page that takes its new path is no longer the one moved
 		for (const [old, now] of this.movedTo) {
 			if (now === from) {
@@ -148,26 +145,8 @@ export class PathFollower {
 		}
 	}
 
-	/**
-	 * The path the file tree still lists for `path`, before the moves followed here that led to it, while it doesn't
-	 * list their new paths yet; `path` itself when none did
-	 */
-	listedPath(path: string): string {
-		let at = path;
-		for (const { from, to } of [...this.unlisted].reverse()) {
-			if (at === to || at.startsWith(`${to}/`)) {
-				at = from + at.slice(to.length);
-			}
-		}
-		return at;
-	}
-
-	/**
-	 * Forgets the old paths the tree lists again in `read`, a read asked for after their move, see `keepOld`, and the
-	 * moves whose new paths it lists
-	 */
+	/** Forgets the old paths the tree lists again in `read`, a read asked for after their move, see `keepOld` */
 	forgetListed(read: number): void {
-		this.unlisted = this.unlisted.filter((move) => !this.isListed(move.to));
 		for (const [path, since] of this.oldPaths) {
 			if (read > since && this.isListed(path)) {
 				this.forget(path);

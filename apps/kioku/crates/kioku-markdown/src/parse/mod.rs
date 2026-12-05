@@ -101,6 +101,17 @@ pub fn frontmatter(text: &str) -> Option<Frontmatter> {
     None
 }
 
+/// Whether `text`, the lines of a link reference definition so far, is whole, so a line starting with `[` after it
+/// starts another. comrak decides: it is whole when comrak reads it alone as definitions and nothing else. A
+/// definition such as `[f]:` takes its destination from the next line, and an open title its next lines, which may
+/// start with `[` themselves.
+fn is_whole_definition(text: &str) -> bool {
+    let arena = Arena::new();
+    parse_document(&arena, text, &options())
+        .first_child()
+        .is_none()
+}
+
 /// `text` with every byte before `body` dropped but the line endings, so comrak reads lines blank there
 fn blanked(text: &str, body: usize) -> String {
     let mut out: String = text[..body]
@@ -256,6 +267,17 @@ impl<'t> Ctx<'t> {
             .then(|| (start + stripped.pos, &body[stripped.pos.min(body.len())..]))
     }
 
+    /// The content of line `line`, the first of a block holding `chain`'s last segments: its markers, such as an
+    /// item's, stand where `chain` has spaces
+    fn head_content(&self, line: usize, chain: &Chain) -> Option<(usize, &'t str)> {
+        let start = self.lines[line];
+        let body = &self.text[start..self.content_end(line)];
+        let stripped = layout::strip(body, chain, true);
+        stripped
+            .full
+            .then(|| (start + stripped.pos, &body[stripped.pos.min(body.len())..]))
+    }
+
     /// Runs `f` one block level deeper
     fn nested<T>(&self, f: impl FnOnce() -> T) -> T {
         self.depth.set(self.depth.get() + 1);
@@ -289,6 +311,13 @@ impl<'t> Ctx<'t> {
         region: (usize, usize),
     ) -> Vec<Block> {
         let mut out: Vec<Block> = Vec::new();
+        // An item's or quote's first line carries its marker before its blocks. A to-do's holds no definition, as
+        // comrak reads one after its box as text.
+        let head = {
+            let data = parent.data.borrow();
+            !matches!(data.value, NodeValue::TaskItem(_))
+                && self.line_of(self.block_span(data.sourcepos).start) == region.0
+        };
         // The line after the last child, for the definitions in the gaps
         let mut gap = Some(region.0);
         for child in parent.children() {
@@ -303,7 +332,7 @@ impl<'t> Ctx<'t> {
             let first = self.line_of(span.start);
             let last = self.line_of(span.end.saturating_sub(1).max(span.start));
             if let Some(from) = gap {
-                self.definitions(from, first, chain, &mut out);
+                self.definitions(from, first, chain, head && from == region.0, &mut out);
             }
             gap = Some(last + 1);
             let holds = matches!(
@@ -367,14 +396,15 @@ impl<'t> Ctx<'t> {
             }
         }
         if let Some(from) = gap {
-            self.definitions(from, region.1, chain, &mut out);
+            self.definitions(from, region.1, chain, head && from == region.0, &mut out);
         }
         out
     }
 
     /// Link reference definitions in lines `from..to`, which comrak reads without a node: each from a line starting
-    /// with `[` to the next blank line or definition
-    fn definitions(&self, from: usize, to: usize, chain: &Chain, out: &mut Vec<Block>) {
+    /// with `[` to the next blank line, or to the next line starting with `[` once it is whole. `head` when line
+    /// `from` is an item's or quote's first line, whose markers come before its first definition.
+    fn definitions(&self, from: usize, to: usize, chain: &Chain, head: bool, out: &mut Vec<Block>) {
         let mut current: Option<(usize, usize)> = None;
         let flush = |current: &mut Option<(usize, usize)>, out: &mut Vec<Block>| {
             if let Some((start, end)) = current.take() {
@@ -387,7 +417,12 @@ impl<'t> Ctx<'t> {
             }
         };
         for line in from..to.min(self.lines.len()) {
-            let Some((at, content)) = self.content(line, chain) else {
+            let content = if head && line == from {
+                self.head_content(line, chain)
+            } else {
+                self.content(line, chain)
+            };
+            let Some((at, content)) = content else {
                 flush(&mut current, out);
                 continue;
             };
@@ -395,7 +430,11 @@ impl<'t> Ctx<'t> {
             let end = self.content_end(line);
             if content.trim().is_empty() {
                 flush(&mut current, out);
-            } else if content.trim_start().starts_with('[') {
+            } else if content.trim_start().starts_with('[')
+                && current.is_none_or(|(start, end)| {
+                    is_whole_definition(&self.unprefixed(Span::new(start, end), chain))
+                })
+            {
                 flush(&mut current, out);
                 current = Some((at + lead, end));
             } else if let Some((_, e)) = current.as_mut() {
@@ -921,6 +960,17 @@ impl<'t> Ctx<'t> {
         // The callout's first line is its title's
         let span = self.block_span(node.data.borrow().sourcepos);
         let children = self.blocks(node, chain, self.region(span, 1));
+        // A blank line between the first line and the first block says the callout's own line is empty
+        if let (None, Some(first)) = (&title, children.first()) {
+            let line_end = layout::line_end(self.text, span.start);
+            let between = &self.text[line_end.min(first.span.start)..first.span.start];
+            if between.matches('\n').count() >= 2 {
+                title = Some(Line {
+                    span: Span::new(line_end, line_end),
+                    content: Vec::new(),
+                });
+            }
+        }
         BlockKind::Callout {
             kind,
             metadata,
@@ -941,7 +991,7 @@ impl<'t> Ctx<'t> {
             .children()
             .map(|cell| {
                 let raw = self.span(cell.data.borrow().sourcepos);
-                let content = self.inlines(cell);
+                let content = inline::cell_breaks(self.inlines(cell));
                 let source = &self.text[raw.start..raw.end];
                 let start =
                     raw.start + (source.len() - source.trim_start_matches([' ', '\t']).len());

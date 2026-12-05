@@ -1,7 +1,7 @@
 # A Fixed Grammar, Extended by Name
 
 Date: 2026-11-28
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-04
 Status: accepted
 
 ## Context
@@ -13,7 +13,7 @@ The form needs to:
 - read well as text, and render as much as possible in GitHub and Obsidian
 - let a new block be added without changing the parser
 - keep a block Kioku doesn't know, so a page never loses one
-- never put HTML or code that runs into a file
+- never put HTML or code that runs into a file, beyond two tags Markdown has no other form for
 
 ## Options Considered
 
@@ -46,9 +46,9 @@ The grammar is fixed, see the crate's [grammar](../../crates/kioku-markdown/READ
 - inline: `[[Page#Heading|label]]`, date mentions `@2026-12-02`, `[text]{attrs}` and `==highlight==`
 - Pandoc's attributes, `{key=value .class #id}`, at the end of a block's first line, for Notion's colors and a block's settings
 
-Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes no HTML. HTML read from a file is kept as written and shows as its source. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
+Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes HTML in two places only, each where Markdown has no form and other tools read the tag: [`<u>`](../../crates/kioku-markdown/SPEC.md#73-underline) for underlined text, which Notion has and Markdown lacks, and [`<br>`](../../crates/kioku-markdown/SPEC.md#74-line-breaks-in-table-cells) for a line break in a table cell, since a GFM cell is one line. Other HTML read from a file is kept as written and shows as its source. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
 
-The inline form `[Done]{.status value=done}` is reserved for inline blocks: a span whose first class names a registered inline kind is that kind.
+Inline blocks are reserved as [spans](../../crates/kioku-markdown/SPEC.md#72-spans) whose first class is an identity, `.kioku-<name>` or `.<owner>-<name>@N`, such as `[3 days]{.acme-due@1 date=2026-12-09}`. Any other class stays a class, since a class never gets a new meaning. What custom blocks may claim is [custom blocks](custom-blocks.md).
 
 ## Consequences
 

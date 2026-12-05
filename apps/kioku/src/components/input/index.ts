@@ -1,5 +1,6 @@
 export * from './Button';
 export * from './Checkbox';
+export * from './DragHandle';
 export * from './EmojiPicker';
 export * from './Input';
 export * from './SearchList';

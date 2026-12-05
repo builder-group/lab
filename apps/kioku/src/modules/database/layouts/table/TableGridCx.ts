@@ -126,8 +126,10 @@ export class TableGridCx {
 			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
 			return;
 		}
-		if (property == null || isEditable(property)) {
-			this.$editing.set({ ...cell, initialText });
+		// A rollup's cell opens its setup where the table can change the database, as Notion's does
+		const opensSetup = property?.type === 'rollup' && this.input.canSetUp === true;
+		if (property == null || isEditable(property) || opensSetup) {
+			this.$editing.set({ ...cell, initialText: opensSetup ? null : initialText });
 		}
 	}
 
@@ -180,6 +182,11 @@ export class TableGridCx {
 			this.host.focusPaste();
 			return false;
 		}
+		// ⌘Enter opens the selected cell's row, as Notion's does, where Enter edits the cell
+		if (isCommand && event.key === 'Enter' && cursor != null && isOnRow) {
+			this.input.onOpen(cursor.path);
+			return true;
+		}
 		if (event.key === 'Backspace' || event.key === 'Delete') {
 			// Never the browser's Back, and on selected rows the selection bar's Move to Trash
 			if (selected.size > 0) {
@@ -201,8 +208,8 @@ export class TableGridCx {
 			case 'Tab':
 				return this.move(event, 0, event.shiftKey ? -1 : 1);
 			case 'Escape':
-				// A range becomes its rows selected, as Notion's does; Escape again lets go of them
-				if (this.isRange()) {
+				// A selected cell or range becomes its rows selected, as Notion's does; Escape again lets go of them
+				if (this.isRange() || (isOnRow && selected.size === 0)) {
 					this.input.onSelectRows(new Set(this.areaRows().map((row) => row.path)));
 					this.$rangeEnd.set(null);
 				} else if (selected.size > 0) {
@@ -561,6 +568,10 @@ export interface TTableGridInput {
 	onRename: (row: Row, title: string) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onTrash: (paths: string[]) => void;
+	/** Opens a row as a click on its Open does */
+	onOpen: (path: string) => void;
+	/** Whether a rollup's cell opens its setup, on a database's own page */
+	canSetUp?: boolean;
 }
 
 const EMPTY_INPUT: TTableGridInput = {
@@ -582,7 +593,8 @@ const EMPTY_INPUT: TTableGridInput = {
 	onSetValues: () => undefined,
 	onRename: () => undefined,
 	onSelectRows: () => undefined,
-	onTrash: () => undefined
+	onTrash: () => undefined,
+	onOpen: () => undefined
 };
 
 const NO_HOST: TTableGridHost = {

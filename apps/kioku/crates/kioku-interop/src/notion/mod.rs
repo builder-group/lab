@@ -10,18 +10,13 @@ mod ids;
 mod mentions;
 mod values;
 
-/// A database property's name from Notion's: without the " (DB)" some name their relations with, as databases are
-/// named, unless another column already has that name. "Name" is the title in Kioku, and `title` its key.
-fn property_name(source: &str, columns: &[String]) -> String {
-    let stripped = source
-        .strip_suffix(" (DB)")
-        .filter(|s| !s.trim().is_empty())
-        .filter(|s| !columns.iter().any(|c| c.eq_ignore_ascii_case(s)));
-    let name = stripped.unwrap_or(source);
-    if name.eq_ignore_ascii_case("name") || name.eq_ignore_ascii_case("title") {
-        return format!("{name} (Notion)");
+/// A database property's name from Notion's, as Notion names it, but for "Name", which is the title in Kioku, and
+/// `title`, its key
+fn property_name(source: &str) -> String {
+    if source.eq_ignore_ascii_case("name") || source.eq_ignore_ascii_case("title") {
+        return format!("{source} (Notion)");
     }
-    name.to_string()
+    source.to_string()
 }
 
 #[cfg(test)]
@@ -29,16 +24,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn strips_db_from_property_names_unless_taken() {
-        let columns = [
-            "*Week (DB)".to_string(),
-            "Tags (DB)".to_string(),
-            "Tags".to_string(),
-        ];
-        assert_eq!(property_name("*Week (DB)", &columns), "*Week");
-        assert_eq!(property_name("Tags (DB)", &columns), "Tags (DB)");
-        assert_eq!(property_name("Name (DB)", &columns), "Name (Notion)");
-        assert_eq!(property_name("Title", &columns), "Title (Notion)");
-        assert_eq!(property_name(" (DB)", &columns), " (DB)");
+    fn keeps_property_names_as_in_notion_but_the_titles_own() {
+        assert_eq!(property_name("*Week (DB)"), "*Week (DB)");
+        assert_eq!(property_name("Name"), "Name (Notion)");
+        assert_eq!(property_name("Title"), "Title (Notion)");
     }
 }

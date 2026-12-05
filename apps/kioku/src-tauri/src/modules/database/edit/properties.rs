@@ -20,7 +20,6 @@ pub enum Setting {
     Database,
     /// The name of the side a relation adds to its database
     Reverse,
-    MatchDate,
     /// A rollup's relation, the property of the related rows it reads and how it combines them
     Relation,
     Property,
@@ -35,7 +34,6 @@ impl Setting {
             Setting::Currency => "currency",
             Setting::Database => "database",
             Setting::Reverse => "reverse",
-            Setting::MatchDate => "match_date",
             Setting::Relation => "relation",
             Setting::Property => "property",
             Setting::Function => "function",
@@ -187,7 +185,7 @@ fn retype(item: &mut Hash, kind: PropertyType) {
         }
     };
     if kind != PropertyType::Relation {
-        drop(item, &["database", "reverse", "match_date"]);
+        drop(item, &["database", "reverse"]);
     }
     if kind != PropertyType::Rollup {
         drop(item, &["relation", "property", "function"]);
@@ -315,9 +313,8 @@ fn set_options(item: &mut Hash, kind: PropertyType, options: &[PropertyOption]) 
 
 // MARK: - Templates
 
-/// Sets the template New starts from, moving an old `default_template:` into `templates:`
+/// Sets the template New starts from
 pub fn set_default_template(doc: &mut Hash, template: Option<&str>) {
-    doc.remove(&string("default_template"));
     let mut section = section(doc);
     set_key(&mut section, "default", template.map(string), TEMPLATE_KEYS);
     put_section(doc, section);
@@ -374,9 +371,6 @@ fn repeat_yaml(template: &str, repeat: &Repeat) -> Yaml {
     }
     if let Some(at) = &repeat.at {
         out.insert(string("at"), string(at));
-    }
-    if let Some(title) = &repeat.title {
-        out.insert(string("title"), string(title));
     }
     return Yaml::Hash(out);
 }

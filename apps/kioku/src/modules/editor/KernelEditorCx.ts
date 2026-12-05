@@ -3,6 +3,7 @@ import { history } from 'prosemirror-history';
 import { Fragment, Slice, type Node } from 'prosemirror-model';
 import {
 	EditorState,
+	NodeSelection,
 	Selection,
 	TextSelection,
 	type Plugin,
@@ -10,7 +11,7 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
-import { scrollParent, TYPING_SAVE_MS } from '@/lib';
+import { fileName, scrollParent, TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
@@ -29,6 +30,7 @@ import {
 	markType,
 	nodeType,
 	schema,
+	spanAt,
 	SPANNED
 } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
@@ -38,7 +40,7 @@ import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
-import type { TBlockDefinition } from './spec/types';
+import type { TBlockAttrs, TBlockDefinition, TBlockPlace } from './spec/types';
 import {
 	isClosed,
 	keepOpenByKey,
@@ -66,6 +68,8 @@ import { TableView } from './view/table-view';
  * - **Outside changes.** `receive` takes the file's text when it changed on disk. Blocks whose bytes are the same
  *   keep their nodes, so the caret, scroll, open toggles and undo stay; the others are replaced in one step outside
  *   the undo history, except blocks the person changed since the last save. The editor is never remounted.
+ *   `receiveStep` takes a change the person asked of the app, which Rust wrote, the same way but as a step of the
+ *   history, so ⌘Z takes it back.
  */
 /** Where `focus` puts the caret, see there */
 export type TFocusAt = 'start' | 'top' | 'end' | { text: string; offset: number; pos?: number };
@@ -82,20 +86,21 @@ export class KernelEditorCx {
 	private isRefused = false;
 	private isDisposed = false;
 	private reported: string | null = null;
-	// How often `onChange` was called, which tells `receive` the caller may hold text the file it read lacks
-	private reports = 0;
 	private receiving: Promise<void> = Promise.resolve();
 	private isReceiving = false;
+	// Ties to a text asked for and not done yet, which no save starts before, see `tieTo`
+	private tying = 0;
 	private readonly docListeners = new Set<() => void>();
+	private readying: Promise<void> = Promise.resolve();
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
 	}
 
-	/** Reads `initial` and shows it in `root`; resolves once the editor is ready */
-	mount(root: HTMLElement, initial: string): { ready: Promise<void>; unmount: () => void } {
+	/** Reads `initial` and shows it in `root`, see `ready` */
+	mount(root: HTMLElement, initial: string): () => void {
 		const before = this.options.changes?.before;
-		const ready = Promise.all([
+		this.readying = Promise.all([
 			this.parse(initial),
 			before != null ? this.parse(before) : null
 		]).then(([document, beforeDocument]) => {
@@ -104,22 +109,24 @@ export class KernelEditorCx {
 			}
 			this.create(root, document, initial, beforeDocument);
 		});
-		return {
-			ready,
-			unmount: () => {
-				this.isDisposed = true;
-				const view = this.view;
-				if (view != null) {
-					if (this.options.rememberAs != null) {
-						rememberOpen(this.options.rememberAs, view.state);
-					}
-					view.destroy();
-					this.view = null;
+		return () => {
+			this.isDisposed = true;
+			const view = this.view;
+			if (view != null) {
+				if (this.options.rememberAs != null) {
+					rememberOpen(this.options.rememberAs, view.state);
 				}
-				// A change typed just now still saves, from the last state
-				this.flushSoon(0);
+				view.destroy();
+				this.view = null;
 			}
+			// A change typed just now still saves, from the last state
+			this.flushSoon(0);
 		};
+	}
+
+	/** Resolves once the editor `mount` made is ready */
+	ready(): Promise<void> {
+		return this.readying;
 	}
 
 	private create(
@@ -156,8 +163,8 @@ export class KernelEditorCx {
 				...(views != null
 					? [
 							linkClicks(
-								(target) => views.host.openLink(target),
-								(url) => views.host.openUrl(url)
+								(target) => views.host.links.openPage(target),
+								(url) => views.host.links.openUrl(url)
 							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })
 						]
@@ -173,7 +180,9 @@ export class KernelEditorCx {
 				headings: () => this.outline(),
 				watch: (listener: () => void) => this.onDocChange(listener),
 				reveal: (pos: number) => this.reveal(pos)
-			}
+			},
+			settle: () => this.settle(),
+			placeOf: (node: Node) => this.placeOf(node)
 		};
 		this.view = new EditorView(root, {
 			state: this.state,
@@ -232,7 +241,11 @@ export class KernelEditorCx {
 		this.isRefused = false;
 		for (
 			let i = 0;
-			i < 20 && ((this.isDirty && !this.isRefused) || this.saving != null || this.isReceiving);
+			i < 20 &&
+			((this.isDirty && !this.isRefused) ||
+				this.saving != null ||
+				this.isReceiving ||
+				this.tying > 0);
 			i++
 		) {
 			await this.receiving;
@@ -257,7 +270,7 @@ export class KernelEditorCx {
 	 * `onSaveRefused`, and the edits stay waiting, unsaved, until the next change or `settle` saves them.
 	 */
 	private save(): void {
-		const isWaiting = this.isReceiving && !this.isDisposed;
+		const isWaiting = (this.isReceiving || this.tying > 0) && !this.isDisposed;
 		if (this.saving != null || this.state == null || !this.isDirty || this.isRefused || isWaiting) {
 			return;
 		}
@@ -306,7 +319,7 @@ export class KernelEditorCx {
 		const unchanged = this.source.place(tr, save, output, mapping);
 		this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
 		// From the edit tree to its answer in the document, and the editor's part of it without the engine's, which
-		// `e2e/editor/perf.e2e.ts` observes; only the last are kept
+		// `tests/e2e/editor/perf.e2e.ts` observes; only the last are kept
 		const editorPart = sent - started + (performance.now() - answered);
 		performance.clearMeasures(SAVE_MEASURE);
 		performance.clearMeasures(SAVE_EDITOR_MEASURE);
@@ -314,7 +327,6 @@ export class KernelEditorCx {
 		performance.measure(SAVE_EDITOR_MEASURE, { start: started, duration: editorPart });
 		if (output.text !== this.reported) {
 			this.reported = output.text;
-			this.reports += 1;
 			this.options.onChange(output.text);
 		}
 	}
@@ -335,7 +347,7 @@ export class KernelEditorCx {
 		await this.whenNotComposing();
 		const state = this.state;
 		if (state != null) {
-			this.applyExternal(state, document, text, base);
+			this.applyExternal(state, document, text, { document: base, text: this.source.text });
 		}
 	}
 
@@ -353,11 +365,15 @@ export class KernelEditorCx {
 
 	/**
 	 * Takes the page's text on disk, when it may differ from what the editor last read or wrote. The caller read
-	 * `text` after writing every text the editor reported; if the editor reports another before it applies `text`,
-	 * the answer is `stale`, and the caller writes that one and reads the file again. See `TReceived`.
+	 * `text` after writing `written`, the text the editor had reported then, which is the one it reports now unless
+	 * said. If the editor has reported another by the time it would apply `text`, the answer is `stale`, and the caller
+	 * writes that one and reads the file again. See `TReceived`.
 	 */
-	receive(text: string): Promise<TReceived> {
-		const reports = this.reports;
+	receive(
+		text: string,
+		written: string | null = this.reported,
+		step?: TStepMark
+	): Promise<TReceived> {
 		const received = this.receiving.then(async (): Promise<TReceived> => {
 			if (this.isDisposed || this.state == null || text === this.source.text) {
 				return 'unchanged';
@@ -372,10 +388,10 @@ export class KernelEditorCx {
 				if (this.isDisposed || this.state == null) {
 					return 'unchanged';
 				}
-				if (this.reports !== reports) {
+				if (this.reported !== written) {
 					return 'stale';
 				}
-				return this.applyExternal(this.state, document, text);
+				return this.applyExternal(this.state, document, text, undefined, step);
 			} finally {
 				this.isReceiving = false;
 				if (this.isDirty) {
@@ -391,39 +407,115 @@ export class KernelEditorCx {
 	}
 
 	/**
+	 * Takes `text`, the page's text after a change the person asked of the app and Rust wrote, such as a synced block's
+	 * unsync, as `receive` takes an outside change but as one step of the history, which `step` marks, given the text
+	 * the editor held before. ⌘Z and ⌘⇧Z of the step tie the document to the text of its side again (`tieTo`), and
+	 * their save writes it as it was. The page learns of the text as one its file holds, through `onWritten`, so the
+	 * save of a ⌘Z right after starts from it. Typing saved since the change was written, which the file holds with
+	 * it, goes into the step too. Resolves to whether the editor took the text, `false` once gone or when it holds the
+	 * text already.
+	 */
+	async receiveStep(text: string, step: TStepMark): Promise<boolean> {
+		let next: string | null = text;
+		for (let tries = 0; tries < 3 && next != null; tries++) {
+			const received = await this.receive(next, this.reported, step);
+			if (received === 'applied') {
+				(this.options.onWritten ?? this.options.onChange)(next);
+				return true;
+			}
+			if (received !== 'stale') {
+				return received === 'conflict';
+			}
+			next = await (this.options.readText?.() ?? Promise.resolve(null)).catch(() => null);
+		}
+		return false;
+	}
+
+	/**
+	 * Reads the page again and takes it in as an outside change, for a change the app wrote that `receiveStep` didn't
+	 * take, so the page shows what its file holds
+	 */
+	async reload(): Promise<void> {
+		const text = await (this.options.readText?.() ?? Promise.resolve(null)).catch(() => null);
+		if (text != null) {
+			await this.receive(text);
+		}
+	}
+
+	/**
+	 * Ties the document to `text`, a text of the page it shows, such as the text a step `receiveStep` took had before
+	 * once ⌘Z took the step back: each block showing as a block of `text` does takes that block's spans, so the save
+	 * that follows writes those blocks' bytes as they were, their anchors included, and the others anew. No save starts
+	 * before it is done.
+	 */
+	tieTo(text: string): void {
+		this.tying += 1;
+		const tied = this.receiving.then(async () => {
+			try {
+				const document = await this.parse(text);
+				await this.saving;
+				await this.whenNotComposing();
+				const state = this.state;
+				if (this.isDisposed || state == null) {
+					return;
+				}
+				// The page holds the text it had until the save that follows writes this one
+				const reported = this.reported;
+				this.applyExternal(state, document, text, { document, text });
+				this.reported = reported;
+			} finally {
+				this.tying -= 1;
+				if (this.isDirty) {
+					this.flushSoon(0);
+				}
+			}
+		});
+		this.receiving = tied.then(
+			() => undefined,
+			() => undefined
+		);
+	}
+
+	/**
 	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so
-	 * undo maps the person's own steps past it (`planExternal`). Blocks it keeps stay the same nodes, with their
+	 * undo maps the person's own steps past it (`planExternal`), or with `step` as a step of the history it marks. Blocks it keeps stay the same nodes, with their
 	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
 	 *
-	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`,
-	 * the text they were last read or saved from read again, from what they show (`oursByContent`): a refused save
-	 * leaves spans that can't be trusted. Then the blocks kept take the new reading's spans (`rebind`) rather than
-	 * moving their own.
+	 * Which of the editor's blocks the person changed since the last save comes from their spans, or with `before`, a
+	 * text their blocks show as, such as the text they were last read or saved from read again, or the page's text
+	 * before a step ⌘Z took back, from what they show (`oursByContent`): a refused save or an undo leaves spans that
+	 * can't be trusted. Then the blocks kept take the new reading's spans (`rebind`) rather than moving their own, so
+	 * the save that follows copies their bytes, a table's padding included.
 	 */
 	private applyExternal(
 		state: EditorState,
 		document: TMdDocument,
 		text: string,
-		before?: TMdDocument
+		before?: { document: TMdDocument; text: string },
+		step?: TStepMark
 	): TReceived {
 		const doc = state.doc;
 		const source = this.source;
 		const old: { pos: number; node: Node }[] = [];
 		doc.forEach((node, pos) => old.push({ pos, node }));
 		const shown = shownBlocks(document);
-		const read = before != null ? shownBlocks(before) : null;
+		const read =
+			before != null ? { blocks: shownBlocks(before.document), text: before.text } : null;
 		const ours =
 			read != null
 				? oursByContent(
 						old.map(({ node }) => node),
-						read.map((block) => readBlock(block, source.text, this.options.registry, -1))
+						// Read from the text `before` was parsed from, which its spans count in
+						read.blocks.map((block) => readBlock(block, read.text, this.options.registry, -1))
 					)
 				: old.map(({ node }) => ({
 						base: source.baseIndex(node),
 						isChanged: source.bytesOf(node) == null
 					}));
-		const baseSpans = read != null ? read.map((block) => block.span) : source.blocks;
-		const base = baseSpans.map((span) => spanText(source.text, span));
+		const base =
+			read != null
+				? read.blocks.map((block) => spanText(read.text, block.span))
+				: source.blocks.map((span) => spanText(source.text, span));
 		const theirs = shown.map((block) => spanText(text, block.span));
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
@@ -433,6 +525,7 @@ export class KernelEditorCx {
 			? { kept: [], replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }], conflicts: 0 }
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
+		const oldText = source.text;
 		const oldSpans = source.blocks;
 		source.next(
 			text,
@@ -440,7 +533,8 @@ export class KernelEditorCx {
 			shown,
 			document.leading_heading?.span ?? null
 		);
-		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
+		const placed = state.tr.setMeta(PLACED, true);
+		const tr = keepOpenByKey(step != null ? placed : placed.setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
 		const pristine: number[] = [];
 		const shifts = new Map<number, Record<string, unknown>>();
@@ -479,14 +573,14 @@ export class KernelEditorCx {
 			blocks.forEach((block) => arrived.add(block));
 			tr.replaceWith(from, to, blocks);
 		}
-		// What arrived shows for a moment where it stands, unless it fills a page that was empty
-		if (!isBlank) {
+		// What arrived from elsewhere shows for a moment where it stands, unless it fills a page that was empty
+		if (!isBlank && step == null) {
 			markArrived(tr, arrived);
 		}
 		if (tr.doc.childCount === 0) {
-			tr.insert(0, emptyBlock());
+			tr.insert(0, emptyBlock(this.options.registry.defaultBlock.id));
 		}
-		const now = this.applyPlaced(state, tr).doc;
+		const now = this.applyPlaced(state, step != null ? step(tr, oldText, text) : tr).doc;
 		for (const pos of pristine) {
 			const node = now.nodeAt(tr.mapping.map(pos, 1));
 			if (node != null) {
@@ -564,7 +658,7 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
-			const isEmptyLine = selection.empty && isOnlyLine(view.state);
+			const isEmptyLine = selection.empty && isOnlyLine(view.state, this.options.registry);
 			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
 			if (isEmptyLine && /^https?:\/\//i.test(address)) {
@@ -572,7 +666,7 @@ export class KernelEditorCx {
 			}
 			return true;
 		}
-		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
+		// In a cell, pasted text goes in as it reads, its lines joined by spaces; Shift+Enter is what breaks a cell's line
 		if (parent === 'table_cell') {
 			event.preventDefault();
 			view.dispatch(
@@ -593,7 +687,10 @@ export class KernelEditorCx {
 			this.pasteBlocks(view, fromHtml);
 			return true;
 		}
-		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
+		// A page link alone, such as a copied link to a block, goes in as a link, and an embed alone, a synced block's
+		// copy, as its block
+		const isBlocks =
+			text.trim().includes('\n') || BLOCK_START.test(text.trim()) || LINK_ALONE.test(text.trim());
 		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
 			return false;
 		}
@@ -632,7 +729,10 @@ export class KernelEditorCx {
 	private pasteBlocks(current: EditorView, blocks: readonly Node[]): void {
 		const tr = current.state.tr;
 		const only = blocks.length === 1 ? blocks[0] : null;
-		const isParagraph = only != null && blockAttrs(only).kind === 'text' && only.childCount === 1;
+		const isParagraph =
+			only != null &&
+			this.options.registry.isDefault(blockAttrs(only).kind) &&
+			only.childCount === 1;
 		if (isParagraph && isTextLine(tr.selection.$from.parent)) {
 			const line = only.firstChild?.content ?? Fragment.empty;
 			current.dispatch(tr.replaceSelection(new Slice(line, 0, 0)).scrollIntoView());
@@ -701,7 +801,7 @@ export class KernelEditorCx {
 				);
 			}
 			const src = result?.status === 'fulfilled' ? result.value : null;
-			return src != null ? [newBlock(spec, spec.files?.attrsFor(src) ?? {})] : [];
+			return src != null ? [newBlock(spec, fileAttrs(spec, src))] : [];
 		});
 		if (blocks.length === 0) {
 			return;
@@ -741,12 +841,12 @@ export class KernelEditorCx {
 			const first = tr.doc.firstChild;
 			const isEmptyText =
 				first != null &&
-				first.attrs['kind'] === 'text' &&
+				this.options.registry.isDefault(first.attrs['kind']) &&
 				first.childCount === 1 &&
 				first.firstChild?.type.name === 'line' &&
 				first.firstChild.content.size === 0;
 			if (!isEmptyText) {
-				tr.insert(0, emptyBlock());
+				tr.insert(0, emptyBlock(this.options.registry.defaultBlock.id));
 			}
 			// Inside the first block, then inside its line
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 2)).scrollIntoView());
@@ -821,7 +921,8 @@ export class KernelEditorCx {
 		const isEmptyTop =
 			$from.index(0) === 0 &&
 			$from.depth === 2 &&
-			block?.attrs['kind'] === 'text' &&
+			block != null &&
+			this.options.registry.isDefault(block.attrs['kind']) &&
 			block.childCount === 1 &&
 			$from.parent.content.size === 0;
 		if (isEmptyTop) {
@@ -839,7 +940,7 @@ export class KernelEditorCx {
 
 	/** The page's headings as the editor holds them now, typing included, see `pageOutline` */
 	outline(): THeadingEntry[] {
-		return this.state != null ? pageOutline(this.state.doc) : [];
+		return this.state != null ? pageOutline(this.state.doc, this.options.registry) : [];
 	}
 
 	/** How many words the page's text has as the editor holds it now */
@@ -917,6 +1018,58 @@ export class KernelEditorCx {
 		return from <= to ? sliceBytes(this.source.text, from, to) : null;
 	}
 
+	/** Where a block is in the page's text as last saved, `null` for one not saved yet */
+	placeOf(node: Node): TBlockPlace | null {
+		const span = spanAt(node, this.source.rev);
+		return span != null ? { span, text: this.source.text } : null;
+	}
+
+	/**
+	 * Where the blocks at `positions` are in the page's text once every change is saved, each `null` once it is gone.
+	 * A save moves no block, so the positions hold through it.
+	 */
+	async placesAt(positions: readonly number[]): Promise<(TBlockPlace | null)[]> {
+		await this.settle();
+		const doc = this.state?.doc;
+		return positions.map((pos) => {
+			const node = doc != null && pos < doc.content.size ? doc.nodeAt(pos) : null;
+			return node?.type.name === 'block' ? this.placeOf(node) : null;
+		});
+	}
+
+	/**
+	 * Selects the block anchored `anchor`, compared without case, and scrolls to it, opening the toggles it is in, as a
+	 * link to the block opens it; `false` when the page has no such block
+	 */
+	revealAnchor(anchor: string): boolean {
+		const view = this.view;
+		if (view == null) {
+			return false;
+		}
+		const wanted = anchor.toLowerCase();
+		let found: number | null = null;
+		view.state.doc.descendants((node, pos) => {
+			if (found != null || node.type.name !== 'block') {
+				return found == null && node.type.name !== 'line';
+			}
+			if (blockAttrs(node).anchor?.toLowerCase() === wanted) {
+				found = pos;
+				return false;
+			}
+			return true;
+		});
+		if (found == null) {
+			return false;
+		}
+		this.reveal(found, 96);
+		const node = view.state.doc.nodeAt(found);
+		if (node != null) {
+			const tr = view.state.tr.setSelection(NodeSelection.create(view.state.doc, found));
+			view.dispatch(tr);
+		}
+		return true;
+	}
+
 	/** The lines, counted from 1, that blocks take in the page as last saved */
 	linesOf(nodes: readonly Node[]): { text: string; from: number; to: number } | null {
 		const bytes = this.bytesOf(nodes);
@@ -931,6 +1084,12 @@ export class KernelEditorCx {
 }
 
 /**
+ * Marks the transaction `receiveStep` takes its text in as a step of the history, given the text held before it and
+ * the one it takes, which is the page read again when the text asked for came while the editor saved other typing
+ */
+export type TStepMark = (tr: Transaction, before: string, after: string) => Transaction;
+
+/**
  * What became of a text `receive` took:
  *
  * - `applied`: the editor shows it, with the person's typing since the last save kept.
@@ -938,8 +1097,7 @@ export class KernelEditorCx {
  * - `conflict`: applied, except where the person changed the same blocks since the last save, which stay as typed.
  *   The caller writes the next save from the text it had before this one, so the save merges with it and the typing
  *   takes those lines, as `save_page` does (answering `replaced`).
- * - `stale`: not applied, since the editor reported text meanwhile that the caller may not have written when it read
- *   the file. The caller writes it and reads again.
+ * - `stale`: not applied, since the editor reported text the caller hadn't written when it read the file. The caller writes it and reads again.
  */
 export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
 
@@ -960,6 +1118,11 @@ export interface TKernelEditorOptions {
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
+	/**
+	 * The page's text after a change Rust wrote in it, which `receiveStep` took as a step, so the file holds it
+	 * already; left out, `onChange` gets it as a save
+	 */
+	onWritten?: (text: string) => void;
 	/**
 	 * The engine refused a save again after the editor recovered from a refusal; the edits wait until the next change
 	 * or `settle` saves them
@@ -1116,12 +1279,12 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 }
 
 /** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
-function isOnlyLine(state: EditorState): boolean {
+function isOnlyLine(state: EditorState, registry: BlockRegistry): boolean {
 	const { $from } = state.selection;
 	const block = blockAround(state.doc, $from.pos);
 	return (
 		block != null &&
-		blockAttrs(block.node).kind === 'text' &&
+		registry.isDefault(blockAttrs(block.node).kind) &&
 		isTextLine($from.parent) &&
 		$from.parent.content.size === 0 &&
 		block.node.childCount === 1
@@ -1130,6 +1293,8 @@ function isOnlyLine(state: EditorState): boolean {
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line
 const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
+// `[[page#^id]]` or `![[page#^id]]` and nothing else
+const LINK_ALONE = /^!?\[\[[^\n\]]+\]\]$/;
 
 /** The `performance` measure of each save, from writing the edit tree to placing the answer */
 export const SAVE_MEASURE = 'kioku-kernel-save';
@@ -1206,4 +1371,10 @@ function textPos(doc: Node, text: string, offset: number): number | null {
 		return true;
 	});
 	return found;
+}
+
+/** The attributes of a block `spec` makes for a file saved as `src`: its path, and its name where the spec puts it */
+function fileAttrs(spec: TBlockDefinition, src: string): TBlockAttrs {
+	const nameAs = spec.files?.nameAs;
+	return nameAs != null ? { src, [nameAs]: fileName(src) } : { src };
 }

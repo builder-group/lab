@@ -4,15 +4,17 @@ import {
 	EllipsisIcon,
 	IconButton,
 	Input,
+	ListRow,
 	MenuShortcut,
 	MenuTrailing,
 	Popover,
 	PopoverContent,
+	PopoverSeparator,
 	PopoverTrigger,
-	SwitchMark
+	SwitchMark,
+	useListNavigation
 } from '@/components';
-import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
-import { capitalize, cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
+import { capitalize, foldText, fullTime, rankMatch } from '@/lib';
 import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../../page';
 import { nodeOf, useTabPage, useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
@@ -86,9 +88,6 @@ const ActionList: React.FC<{
 }> = (props) => {
 	const { groups, onClose, children } = props;
 	const [query, setQuery] = React.useState('');
-	// Nothing is highlighted until typing or ↓, as in Notion
-	const [highlight, setHighlight] = React.useState(-1);
-	const listRef = React.useRef<HTMLDivElement>(null);
 	const listId = React.useId();
 	const needle = foldText(query.trim());
 	const shownGroups =
@@ -98,12 +97,16 @@ const ActionList: React.FC<{
 					(group) => group.length > 0
 				);
 	const shown = shownGroups.flat();
-	const enabled = shown.flatMap((action, i) => (action.isDisabled === true ? [] : [i]));
-	const active = enabled.includes(highlight) ? highlight : needle === '' ? -1 : (enabled[0] ?? -1);
-
-	React.useEffect(() => {
-		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
-	}, [active]);
+	// Nothing is highlighted until typing or ↓, as in Notion; typing highlights the first match
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({
+		listRef,
+		count: shown.length,
+		resetKey: needle,
+		initial: needle === '' ? -1 : 0,
+		isDisabled: (i) => shown[i]?.isDisabled === true
+	});
+	const active = navigation.active;
 
 	const choose = (action: TPageAction | undefined): void => {
 		if (action == null || action.isDisabled === true) {
@@ -119,12 +122,9 @@ const ActionList: React.FC<{
 		if (event.nativeEvent.isComposing) {
 			return;
 		}
-		if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && enabled.length > 0) {
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
 			event.preventDefault();
-			const at = enabled.indexOf(active);
-			const step = event.key === 'ArrowDown' ? 1 : -1;
-			const next = at === -1 ? (step === 1 ? 0 : enabled.length - 1) : at + step;
-			setHighlight(enabled[(next + enabled.length) % enabled.length] ?? -1);
+			navigation.move(event.key === 'ArrowDown' ? 1 : -1);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
 			choose(shown[active]);
@@ -144,10 +144,7 @@ const ActionList: React.FC<{
 				aria-expanded
 				aria-controls={listId}
 				aria-activedescendant={active === -1 ? undefined : `${listId}-${String(active)}`}
-				onChange={(e) => {
-					setQuery(e.target.value);
-					setHighlight(-1);
-				}}
+				onChange={(e) => setQuery(e.target.value)}
 				onKeyDown={onKeyDown}
 				className="mb-1 shrink-0"
 			/>
@@ -161,32 +158,27 @@ const ActionList: React.FC<{
 			>
 				{shownGroups.map((group, g) => (
 					<React.Fragment key={group[0]?.label}>
-						{g > 0 ? <div role="separator" className={OVERLAY_SEPARATOR} /> : null}
+						{g > 0 ? <PopoverSeparator /> : null}
 						{group.map((action) => {
 							const i = index++;
 							const Icon = action.icon;
 							return (
-								<div
+								<ListRow
 									key={action.label}
 									id={`${listId}-${String(i)}`}
 									role={action.checked == null ? 'menuitem' : 'menuitemcheckbox'}
 									aria-checked={action.checked}
-									aria-disabled={action.isDisabled === true ? true : undefined}
-									data-disabled={action.isDisabled === true ? '' : undefined}
-									data-highlighted={i === active ? '' : undefined}
-									data-intent={action.isDanger === true ? 'error' : undefined}
-									onPointerMove={() => setHighlight(i)}
-									onPointerLeave={() => setHighlight(-1)}
-									// The field keeps focus, so typing goes on there
-									onPointerDown={(e) => e.preventDefault()}
+									isDisabled={action.isDisabled === true}
+									intent={action.isDanger === true ? 'error' : 'neutral'}
+									{...navigation.row(i, { isClearedOnLeave: true })}
 									onClick={() => choose(action)}
-									className={cn(OVERLAY_ROW, 'group/switch')}
+									className="group/switch"
 								>
 									<Icon />
 									{action.label}
 									{action.shortcut != null ? <MenuShortcut>{action.shortcut}</MenuShortcut> : null}
 									{action.checked != null ? <RowSwitch isOn={action.checked} /> : null}
-								</div>
+								</ListRow>
 							);
 						})}
 					</React.Fragment>
@@ -220,7 +212,7 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 	const at = fullTime(edit.time * 1000);
 	return (
 		<>
-			<div role="separator" className={OVERLAY_SEPARATOR} />
+			<PopoverSeparator />
 			<div
 				role="note"
 				aria-label="Last edited"

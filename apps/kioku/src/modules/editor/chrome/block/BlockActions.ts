@@ -18,8 +18,10 @@ import {
 	type TBlockRange
 } from '../../ops/blocks';
 import { runBlockAction } from '../../spec/actions';
-import type { BlockRegistry } from '../../spec/registry';
-import type { TBlockAction, TBlockAttrs, TBlockDefinition } from '../../spec/types';
+import { fenceWritten } from '../../spec/identity';
+import { optionValue, settingChange, withOption, type TOptionValue } from '../../spec/options';
+import { colorAttrs, shownColors, type BlockRegistry } from '../../spec/registry';
+import type { TBlockAction, TBlockAttrs, TBlockDefinition, TBlockOption } from '../../spec/types';
 import { rememberColor } from '../../state/last-color';
 import { setOpen } from '../../state/view-state';
 import { isLinkRow } from '../../view/decorations';
@@ -71,9 +73,42 @@ export class BlockActions {
 
 	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
 	actionsOf(range: TBlockRange): TBlockAction[] {
-		const blocks = this.selection.blocksOf(range);
-		const only = blocks.length === 1 ? blocks[0] : undefined;
+		const only = this.onlyBlock(range);
 		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+	}
+
+	/** Whether the block menu offers Copy link to block: for one block, where the page can give it an anchor */
+	canCopyLink(range: TBlockRange): boolean {
+		return this.env.references != null && this.onlyBlock(range) != null;
+	}
+
+	/** Whether the range is one simple table edited by cell, which Turn into database makes a database of */
+	canTurnIntoDatabase(range: TBlockRange): boolean {
+		const only = this.onlyBlock(range);
+		return this.host.turnIntoDatabase != null && only?.node.firstChild?.type.name === 'table';
+	}
+
+	/** The block's options the block menu shows, those placed there, when the range is one block */
+	optionsOf(range: TBlockRange): TBlockOption[] {
+		const only = this.onlyBlock(range);
+		const options = only != null ? this.registry.get(blockAttrs(only.node).kind)?.options : null;
+		return (options ?? []).filter((option) => (option.place ?? 'menu') === 'menu');
+	}
+
+	/** The values of the block's options by key, those stored in a fence's YAML as the format reads it */
+	async optionValues(range: TBlockRange): Promise<Record<string, TOptionValue>> {
+		const only = this.onlyBlock(range);
+		const options = this.optionsOf(range);
+		if (only == null || !options.length) {
+			return {};
+		}
+		const { data } = blockAttrs(only.node);
+		const settings = options.some((option) => option.stored === 'setting')
+			? await this.env.settings.read(settingsText(only.node))
+			: null;
+		return Object.fromEntries(
+			options.map((option) => [option.key, optionValue(option, data, settings)])
+		);
 	}
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
@@ -101,10 +136,9 @@ export class BlockActions {
 	colorOf(range: TBlockRange): TColorAttrs | null {
 		for (const block of this.selection.blocksOf(range)) {
 			const attrs = blockAttrs(block.node);
-			if (this.registry.get(attrs.kind)?.colors === true) {
-				const pick = (key: string): string | null =>
-					(attrs.data[key] as string | undefined) ?? null;
-				return { color: pick('color'), background: pick('background') };
+			const spec = this.registry.get(attrs.kind);
+			if (spec?.colors === true) {
+				return shownColors(spec, attrs.data);
 			}
 		}
 		return null;
@@ -130,6 +164,28 @@ export class BlockActions {
 		return dom instanceof HTMLElement && runBlockAction(dom, id);
 	}
 
+	/**
+	 * Notion's Copy link to block: gives the block an anchor, through the host, and copies the link to it,
+	 * `[[page#^id]]`, which opens the page at the block
+	 */
+	async copyLink(range: TBlockRange): Promise<void> {
+		const references = this.env.references;
+		const block = this.onlyBlock(range);
+		if (references == null || block == null) {
+			return;
+		}
+		try {
+			const anchor = await references.anchor(this.env.places([block]));
+			references.copyLink({ anchor, isEmbed: false });
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't copy the link",
+				description: errorMessage(error),
+				type: 'error'
+			});
+		}
+	}
+
 	/** Runs the block's primary action, as an image's Full screen; `false` for a block without one or that refused */
 	runPrimary(block: TBlock): boolean {
 		const primary = this.registry.get(blockAttrs(block.node).kind)?.actions?.find((a) => a.primary);
@@ -139,7 +195,11 @@ export class BlockActions {
 	/** Opens the page a line holding only a page link links to, `false` for any other block */
 	openLinkRow(block: TBlock): boolean {
 		const line = block.node.firstChild;
-		if (blockAttrs(block.node).kind !== 'text' || line?.type.name !== 'line' || !isLinkRow(line)) {
+		if (
+			!this.registry.isDefault(blockAttrs(block.node).kind) ||
+			line?.type.name !== 'line' ||
+			!isLinkRow(line)
+		) {
 			return false;
 		}
 		let value: string | null = null;
@@ -158,18 +218,59 @@ export class BlockActions {
 	setColor(range: TBlockRange, key: 'color' | 'background', color: TColor): void {
 		this.change(range, (tr, block) => {
 			const attrs = blockAttrs(block.node);
-			if (this.registry.get(attrs.kind)?.colors === true) {
+			const spec = this.registry.get(attrs.kind);
+			if (spec?.colors === true) {
 				// Notion's choice: a text color or a background, never both; `default` clears both
-				const value = color !== 'default' ? color : undefined;
+				const value = color !== 'default' ? color : null;
 				const data = {
 					...attrs.data,
-					color: key === 'color' ? value : undefined,
-					background: key === 'background' ? value : undefined
+					...colorAttrs(spec, {
+						color: key === 'color' ? value : null,
+						background: key === 'background' ? value : null
+					})
 				};
 				tr.setNodeMarkup(block.pos, undefined, { ...attrs, data });
 			}
 		});
 		rememberColor(key, color);
+	}
+
+	/**
+	 * Sets an option of the one block `range` holds: an attribute at once, or a key of the fence's YAML once the format
+	 * has written it, while the block is still as it was
+	 */
+	setOption(range: TBlockRange, option: TBlockOption, value: TOptionValue): void {
+		if (option.stored === 'attribute') {
+			this.change(range, (tr, block) => {
+				const attrs = blockAttrs(block.node);
+				tr.setNodeMarkup(block.pos, undefined, {
+					...attrs,
+					data: withOption(attrs.data, option, value)
+				});
+			});
+			return;
+		}
+		const only = this.onlyBlock(range);
+		const spec = only != null ? this.registry.get(blockAttrs(only.node).kind) : null;
+		const fence = spec != null ? fenceWritten(spec, null) : null;
+		if (only == null || fence == null) {
+			return;
+		}
+		this.env.settings
+			.write(fence.name, settingsText(only.node), settingChange(option, value))
+			.then((text) => {
+				const view = this.attached.view;
+				if (view?.state.doc.nodeAt(only.pos) === only.node) {
+					view.dispatch(view.state.tr.setNodeMarkup(only.pos + 1, undefined, { text }));
+				}
+			})
+			.catch((error: unknown) =>
+				toasts.add({
+					title: "Couldn't change the block",
+					description: errorMessage(error),
+					type: 'error'
+				})
+			);
 	}
 
 	/**
@@ -182,7 +283,7 @@ export class BlockActions {
 			return;
 		}
 		const isEmptyText =
-			blockAttrs(block.node).kind === 'text' &&
+			this.registry.isDefault(blockAttrs(block.node).kind) &&
 			block.node.firstChild?.content.size === 0 &&
 			block.node.childCount === 1;
 		if (isEmptyText) {
@@ -202,8 +303,34 @@ export class BlockActions {
 			return;
 		}
 		const found = this.registry.slash(spec.id);
-		if (found != null) {
+		if (found?.spec.traits?.synced === true) {
+			void this.turnIntoSynced(range);
+		} else if (found != null) {
 			this.turnBlocks(range, found.spec, found.attrs);
+		}
+	}
+
+	/**
+	 * Notion's Turn into Synced block: the run's blocks go into one synced block, which the host writes with its
+	 * anchor, as one step of the editor's history
+	 */
+	private async turnIntoSynced(range: TBlockRange): Promise<void> {
+		const references = this.env.references;
+		const doc = this.attached.view?.state.doc;
+		const blocks = doc != null ? rangeBlocks(doc, range) : [];
+		const first = blocks[0];
+		const last = blocks.at(-1);
+		if (references == null || first == null || last == null) {
+			return;
+		}
+		try {
+			await references.sync(this.env.places([first, last]));
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't turn the blocks into a synced block",
+				description: errorMessage(error),
+				type: 'error'
+			});
 		}
 	}
 
@@ -260,6 +387,14 @@ export class BlockActions {
 	remove(range: TBlockRange): void {
 		const view = this.attached.view;
 		if (view == null) {
+			return;
+		}
+		// A synced block decides itself, so it can ask first while other pages show it
+		const only = this.onlyBlock(range);
+		const isSynced =
+			only != null && this.registry.get(blockAttrs(only.node).kind)?.traits?.synced === true;
+		if (isSynced && this.runAction(range, DELETE_ACTION)) {
+			view.dispatch(setBlockSelection(view.state.tr, null));
 			return;
 		}
 		const tr = view.state.tr;
@@ -320,32 +455,27 @@ export class BlockActions {
 	}
 
 	/**
-	 * Notion's Move to: the blocks go to the end of the page at `path` and out of this one, as one step of the editor's
-	 * history, whose undo, by ⌘Z or the toast, takes them out there and puts them back here
+	 * Notion's Move to: every run of the blocks goes to the end of the page at `path`, in their order, with their
+	 * anchors, and out of this one, as one step of the editor's history, whose undo, by ⌘Z or the toast, takes them out
+	 * there and puts them back here
 	 */
 	async moveTo(range: TBlockRange, path: string): Promise<void> {
-		const view = this.attached.view;
-		if (view == null) {
+		const doc = this.attached.view?.state.doc;
+		if (doc == null) {
 			return;
 		}
-		const markdown = await this.markdownOf(range);
+		// Each run by its first and last block
+		const ends = this.selection.runsFor(range).flatMap((run) => {
+			const blocks = rangeBlocks(doc, run);
+			const first = blocks[0];
+			const last = blocks.at(-1);
+			return first != null && last != null ? [first, last] : [];
+		});
 		try {
-			const moved = await this.host.moveTo(path, markdown);
-			if (this.attached.view !== view) {
-				await moved.undo();
-				return;
-			}
-			const tr = view.state.tr;
-			let at = range.from;
-			for (const run of [...this.selection.runsFor(range)].reverse()) {
-				at = removeRange(tr, run);
-			}
-			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
-			this.history.dispatchTied(view, setBlockSelection(tr, null).scrollIntoView(), {
-				change: moved,
-				title: `Moved to ${moved.title}`,
-				what: 'the move'
-			});
+			await this.history.takeFrom(
+				() => this.host.moveTo(path, this.env.places(ends)),
+				(moved) => ({ title: `Moved to ${moved.title}`, what: 'the move' })
+			);
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't move the blocks",
@@ -391,7 +521,7 @@ export class BlockActions {
 				return;
 			}
 			const replacement = newBlock(
-				this.registry.require('text'),
+				this.registry.defaultBlock,
 				{},
 				Fragment.from(nodeType('wiki_link').create(link))
 			);
@@ -406,6 +536,31 @@ export class BlockActions {
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't turn it into a page",
+				description: errorMessage(error),
+				type: 'error'
+			});
+		}
+	}
+
+	/**
+	 * Notion's Turn into database: the app makes a database inside the page of the table's rows, its first column
+	 * their Name and the others text properties, and puts a view of it in the table's place, as one step of the
+	 * editor's history, whose undo, by ⌘Z or the toast, deletes the database and puts the table back
+	 */
+	async turnIntoDatabase(range: TBlockRange): Promise<void> {
+		const turn = this.host.turnIntoDatabase;
+		const block = this.onlyBlock(range);
+		if (turn == null || block == null) {
+			return;
+		}
+		try {
+			await this.history.takeFrom(
+				() => turn(this.env.places([block])),
+				() => ({ title: 'Turned into a database', what: 'turning it into a database' })
+			);
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't turn the table into a database",
 				description: errorMessage(error),
 				type: 'error'
 			});
@@ -441,12 +596,26 @@ export class BlockActions {
 		this.selection.dispatch(tr, this.selection.runsFor(range));
 	}
 
+	private onlyBlock(range: TBlockRange): TBlock | null {
+		const blocks = this.selection.blocksOf(range);
+		return blocks.length === 1 ? (blocks[0] ?? null) : null;
+	}
+
 	private menuSpec(block: TBlock): TMenuEntry | null {
 		const attrs = blockAttrs(block.node);
 		const spec = this.registry.get(attrs.kind);
 		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
 	}
 }
+
+/** A fenced block's YAML, its atom's text */
+function settingsText(block: Node): string {
+	const first = block.firstChild;
+	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
+}
+
+/** The action a block with the `synced` trait hears for Delete, see `TBlockTraits.synced` */
+const DELETE_ACTION = 'delete';
 
 /** The `/` menu's Page, which Turn into offers too */
 const TURN_INTO_PAGE = 'page';

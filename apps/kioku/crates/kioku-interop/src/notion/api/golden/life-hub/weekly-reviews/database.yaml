@@ -3,11 +3,11 @@ title: Weekly reviews
 properties:
   - name: Focus
     type: text
+  - name: Month
+    type: relation
+    database: life-hub/monthly-reviews
+  - name: Quarter
+    type: relation
+    database: life-hub/quarter-goals
   - name: Week of
     type: date
-
-templates:
-  repeat:
-    - template: new-week
-      every: week
-      title: "{{start:DD.MM}} - {{end:DD.MM}}"

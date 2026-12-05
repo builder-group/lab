@@ -3,6 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 import { CheckIcon, XIcon } from '../display/icons';
 import {
+	OVERLAY_BUTTON_ROW,
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
 	OVERLAY_SEARCH_BAR,
@@ -10,6 +11,7 @@ import {
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
 } from './classes';
+import { usePortalContainer } from './portal-container';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
@@ -47,7 +49,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 			disabled={disabled}
 		>
 			<ComboboxPrimitive.Trigger render={trigger} />
-			<ComboboxPrimitive.Portal>
+			<ComboboxPrimitive.Portal container={usePortalContainer()}>
 				<ComboboxPrimitive.Positioner
 					align="start"
 					sideOffset={4}
@@ -87,7 +89,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								<button
 									type="button"
 									onClick={clear}
-									className={cn(OVERLAY_ROW, 'text-muted hover:bg-base-content/6')}
+									className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
 								>
 									<XIcon />
 									Clear

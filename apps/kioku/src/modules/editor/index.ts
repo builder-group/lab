@@ -7,8 +7,10 @@ export {
 	type TLinkSearch
 } from './chrome/link-query';
 export { contentBounds, placeAtLine } from './chrome/placement';
+export type { PagePreviewCx, TPagePreviewAt, TPagePreviewProps } from './chrome/PagePreviewCx';
 export * from './KernelEditor';
 export { markdownHost } from './markdown/host';
+export { isNestedInBlock } from './view/block-view';
 export {
 	MarkdownText,
 	type TMarkdownTextHandle,
@@ -16,12 +18,29 @@ export {
 } from './markdown-text/MarkdownText';
 export type {
 	TDatabaseViewProps,
+	TEmbedProps,
 	TFileInfo,
 	TLinkIcon,
 	TLinkPreview,
-	TPreviewFor
+	TPageChange,
+	TReferencesCapability,
+	TShownInProps
 } from './spec/host';
+export type { TBlockPlace, TBlockPlaces } from './spec/types';
+export { byteLength, sliceBytes } from './model/bytes';
+export { linkValue } from './view/inline-views';
 export { useCodeWrap } from './state/code-wrap';
-export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';
+export { setEmbedLoading, useEmbedLoading } from './state/embed-loading';
+export type { TFrameLoading } from './spec';
 export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';
+export { editorShortcuts } from './shortcuts';
+export {
+	TitleEditor,
+	type TTitleEdit,
+	type TTitleEditorHandle,
+	type TTitleEditorProps
+} from './title/TitleEditor';
+export type { TMdInline } from './markdown/ast';
+export { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch } from './chrome/ColorSwatch';
+export { SlashMenuPreview } from './chrome/SlashMenu';

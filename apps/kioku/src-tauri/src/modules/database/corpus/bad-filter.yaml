@@ -16,7 +16,7 @@ views:
   - name: Bad period
     filter:
       - property: Released
-        within: next_year
+        within: next_decade
   - name: Fine
     filter:
       - property: Status

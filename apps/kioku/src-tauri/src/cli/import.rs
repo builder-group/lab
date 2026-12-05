@@ -66,8 +66,8 @@ fn live(stop: Arc<AtomicBool>, rate: f64) -> Result<Box<dyn Transport>, String> 
 }
 
 /// `kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]`: records
-/// Notion's answers as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN` or the
-/// Keychain
+/// Notion's answers as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN`, else
+/// the Keychain
 pub fn notion_record(args: &[String]) -> i32 {
     let Some(out) = flag(args, "--out") else {
         eprintln!("Usage: kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]");
@@ -194,7 +194,8 @@ mod tests {
     fn an_import_into_a_new_folder_starts_a_bare_workspace() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().join("Notes");
-        let export = Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-export");
+        let export =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/e2e/fixtures/notion-export");
         let args = [
             root.to_string_lossy().to_string(),
             export.to_string_lossy().to_string(),
@@ -205,7 +206,7 @@ mod tests {
         assert!(root.join("AGENTS.md").exists());
         assert!(root.join("life-hub/pillars/database.yaml").exists());
         // Neither the tour nor the sample's databases
-        for sample in ["welcome-to-kioku.md", "journal", "reviews", "reading-list"] {
+        for sample in ["welcome-to-kioku.md", "reading-list"] {
             assert!(!root.join(sample).exists(), "{sample}");
         }
     }

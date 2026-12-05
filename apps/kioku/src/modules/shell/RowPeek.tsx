@@ -1,14 +1,10 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
-import { useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
-	Card,
 	ChevronDownIcon,
-	ChevronsRightIcon,
 	ChevronUpIcon,
-	FloatingBarHost,
 	IconButton,
-	Maximize2Icon,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -16,11 +12,13 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
-	ResizeRail
+	PLACE_ICONS,
+	ToolbarMenuButton,
+	ToolbarSeparator
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
-import { PageView } from '../page';
+import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,
 	openMode,
@@ -28,28 +26,145 @@ import {
 	type TOpenPagesIn,
 	type TPeekTarget
 } from '../workspace';
-import { PagePanelFrame } from './PagePanelFrame';
+import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
+import { sidePeekWidth, useSideWidth } from './side-placement';
+import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
 /**
- * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the
- * current tab's or over it, with Notion's bar: close, open as a full page, the way the view opens its rows, and the
- * rows before and after, then the page's own actions on the right, as the tab's top bar has them. Its page info opens
- * inside the peek. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
- *
- * It moves as the shell's other surfaces do: the center peek fades and scales in as ⌘K does, and the side peek's width
- * eases open from nothing as the page panel's does, so the page makes room as it comes in. Each leaves the same way
- * faster, showing its last page until it is gone; without motion, under `prefers-reduced-motion`, it goes at once.
+ * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the current
+ * tab's or over it, with Notion's bar: open as a full page, the way the view opens its rows, and the rows before and
+ * after, then the page's own actions on the right, as the tab's top bar has them. ↑ and ↓ move between rows while the
+ * keys aren't in its text. `card` is the tab's card, which holds the side peek beside the tab's pane.
  */
-export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) => {
-	const { shell, reserved = 0 } = props;
+export const RowPeek: React.FC<{
+	shell: ShellCx;
+	card: HTMLElement | null;
+}> = (props) => {
+	const { shell, card } = props;
 	const workspace = useWorkspace();
 	const target = useFeatureState(workspace.$peek);
 	const setTarget = React.useCallback(
 		(next: TPeekTarget | null) => workspace.peek(next),
 		[workspace]
 	);
+	return (
+		<>
+			<SidePeek
+				shell={shell}
+				card={card}
+				target={target?.mode === 'side_peek' ? target : null}
+				setTarget={setTarget}
+			/>
+			<CenterPeek
+				shell={shell}
+				target={target?.mode === 'center_peek' ? target : null}
+				setTarget={setTarget}
+			/>
+		</>
+	);
+};
+
+interface TPeekProps {
+	shell: ShellCx;
+	/** The page it shows, `null` while it is closed */
+	target: TPeekTarget | null;
+	setTarget: (target: TPeekTarget | null) => void;
+}
+
+/**
+ * The side peek, a side surface that always docks, as Notion's does: part of the tab's card behind a separator line,
+ * below the window's tabs, since it is opened from the tab's page and its ↑ ↓ walk the view it came from. It keeps
+ * its width in a narrow window, where the sidebar gives way to it first and then the tab's page narrows, down to
+ * `PAGE_BESIDE_PEEK`. It is a page pane with a page panel of its own, docked inside it, and it widens by the panel
+ * while that shows, so its page keeps its width, as Notion's peek does. Its width is kept per device. Closing it eases
+ * it shut, showing its last page until it is gone.
+ */
+const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) => {
+	const { shell, card, target, setTarget } = props;
+	// The page shown, which stays while the peek eases shut
+	const [shown, setShown] = React.useState(target);
+	if (target != null && target !== shown) {
+		setShown(target);
+	}
+	const onHidden = React.useCallback(() => setShown(null), []);
+	const [width, setWidth] = React.useState(() =>
+		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
+	);
+	// The page panel inside it, which widens it by its own width while it shows; and the tab's, beside the tab's page,
+	// which shares what a narrow window leaves with the peek's, see `sidePeekWidth`
+	const panel = useFeatureState(shell.$pagePanel);
+	const panelWidth = target != null && shell.showsPanel('peek') ? panel.width : 0;
+	const tabPanelWidth = shell.showsPanel('tab') ? panel.width : 0;
+	const fit = React.useCallback(
+		(cardWidth: number) =>
+			sidePeekWidth(cardWidth, { page: width, panel: panelWidth, tabPanel: tabPanelWidth }),
+		[width, panelWidth, tabPanelWidth]
+	);
+	const shownWidth = useSideWidth(card, fit);
+	useSidebarForPeek(shell, target != null ? width + panelWidth : null, tabPanelWidth);
+	// Its edge sizes the peek's page, the panel keeping its own width beside it
+	const resize = React.useMemo<TSideResize>(
+		() => ({
+			label: 'Resize side peek',
+			min: PEEK_WIDTH_RANGE.min + panelWidth,
+			max: PEEK_WIDTH_RANGE.max + panelWidth,
+			onResize: (next) => setWidth(next - panelWidth),
+			onResizeEnd: (next) => {
+				setWidth(next - panelWidth);
+				PEEK_WIDTH.write(next - panelWidth);
+			}
+		}),
+		[panelWidth]
+	);
+
+	return (
+		<SideSurface
+			label="Side peek"
+			isShown={target != null}
+			width={shownWidth}
+			resize={resize}
+			onClose={() => setTarget(null)}
+			closeShortcut="Esc"
+			onHidden={onHidden}
+		>
+			{shown != null ? (
+				<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide />
+			) : null}
+		</SideSurface>
+	);
+};
+
+/**
+ * Tells the shell what the side peek, `peekWidth` wide with its panel or `null` while closed, takes of the window, so
+ * the sidebar gives way while the peek needs its room, see `ShellCx.fitSidebar`
+ */
+function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWidth: number): void {
+	React.useEffect(() => {
+		shell.setPeekRoom(peekWidth == null ? null : { width: peekWidth, tabPanel: tabPanelWidth });
+	}, [shell, peekWidth, tabPanelWidth]);
+	// Gone with the peek, such as for Settings, the sidebar comes back
+	React.useEffect(() => () => shell.setPeekRoom(null), [shell]);
+}
+
+// The widths it can be dragged to, kept on the device
+const PEEK_WIDTH_RANGE = { min: 360, max: 1200 } as const;
+
+const PEEK_WIDTH = deviceRecord({
+	name: 'peek-width',
+	version: 1,
+	is: (value): value is number => isFiniteNumber(value) && value > 0,
+	fallback: 560
+});
+
+/**
+ * The center peek, a dialog over the window, Notion's size: 72px from the window's top and bottom and at most 1000px
+ * wide. It floats over the window, the tab's page and its panel dimmed under it, and has a page panel of its own. It fades and scales in as ⌘K does, and leaves the same way faster, showing its last page until it
+ * is gone; without motion, under `prefers-reduced-motion`, it goes at once.
+ */
+const CenterPeek: React.FC<TPeekProps> = (props) => {
+	const { shell, target, setTarget } = props;
 	// The page shown, which stays while the peek leaves
 	const [shown, setShown] = React.useState(target);
 	if (target != null && target !== shown) {
@@ -59,45 +174,31 @@ export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) 
 	if (isLeaving && prefersReducedMotion()) {
 		setShown(null);
 	}
-	const left = React.useCallback(() => setShown(null), []);
 	if (shown == null) {
 		return null;
 	}
-	if (shown.mode === 'center_peek') {
-		return (
-			<DialogPrimitive.Root
-				open={!isLeaving}
-				onOpenChange={(isOpen) => !isOpen && setTarget(null)}
-				onOpenChangeComplete={(isOpen) => !isOpen && left()}
-			>
-				<DialogPrimitive.Portal>
-					<DialogPrimitive.Backdrop className={BACKDROP_MOTION} />
-					{/* Notion's size: 72px from the window's top and bottom, at most 1000px wide */}
-					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
-						<DialogPrimitive.Popup
-							aria-label="Center peek"
-							aria-hidden={isLeaving || undefined}
-							className={cn(
-								'bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
-								POPUP_MOTION
-							)}
-						>
-							<PeekBody shell={shell} target={shown} setTarget={setTarget} />
-						</DialogPrimitive.Popup>
-					</DialogPrimitive.Viewport>
-				</DialogPrimitive.Portal>
-			</DialogPrimitive.Root>
-		);
-	}
 	return (
-		<SidePeek
-			shell={shell}
-			target={shown}
-			setTarget={setTarget}
-			reserved={reserved}
-			isLeaving={isLeaving}
-			onLeft={left}
-		/>
+		<DialogPrimitive.Root
+			open={!isLeaving}
+			onOpenChange={(isOpen) => !isOpen && setTarget(null)}
+			onOpenChangeComplete={(isOpen) => !isOpen && setShown(null)}
+		>
+			<DialogPrimitive.Portal>
+				<DialogPrimitive.Backdrop className={BACKDROP_MOTION} />
+				<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
+					<DialogPrimitive.Popup
+						aria-label="Center peek"
+						aria-hidden={isLeaving || undefined}
+						className={cn(
+							'bg-base-200 text-base-content border-base-content/11 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+							POPUP_MOTION
+						)}
+					>
+						<PeekBody shell={shell} target={shown} setTarget={setTarget} isSide={false} />
+					</DialogPrimitive.Popup>
+				</DialogPrimitive.Viewport>
+			</DialogPrimitive.Portal>
+		</DialogPrimitive.Root>
 	);
 };
 
@@ -112,166 +213,18 @@ function prefersReducedMotion(): boolean {
 }
 
 /**
- * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
- * background between them. Dragging the gap sets its width, kept per device; the page and the peek each keep a
- * smallest width, the page's winning in a narrow window, where the peek narrows and then opens over the page. With its page info open it widens by the panel's width where
- * the window has room.
+ * What a peek shows: a page pane with the peek's bar on top and the page under it, with the page panel as in any page
+ * pane. The side peek's bar is its side surface's, with Close on its left; the center peek closes as a dialog.
  */
-const SidePeek: React.FC<{
-	shell: ShellCx;
-	target: TPeekTarget;
-	setTarget: (target: TPeekTarget | null) => void;
-	/** Width the page's card keeps beside its page, the page panel's while it shows */
-	reserved: number;
-	/** Closed, easing shut before it goes, `onLeft` */
-	isLeaving: boolean;
-	onLeft: () => void;
-}> = (props) => {
-	const { shell, target, setTarget, reserved, isLeaving, onLeft } = props;
-	const [width, setWidth] = React.useState(PEEK_WIDTH.read);
-	const [isResizing, setIsResizing] = React.useState(false);
-	// Gone after its motion, also where the width's transition doesn't run to its end
-	React.useEffect(() => {
-		if (!isLeaving) {
-			return;
-		}
-		const timer = window.setTimeout(onLeft, LEAVE_MS);
-		return () => window.clearTimeout(timer);
-	}, [isLeaving, onLeft]);
-	const isPanelOpen = useFeatureState(shell.$peekPanel).isOpen;
-	const panelWidth = useFeatureState(shell.$pagePanel).width;
-	// The panel's width on top of the peek's own while it is open, so the peeked page keeps its room
-	const extra = isPanelOpen ? panelWidth : 0;
-	const [space, setSpace] = React.useState<number | null>(null);
-	const ref = React.useRef<HTMLElement>(null);
-
-	// The room beside the page's smallest width, followed as the window or sidebar changes
-	React.useLayoutEffect(() => {
-		const main = ref.current?.parentElement;
-		if (main == null) {
-			return;
-		}
-		const measure = (): void => {
-			const style = getComputedStyle(main);
-			const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-			setSpace(main.clientWidth - padding - PEEK_GAP - PAGE_MIN);
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(main);
-		return () => observer.disconnect();
-	}, []);
-
-	// The page keeps its smallest width: the peek narrows to give it room, and where even its narrowest doesn't fit
-	// beside the page, it opens over the page's right edge, as the page panel does, the page keeping its width under it
-	const room = (space ?? PEEK_MAX) - reserved;
-	const isOver = space != null && room < PEEK_NARROWEST;
-	const max = isOver
-		? Math.max(PEEK_MIN, (space ?? 0) + PEEK_GAP + PAGE_MIN - OVER_MARGIN)
-		: Math.max(PEEK_NARROWEST, room);
-	const min = Math.min(PEEK_MIN, max);
-	const shown = Math.round(Math.min(max, Math.max(min, width + extra)));
-	return (
-		<aside
-			ref={ref}
-			aria-label="Side peek"
-			// Leaving, it is out of reach and out of the accessibility tree, so the page it opened as is the only one
-			inert={isLeaving}
-			aria-hidden={isLeaving || undefined}
-			style={{ width: isLeaving ? 0 : shown }}
-			onTransitionEnd={(e) => {
-				if (isLeaving && e.target === e.currentTarget && e.propertyName === 'width') {
-					onLeft();
-				}
-			}}
-			// Its width eases open from nothing, as the page panel's does, so the page makes room as it comes in
-			data-over={isOver ? '' : undefined}
-			className={cn(
-				'flex shrink-0 starting:w-0!',
-				isOver ? 'absolute top-0 right-2 bottom-2 z-[5]' : 'relative ml-2',
-				isResizing
-					? 'transition-none'
-					: cn(
-							'ease-out-quint transition-[width] motion-reduce:transition-none',
-							isLeaving ? 'duration-fast' : 'duration-base'
-						)
-			)}
-		>
-			<ResizeRail
-				edge="left"
-				label="Resize side peek"
-				size={shown}
-				min={Math.min(PEEK_MIN + extra, max)}
-				max={max}
-				onResize={(next) => {
-					setIsResizing(true);
-					setWidth(next - extra);
-				}}
-				onResizeEnd={(next) => {
-					setIsResizing(false);
-					setWidth(next - extra);
-					PEEK_WIDTH.write(Math.round(next - extra));
-				}}
-				// The whole gap between the panels is the handle
-				className="-left-2 w-2"
-			/>
-			{/* The card keeps its width while the peek's eases, so its page doesn't reflow; the clip leaves room for its
-			    shadow */}
-			<div className="-my-2 -mr-2 flex min-w-0 flex-1 overflow-hidden py-2 pr-2">
-				<Card
-					variant="panel"
-					style={{ width: shown }}
-					className={cn(
-						'@container shrink-0 transition-[opacity,translate] motion-reduce:transition-none',
-						isOver && 'shadow-overlay',
-						isLeaving
-							? 'translate-x-4 opacity-0 duration-[120ms]'
-							: 'ease-out-quint duration-base delay-[40ms] starting:translate-x-4 starting:opacity-0'
-					)}
-				>
-					<PeekBody shell={shell} target={target} setTarget={setTarget} />
-				</Card>
-			</div>
-		</aside>
-	);
-};
-
-// A little longer than `duration-fast`, the side peek's motion out
-const LEAVE_MS = 250;
-const PEEK_MIN = 360;
-const PEEK_MAX = 860;
-const PAGE_MIN = 420;
-const PEEK_GAP = 8;
-// The narrowest the peek gets to leave the page its smallest width, before it opens over the page instead
-const PEEK_NARROWEST = 280;
-// What of the page shows left of a peek over it, at the least
-const OVER_MARGIN = 48;
-
-/**
- * Whether a window whose main area is `width` wide, without its padding, holds the page at its smallest, the page panel
- * `panelWidth` wide beside it and the side peek at its smallest
- */
-export function hasRoomBesidePeek(width: number, panelWidth: number): boolean {
-	return width - PEEK_GAP - PAGE_MIN - panelWidth >= PEEK_MIN;
-}
-const PEEK_WIDTH = deviceRecord({
-	name: 'peek-width',
-	version: 1,
-	is: (value): value is number => isFiniteNumber(value) && value > 0,
-	fallback: 560
-});
-
-const PeekBody: React.FC<{
-	shell: ShellCx;
-	target: TPeekTarget;
-	setTarget: (target: TPeekTarget | null) => void;
-}> = (props) => {
-	const { shell, target, setTarget } = props;
+const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> = (props) => {
+	const { shell, target, setTarget, isSide } = props;
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	const panel = useFeatureState(shell.$peekPanel);
-	const historyFocus = useFeatureState(shell.$historyFocus);
-	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
+	const isDatabase = useCompute(
+		workspace.tree.$files,
+		() => workspace.tree.entry(target.path)?.kind === 'database',
+		[target.path]
+	);
 	const at = target.rows.indexOf(target.path);
 	// A row of a view, rather than a page peeked on its own with ⌥-click
 	const isRow = target.rows.length > 1 || target.setMode != null;
@@ -295,25 +248,80 @@ const PeekBody: React.FC<{
 		boxRef.current?.focus({ preventScroll: true });
 	}, [shownPage]);
 
+	// Keys in a popup, which React passes up from its portal, and keys typed into text are theirs
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const inside = event.target instanceof Node && boxRef.current?.contains(event.target) === true;
-		// Keys in a popup, which React passes up from its portal, and keys typed into text are theirs, and Escape closes
-		// the page info over the page's edge before the peek
-		const isOverOverlay =
-			event.key === 'Escape' &&
-			boxRef.current?.querySelector('[data-page-panel="peek"][data-overlay]:not([inert])') != null;
-		if (event.defaultPrevented || !inside || isTyping(event.target) || isOverOverlay) {
+		if (event.defaultPrevented || !inside || isTyping(event.target)) {
 			return;
 		}
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			setTarget(null);
-		} else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 			event.preventDefault();
 			go(event.key === 'ArrowUp' ? previous : next);
 		}
 	};
 
+	// Open as full page stays one click in every peek, a ⌥-click's too, which has no mode to switch. The switch beside
+	// it picks the view's way to open rows, so it reads as Notion's ⌄ choice, its mode's icon with ⌄, behind a hairline,
+	// rather than as a second button of the same window glyph.
+	const controls = (
+		<>
+			<IconButton label="Open as full page" onClick={openFull}>
+				<PLACE_ICONS.full_page />
+			</IconButton>
+			{isRow ? <ToolbarSeparator /> : null}
+			{isRow ? (
+				<Menu>
+					<MenuTrigger
+						render={<ToolbarMenuButton aria-label="Switch peek mode" className="px-1.5" />}
+					>
+						<ModeIcon className="text-muted size-(--icon-base)" />
+					</MenuTrigger>
+					<MenuContent>
+						<MenuGroup>
+							<MenuLabel>Open pages in</MenuLabel>
+							<MenuRadioGroup
+								value={target.mode}
+								onValueChange={(mode: TOpenPagesIn) => {
+									target.setMode?.(mode);
+									if (mode === 'full_page') {
+										openFull();
+									} else {
+										setTarget({ ...target, mode });
+									}
+								}}
+							>
+								{OPEN_MODES.map((m) => (
+									<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
+										<m.icon />
+										{m.label}
+									</MenuRadioItem>
+								))}
+							</MenuRadioGroup>
+						</MenuGroup>
+					</MenuContent>
+				</Menu>
+			) : null}
+			{isRow ? (
+				<>
+					<ToolbarSeparator />
+					<IconButton
+						label="Previous page"
+						disabled={previous == null}
+						onClick={() => go(previous)}
+					>
+						<ChevronUpIcon />
+					</IconButton>
+					<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
+						<ChevronDownIcon />
+					</IconButton>
+				</>
+			) : null}
+			{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
+			<div className="ml-auto flex min-w-0 items-center">
+				<PageActions path={target.path} shell={shell} isPeek />
+			</div>
+		</>
+	);
 	return (
 		<div
 			ref={boxRef}
@@ -322,106 +330,32 @@ const PeekBody: React.FC<{
 			onKeyDown={onKeyDown}
 			className="flex min-h-0 flex-1 flex-col outline-none"
 		>
-			<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">
-				{target.mode === 'side_peek' ? (
-					<IconButton label="Close" shortcut="Esc" onClick={() => setTarget(null)}>
-						<ChevronsRightIcon />
-					</IconButton>
-				) : null}
-				<IconButton label="Open as full page" onClick={openFull}>
-					<Maximize2Icon />
-				</IconButton>
-				{isRow ? (
-					<Menu>
-						<MenuTrigger render={<IconButton label="Switch peek mode" />}>
-							<ModeIcon />
-						</MenuTrigger>
-						<MenuContent>
-							<MenuGroup>
-								<MenuLabel>Open pages in</MenuLabel>
-								<MenuRadioGroup
-									value={target.mode}
-									onValueChange={(mode: TOpenPagesIn) => {
-										target.setMode?.(mode);
-										if (mode === 'full_page') {
-											openFull();
-										} else {
-											setTarget({ ...target, mode });
-										}
-									}}
-								>
-									{OPEN_MODES.map((m) => (
-										<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
-											<m.icon />
-											{m.label}
-										</MenuRadioItem>
-									))}
-								</MenuRadioGroup>
-							</MenuGroup>
-						</MenuContent>
-					</Menu>
-				) : null}
-				{isRow ? (
-					<>
-						<IconButton
-							label="Previous page"
-							disabled={previous == null}
-							onClick={() => go(previous)}
-						>
-							<ChevronUpIcon />
-						</IconButton>
-						<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
-							<ChevronDownIcon />
-						</IconButton>
-					</>
-				) : null}
-				{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
-				<div className="ml-auto flex min-w-0 items-center">
-					<PageActions
-						path={target.path}
-						shell={shell}
-						target="peek"
-						hasPanel
-						isPanelShown={panel.isOpen}
-					/>
-				</div>
-			</div>
-			<div className="relative flex min-h-0 flex-1">
-				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
-					<div data-page-scroll className="@container relative min-h-0 flex-1 overflow-y-auto">
+			<PagePane
+				shell={shell}
+				pane="peek"
+				header={
+					isSide ? (
+						<SideSurfaceBar>{controls}</SideSurfaceBar>
+					) : (
+						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
+					)
+				}
+				panel={{ path: target.path, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }}
+			>
+				{(panel) =>
+					// A database opened in the peek from a view block's menu shows as on its own page, as Notion's does
+					isDatabase ? (
+						<DatabasePage key={target.path} folder={target.path} panel={panel} />
+					) : (
 						<PageView
 							key={workspace.paths.pageKey(target.path)}
 							path={target.path}
 							isPeek
-							panel={
-								panel.isOpen && panelSlot != null
-									? {
-											element: panelSlot,
-											view: panel.view,
-											historyFocus: historyFocus.target === 'peek' ? historyFocus.count : 0
-										}
-									: null
-							}
+							panel={panel}
 						/>
-					</div>
-				</FloatingBarHost>
-				<PagePanelFrame
-					shell={shell}
-					target="peek"
-					isShown={panel.isOpen}
-					onSlot={setPanelSlot}
-					pageMin={PEEK_MIN}
-				/>
-			</div>
+					)
+				}
+			</PagePane>
 		</div>
 	);
 };
-
-/** Keys typed into text, which the peek leaves alone */
-function isTyping(target: EventTarget): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable ||
-			target.closest('input, textarea, select, [contenteditable="true"]') != null)
-	);
-}

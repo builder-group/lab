@@ -50,7 +50,7 @@ export class SyncCx {
 	/** How far the versions going up are while a sync uploads, `null` otherwise */
 	readonly $upload = createState<TUpload | null>(null);
 	/**
-	 * The repository address typed into Settings › Backup and not connected yet. It lives here rather than in the
+	 * The repository address typed into Settings › Versions and backup and not connected yet. It lives here rather than in the
 	 * field, so Settings drawn again, closed or opened another way keeps what was typed.
 	 */
 	readonly $address = createState('');
@@ -69,11 +69,11 @@ export class SyncCx {
 
 	mount(): () => void {
 		let isMounted = true;
-		this.versions.onVersion = () => {
+		const stopBackup = this.versions.onVersion(() => {
 			if (this.versions.$settings.get().isBackupAfterVersion) {
 				void this.sync();
 			}
-		};
+		});
 		void this.versions.refreshSync().then(() => {
 			if (isMounted) {
 				void this.sync();
@@ -96,7 +96,7 @@ export class SyncCx {
 		return () => {
 			isMounted = false;
 			stopProgress();
-			this.versions.onVersion = null;
+			stopBackup();
 			window.clearInterval(interval);
 			window.clearTimeout(this.retryTimer);
 			window.removeEventListener('focus', onFocus);

@@ -4,10 +4,14 @@ import {
 	SETTINGS_FILE,
 	type DatabaseProperty,
 	type FileEntry,
-	type Icon
+	type Icon,
+	type Moved,
+	type TreeChange
 } from '@/environment';
-import { shownTitle } from './page-file';
-import { buildTree } from './tree';
+import { isoDay } from '@/lib';
+import { titleOrUntitled } from './page-file';
+import { movedPath } from './PathFollower';
+import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
 /**
  * The workspace's files as Rust last listed them, in the sidebar's order, and what is read beside them: the titles and
@@ -15,19 +19,34 @@ import { buildTree } from './tree';
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
  *
+ * A write that makes, moves or deletes pages and folders answers how it changed the list, which is taken at once
+ * (`take`), so the list is the one answer to what is there and what it is, also before the read after the write. A
+ * move the window asks for shows in the tree where it goes before that answer (`showMove`), as Notion shows a move at
+ * once; the list itself changes only with Rust's answer.
+ *
  * The window's titles are the ones read here: every page and database has one from Rust, a plain folder is called by
  * its name, and a path gone since keeps the title it had, see `titleOf`.
  */
 export class FileTree {
+	// Moves on their way, by the path moved, shown in the tree where they go, see `showMove`
+	private readonly $shownMoves = createState<ReadonlyMap<string, TShownMove>>(new Map());
 	readonly $files = createState<FileEntry[]>([]);
-	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
+	/** Titles of pages and databases by path, in words as they show today, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
+	/** Titles as `title:` holds them, by path, where they aren't their words, see `writtenTitleOf` */
+	private written: Readonly<Record<string, string>> = {};
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
-	 * Notion's, rows show in its views and templates open from its New menu.
+	 * Notion's, the sidebar shows a database's views under it (`Sidebar`), rows show in those views and templates open
+	 * from its New menu.
 	 */
-	readonly $tree = createComputed([this.$files, this.$fileTitles], ([files]) =>
-		buildTree(files, (path) => this.pageTitle(path))
+	readonly $tree = createComputed(
+		[this.$files, this.$fileTitles, this.$shownMoves],
+		([files, , moves]) =>
+			withMoves(
+				buildTree(files, (path) => this.pageTitle(path)),
+				moves
+			)
 	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
@@ -49,7 +68,8 @@ export class FileTree {
 		(files) => new Map(files.map((file) => [file.path, file]))
 	);
 	// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
-	// toast, its row in Changes or its review, names it by its title; the oldest go first past `FORMER_TITLES`
+	// toast, its row in Changes or its review, names it by its title; the oldest go first past `FORMER_TITLES`. They
+	// say only what a path was called, never whether it is there, which the file list alone answers.
 	private readonly formerTitles = new Map<string, string>();
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
@@ -85,9 +105,18 @@ export class FileTree {
 	}
 
 	/**
-	 * A page's or database's title as written, `""` for an untitled one, as Rust reads it (`commands.pageTitles`); for a
-	 * path gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version
-	 * had, is called by its name.
+	 * Whether `path` is a page as Rust listed it: what opens in the editor with a page panel, rather than a database, a
+	 * folder or another file
+	 */
+	isPage(path: string | null | undefined): boolean {
+		return path != null && this.entry(path)?.kind === 'page';
+	}
+
+	/**
+	 * A page's or database's title in words as it shows today, `""` for an untitled one, as Rust reads it
+	 * (`commands.pageTitles`): a date mention as Today or "3 Dec 2026", a page link as its page's title. For a path
+	 * gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version had, is
+	 * called by its name.
 	 */
 	titleOf(path: string): string {
 		return (
@@ -95,18 +124,23 @@ export class FileTree {
 		);
 	}
 
-	/** A page's title as it shows, see `shownTitle`. The workspace's `kioku.yaml` is its settings. */
+	/** A page's title as it shows, "Untitled" for an untitled one. The workspace's `kioku.yaml` is its settings. */
 	pageTitle(path: string): string {
-		return path === SETTINGS_FILE ? 'Workspace settings' : shownTitle(this.titleOf(path));
+		return path === SETTINGS_FILE ? 'Workspace settings' : titleOrUntitled(this.titleOf(path));
+	}
+
+	/** A page's title as `title:` holds it, its mentions and links included, which a rename's Undo gives back */
+	writtenTitleOf(path: string): string {
+		return this.written[path] ?? this.titleOf(path);
 	}
 
 	/** Reads the files and what goes with them again, see the class */
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
 		const [files, icons, titles, settings] = await Promise.all([
-			commands.listFiles(this.root),
+			commands.fileEntries(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
-			commands.pageTitles(this.root).catch(logged(null)),
+			commands.pageTitles(this.root, isoDay(new Date())).catch(logged(null)),
 			commands.readSettings(this.root).catch(logged(null))
 		]);
 		if (asked < this.applied) {
@@ -120,8 +154,11 @@ export class FileTree {
 		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
-		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
-			this.takeTitles(titles);
+		if (titles != null) {
+			this.written = titles.written;
+			if (JSON.stringify(titles.shown) !== JSON.stringify(this.$fileTitles.get())) {
+				this.takeTitles(titles.shown);
+			}
 		}
 		// A read of kioku.yaml that failed keeps its settings as they were
 		if (settings == null) {
@@ -135,6 +172,44 @@ export class FileTree {
 			this.$favorites.set(favorites);
 		}
 		this.$name.set(name ?? this.folderName);
+	}
+
+	/**
+	 * Takes how a write changed the files, from its answer, at once: a read asked before it is dropped, as an older
+	 * answer, and the read after the write brings titles, icons and orders. `moves` are what the write moved, whose
+	 * titles and icons go with them until then, unless a title is known at the new path already, such as a retitle's.
+	 */
+	take(change: TreeChange, moves: readonly Moved[] = []): void {
+		const read = ++this.asked;
+		this.applied = read;
+		if (moves.length > 0) {
+			this.written = followed(this.written, moves);
+			this.$icons.set(followed(this.$icons.get(), moves));
+			this.takeTitles(followed(this.$fileTitles.get(), moves));
+		}
+		const files = withChange(this.$files.get(), change);
+		if (!isSameList(files, this.$files.get())) {
+			this.$files.set(files);
+		}
+		this.onListed(read);
+	}
+
+	/**
+	 * Shows the page or folder at `path` in the tree where a move on its way puts it, marked as moving, until the
+	 * returned function is called. The move calls it as it takes Rust's answer, so the tree goes on to show the files,
+	 * or as it fails, which shows it back where it is.
+	 */
+	showMove(path: string, to: TShownMove): () => void {
+		const shown = { ...to };
+		this.$shownMoves.set(new Map([...this.$shownMoves.get(), [path, shown]]));
+		return () => {
+			const moves = this.$shownMoves.get();
+			if (moves.get(path) === shown) {
+				const rest = new Map(moves);
+				rest.delete(path);
+				this.$shownMoves.set(rest);
+			}
+		};
 	}
 
 	/** Reads again once more after a read in progress, so a burst of changes costs at most two */
@@ -161,8 +236,8 @@ export class FileTree {
 	}
 
 	/**
-	 * Takes the title a page or database has at `path` now, as Kioku just wrote it or Rust answered it, before the next
-	 * read of titles
+	 * Takes the title a page or database has at `path` now, in words as it shows, as Kioku just wrote it or Rust
+	 * answered it, before the next read of titles
 	 */
 	knowTitle(path: string, title: string): void {
 		this.takeTitles({ ...this.$fileTitles.get(), [path]: title });
@@ -191,6 +266,24 @@ export class FileTree {
 
 // Titles of paths gone kept at most, more than a session renames or deletes
 const FORMER_TITLES = 2000;
+
+// `byPath` with each path at or below a move's `from` at its `to`, where nothing is known at `to` yet
+function followed<T>(
+	byPath: Readonly<Record<string, T>>,
+	moves: readonly Moved[]
+): Record<string, T> {
+	const kept: [string, T][] = [];
+	const moved: [string, T][] = [];
+	for (const [path, value] of Object.entries(byPath)) {
+		const to = movedPath(path, moves);
+		if (to === path) {
+			kept.push([path, value]);
+		} else if (!Object.hasOwn(byPath, to)) {
+			moved.push([to, value]);
+		}
+	}
+	return Object.fromEntries([...kept, ...moved]);
+}
 
 // Every field of a `FileEntry`; the type below fails to compile when Rust adds one that isn't listed here
 const ENTRY_FIELDS = [

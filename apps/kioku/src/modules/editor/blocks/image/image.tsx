@@ -9,23 +9,24 @@ import {
 	DialogTitle,
 	DownloadIcon,
 	ExternalLinkIcon,
-	ImageDownIcon,
 	ImageIcon,
-	Link2Icon,
 	Maximize2Icon,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-	ReplaceIcon,
 	SquarePlayIcon,
 	tellError,
-	TextAlignCenterIcon,
-	TextAlignEndIcon,
-	TextAlignStartIcon,
-	toasts
+	toasts,
+	ToolbarButton
 } from '@/components';
-import { defineBlock, useBlockAction, type TBlockAction, type TBlockPartProps } from '../../spec';
-import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
+import { keysLabel } from '@/lib';
+import {
+	CAPTION_ACTION,
+	defineBlock,
+	optionValue,
+	useBlockAction,
+	type TBlockAction,
+	type TBlockPartProps,
+	type TChoiceOption
+} from '../../spec';
+import { BlockToolbar, ToolbarOption } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
@@ -56,7 +57,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
-	const align = attrs['align'] === 'left' || attrs['align'] === 'right' ? attrs['align'] : 'center';
+	const align = optionValue(ALIGN, attrs, null);
 	const drag = useWidthDrag(boxRef, align === 'center', MIN_WIDTH, (next) =>
 		setAttrs({ width: next })
 	);
@@ -66,11 +67,11 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 
 	const reveal = (): boolean => {
 		if (isRemote) {
-			host.openUrl(src);
+			host.links.openUrl(src);
 			return true;
 		}
-		host.revealFile?.(src);
-		return host.revealFile != null;
+		host.files?.reveal?.(src);
+		return host.files?.reveal != null;
 	};
 
 	// Esc closes the full-screen image however it opened. Opened from the editor's keys, as Space on a selected
@@ -138,13 +139,6 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		);
 	}
 
-	const AlignIcon =
-		align === 'left'
-			? TextAlignStartIcon
-			: align === 'right'
-				? TextAlignEndIcon
-				: TextAlignCenterIcon;
-
 	return (
 		<figure ref={rootRef} className="kioku-media" data-align={align}>
 			<div
@@ -173,38 +167,13 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 					)}
 					{!readOnly ? <WidthHandles onPointerDown={drag.start} /> : null}
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
+						{!readOnly ? <ToolbarOption option={ALIGN} attrs={attrs} setAttrs={setAttrs} /> : null}
 						{!readOnly ? (
-							<Popover>
-								<PopoverTrigger
-									render={
-										<ToolbarButton label="Align">
-											<AlignIcon />
-										</ToolbarButton>
-									}
-								/>
-								<PopoverContent
-									align="center"
-									className="flex items-center p-0.5"
-									data-block-chrome=""
-								>
-									{ALIGNS.map(({ value, label, icon: Icon }, index) => (
-										<React.Fragment key={value}>
-											{index > 0 ? <ToolbarSeparator /> : null}
-											<ToolbarButton
-												label={label}
-												aria-pressed={align === value}
-												data-selected={align === value ? '' : undefined}
-												onClick={() => setAttrs({ align: value === 'center' ? undefined : value })}
-											>
-												<Icon />
-											</ToolbarButton>
-										</React.Fragment>
-									))}
-								</PopoverContent>
-							</Popover>
-						) : null}
-						{!readOnly ? (
-							<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={() => setIsCaptioning(true)}>
+							<ToolbarButton
+								label="Caption"
+								shortcut={keysLabel(CAPTION_ACTION.keys)}
+								onClick={() => setIsCaptioning(true)}
+							>
 								<CaptionsIcon />
 							</ToolbarButton>
 						) : null}
@@ -217,7 +186,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />
 							</ToolbarButton>
-						) : host.revealFile != null ? (
+						) : host.files?.reveal != null ? (
 							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
 								<DownloadIcon />
 							</ToolbarButton>
@@ -273,11 +242,21 @@ const MIN_WIDTH = 80;
 // The handle lines up with the media's top, or the empty bar's while there is none
 const MEDIA_HANDLE = { top: '.kioku-media-box, .kioku-media-bar' };
 
-const ALIGNS = [
-	{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
-	{ value: 'center', label: 'Align center', icon: TextAlignCenterIcon },
-	{ value: 'right', label: 'Align right', icon: TextAlignEndIcon }
-] as const;
+/** Where an image or a video stands in the page, centered unless written; Align in its hover toolbar, as Notion's */
+const ALIGN: TChoiceOption = {
+	key: 'align',
+	label: 'Align',
+	icon: 'text-align-center',
+	type: 'choice',
+	choices: [
+		{ value: 'left', label: 'Align left', icon: 'text-align-start' },
+		{ value: 'center', label: 'Align center', icon: 'text-align-center' },
+		{ value: 'right', label: 'Align right', icon: 'text-align-end' }
+	],
+	default: 'center',
+	stored: 'attribute',
+	place: 'toolbar'
+};
 
 const IMAGE_KIND: TMediaKind = {
 	icon: ImageIcon,
@@ -305,23 +284,21 @@ const VIDEO_KIND: TMediaKind = {
 
 /** The rows of an image's or a video's block menu, Notion's with Reveal in Finder for its Download */
 function mediaActions(isVideo: boolean): TBlockAction[] {
+	const copyImage: TBlockAction = { id: 'copy-image', label: 'Copy image', icon: 'image-down' };
+	const fullScreen: TBlockAction = {
+		id: 'fullscreen',
+		label: 'Full screen',
+		icon: 'maximize-2',
+		hint: 'Space',
+		primary: true
+	};
 	return [
-		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
-		...(!isVideo ? [{ id: 'copy-image', label: 'Copy image', icon: ImageDownIcon }] : []),
-		{ id: 'reveal', label: 'Reveal in Finder', icon: DownloadIcon },
-		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
-		...(!isVideo
-			? [
-					{
-						id: 'fullscreen',
-						label: 'Full screen',
-						icon: Maximize2Icon,
-						hint: 'Space',
-						primary: true
-					}
-				]
-			: []),
-		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
+		{ id: 'replace', label: 'Replace', icon: 'replace' },
+		...(!isVideo ? [copyImage] : []),
+		{ id: 'reveal', label: 'Reveal in Finder', icon: 'download' },
+		CAPTION_ACTION,
+		...(!isVideo ? [fullScreen] : []),
+		{ id: 'copy-path', label: 'Copy path', icon: 'link-2' }
 	];
 }
 
@@ -336,7 +313,10 @@ const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
 export const image = defineBlock({
 	id: 'image',
 	label: 'Image',
-	icon: ImageIcon,
+	description:
+		'An image, a file beside the page or a web link, with its caption as its title, its width and where it is aligned.',
+	examples: ['![A sunrise](Trip/sunrise.png "From the hill") {width=320 align=left}\n'],
+	icon: 'image',
 	markdown: { native: 'image' },
 	content: 'none',
 	attrs: {
@@ -349,7 +329,8 @@ export const image = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],
 	actions: mediaActions(false),
-	files: { accept: 'image/*', attrsFor: (src) => ({ src }) },
+	options: [ALIGN],
+	files: { accept: 'image/*' },
 	view: { className: 'kk-image kk-media', preview: ImagePart, handle: MEDIA_HANDLE }
 });
 
@@ -357,7 +338,9 @@ export const image = defineBlock({
 export const video = defineBlock({
 	id: 'video',
 	label: 'Video',
-	icon: SquarePlayIcon,
+	description: 'A video file in a player, written as an image whose file is a video.',
+	examples: ['![Clip](Trip/clip.mp4)\n'],
+	icon: 'square-play',
 	markdown: { native: 'image', extensions: VIDEO_EXTENSIONS },
 	content: 'none',
 	attrs: {
@@ -370,9 +353,9 @@ export const video = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'video', label: 'Video', keywords: ['movie', 'clip', 'mp4', 'upload'] }],
 	actions: mediaActions(true),
+	options: [ALIGN],
 	files: {
-		accept: VIDEO_EXTENSIONS.map((ext) => `.${ext}`).join(','),
-		attrsFor: (src) => ({ src })
+		accept: VIDEO_EXTENSIONS.map((ext) => `.${ext}`).join(',')
 	},
 	view: { className: 'kk-video kk-media', preview: VideoPart, handle: MEDIA_HANDLE }
 });

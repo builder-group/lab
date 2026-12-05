@@ -19,7 +19,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::ast::{Attr, Attrs, Block, BlockKind, Document, ListKind, Span};
 use crate::edit::{
-    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditNode, EditRow,
+    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditKind,
+    EditNode, EditRow,
 };
 use crate::error::{NodeKind, SaveError, SerializeError, Unwritable};
 use crate::guard::check_parsed;
@@ -112,6 +113,59 @@ pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Out
 /// in, or a node can't be written so that it reads back as itself.
 pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output> {
     write(edit, original, &parse(original))
+}
+
+/// One line of inline content in Kioku's form, as a container's title is written without its opening colons and
+/// name, which [`parse_inline`](crate::parse_inline) reads back as the same nodes: a page's `title:` holds one, the
+/// workspace format's "Titles". Text that would start a block there, such as `1. Intro`, is text when read so, and
+/// isn't escaped.
+///
+/// ```
+/// use kioku_markdown::{parse_inline, serialize_inline, EditInline};
+///
+/// let content: Vec<EditInline> = serde_json::from_str(
+///     r#"[{"type": "text", "text": "Notes *for* "}, {"type": "date", "start": "2026-12-03", "end": null}]"#,
+/// )?;
+/// let line = serialize_inline(&content)?;
+/// assert_eq!(line, "Notes \\*for\\* @2026-12-03");
+/// assert_eq!(parse_inline(&line).len(), 2);
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// # Errors
+///
+/// A [`SerializeError`] when the content holds a kept span, which a line written on its own has nothing to copy
+/// from, or a node that can't be written so that it reads back as itself.
+pub fn serialize_inline(content: &[EditInline]) -> Result<String> {
+    let document = parse("");
+    let mut writer = Writer {
+        ix: Index::new("", &document),
+        out: String::new(),
+        runs: Vec::new(),
+        last_in_container: false,
+        item_start: false,
+        item_head: 0,
+        written: Vec::new(),
+        pending: Lead::default(),
+        colons: None,
+        containers: 0,
+    };
+    let ctx = BlockCtx {
+        own: Chain::default(),
+        from: None,
+        parent: Chain::default(),
+        from_parent: None,
+    };
+    writer.line(
+        content,
+        &Lead::default(),
+        Carried::default(),
+        None,
+        "",
+        &ctx,
+        false,
+    )?;
+    Ok(writer.out)
 }
 
 fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
@@ -361,7 +415,13 @@ impl<'d> Writer<'d> {
                     first_lead = info.lead;
                 }
             }
-            _ => self.copy(0, bom),
+            _ => {
+                self.copy(0, bom);
+                if edit.frontmatter.is_none() && starts_with_anchor_line(&edit.blocks, &self.ix) {
+                    let nl = self.nl();
+                    self.push(nl);
+                }
+            }
         }
         let mut frontmatter = None;
         let mut prev = None;
@@ -638,14 +698,9 @@ impl<'d> Writer<'d> {
                 }
                 most
             }
-            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => content
-                .iter()
-                .map(|inline| match inline {
-                    EditInline::Keep(keep) => colon_floor(keep.span.of(self.text())),
-                    EditInline::Node(_) => 0,
-                })
-                .max()
-                .unwrap_or(0),
+            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => {
+                self.inline_floor(content)
+            }
             EditKind::Code { text, .. }
             | EditKind::FencedBlock { text, .. }
             | EditKind::Math { text, .. }
@@ -659,6 +714,34 @@ impl<'d> Writer<'d> {
             | EditKind::Table { .. }
             | EditKind::Rule => 0,
         })
+    }
+
+    /// `floor` of inline content: what it keeps of the page, and the nodes written as they are, such as HTML or a
+    /// code span over lines, whose lines can be colons alone. Text is escaped where it would be.
+    fn inline_floor(&self, content: &[EditInline]) -> usize {
+        content
+            .iter()
+            .map(|inline| match inline {
+                EditInline::Keep(keep) => colon_floor(keep.span.of(self.text())),
+                EditInline::Node(node) => match &node.kind {
+                    EditInlineKind::Code { text }
+                    | EditInlineKind::Math { text, .. }
+                    | EditInlineKind::Html { text }
+                    | EditInlineKind::Comment { text }
+                    | EditInlineKind::Footnote { text } => colon_floor(text),
+                    EditInlineKind::Emph { children }
+                    | EditInlineKind::Strong { children }
+                    | EditInlineKind::Strike { children }
+                    | EditInlineKind::Underline { children }
+                    | EditInlineKind::Highlight { children }
+                    | EditInlineKind::Link { children, .. }
+                    | EditInlineKind::Image { children, .. }
+                    | EditInlineKind::Span { children, .. } => self.inline_floor(children),
+                    _ => 0,
+                },
+            })
+            .max()
+            .unwrap_or(0)
     }
 
     /// `floor` of a block as the page had it
@@ -914,12 +997,14 @@ impl<'d> Writer<'d> {
                 anchor,
             } => {
                 let item_start = self.item_start;
+                // Four columns or more into its container, as a to-do's text after its box, no line starts a block
+                let indented = lead >= 4;
                 let own = Lead {
                     attrs: attrs.clone(),
                     anchor: anchor.clone().or(own_anchor),
                 };
                 let lead = holder_lead.outer(own)?;
-                self.paragraph(content, &lead, block, &ctx, item_start)?;
+                self.paragraph(content, &lead, block, &ctx, item_start, indented)?;
                 Vec::new()
             }
             EditKind::Heading {
@@ -965,7 +1050,16 @@ impl<'d> Writer<'d> {
             }
             EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
             EditKind::Container { children, .. } => self.directive(node, children, block, &ctx)?,
-            EditKind::Code { info, text, closed } => {
+            EditKind::Code {
+                info,
+                attrs,
+                text,
+                closed,
+            } => {
+                let info = match attrs {
+                    Some(attrs) => code_info(info, attrs)?,
+                    None => info.clone(),
+                };
                 match block {
                     // Indented code stays indented while its text is the same
                     Some(Block {
@@ -980,7 +1074,7 @@ impl<'d> Writer<'d> {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
                         self.copy_moved(*span, &from, &ctx.own);
                     }
-                    _ => self.code(info, text, *closed, true, block, &ctx)?,
+                    _ => self.code(&info, text, *closed, true, block, &ctx)?,
                 }
                 Vec::new()
             }
@@ -1236,7 +1330,15 @@ impl<'d> Writer<'d> {
             return Ok(0);
         }
         if !children.is_empty() {
-            self.push(canonical);
+            if starts_with_anchor_line(children, &self.ix) {
+                let nl = self.nl();
+                self.push(canonical.trim_end());
+                self.push(nl);
+                let prefix = chain.render();
+                self.push(&prefix);
+            } else {
+                self.push(canonical);
+            }
         }
         Ok(0)
     }
@@ -1341,6 +1443,8 @@ impl<'d> Writer<'d> {
             attrs: attrs.clone(),
             anchor: anchor.clone().or(tail.anchor.map(|a| a.id.clone())),
         };
+        // An empty own line before blocks is written as a blank line after the first, so they aren't read as it
+        let is_line_empty = title.as_ref().is_some_and(Vec::is_empty) && !children.is_empty();
         let title = title.as_deref().unwrap_or(&[]);
         let open = if title.is_empty() && lead.is_empty() {
             canonical
@@ -1357,10 +1461,14 @@ impl<'d> Writer<'d> {
         };
         let mut first_lead = 0;
         let mut copied = false;
+        // The bytes between are copied only while they still say whether the own line is empty
+        let was_line_empty =
+            matches!(orig, Some((_, _, _, _, Some(t), ..)) if t.content.is_empty());
         if let (Some((span, ..)), Some(orig), Some((first_span, info))) =
             (orig, orig_children, &first)
         {
-            if orig.first().map(|b| b.span) == Some(*first_span) {
+            if orig.first().map(|b| b.span) == Some(*first_span) && was_line_empty == is_line_empty
+            {
                 let from = self.orig_inner(ctx, Seg::Quote);
                 self.copy_moved(
                     Span::new(line_end(span.start), first_span.start),
@@ -1374,6 +1482,11 @@ impl<'d> Writer<'d> {
         if !copied && !children.is_empty() {
             let nl = self.nl();
             self.push(nl);
+            if is_line_empty || starts_with_anchor_line(children, &self.ix) {
+                let blank = chain.render_blank();
+                self.push(&blank);
+                self.push(nl);
+            }
             let prefix = chain.render();
             self.push(&prefix);
         }
@@ -1386,6 +1499,15 @@ impl<'d> Writer<'d> {
         };
         let (placed, last) = self.children(children, &container, None)?;
         self.tail(origin, orig_children, last, ctx, &chain);
+        // A callout left without blocks keeps the lines after its last one, such as a `>` line that ends it before
+        // text that would otherwise continue its line
+        if let (Some((span, ..)), Some(orig), true) = (orig, orig_children, children.is_empty()) {
+            let from = orig.last().map_or(line_end(span.start), |b| b.span.end);
+            if from < span.end {
+                let inner = self.orig_inner(ctx, Seg::Quote);
+                self.copy_moved(Span::new(from, span.end), &inner, &chain);
+            }
+        }
         Ok(placed)
     }
 
@@ -1827,6 +1949,19 @@ fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
     }
 }
 
+/// Whether the first block written of `edits` is an anchor line, which reads as one only after a blank line in its
+/// container (COMPATIBILITY, "Anchor lines")
+fn starts_with_anchor_line(edits: &[EditBlock], ix: &Index) -> bool {
+    match edits.iter().find(|edit| !is_empty_paragraph(edit)) {
+        Some(EditBlock::Keep(keep)) => matches!(
+            ix.block(keep.span).and_then(|i| i.block).map(|b| &b.kind),
+            Some(BlockKind::AnchorLine { .. })
+        ),
+        Some(EditBlock::Node(node)) => matches!(node.kind, EditKind::AnchorLine { .. }),
+        None => false,
+    }
+}
+
 fn same_list(a: ItemStyle, b: ItemStyle) -> bool {
     a.kind == b.kind && a.delimiter == b.delimiter
 }
@@ -1906,6 +2041,60 @@ fn fence_info(
         info.push_str(anchor);
     }
     Ok(info)
+}
+
+/// A code block's info string with `attrs` in place of the attributes it holds: as it is when they are the same, or
+/// when the text after its language isn't attributes, else its language, `attrs` and its anchor, with `text` for a
+/// language when it has none, since braces in first place break the language on GitHub (body spec, section 5.3)
+fn code_info(info: &str, attrs: &EditAttrs) -> Result<String> {
+    let trimmed = info.trim_matches([' ', '\t']);
+    let word_end = trimmed.find([' ', '\t']).unwrap_or(trimmed.len());
+    let (word, rest) = trimmed.split_at(word_end);
+    // `^id` alone is an anchor without a language
+    let is_anchor = rest.is_empty()
+        && word
+            .strip_prefix('^')
+            .is_some_and(crate::syntax::is_anchor_id);
+    let (word, before, anchor) = if is_anchor {
+        ("", "", Some(word))
+    } else {
+        match crate::syntax::trailing_anchor(rest) {
+            Some((caret, id_end, text_end)) => {
+                (word, &rest[..text_end], Some(&rest[caret..id_end]))
+            }
+            None => (word, rest, None),
+        }
+    };
+    let inner = before.trim_matches([' ', '\t']);
+    let read = if inner.is_empty() {
+        Some(Vec::new())
+    } else {
+        crate::attrs::parse_braced(inner, 0)
+            .filter(|(_, end)| *end == inner.len())
+            .map(|(found, _)| found.entries)
+    };
+    let Some(read) = read else {
+        return Ok(info.to_string());
+    };
+    if read == attrs.entries {
+        return Ok(info.to_string());
+    }
+    let mut out = if word.is_empty() && !attrs.entries.is_empty() {
+        "text".to_string()
+    } else {
+        word.to_string()
+    };
+    if !attrs.entries.is_empty() {
+        out.push(' ');
+        out.push_str(&attrs_text(&attrs.entries)?);
+    }
+    if let Some(anchor) = anchor {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(anchor);
+    }
+    Ok(out)
 }
 
 fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {

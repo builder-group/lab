@@ -67,8 +67,6 @@ pub enum Kind {
         database: String,
         /// Name of the computed property this relation adds to the target database
         reverse: Option<String>,
-        /// Links each row to the target rows whose period contains this row's date property
-        match_date: Option<String>,
     },
     /// The other side of a relation declared in `database`, computed from its links
     Reverse {
@@ -389,7 +387,6 @@ fn kind_of(p: &DatabaseProperty) -> Kind {
         PropertyType::Relation => Kind::Relation {
             database: text(&p.database),
             reverse: p.reverse.clone(),
-            match_date: p.match_date.clone(),
         },
         PropertyType::Rollup => Kind::Rollup {
             relation: text(&p.relation),

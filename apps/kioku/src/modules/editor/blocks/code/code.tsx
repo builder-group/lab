@@ -1,5 +1,4 @@
 import type React from 'react';
-import { CodeIcon, CopyIcon, WrapTextIcon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { CodeToolbar } from './CodeToolbar';
 
@@ -27,15 +26,17 @@ const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
 export const code = defineBlock({
 	id: 'code',
 	label: 'Code',
-	icon: CodeIcon,
+	description: 'Code in any language, highlighted as that language reads.',
+	examples: ['```ts\nconst total = 1 + 2;\n```\n'],
+	icon: 'code',
 	markdown: { code: '*' },
 	content: { code: true },
 	attrs: { info: { type: 'string', default: '' } },
 	slash: [{ id: 'code', label: 'Code', hint: '```', keywords: ['snippet', 'pre', 'fence'] }],
 	shortcuts: [{ typed: ['```'], keys: 'Mod-Alt-8' }],
 	actions: [
-		{ id: 'copy-code', label: 'Copy code', icon: CopyIcon },
-		{ id: 'wrap', label: 'Wrap code', icon: WrapTextIcon }
+		{ id: 'copy-code', label: 'Copy code', icon: 'copy' },
+		{ id: 'wrap', label: 'Wrap code', icon: 'wrap-text' }
 	],
 	view: { className: 'kioku-code', header: CodeToolbarPart, handle: { top: ':scope' } }
 });

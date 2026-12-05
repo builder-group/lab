@@ -13,11 +13,17 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
+	 *  What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
+	 *  `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
+	 *  `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
+	 */
+	workspaceGlimpse: (folder: string, pages: string[], today: string) => typedError<WorkspaceGlimpse, KiokuError>(__TAURI_INVOKE("workspace_glimpse", { folder, pages, today })),
+	/**
 	 *  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
 	 *  as `start` says, the sample without it.
 	 */
 	openWorkspace: (path: string, start: 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare" | null) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path, start })),
@@ -26,8 +32,8 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
-	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
-	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
+	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::listing` */
+	fileEntries: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("file_entries", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`, and `Invalid` for a hidden one. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
 	/**
@@ -59,12 +65,14 @@ export const commands = {
 	 */
 	addFile: (rootPath: string, page: string, name: string, bytes: number[], form: LinkForm) => typedError<AddedFile, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, page, name, bytes, form })),
 	/**
-	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
+	 *  Makes a page in `folder` with `text` and returns its path and link, titled `title`, text as typed, which a mention
+	 *  or link in it doesn't start (`kioku_format::title::escaped`): named for it as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
-	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
+	 *  database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null, links: RowLink[] | null) => typedError<Listed<Created>, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong, links })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
 	 *  is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
@@ -77,41 +85,54 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
+	 *  Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, `None` when it can't be,
+	 *  see `link_previews::pdf`
+	 */
+	webPdf: (url: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("web_pdf", { url })),
+	/**
+	 *  Whether the page at `url` refuses to be shown in a frame, so the window shows a placeholder that opens it in the
+	 *  browser instead of a blank frame, see `link_previews::refuses_frames`
+	 */
+	refusesFrames: (url: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("refuses_frames", { url })),
+	/**
 	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
-	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Listed<Created>, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
+	/**
+	 *  Turns the simple table at `block` of the page `path`, its span in `base`, into a database in `folder`, with a view
+	 *  of it in the table's place, as Notion's Turn into database, and answers the database's folder; see
+	 *  `Op::TableToDatabase`
+	 */
+	tableToDatabase: (rootPath: string, path: string, block: BlockSpan, base: string, folder: string) => typedError<string, KiokuError>(__TAURI_INVOKE("table_to_database", { rootPath, path, block, base, folder })),
 	/**
 	 *  Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 	 *  and returns the copy's path, see `Op::Duplicate`
 	 */
 	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
-	/**
-	 *  Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
-	 *  back (`bring_back`)
-	 */
-	removePath: (rootPath: string, path: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
+	/**  Deletes a page or folder with everything in it, and answers the files it deleted */
+	removePath: (rootPath: string, path: string) => typedError<Listed<Removed>, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
-	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
+	retitlePage: (rootPath: string, path: string, title: TitleInput) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 	 *  has there is refused with `createdMeanwhile`.
 	 */
-	renamePath: (rootPath: string, from: string, to: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
+	renamePath: (rootPath: string, from: string, to: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
 	/**
 	 *  Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 	 *  added when that is taken there
 	 */
-	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
+	movePath: (rootPath: string, path: string, folder: string) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
 	/**
 	 *  Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
 	 *  `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
 	 *  order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
 	 *  the pages the folder lists.
 	 */
-	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
+	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Listed<Relocated>, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
@@ -121,6 +142,56 @@ export const commands = {
 	 *  path `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
 	 */
 	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
+	/**
+	 *  What an embed shows, `link` its text between `[[` and `]]` such as `van/wiring#^fuses`, in the page `host`,
+	 *  inside the embeds `around` it, outermost first: the original's page path and text, with the block's span in that
+	 *  text, or why it shows nothing, a cycle or more than four embeds deep included. A link to a block reads the same
+	 *  with nothing around it. See `pages::blocks::read_embed`.
+	 */
+	readEmbed: (rootPath: string, host: string, link: string, around: Shown[]) => typedError<EmbedTarget, KiokuError>(__TAURI_INVOKE("read_embed", { rootPath, host, link, around })),
+	/**
+	 *  What the hover card of the page link `link`, its text between `[[` and `]]`, in the page `host` shows: the page or
+	 *  database it names and the first lines of the page or of the block it links to, `None` while it names no one page.
+	 *  See `pages::blocks::glimpse`.
+	 */
+	pageGlimpse: (rootPath: string, host: string, link: string) => typedError<{
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
+} | null, KiokuError>(__TAURI_INVOKE("page_glimpse", { rootPath, host, link })),
+	/**
+	 *  The pages that show the page at `path` through an embed, or with `anchor` its block, most recently changed first,
+	 *  for "Shown in N pages" and before deleting an original
+	 */
+	shownIn: (rootPath: string, path: string, anchor: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("shown_in", { rootPath, path, anchor })),
+	/**
+	 *  Gives the block at `block` of the page `path`, its span in `base`, the text the page has, an anchor and answers
+	 *  it, or the one it has, for Copy link to block and a link or embed made to it; see `Op::Anchor`
+	 */
+	anchorBlock: (rootPath: string, path: string, block: BlockSpan, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("anchor_block", { rootPath, path, block, base })),
+	/**
+	 *  Turns the sibling blocks from `first` to `last` of the page `path`, spans in `base`, into a synced block and
+	 *  answers its anchor, as Turn into synced block; see `Op::Sync`
+	 */
+	syncBlocks: (rootPath: string, path: string, first: BlockSpan, last: BlockSpan, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("sync_blocks", { rootPath, path, first, last, base })),
+	/**
+	 *  Stops syncing the embed or synced block at `block` of the page `path`, its span in `base`, and answers the pages
+	 *  written, the block's own first; see `Op::Unsync`
+	 */
+	unsyncBlock: (rootPath: string, path: string, block: BlockSpan, base: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("unsync_block", { rootPath, path, block, base })),
+	/**
+	 *  Deletes the block at `block` of the page `path`, its span in `base`, with `unsync` writing a copy of it in place
+	 *  of every embed of it first, as Notion's Delete and unsync copies, and answers the pages written; see
+	 *  `Op::DeleteOriginal`
+	 */
+	deleteOriginal: (rootPath: string, path: string, block: BlockSpan, unsync: boolean, base: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("delete_original", { rootPath, path, block, unsync, base })),
+	/**
+	 *  Moves runs of sibling blocks of the page `path`, spans in `base`, to the end of the page `to` in their order, as
+	 *  Move to does, with their anchors, pointing every link and embed naming one at `to`, and answers the pages written;
+	 *  see `Op::MoveBlocks`
+	 */
+	moveBlocks: (rootPath: string, path: string, runs: BlockRun[], base: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("move_blocks", { rootPath, path, runs, base, to })),
 	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
 	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is
@@ -244,7 +315,7 @@ export const commands = {
 	 *  whose page or database wasn't added again since, at most the newest thousand. Leaves out what is there now and
 	 *  what Delete forever took off on this device.
 	 */
-	listTrash: (rootPath: string) => typedError<TrashItem[], KiokuError>(__TAURI_INVOKE("list_trash", { rootPath })),
+	trashItems: (rootPath: string) => typedError<TrashItem[], KiokuError>(__TAURI_INVOKE("trash_items", { rootPath })),
 	/**
 	 *  Brings back a page or database from Trash with what went with it, as it was deleted: by the version that deleted
 	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
@@ -443,17 +514,26 @@ export const commands = {
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
 	/**
+	 *  The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries
+	 *  that differ only in their window of rows sort their rows once, see `query::query_rows_many`
+	 */
+	queryRowsMany: (rootPath: string, queries: RowQuery[]) => typedError<RowPage[], KiokuError>(__TAURI_INVOKE("query_rows_many", { rootPath, queries })),
+	/**
 	 *  What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
 	 *  reading the workspace, so a view's change asks once
 	 */
 	viewQueries: (requests: ViewRequest[]) => typedError<ViewQuery[], KiokuError>(__TAURI_INVOKE("view_queries", { requests })),
-	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
+	/**
+	 *  What a new row added in a view starts with, the same for every layout: its properties, and the links other rows
+	 *  get to it, which the row is made with; see `new_row::values`
+	 */
 	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
 	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
-	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
+	 *  property the link is written in the other row, which holds the relation, so it is never stored twice; see
+	 *  `Op::Link`.
 	 */
 	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
@@ -481,43 +561,45 @@ export const commands = {
 	 *  `edit::in_block`.
 	 */
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	/**
+	 *  Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
+	 *  block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
+	 *  `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
+	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
+	 */
+	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
 	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
-	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
-	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
+	/**
+	 *  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
+	 *  window gives is text as typed, which a mention or link in it doesn't start.
+	 */
+	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Listed<Made>, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save;
-	 *  the period pages its links name that aren't there yet are made here.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save,
+	 *  then the links its template presets from the other side (`templates::reverse_presets`).
 	 */
-	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
+	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<Started, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
-	/**  Today's page of the template that repeats daily, as it starts, see `repeats::today_page` */
-	todayPage: (rootPath: string, now: string) => typedError<{
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
-} | null, KiokuError>(__TAURI_INVOKE("today_page", { rootPath, now })),
 	/**  A database's templates, for its New menu, see `Template` */
 	databaseTemplates: (rootPath: string, database: string) => typedError<Template[], KiokuError>(__TAURI_INVOKE("database_templates", { rootPath, database })),
-	/**  The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings */
-	repeatTitle: (repeat: Repeat, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("repeat_title", { repeat, at })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `pages::shown` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: Icon }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
-	/**  Titles of pages and databases by path, see `pages::shown` */
-	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
+	/**
+	 *  Titles of pages and databases by path, in words as they show on `today`, the window's day, `YYYY-MM-DD`, and as
+	 *  written, see `pages::shown`
+	 */
+	pageTitles: (rootPath: string, today: string) => typedError<PageTitles, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath, today })),
+	/**
+	 *  `title` in words as the title of the page at `path` shows it on `today`, the window's day, as the tab and the
+	 *  sidebar show a title as it is typed, before the rename writes it
+	 */
+	shownTitle: (rootPath: string, path: string, title: TitleInput, today: string) => typedError<string, KiokuError>(__TAURI_INVOKE("shown_title", { rootPath, path, title, today })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
-	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
-	retiredPages: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("retired_pages", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
 	parsePage: (text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("parse_page", { text })),
 	/**
@@ -526,11 +608,6 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	/**
-	 *  The page's text with `blocks`, Markdown as the editor's moved blocks write it, after its body's last block and a
-	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
-	 */
-	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
 	/**  The settings of a fenced block such as a bookmark, `body` its YAML, as their text; see `kioku_format::block_settings` */
 	blockSettings: (body: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("block_settings", { body })),
 	/**
@@ -546,7 +623,7 @@ export const commands = {
 	 *  Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version. Reports
 	 *  how far it is as `import-progress` events.
 	 */
-	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
+	notionExportImport: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("notion_export_import", { rootPath, sourcePath })),
 	/**
 	 *  Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
 	 *  the person allowing it.
@@ -570,6 +647,11 @@ export const commands = {
 	 *  outside the workspace is shown.
 	 */
 	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
+	/**
+	 *  Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal
+	 *  in Finder does. Only a full path counts.
+	 */
+	revealWorkspace: (folder: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_workspace", { folder })),
 	/**
 	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
@@ -602,7 +684,7 @@ export const IMPORT_REPORT = "imported-from-notion.md" as const;
 
 export const LOCKED_KEY = "locked" as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const OPENABLE_LINKS = ["https://","http://","mailto:","tel:"] as const;
 
@@ -614,7 +696,7 @@ export const PLAIN_TYPES = ["text","number","select","multi_select","date","chec
 
 export const PROPERTY_TYPE_RULES = [{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":null},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"text"},{"calculations":["count","count_values","empty","not_empty","sum","average","min","max"],"defaultOperator":"is","isComputed":false,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"number"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","is_empty","is_not_empty"],"type":"select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"multi_select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","in_group","is_empty","is_not_empty"],"type":"status"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":false,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"date"},{"calculations":["count","count_values","empty","not_empty","checked","unchecked","percent_checked"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is"],"type":"checkbox"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"url"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"email"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"phone"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is_not_empty","isComputed":false,"isGroupable":false,"operators":["is_empty","is_not_empty"],"type":"files"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"created"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"edited"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":true,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"relation"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"rollup"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"formula"}] as const;
 
-export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
+export const RELATIVE_DAYS = [{"days":0,"months":0,"name":"today"},{"days":-1,"months":0,"name":"yesterday"},{"days":1,"months":0,"name":"tomorrow"},{"days":-7,"months":0,"name":"one_week_ago"},{"days":7,"months":0,"name":"one_week_from_now"},{"days":0,"months":-1,"name":"one_month_ago"},{"days":0,"months":1,"name":"one_month_from_now"}] as const;
 
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
@@ -626,7 +708,7 @@ export const THIS_PAGE = "$this" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
-export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
 
 /* Types */
 /**  A file added to a page: its workspace path, and how the page links it */
@@ -667,7 +749,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
+export type AppMenu = "new_page" | "new_tab" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings" | "close_workspace";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {
@@ -684,6 +766,18 @@ export type BackupProgress = {
 	bytes: number,
 	/**  How much is sent, 0 to 100, `None` while git is still getting the upload ready */
 	percent: number | null,
+};
+
+/**  A run of sibling blocks by its first and last block's places, as Move to takes each run of a selection */
+export type BlockRun = {
+	first: BlockSpan,
+	last: BlockSpan,
+};
+
+/**  A block's place in a page's text as the caller read it: its byte span, as `parse_page` gives it */
+export type BlockSpan = {
+	start: number,
+	end: number,
 };
 
 /**  A tab of a block with `tabs:`: its label and the view it shows */
@@ -711,8 +805,9 @@ export type BlockView = {
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
-	/**  `group_by: none`, which turns the saved view's grouping off */
+	/**  `group_by: none`, which turns the saved view's grouping off, its sub-groups too */
 	isUngrouped: boolean,
+	subGroup?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	/**  Columns dragged to a width of their own, in px by property name */
@@ -827,10 +922,14 @@ export type ConnectResult =
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
 
-/**  A page or database just made: its path, and how a link names it, `kioku_format::links::target_for` */
+/**
+ *  A page or database just made: its path, how a link names it, `kioku_format::links::target_for`, and the rows a
+ *  link to it was written in
+ */
 export type Created = {
 	path: string,
 	link: string,
+	linked: string[],
 };
 
 /**
@@ -938,8 +1037,6 @@ export type DatabaseProperty = {
 	databaseFolder?: string | null,
 	/**  Relation: the name of the side it adds to the target database */
 	reverse?: string | null,
-	/**  Relation: the date property it matches by instead of storing links */
-	matchDate?: string | null,
 	/**  Rollup: the relation, the property of the related rows and how they combine */
 	relation?: string | null,
 	property?: string | null,
@@ -959,9 +1056,14 @@ export type DatabaseView = {
 	groups?: FilterGroup[] | null,
 	sorts: ViewSort[],
 	groupBy?: ViewGroupBy | null,
+	/**  Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by` */
+	subGroup?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
-	/**  Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort */
+	/**
+	 *  Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+	 *  order of rows its sorts tie
+	 */
 	order?: string[] | null,
 	/**  Properties whose cells wrap their text onto more lines, `wrap:` */
 	wrap?: string[] | null,
@@ -1052,7 +1154,32 @@ export type DiscardedFile = {
 export type DiscardedRename = {
 	relocated: Relocated,
 	discarded: Discarded,
+	/**  How the file list changed, see `pages::listing` */
+	tree: TreeChange,
 };
+
+/**  What an embed shows */
+export type EmbedTarget = 
+/**
+ *  A block: its page, its anchor as the page writes it, the page's text as read now and the block's span in it.
+ *  `is_synced` for a synced block's original, whose blocks show without its frame.
+ */
+{ kind: "block"; path: string; anchor: string; text: string; span: BlockSpan; isSynced: boolean } | 
+/**  A whole page: its path and text as read now */
+{ kind: "page"; path: string; text: string } | 
+/**
+ *  The page holds no block with the anchor. `found_in` is the one other page that holds it, when one does, so
+ *  the embed can be pointed there.
+ */
+{ kind: "blockMissing"; path: string; anchor: string; foundIn: string | null } | 
+/**  No page fits the target, as written */
+{ kind: "missing"; target: string } | 
+/**  More than one page fits, sorted by path */
+{ kind: "ambiguous"; paths: string[] } | 
+/**  It would show a page or block already shown around it */
+{ kind: "cycle" } | 
+/**  It is more than `MAX_DEPTH` embeds deep */
+{ kind: "tooDeep" };
 
 export type ErrorKind = 
 /**  The file changed since the caller read it, and the edit overlaps that change */
@@ -1184,13 +1311,27 @@ export type FromTemplate = {
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
 	/**
-	 *  The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
-	 *  day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
-	 *  that day; another one makes "Untitled".
+	 *  The page's title, as `title:` holds it, which names its file with `-2` added when that is taken. Left out, a
+	 *  template that repeats makes its page for the day `at` names, named and dated like the repeat's; one titled with
+	 *  the day's mention, @Today, as in Notion, a page titled with that day's mention and named by it; another one an
+	 *  untitled page.
 	 */
 	title?: string | null,
+	/**
+	 *  As New in the app, always a new page, as Notion's New makes one: a template that repeats doesn't look for its
+	 *  period's page, so one titled @Today makes a second page for the day once the day has one. Without it, a
+	 *  repeating template and no `title` make `at`'s period's page as the repeat would, or find it there.
+	 */
+	alwaysNew?: boolean | null,
+	/**  An empty row without a template, as New's Empty page, whatever `template` and the default say */
+	empty?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
+	/**
+	 *  Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
+	 *  in the same op as the row, all or nothing (`Op::Create`)
+	 */
+	links?: RowLink[] | null,
 };
 
 export type GroupBy = {
@@ -1318,12 +1459,19 @@ export type LinkTarget =
 /**  No page fits. `target` is the page the link names, as read from it, which opening it makes. */
 { kind: "missing"; target: string };
 
+/**  A write's answer for the window, with how it changed the file list */
+export type Listed<T> = {
+	tree: TreeChange,
+} & T;
+
 /**  The page `create_from_template` made, or found */
 export type Made = {
 	/**  Workspace-relative */
 	path: string,
 	/**  False when a repeat's page for the day was there already, which is then left as it is */
 	isNew: boolean,
+	/**  The rows a link to the new page was written in, see `FromTemplate::links` */
+	linked: string[],
 };
 
 export type Moved = {
@@ -1350,6 +1498,8 @@ export type NewRowPlace = {
 	filters?: FilterNode[],
 	/**  The group the row was added in, such as a board's column; `None` outside a group */
 	group?: NewRowGroup | null,
+	/**  The sub-group inside `group` the row was added in, such as a board's row of columns; `None` outside one */
+	subGroup?: NewRowGroup | null,
 	/**  The page showing the view, which a relation filter `contains: $this` means */
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
@@ -1358,8 +1508,10 @@ export type NewRowPlace = {
 
 /**  What a new row added in a view starts with */
 export type NewRowValues = {
-	/**  The values by property, see `new_row::values` */
+	/**  Its values by property */
 	properties: { [key in string]: unknown },
+	/**  The links other rows get to it through the reverse sides the view's filters name, written in those rows */
+	links: RowLink[],
 };
 
 export type NotionApiOutcome = {
@@ -1369,7 +1521,7 @@ export type NotionApiOutcome = {
 };
 
 export type NotionApiStatus = {
-	/**  Whether a secret is in the Keychain or the environment; the secret itself never leaves Rust */
+	/**  Whether a secret was given, is in the environment or in the Keychain; the secret itself never leaves Rust */
 	hasSecret: boolean,
 	isRunning: boolean,
 	/**  How far the running import is, `None` while none runs or before its first step */
@@ -1401,6 +1553,22 @@ export type OpenPagesIn =
 /**  An option's `color:`, Notion's option colors; `default` is no color of its own */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
 
+/**  A page or database as a card shows it */
+export type PageCard = {
+	/**  The page's path, or the database's folder */
+	path: string,
+	isDatabase: boolean,
+	/**  Its title in words for the reader's day, `""` for an untitled page */
+	title: string,
+	icon: Icon | null,
+	/**  The titles of the pages, databases and folders above it, outermost first */
+	crumbs: string[],
+	/**  When its file last changed, in milliseconds since 1970 */
+	edited: number | null,
+	/**  Its first lines of text, none for a database */
+	lines: string[],
+};
+
 /**
  *  A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
  *  frontmatter itself
@@ -1424,6 +1592,23 @@ export type PageFile = {
 	 *  `kioku_format::links::only_in_value`
 	 */
 	links: { [key in string]: PropertyLink[] },
+	/**
+	 *  `title:`'s inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, which the
+	 *  page's title edits (`kioku_format::title::parts`); `None` without the key
+	 */
+	title: string | null,
+};
+
+/**
+ *  What a page link's hover card shows of the page or block it names, as Notion's preview of a page: the page, the
+ *  block's anchor as the page writes it for a link to a block, and the first lines of its text without Markdown's
+ *  marks, the block's own and its blocks' for a link to a block
+ */
+export type PageGlimpse = {
+	/**  The page, or the database's folder for a link to a database, which shows no lines */
+	path: string,
+	anchor: string | null,
+	lines: string[],
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */
@@ -1436,6 +1621,17 @@ export type PagePreview = {
 	icon: string | null,
 	/**  The workspace paths of the files kept for it, and of the image it replaced */
 	files: string[],
+};
+
+/**  The titles of every page and database, as the window names them */
+export type PageTitles = {
+	/**
+	 *  Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
+	 *  "3 Dec 2026", a page link as its page's title, `""` for an untitled page
+	 */
+	shown: { [key in string]: string },
+	/**  Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back */
+	written: { [key in string]: string },
 };
 
 /**  Who made a part */
@@ -1468,6 +1664,12 @@ export type Period =
 export type Piece = { kind: "same"; text: string; 
 /**  Unchanged frontmatter, which the review doesn't show as text */
 isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
+
+/**  A file or folder, and where the sidebar's order puts it in its folder */
+export type PlacedEntry = {
+	/**  The path of the entry before it in its folder, `None` for the first */
+	after: string | null,
+} & FileEntry;
 
 /**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
 export type PreviewFor = "mention" | "bookmark" | "embed";
@@ -1562,6 +1764,14 @@ export type Relocations = {
 	moves: Moved[],
 	/**  Files whose links a rename rewrote in place */
 	rewritten: string[],
+	/**  How the file list changed, see `pages::listing` */
+	tree: TreeChange,
+};
+
+/**  What a delete removed */
+export type Removed = {
+	/**  Every file it deleted, which the window's Undo brings back (`bring_back`) */
+	files: string[],
 };
 
 /**  A template that makes a page every period, from `templates: repeat:` */
@@ -1575,8 +1785,6 @@ export type Repeat = {
 	day?: number | null,
 	/**  `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out */
 	at?: string | null,
-	/**  `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out */
-	title?: string | null,
 };
 
 /**  What a run of the repeats did, for the window */
@@ -1585,8 +1793,6 @@ export type RepeatsRun = {
 	made: string[],
 	/**  The next moment a repeat is due, local `YYYY-MM-DDTHH:MM`, `None` without repeats */
 	nextDue?: string | null,
-	/**  Where today's page of the first template that repeats every day is, made or not, which ⌘J opens */
-	today?: string | null,
 };
 
 /**  How resolving conflicts ended: the sync's result, and where Keep both put the other device's copies */
@@ -1629,6 +1835,19 @@ export type RowGroup = {
 	 */
 	title: string | null,
 	count: number,
+	/**  Its sub-groups in order, of which the group's rows come group after group, when the query sub-groups */
+	groups?: RowGroup[] | null,
+};
+
+/**
+ *  A link to a new row from another row, through a reverse side of the new row's database, as `link_row` takes one:
+ *  written in `target`, which holds the relation
+ */
+export type RowLink = {
+	/**  The reverse side */
+	property: string,
+	/**  The row of the database declaring the relation, by its path */
+	target: string,
 };
 
 export type RowPage = {
@@ -1640,8 +1859,16 @@ export type RowPage = {
 	total: number,
 	/**  Rows in group order when the query groups, then in sort order */
 	rows: Row[],
-	/**  Groups in option order with their matching rows, when the query groups */
+	/**
+	 *  Groups in option order with their matching rows, when the query groups, each with its sub-groups when it
+	 *  sub-groups
+	 */
 	groups: RowGroup[] | null,
+	/**
+	 *  Every sub-group across the groups, in order with their matching rows, when the query sub-groups: a board's rows
+	 *  across its columns
+	 */
+	subGroups?: RowGroup[] | null,
 	/**  Properties other databases add to this one with `reverse:` */
 	reverse: string[],
 	/**
@@ -1662,6 +1889,11 @@ export type RowQuery = {
 	filters?: FilterNode[],
 	sorts?: Sort[],
 	groupBy?: GroupBy | null,
+	/**
+	 *  Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
+	 *  `group_by`.
+	 */
+	subGroup?: GroupBy | null,
 	/**
 	 *  Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
 	 *  order, and the rest after them. Sorts come before it.
@@ -1702,7 +1934,7 @@ export type Setting =
 /**  A relation's database, by folder or name */
 "database" | 
 /**  The name of the side a relation adds to its database */
-"reverse" | "match_date" | 
+"reverse" | 
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
 
@@ -1718,6 +1950,12 @@ export type SettingsChange =
 { kind: "propertyType"; name: string; before: DatabaseProperty | null; after: DatabaseProperty | null } | 
 /**  Keys Kioku doesn't name, or what `properties:` holds beyond types */
 { kind: "other" };
+
+/**  A page or one of its blocks that an embed shows: the page's path, and the block's anchor, `None` for the page */
+export type Shown = {
+	path: string,
+	anchor: string | null,
+};
 
 export type Sort = {
 	/**  Property name, or `None` for the page title */
@@ -1735,8 +1973,15 @@ export type StartFromTemplate = {
 	path: string,
 	/**  The page's text, its frontmatter if any */
 	text: string,
-	/**  The day the template's variables mean, `YYYY-MM-DD` */
+	/**  The day the template's `{{date:iso}}` means, `YYYY-MM-DD` */
 	at: string,
+};
+
+/**  A page started from a template, see `start_from_template` */
+export type Started = {
+	text: string,
+	/**  The links to the page its template presets from the other side, for the window to write into the rows they name */
+	links: RowLink[],
 };
 
 /**  A status option's `group:` */
@@ -1795,22 +2040,24 @@ export type Template = {
 	name: string,
 	path: string,
 	title: string,
-	/**  It is titled @Today, so a page made from it is named and dated by its day */
+	/**
+	 *  Its title holds the mention of the day a page is made from it, @Today, so a page made from it is titled and
+	 *  named by its day
+	 */
 	isToday: boolean,
 };
 
-/**  Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it */
-export type TodayPage = {
-	path: string,
-	text: string,
-	/**  Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file */
-	title: string,
-	/**
-	 *  A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-	 *  is a file, so the page is written at once rather than waiting for its first edit
-	 */
-	isWrittenAtOnce: boolean,
-};
+/**
+ *  A title as the window gives it: text typed in a plain field, the page title's editor's content, or a title as
+ *  `title:` holds it, which `page_titles` gave
+ */
+export type TitleInput = 
+/**  Text as it is, such as one typed in the sidebar's rename field, which a mention or link in it doesn't start */
+({ text: string }) & { content?: never; written?: never } | 
+/**  The editor's inline nodes as JSON of `kioku_markdown::EditInline`s: text, date mentions and page links */
+({ content: string }) & { text?: never; written?: never } | 
+/**  A title as `title:` holds it */
+({ written: string }) & { content?: never; text?: never };
 
 /**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
 export type Total = {
@@ -1841,6 +2088,20 @@ export type TrashItem = {
 	isOutside: boolean,
 	/**  Pages and rows that went with it */
 	pagesInside: number,
+};
+
+/**
+ *  How a write changed the file list, for the window to list at once. The window still reads the list after it, for
+ *  titles, icons and orders that changed beside it, such as a parent's `order:`.
+ */
+export type TreeChange = {
+	/**  Paths no longer there, each with everything below it */
+	gone: string[],
+	/**
+	 *  Files and folders there, in the order the sidebar lists them: those the write made or moved there, everything
+	 *  below such a folder, and the folders they are in, which the window keeps where it lists them
+	 */
+	entries: PlacedEntry[],
 };
 
 /**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */
@@ -1906,6 +2167,8 @@ export type ViewBlock = {
 	view: BlockView,
 	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
 	tabs?: BlockTab[] | null,
+	/**  `show_title: false`, which hides the database's name over the block, also with tabs */
+	isTitleHidden: boolean,
 };
 
 /**
@@ -1921,6 +2184,8 @@ export type ViewBlockChange = {
 	limit?: number | null,
 	/**  Turns the saved view's grouping off, `group_by: none` */
 	isUngrouped?: boolean,
+	/**  Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs */
+	isTitleHidden?: boolean | null,
 	/**
 	 *  The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
 	 *  since a table can replace a saved board.
@@ -1950,18 +2215,17 @@ export type ViewFilterNode = FilterGroup | ViewFilter;
 export type ViewGroupBy = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
-	hideEmpty: boolean,
+	/**
+	 *  `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
+	 *  `ViewType::hides_empty_groups`
+	 */
+	hideEmpty?: boolean | null,
 	/**  Group values a board leaves out of its columns, `null` for rows without a value */
 	hidden?: unknown[] | null,
 	/**  `sort:`, groups in option order when missing */
 	sort?: GroupSort | null,
 	/**  `colors: false` draws a board's columns without their options' colors */
 	colors?: boolean | null,
-	/**
-	 *  `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
-	 *  leaves out
-	 */
-	showNoValue?: boolean | null,
 };
 
 /**
@@ -1984,6 +2248,7 @@ export type ViewPatch = {
 	groups?: FilterGroup[] | null,
 	sorts?: ViewSort[] | null,
 	groupBy?: ViewGroupBy | null,
+	subGroup?: ViewGroupBy | null,
 	columns?: string[] | null,
 	order?: string[] | null,
 	wrap?: string[] | null,
@@ -2055,6 +2320,18 @@ export type ViewType =
 /**  A day of the week, as a weekly repeat's `on:` names it */
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 
+/**  A workspace as Home shows it */
+export type WorkspaceGlimpse = {
+	/**  `name:` in its `kioku.yaml`, else its folder's name */
+	name: string,
+	/**  When a page or database in it last changed, in milliseconds since 1970, `None` without one */
+	edited: number | null,
+	/**  The pages asked for that are there, in the order asked */
+	pages: PageCard[],
+	/**  The page edited last, for a preview when none of the pages asked for is there */
+	latest: PageCard | null,
+};
+
 export type WorkspaceInfo = {
 	path: string,
 	name: string,
@@ -2081,7 +2358,7 @@ export type WorkspaceSettings = {
 
 /**  What an empty folder starts with when it is opened as a workspace */
 export type WorkspaceStart = 
-/**  The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list */
+/**  The example workspace: the tour of Kioku and a reading list */
 "sample" | 
 /**  `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills */
 "bare";

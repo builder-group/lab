@@ -1,8 +1,8 @@
 //! JSON Schemas of the format's own YAML files, `database.yaml` and `kioku.yaml`, made from the types below and
-//! committed in `schemas/` as `database@1.json` and `workspace@1.json`, for editors and agents. They
-//! describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay tolerant
-//! and the authority on what a file means. A test writes them again and fails when they were stale, as the bindings'
-//! does, and reads the tour's and the playground's files against them.
+//! committed in `crates/kioku-format/schemas/` as `database@1.json` and `workspace@1.json`, for editors and agents.
+//! They describe what Kioku writes, strictly; Kioku's readers (`database::definition`, the settings readers) stay
+//! tolerant and the authority on what a file means. A test writes them again and fails when they were stale, as the
+//! bindings' does, and reads the tour's and the playground's files against them.
 
 // The types exist for their schema: only serde and schemars read their fields
 #![allow(dead_code)]
@@ -36,8 +36,6 @@ pub struct DatabaseFile {
     #[serde(default)]
     views: Vec<View>,
     templates: Option<Templates>,
-    /// The default template by an older name, read as `templates: default`
-    default_template: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -55,8 +53,6 @@ struct Property {
     database: Option<String>,
     /// The name of the other side a relation adds to its database
     reverse: Option<String>,
-    /// A date property of this database that matches the relation's rows by their period
-    match_date: Option<String>,
     /// A rollup's relation
     relation: Option<String>,
     /// A rollup's property of the related rows
@@ -112,6 +108,8 @@ struct View {
     filter: Option<Value>,
     sort: Option<Value>,
     group_by: Option<Value>,
+    /// Groups inside each group, Notion's Sub-group, in `group_by`'s forms
+    sub_group: Option<Value>,
     /// The properties shown, in order
     columns: Option<Vec<String>>,
     /// Rows' file names in the order they were dragged into
@@ -163,8 +161,6 @@ struct Repeat {
     /// The time of day it is due from, `HH:MM`
     #[schemars(regex(pattern = r"^[0-9]{2}:[0-9]{2}$"))]
     at: Option<String>,
-    /// The page's title, with template variables
-    title: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -209,7 +205,7 @@ enum PlainType {
     },
 }
 
-/// The committed schemas, by file name in `schemas/`
+/// The committed schemas, by file name in `crates/kioku-format/schemas/`
 fn schemas() -> Vec<(&'static str, String)> {
     let json = |schema: schemars::Schema| {
         return format!(
@@ -233,7 +229,7 @@ mod tests {
 
     #[test]
     fn the_committed_schemas_are_what_the_types_make() {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../schemas");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/kioku-format/schemas");
         std::fs::create_dir_all(&folder).unwrap();
         let mut stale = Vec::new();
         for (name, text) in schemas() {
@@ -245,7 +241,7 @@ mod tests {
         }
         assert!(
             stale.is_empty(),
-            "schemas/ {stale:?} were stale and are now written again; commit them"
+            "crates/kioku-format/schemas/ {stale:?} were stale and are now written again; commit them"
         );
     }
 
@@ -268,7 +264,7 @@ mod tests {
         let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
         let roots = [
             app.join("src-tauri/src/modules/workspace/seed"),
-            app.join("playground/workspace"),
+            app.join("tests/playground/workspace"),
         ];
         for root in roots {
             let mut found = Vec::new();

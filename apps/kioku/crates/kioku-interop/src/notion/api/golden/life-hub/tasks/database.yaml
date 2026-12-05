@@ -35,7 +35,7 @@ properties:
     type: url
   - name: Owner
     type: multi_select
-  - name: Project
+  - name: Project (DB)
     type: relation
     database: life-hub/projects
     reverse: Tasks
@@ -55,6 +55,15 @@ views:
       - Status
       - Due
       - Priority
+    wrap:
+      - Name
+      - Status
+      - Priority
+    widths:
+      Name: 276
+      Due: 140
+    order:
+      - Write report
   - name: Board
     type: board
     filter:
@@ -66,7 +75,6 @@ views:
   # From Notion: a calendar in Notion, a table here
   - name: Calendar
     type: table
-  # From Notion: sorted by {"direction":"descending","timestamp":"created_time"}
   - name: Due soon
     type: table
     filter:
@@ -80,15 +88,23 @@ views:
     sort:
       - property: Due
         order: ascending
+      - property: Created
+        order: descending
   # From Notion: filtered by Name starts_with "W"
   - name: Odd
     type: list
     filter:
       - property: Due
         within: past_7_days
+  - name: This week
+    type: list
+    filter:
+      - property: Due
+        within: this_week
   # From Notion: a timeline in Notion, a table here
   - name: Timeline
     type: table
+    columns: []
 
 templates:
   default: daily-task

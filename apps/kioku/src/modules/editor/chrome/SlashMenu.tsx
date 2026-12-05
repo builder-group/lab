@@ -1,15 +1,18 @@
 import { useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
 import {
-	OVERLAY_BUTTON_ROW,
-	OVERLAY_LABEL,
-	OVERLAY_ROW,
-	OVERLAY_SURFACE,
-	OVERLAY_TRAILING
-} from '@/components/overlay';
-import { cn, scrollIntoList } from '@/lib';
-import { BLOCK_GROUPS, filterBlocks, type TMenuEntry } from './catalog';
+	ListRow,
+	MenuTrailing,
+	PopoverItem,
+	PopoverLabel,
+	PopoverSeparator,
+	PopupSurface,
+	useListNavigation,
+	type TListNavigation
+} from '@/components';
+import { BUILT_IN_REGISTRY } from '../built-in';
+import { BUILT_IN_INLINES } from '../inline/inline';
+import { blockGroups, filterBlocks, MenuCatalog, type TMenuEntry } from './catalog';
 import { placeAtLine } from './placement';
 import { $recentBlocks, suggestedBlocks, type SlashMenuCx } from './SlashMenuCx';
 
@@ -29,19 +32,12 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 		() => slashGroups(query, hasText, recent, slash.catalog()),
 		[query, hasText, recent, slash]
 	);
-	// The highlight goes back to the first block whenever the query changes. Kept in a ref too, since keys arrive
-	// from the editor faster than the menu renders, such as ↓ and Enter pressed together.
-	const [highlightFor, setHighlightFor] = React.useState({ query, index: 0 });
-	const highlightRef = React.useRef(highlightFor);
-	const active = activeRow(highlightFor, query, groups);
-	const setHighlight = (index: number): void => {
-		const next = { query: slash.$menu.get()?.query ?? '', index };
-		highlightRef.current = next;
-		setHighlightFor(next);
-	};
+	// The highlight goes back to the first block whenever the query changes
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({ count: rowCount(groups), resetKey: query, listRef });
 
-	// Reads the menu as it is now rather than as last rendered, for the same reason
+	// Keys arrive from the editor faster than the menu renders, such as ↓ and Enter pressed together, so they read the
+	// menu as it is now rather than as last rendered
 	const onKey = useEventCallback((key: string): boolean => {
 		const current = slash.$menu.get();
 		if (current == null) {
@@ -54,14 +50,13 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 			slash.catalog()
 		);
 		const rows = currentGroups.flatMap((group) => group.items);
-		const index = activeRow(highlightRef.current, current.query, currentGroups);
+		const live = { count: rows.length, resetKey: current.query };
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
-			const step = key === 'ArrowDown' ? 1 : -1;
-			setHighlight((index + step + rows.length) % Math.max(1, rows.length));
+			navigation.move(key === 'ArrowDown' ? 1 : -1, live);
 			return true;
 		}
 		if (key === 'Enter' || key === 'Tab') {
-			const row = rows[index];
+			const row = rows[navigation.current(live)];
 			if (row == null) {
 				return false;
 			}
@@ -72,10 +67,6 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	});
 
 	React.useEffect(() => slash.handleKeys(onKey), [slash, onKey]);
-
-	React.useEffect(() => {
-		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
-	}, [active, query]);
 
 	// The line moves when the page scrolls or the window resizes, and the popup with it
 	const isOpen = menu != null;
@@ -107,60 +98,111 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 		? { left: place.left, bottom: window.innerHeight - place.edge, maxHeight }
 		: { left: place.left, top: place.edge, maxHeight };
 
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			data-block-chrome=""
 			data-slash-menu=""
-			className={cn(
-				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-popup) flex w-(--w-menu-xl) flex-col overflow-hidden',
-				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
-			)}
+			className="flex w-(--w-menu-xl) flex-col overflow-hidden"
 			style={position}
-			onPointerDown={(e) => e.preventDefault()}
 		>
-			<div
-				ref={listRef}
-				role="listbox"
-				aria-label="Blocks"
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden"
-			>
-				{groups.length > 0
-					? groups.map((group, groupIndex) => (
-							<div key={group.label} role="group" aria-label={group.label}>
-								{groupIndex > 0 ? <div className="bg-base-content/9 -mx-1 my-1 h-px" /> : null}
-								<div className={cn(OVERLAY_LABEL, 'h-6')}>{group.label}</div>
-								{group.items.map((row, offset) => (
-									<SlashRow
-										key={`${row.block.id}${row.isTurnInto ? ':turn' : ''}`}
-										row={row}
-										isActive={group.start + offset === active}
-										onHover={() => setHighlight(group.start + offset)}
-										onPick={() => slash.run(row.block, row.isTurnInto)}
-									/>
-								))}
-							</div>
-						))
-					: null}
-			</div>
-			<div className="border-base-content/9 border-t p-1">
-				<button
-					type="button"
-					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
-					onClick={() => slash.close()}
-				>
-					<span className="flex-1">Close menu</span>
-					<span className={OVERLAY_TRAILING}>esc</span>
-				</button>
-			</div>
-		</div>,
-		document.body
+			<SlashMenuList
+				listRef={listRef}
+				groups={groups}
+				navigation={navigation}
+				onPick={(row) => slash.run(row.block, row.isTurnInto)}
+				onClose={() => slash.close()}
+			/>
+		</PopupSurface>
 	);
 };
 
 interface TSlashMenuProps {
 	slash: SlashMenuCx;
 }
+
+/**
+ * The / menu as it shows for `query`, from the built-in blocks, pinned on a surface of its own, for Settings ›
+ * Components. The pointer moves its highlight; picking does nothing.
+ */
+export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> = (props) => {
+	const { query = '', hasText = false } = props;
+	const [catalog] = React.useState(() => new MenuCatalog(BUILT_IN_REGISTRY, BUILT_IN_INLINES));
+	const groups = slashGroups(query, hasText, [], catalog.entries);
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({ count: rowCount(groups), resetKey: query, listRef });
+	return (
+		<PopupSurface className="flex h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
+			<SlashMenuList
+				listRef={listRef}
+				groups={groups}
+				navigation={navigation}
+				onPick={() => undefined}
+				onClose={() => undefined}
+			/>
+		</PopupSurface>
+	);
+};
+
+/** The menu's groups of rows, each highlighted by `navigation`, then Close menu at its foot */
+const SlashMenuList: React.FC<{
+	listRef: React.RefObject<HTMLDivElement | null>;
+	groups: TSlashGroup[];
+	navigation: TListNavigation;
+	onPick: (row: TSlashRow) => void;
+	onClose: () => void;
+}> = (props) => {
+	const { listRef, groups, navigation, onPick, onClose } = props;
+	return (
+		<>
+			<div
+				ref={listRef}
+				role="listbox"
+				aria-label="Blocks"
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden"
+			>
+				{groups.map((group, groupIndex) => (
+					<div key={group.label} role="group" aria-label={group.label}>
+						{groupIndex > 0 ? <PopoverSeparator /> : null}
+						<PopoverLabel className="h-(--h-row-sm)">{group.label}</PopoverLabel>
+						{group.items.map((row, offset) => {
+							const index = group.start + offset;
+							const item = row.block;
+							return (
+								<ListRow
+									key={`${item.id}${row.isTurnInto ? ':turn' : ''}`}
+									aria-selected={index === navigation.active}
+									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
+									{...navigation.row(index)}
+									onClick={() => onPick(row)}
+								>
+									<item.icon className="size-(--icon-base)" strokeWidth={1.75} />
+									<span className="min-w-0 flex-1 truncate">
+										{item.label}
+										{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
+									</span>
+									{item.hint != null && !row.isTurnInto ? (
+										<MenuTrailing className="text-faint font-mono text-xs">
+											{item.hint}
+										</MenuTrailing>
+									) : null}
+								</ListRow>
+							);
+						})}
+					</div>
+				))}
+			</div>
+			<div className="border-base-content/8 border-t p-1">
+				<PopoverItem className="text-muted" onClick={onClose}>
+					<span className="flex-1">Close menu</span>
+					<MenuTrailing>esc</MenuTrailing>
+				</PopoverItem>
+			</div>
+		</>
+	);
+};
 
 /**
  * The menu's groups for what was typed, each with the index of its first row, which arrow keys count through:
@@ -171,7 +213,7 @@ function slashGroups(
 	hasText: boolean,
 	recent: readonly string[],
 	catalog: readonly TMenuEntry[]
-): { label: string; items: TSlashRow[]; start: number }[] {
+): TSlashGroup[] {
 	const items = filterBlocks(query, catalog);
 	const rowsOf = (blocks: TMenuEntry[], isTurnInto = false): TSlashRow[] =>
 		blocks.map((block) => ({ block, isTurnInto }));
@@ -193,7 +235,7 @@ function slashGroups(
 				]
 			: [
 					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent, catalog)) },
-					...BLOCK_GROUPS.map((group) => ({
+					...blockGroups(catalog).map((group) => ({
 						label: group,
 						items: rowsOf(items.filter((item) => item.group === group))
 					}))
@@ -205,13 +247,14 @@ function slashGroups(
 	}));
 }
 
-function activeRow(
-	highlight: { query: string; index: number },
-	query: string,
-	groups: { items: TSlashRow[] }[]
-): number {
-	const count = groups.reduce((sum, group) => sum + group.items.length, 0);
-	return Math.min(highlight.query === query ? highlight.index : 0, Math.max(0, count - 1));
+function rowCount(groups: TSlashGroup[]): number {
+	return groups.reduce((sum, group) => sum + group.items.length, 0);
+}
+
+interface TSlashGroup {
+	label: string;
+	items: TSlashRow[];
+	start: number;
 }
 
 /** A block in the menu, or its Turn into row for the line */
@@ -225,34 +268,3 @@ const MENU_WIDTH = 320;
 const MIN_BELOW = 200;
 // Between the popup and the line
 const GAP = 6;
-
-const SlashRow: React.FC<{
-	row: TSlashRow;
-	isActive: boolean;
-	onHover: () => void;
-	onPick: () => void;
-}> = (props) => {
-	const { row, isActive, onHover, onPick } = props;
-	const item = row.block;
-	const Icon = item.icon;
-	return (
-		<div
-			role="option"
-			aria-selected={isActive}
-			aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
-			data-highlighted={isActive ? '' : undefined}
-			onPointerMove={onHover}
-			onClick={onPick}
-			className={cn(OVERLAY_ROW, 'h-(--h-row-lg)')}
-		>
-			<Icon className="size-(--icon-base)" strokeWidth={1.75} />
-			<span className="min-w-0 flex-1 truncate">
-				{item.label}
-				{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
-			</span>
-			{item.hint != null && !row.isTurnInto ? (
-				<span className={cn(OVERLAY_TRAILING, 'text-faint font-mono text-xs')}>{item.hint}</span>
-			) : null}
-		</div>
-	);
-};

@@ -1,7 +1,11 @@
 //! Notion exports callouts as `<aside>` html, usually with the callout's emoji as the first text. They become
 //! Kioku's `> [!kind]` callouts, written the way the editor writes one without a title, so editing elsewhere in
 //! the page leaves them as imported. The emoji picks the kind when it means one, and stays the callout's emoji as
-//! `{icon=…}` when it isn't that kind's own, so the callout looks as it did in Notion.
+//! `{icon=…}` when it isn't that kind's own, so the callout looks as it did in Notion. An aside without an emoji, a
+//! callout whose icon Notion removed, is `{icon=none}`; one starting with an image, an uploaded icon, shows the kind's.
+
+/// `{icon=none}`, a callout without an emoji, as the body spec has it (section 5.1)
+pub(super) const NO_ICON: &str = "none";
 
 /// Turns every `<aside>` … `</aside>` block, nested ones and those indented in lists too, into a callout.
 /// Asides in code blocks, without a closing tag or sharing a line with text stay as written.
@@ -70,15 +74,15 @@ fn callout(inner: &[String], indent: &str) -> Vec<String> {
     };
     let mut lines: Vec<String> = body.to_vec();
     let mut kind = "note";
-    let mut icon = None;
+    let mut icon = Some(NO_ICON.to_string());
     if let Some(first) = lines.first_mut() {
         let (emoji, rest) = split_emoji(first);
         if let Some(emoji) = emoji {
             kind = kind_of(emoji);
-            if plain(emoji) != plain(kind_icon(kind)) {
-                icon = Some(emoji.to_string());
-            }
+            icon = (plain(emoji) != plain(kind_icon(kind))).then(|| emoji.to_string());
             *first = rest.to_string();
+        } else if first.trim_start().starts_with("<img") {
+            icon = None;
         }
     }
     // An emoji alone on the first line, mapped to the kind, leaves that line empty
@@ -254,6 +258,15 @@ mod tests {
         assert_eq!(
             asides_to_callouts("<aside>\n⚠️\n\nMind the gap\n</aside>"),
             "> [!warning]\n> Mind the gap"
+        );
+        // Without an emoji, Notion's callout after Remove, it has none; an uploaded icon shows the kind's
+        assert_eq!(
+            asides_to_callouts("<aside>\nPlain note\n</aside>"),
+            "> [!note] {icon=none}\n> Plain note"
+        );
+        assert_eq!(
+            asides_to_callouts("<aside>\n<img src=\"icon.png\" width=\"40px\" />\n</aside>"),
+            "> [!note]\n> <img src=\"icon.png\" width=\"40px\" />"
         );
     }
 

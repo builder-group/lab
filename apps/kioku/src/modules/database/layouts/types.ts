@@ -2,7 +2,7 @@ import type React from 'react';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
-import type { TRowItem } from '../rows/row-window';
+import type { TPendingEdit, TRowItem } from '../rows/row-window';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
@@ -25,8 +25,13 @@ export interface TLayout {
 	 */
 	groups: 'optional' | 'columns';
 	/**
-	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New in each group,
-	 * of which an ungrouped view has one.
+	 * Whether it shows Notion's Sub-group, a second grouping inside each group: a table's or list's nested in its
+	 * groups, a board's as rows across its columns. Rust's `ViewType::sub_groups` says the same.
+	 */
+	subGroups: boolean;
+	/**
+	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New, in each group, of
+	 * which an ungrouped view has one. Where the view's filters hide every row, the foot's New takes its place.
 	 */
 	newPage: 'foot' | 'groups';
 	/**
@@ -41,6 +46,11 @@ export interface TLayout {
 	 * table does; a layout may also break out by itself, as a board's columns do in a page
 	 */
 	breaksOut: boolean;
+	/**
+	 * Whether it starts with a band of its own, as a table's header, so the view's toolbar above it draws no line under
+	 * its tabs, as Notion's draws none over a table
+	 */
+	hasTopLine: boolean;
 }
 
 /** What `DatabaseContent` hands every layout; each takes what it shows */
@@ -65,6 +75,9 @@ export interface TLayoutProps {
 	/** The property the view groups by, `undefined` when it doesn't group or the property is gone */
 	groupProperty: TProperty | undefined;
 	groupName: string;
+	/** The property the view sub-groups by inside its groups, `undefined` when it doesn't */
+	subGroupProperty: TProperty | undefined;
+	subGroupName: string;
 	/** The keys of the folded groups */
 	collapsed: ReadonlySet<string>;
 	/** The page showing the view, which `contains: $this` means */
@@ -75,27 +88,39 @@ export interface TLayoutProps {
 	views: TViews | null;
 	/** The words typed in the view's search */
 	search: string;
-	/** A view embedded in a page, whose left is the page's block handles */
+	/** A view block, whose left is the page's block handles */
 	isInPage: boolean;
 	/** Rows picked by their checkboxes or a cell range */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	/**
 	 * What shows under the rows: why none match, "Load more" and, in a `foot` layout, "New page". A layout that
-	 * fetches its groups itself has its own in each group and leaves it out.
+	 * fetches its groups itself has its own in each group and leaves it out. Where the view's filters hide every row,
+	 * it holds Edit filters and New, see `isFilteredOut`.
 	 */
 	foot: React.ReactNode;
 	/** Reads the rows again, returning the revision that read will have */
 	reload: () => number;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Opens the menu of the rows at `paths` at a point in the window, the one a right-click opens */
+	onRowMenu: (paths: string[], x: number, y: number) => void;
 	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
+	/**
+	 * Values changed but not read back yet, already laid over `page`; a layout fetching its own rows lays those its
+	 * rows don't show yet over them, see `withEdits`
+	 */
+	edits: readonly TPendingEdit[];
+	/** Changes a row's value, which shows at once, until the rows read after its write show it */
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
-	/** Adds a page named `title` with the values the view's filters ask for, and in `group` the group's value */
-	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+	/**
+	 * Adds a page named `title` with the values the view's filters ask for, in `group` the group's value and in its
+	 * sub-group `sub` that one's too
+	 */
+	onCreateIn: (group: RowGroup | null, title: string, sub?: RowGroup | null) => Promise<void>;
 }
 
 /** What a layout's part of the view menu gets */

@@ -3,7 +3,7 @@ import { relativeTime } from '@/lib';
 import { ownerPath, type TSyncState } from '../../workspace';
 
 /**
- * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Backup use: backed up,
+ * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Versions and backup use: backed up,
  * syncing, offline and trying again on its own, or needing the person, with what they need to do. `null` without a
  * backup.
  */

@@ -11,6 +11,8 @@ export class OpenPages {
 	readonly $pages = createState<readonly PageCx[]>([]);
 	// Pages just closed, with the flush writing their last typing, see `add`
 	private readonly closing = new Map<PageCx, Promise<void>>();
+	// What shows pages that aren't open, such as an embed showing a block of one, see `onWritten`
+	private readonly writeListeners = new Set<(paths: readonly string[]) => void>();
 
 	/**
 	 * Adds a page to the open pages until the returned function is called with the flush that writes its last typing,
@@ -64,6 +66,22 @@ export class OpenPages {
 			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
 				page.reload();
 			}
+		}
+	}
+
+	/**
+	 * Calls `listener` with the paths of every write of the window, its typing included, as `WriteGateway.refresh` sees
+	 * them, for what shows a page without opening it, such as an embed of one of its blocks
+	 */
+	onWritten(listener: (paths: readonly string[]) => void): () => void {
+		this.writeListeners.add(listener);
+		return () => void this.writeListeners.delete(listener);
+	}
+
+	/** Tells the write's listeners of the paths a write of the window wrote */
+	wrote(paths: readonly string[]): void {
+		for (const listener of this.writeListeners) {
+			listener(paths);
 		}
 	}
 

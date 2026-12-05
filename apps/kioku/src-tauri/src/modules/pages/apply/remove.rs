@@ -404,8 +404,8 @@ fn new_title_in(
         return Ok(None);
     };
     let now = std::fs::read_to_string(root.join(path)).unwrap_or_default();
-    let title = title::read(to, &copy).text;
-    return Ok((title != title::read(to, &now).text).then_some(title));
+    let title = title::read(to, &copy).written;
+    return Ok((title != title::read(to, &now).written).then_some(title));
 }
 
 /// A revert's step, with the file it left, `content`, and the blob it overwrote, `kept`. It recorded the file itself,

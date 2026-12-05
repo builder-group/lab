@@ -25,6 +25,8 @@ pub struct ViewBlock {
     /// The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view
     #[specta(optional)]
     pub tabs: Option<Vec<BlockTab>>,
+    /// `show_title: false`, which hides the database's name over the block, also with tabs
+    pub is_title_hidden: bool,
 }
 
 /// A tab of a block with `tabs:`: its label and the view it shows
@@ -56,8 +58,10 @@ pub struct BlockView {
     pub sorts: Option<Vec<ViewSort>>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
-    /// `group_by: none`, which turns the saved view's grouping off
+    /// `group_by: none`, which turns the saved view's grouping off, its sub-groups too
     pub is_ungrouped: bool,
+    #[specta(optional)]
+    pub sub_group: Option<ViewGroupBy>,
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
     #[specta(optional)]
@@ -84,6 +88,7 @@ pub fn read(source: &str) -> ViewBlock {
     return ViewBlock {
         view: read_one(&block),
         tabs,
+        is_title_hidden: block.get("show_title") == Some(&Value::Bool(false)),
     };
 }
 
@@ -138,6 +143,7 @@ fn read_one(block: &Map<String, Value>) -> BlockView {
         sorts,
         group_by: read.group_by,
         is_ungrouped: block.get("group_by").and_then(Value::as_str) == Some("none"),
+        sub_group: read.sub_group,
         columns: read.columns,
         order: read.order,
         widths: read.widths,
@@ -328,6 +334,28 @@ mod tests {
             Some(BTreeMap::from([("Name".to_string(), 240)]))
         );
         assert_eq!(view.limit, Some(10));
+        assert!(!block.is_title_hidden);
+    }
+
+    #[test]
+    fn a_block_hides_its_title_only_for_show_title_false_also_with_tabs() {
+        let (_dir, schemas) = schemas();
+        let hidden = "database: Reading list\nshow_title: false\n";
+        assert_eq!(definition::check_block(&schemas, hidden), Ok(()));
+        assert!(definition::check_block(
+            &schemas,
+            "database: Reading list\nshow_title: off please\n"
+        )
+        .is_err());
+        assert!(definition::check_block(
+            &schemas,
+            "database: Reading list\ntabs:\n  - name: All\n    show_title: false\n"
+        )
+        .is_err());
+        assert!(read(hidden).is_title_hidden);
+        assert!(read("database: Books\nshow_title: false\ntabs:\n  - name: All\n").is_title_hidden);
+        assert!(!read("database: Books\nshow_title: true\n").is_title_hidden);
+        assert!(!read("database: Books\nshow_title: no\n").is_title_hidden);
     }
 
     #[test]

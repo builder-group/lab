@@ -10,8 +10,8 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
 /*
  * Notion's typing behavior on a page, by the editor behavior checklist's ids in brackets, see docs/behavior.md.
  * Each test opens a page as the app does, types and presses keys, and reads what the editor saves. What needs the
- * window, such as arrows, clicks, drags and block selection, is in e2e/editor/editor-feel.e2e.ts and
- * e2e/editor/keyboard.e2e.ts.
+ * window, such as arrows, clicks, drags and block selection, is in tests/e2e/editor/editor-feel.e2e.ts and
+ * tests/e2e/editor/keyboard.e2e.ts.
  */
 
 /*
@@ -20,7 +20,7 @@ import { openEditor, type TTestEditor } from '../testing/test-editor';
  * line's text is the browser's, not a key command, so a row that deletes text that way needs the window. Each case opens a page,
  * puts the caret in the line reading `at.line`, `at.offset` characters in or at its end, presses `keys` and types
  * `X`, so the saved text shows where the caret went. The rows that need arrows, block selection, the title or
- * dialogs are in e2e/editor/keyboard.e2e.ts.
+ * dialogs are in tests/e2e/editor/keyboard.e2e.ts.
  */
 
 interface TKeyCase {
@@ -89,12 +89,15 @@ const KEY_CASES: TKeyCase[] = [
 
 	// MARK: Callouts
 	{ id: 'CO1', does: 'Enter at the end of a callout goes on inside it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter'], expect: '> [!note]\n> Body\n>\n> X\n' },
+	{ id: 'CO3', does: "Enter at the start of a callout's line moves its text into its first nested line", md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter'], expect: '> [!note]\n>\n> XBody\n' },
+	{ id: 'CO3', does: "Enter at the start of a titled callout's line moves its title into its first nested line", md: '> [!tip] Budget\n> 600 for both.\n', at: { line: 'Budget', offset: 0 }, keys: ['Enter'], expect: '> [!tip]\n>\n> XBudget\n>\n> 600 for both.\n' },
 	{ id: 'CO5', does: 'Shift+Enter stays in the callout line', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Shift-Enter'], expect: '> [!note]\n> Body\\\n> X\n' },
+	{ id: 'CO6', does: 'Backspace at the start of a callout holding nothing else joins the line above', md: 'Above\n\n> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Backspace'], expect: 'AboveXBody\n' },
 	{ id: 'CO8', does: 'Enter on an empty last line inside a callout leaves it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter', 'Enter'], expect: '> [!note]\n> Body\n\nX\n' },
 
 	// MARK: Code
 	{ id: 'CD1', does: 'Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Enter'], expect: '```\ncode\nX\n```\n' },
-	{ id: 'CD3', does: 'Shift+Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Shift-Enter'], expect: '```\ncode\nX\n```\n' },
+	{ id: 'CD3', does: 'Shift+Enter in code leaves it for a line below', md: CODE, at: { line: 'code' }, keys: ['Shift-Enter'], expect: '```\ncode\n```\n\nX\n' },
 	{ id: 'CD5', does: 'Backspace at the start of code does nothing', md: `One\n\n${CODE}`, at: { line: 'code', offset: 0 }, keys: ['Backspace'], expect: 'One\n\n```\nXcode\n```\n' },
 	{ id: 'CD7', does: 'Shift+Tab in code outdents the line', md: '```\n\tcode\n```\n', at: { line: '\tcode' }, keys: ['Shift-Tab'], expect: '```\ncodeX\n```\n' }
 ];
@@ -220,6 +223,26 @@ describe('typing on a page', () => {
 		// Assert
 		expect(opened).toBe(true);
 		expect(isOpen(page.view.state, 0)).toBe(false);
+		expect(await page.saved()).toBe(text);
+	});
+
+	it('should open every toggle with ⌥⌘T, and close them all once every one is open, without writing them [T7]', async () => {
+		// Prepare
+		const text = `${toggle('One', 'Inside')}\n\n${toggle('Two', 'Also inside')}\n`;
+		const page = await open(text);
+		page.caret('One');
+		const second = page.view.state.doc.child(0).nodeSize;
+		const opened = (): boolean[] => [0, second].map((pos) => isOpen(page.view.state, pos));
+
+		// Act
+		page.press('Mod-Enter');
+		page.press('Mod-Alt-t');
+		const allOpened = opened();
+		page.press('Mod-Alt-t');
+
+		// Assert
+		expect(allOpened).toEqual([true, true]);
+		expect(opened()).toEqual([false, false]);
 		expect(await page.saved()).toBe(text);
 	});
 

@@ -11,7 +11,7 @@ Created: 2026-01-05T08:15
 Done: false
 Link: https://example.com/r
 Owner: [Ada]
-Project:
+Project (DB):
   - "[[life-hub/projects/kioku]]"
 Tags: [Work]
 ---

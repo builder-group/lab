@@ -18,6 +18,7 @@ use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
+use crate::modules::pages::blocks::{self as page_blocks, EmbedTarget};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_format::layout::SETTINGS_FILE;
@@ -52,12 +53,13 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
+- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". A title holds date mentions and page links as text does, such as `title: \"Notes for @2026-12-02\"` or `title: Review of [[van/wiring]]`, and its file name is a slug of its words, the day as written and a link as its page's title. create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
 - rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
 - Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
+- An embed you add, `![[page]]` or `![[page#^id]]` on a line of its own, must show something, and an anchor `^id` may be on one block of a page only; edit_page refuses either with what to fix.
 - read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
@@ -74,26 +76,35 @@ A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@
 
 # Templates
 
-A database's templates are pages in its `_templates/` folder, such as `journal/_templates/daily.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
+A database's templates are pages in its `_templates/` folder, such as `meetings/_templates/standup.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
 
 ```yaml
 templates:
-  default: daily # New starts from <database>/_templates/daily.md
+  default: standup # New starts from <database>/_templates/standup.md
   repeat:
-    - template: Daily
+    - template: standup
       every: day # day, week, month, quarter or year
-    - template: Weekly review
+    - template: planning
       every: week
       on: [monday] # days of the week; for a month, the day of the month: on: 1
       at: '08:00' # optional: due from this time of day
-      title: 'Review {{week}}' # optional: the page's name, {{date:iso}} for a day by default
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by its day or period, such as 2026-11-27 or 2026-W48, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Meetings\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's standup, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. `{{date:iso}}` in a template, in frontmatter and body, fills in as the day a page is made for, such as 2026-11-27, and `@{{date:iso}}` is a mention of that day, Notion's @Today, so each page mentions its own day; a template titled with it gives a new page that day's mention as its title. A ```kioku-view block in a template that filters on `$this` means the new page.
 
-# Toggles
+# Block links, embeds and synced blocks
 
-A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and a toggle holding a line of colons, as in a code sample, takes more colons than that line. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
+A block is named by an anchor, ` ^id` at the end of the line its attributes go on: `The fuse list is behind the seat. ^fuses`, `## Fuses ^fuses`, `- An item ^item`, `> [!tip] Title ^tip`, `:::toggle Plan ^plan`, a fence's first line ```` ```bash ^setup ````. Add one only to a block you link to or embed, never change one, and make it from the block's first three words, lowercased ASCII joined by `-`, with `-2` when the page has it. A table, divider or equation takes none: wrap it in a synced block.
+
+- `[[van/wiring#^fuses]]` links to that block. `![[van/wiring#^fuses]]` on a line of its own shows the block there, as it is now, and `![[van/wiring]]` the whole page. The page holding an embed holds none of what it shows, so change the original, never the embed. read_page lists what each embed of a page shows under `embeds`.
+- A synced block, as Notion's, is the original wrapped in `:::synced ^id` … `:::`, and each copy an embed of it: `![[life/commitment#^read-my-commitment]]`.
+- A view inside a synced block keeps its settings in the original's fence, and its `$this` is the page holding the original.
+
+# Blocks
+
+Write each block as its example shows, never as HTML such as `<details>`, which pages show as raw HTML. A container, `:::name Title` on a line, its blocks, then `:::`, holds Markdown; the outer of nested containers takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and one holding a line of colons, as in a code sample, takes more colons than that line. A fence such as ```kioku-view@1 holds YAML; keep its `@1`. A block written by a newer Kioku, with a higher `@N`, is kept as it is: never rewrite one.
+
+{blocks}
 
 # Colors and attributes
 
@@ -120,17 +131,18 @@ views:
           - property: Stage
             in_group: doing
           - property: Name
-            contains: '<<'
+            contains: draft
     sort:
       - property: Date
         order: ascending
     group_by:
       property: Status
-      hide_empty: true
+      hide_empty: false # a table, list or gallery hides empty groups without it, a board shows them
     columns: [Status, Date] # shown properties in order
   - name: By status
     type: board # a column per group_by value; hidden lists the groups left out, null for no value
     group_by: { property: Status, hidden: [Archived] }
+    sub_group: Area # a row of columns per value; a table or list nests it in each group
 ```
 
 A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
@@ -141,8 +153,12 @@ Filter operators: {operators}. at_least and at_most take numbers; after, before,
 // MARK: - Workspace and identity
 
 /// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or
-/// the build's own folder in Application Support
+/// the build's own folder in Application Support. Rust's tests keep theirs in a temporary folder, so the workspaces
+/// they open are never this device's.
 pub fn state_dir() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join("kioku-test-state");
+    }
     return state_dir_from(
         std::env::var("KIOKU_STATE_DIR").ok(),
         cfg!(debug_assertions),
@@ -250,7 +266,7 @@ pub struct QueryDatabaseArgs {
     /// `Name` is the title. An item can instead be {"any": [...]} or {"all": [...]}, nested to any depth. The
     /// operators and what each takes are get_guide's "Views". Examples:
     /// {"property": "Date", "on_or_after": "today"}, {"property": "Date", "within": "next_7_days"},
-    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "<<"}]}.
+    /// {"any": [{"property": "Stage", "in_group": "doing"}, {"property": "Name", "contains": "draft"}]}.
     /// {"property": "Status", "op": "is", "value": "Done"} works too. Unknown properties, operators and values
     /// are errors that name them.
     pub filters: Option<Vec<Value>>,
@@ -309,9 +325,9 @@ pub struct CreatePageArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 pub struct CreateFromTemplateArgs {
-    /// The database folder, such as "Journal", or its folder name when only one database has it
+    /// The database folder, such as "Meetings", or its folder name when only one database has it
     pub database: String,
-    /// The template's name in the database's `_templates/` folder, such as "daily". The database's default when left
+    /// The template's name in the database's `_templates/` folder, such as "standup". The database's default when left
     /// out.
     pub template: Option<String>,
     /// The day the template's variables mean: YYYY-MM-DD, today, yesterday or tomorrow. Today when left out.
@@ -375,8 +391,38 @@ fn page_path(root: &Path, path: &str) -> Result<String, String> {
     return Ok(path);
 }
 
+/// The window's blocks as its registry describes them, written by `src/modules/editor/blocks/registry-data.test.ts`
+/// as the bindings are, so the guide teaches each block as the editor reads it
+const BLOCKS: &str = include_str!("blocks.gen.json");
+
+/// What the guide takes of a block of `BLOCKS`
+#[derive(Deserialize)]
+struct GuideBlock {
+    label: String,
+    description: String,
+    /// Markdown as a page holds it, each ending with a line ending
+    examples: Vec<String>,
+}
+
+/// The blocks of `BLOCKS` as the guide's section: each block's name, what it is for and its examples
+fn guide_blocks() -> String {
+    let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).unwrap_or_default();
+    let mut out = String::new();
+    for block in blocks {
+        out.push_str(&format!("## {}\n\n{}\n\n", block.label, block.description));
+        for example in &block.examples {
+            // A fence longer than any run of backticks inside, so an example holding a fence stays whole
+            let longest = example.split(|c| c != '`').map(str::len).max().unwrap_or(0);
+            let fence = "`".repeat((longest + 1).max(3));
+            out.push_str(&format!("{fence}md\n{example}{fence}\n\n"));
+        }
+    }
+    return out.trim_end().to_string();
+}
+
 /// `RULES` with Rust's own lists filled in, so what the guide teaches is what the reader takes: the layouts
-/// (`ViewType`), the filter operators, relative days and windows, the status groups and the attributes' colors
+/// (`ViewType`), the filter operators, relative days and windows, the status groups, the attributes' colors and the
+/// window's blocks
 fn guide_rules() -> String {
     use crate::modules::database::dates::{RELATIVE_DAYS, WINDOWS};
     use kioku_format::database::StatusGroup;
@@ -384,7 +430,7 @@ fn guide_rules() -> String {
         .iter()
         .map(|(name, _)| *name)
         .collect();
-    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|(name, _)| *name).collect();
+    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|day| day.name).collect();
     let groups: Vec<&str> = StatusGroup::ALL.iter().map(|group| group.name()).collect();
     return RULES
         .replace("{layouts}", &format_words::view_types())
@@ -395,7 +441,8 @@ fn guide_rules() -> String {
         .replace(
             "{colors}",
             &format_words::listed(kioku_markdown::COLORS, "or"),
-        );
+        )
+        .replace("{blocks}", &guide_blocks());
 }
 
 pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
@@ -457,13 +504,76 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
         })));
     }
     let (properties, _) = frontmatter::parse(&text);
-    return Ok(to_json(&json!({
+    let mut answer = json!({
         "path": path,
-        "title": title::read(&path, &text).text,
+        "title": title::read(&path, &text).written,
         "base_id": base_id,
         "properties": properties,
         "text": text,
-    })));
+    });
+    let embeds = embeds_shown(root, &path, &text)?;
+    if !embeds.is_empty() {
+        answer["embeds"] = Value::Array(embeds);
+    }
+    return Ok(to_json(&answer));
+}
+
+/// What each embed block of the page shows, one level deep: its line, and the Markdown of the page or block it
+/// shows with that page's path, or why it shows nothing
+fn embeds_shown(root: &Path, path: &str, text: &str) -> Result<Vec<Value>, String> {
+    let document = kioku_markdown::parse(text);
+    let mut out = Vec::new();
+    for embed in kioku_markdown::embeds(&document) {
+        let line = embed.span.of(text);
+        let shown = page_blocks::read_embed(root, path, &embed_link(&embed), &[])?;
+        let copy = match &shown {
+            EmbedTarget::Block { text, span, .. } => page_blocks::copy_of(text, (*span).into()),
+            EmbedTarget::Page { text, .. } => page_blocks::copy_of_page(text),
+            _ => Ok(String::new()),
+        };
+        let value = match shown {
+            EmbedTarget::Block { path, .. } | EmbedTarget::Page { path, .. } => json!({
+                "embed": line,
+                "from": path,
+                "shows": copy?,
+            }),
+            other => json!({ "embed": line, "missing": missing_embed(&other) }),
+        };
+        out.push(value);
+    }
+    return Ok(out);
+}
+
+/// An embed's text between `[[` and `]]` without its label
+fn embed_link(embed: &kioku_markdown::Embed) -> String {
+    return match &embed.anchor {
+        Some(anchor) => format!("{}#^{anchor}", embed.target),
+        None => embed.target.clone(),
+    };
+}
+
+/// Why an embed shows nothing, in words for the agent
+fn missing_embed(target: &EmbedTarget) -> String {
+    return match target {
+        EmbedTarget::BlockMissing {
+            path,
+            anchor,
+            found_in: Some(found_in),
+        } => format!(
+            "{path} has no block ^{anchor}; {found_in} has one, so the embed may mean that page"
+        ),
+        EmbedTarget::BlockMissing { path, anchor, .. } => format!("{path} has no block ^{anchor}"),
+        EmbedTarget::Missing { target } => format!("no page is {target}"),
+        EmbedTarget::Ambiguous { paths } => {
+            format!(
+                "more than one page fits: {}; write the full path",
+                paths.join(", ")
+            )
+        }
+        EmbedTarget::Cycle => "it would show the page inside itself".to_string(),
+        EmbedTarget::TooDeep => "it is too deep".to_string(),
+        EmbedTarget::Block { .. } | EmbedTarget::Page { .. } => String::new(),
+    };
 }
 
 pub fn search(root: &Path, args: SearchArgs) -> Result<String, String> {
@@ -537,7 +647,6 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         view.filters.append(&mut query.filters);
         if !query.sorts.is_empty() {
             view.sorts = std::mem::take(&mut query.sorts);
-            view.order = None;
         }
         view.limit = query.limit;
         query = view;
@@ -570,13 +679,13 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
-/// `text` with `properties` set line by line, like the app's property edits, see `kioku_format::frontmatter`
+/// `text` with `properties` set line by line as the window sets them, its dates included (`apply::with_properties`)
 fn with_properties(
     path: &str,
     text: &str,
     properties: &Map<String, Value>,
 ) -> Result<String, String> {
-    return frontmatter::set(text, properties, &[])
+    return apply::with_properties(text, properties.clone(), &[], &[], &[])
         .map_err(|refusal| format_words::refusal(refusal, path));
 }
 
@@ -709,6 +818,8 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
         checks::check_removal(&path, &base_text, &text, allow_removing)?;
     }
     check_views(root, &path, &base_text, &text)?;
+    checks::check_anchors(&path, &base_text, &text)?;
+    check_embeds(root, &path, &base_text, &text)?;
     return write(root, &author, &path, text, base);
 }
 
@@ -746,6 +857,59 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
     let schemas = Schemas::load(root)?;
     for block in added {
         definition::check_block(&schemas, &block)?;
+    }
+    return Ok(());
+}
+
+/// Refuses an embed a write adds that shows nothing: one naming no page or a block its page doesn't hold, more than
+/// one page, or the block holding the embed itself. An embed of the page being written reads its new text, so a
+/// write may add an anchor and an embed of it at once.
+fn check_embeds(root: &Path, path: &str, base: &str, text: &str) -> Result<(), String> {
+    if !is_page(path) {
+        return Ok(());
+    }
+    let links = |text: &str| -> Vec<String> {
+        return kioku_markdown::embeds(&kioku_markdown::parse(text))
+            .iter()
+            .map(|embed| embed_link(embed).to_ascii_lowercase())
+            .collect();
+    };
+    let before = links(base);
+    let document = kioku_markdown::parse(text);
+    for embed in kioku_markdown::embeds(&document) {
+        let link = embed_link(&embed);
+        if before.contains(&link.to_ascii_lowercase()) {
+            continue;
+        }
+        let line = embed.span.of(text);
+        let shown = page_blocks::read_embed(root, path, &link, &[])?;
+        let own = match &shown {
+            EmbedTarget::Block { path: p, .. } | EmbedTarget::BlockMissing { path: p, .. } => {
+                p == path
+            }
+            _ => false,
+        };
+        if own {
+            let anchor = embed.anchor.as_deref().unwrap_or_default();
+            let Some(block) = kioku_markdown::anchored(&document.blocks, anchor) else {
+                return Err(format!(
+                    "{line} names no block of {path}, so nothing was written. Add the anchor ^{anchor} to the block it should show."
+                ));
+            };
+            if block.span.start <= embed.span.start && embed.span.end <= block.span.end {
+                return Err(format!(
+                    "{line} is inside the block it shows, so nothing was written. Put it outside that block."
+                ));
+            }
+            continue;
+        }
+        if matches!(shown, EmbedTarget::Block { .. } | EmbedTarget::Page { .. }) {
+            continue;
+        }
+        return Err(format!(
+            "{line} shows nothing: {}. Nothing was written. Fix the embed and try again.",
+            missing_embed(&shown)
+        ));
     }
     return Ok(());
 }
@@ -810,7 +974,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
                 ));
             }
             // Named as the app names a page for its title, with `-2` when the name is taken
-            let name = format!("{}.md", names::file_name(title, NameStyle::Slug));
+            let words = title::words_alone(title, title::Days::Written);
+            let name = format!("{}.md", names::file_name(&words, NameStyle::Slug));
             free_path(root, database, &name, false)
         }
         _ => return Err("Give a path, or a database and a title".to_string()),
@@ -872,6 +1037,10 @@ pub fn create_from_template(
         at: args.at,
         title: args.title,
         properties: args.properties,
+        // An agent names the day it means, and is answered its page when it is there
+        always_new: None,
+        links: None,
+        empty: None,
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);
@@ -1379,6 +1548,19 @@ mod tests {
             assert!(guide.contains(&format!(" {word}")), "{word}");
         }
         assert!(!guide.contains("{colors}") && !guide.contains("{operators}"));
+        // Every block the window has, with its examples, from the registry's data
+        let blocks: Vec<GuideBlock> = serde_json::from_str(BLOCKS).expect("blocks.gen.json reads");
+        assert!(blocks.len() > 10);
+        for block in blocks {
+            assert!(
+                guide.contains(&format!("## {}\n", block.label)),
+                "{}",
+                block.label
+            );
+            for example in block.examples {
+                assert!(guide.contains(&example), "{example}");
+            }
+        }
     }
 
     #[test]
@@ -1390,7 +1572,7 @@ mod tests {
             .unwrap()
             .to_string();
         let schema = format!(
-            "{}templates:\n  default: Review\n  repeat:\n    - template: Review\n      every: week\n      on: [monday, friday]\n      at: '08:00'\n      title: 'Review {{{{week}}}}'\n",
+            "{}templates:\n  default: Review\n  repeat:\n    - template: Review\n      every: week\n      on: [monday, friday]\n      at: '08:00'\n",
             fs_read(root, "Reading list/database.yaml")
         );
         schema_edit(root, &agent(), &base, &schema).unwrap();
@@ -1529,6 +1711,62 @@ mod tests {
             text,
             "---\nStatus: Done\nAuthor: Frank Herbert\nRating: 5\n---\nGreat book.\n"
         );
+    }
+
+    // The window writes a date it was handed as `{ start, end }` as the format writes it, and an agent's goes the same
+    // way, whether it makes a page or writes one's text with properties
+    #[test]
+    fn agents_dates_are_written_as_the_windows_are() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let properties = Map::from_iter([
+            (
+                "Started".to_string(),
+                json!({ "start": "2026-03-01", "end": null }),
+            ),
+            (
+                "Read".to_string(),
+                json!({ "start": "2026-03-01T09:00", "end": "2026-03-02" }),
+            ),
+        ]);
+        let window = crate::modules::pages::commands::with_properties(
+            "Great book.\n".to_string(),
+            crate::modules::pages::commands::PropertyChanges {
+                set: properties.clone(),
+                remove: Vec::new(),
+                empty: Vec::new(),
+                rename: Vec::new(),
+            },
+        )
+        .unwrap();
+        assert!(window.contains("Started: 2026-03-01\n"), "{window}");
+        assert!(window.contains("2026-03-02T00:00"), "{window}");
+
+        let created = CreatePageArgs {
+            path: Some("Started.md".to_string()),
+            database: None,
+            title: None,
+            properties: Some(properties.clone()),
+            body: Some("Great book.\n".to_string()),
+            reason: "Test".to_string(),
+            summary: None,
+        };
+        create_page(root, &agent(), created).unwrap();
+        assert_eq!(read(root, "Started.md")["text"], json!(window));
+
+        let page = read(root, "Garden.md");
+        let edited = EditPageArgs {
+            path: "Garden.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: None,
+            allow_removing: None,
+            text: Some("Great book.\n".to_string()),
+            properties: Some(properties),
+            reason: "Test".to_string(),
+            summary: None,
+        };
+        edit_page(root, &agent(), edited).unwrap();
+        assert_eq!(read(root, "Garden.md")["text"], json!(window));
     }
 
     #[test]
@@ -1737,6 +1975,64 @@ mod tests {
     }
 
     #[test]
+    fn query_database_shows_a_view_by_a_reverse_side_a_relative_day_and_its_order() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let day = |days: i64| {
+            let today = chrono::Local::now().date_naive();
+            return (today + chrono::Duration::days(days))
+                .format("%Y-%m-%d")
+                .to_string();
+        };
+        files::write(
+            root,
+            "Terms/database.yaml",
+            "properties: []\nviews:\n  - name: Halves\n    filter:\n      - property: Lessons\n        contains: Halves\n",
+        )
+        .unwrap();
+        files::write(root, "Terms/Spring.md", "---\ntitle: Spring\n---\n").unwrap();
+        files::write(root, "Terms/Autumn.md", "---\ntitle: Autumn\n---\n").unwrap();
+        files::write(
+            root,
+            "Lessons/database.yaml",
+            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [Quarters, Halves]\n",
+        )
+        .unwrap();
+        for (title, term, due) in [
+            ("Halves", "Spring", day(-2)),
+            ("Quarters", "Spring", day(-6)),
+            ("Angles", "Autumn", day(-30)),
+        ] {
+            let text = format!("---\ntitle: {title}\nTerm: \"[[{term}]]\"\nDue: {due}\n---\n");
+            files::write(root, &format!("Lessons/{title}.md"), &text).unwrap();
+        }
+        let titles = |database: &str, view: &str| -> Vec<String> {
+            let answer = query_database(
+                root,
+                QueryDatabaseArgs {
+                    database: database.to_string(),
+                    filters: None,
+                    sorts: None,
+                    view: Some(view.to_string()),
+                    limit: None,
+                },
+            )
+            .unwrap();
+            let rows: Value = serde_json::from_str(&answer).unwrap();
+            return rows["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["title"].as_str().unwrap().to_string())
+                .collect();
+        };
+        // The terms whose reverse side lists Halves, as the person's view shows them
+        assert_eq!(titles("Terms", "Halves"), ["Spring"]);
+        // Lessons from a week ago on, the two the sort ties in the view's dragged order
+        assert_eq!(titles("Lessons", "This week"), ["Quarters", "Halves"]);
+    }
+
+    #[test]
     fn an_edit_that_changes_nothing_writes_nothing() {
         let dir = guided_workspace();
         let root = dir.path();
@@ -1867,6 +2163,55 @@ mod tests {
             reason: "Rewrite".to_string(),
             summary: None,
         };
+    }
+
+    #[test]
+    fn read_page_shows_what_each_embed_shows_and_edit_page_refuses_one_showing_nothing() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Life.md",
+            ":::synced ^read-my-commitment\n\n> [!tip] Read my commitment ^tip\n\n:::\n",
+        )
+        .unwrap();
+        files::write(
+            root,
+            "Monday.md",
+            "![[Life#^read-my-commitment]]\n\n![[Nowhere]]\n",
+        )
+        .unwrap();
+
+        let page = read(root, "Monday.md");
+
+        assert_eq!(
+            page["embeds"],
+            json!([
+                {
+                    "embed": "![[Life#^read-my-commitment]]",
+                    "from": "Life.md",
+                    "shows": "> [!tip] Read my commitment",
+                },
+                { "embed": "![[Nowhere]]", "missing": "no page is Nowhere" },
+            ])
+        );
+        let refused =
+            |text: &str| edit_page(root, &agent(), whole_text(root, "Monday.md", text, true));
+        let dangling =
+            refused("![[Life#^read-my-commitment]]\n\n![[Nowhere]]\n\n![[Life#^nothing]]\n")
+                .unwrap_err();
+        assert!(
+            dangling.contains("Life.md has no block ^nothing"),
+            "{dangling}"
+        );
+        let inside =
+            refused("![[Nowhere]]\n\n:::synced ^mine\n\n![[Monday#^mine]]\n\n:::\n").unwrap_err();
+        assert!(inside.contains("inside the block it shows"), "{inside}");
+        // An anchor and an embed of it in one write
+        let own = "![[Nowhere]]\n\nNotes ^notes\n\n![[Monday#^notes]]\n";
+        assert!(refused(own).is_ok());
+        let twice = refused("![[Nowhere]]\n\nNotes ^notes\n\nMore ^Notes\n").unwrap_err();
+        assert!(twice.contains("^notes on two blocks"), "{twice}");
     }
 
     #[test]
@@ -2260,7 +2605,9 @@ mod tests {
         assert!(reply.starts_with(&format!("Made {path}.")), "{reply}");
         assert_eq!(
             fs_read(root, &path),
-            format!("---\ntitle: \"{today}\"\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
+            format!(
+                "---\ntitle: \"@{today}\"\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n"
+            )
         );
         let by = agent_edits::attribution(root)
             .unwrap()

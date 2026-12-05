@@ -142,3 +142,14 @@ interface TLinkRequest {
 	resolve: (target: LinkTarget) => void;
 	reject: (error: unknown) => void;
 }
+
+/**
+ * A link's target and the anchor of the block it names, `page#^id` as a link to a block opens, `null` for a link to a
+ * page
+ */
+export function splitBlockLink(value: string): { target: string; anchor: string | null } {
+	const at = value.indexOf('#^');
+	return at < 0
+		? { target: value, anchor: null }
+		: { target: value.slice(0, at), anchor: value.slice(at + 2) || null };
+}

@@ -114,7 +114,7 @@ export interface TDatabaseSchemaState {
 }
 
 /**
- * Every database in the workspace by folder, as Rust reads them, for relation targets and embedded views. Read
+ * Every database in the workspace by folder, as Rust reads them, for relation targets and view blocks. Read
  * again when databases come or go, and when a database.yaml changes.
  */
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
@@ -252,7 +252,7 @@ function isDatabaseFile(path: string): boolean {
 }
 
 // The last read of every database by workspace, shared by the views showing at once, such as a dashboard's
-// embedded ones, so a change reads them once rather than once per view
+// view blocks, so a change reads them once rather than once per view
 const schemaReads = new WeakMap<
 	WorkspaceCx,
 	{ cause: TSchemaReadCause; list: Promise<TDatabaseSchema[]> }
@@ -442,12 +442,18 @@ interface TDatabaseRowsState {
 // Rows a gallery shows at first, and "Load more" adds, on a database's page
 export const PAGE_SIZE = 100;
 
-// Rows a view embedded in a page shows before "Load more" while its block sets no `limit`, Notion's load limit, so
+// Rows a view block shows before "Load more" while its block sets no `limit`, Notion's load limit, so
 // a page with several big views opens fast
-export const EMBED_ROWS = 10;
+export const VIEW_BLOCK_ROWS = 10;
 
-// The load limits Notion offers for a view in a page, "Show on first load"
-export const EMBED_LIMITS = [10, 25, 50, 100] as const;
+// The load limits Notion offers for a view in a page
+export const VIEW_BLOCK_LIMITS = [10, 25, 50, 100] as const;
+
+/** A view in a page's load limit, Notion's: the rows it shows before "Load more", and how View settings sets it */
+export interface TLoadLimit {
+	value: number;
+	onChange: (limit: number) => void;
+}
 
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;
@@ -456,8 +462,8 @@ const SEARCH_RESULTS = 50;
 const SEARCH_ROWS = 10_000;
 
 /**
- * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Monday, 30 November 2026"
- * for `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
+ * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Today" for today's
+ * `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
  * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
  * matches (`rankMatch`).
  */
@@ -551,7 +557,9 @@ export function useRowQueries(
 		}
 		let isCurrent = true;
 		const list = JSON.parse(key) as RowQuery[];
-		Promise.all(list.map((q) => commands.queryRows(workspace.root, q)))
+		// In one call, so a board's columns, which differ only in their window, sort the rows once
+		commands
+			.queryRowsMany(workspace.root, list)
 			.then((pages) => {
 				remember(workspace, `columns:${key}`, pages);
 				if (isCurrent) {

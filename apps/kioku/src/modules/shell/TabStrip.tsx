@@ -35,6 +35,7 @@ import {
 	type TabsCx,
 	type TTab
 } from '../workspace';
+import { HomeButton } from './home/HomeWindow';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -62,6 +63,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<div data-tauri-drag-region className="bg-base-300 flex h-10 w-full shrink-0 items-center">
 			<TabControls shell={shell} tabs={tabs} />
+			<HomeButton onClick={() => shell.showHome()} />
 			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
 			<div
 				ref={listRef}
@@ -83,6 +85,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 							hasOthers={list.length > 1}
 							// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
 							digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
+							onSelect={() => tabs.select(tab.id)}
 							onPointerDown={(e) => startDrag(e, tab.id)}
 						/>
 					);
@@ -188,7 +191,8 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 };
 
 const StripTab: React.FC<TStripTabProps> = (props) => {
-	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onPointerDown } = props;
+	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onSelect, onPointerDown } =
+		props;
 	const workspace = useWorkspace();
 	const kind = useCompute(
 		workspace.tree.$tree,
@@ -198,7 +202,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
 	const shownName = useShownTitle(
-		mode === 'home' ? tab.path : null,
+		mode === 'pages' ? tab.path : null,
 		tab.path == null ? '' : workspace.tree.pageTitle(tab.path)
 	);
 	const title =
@@ -206,12 +210,12 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			? 'New tab'
 			: review != null
 				? reviewTitle(review, (path) => workspace.tree.pageTitle(path))
-				: mode === 'home'
+				: mode === 'pages'
 					? pageName(shownName)
 					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {
-		if (tab.path == null || mode !== 'home') {
+		if (tab.path == null || mode !== 'pages') {
 			return;
 		}
 		void copyText(tab.path, 'path');
@@ -240,7 +244,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
 	// It grows in from nothing when it opens, and shrinks away when it closes.
 	const chip = cn(
-		'group/tab relative flex h-7 w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent
@@ -280,7 +284,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 						onKeyDown={(e) => {
 							if (e.key === 'Enter' || e.key === ' ') {
 								e.preventDefault();
-								tabs.select(tab.id);
+								onSelect();
 							}
 						}}
 						className={chip}
@@ -317,10 +321,10 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
-				<MenuItem disabled={mode !== 'home'} onClick={() => tabs.duplicate(tab.id)}>
+				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
 					Duplicate
 				</MenuItem>
-				<MenuItem disabled={tab.path == null || mode !== 'home'} onClick={copyPath}>
+				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>
@@ -338,6 +342,8 @@ interface TStripTabProps {
 	hasOthers: boolean;
 	/** The ⌘ digit that jumps to the tab, shown while ⌘ is held */
 	digit: number | null;
+	/** Selects the tab, as Enter does on it */
+	onSelect: () => void;
 	onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
 }
 

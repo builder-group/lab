@@ -1,6 +1,17 @@
 import type { Node } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
-import { addColumn, addRow, alignColumn, cellAt, removeColumn, removeRow } from '../ops/table';
+import {
+	addColumn,
+	addRow,
+	alignColumn,
+	cellAt,
+	clearColumn,
+	clearRow,
+	duplicateColumn,
+	duplicateRow,
+	removeColumn,
+	removeRow
+} from '../ops/table';
 import type { BlockPortals, TPortalHandle } from './BlockPortals';
 import { TableHandles, type TTableCommand, type TTableHandlesProps } from './TableHandles';
 
@@ -123,6 +134,18 @@ export class TableView implements NodeView {
 			case 'addColumn':
 				// The caret goes to the new column's header, where it is named
 				addColumn(tr, pos, Math.min(command.at, columns), 0);
+				break;
+			case 'duplicateRow':
+				duplicateRow(tr, pos, command.at, isHere ? caret.column : 0);
+				break;
+			case 'clearRow':
+				clearRow(tr, pos, command.at, isHere ? caret.column : 0);
+				break;
+			case 'duplicateColumn':
+				duplicateColumn(tr, pos, command.at, isHere ? caret.row : 0);
+				break;
+			case 'clearColumn':
+				clearColumn(tr, pos, command.at, isHere ? caret.row : 0);
 				break;
 			case 'removeRow':
 				removeRow(tr, pos, command.at);

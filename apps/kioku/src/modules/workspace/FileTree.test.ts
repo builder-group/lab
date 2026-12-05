@@ -7,7 +7,7 @@ vi.mock('@/environment', async (importOriginal) => {
 	return {
 		...original,
 		commands: {
-			listFiles: vi.fn(),
+			fileEntries: vi.fn(),
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
 			readSettings: vi.fn()
@@ -15,7 +15,7 @@ vi.mock('@/environment', async (importOriginal) => {
 	};
 });
 
-const listFiles = vi.mocked(commands.listFiles);
+const fileEntries = vi.mocked(commands.fileEntries);
 const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
 
 function page(path: string): FileEntry {
@@ -33,9 +33,9 @@ function page(path: string): FileEntry {
 describe('FileTree class', () => {
 	beforeEach(() => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
-		vi.mocked(commands.pageTitles).mockResolvedValue({});
+		vi.mocked(commands.pageTitles).mockResolvedValue({ shown: {}, written: {} });
 		vi.mocked(commands.readSettings).mockResolvedValue(NO_SETTINGS);
-		listFiles.mockReset();
+		fileEntries.mockReset();
 	});
 
 	it('should drop an answer older than one already applied', async () => {
@@ -43,7 +43,7 @@ describe('FileTree class', () => {
 		const listed: number[] = [];
 		const tree = new FileTree('/workspace', 'Workspace', (read) => listed.push(read));
 		let answerFirst = (_files: FileEntry[]): void => {};
-		listFiles
+		fileEntries
 			.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
 			.mockResolvedValueOnce([page('Ideas.md'), page('Garden.md')]);
 
@@ -62,7 +62,7 @@ describe('FileTree class', () => {
 	it('should keep the file list when a read lists the same files', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockImplementation(() => Promise.resolve([page('Ideas.md'), page('Garden.md')]));
+		fileEntries.mockImplementation(() => Promise.resolve([page('Ideas.md'), page('Garden.md')]));
 		await tree.refresh();
 		const onFiles = vi.fn();
 		tree.$files.listen(onFiles);
@@ -78,10 +78,13 @@ describe('FileTree class', () => {
 	it('should title pages as Rust reads them, a page gone since by its last title, and a folder by its name', async () => {
 		// Prepare
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockResolvedValue([page('garden-plan.md')]);
+		fileEntries.mockResolvedValue([page('garden-plan.md')]);
 		vi.mocked(commands.pageTitles)
-			.mockResolvedValueOnce({ 'garden-plan.md': 'Garden plan' })
-			.mockResolvedValueOnce({ 'ideas/garden-plan.md': 'Garden plan' });
+			.mockResolvedValueOnce({ shown: { 'garden-plan.md': 'Garden plan' }, written: {} })
+			.mockResolvedValueOnce({
+				shown: { 'ideas/garden-plan.md': 'Garden plan', 'Journal/today.md': 'Today' },
+				written: { 'Journal/today.md': '@2026-12-03' }
+			});
 		await tree.refresh();
 
 		// Act: the page moved, and the next read lists it at its new path
@@ -90,13 +93,57 @@ describe('FileTree class', () => {
 		// Assert
 		expect(tree.titleOf('ideas/garden-plan.md')).toBe('Garden plan');
 		expect(tree.titleOf('garden-plan.md')).toBe('Garden plan');
-		expect(tree.pageTitle('Journal/2026-11-27')).toBe('Friday, 27 November 2026');
+		expect(tree.pageTitle('Journal/2026-11-27')).toBe('2026-11-27');
 		expect(tree.titleOf('ideas')).toBe('ideas');
+		// A title shows in words, and keeps how `title:` holds it for an Undo
+		expect(tree.pageTitle('Journal/today.md')).toBe('Today');
+		expect(tree.writtenTitleOf('Journal/today.md')).toBe('@2026-12-03');
+		expect(tree.writtenTitleOf('ideas/garden-plan.md')).toBe('Garden plan');
+	});
+
+	it("should list a write's change at once, with titles following moves, and drop a read asked before it", async () => {
+		// Prepare: a read on its way when a move answers
+		const listed: number[] = [];
+		const tree = new FileTree('/workspace', 'Workspace', (read) => listed.push(read));
+		fileEntries.mockResolvedValueOnce([page('Ideas.md'), page('garden.md')]);
+		vi.mocked(commands.pageTitles).mockResolvedValueOnce({
+			shown: { 'Ideas.md': 'Ideas', 'garden.md': 'Garden' },
+			written: {}
+		});
+		await tree.refresh();
+		let answerRead = (_files: FileEntry[]): void => {};
+		fileEntries.mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)));
+		const before = tree.refresh();
+
+		// Act: `garden.md` moved into `Ideas`, a folder new beside its page
+		tree.take(
+			{
+				gone: ['garden.md'],
+				entries: [
+					{ ...page('Ideas'), isDir: true, kind: 'folder', after: null },
+					{ ...page('Ideas/garden.md'), after: null }
+				]
+			},
+			[{ from: 'garden.md', to: 'Ideas/garden.md' }]
+		);
+		const taken = tree.$files.get().map((file) => file.path);
+		answerRead([page('Ideas.md'), page('garden.md')]);
+		await before;
+
+		// Assert
+		expect(taken).toEqual(['Ideas', 'Ideas/garden.md', 'Ideas.md']);
+		expect(tree.$files.get().map((file) => file.path)).toEqual(taken);
+		expect(tree.isPage('Ideas/garden.md')).toBe(true);
+		expect(tree.isPage('Ideas')).toBe(false);
+		expect(tree.has('garden.md')).toBe(false);
+		expect(tree.titleOf('Ideas/garden.md')).toBe('Garden');
+		expect(tree.titleOf('garden.md')).toBe('Garden');
+		expect(listed).toEqual([1, 3]);
 	});
 
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		listFiles.mockResolvedValue([]);
+		fileEntries.mockResolvedValue([]);
 		vi.mocked(commands.readSettings)
 			.mockResolvedValueOnce({ ...NO_SETTINGS, name: 'Garden club' })
 			.mockResolvedValueOnce(NO_SETTINGS);

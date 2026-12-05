@@ -1,7 +1,14 @@
 import { tellError } from '@/components';
-import { commands, type Relocated, type TrashItem } from '@/environment';
+import {
+	commands,
+	type Listed,
+	type Relocated,
+	type TitleInput,
+	type TrashItem
+} from '@/environment';
+import { isoDay } from '@/lib';
 import { baseName, parentPath } from './page-file';
-import { findHolder } from './tree';
+import type { TShownMove } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { WriteGateway } from './WriteGateway';
 
@@ -21,6 +28,9 @@ export interface TPlace {
  * points what names it at its new place (`relocate`), and the tabs, the peek and the open pages follow it.
  */
 export class PageFiles {
+	// The last rename asked for, which the next one waits for, see `rename`
+	private renaming: Promise<unknown> = Promise.resolve();
+
 	constructor(
 		private readonly workspace: WorkspaceCx,
 		private readonly writes: WriteGateway
@@ -28,20 +38,36 @@ export class PageFiles {
 
 	/**
 	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
-	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
-	 * keeps every character typed; only the file name drops what a slug can't hold.
+	 * slug of the title's words, `untitled` for an empty one, with every link that named it (`commands.retitlePage`).
+	 * The title keeps every character typed; only the file name drops what a slug can't hold. A string is text typed
+	 * in a plain field, which a mention or link in it doesn't start. Renames go one after another, and each renames
+	 * the page where the ones before left it: a title left again while its last rename is on its way, such as a date
+	 * picked and then deleted, names the page where it was.
 	 */
-	rename(path: string, title: string): Promise<string> {
-		const { root, tree, openPages, places } = this.workspace;
-		const before = tree.titleOf(path);
-		const run = this.relocate(path, async () => {
-			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
-			await openPages.readsBelow(path);
-			const relocated = await commands.retitlePage(root, path, title);
-			tree.knowTitle(relocated.path, title);
-			// Its file holds the new title now, so an open page reads it again, keeping what is typed
-			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
-		});
+	rename(path: string, next: string | TitleInput): Promise<string> {
+		const { root, tree, openPages, places, paths } = this.workspace;
+		const title: TitleInput = typeof next === 'string' ? { text: next } : next;
+		// The title as `title:` held it, its mentions and links included, for the Undo
+		const before: TitleInput = { written: tree.writtenTitleOf(path) };
+		const run = this.renaming
+			.catch(() => undefined)
+			.then(async () => {
+				const from = await paths.pathAfterMoves(path);
+				return this.relocate(from, async () => {
+					// A new page's first read can still be on its way when its title is typed at once, and would find it
+					// moved
+					await openPages.readsBelow(from);
+					const relocated = await commands.retitlePage(root, from, title);
+					const shown =
+						'text' in title && title.text != null
+							? title.text.trim()
+							: await commands.shownTitle(root, relocated.path, title, isoDay(new Date()));
+					tree.knowTitle(relocated.path, shown);
+					// Its file holds the new title now, so an open page reads it again, keeping what is typed
+					return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
+				});
+			});
+		this.renaming = run;
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.writes.record(run, {
@@ -78,7 +104,10 @@ export class PageFiles {
 	}
 
 	private moveNow(path: string, folder: string): Promise<string> {
-		return this.relocate(path, () => commands.movePath(this.workspace.root, path, folder));
+		return this.relocate(path, () => commands.movePath(this.workspace.root, path, folder), {
+			folder,
+			index: null
+		});
 	}
 
 	/**
@@ -103,22 +132,22 @@ export class PageFiles {
 		return run;
 	}
 
-	private async placeNow(path: string, to: TPlace): Promise<string> {
-		const { root, tree } = this.workspace;
-		// The page whose subpages the folder holds keeps the order
-		const parent = to.folder === '' ? null : findHolder(tree.$tree.get(), to.folder);
-		const holder = parent?.kind === 'page' ? parent.path : null;
-		if (holder != null) {
-			await this.writes.flush([holder]);
-		}
-		return this.relocate(path, () =>
-			commands.placePath(root, path, to.folder, to.others, to.index)
+	// The page whose subpages the folder holds keeps the order, its typing written first by `relocate`, with every
+	// open page's
+	private placeNow(path: string, to: TPlace): Promise<string> {
+		const { root } = this.workspace;
+		return this.relocate(
+			path,
+			() => commands.placePath(root, path, to.folder, to.others, to.index),
+			{ folder: to.folder, index: to.index }
 		);
 	}
 
 	// Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path
 	private renameTo(path: string, to: string): Promise<string> {
-		return this.relocate(path, () => commands.renamePath(this.workspace.root, path, to));
+		const folder = parentPath(to);
+		const shown = folder === parentPath(path) ? undefined : { folder, index: null };
+		return this.relocate(path, () => commands.renamePath(this.workspace.root, path, to), shown);
 	}
 
 	/**
@@ -186,7 +215,7 @@ export class PageFiles {
 	async removeWhole(path: string): Promise<() => Promise<void>> {
 		const companion = this.workspace.tree.entry(path)?.companion;
 		const restores = [await this.removeNow(path)];
-		if (companion != null && this.workspace.exists(companion)) {
+		if (companion != null && this.workspace.tree.has(companion)) {
 			restores.push(await this.removeNow(companion));
 		}
 		return async () => {
@@ -204,7 +233,9 @@ export class PageFiles {
 		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
 		let below: string[];
 		try {
-			below = await commands.removePath(root, path);
+			const removed = await commands.removePath(root, path);
+			this.workspace.tree.take(removed.tree);
+			below = removed.files;
 		} finally {
 			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
 			// halfway, whose files gone are in Changes
@@ -222,7 +253,7 @@ export class PageFiles {
 					}),
 				refresh: { paths: below, isTreeChanged: true }
 			});
-			const missing = below.filter((file) => !this.workspace.exists(file));
+			const missing = below.filter((file) => !this.workspace.tree.has(file));
 			if (back != null && missing.length > 0) {
 				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
 				tellError(
@@ -258,17 +289,24 @@ export class PageFiles {
 	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
 	 * written first, the tabs and the peek follow, and an open page whose links changed reloads. `moving` are the
 	 * pages or folders `send` moves, several for Discard all, which takes back several renames in one op.
+	 *
+	 * A move into another folder or to another place, `shown`, shows there in the sidebar at once (`FileTree.showMove`)
+	 * and keeps its old path until Rust's answer, which the tree then takes in the same moment; a move that fails shows
+	 * back where it was, and its caller tells why. So every move, a drag, Move to and their ⌘Z, shows the same way.
 	 */
 	async relocate(
 		moving: string | readonly string[],
-		send: () => Promise<Relocated>
+		send: () => Promise<Listed<Relocated>>,
+		shown?: TShownMove
 	): Promise<string> {
 		const { paths, tree, tabs, openPages, repeats } = this.workspace;
 		const moved = typeof moving === 'string' ? [moving] : moving;
+		const stopShowing =
+			shown != null && typeof moving === 'string' ? tree.showMove(moving, shown) : () => {};
 		const stopMoving = paths.startMoving(
 			moved.flatMap((path) => [path, tree.entry(path)?.companion ?? path])
 		);
-		let relocated: Relocated | null = null;
+		let relocated: Listed<Relocated> | null = null;
 		let settle = (_done: Relocated | null): void => {};
 		try {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
@@ -287,9 +325,15 @@ export class PageFiles {
 			settle(relocated);
 			if (relocated == null) {
 				stopMoving();
+				stopShowing();
 			}
 		}
-		// Before the files refresh, which would close tabs on the old paths
+		// A renamed template keeps repeating under its new name
+		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
+		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
+		// Listed while the old paths still count as moving, so their tabs stay until they follow
+		stopShowing();
+		tree.take(relocated.tree, relocated.moves);
 		const old: string[] = [];
 		for (const { from, to } of relocated.moves) {
 			old.push(...paths.follow(from, to));
@@ -303,9 +347,6 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
-		// A renamed template keeps repeating under its new name; its old path is listed until the refresh
-		const isTemplate = (path: string): boolean => tree.entry(path)?.templateOf != null;
-		const wasTemplate = relocated.moves.some(({ from }) => isTemplate(from));
 		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }

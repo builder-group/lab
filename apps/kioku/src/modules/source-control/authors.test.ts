@@ -28,9 +28,9 @@ describe('versionActivity function', () => {
 			who: 'Claude Code',
 			did: 'edited Life Hub'
 		});
-		expect(versionActivity(version('New Daily 30 Nov, edited Life Hub'), 'Ada')).toEqual({
+		expect(versionActivity(version('New Porto, edited Life Hub'), 'Ada')).toEqual({
 			who: 'You',
-			did: 'created Daily 30 Nov, edited Life Hub'
+			did: 'created Porto, edited Life Hub'
 		});
 	});
 

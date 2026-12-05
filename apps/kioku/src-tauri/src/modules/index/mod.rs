@@ -7,20 +7,23 @@
 //! other stamps, see `files::fresh`. Deleting the index loses nothing: it is rebuilt on the next query.
 //!
 //! A page's body is read through `kioku_markdown`, as the editor and MCP read it: its page links, its headings and
-//! toggle headings, its date mentions and its text for search. So nothing in code, math or HTML counts.
+//! toggle headings, its date mentions, its block anchors and embeds, and its text for search. So nothing in code, math
+//! or HTML counts.
 
 pub mod commands;
+pub mod created;
 pub mod folders;
 
 use crate::environment::{events, workspace};
 use crate::modules::files::{self, fresh, fresh::Reader};
+use kioku_format::database;
 use kioku_format::frontmatter;
-use kioku_format::links;
+use kioku_format::links::{self, Pages, Resolved};
 use kioku_format::media::Icon;
 use kioku_format::names::{self, fold, is_page, stem_of};
 use kioku_format::text;
 use kioku_format::title;
-use kioku_format::title::aliases;
+use kioku_format::title::{aliases, Days};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -34,7 +37,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 8;
+const VERSION: i64 = 14;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -99,19 +102,29 @@ pub fn open(root: &Path) -> Result<Connection, String> {
             "DROP TABLE IF EXISTS pages;
              DROP TABLE IF EXISTS page_text;
              DROP TABLE IF EXISTS links;
-             DROP TABLE IF EXISTS headings;
              DROP TABLE IF EXISTS dates;
              DROP TABLE IF EXISTS aliases;
+             DROP TABLE IF EXISTS anchors;
+             DROP TABLE IF EXISTS embeds;
+             DROP TABLE IF EXISTS views;
+             DROP TABLE IF EXISTS created;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
                  folder TEXT NOT NULL,
+                 -- The title's words with its days as written and its links as their pages' titles, which rows,
+                 -- search and the sidebar's order go by (`kioku_format::title::words`)
                  title TEXT NOT NULL,
+                 -- The title as `title:` holds it, with its mentions and links
+                 written TEXT NOT NULL,
                  -- The title as names compare, which links name pages by after their file names
                  key TEXT NOT NULL,
                  -- The file name without `.md` as names compare, which links name pages by first
                  name TEXT NOT NULL,
                  properties TEXT NOT NULL,
+                 -- When the page's `created:` says it was made, in nanoseconds since the epoch, which wins over the
+                 -- `created` table's time (`created::recorded`)
+                 created INTEGER,
                  modified INTEGER NOT NULL,
                  changed INTEGER NOT NULL,
                  size INTEGER NOT NULL
@@ -139,14 +152,37 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              CREATE INDEX links_source ON links(source, property);
              CREATE INDEX links_key ON links(key);
              CREATE INDEX links_name ON links(name);
-             -- Headings and toggle headings in page order, for `[[Page#Heading]]`
-             CREATE TABLE headings (
+             -- Block anchors, `^id`, lowercased, as ids compare
+             CREATE TABLE anchors (
                  source INTEGER NOT NULL,
-                 level INTEGER NOT NULL,
-                 text TEXT NOT NULL,
                  key TEXT NOT NULL
              );
-             CREATE INDEX headings_source ON headings(source);
+             CREATE INDEX anchors_source ON anchors(source);
+             CREATE INDEX anchors_key ON anchors(key);
+             -- Embed blocks, `![[target#^id]]`, with their target as `links` keeps it and the anchor lowercased,
+             -- NULL for a whole page
+             -- The databases ` ```kioku-view ` blocks name, by `database:` as names compare, whose move rewrites them
+             CREATE TABLE views (
+                 source INTEGER NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX views_source ON views(source);
+             CREATE INDEX views_key ON views(key);
+             CREATE TABLE embeds (
+                 source INTEGER NOT NULL,
+                 target TEXT NOT NULL,
+                 key TEXT NOT NULL,
+                 name TEXT NOT NULL,
+                 anchor TEXT
+             );
+             CREATE INDEX embeds_source ON embeds(source);
+             CREATE INDEX embeds_key ON embeds(key);
+             CREATE INDEX embeds_name ON embeds(name);
+             -- When each page was made, in nanoseconds since the epoch, by its path, looked up once (`created.rs`)
+             CREATE TABLE created (
+                 path TEXT PRIMARY KEY,
+                 at INTEGER NOT NULL
+             );
              -- Date mentions in page text by their first and last day, `YYYY-MM-DD`
              CREATE TABLE dates (
                  source INTEGER NOT NULL,
@@ -210,7 +246,7 @@ pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Resu
     if pending.is_empty() {
         return Ok(());
     }
-    let result = if pending.all || pending.paths.contains("") {
+    let result = if pending.all || pending.paths.contains("") || pending.paths.len() > MANY_PATHS {
         refresh_by_stamps(conn, root, None)
     } else {
         refresh_paths(conn, root, &pending.paths)
@@ -221,6 +257,10 @@ pub fn refresh(conn: &mut Connection, root: &Path, folder: Option<&str>) -> Resu
     return result;
 }
 
+/// More paths than this, such as a property renamed across a big database, are refreshed by stamps instead, which reads
+/// the changed files in batches on another thread while it writes
+const MANY_PATHS: usize = READ_BATCH;
+
 /// Re-reads the pages at or below `paths`, the files and folders a watcher named
 fn refresh_paths(
     conn: &mut Connection,
@@ -230,9 +270,9 @@ fn refresh_paths(
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(sql)?;
+    let mut written = Vec::new();
     for path in paths {
-        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
-        if is_hidden {
+        if files::is_hidden_path(path) {
             continue;
         }
         // Not through a link, like the walk
@@ -268,21 +308,30 @@ fn refresh_paths(
                 continue;
             }
             match fs::read_to_string(root.join(&path)) {
-                Ok(text) => upsert_page(&tx, &path, &text, stamp)?,
+                Ok(text) => {
+                    upsert_page(&tx, &path, &text, stamp)?;
+                    written.push(path);
+                }
                 // A file that isn't UTF-8 text isn't a page
                 Err(_) => delete_page(&tx, &path)?,
             }
         }
     }
-    return tx.commit().map_err(sql);
+    relink_titles(&tx)?;
+    tx.commit().map_err(sql)?;
+    let written: Vec<&str> = written.iter().map(String::as_str).collect();
+    return created::fill(conn, root, &written);
 }
 
 fn indexed_below(conn: &Connection, prefix: &str) -> Result<Vec<String>, String> {
     let mut statement = conn
-        .prepare_cached("SELECT path FROM pages WHERE substr(path, 1, ?2) = ?1")
+        .prepare_cached("SELECT path FROM pages WHERE path >= ?1 AND path < ?2")
         .map_err(sql)?;
+    // The paths that start with `prefix`, a folder's ending in `/`, sort before it with `0`, the byte after `/`, so
+    // the lookup goes by the path's index rather than reading every page
+    let end = format!("{}0", prefix.trim_end_matches('/'));
     let rows = statement
-        .query_map(params![prefix, prefix.chars().count() as i64], |r| r.get(0))
+        .query_map(params![prefix, end], |r| r.get(0))
         .map_err(sql)?;
     return rows.collect::<Result<Vec<String>, _>>().map_err(sql);
 }
@@ -375,7 +424,74 @@ fn refresh_by_stamps(
     for path in indexed.keys().filter(|p| !seen.contains(*p)) {
         delete_page(&tx, path)?;
     }
-    return tx.commit().map_err(sql);
+    let is_changed = !stale.is_empty() || indexed.keys().any(|p| !seen.contains(p));
+    if is_changed {
+        relink_titles(&tx)?;
+    }
+    tx.commit().map_err(sql)?;
+    let read: Vec<&str> = stale.iter().map(|(path, _)| *path).collect();
+    return created::fill(conn, root, &read);
+}
+
+/// Reads the titles that link pages again with their links as the titles of the pages they name, as the index has
+/// them now, so a link by title and the title order go by the words a title shows. A linked page's title reads with
+/// its own links alone, so titles that link each other read once.
+fn relink_titles(conn: &Connection) -> Result<(), String> {
+    let linked: Vec<(i64, String, String, String)> = {
+        let mut statement = conn
+            .prepare_cached(
+                "SELECT id, path, title, written FROM pages WHERE instr(written, '[[') > 0",
+            )
+            .map_err(sql)?;
+        let rows = statement
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .map_err(sql)?;
+        rows.collect::<Result<_, _>>().map_err(sql)?
+    };
+    let pages = IndexOnly(conn);
+    for (id, path, before, written) in linked {
+        let words = title::words(&written, Days::Written, |target| {
+            let Resolved::Page(linked) = links::resolve(&pages, &path, target) else {
+                return None;
+            };
+            return written_title(conn, &linked)
+                .ok()
+                .flatten()
+                .map(|title| title::words_alone(&title, Days::Written));
+        });
+        if words == before {
+            continue;
+        }
+        conn.prepare_cached("UPDATE pages SET title = ?2, key = ?3 WHERE id = ?1")
+            .and_then(|mut s| s.execute(params![id, words, fold(&words)]))
+            .map_err(sql)?;
+        conn.prepare_cached("UPDATE page_text SET title = ?2 WHERE rowid = ?1")
+            .and_then(|mut s| s.execute(params![id, words]))
+            .map_err(sql)?;
+    }
+    return Ok(());
+}
+
+/// The index's pages, which a title's links name while the index reads them; a database a link names reads as its
+/// target, as the index doesn't hold databases
+struct IndexOnly<'a>(&'a Connection);
+
+impl Pages for IndexOnly<'_> {
+    fn named(&self, name: &str) -> Vec<String> {
+        return named(self.0, name).unwrap_or_default();
+    }
+
+    fn titled(&self, title: &str) -> Vec<String> {
+        return titled(self.0, title).unwrap_or_default();
+    }
+
+    fn databases(&self) -> Vec<(String, String)> {
+        return Vec::new();
+    }
+
+    fn is_database(&self, _: &str) -> bool {
+        return false;
+    }
 }
 
 // Pages read and parsed together before their writes, which take turns on the one connection
@@ -522,20 +638,31 @@ struct PageEntry {
     path: String,
     stamp: Stamp,
     folder: String,
+    /// The title's words, its links read alone until `relink_titles` reads them as their pages' titles
     title: String,
+    /// The title as `title:` holds it
+    written: String,
     key: String,
     name: String,
     aliases: Vec<String>,
     /// The frontmatter as JSON
     properties: String,
+    /// When its `created:` says it was made, in nanoseconds
+    created: Option<i64>,
     property_text: String,
-    /// Headings and toggle headings in page order, with their level
-    headings: Vec<(u8, String)>,
+    /// Headings and toggle headings in page order, which search reads
+    headings: Vec<String>,
     body_text: String,
     /// Wikilinks with the property they are in, `None` for the page's text
     links: Vec<(Option<String>, String)>,
     /// Date mentions by their first and last day
     dates: Vec<(String, String)>,
+    /// Block anchors' ids, lowercased
+    anchors: Vec<String>,
+    /// Embed blocks' targets and anchors' ids, lowercased
+    embeds: Vec<(String, Option<String>)>,
+    /// The databases its view blocks name, as names compare
+    views: Vec<String>,
 }
 
 impl PageEntry {
@@ -556,15 +683,20 @@ impl PageEntry {
             stamp,
             folder: names::parent(path).to_string(),
             title: title.to_string(),
+            written: title::escaped(title),
             key: fold(title),
             name: fold(stem_of(path)),
             aliases: Vec::new(),
             properties: "{}".to_string(),
+            created: None,
             property_text: String::new(),
             headings: Vec::new(),
             body_text: String::new(),
             links: Vec::new(),
             dates: Vec::new(),
+            anchors: Vec::new(),
+            embeds: Vec::new(),
+            views: Vec::new(),
         };
     }
 
@@ -576,13 +708,21 @@ impl PageEntry {
         let (properties, body) = frontmatter::parse(text);
         // The body through the Markdown engine, so links, headings and dates in code don't count
         let document = kioku_markdown::parse(body);
-        let title = title::of(&properties, &document, path).text;
+        let written = title::of(&properties, &document, path).written;
+        let title = title::words_alone(&written, Days::Written);
         let facts = kioku_markdown::extract(&document);
         let mut page_links: Vec<(Option<String>, String)> = Vec::new();
         for (name, value) in &properties {
+            if name == title::TITLE_KEY {
+                continue;
+            }
             for target in links::in_value(value) {
                 page_links.push((Some(name.clone()), target));
             }
+        }
+        // A title's links are the page's own, as its text's are
+        for target in title::link_targets(&written) {
+            page_links.push((None, links::target(&target).to_string()));
         }
         for link in &facts.links {
             let target = links::target(&link.target);
@@ -611,15 +751,39 @@ impl PageEntry {
                 .map(|alias| fold(alias))
                 .collect(),
             title,
+            written,
             property_text: property_text(&properties),
+            created: created::recorded(&properties),
             properties: Value::Object(properties).to_string(),
             headings: kioku_markdown::outline(&document)
                 .into_iter()
-                .map(|heading| (heading.level, heading.text))
+                .map(|heading| heading.text)
                 .collect(),
             body_text: kioku_markdown::search_text(&document),
             links: page_links,
             dates,
+            anchors: kioku_markdown::anchor_ids(&document)
+                .iter()
+                .map(|id| id.to_ascii_lowercase())
+                .collect(),
+            embeds: kioku_markdown::embeds(&document)
+                .into_iter()
+                .map(|embed| {
+                    let target = links::target(&embed.target).to_string();
+                    return (target, embed.anchor.map(|id| id.to_ascii_lowercase()));
+                })
+                .filter(|(target, _)| !target.is_empty())
+                .collect(),
+            views: kioku_markdown::walk(&document.blocks)
+                .filter_map(|block| match &block.kind {
+                    kioku_markdown::BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+                        Some(database::view_block_databases(text))
+                    }
+                    _ => None,
+                })
+                .flatten()
+                .map(|name| fold(name.trim_matches('/')))
+                .collect(),
         };
     }
 }
@@ -630,9 +794,11 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         stamp,
         folder,
         title,
+        written,
         key,
         name,
         properties: json,
+        created,
         ..
     } = page;
     let existing: Option<i64> = conn
@@ -643,11 +809,11 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         Some(id) => {
             conn.prepare_cached(
                 "UPDATE pages SET folder = ?2, title = ?3, properties = ?4, modified = ?5, changed = ?6,
-                 size = ?7, key = ?8, name = ?9 WHERE id = ?1",
+                 size = ?7, key = ?8, name = ?9, written = ?10, created = ?11 WHERE id = ?1",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name
+                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
                 ])
             })
             .map_err(sql)?;
@@ -659,23 +825,18 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         }
         None => {
             conn.prepare_cached(
-                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name, written, created)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name
+                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
                 ])
             })
             .map_err(sql)?;
             conn.last_insert_rowid()
         }
     };
-    let headings: Vec<&str> = page
-        .headings
-        .iter()
-        .map(|(_, text)| text.as_str())
-        .collect();
     conn.prepare_cached(
         "INSERT INTO page_text (rowid, title, headings, properties, body) VALUES (?1, ?2, ?3, ?4, ?5)",
     )
@@ -683,7 +844,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         s.execute(params![
             id,
             title,
-            headings.join("\n"),
+            page.headings.join("\n"),
             page.property_text,
             page.body_text
         ])
@@ -717,24 +878,44 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         insert.execute(params![id, alias]).map_err(sql)?;
     }
     let mut insert = conn
-        .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
-        .map_err(sql)?;
-    for (level, text) in &page.headings {
-        insert
-            .execute(params![id, level, text, fold(text)])
-            .map_err(sql)?;
-    }
-    let mut insert = conn
         .prepare_cached("INSERT INTO dates (source, start, end) VALUES (?1, ?2, ?3)")
         .map_err(sql)?;
     for (start, end) in &page.dates {
         insert.execute(params![id, start, end]).map_err(sql)?;
     }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO anchors (source, key) VALUES (?1, ?2)")
+        .map_err(sql)?;
+    for key in &page.anchors {
+        insert.execute(params![id, key]).map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached(
+            "INSERT INTO embeds (source, target, key, name, anchor) VALUES (?1, ?2, ?3, ?4, ?5)",
+        )
+        .map_err(sql)?;
+    for (target, anchor) in &page.embeds {
+        insert
+            .execute(params![
+                id,
+                target,
+                fold(target),
+                fold(kioku_format::names::name_of(target)),
+                anchor
+            ])
+            .map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO views (source, key) VALUES (?1, ?2)")
+        .map_err(sql)?;
+    for key in &page.views {
+        insert.execute(params![id, key]).map_err(sql)?;
+    }
     return Ok(());
 }
 
 // Tables of what a page holds, by the page's id as `source`
-const PAGE_FACTS: [&str; 4] = ["links", "headings", "dates", "aliases"];
+const PAGE_FACTS: [&str; 6] = ["links", "dates", "aliases", "anchors", "embeds", "views"];
 
 /// The `YYYY-MM-DD` a mention's start or end begins with
 fn day_of(value: &str) -> Option<&str> {
@@ -755,6 +936,8 @@ fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
     )
     .map_err(sql)?;
     conn.execute("DELETE FROM pages WHERE path = ?1", params![path])
+        .map_err(sql)?;
+    conn.execute("DELETE FROM created WHERE path = ?1", params![path])
         .map_err(sql)?;
     return Ok(());
 }
@@ -843,6 +1026,101 @@ pub fn links_in(conn: &Connection, path: &str) -> Result<Vec<(Option<String>, St
     return Ok(targets);
 }
 
+/// The pages whose ` ```kioku-view ` blocks may show one of the databases at `folders`: those naming one by its
+/// folder or by its folder's name, sorted by path. Run `refresh` first.
+pub fn pages_viewing(conn: &Connection, folders: &[String]) -> Result<Vec<String>, String> {
+    let keys: HashSet<String> = folders
+        .iter()
+        .flat_map(|folder| [fold(folder), fold(names::name_of(folder))])
+        .collect();
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT DISTINCT pages.path FROM views JOIN pages ON pages.id = views.source
+             WHERE views.key = ?1",
+        )
+        .map_err(sql)?;
+    let mut pages = std::collections::BTreeSet::new();
+    for key in keys {
+        let found = statement
+            .query_map(params![key], |r| r.get::<_, String>(0))
+            .map_err(sql)?
+            .collect::<Result<Vec<String>, _>>()
+            .map_err(sql)?;
+        pages.extend(found);
+    }
+    return Ok(pages.into_iter().collect());
+}
+
+/// The pages holding a block anchor `id`, compared without case, sorted by path. Run `refresh` first.
+pub fn anchored_in(conn: &Connection, id: &str) -> Result<Vec<String>, String> {
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT DISTINCT pages.path FROM anchors JOIN pages ON pages.id = anchors.source
+             WHERE anchors.key = ?1 ORDER BY pages.path",
+        )
+        .map_err(sql)?;
+    return statement
+        .query_map(params![id.to_ascii_lowercase()], |r| r.get(0))
+        .map_err(sql)?
+        .collect::<Result<Vec<String>, _>>()
+        .map_err(sql);
+}
+
+/// The pages with a link or embed that may name the page at `path`, by its file name, its title or an alias, each
+/// once, sorted by path. Run `refresh` first.
+pub fn linking_pages(conn: &Connection, path: &str) -> Result<Vec<String>, String> {
+    let mut names = vec![stem_of(path).to_string()];
+    let mut keys = names.clone();
+    if let Some((title, aliases)) = title_and_aliases(conn, path)? {
+        keys.push(title);
+        keys.extend(aliases);
+    }
+    names.dedup();
+    let mut pages: Vec<String> = links_to(conn, &names, &keys)?
+        .into_iter()
+        .map(|(source, _, _)| source)
+        .collect();
+    pages.sort();
+    pages.dedup();
+    return Ok(pages);
+}
+
+/// Every embed that may show the page at `path`, by its file name, its title or an alias, as
+/// `(source, target, anchor)`, the anchor lowercased and `None` for the whole page, the most recently changed pages
+/// first. Run `refresh` first.
+pub fn embeds_naming(
+    conn: &Connection,
+    path: &str,
+) -> Result<Vec<(String, String, Option<String>)>, String> {
+    let mut keys = vec![fold(stem_of(path))];
+    if let Some((title, aliases)) = title_and_aliases(conn, path)? {
+        keys.push(fold(&title));
+        keys.extend(aliases.iter().map(|alias| fold(alias)));
+    }
+    let mut statement = conn
+        .prepare_cached(
+            "SELECT pages.path, embeds.target, embeds.anchor FROM embeds JOIN pages ON pages.id = embeds.source
+             WHERE embeds.name = ?1 OR embeds.key = ?2
+             ORDER BY pages.modified DESC, pages.path, embeds.rowid",
+        )
+        .map_err(sql)?;
+    let mut found = Vec::new();
+    for key in &keys {
+        let rows = statement
+            .query_map(params![keys[0], key], |r| {
+                return Ok((r.get(0)?, r.get(1)?, r.get(2)?));
+            })
+            .map_err(sql)?;
+        for row in rows {
+            let row: (String, String, Option<String>) = row.map_err(sql)?;
+            if !found.contains(&row) {
+                found.push(row);
+            }
+        }
+    }
+    return Ok(found);
+}
+
 /// The pages whose file name without `.md` is `name`, compared as names, sorted by path. Run `refresh` first.
 pub fn named(conn: &Connection, name: &str) -> Result<Vec<String>, String> {
     return paths_where(
@@ -891,7 +1169,29 @@ pub fn title_and_aliases(
     }));
 }
 
-/// Every page's title by path, as `kioku_format::title::read` reads it; `pages::shown` adds databases'
+/// A page's title as `title:` holds it, `None` for a page the index doesn't have. Run `refresh` first.
+pub fn written_title(conn: &Connection, path: &str) -> Result<Option<String>, String> {
+    return conn
+        .prepare_cached("SELECT written FROM pages WHERE path = ?1")
+        .and_then(|mut s| s.query_row(params![path], |r| r.get(0)).optional())
+        .map_err(sql);
+}
+
+/// The titles, as `title:` holds them, of the pages whose words differ from them: those with a date mention, a page
+/// link or an escape, by path. Run `refresh` first.
+pub fn written_titles(conn: &Connection) -> Result<Vec<(String, String)>, String> {
+    let mut statement = conn
+        .prepare_cached("SELECT path, written FROM pages WHERE written != title")
+        .map_err(sql)?;
+    return statement
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(sql)?
+        .collect::<Result<_, _>>()
+        .map_err(sql);
+}
+
+/// Every page's title by its words, with its days as written (`kioku_format::title::words`); `pages::shown` adds
+/// databases'
 pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
     refresh(conn, root, None)?;
     let mut statement = conn.prepare("SELECT path, title FROM pages").map_err(sql)?;
@@ -900,6 +1200,29 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
         .map_err(sql)?
         .collect::<Result<_, _>>()
         .map_err(sql);
+}
+
+/// The titles of the pages right in `folders`, as `titles` gives them, for a list of a few folders rather than all
+pub fn titles_in(
+    conn: &mut Connection,
+    root: &Path,
+    folders: &[&str],
+) -> Result<HashMap<String, String>, String> {
+    refresh(conn, root, None)?;
+    let mut statement = conn
+        .prepare_cached("SELECT path, title FROM pages WHERE folder = ?1")
+        .map_err(sql)?;
+    let mut titles = HashMap::new();
+    for folder in folders {
+        let rows = statement
+            .query_map([folder], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql)?;
+        for row in rows {
+            let (path, title) = row.map_err(sql)?;
+            titles.insert(path, title);
+        }
+    }
+    return Ok(titles);
 }
 
 /// Every page's icon by path, `icon:` in its frontmatter, an emoji or a file; `pages::shown` adds databases'
@@ -946,66 +1269,6 @@ pub fn by_edit(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String
         }
     }
     return Ok(out);
-}
-
-/// Pages and databases put away, which ⌘K lists after all others: below a folder whose name says archived or
-/// deprecated, such as "Archive", "_deprecated" or "Archiviert", or a page whose property says so, a checkbox such
-/// as `Archived: true` or a short value such as `Status: Deprecated`. A page's or database's own name doesn't count,
-/// so a page about deprecations is found like any other.
-pub fn retired(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String> {
-    refresh(conn, root, None)?;
-    let mut paths = Vec::new();
-    let mut statement = conn
-        .prepare("SELECT path, properties FROM pages")
-        .map_err(sql)?;
-    let rows = statement
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .map_err(sql)?;
-    for row in rows {
-        let (path, properties) = row.map_err(sql)?;
-        // Most pages say neither word, so only those that do are parsed
-        let folded = fold(&properties);
-        let may_say = RETIRED_WORDS.iter().any(|word| folded.contains(word));
-        if is_in_retired_folder(&path) || (may_say && properties_say_retired(&properties)) {
-            paths.push(path);
-        }
-    }
-    for folder in folders::databases(root)? {
-        if is_in_retired_folder(&folder) {
-            paths.push(folder);
-        }
-    }
-    paths.sort();
-    return Ok(paths);
-}
-
-// Words that start so say a page is put away, in English and the languages that share the word
-const RETIRED_WORDS: [&str; 2] = ["archiv", "deprecat"];
-
-fn says_retired(text: &str) -> bool {
-    return fold(text)
-        .split(|c: char| !c.is_alphanumeric())
-        .any(|word| RETIRED_WORDS.iter().any(|start| word.starts_with(start)));
-}
-
-fn is_in_retired_folder(path: &str) -> bool {
-    let folders = names::parent(path);
-    return folders
-        .split('/')
-        .any(|folder| !folder.is_empty() && says_retired(folder));
-}
-
-/// A checkbox named archived or deprecated that is ticked, or a value of one or two words that says so, as a
-/// select or status does. Longer text, such as a note mentioning an archive, doesn't count.
-fn properties_say_retired(json: &str) -> bool {
-    let Ok(Value::Object(properties)) = serde_json::from_str::<Value>(json) else {
-        return false;
-    };
-    return properties.iter().any(|(name, value)| match value {
-        Value::Bool(true) => says_retired(name),
-        Value::String(text) => text.split_whitespace().count() <= 2 && says_retired(text),
-        _ => false,
-    });
 }
 
 /// `text` as a full-text query of `page_text`: each word matches as a prefix, so results show while typing, and every
@@ -1166,6 +1429,36 @@ mod tests {
     }
 
     #[test]
+    fn a_watcher_naming_more_pages_than_a_batch_reads_each_of_them() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::modules::testing::opened(root);
+        let pages: Vec<String> = (0..MANY_PATHS + 10)
+            .map(|i| format!("Tasks/Task {i}.md"))
+            .collect();
+        for page in &pages {
+            write(root, page, "Beans\n");
+        }
+        let found = |text: &str| -> usize {
+            return with_index(root, |conn| search(conn, root, text, 1000))
+                .unwrap()
+                .len();
+        };
+        assert_eq!(found("beans"), pages.len());
+        fresh::watch_started(root);
+        found("beans");
+
+        for page in &pages[1..] {
+            write(root, page, "Lentils\n");
+        }
+        fs::remove_file(root.join(&pages[0])).unwrap();
+        fresh::changed(root, &pages);
+
+        assert_eq!(found("lentils"), pages.len() - 1);
+        assert_eq!(found("beans"), 0);
+    }
+
+    #[test]
     fn a_page_the_markdown_engine_fails_on_keeps_search_working() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
@@ -1192,6 +1485,51 @@ mod tests {
         });
         assert!(panicked.is_err());
         assert_eq!(found("felt"), ["Journal.md"]);
+    }
+
+    // A database's move reads only the pages whose views name it, which keeps it fast in a workspace of thousands of
+    // pages, rather than every page with a view block
+    #[test]
+    fn finds_the_pages_whose_views_name_a_database_by_its_folder_or_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::modules::testing::opened(root);
+        write(
+            root,
+            "By path.md",
+            "```kioku-view@1\ndatabase: garden/beds\n```\n",
+        );
+        write(
+            root,
+            "By name.md",
+            "- Beds\n\n  ```kioku-view\n  database: Beds\n  ```\n",
+        );
+        write(
+            root,
+            "In a tab.md",
+            "```kioku-view@1\ndatabase: tools\ntabs:\n  - view: All\n  - database: garden/beds/\n```\n",
+        );
+        write(root, "Other.md", "```kioku-view@1\ndatabase: tools\n```\n");
+        write(
+            root,
+            "Code.md",
+            "````md\n```kioku-view@1\ndatabase: garden/beds\n```\n````\n",
+        );
+        write(root, "Years.md", "```kioku-view@1\ndatabase: 2026\n```\n");
+        let viewing = |folder: &str| -> Vec<String> {
+            return with_index(root, |conn| {
+                refresh(conn, root, None)?;
+                return pages_viewing(conn, &[folder.to_string()]);
+            })
+            .unwrap();
+        };
+
+        assert_eq!(
+            viewing("garden/beds"),
+            ["By name.md", "By path.md", "In a tab.md"]
+        );
+        assert_eq!(viewing("tools"), ["In a tab.md", "Other.md"]);
+        assert_eq!(viewing("log/2026"), ["Years.md"]);
     }
 
     fn write(root: &Path, path: &str, text: &str) {
@@ -1229,43 +1567,13 @@ mod tests {
         return (dir, conn);
     }
 
-    #[test]
-    fn pages_put_away_by_their_folder_or_a_property_are_retired() {
-        let (dir, mut conn) = indexed_books();
-        write(dir.path(), "Old/_deprecated/Plan.md", "Old plan\n");
-        write(dir.path(), "Archiv 2024/Trip.md", "Rome\n");
-        write(
-            dir.path(),
-            "Deprecated/Reading/database.yaml",
-            "properties: []\n",
-        );
-        write(dir.path(), "Days/Monday.md", "---\nArchived: true\n---\n");
-        write(dir.path(), "Days/Tuesday.md", "---\nArchived: false\n---\n");
-        write(dir.path(), "Ideas.md", "---\nStatus: Deprecated\n---\n");
-        write(
-            dir.path(),
-            "Mail.md",
-            "---\nNote: archive the old threads first\n---\n",
-        );
-        write(dir.path(), "Deprecations.md", "About deprecating APIs\n");
-        assert_eq!(
-            retired(&mut conn, dir.path()).unwrap(),
-            [
-                "Archiv 2024/Trip.md",
-                "Days/Monday.md",
-                "Deprecated/Reading",
-                "Ideas.md",
-                "Old/_deprecated/Plan.md"
-            ]
-        );
-    }
-
     fn query(filters: Vec<Filter>, sorts: Vec<Sort>) -> RowQuery {
         return RowQuery {
             folder: "Books".into(),
             filters: filters.into_iter().map(FilterNode::Condition).collect(),
             sorts,
             group_by: None,
+            sub_group: None,
             offset: 0,
             limit: 100,
             order: None,
@@ -1296,15 +1604,16 @@ mod tests {
     }
 
     #[test]
-    fn rows_sort_by_title_until_a_view_says_otherwise() {
+    fn rows_list_in_the_order_they_were_made_until_a_view_says_otherwise() {
         let (dir, mut conn) = indexed_books();
         let page = query_rows(&mut conn, dir.path(), &query(vec![], vec![])).unwrap();
+        // In no version, by when their files were made, as they were written
         assert_eq!(
             titles(&page),
-            ["Ödön", "Piranesi", "The Dispossessed", "Untitled"]
+            ["Piranesi", "The Dispossessed", "Ödön", "Untitled"]
         );
         assert_eq!((page.matching, page.total), (4, 4));
-        assert_eq!(page.rows[1].properties["Rating"], json!(5));
+        assert_eq!(page.rows[0].properties["Rating"], json!(5));
     }
 
     #[test]
@@ -1342,7 +1651,7 @@ mod tests {
         // "is not" keeps rows without the property
         assert_eq!(
             run(&mut conn, filter("Status", FilterOp::IsNot, json!("Done"))),
-            ["Ödön", "The Dispossessed", "Untitled"]
+            ["The Dispossessed", "Ödön", "Untitled"]
         );
         // Case and accents are ignored, beyond ASCII too
         assert_eq!(
@@ -1414,9 +1723,9 @@ mod tests {
         );
         assert_eq!(
             rows(&format!(
-                "SELECT level || ' ' || text FROM headings WHERE source = {source} ORDER BY rowid"
+                "SELECT headings FROM page_text WHERE rowid = {source}"
             )),
-            ["1 Lisbon", "2 Plans"]
+            ["Lisbon\nPlans"]
         );
         assert_eq!(
             rows(&format!(
@@ -1451,7 +1760,7 @@ mod tests {
         fs::remove_file(dir.path().join("Books/Piranesi.md")).unwrap();
         write(dir.path(), "Books/Dune.md", "---\nStatus: Done\n---\n");
         let page = query_rows(&mut conn, dir.path(), &done()).unwrap();
-        assert_eq!(titles(&page), ["Dune", "Ödön"]);
+        assert_eq!(titles(&page), ["Ödön", "Dune"]);
 
         // Deleting the index file loses nothing
         drop(conn);

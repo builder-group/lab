@@ -11,7 +11,8 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
-use kioku_format::frontmatter::{self, CREATED_KEY};
+use crate::modules::index::created;
+use kioku_format::frontmatter;
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -216,7 +217,9 @@ fn title_at(root: &Path, path: &str) -> Option<String> {
         Err(_) => crate::environment::git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?,
     };
     if is_page(path) {
-        return Some(kioku_format::title::read(path, &text).text);
+        return Some(
+            kioku_format::title::read(path, &text).words(crate::modules::pages::shown::today()),
+        );
     }
     if is_database_file(path) {
         let doc = yaml_rust2::YamlLoader::load_from_str(&text)
@@ -348,7 +351,8 @@ pub struct LastEdit {
 pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))?
+    let unsaved: Vec<String> = git::status_of(&root, std::slice::from_ref(&path))
+        .map_err(KiokuError::git)?
         .into_iter()
         .map(|entry| entry.path)
         .collect();
@@ -375,7 +379,8 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
             is_unsaved: true,
         }));
     }
-    let version = history::git::log(&root, Some(&path), None, 1)?
+    let version = history::git::log(&root, Some(&path), None, 1)
+        .map_err(KiokuError::git)?
         .into_iter()
         .next();
     return Ok(version.map(|v| saved_edit(v, &path)));
@@ -440,21 +445,11 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
     }));
 }
 
-/// The page's `created:`, a local day or day and time, in Unix seconds
+/// When the page's `created:` says it was made, in Unix seconds
 fn recorded_creation(file: &Path) -> Option<i64> {
     let text = std::fs::read_to_string(file).ok()?;
     let (properties, _) = frontmatter::parse(&text);
-    let value = properties.get(CREATED_KEY)?.as_str()?.trim();
-    let moment = chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M")
-        .or_else(|_| chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S"))
-        .ok()
-        .or_else(|| {
-            chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d")
-                .ok()?
-                .and_hms_opt(0, 0, 0)
-        })?;
-    let local = moment.and_local_timezone(chrono::Local).earliest()?;
-    return Some(local.timestamp());
+    return created::recorded(&properties).map(|nanos| nanos.div_euclid(1_000_000_000));
 }
 
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
@@ -472,7 +467,7 @@ pub fn block_edit(
 ) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    let lines = history::git::blame(&root, &path, &text, from, to)?;
+    let lines = history::git::blame(&root, &path, &text, from, to).map_err(KiokuError::git)?;
     let unsaved: Vec<&str> = lines
         .iter()
         .filter(|line| line.commit.is_none())
@@ -502,12 +497,14 @@ pub fn block_edit(
     let Some((_, id)) = newest else {
         return Ok(None);
     };
-    return Ok(history::git::version(&root, id, None)?.map(|v| saved_edit(v, &path)));
+    let version = history::git::version(&root, id, None).map_err(KiokuError::git)?;
+    return Ok(version.map(|v| saved_edit(v, &path)));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::ErrorKind;
     use crate::modules::changes::commands::changes;
     use crate::modules::pages::commands::save_page;
     use crate::modules::sync::commands::sync_status;
@@ -641,6 +638,27 @@ mod tests {
             .unwrap();
         let old = created("Old.md");
         assert_eq!((old.time, old.is_unsaved), (notion.timestamp(), false));
+    }
+
+    #[test]
+    fn git_failing_under_last_edit_and_block_edit_is_a_git_error() {
+        let (_dir, root) = workspace();
+        write_text(root.clone(), "Plan.md".into(), "Soil first\n".into()).unwrap();
+        make_version(root.clone(), None).unwrap();
+        let kind_while =
+            |failing: &[&str], call: &dyn Fn() -> Result<Option<LastEdit>, KiokuError>| {
+                let _failing = git::faults::fail(failing);
+                return call().unwrap_err().kind;
+            };
+        let last = || last_edit(root.clone(), "Plan.md".into());
+        let block = || block_edit(root.clone(), "Plan.md".into(), "Soil first\n".into(), 1, 1);
+        assert_eq!(
+            kind_while(&["--no-optional-locks", "status"], &last),
+            ErrorKind::Git
+        );
+        assert_eq!(kind_while(&["log"], &last), ErrorKind::Git);
+        assert_eq!(kind_while(&["blame"], &block), ErrorKind::Git);
+        assert_eq!(kind_while(&["log"], &block), ErrorKind::Git);
     }
 
     #[test]

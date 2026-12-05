@@ -34,16 +34,18 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 		readOnly = false,
 		autoFocus = false,
 		caret = 0,
-		handleRef,
+		onReady,
 		onChange,
 		className
 	} = props;
 	const hostRef = React.useRef<HTMLDivElement>(null);
 	const viewRef = React.useRef<EditorView | null>(null);
 	const onChangeRef = React.useRef(onChange);
+	const onReadyRef = React.useRef(onReady);
 	const [editable] = React.useState(() => new Compartment());
 	React.useEffect(() => {
 		onChangeRef.current = onChange;
+		onReadyRef.current = onReady;
 	});
 
 	// Made once; `initial` is read only here, later text comes through the handle's `receive`
@@ -85,9 +87,7 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 				});
 			}
 		};
-		if (handleRef != null) {
-			handleRef.current = handle;
-		}
+		onReadyRef.current?.(handle);
 		if (autoFocus) {
 			const at = Math.max(0, Math.min(caret, view.state.doc.length));
 			view.dispatch({
@@ -97,9 +97,7 @@ export const MarkdownTextView: React.FC<TMarkdownTextProps> = (props) => {
 			view.focus();
 		}
 		return () => {
-			if (handleRef != null && handleRef.current === handle) {
-				handleRef.current = null;
-			}
+			onReadyRef.current?.(null);
 			viewRef.current = null;
 			view.destroy();
 		};

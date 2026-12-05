@@ -14,14 +14,12 @@
 //! `record` runs the reading alone into a folder, so recorded answers can be imported again without Notion, as
 //! `Source::Replay`.
 //!
-//! What a database's formulas read and how a repeat names its pages belong to Kioku's database engine, which the
-//! import asks through `Rules`.
+//! What a database's formulas read belongs to Kioku's database engine, which the import asks through `Rules`.
 
 mod blocks;
 mod build;
 mod client;
 mod fetch;
-mod period_titles;
 mod schema;
 mod store;
 mod views;
@@ -30,13 +28,12 @@ mod views;
 mod tests;
 
 pub use build::Zone;
-pub use client::{ApiError, Http, Secret, Transport, API_URL};
+pub use client::{ApiError, Http, Secret, Transport, Unreached, API_URL};
 pub use fetch::Start;
 
 use crate::stage::{Files, Progress, Staged};
 use crate::{ImportError, Phase};
 use build::Build;
-use chrono::NaiveDate;
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -81,23 +78,10 @@ pub enum Outcome {
     Stopped,
 }
 
-/// How often a repeating template makes its page, the workspace format's
-pub use kioku_format::database::Period;
-
 /// What the import asks of Kioku's database engine, which the app owns
 pub trait Rules: Sync {
     /// `Err` saying why when Kioku's formulas can't read `expression`
     fn check_formula(&self, expression: &str) -> Result<(), String>;
-
-    /// The title a repeat by `every` gives the page of the period from `start` to `end`: its `title:` template filled
-    /// in, or Kioku's own title for such a page when `template` is `None`. `{{date:…}}` is the period's first day.
-    fn period_title(
-        &self,
-        template: Option<&str>,
-        every: Period,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> String;
 }
 
 /// The folder in the workspace's local folder `local_dir` holding a running or stopped import's recorded answers
@@ -221,7 +205,6 @@ pub fn stage(
         Err(ApiError::Stopped) => return Ok(Outcome::Stopped),
         Err(error) => return Err(ImportError::Api(error)),
     };
-    let failed_files = api.failed_files.lock().map(|f| f.len()).unwrap_or(0);
     drop(api);
 
     // Writing reads only what was recorded
@@ -229,7 +212,7 @@ pub fn stage(
     let files = Files::create(local_dir)?;
     let mut build = Build::new(root, &offline, &model, files, options.zone, rules);
     build.run(&|p| progress(p))?;
-    build.report(&model.missing, failed_files)?;
+    build.report(&model.missing)?;
     let (files, summary) = build.finish();
     let staged = Staged::new(files, summary, started);
     Ok(Outcome::Staged(Box::new(match is_live {
@@ -283,10 +266,11 @@ pub fn record(
     };
     let model = walk.run(start, 3, &tick).map_err(ImportError::Api)?;
     let failed: Vec<String> = api
-        .failed_files
-        .lock()
-        .map(|f| f.iter().map(|(k, why)| format!("{k}: {why}")).collect())
-        .unwrap_or_default();
+        .store
+        .file_failures()
+        .iter()
+        .map(|(k, why)| format!("{k}: {why}"))
+        .collect();
     Ok(json!({
         "pages": model.pages.len(),
         "databases": model.databases.len(),

@@ -145,7 +145,9 @@ const HistoryMenu: React.FC = () => {
 				<EllipsisIcon />
 			</MenuTrigger>
 			<MenuContent align="end" className="w-(--w-menu-sm)">
-				<MenuItem onClick={() => tabs.openSettings('workspace')}>Version settings…</MenuItem>
+				<MenuItem onClick={() => tabs.openSettings('sync', { focus: 'versions' })}>
+					Version settings…
+				</MenuItem>
 			</MenuContent>
 		</Menu>
 	);
@@ -186,7 +188,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 						</DialogTitle>
 						<DialogDescription>
 							{discardAllWarning(toDiscard, {
-								isPage: (path) => workspace.isPage(path),
+								isPage: (path) => workspace.tree.isPage(path),
 								title: (path) => workspace.tree.pageTitle(path)
 							})}
 						</DialogDescription>

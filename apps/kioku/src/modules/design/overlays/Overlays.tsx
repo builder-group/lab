@@ -1,0 +1,109 @@
+import type React from 'react';
+import {
+	ContextMenu,
+	ContextMenuContent,
+	ContextMenuTrigger,
+	Dialog,
+	DialogBody,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	ListRow,
+	ListSubmenu,
+	Menu,
+	MenuCheckboxItem,
+	MenuContent,
+	MenuFoot,
+	MenuFootLink,
+	MenuGroup,
+	MenuItem,
+	MenuLabel,
+	MenuRadioGroup,
+	MenuRadioItem,
+	MenuSeparator,
+	MenuShortcut,
+	MenuSubContent,
+	MenuSubmenu,
+	MenuSubTrigger,
+	MenuSwitchItem,
+	MenuTrailing,
+	MenuTrigger,
+	PointerMenu,
+	Popover,
+	PopoverContent,
+	PopoverDrillItem,
+	PopoverHeader,
+	PopoverItem,
+	PopoverLabel,
+	PopoverSeparator,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
+	PopoverTrigger,
+	PopupSurface,
+	Tooltip
+} from '@/components';
+import type { TCategoryContent } from '../categories';
+import { Floating } from './Floating';
+import { Lists } from './Lists';
+import { Menus } from './Menus';
+
+const Overlays: React.FC = () => (
+	<>
+		<Menus />
+		<Lists />
+		<Floating />
+	</>
+);
+
+export const OVERLAYS: TCategoryContent = {
+	Examples: Overlays,
+	covers: [
+		Menu,
+		MenuTrigger,
+		MenuContent,
+		MenuItem,
+		MenuCheckboxItem,
+		MenuSwitchItem,
+		MenuTrailing,
+		MenuRadioGroup,
+		MenuRadioItem,
+		MenuGroup,
+		MenuLabel,
+		MenuSeparator,
+		MenuFoot,
+		MenuFootLink,
+		MenuShortcut,
+		MenuSubmenu,
+		MenuSubTrigger,
+		MenuSubContent,
+		ContextMenu,
+		ContextMenuTrigger,
+		ContextMenuContent,
+		PointerMenu,
+		Popover,
+		PopoverTrigger,
+		PopoverContent,
+		PopoverItem,
+		PopoverLabel,
+		PopoverSeparator,
+		PopoverSubmenu,
+		PopoverSubTrigger,
+		PopoverSubContent,
+		PopoverHeader,
+		PopoverDrillItem,
+		Dialog,
+		DialogContent,
+		DialogHeader,
+		DialogTitle,
+		DialogDescription,
+		DialogBody,
+		DialogFooter,
+		Tooltip,
+		ListRow,
+		ListSubmenu,
+		PopupSurface
+	]
+};

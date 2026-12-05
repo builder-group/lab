@@ -53,10 +53,26 @@ pub fn link_preview(
     });
 }
 
+/// Whether the page at `url` refuses to be shown in a frame, so the window shows a placeholder that opens it in the
+/// browser instead of a blank frame, see `link_previews::refuses_frames`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn refuses_frames(url: String) -> Result<bool, KiokuError> {
+    return link_previews::refuses_frames(&url);
+}
+
 /// Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
 /// see `link_previews::player`
 #[tauri::command]
 #[specta::specta]
 pub fn video_player_origin() -> Result<Option<String>, KiokuError> {
     return Ok(link_previews::player::origin());
+}
+
+/// Where a PDF on the web whose site refuses frames is served for the window's PDF viewer, `None` when it can't be,
+/// see `link_previews::pdf`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn web_pdf(url: String) -> Result<Option<String>, KiokuError> {
+    return link_previews::pdf::served(&url);
 }

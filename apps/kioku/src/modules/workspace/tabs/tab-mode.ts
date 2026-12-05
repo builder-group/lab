@@ -1,20 +1,24 @@
 import { isReviewPlace } from './review-place';
 
 /**
- * What a tab belongs to, and so what the sidebar shows while it is current: Home for pages, databases, folders and
+ * What a tab belongs to, and so what the sidebar shows while it is current: Pages for pages, databases, folders and
  * empty tabs, Versions for changes and versions, Settings for the settings. See docs/decisions/tabs-and-modes.md.
  */
-export type TTabMode = 'home' | 'versions' | 'settings';
+export type TTabMode = 'pages' | 'versions' | 'settings';
 
 /** The sections of Settings, each a place of the Settings tab */
-export type TSettingsSection = 'preferences' | 'workspace' | 'sync' | 'about';
+export type TSettingsSection =
+	'preferences' | 'workspace' | 'sync' | 'shortcuts' | 'about' | 'components';
 
 /** The Versions tab while nothing is chosen in its sidebar */
 export const VERSIONS_PLACE = 'kioku:versions';
 
-/** The Settings tab on `section` */
-export function settingsPlace(section: TSettingsSection): string {
-	return `${SETTINGS_PREFIX}${section}`;
+/**
+ * The Settings tab on `section`, and on a part of it where the section has parts, such as a category of Components,
+ * so the tab comes back to the part it showed
+ */
+export function settingsPlace(section: TSettingsSection, part?: string): string {
+	return `${SETTINGS_PREFIX}${section}${part != null ? `/${part}` : ''}`;
 }
 
 /** The section a place of the Settings tab shows, `null` for any other place */
@@ -22,8 +26,17 @@ export function parseSettingsPlace(place: string | null): TSettingsSection | nul
 	if (place == null || !place.startsWith(SETTINGS_PREFIX)) {
 		return null;
 	}
-	const section = place.slice(SETTINGS_PREFIX.length);
+	const [section = ''] = place.slice(SETTINGS_PREFIX.length).split('/');
 	return isSettingsSection(section) ? section : null;
+}
+
+/** The part of its section a place of the Settings tab shows, `null` for a section's start or another place */
+export function parseSettingsPart(place: string | null): string | null {
+	if (place == null || parseSettingsPlace(place) == null) {
+		return null;
+	}
+	const [, part] = place.slice(SETTINGS_PREFIX.length).split('/');
+	return part ?? null;
 }
 
 /**
@@ -32,22 +45,29 @@ export function parseSettingsPlace(place: string | null): TSettingsSection | nul
  */
 export function modeOf(place: string | null): TTabMode {
 	if (place == null) {
-		return 'home';
+		return 'pages';
 	}
 	if (place === VERSIONS_PLACE || isReviewPlace(place)) {
 		return 'versions';
 	}
-	return place.startsWith(SETTINGS_PREFIX) ? 'settings' : 'home';
+	return place.startsWith(SETTINGS_PREFIX) ? 'settings' : 'pages';
 }
 
-/** Whether a place belongs to a mode other than Home, so it is never kept across a restart */
+/** Whether a place belongs to a mode other than Pages, so it is never kept across a restart */
 export function isModePlace(place: string | null): boolean {
-	return modeOf(place) !== 'home';
+	return modeOf(place) !== 'pages';
 }
 
 const SETTINGS_PREFIX = 'kioku:settings/';
 
-const SECTIONS: readonly TSettingsSection[] = ['preferences', 'workspace', 'sync', 'about'];
+const SECTIONS: readonly TSettingsSection[] = [
+	'preferences',
+	'workspace',
+	'sync',
+	'shortcuts',
+	'about',
+	'components'
+];
 
 function isSettingsSection(value: string): value is TSettingsSection {
 	return (SECTIONS as readonly string[]).includes(value);

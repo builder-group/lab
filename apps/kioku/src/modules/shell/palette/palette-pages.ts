@@ -38,8 +38,8 @@ export function palettePages(
 }
 
 /**
- * The `limit` pages whose titles match `query` best, with the characters it matched. Pages put away (`isRetired`)
- * come after all others. Then the kind of match decides, see `rankMatch`: a title that is the query first, then
+ * The `limit` pages whose titles match `query` best, with the characters it matched, as Notion ranks by relevance
+ * and recency. The kind of match decides, see `rankMatch`: a title that is the query first, then
  * the pages opened lately among the same kind of match, the latest first, then the pages edited last, then the
  * shorter title or earlier place.
  */
@@ -49,7 +49,7 @@ export function rankPages(
 	limit: number,
 	context: TRankContext = {}
 ): { path: string; positions: number[] }[] {
-	const { recent = [], edited = new Map<string, number>(), isRetired = () => false } = context;
+	const { recent = [], edited = new Map<string, number>() } = context;
 	const recentRank = new Map(recent.map((path, i) => [path, i]));
 	const folded = foldText(query.trim());
 	const found: TRanked[] = [];
@@ -59,7 +59,6 @@ export function rankPages(
 			found.push({
 				path: page.path,
 				positions: match.positions,
-				isRetired: isRetired(page.path),
 				kind: MATCH_KINDS.indexOf(match.kind),
 				isExact: foldText(page.title) === folded,
 				recent: recentRank.get(page.path) ?? Infinity,
@@ -71,7 +70,6 @@ export function rankPages(
 	return found
 		.sort(
 			(a, b) =>
-				Number(a.isRetired) - Number(b.isRetired) ||
 				a.kind - b.kind ||
 				Number(b.isExact) - Number(a.isExact) ||
 				a.recent - b.recent ||
@@ -87,14 +85,11 @@ export interface TRankContext {
 	recent?: string[];
 	/** Each page's and database's place by its last edit, the latest 0, see `pages_by_edit` in Rust */
 	edited?: ReadonlyMap<string, number>;
-	/** Whether a page is put away as archived or deprecated, see `retired_pages` in Rust */
-	isRetired?: (path: string) => boolean;
 }
 
 interface TRanked {
 	path: string;
 	positions: number[];
-	isRetired: boolean;
 	kind: number;
 	isExact: boolean;
 	recent: number;

@@ -1,5 +1,5 @@
 import { foldText, isoDay, type TDateRange } from '@/lib';
-import { isDateType, type TProperty } from '../../database';
+import { isDateType, listItems, type TProperty } from '../../database';
 import { formatNumber, formatValue, readDate } from '../../properties/format';
 
 /*
@@ -70,23 +70,16 @@ export function pastedValue(text: string, property: TProperty): unknown {
 		case 'status':
 			return optionName(trimmed, property);
 		case 'multi_select':
-			return items(trimmed).map((item) => optionName(item, property));
+			return listItems(trimmed).map((item) => optionName(item, property));
 		case 'relation':
-			return items(trimmed).map((title) => `[[${title}]]`);
+			return listItems(trimmed).map((title) => `[[${title}]]`);
 		case 'files':
-			return items(trimmed);
+			return listItems(trimmed);
 		case 'date':
 			return pastedDate(trimmed);
 		default:
 			return trimmed;
 	}
-}
-
-function items(text: string): string[] {
-	return text
-		.split(',')
-		.map((item) => item.trim())
-		.filter((item) => item !== '');
 }
 
 function optionName(text: string, property: TProperty): string {

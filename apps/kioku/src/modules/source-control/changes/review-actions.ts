@@ -241,7 +241,7 @@ function focusedChanges(): number[] | null {
 	return value == null || value === '' ? null : value.split(' ').map(Number);
 }
 
-/** Which paths are pages and their titles, as the workspace knows them (`WorkspaceCx.isPage`, `FileTree.pageTitle`) */
+/** Which paths are pages and their titles, as the workspace knows them (`FileTree.isPage`, `FileTree.pageTitle`) */
 export interface TPages {
 	isPage: (path: string) => boolean;
 	title: (path: string) => string;

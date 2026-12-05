@@ -4,45 +4,36 @@ import {
 	FileCodeIcon,
 	FileInputIcon,
 	FilePlusIcon,
+	FolderClosedIcon,
 	FolderOpenIcon,
 	HistoryIcon,
-	InfoIcon,
 	Link2Icon,
 	MonitorIcon,
 	MoonIcon,
-	PagePanelIcon,
-	PaletteIcon,
 	PanelLeftIcon,
+	PLACE_ICONS,
 	SaveIcon,
 	SettingsIcon,
 	SquarePlusIcon,
-	SunIcon,
 	SunMediumIcon,
 	Table2Icon,
-	TableOfContentsIcon,
 	Trash2Icon,
 	tryOrTell,
 	type TIcon,
 	type TTheme
 } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
+import { keysLabel, modKeys } from '@/lib';
 import { LAYOUTS } from '../../database';
 import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
+import type { TPanelPane } from '../side-placement';
 
 /**
  * The commands ⌘K runs, in one list, like Notion's and VS Code's. One that is also an app menu item runs through
  * `ShellCx.run`, as its shortcut does, and shows the shortcut the menu gives it, so the two never drift apart.
  */
 export const APP_COMMANDS: TAppCommand[] = [
-	{
-		id: 'today',
-		icon: SunIcon,
-		label: "Open today's page",
-		menu: 'open_today',
-		keywords: ['daily', 'journal'],
-		isAvailable: ({ hasDaily }) => hasDaily
-	},
 	{ id: 'new', icon: FilePlusIcon, label: 'New page', menu: 'new_page' },
 	{
 		id: 'new-database',
@@ -68,31 +59,31 @@ export const APP_COMMANDS: TAppCommand[] = [
 	{ id: 'sidebar', icon: PanelLeftIcon, label: 'Toggle sidebar', menu: 'toggle_sidebar' },
 	{
 		id: 'page-info',
-		icon: InfoIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Show page info',
 		menu: 'toggle_page_panel',
 		keywords: ['page panel', 'properties', 'backlinks', 'linked from', 'history', 'words'],
 		isSearchOnly: true,
-		isAvailable: ({ openPage }) => openPage != null,
-		run: ({ shell }) => shell.showPagePanel('info')
+		isAvailable: ({ inFront }) => inFront != null,
+		run: ({ shell, pane }) => shell.showPagePanel('info', pane)
 	},
 	{
 		id: 'page-contents',
-		icon: TableOfContentsIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Show contents',
 		keywords: ['page panel', 'outline', 'headings', 'table of contents'],
 		isSearchOnly: true,
-		isAvailable: ({ openPage }) => openPage != null,
-		run: ({ shell }) => shell.showPagePanel('contents')
+		isAvailable: ({ inFront }) => inFront === 'page',
+		run: ({ shell, pane }) => shell.showPagePanel('contents', pane)
 	},
 	{
 		id: 'page-panel-hide',
-		icon: PagePanelIcon,
+		icon: PLACE_ICONS.page_panel,
 		label: 'Hide page panel',
 		menu: 'toggle_page_panel',
 		isSearchOnly: true,
-		isAvailable: ({ openPage, isPanelOpen }) => openPage != null && isPanelOpen,
-		run: ({ shell }) => shell.hidePagePanel()
+		isAvailable: ({ inFront, isPanelShown }) => inFront != null && isPanelShown,
+		run: ({ shell, pane }) => shell.hidePagePanel(pane)
 	},
 	{
 		id: 'markdown',
@@ -146,6 +137,15 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Import from Notion…',
 		run: ({ shell }) => shell.$isImportOpen.set(true)
 	},
+	{
+		id: 'close-workspace',
+		icon: FolderClosedIcon,
+		label: 'Close workspace',
+		menu: 'close_workspace',
+		// Rare, releasing the folder, so it shows only when asked for
+		keywords: ['release folder', 'leave workspace'],
+		isSearchOnly: true
+	},
 	...(
 		[
 			{ theme: 'light', label: 'Light appearance', icon: SunMediumIcon },
@@ -159,16 +159,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		keywords: ['theme', 'dark mode', 'light mode', 'appearance'],
 		isSearchOnly: true,
 		run: ({ setTheme }) => setTheme(theme)
-	})),
-	// The component gallery, for comparing with the reference's in a development build
-	{
-		id: 'design',
-		icon: PaletteIcon,
-		label: 'Design system',
-		isSearchOnly: true,
-		isAvailable: () => import.meta.env.DEV,
-		run: ({ shell }) => shell.$isDesignOpen.set(true)
-	}
+	}))
 ];
 
 /** A command ⌘K runs */
@@ -193,9 +184,12 @@ export interface TCommandContext {
 	setTheme: (theme: TTheme) => void;
 	/** The page the current tab shows, `null` for a database, a review or an empty tab */
 	openPage: string | null;
-	isPanelOpen: boolean;
-	/** Whether a template repeats daily, so today's page can open */
-	hasDaily: boolean;
+	/** The pane that had the keys, whose page panel the panel's commands open and close */
+	pane: TPanelPane;
+	/** What that pane's page panel is for: the peek's page, or the tab's page or database; `null` for anything else */
+	inFront: 'page' | 'database' | null;
+	/** Whether that pane's page panel shows */
+	isPanelShown: boolean;
 }
 
 /** Runs a command, through the app menu's own path when it is a menu item */
@@ -210,24 +204,5 @@ export function runAppCommand(command: TAppCommand, context: TCommandContext): v
 /** A menu item's shortcut as macOS writes it, such as ⇧⌘G, from the shortcuts Rust gives the app menu */
 export function menuShortcut(command: AppMenu): string | undefined {
 	const shortcut = MENU_SHORTCUTS.find((s) => s.command === command);
-	if (shortcut == null) {
-		return undefined;
-	}
-	const key = KEY_NAMES[shortcut.code] ?? shortcut.code.replace(/^Key|^Digit/, '');
-	return `${shortcut.shift ? '⇧' : ''}⌘${key}`;
+	return shortcut != null ? keysLabel(modKeys(shortcut.code, shortcut.shift)) : undefined;
 }
-
-// The key each code names, as macOS menus show it: ⌘, for `Comma`
-const KEY_NAMES: Record<string, string> = {
-	Backslash: '\\',
-	BracketLeft: '[',
-	BracketRight: ']',
-	Comma: ',',
-	Period: '.',
-	Slash: '/',
-	Semicolon: ';',
-	Quote: "'",
-	Minus: '-',
-	Equal: '=',
-	Backquote: '`'
-};

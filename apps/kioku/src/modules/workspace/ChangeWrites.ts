@@ -2,6 +2,7 @@ import {
 	commands,
 	type Discarded,
 	type DiscardedFile,
+	type Listed,
 	type Relocated,
 	type Relocations,
 	type ReviewedChange
@@ -57,7 +58,7 @@ export class ChangeWrites {
 		await this.workspace.pages.relocate(path, async () => {
 			const done = await commands.discardRename(this.workspace.root, path, from, seen);
 			discarded = done.discarded;
-			return done.relocated;
+			return { ...done.relocated, tree: done.tree };
 		});
 		// The page's text went back too
 		await this.writes.refresh([from]);
@@ -142,12 +143,13 @@ export class ChangeWrites {
 
 /**
  * What a Discard's Undo or Discard all did as one relocation, for `PageFiles.relocate`: the renames it moved, and as
- * rewritten every file it changed, so the open pages of each read it again
+ * rewritten every file it changed, so the open pages of each read it again, and how the file list changed
  */
-function relocatedBy(relocations: Relocations): Relocated {
+function relocatedBy(relocations: Relocations): Listed<Relocated> {
 	return {
 		path: relocations.moves[0]?.to ?? '',
 		moves: relocations.moves,
-		rewritten: [...new Set([...relocations.rewritten, ...relocations.paths])]
+		rewritten: [...new Set([...relocations.rewritten, ...relocations.paths])],
+		tree: relocations.tree
 	};
 }

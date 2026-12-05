@@ -1,20 +1,119 @@
 //! What the sidebar, tabs, links and ⌘K show of every page and database by path: its title and its icon, pages'
-//! from the index and databases' from their `database.yaml`, so one call answers for both.
+//! from the index and databases' from their `database.yaml`, so one call answers for both. A title shows as its
+//! words (`kioku_format::title::words`): its date mentions in words for the day, Today or 3 Dec 2026, and its page
+//! links as the titles of the pages they name.
 
 use crate::modules::database::schema::Schemas;
 use crate::modules::index;
+use crate::modules::pages::resolve::IndexPages;
+use chrono::{Local, NaiveDate};
+use kioku_format::links::{resolve, Resolved};
 use kioku_format::media::Icon;
+use kioku_format::title::{self, Days};
 use rusqlite::Connection;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
 
-/// Titles by path: every page's, and every database's keyed by its folder
+/// Titles by path, in words with their days as written, as the sidebar orders them: every page's, and every
+/// database's keyed by its folder
 pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
     let mut titles = index::titles(conn, root)?;
     for (folder, schema) in Schemas::load(root)?.databases {
         titles.insert(folder, schema.title);
     }
     return Ok(titles);
+}
+
+/// `titles` of the pages and databases right in `folders`, for a list of a few folders
+pub fn titles_in(
+    conn: &mut Connection,
+    root: &Path,
+    folders: &[&str],
+) -> Result<HashMap<String, String>, String> {
+    let mut titles = index::titles_in(conn, root, folders)?;
+    for (folder, schema) in Schemas::load(root)?.databases {
+        if folders.contains(&kioku_format::names::parent(&folder)) {
+            titles.insert(folder, schema.title);
+        }
+    }
+    return Ok(titles);
+}
+
+/// The titles of every page and database, as the window names them
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PageTitles {
+    /// Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
+    /// "3 Dec 2026", a page link as its page's title, `""` for an untitled page
+    pub shown: HashMap<String, String>,
+    /// Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back
+    pub written: HashMap<String, String>,
+}
+
+/// Every page's and database's title, see `PageTitles`
+pub fn page_titles(
+    conn: &mut Connection,
+    root: &Path,
+    today: NaiveDate,
+) -> Result<PageTitles, String> {
+    let mut shown = titles(conn, root)?;
+    let schemas = Schemas::load(root)?;
+    let mut written = HashMap::new();
+    for (path, title) in index::written_titles(conn)? {
+        let words = words(conn, &schemas, &path, &title, Days::Shown { today });
+        if words != title {
+            written.insert(path.clone(), title);
+        }
+        shown.insert(path, words);
+    }
+    return Ok(PageTitles { shown, written });
+}
+
+/// The words of `written`, the title of the page at `from`, by `days`, its links read as the titles of the pages they
+/// name in the index, each read with its own links alone
+pub fn words(
+    conn: &Connection,
+    schemas: &Schemas,
+    from: &str,
+    written: &str,
+    days: Days,
+) -> String {
+    if title::link_targets(written).is_empty() {
+        return title::words_alone(written, days);
+    }
+    let pages = IndexPages::new(conn, schemas);
+    return title::words(written, days, |target| {
+        let Resolved::Page(path) = resolve(&pages, from, target) else {
+            return None;
+        };
+        if let Some(schema) = schemas.get(&path) {
+            return Some(schema.title.clone());
+        }
+        return index::written_title(conn, &path)
+            .ok()
+            .flatten()
+            .map(|linked| title::words_alone(&linked, days));
+    });
+}
+
+/// [`words`] with the workspace's index, which it brings up to date first
+pub fn words_in(root: &Path, from: &str, written: &str, days: Days) -> Result<String, String> {
+    if title::link_targets(written).is_empty() {
+        return Ok(title::words_alone(written, days));
+    }
+    let schemas = Schemas::load(root)?;
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        return Ok(words(conn, &schemas, from, written, days));
+    });
+}
+
+/// The reader's day, which shows a title's mentions as Today, Tomorrow or Yesterday
+pub fn today() -> Days {
+    return Days::Shown {
+        today: Local::now().date_naive(),
+    };
 }
 
 /// Icons by path: every page's, and every database's keyed by its folder, each an emoji or a file

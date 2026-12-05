@@ -2,7 +2,6 @@
 //! date property's value, the day or the period as a range. Weeks are ISO weeks, Monday to Sunday.
 
 use crate::modules::database::definition::{Period, Repeat, Weekday};
-use crate::modules::templates::render;
 use chrono::{Datelike, Duration, NaiveDate, NaiveDateTime, NaiveTime};
 use serde_json::{json, Value};
 
@@ -11,20 +10,21 @@ use serde_json::{json, Value};
 pub struct Occurrence {
     /// The day it is due, which the template's variables mean, and which a device remembers it made
     pub day: NaiveDate,
-    /// The new page's name
+    /// The new page's title: a day's mention, `@2026-11-27`, as Notion's daily @Today, or the period, `2026-W48`,
+    /// either naming it by its words
     pub title: String,
     /// For the database's first date property: the day, or the period as a `{ start, end }` range
     pub value: Value,
 }
 
-/// The page's name when a repeat has no `title:`, matching how Kioku names day and week pages
-pub fn default_title(every: Period) -> &'static str {
+/// A repeat's page's name: the day, `2026-11-27`, or its period, `2026-W48`, `2026-11`, `2026-Q4` or `2026`
+pub fn name(every: Period, day: NaiveDate) -> String {
     return match every {
-        Period::Day => "{{date:iso}}",
-        Period::Week => "{{week}}",
-        Period::Month => "{{month}}",
-        Period::Quarter => "{{quarter}}",
-        Period::Year => "{{year}}",
+        Period::Day => iso(day),
+        Period::Week => iso_week(day),
+        Period::Month => day.format("%Y-%m").to_string(),
+        Period::Quarter => format!("{}-Q{}", day.year(), (day.month() - 1) / 3 + 1),
+        Period::Year => day.year().to_string(),
     };
 }
 
@@ -64,12 +64,8 @@ pub fn range(every: Period, day: NaiveDate) -> (NaiveDate, NaiveDate) {
     };
 }
 
-/// The repeat's page for the day `day`, due or not, as ⌘J opens it ahead of its time
+/// The repeat's page for the day `day`, due or not
 pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
-    let title = repeat
-        .title
-        .as_deref()
-        .unwrap_or(default_title(repeat.every));
     let value = match repeat.every {
         Period::Day => json!(iso(day)),
         every => {
@@ -77,15 +73,11 @@ pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
             json!({ "start": iso(start), "end": iso(end) })
         }
     };
-    let vars = render::Vars {
-        span: range(repeat.every, day),
-        ..render::Vars::new(day, "")
+    let title = match repeat.every {
+        Period::Day => format!("@{}", iso(day)),
+        every => name(every, day),
     };
-    return Occurrence {
-        day,
-        title: render::render(title, &vars),
-        value,
-    };
+    return Occurrence { day, title, value };
 }
 
 /// The page a repeat is due to have made by `now`: today's, or the current week's, month's, quarter's or year's,
@@ -165,7 +157,6 @@ mod tests {
             weekdays: None,
             day: None,
             at: None,
-            title: None,
         };
     }
 
@@ -212,7 +203,7 @@ mod tests {
         let now = at("2026-11-28T10:00");
         let daily = repeat(Period::Day);
         let due_today = due(&daily, now).unwrap();
-        assert_eq!(due_today.title, "2026-11-28");
+        assert_eq!(due_today.title, "@2026-11-28");
         assert_eq!(due_today.value, json!("2026-11-28"));
         let later = Repeat {
             at: Some("11:00".to_string()),
@@ -262,11 +253,8 @@ mod tests {
             (quarter.day, quarter.title.as_str()),
             (day("2026-10-01"), "2026-Q4")
         );
-        let yearly = Repeat {
-            title: Some("Review {{year}}".to_string()),
-            ..repeat(Period::Year)
-        };
-        assert_eq!(due(&yearly, now).unwrap().title, "Review 2026");
+        let yearly = repeat(Period::Year);
+        assert_eq!(due(&yearly, now).unwrap().title, "2026");
         assert_eq!(next_due(&yearly, now), Some(at("2027-01-01T00:00")));
     }
 
@@ -276,30 +264,6 @@ mod tests {
             at: Some("23:00".to_string()),
             ..repeat(Period::Day)
         };
-        assert_eq!(occurrence(&daily, day("2026-11-28")).title, "2026-11-28");
-    }
-
-    #[test]
-    fn a_title_with_date_formats_names_the_period_from_its_first_to_its_last_day() {
-        // Due on Thursdays, the page is still named by the whole week
-        let weekly = Repeat {
-            weekdays: Some(vec![Weekday::Thursday]),
-            title: Some("{{start:DD.MM}} - {{end:DD.MM}}".to_string()),
-            ..repeat(Period::Week)
-        };
-        let week = due(&weekly, at("2026-12-03T09:00")).unwrap();
-        assert_eq!(week.title, "30.11 - 06.12");
-        assert_eq!(
-            week.value,
-            json!({ "start": "2026-11-30", "end": "2026-12-06" })
-        );
-        let monthly = Repeat {
-            title: Some("{{start:MMMM YYYY}}".to_string()),
-            ..repeat(Period::Month)
-        };
-        assert_eq!(
-            occurrence(&monthly, day("2026-12-17")).title,
-            "December 2026"
-        );
+        assert_eq!(occurrence(&daily, day("2026-11-28")).title, "@2026-11-28");
     }
 }

@@ -10,7 +10,7 @@ use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
 use super::{options, Ctx, MAX_DEPTH};
-use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, UNDERLINE};
+use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::syntax;
 use crate::{attrs, date};
 
@@ -126,7 +126,8 @@ impl Ctx<'_> {
         let Some(bar) = source.find('|') else {
             return Vec::new();
         };
-        let end = span.start + source.trim_end_matches(']').len();
+        // Only the closing `]]`, so a label ending in an escaped bracket, `[[a|\[Q\]]]`, keeps it
+        let end = span.start + source.strip_suffix("]]").unwrap_or(source).len();
         let start = span.start + bar + 1;
         if start >= end {
             return Vec::new();
@@ -464,6 +465,41 @@ fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
         }
     }
     out
+}
+
+// MARK: - `<br>` in a table cell
+
+/// A cell's `<br>`, `<br/>` and `<br />` tags, in any case, as line breaks, at any depth. Elsewhere they stay HTML.
+pub(crate) fn cell_breaks(nodes: Vec<Inline>) -> Vec<Inline> {
+    nodes
+        .into_iter()
+        .map(|mut node| {
+            if matches!(&node.kind, InlineKind::Html { text } if is_break_tag(text)) {
+                node.kind = InlineKind::LineBreak;
+                return node;
+            }
+            match &mut node.kind {
+                InlineKind::Emph { children }
+                | InlineKind::Strong { children }
+                | InlineKind::Strike { children }
+                | InlineKind::Underline { children }
+                | InlineKind::Highlight { children }
+                | InlineKind::Span { children, .. }
+                | InlineKind::Link { children, .. }
+                | InlineKind::Image { children, .. }
+                | InlineKind::WikiLink { children, .. } => {
+                    *children = cell_breaks(std::mem::take(children));
+                }
+                _ => {}
+            }
+            node
+        })
+        .collect()
+}
+
+fn is_break_tag(html: &str) -> bool {
+    let tag = html.to_ascii_lowercase();
+    tag == CELL_BREAK || tag == "<br/>" || tag == "<br />"
 }
 
 /// How many levels deep `nodes` nest, 1 for nodes without children

@@ -2,20 +2,24 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
-import { commands, isNative, videoPlayerOrigin } from '@/environment';
-import { cn, errorMessage } from '@/lib';
+import { commands, isNative, refusesFrames, videoPlayerOrigin, webPdf } from '@/environment';
+import { cn, errorMessage, isoDay } from '@/lib';
 import {
-	EmbeddedView,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
-	useDatabaseSchema
+	useDatabaseSchema,
+	ViewBlockView
 } from '../database';
 import {
 	KernelEditor,
+	linkValue,
+	TitleEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TLinkIcon
+	type TMdInline,
+	type TTitleEdit,
+	type TTitleEditorHandle
 } from '../editor';
 import {
 	PageConflictBar,
@@ -26,21 +30,21 @@ import {
 } from '../source-control';
 import {
 	frontmatterText,
-	iconBase,
 	isPeekClick,
 	openTargetOf,
 	pageText,
 	parentPath,
 	propertyChange,
+	splitBlockLink,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
 	type TPageIcon,
-	type TWatchedLink,
 	type WorkspaceCx
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { FindInPage } from './FindInPage';
+import { linkIcon, linkTitle } from './link-icon';
 import { LinkPicker } from './LinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import {
@@ -53,11 +57,12 @@ import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
-import { titleLabel, TitleMentions } from './title-mentions';
+import { PagePreview } from './PagePreview';
+import { usePageReferences } from './references';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
- * the tab's page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
+ * the page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
  * while Markdown mode is on, see `MarkdownMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
@@ -99,7 +104,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
 	// The same once ready, for the panel's words and headings
 	const [editor, setEditor] = React.useState<TKernelEditorHandle | null>(null);
-	// Puts the caret at the title's end, `null` for a journal page's fixed title
+	// Puts the caret at the title's end, `null` for a read-only title
 	const titleFocusRef = React.useRef<(() => void) | null>(null);
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
@@ -110,6 +115,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [modeSwitch, setModeSwitch] = React.useState<{ caret: TEditorCaret | null } | null>(null);
 
 	React.useEffect(() => page.mount(), [page]);
+
+	// Anchors, synced blocks and embeds of the page's blocks
+	const references = usePageReferences(path);
+	// A link to a block of this page, or a copy's original, opens it at the block once the editor has the text
+	const reveal = useFeatureState(workspace.$reveal);
+	React.useEffect(() => {
+		if (reveal == null || editor == null || reveal.path !== path || file == null) {
+			return;
+		}
+		if (editor.revealAnchor(reveal.anchor)) {
+			workspace.$reveal.set(null);
+		}
+	}, [workspace, reveal, editor, path, file]);
 
 	// Switching Markdown mode goes through a read of the page, see `PageCx.setMarkdownMode`
 	React.useEffect(() => {
@@ -231,6 +249,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						cover={cover}
 						position={coverPosition(file.properties['cover_position'])}
 						readOnly={isHeaderReadOnly}
+						isInPeek={isPeek}
 						onSet={setFrontmatter}
 					/>
 				) : null}
@@ -252,7 +271,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<PageTitle
 							page={page}
 							path={path}
+							parts={file.title}
 							isSmall={isPeek}
+							isTemplate={templateOf != null}
 							// The title is the file's name, which isn't in the text; renaming stays in the page
 							readOnly={isMarkdownShown || isLocked}
 							focusRef={titleFocusRef}
@@ -290,7 +311,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							readOnly={!isMarkdownMode}
 							autoFocus={modeSwitch != null}
 							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
-							handleRef={page.textRef}
+							onReady={(text) => page.setText(text)}
 							onChange={(text) => page.saveText(text)}
 							onDone={() => setMarkdownMode(false)}
 						/>
@@ -335,6 +356,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								page.setEditor(handle);
 							}}
 							onChange={(body) => page.save(body)}
+							onWritten={(body) => page.written(body)}
 							onSaveRefused={(error) => page.keepRefused(error)}
 							readText={() => page.bodyOnDisk()}
 							onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
@@ -349,9 +371,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								)
 							}
 							lastEdit={lastEdit}
-							moveTo={async (target, markdown) => ({
+							moveTo={async (target, runs) => ({
 								title: workspace.tree.pageTitle(target),
-								...(await workspace.content.appendBlocks(target, markdown))
+								...(await workspace.references.moveBlocks(path, runs, target))
 							})}
 							imageUrl={(src) => workspace.media.url(path, src) ?? src}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
@@ -376,7 +398,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							linkPreview={(url, purpose, replacing) =>
 								workspace.media.linkPreview(path, url, purpose, replacing)
 							}
-							videoPlayer={videoPlayerOrigin}
+							playerOrigin={videoPlayerOrigin}
+							refusesFrames={refusesFrames}
+							webPdf={webPdf}
+							openFrameSettings={() =>
+								workspace.tabs.openSettings('preferences', { focus: 'load-embeds' })
+							}
 							revealFile={
 								isNative
 									? (src) =>
@@ -388,7 +415,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							isTemplate={templateOf != null}
 							viewStateKey={`${workspace.root}/${path}`}
 							DatabaseView={PageDatabaseView}
+							references={references}
 							LinkSearchPopup={LinkSearchPopup}
+							PagePreview={PagePreview}
 							PagePicker={PagePicker}
 							LinkPicker={LinkPicker}
 							createSubPage={(place, kind) =>
@@ -396,6 +425,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									workspace.maker.createSubPage(path, place, kind)
 								)
 							}
+							turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
 							createPageFrom={(title, markdown) =>
 								workspace.maker.createPageFrom(path, title, markdown)
 							}
@@ -442,7 +472,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 interface TPageViewProps {
 	path: string;
-	/** Where the tab's page panel shows, while it does */
+	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
 	/** Whether the page follows Markdown mode, as a tab's page does and the side peek's doesn't */
 	canEditAsMarkdown?: boolean;
@@ -464,6 +494,7 @@ interface TLinkPick {
 const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
+	const references = usePageReferences(path);
 	return (
 		<KernelEditor
 			initial={markdown}
@@ -481,6 +512,8 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			}
 			imageUrl={(src) => workspace.media.url(path, src) ?? src}
 			DatabaseView={PageDatabaseView}
+			references={references}
+			PagePreview={PagePreview}
 			lastEdit={async () => null}
 			moveTo={async () => {
 				throw new Error("Blocks can't move while a page shows its changes");
@@ -533,7 +566,7 @@ function openLinkInTab(
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	void workspace.openLink(link.dataset['target'] ?? '', target, from);
+	void workspace.openLink(linkValue(link), target, from);
 }
 
 /**
@@ -547,11 +580,12 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	const value = link.dataset['target'] ?? '';
-	void workspace.links.resolve(from, value).then(
+	const value = linkValue(link);
+	const { target, anchor } = splitBlockLink(value);
+	void workspace.links.resolve(from, target).then(
 		(found) => {
-			if (found.kind === 'page' && workspace.isPage(found.path)) {
-				workspace.peekPage(found.path);
+			if (found.kind === 'page' && workspace.tree.isPage(found.path)) {
+				workspace.peekPage(found.path, anchor);
 			} else {
 				void workspace.openLink(value, 'current-tab', from);
 			}
@@ -568,31 +602,6 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
 		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
 		null
 	);
-}
-
-/** The title of the page or database a link names, as it shows, `null` while it names no one page */
-function linkTitle(workspace: WorkspaceCx, link: TWatchedLink): string | null {
-	return link.target.kind === 'page' ? workspace.tree.pageTitle(link.target.path) : null;
-}
-
-/**
- * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
- * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
- * the page glyph.
- */
-function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
-	const { target, icon, iconOwner, isDatabase } = link;
-	if (target.kind === 'ambiguous') {
-		return { ambiguous: target.paths.length };
-	}
-	if (icon == null) {
-		return isDatabase ? { none: true } : null;
-	}
-	if (!icon.isFile) {
-		return { emoji: icon.value };
-	}
-	const file = iconOwner != null ? workspace.media.url(iconBase(iconOwner), icon.value) : null;
-	return file != null ? { image: file } : null;
 }
 
 /**
@@ -614,75 +623,73 @@ function pageLinkForUrl(workspace: WorkspaceCx, url: string): string | null {
 		return null;
 	}
 	const page = path.slice(root.length);
-	return workspace.exists(page) ? page.replace(/\.md$/i, '') : null;
+	return workspace.tree.has(page) ? page.replace(/\.md$/i, '') : null;
 }
 
 /** The database module's view, for database view blocks */
 const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { pagePath, ...rest } = props;
-	return <EmbeddedView thisPath={pagePath} {...rest} />;
+	return <ViewBlockView thisPath={pagePath} {...rest} />;
 };
 
 /**
- * Editable title that renames the file, or a fixed date title for journal pages. A page without a title, named
- * `Untitled`, shows the title empty with "Untitled" as its placeholder, and a page just made takes the caret in it.
- * A refused rename, such as a title the page's database already has, keeps the old title and says why under it
+ * Editable title that renames the file, like any title in Notion. It holds what text holds inline, date mentions
+ * and page links among its words, through the editor's own title (`TitleEditor`): `@` opens the text's mention menu,
+ * a mention shows as the text's chip and opens the date picker, and a link opens its page. A page without a title,
+ * named `Untitled`, shows the title empty with "New page" as its placeholder, and a page just made takes the caret in
+ * it. A refused rename, such as a title the page's database already has, keeps the old title and says why under it
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { page, path, readOnly = false, isSmall = false, focusRef, onDown } = props;
+	const {
+		page,
+		path,
+		parts,
+		readOnly = false,
+		isSmall = false,
+		isTemplate = false,
+		focusRef,
+		onDown
+	} = props;
 	const workspace = useWorkspace();
-	const inputRef = React.useRef<HTMLInputElement>(null);
-	const title = workspace.tree.titleOf(path);
-	const isDated = title !== '' && workspace.tree.pageTitle(path) !== title;
-	const [draft, setDraft] = React.useState(title);
-	const [draftFor, setDraftFor] = React.useState(title);
+	const editorRef = React.useRef<TTitleEditorHandle>(null);
+	// The title in words, which a title without `title:` edits as its text, such as one read from a file name
+	const title = useCompute(workspace.tree.$fileTitles, () => workspace.tree.titleOf(path), [path]);
+	const read = React.useMemo(
+		() => (parts != null ? (JSON.parse(parts) as TMdInline[]) : null),
+		[parts]
+	);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
-	// What the blur renames to, which a key changes before the blur it causes renders
-	const draftRef = React.useRef(draft);
-	if (draftFor !== title) {
-		setDraftFor(title);
-		setDraft(title);
-		setRefusal(null);
-	}
-	const edit = (next: string): void => {
-		draftRef.current = next;
-		setDraft(next);
-		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it
-		workspace.showTitle(path, next.trim() === title ? null : next);
+	// The title typed since it was read, which leaving it renames the page to
+	const editRef = React.useRef<TTitleEdit | null>(null);
+	// The latest ask for a typed title's words, so an older answer doesn't show over a newer one
+	const shownAskRef = React.useRef(0);
+
+	const showTyped = (edit: TTitleEdit): void => {
+		const asked = ++shownAskRef.current;
+		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it: its
+		// text as it is, or its words as Rust reads them while it holds a mention or a link
+		if (!edit.isChanged || edit.text != null) {
+			workspace.showTitle(path, edit.isChanged ? edit.text : null);
+			return;
+		}
+		void commands
+			.shownTitle(workspace.root, path, { content: edit.content }, isoDay(new Date()))
+			.then(
+				(shown) => asked === shownAskRef.current && workspace.showTitle(path, shown),
+				() => {}
+			);
 	};
-	// The title shows a date in it as Today while it is, and as written while it has the caret
-	const [isFocused, setIsFocused] = React.useState(false);
-	// `@` in the title opens the text's mention menu, whose pick types a date or a page's title
-	const [mentions] = React.useState(
-		() => new TitleMentions((link) => workspace.tree.titleOf(link))
-	);
-	React.useEffect(
-		() =>
-			mentions.listen((text, caret) => {
-				draftRef.current = text;
-				setDraft(text);
-				requestAnimationFrame(() => inputRef.current?.setSelectionRange(caret, caret));
-			}),
-		[mentions]
-	);
-	React.useEffect(() => {
-		draftRef.current = draft;
-	}, [draft]);
 
 	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
-		const input = inputRef.current;
-		const keys = page.takeTitleKeys(input != null);
-		if (keys == null || input == null) {
+		const editor = editorRef.current;
+		const keys = page.takeTitleKeys(editor != null && !readOnly);
+		if (keys == null || editor == null) {
 			return;
 		}
-		input.focus();
-		if (keys.title !== '') {
-			const next = draftRef.current + keys.title;
-			edit(next);
-			requestAnimationFrame(() => input.setSelectionRange(next.length, next.length));
-		}
+		editor.focusEnd();
+		editor.typeAtEnd(keys.title);
 		if (keys.isGoingOn) {
 			// The text takes the caret, and the title's blur renames the page
 			page.goOnInText('');
@@ -693,109 +700,67 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 	// The text hands the caret up to the title's end
 	React.useEffect(() => {
-		if (isDated || readOnly) {
+		if (readOnly) {
 			return;
 		}
-		const focusEnd = (): void => {
-			const input = inputRef.current;
-			if (input != null) {
-				input.focus();
-				input.setSelectionRange(input.value.length, input.value.length);
-			}
-		};
+		const focusEnd = (): void => editorRef.current?.focusEnd();
 		focusRef.current = focusEnd;
 		return () => {
 			if (focusRef.current === focusEnd) {
 				focusRef.current = null;
 			}
 		};
-	}, [focusRef, isDated, readOnly]);
+	}, [focusRef, readOnly]);
 
 	const commit = (): void => {
-		const next = draftRef.current;
-		if (next.trim() === title) {
-			edit(title);
+		const edit = editRef.current;
+		editRef.current = null;
+		if (edit == null || !edit.isChanged) {
 			return;
 		}
-		void workspace.pages.rename(path, next).catch((error: unknown) => {
-			edit(title);
+		void workspace.pages.rename(path, { content: edit.content }).catch((error: unknown) => {
+			shownAskRef.current++;
+			workspace.showTitle(path, null);
+			editorRef.current?.reset();
 			setRefusal(errorMessage(error));
 		});
 	};
 
-	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		const input = event.currentTarget;
-		if (mentions.$query.get() != null && !event.nativeEvent.isComposing) {
-			if (event.key === 'Escape') {
-				event.preventDefault();
-				mentions.close();
-				return;
-			}
-			if (mentions.key(event.key)) {
-				event.preventDefault();
-				return;
-			}
-		}
-		const caret = input.selectionStart ?? input.value.length;
-		const isCaret = caret === input.selectionEnd;
-		const isAtEnd = isCaret && caret === input.value.length;
-		if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-			event.preventDefault();
-			// Enter in the middle splits the title; at its start the title stays, since it is the page's name
-			const rest = isCaret && caret > 0 ? input.value.slice(caret) : '';
-			if (rest !== '') {
-				edit(input.value.slice(0, caret).trimEnd());
-			}
-			// Like Notion, the text's first block takes the caret with the title after it, and the title's blur renames
-			// the page
-			page.goOnInText(rest.trimStart());
-		} else if (event.key === 'ArrowDown' || (event.key === 'ArrowRight' && isAtEnd)) {
-			event.preventDefault();
-			onDown();
-		} else if (event.key !== 'Escape') {
-			return;
-		}
-		// Esc leaves the title, keeping what was typed
-		if (document.activeElement === input) {
-			input.blur();
-		}
-	};
-
 	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
 	// sit 2px inside the editor.
-	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
-	if (isDated || readOnly) {
-		return (
-			<h1 className={cn(className, title === '' && !isDated && 'text-base-content/20')}>
-				{isDated ? workspace.tree.pageTitle(path) : titleLabel(title) || 'New page'}
-			</h1>
-		);
-	}
+	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-sm)');
 	return (
 		<>
-			<input
-				ref={inputRef}
-				value={isFocused ? draft : titleLabel(draft)}
-				onChange={(e) => {
-					edit(e.target.value);
-					setRefusal(null);
-					mentions.update(e.currentTarget);
-				}}
-				onSelect={(e) => mentions.update(e.currentTarget)}
-				onFocus={() => setIsFocused(true)}
-				onBlur={() => {
-					setIsFocused(false);
-					mentions.close();
-					commit();
-				}}
-				onKeyDown={onKeyDown}
+			<TitleEditor
+				parts={read}
+				text={title}
+				path={path}
+				readOnly={readOnly}
+				isTemplate={isTemplate}
 				placeholder="New page"
-				aria-label="Page title"
-				aria-invalid={refusal != null}
-				aria-describedby={refusal != null ? 'page-title-refusal' : undefined}
+				label="Page title"
 				className={className}
+				ariaInvalid={refusal != null}
+				ariaDescribedBy={refusal != null ? 'page-title-refusal' : undefined}
+				handleRef={editorRef}
+				onChange={(edit) => {
+					editRef.current = edit;
+					setRefusal(null);
+					showTyped(edit);
+				}}
+				onCommit={commit}
+				// Like Notion, the text's first block takes the caret with the title after it, and the title's blur
+				// renames the page
+				onEnter={(rest) => page.goOnInText(rest)}
+				onDown={onDown}
+				openLink={(target) => void workspace.openLink(target, 'current-tab', path)}
+				watchLinkIcon={(target, onIcon) =>
+					workspace.links.watch(path, target, (link) =>
+						onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
+					)
+				}
+				LinkSearchPopup={LinkSearchPopup}
 			/>
-			<LinkSearchPopup search={mentions} isTemplate={false} />
 			{refusal != null ? (
 				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">
 					{refusal}
@@ -808,10 +773,14 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 interface TPageTitleProps {
 	page: PageCx;
 	path: string;
-	/** Shows the title without renaming, as a journal page's fixed title does */
+	/** `title:`'s inline nodes as the page's file gives them, `null` without the key */
+	parts: string | null;
+	/** Shows the title without renaming, such as a locked page's */
 	readOnly?: boolean;
 	/** The peek's smaller title */
 	isSmall?: boolean;
+	/** A template's title, whose `@` menu offers the day a page is made from it, Notion's @Today */
+	isTemplate?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */

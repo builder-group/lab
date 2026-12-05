@@ -53,7 +53,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const line = activity ?? defaultActivity(target);
 	// A database's `database.yaml` names and opens its database
 	const owner = line.page == null ? null : ownerPath(line.page);
-	const canOpen = owner != null && workspace.exists(owner);
+	const canOpen = owner != null && workspace.tree.has(owner);
 	const isSplit = settings.diffStyle === 'split';
 	const hasMenu = canOpen || (hasModes && settings.mode === 'markdown') || menu != null;
 	return (
@@ -303,7 +303,7 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 			{isRetitled ? (
 				<>
 					<del className="text-subtle mr-3 line-through">{workspace.tree.pageTitle(from)}</del>
-					<ins className="bg-success/20 dark:bg-success/32 rounded-sm no-underline">
+					<ins className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline">
 						{workspace.tree.pageTitle(path)}
 					</ins>
 				</>

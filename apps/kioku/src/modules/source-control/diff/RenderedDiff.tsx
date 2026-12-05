@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRightIcon } from '@/components';
 import { cn } from '@/lib';
-import { usePageFile, useWorkspace } from '../../workspace';
+import { usePageFile } from '../../workspace';
 import { authorTint, type TAuthor } from '../authors';
 import { usePageBlocks } from '../use-review-data';
 import {
@@ -191,7 +191,7 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-sm outline-none',
+				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-(--radius-inline) outline-none',
 				tint.className
 			)}
 		>
@@ -231,13 +231,9 @@ const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
 /** "Status: Reading → Done" for each property the change sets, adds or removes */
 const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
-	const workspace = useWorkspace();
 	const old = usePageFile(before);
 	const next = usePageFile(after);
-	const changes =
-		old != null && next != null
-			? propertyChanges(old.properties, next.properties, (path) => workspace.tree.pageTitle(path))
-			: [];
+	const changes = old != null && next != null ? propertyChanges(old, next) : [];
 	return (
 		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
 			{changes.map((change) =>
@@ -262,7 +258,9 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
 						) : null}
 						{change.after != null ? (
-							<span className="bg-success/20 dark:bg-success/32 rounded-sm">{change.after}</span>
+							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+								{change.after}
+							</span>
 						) : null}
 					</div>
 				)

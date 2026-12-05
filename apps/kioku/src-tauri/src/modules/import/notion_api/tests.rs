@@ -1,4 +1,4 @@
-//! The API import in the app, against `e2e/fixtures/notion-api` with Kioku's own database engine: it writes
+//! The API import in the app, against `tests/e2e/fixtures/notion-api` with Kioku's own database engine: it writes
 //! `kioku-interop`'s golden files, which the crate's tests check with a stand-in for the engine, as one version the
 //! app reads without problems.
 
@@ -13,7 +13,7 @@ use std::fs;
 use std::path::PathBuf;
 
 fn fixture() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../e2e/fixtures/notion-api");
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/e2e/fixtures/notion-api");
 }
 
 fn golden() -> PathBuf {
@@ -104,9 +104,9 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
     };
     let source = Source::Replay(recorded.path().to_path_buf());
     let summary = done(import(root, source, options, &|_| {}, no_stop()).unwrap());
-    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
 
-    // Kioku's engine names repeats' pages and reads formulas as the crate's stand-in does
+    // Kioku's engine reads formulas as the crate's stand-in does
     let written = tree(root);
     let expected = tree(&golden());
     assert_eq!(
@@ -142,6 +142,19 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
         .collect();
     assert_eq!(tasks, ["Buy milk", "Write report"]);
     assert_eq!(kioku["properties"]["Task count"], json!(2));
+
+    // A synced block's copies show its original
+    let shown = crate::modules::pages::blocks::read_embed(
+        root,
+        "life-hub/weekly-review.md",
+        "life-hub#^synced-text",
+        &[],
+    )
+    .unwrap();
+    assert!(
+        matches!(&shown, crate::modules::pages::blocks::EmbedTarget::Block { path, is_synced: true, .. } if path == "life-hub.md"),
+        "{shown:?}"
+    );
 }
 
 /// Imports a recording of a real workspace, `KIOKU_NOTION_RECORDING`, and checks what it wrote the way the app reads

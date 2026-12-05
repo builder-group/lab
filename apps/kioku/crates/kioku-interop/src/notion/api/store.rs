@@ -6,6 +6,8 @@
 //! - `files/<key>` holds a downloaded file by a key that stays the same across requests, such as a block's id,
 //!   since Notion's file URLs are signed for an hour only. A response is recorded only once its files are, so a
 //!   resumed import never meets a file URL that expired.
+//! - `files/<key>.failed` holds why a file couldn't be downloaded, so the report names it also after a resume, which
+//!   reuses the response naming the file and doesn't try it again.
 //! - `exchanges.json`, for fixtures written by hand, is a list of the same records.
 //!
 //! Requests are matched by method, path, query and body, without `page_size`. Which recorded answers a run with
@@ -220,7 +222,35 @@ impl Store {
         fs::write(&partial, bytes)
             .and_then(|_| fs::rename(&partial, &path))
             .map_err(|e| format!("Can't save a file: {e}"))?;
+        let _ = fs::remove_file(path.with_extension("failed"));
         Ok(())
+    }
+
+    fn put_file_failure(&self, key: &str, reason: &str) -> Result<(), String> {
+        let path = self.file_path(key).with_extension("failed");
+        fs::write(&path, reason).map_err(|e| format!("Can't record a failed download: {e}"))
+    }
+
+    /// Why a file couldn't be downloaded, when a download of it failed
+    pub fn file_failure(&self, key: &str) -> Option<String> {
+        fs::read_to_string(self.file_path(key).with_extension("failed")).ok()
+    }
+
+    /// Every file that couldn't be downloaded, by its name in `files/`, with why
+    pub fn file_failures(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = fs::read_dir(self.dir.join("files"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter_map(|entry| {
+                let name = entry.file_name().to_string_lossy().to_string();
+                let key = name.strip_suffix(".failed")?.to_string();
+                let reason = fs::read_to_string(entry.path()).ok()?;
+                Some((key, reason))
+            })
+            .collect();
+        out.sort();
+        out
     }
 
     /// How many requests are recorded, for the progress of a resumed import
@@ -249,8 +279,8 @@ fn file_key(key: &str) -> String {
 pub enum Reuse {
     /// Every one, for a stopped import resuming
     All,
-    /// All but the lists of what exists: the search for what's shared and data sources' rows, which change as pages
-    /// are shared and added. A recorder's new run into a folder it recorded before.
+    /// All but the lists of what exists: the search for what's shared and the rows of data sources and views, which
+    /// change as pages are shared and added. A recorder's new run into a folder it recorded before.
     AllButLists,
     /// None, and files are downloaded again too: `kioku notion-record --fresh`
     None,
@@ -260,6 +290,7 @@ impl Reuse {
     fn is_list(request: &Request) -> bool {
         request.path == "/v1/search"
             || (request.path.starts_with("/v1/data_sources/") && request.path.ends_with("/query"))
+            || (request.path.starts_with("/v1/views/") && request.path.contains("/queries"))
     }
 }
 
@@ -276,8 +307,6 @@ pub struct Api {
     pub sent: AtomicUsize,
     /// Requests answered from the store
     pub replayed: AtomicUsize,
-    /// Files that couldn't be downloaded, by key, with why
-    pub failed_files: Mutex<Vec<(String, String)>>,
     /// Files downloaded in this run
     pub downloaded: AtomicUsize,
     /// Downloads under way, for the import's phase
@@ -288,6 +317,8 @@ pub struct Api {
 pub struct FileRef {
     pub key: String,
     pub url: String,
+    /// The site holding the file when it isn't Notion's, such as an icon linked from elsewhere: `example.com`
+    pub site: Option<String>,
 }
 
 impl Api {
@@ -300,7 +331,6 @@ impl Api {
             recorded: Mutex::new(HashSet::new()),
             sent: AtomicUsize::new(0),
             replayed: AtomicUsize::new(0),
-            failed_files: Mutex::new(Vec::new()),
             downloaded: AtomicUsize::new(0),
             downloading: AtomicUsize::new(0),
         }
@@ -394,11 +424,15 @@ impl Api {
                 self.mark_recorded(key);
             }
             Err(ApiError::Stopped) => return Err(ApiError::Stopped),
-            Err(error) => self
-                .failed_files
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .push((file.key.clone(), error.to_string())),
+            Err(error) => {
+                let reason = match &file.site {
+                    Some(site) => error.at_site(site),
+                    None => error.to_string(),
+                };
+                self.store
+                    .put_file_failure(&file.key, &reason)
+                    .map_err(ApiError::Network)?;
+            }
         }
         Ok(())
     }

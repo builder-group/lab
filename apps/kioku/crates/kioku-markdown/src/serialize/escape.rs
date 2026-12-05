@@ -115,6 +115,16 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
     out
 }
 
+/// Whether a line of math, written at the start of a paragraph's line, would start a block there. `$$` alone
+/// opens a block equation, while `$$x$$` is display math in a line.
+pub(super) fn math_line_starts_block(line: &str) -> bool {
+    let line = line.trim_start_matches([' ', '\t']);
+    match line.strip_prefix("$$") {
+        Some(rest) => !rest.starts_with('$') && rest.trim().is_empty(),
+        None => block_start(line, false).is_some(),
+    }
+}
+
 /// The character at the start of a line that would start a block, by its index in `text`'s characters. Only
 /// ASCII characters start blocks, so the index is also a byte offset.
 fn block_start(text: &str, item_start: bool) -> Option<usize> {

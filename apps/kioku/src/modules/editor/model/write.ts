@@ -1,5 +1,4 @@
 import type { Node } from 'prosemirror-model';
-import { FENCE_VERSIONS } from '@/environment';
 import {
 	blockToEdit,
 	type TAlign,
@@ -14,7 +13,14 @@ import {
 	type TMdBlock,
 	type TSpan
 } from '../markdown/ast';
-import { attrsSig, givenAttrs, nativeOf, type BlockRegistry } from '../spec/registry';
+import { fenceWritten } from '../spec/identity';
+import {
+	attrsSig,
+	directiveName,
+	givenAttrs,
+	nativeOf,
+	type BlockRegistry
+} from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { writeInlines } from './inline';
 import { isChildLine, isMetadataColor } from './read';
@@ -220,7 +226,10 @@ function writeBlock(
 		edit = { type: 'quote', attrs: blockAttrsEdit, children: parts.children };
 		plannedLine = parts.line;
 	} else if (native === 'callout') {
-		const isTitle = attrs.lineFrom === 'title';
+		// An empty line before blocks is an empty title, which the crate writes as a blank line after the first, so
+		// the first block isn't read back as the line (the body spec's callouts)
+		const isLineEmpty = line.content.size === 0 && children.length > 0;
+		const isTitle = attrs.lineFrom === 'title' || isLineEmpty;
 		const lineAttrsEdit = attrs.form['lineAttrs'] as TMdAttrs | undefined;
 		const parts = isTitle
 			? { children, line: linePlan('title') }
@@ -234,7 +243,7 @@ function writeBlock(
 			kind: String(data['kind'] ?? 'note'),
 			metadata: isColorForm ? (background !== 'default' ? background : undefined) : metadata,
 			fold: attrs.form['fold'] as string | undefined,
-			title: isTitle && line.content.size > 0 ? pieces() : undefined,
+			title: isLineEmpty ? [] : isTitle && line.content.size > 0 ? pieces() : undefined,
 			attrs: isColorForm ? withoutEntry(blockAttrsEdit, 'background') : blockAttrsEdit,
 			children: parts.children
 		};
@@ -242,7 +251,7 @@ function writeBlock(
 	} else {
 		edit = {
 			type: 'container',
-			name: 'directive' in form ? form.directive : spec.id,
+			name: directiveName(spec, attrs.form) ?? spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
 			closed: attrs.form['closed'] === false ? false : undefined,
@@ -315,17 +324,19 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 	const form = spec.markdown;
 	if ('code' in form) {
 		const info = String(attrs.data['info'] ?? '');
-		return { type: 'code', info: info || undefined, text: lines };
+		// No entries take out those the info string holds
+		const entries = writeAttrs(spec, node, isCurrent) ?? { entries: [] };
+		return { type: 'code', info: info || undefined, attrs: entries, text: lines };
 	}
 	if ('fence' in form) {
-		// The version it was read with, else its family's current one, which kioku-format owns. The crate keeps a
-		// line read without a version as it is unless the line changes.
-		const version = attrs.form['version'];
-		const current: Partial<Record<string, number>> = FENCE_VERSIONS;
+		// The version it was read with, else the spec's. The crate keeps a line read without a version as it is unless
+		// the line changes.
+		const read = attrs.form['version'];
+		const written = fenceWritten(spec, typeof read === 'number' ? read : null);
 		return {
 			type: 'fenced_block',
-			name: form.fence,
-			version: typeof version === 'number' ? version : current[form.fence],
+			name: written?.name ?? form.fence,
+			version: written?.version,
 			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};
@@ -368,6 +379,21 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 				}
 			],
 			attrs: writeAttrs(spec, node, isCurrent)
+		};
+	}
+	if ('native' in form && form.native === 'embed') {
+		const block = String(attrs.data['block'] ?? '');
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'wiki_link',
+					target: String(attrs.data['target'] ?? ''),
+					heading: block !== '' ? `^${block}` : null,
+					embed: true,
+					children: []
+				}
+			]
 		};
 	}
 	if ('native' in form && form.native === 'rule') {

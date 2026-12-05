@@ -48,6 +48,10 @@ function wikiLinkView(
 	// Kept on the link itself, which the page's ⌘-click and middle click read to open it in a tab
 	dom.dataset['type'] = 'wikilink';
 	dom.dataset['target'] = link.target;
+	// A link to a block, `[[page#^id]]`, opens the page at the block
+	if (link.heading?.startsWith('^') === true) {
+		dom.dataset['block'] = link.heading.slice(1);
+	}
 	const icon = document.createElement('span');
 	icon.className = 'kioku-wikilink-icon icon-glyph';
 	icon.setAttribute('aria-hidden', 'true');
@@ -58,7 +62,7 @@ function wikiLinkView(
 	// Read as the link is drawn: an emoji typed before a link already there shows once the line is drawn again
 	const isWritten = hasWrittenIcon(label.textContent, textBefore(view, getPos()));
 	const isLabeled = link.label != null && link.label.trim() !== '';
-	const unwatch = host.watchLinkIcon(link.target, (next, title) => {
+	const unwatch = host.links.watchIcon(link.target, (next, title) => {
 		paintLinkIcon(icon, next, isWritten);
 		// A link without a label shows the title of the page it names, as Notion's do
 		if (!isLabeled && title != null) {
@@ -234,7 +238,7 @@ export function linkClicks(
 					}
 					event.preventDefault();
 					if (link.dataset['type'] === 'wikilink') {
-						openLink(link.dataset['target'] ?? '');
+						openLink(linkValue(link));
 					} else {
 						openUrl(link.getAttribute('href') ?? '');
 					}
@@ -243,6 +247,16 @@ export function linkClicks(
 			}
 		}
 	});
+}
+
+/**
+ * What a drawn page link opens, as `TLinksCapability.openPage` takes it: its target, and a block's anchor after it,
+ * `page#^id`, for a link to a block
+ */
+export function linkValue(link: HTMLElement): string {
+	const target = link.dataset['target'] ?? '';
+	const block = link.dataset['block'];
+	return block != null && block !== '' ? `${target}#^${block}` : target;
 }
 
 // A page link, a link row's link, or a web link that may open outside the app
@@ -293,7 +307,7 @@ interface TTypedLink {
  * The `]]` closing `[[…]]` goes in as text, and the engine reads what was typed: when it reads as one page link, the
  * text becomes that link, unless it changed meanwhile. Its place follows the edits made while the engine reads.
  */
-function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
+export function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
 	return new Plugin<TTypedLink | null>({
 		key: typedLinkKey,
 		state: {
@@ -342,10 +356,13 @@ function typedLinks(parse: (text: string) => Promise<TMdDocument>): Plugin {
 					if (view.state.doc.textBetween(pending.from, pending.to) !== typed) {
 						return;
 					}
+					// The editor's own link node, the text's or a title's
+					const made = view.state.schema.nodes['wiki_link']?.create(link);
+					if (made == null) {
+						return;
+					}
 					view.dispatch(
-						view.state.tr
-							.replaceWith(pending.from, pending.to, nodeType('wiki_link').create(link))
-							.setMeta(typedLinkKey, null)
+						view.state.tr.replaceWith(pending.from, pending.to, made).setMeta(typedLinkKey, null)
 					);
 				});
 				return true;

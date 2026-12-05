@@ -3,9 +3,9 @@
 //! names of the pages, folders and databases in the folder, matched as names compare (`names::fold`). Listed ones
 //! come first in that order, and the rest after them in title order; a name that names nothing there is skipped.
 //!
-//! Title order puts dated titles, such as a journal's `2026-12-01`, first and newest first, then the others by
-//! title without case or accents (`text::fold`), so `Évora` sorts among the E's. Equal titles go by their names.
-//! A child without a title sorts by its name.
+//! Title order goes by title without case or accents (`text::fold`), so `Évora` sorts among the E's, whatever the
+//! title says, a day such as `2026-12-01` too. Equal titles go by their names. A child without a title sorts by its
+//! name.
 //!
 //! ```
 //! use kioku_format::order::{is_by_title, kept, Child};
@@ -13,11 +13,11 @@
 //! let children = [Child::new("lisbon", "Lisbon"), Child::new("evora", "Évora")];
 //! assert_eq!(kept(&["Lisbon".into(), "Gone".into()], &children), ["lisbon"]);
 //! assert!(is_by_title(&[Child::new("2026-12-01", "2026-12-01"), children[1].clone(), children[0].clone()]));
+//! assert!(!is_by_title(&[children[0].clone(), Child::new("2026-12-01", "2026-12-01")]));
 //! ```
 
 use crate::names::fold;
 use crate::text;
-use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
 
 /// The key that holds the list
@@ -47,21 +47,12 @@ impl Child {
     }
 }
 
-/// Where a child goes in title order: dated titles first, newest first, then the others by their loosely folded
-/// title, and by their folded name where titles are the same
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-enum TitleKey {
-    Dated(Reverse<String>, String),
-    Other(String, String),
-}
+/// Where a child goes in title order: by its loosely folded title, and by its folded name where titles are the same
+type TitleKey = (String, String);
 
 fn title_key(name: &str, title: &str) -> TitleKey {
     let title = if title.trim().is_empty() { name } else { title };
-    if is_dated(title) {
-        TitleKey::Dated(Reverse(text::fold(title)), fold(name))
-    } else {
-        TitleKey::Other(text::fold(title), fold(name))
-    }
+    (text::fold(title), fold(name))
 }
 
 /// The title keys of `children` by their folded names. A name no child has sorts as its own title.
@@ -119,11 +110,6 @@ pub fn is_by_title(children: &[Child]) -> bool {
     children
         .windows(2)
         .all(|pair| pair[0].key() <= pair[1].key())
-}
-
-fn is_dated(title: &str) -> bool {
-    let bytes = title.as_bytes();
-    bytes.len() > 4 && bytes[..4].iter().all(u8::is_ascii_digit) && bytes[4] == b'-'
 }
 
 /// The shortest start of `shown`, the names of a folder's `children` in the order they should be listed in, that
@@ -248,11 +234,12 @@ mod tests {
         ];
         sort(&mut children, &[], Clone::clone);
         let sorted: Vec<&str> = children.iter().map(|c| c.name.as_str()).collect();
+        // Days sort as their titles read, oldest first, as no title is special
         assert_eq!(
             sorted,
             [
-                "a-day",
                 "other-day",
+                "a-day",
                 "evora",
                 "faro",
                 "faro-2",
@@ -267,19 +254,20 @@ mod tests {
     }
 
     #[test]
-    fn title_order_lists_dated_names_first_and_newest_first_and_is_total() {
+    fn title_order_treats_dated_titles_as_any_other_and_is_total() {
         let children = named(&["porto", "2026-11-30", "Lisbon", "2026-12-01", "faro"]);
         let rest = unlisted(&children, &[], "");
         assert_eq!(
             rest,
-            names(&["2026-12-01", "2026-11-30", "faro", "Lisbon", "porto"])
+            names(&["2026-11-30", "2026-12-01", "faro", "Lisbon", "porto"])
         );
         assert!(Keys::of(&children).is_by_title(&rest));
         assert!(!is_by_title(&named(&["Lisbon", "2026-12-01"])));
+        assert!(!is_by_title(&named(&["2026-12-01", "2026-11-30"])));
         // What `unlisted` leaves out, listed or the name being placed
         assert_eq!(
             unlisted(&children, &names(&["Porto"]), "faro"),
-            names(&["2026-12-01", "2026-11-30", "Lisbon"])
+            names(&["2026-11-30", "2026-12-01", "Lisbon"])
         );
     }
 

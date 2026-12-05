@@ -1,22 +1,36 @@
 //! The app's commands for templates. The window passes its own local time as `now` or `at`, so a page is made for
 //! the day the person sees.
 
+use crate::common::timing::lap;
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use crate::modules::database::definition::Repeat;
+use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
+use crate::modules::pages::listing::Listed;
 use crate::modules::templates::repeats::{self, RepeatsRun};
-use crate::modules::templates::{self, periods, render, FromTemplate, Made, Template};
+use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
 use serde::{Deserialize, Serialize};
 
-/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`
+/// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`. A title the
+/// window gives is text as typed, which a mention or link in it doesn't start.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn create_from_template(root_path: String, args: FromTemplate) -> Result<Made, KiokuError> {
+pub fn create_from_template(
+    root_path: String,
+    args: FromTemplate,
+) -> Result<Listed<Made>, KiokuError> {
+    let root = root(&root_path)?;
     let today = Local::now().date_naive();
-    return templates::create_from_template(&root(&root_path)?, &Author::You, args, today);
+    let args = FromTemplate {
+        title: args.title.as_deref().map(kioku_format::title::escaped),
+        ..args
+    };
+    let made = templates::create_from_template(&root, &Author::You, args, today)?;
+    let at = [made.path.clone()];
+    let _listing = lap("template: file list change");
+    return Ok(Listed::at(&root, made, &at));
 }
 
 /// A page with no text yet to start from a template, see `start_from_template`
@@ -31,19 +45,27 @@ pub struct StartFromTemplate {
     pub path: String,
     /// The page's text, its frontmatter if any
     pub text: String,
-    /// The day the template's variables mean, `YYYY-MM-DD`
+    /// The day the template's `{{date:iso}}` means, `YYYY-MM-DD`
     pub at: String,
 }
 
+/// A page started from a template, see `start_from_template`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Started {
+    pub text: String,
+    /// The links to the page its template presets from the other side, for the window to write into the rows they name
+    pub links: Vec<RowLink>,
+}
+
 /// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-/// template's body, and its presets where the page has no value. The window writes it through the page's own save;
-/// the period pages its links name that aren't there yet are made here.
+/// template's body, and its presets where the page has no value. The window writes it through the page's own save,
+/// then the links its template presets from the other side (`templates::reverse_presets`).
 #[tauri::command(async)]
 #[specta::specta]
 pub fn start_from_template(
     root_path: String,
     args: StartFromTemplate,
-) -> Result<String, KiokuError> {
+) -> Result<Started, KiokuError> {
     let root = root(&root_path)?;
     let schemas = Schemas::load(&root)?;
     let folder = schemas
@@ -52,19 +74,10 @@ pub fn start_from_template(
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = kioku_format::names::stem_of(&args.path);
-    let (vars, linked) = templates::template_vars(
-        &root,
-        &schemas,
-        &folder,
-        &args.template,
-        &source,
-        day(&args.at)?,
-        title,
-        true,
-    )?;
-    let text = render::start(&args.text, &source, &vars).map_err(KiokuError::invalid)?;
-    templates::write_linked(&root, &Author::You, linked)?;
-    return Ok(text);
+    let started =
+        render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid)?;
+    let (text, links) = templates::reverse_presets(&root, &schemas, &folder, &template, started)?;
+    return Ok(Started { text, links });
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`
@@ -85,39 +98,6 @@ pub fn database_templates(
         &root(&root_path)?,
         database.trim_matches('/'),
     ));
-}
-
-/// Today's page of the daily repeat as it starts, which ⌘J opens before its repeat made it
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct TodayPage {
-    pub path: String,
-    pub text: String,
-    /// Its title, as its text gives it (`kioku_format::title`), which the window shows before the page is a file
-    pub title: String,
-    /// A view in it shows rows of the page itself (`templates::shows_this_page`), which it finds only once the page
-    /// is a file, so the page is written at once rather than waiting for its first edit
-    pub is_written_at_once: bool,
-}
-
-/// Today's page of the template that repeats daily, as it starts, see `repeats::today_page`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn today_page(root_path: String, now: String) -> Result<Option<TodayPage>, KiokuError> {
-    let page = repeats::today_page(&root(&root_path)?, moment(&now)?)?;
-    return Ok(page.map(|page| TodayPage {
-        is_written_at_once: templates::shows_this_page(&page.text),
-        title: kioku_format::title::read(&page.path, &page.text).text,
-        path: page.path,
-        text: page.text,
-    }));
-}
-
-/// The name a repeat gives its page for the day `at`, `YYYY-MM-DD`, such as the example in its settings
-#[tauri::command(async)]
-#[specta::specta]
-pub fn repeat_title(repeat: Repeat, at: String) -> Result<String, KiokuError> {
-    return Ok(periods::occurrence(&repeat, day(&at)?).title);
 }
 
 fn moment(now: &str) -> Result<NaiveDateTime, KiokuError> {

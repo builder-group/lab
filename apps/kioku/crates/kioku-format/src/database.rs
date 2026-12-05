@@ -287,23 +287,12 @@ pub const TOP_KEYS: &[&str] = &[
     "properties",
     "views",
     "templates",
-    "default_template",
 ];
 
 /// A property's keys, in the order a writer puts them
 pub const PROPERTY_KEYS: &[&str] = &[
-    "name",
-    "type",
-    "options",
-    "format",
-    "currency",
-    "database",
-    "reverse",
-    "match_date",
-    "relation",
-    "property",
-    "function",
-    "formula",
+    "name", "type", "options", "format", "currency", "database", "reverse", "relation", "property",
+    "function", "formula",
 ];
 
 /// An option's keys, in the order a writer puts them
@@ -311,14 +300,22 @@ pub const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 
 /// The keys every view has; each layout adds its own, `ViewType::keys`
 pub const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order", "open",
+    "name",
+    "type",
+    "filter",
+    "sort",
+    "group_by",
+    "sub_group",
+    "columns",
+    "order",
+    "open",
 ];
 
 /// `templates:`'s keys
 pub const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 
 /// A repeat's keys, in the order a writer puts them
-pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
+pub const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at"];
 
 // MARK: - Title
 
@@ -413,18 +410,107 @@ const FLOW_KEYS: &[&str] = &["options", "on"];
 /// ```
 #[must_use]
 pub fn new_file(title: &str) -> String {
+    new_file_with(title, &[], &[])
+}
+
+/// A new `database.yaml` as [`new_file`] writes one, with a `text` property for each of `properties` and its table
+/// view's `order:` listing the rows' titles `order`, as a simple table turned into a database keeps its columns and
+/// the order of its rows
+///
+/// ```
+/// assert_eq!(
+///     kioku_format::database::new_file_with("", &["Crop".into()], &["North".into(), "South".into()]),
+///     "$kioku: database@1\ntitle: \"\"\nproperties:\n  - name: Crop\n    type: text\nviews:\n  - name: Table\n    type: table\n    order:\n      - North\n      - South\n"
+/// );
+/// ```
+#[must_use]
+pub fn new_file_with(title: &str, properties: &[String], order: &[String]) -> String {
     let text = |value: &str| Yaml::String(value.to_string());
     let mut view = Hash::new();
     view.insert(text("name"), text("Table"));
     view.insert(text("type"), text(ViewType::Table.name()));
+    if !order.is_empty() {
+        view.insert(
+            text("order"),
+            Yaml::Array(order.iter().map(|title| text(title)).collect()),
+        );
+    }
     let mut file = Hash::new();
     file.insert(
         text(TAG_KEY),
         text(&Family::Database.tag(Family::Database.current())),
     );
     file.insert(text(TITLE_KEY), text(title));
+    if !properties.is_empty() {
+        let properties = properties
+            .iter()
+            .map(|name| {
+                let mut property = Hash::new();
+                property.insert(text("name"), text(name));
+                property.insert(text("type"), text(PropertyType::Text.name()));
+                Yaml::Hash(property)
+            })
+            .collect();
+        file.insert(text("properties"), Yaml::Array(properties));
+    }
     file.insert(text("views"), Yaml::Array(vec![Yaml::Hash(view)]));
     write(&file)
+}
+
+/// A ` ```kioku-view ` block showing the database at `database`, its folder path, in the version this build writes,
+/// as Markdown of its own for a page
+///
+/// ```
+/// assert_eq!(
+///     kioku_format::database::view_block("garden/beds"),
+///     "```kioku-view@1\ndatabase: garden/beds\n```\n"
+/// );
+/// ```
+#[must_use]
+pub fn view_block(database: &str) -> String {
+    let mut settings = Hash::new();
+    settings.insert(
+        Yaml::String("database".to_string()),
+        Yaml::String(database.to_string()),
+    );
+    format!(
+        "```kioku-{}\n{}```\n",
+        Family::View.tag(Family::View.current()),
+        write(&settings)
+    )
+}
+
+/// The databases a ` ```kioku-view ` block's YAML names, as written: its own `database:` and each tab's, a number or
+/// a boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty for YAML
+/// that doesn't read as a mapping.
+///
+/// ```
+/// assert_eq!(
+///     kioku_format::database::view_block_databases("database: garden/beds\ntabs:\n  - view: All\n  - database: 2026\n"),
+///     ["garden/beds", "2026"]
+/// );
+/// ```
+#[must_use]
+pub fn view_block_databases(source: &str) -> Vec<String> {
+    let Ok(serde_json::Value::Object(block)) = yaml::to_json(source) else {
+        return Vec::new();
+    };
+    let tabs = match block.get("tabs") {
+        Some(serde_json::Value::Array(tabs)) => {
+            tabs.iter().filter_map(|tab| tab.as_object()).collect()
+        }
+        _ => Vec::new(),
+    };
+    std::iter::once(&block)
+        .chain(tabs)
+        .filter_map(|settings| match settings.get("database")? {
+            serde_json::Value::String(name) => Some(name.trim().to_string()),
+            serde_json::Value::Number(number) => Some(number.to_string()),
+            serde_json::Value::Bool(value) => Some(value.to_string()),
+            _ => None,
+        })
+        .filter(|name| !name.is_empty())
+        .collect()
 }
 
 /// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]

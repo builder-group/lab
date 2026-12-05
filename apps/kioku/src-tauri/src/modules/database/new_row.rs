@@ -1,6 +1,8 @@
 //! What a new row added in a view starts with, the same for every layout: the values the view's filters ask for, so
 //! the row shows in the view it was added to, and in a group the group's value, as Notion gives them. A filter reads
-//! here as the query reads it, so `today` is the day the view shows and `$this` the page showing it.
+//! here as the query reads it, so `today` is the day the view shows and `$this` the page showing it. A filter on a
+//! reverse side asks for a link the new row can't hold, since the other row stores it (format spec, section 7.3): it
+//! gives the link to write there, so a row added in a view of the rows related to a page is related to it.
 
 use crate::modules::database::dates;
 use crate::modules::database::query::{Filter, FilterNode, FilterOp};
@@ -8,8 +10,9 @@ use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use chrono::NaiveDate;
 use kioku_format::links::target_for;
 use kioku_format::views::THIS_PAGE;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 
 /// Where a row is added: the view's filters as its query has them, the group it was added in, and the page showing
 /// the view
@@ -25,6 +28,10 @@ pub struct NewRowPlace {
     #[serde(default)]
     #[specta(optional)]
     pub group: Option<NewRowGroup>,
+    /// The sub-group inside `group` the row was added in, such as a board's row of columns; `None` outside one
+    #[serde(default)]
+    #[specta(optional)]
+    pub sub_group: Option<NewRowGroup>,
     /// The page showing the view, which a relation filter `contains: $this` means
     #[serde(default)]
     #[specta(optional)]
@@ -46,43 +53,118 @@ pub struct NewRowGroup {
     pub value: Value,
 }
 
-/// The properties a new row added at `place` starts with. A filter sets a value where it names one the row can
-/// hold: `is` a value, a date's `today`, a status's `in_group` its group's first option, a multi-select's
-/// `contains` an item, and a relation's `contains` a link, `$this` to the page showing the view. Of several values
-/// the first counts, and `any:` sets nothing, since any one of its conditions would do. A group with a value gives
-/// it over the filters'; the group without one leaves what they set. Computed properties get nothing.
-pub fn values(schema: &Schema, place: &NewRowPlace, today: NaiveDate) -> Map<String, Value> {
-    let mut values = Map::new();
+/// What a new row added in a view starts with
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewRowValues {
+    /// Its values by property
+    #[specta(type = HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Map<String, Value>,
+    /// The links other rows get to it through the reverse sides the view's filters name, written in those rows
+    pub links: Vec<RowLink>,
+}
+
+/// A link to a new row from another row, through a reverse side of the new row's database, as `link_row` takes one:
+/// written in `target`, which holds the relation
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct RowLink {
+    /// The reverse side
+    pub property: String,
+    /// The row of the database declaring the relation, by its path
+    pub target: String,
+}
+
+/// What a new row added at `place` starts with. A filter sets a value where it names one the row can hold: `is` a
+/// value, a date's relative day as the day, a status's `in_group` its group's first option, a multi-select's
+/// `contains` an item, and a relation's `contains` a link, `$this` to the page showing the view. A reverse side's
+/// `is` or `contains` gives a link from the row it names, `$this` the page showing the view when that is a row of
+/// the database declaring the relation; `row` finds a row of a database by its name, as a relation's link names
+/// it. Of several values the first counts, and `any:` sets nothing, since any one of its conditions would do. A
+/// group with a value gives it over the filters'; the group without one leaves what they set. Other computed
+/// properties get nothing.
+pub fn values(
+    schema: &Schema,
+    place: &NewRowPlace,
+    today: NaiveDate,
+    row: &dyn Fn(&str, &str) -> Option<String>,
+) -> NewRowValues {
+    let mut values = NewRowValues::default();
+    let found = Found {
+        schema,
+        this: place.this.as_deref(),
+        today,
+        row,
+    };
     for node in &place.filters {
-        from_filters(schema, node, place.this.as_deref(), today, &mut values);
+        found.read(node, &mut values);
     }
-    if let Some(group) = &place.group {
+    for group in place.group.iter().chain(&place.sub_group) {
         if let Some((name, value)) = group_value(schema, group) {
-            values.insert(name, value);
+            values.properties.insert(name, value);
         }
     }
     return values;
 }
 
-fn from_filters(
-    schema: &Schema,
-    node: &FilterNode,
-    this: Option<&str>,
+/// What the filters read: the database, the page showing the view, the day and how a row is found by its name
+struct Found<'a> {
+    schema: &'a Schema,
+    this: Option<&'a str>,
     today: NaiveDate,
-    values: &mut Map<String, Value>,
-) {
-    match node {
-        FilterNode::All { all } => {
-            for node in all {
-                from_filters(schema, node, this, today, values);
+    row: &'a dyn Fn(&str, &str) -> Option<String>,
+}
+
+impl Found<'_> {
+    /// What `node` asks for, added to `values`
+    fn read(&self, node: &FilterNode, values: &mut NewRowValues) {
+        match node {
+            FilterNode::All { all } => {
+                for node in all {
+                    self.read(node, values);
+                }
+            }
+            FilterNode::Any { .. } => {}
+            FilterNode::Condition(filter) => {
+                if let Some(link) = self.link(filter) {
+                    if !values.links.contains(&link) {
+                        values.links.push(link);
+                    }
+                } else if let Some((name, value)) =
+                    from_filter(self.schema, filter, self.this, self.today)
+                {
+                    values.properties.insert(name, value);
+                }
             }
         }
-        FilterNode::Any { .. } => {}
-        FilterNode::Condition(filter) => {
-            if let Some((name, value)) = from_filter(schema, filter, this, today) {
-                values.insert(name, value);
-            }
+    }
+
+    /// The link a reverse side's condition asks for, from the row its value names
+    fn link(&self, filter: &Filter) -> Option<RowLink> {
+        let property = self.schema.property(filter.property.as_deref()?)?;
+        let Kind::Reverse { database, .. } = &property.kind else {
+            return None;
+        };
+        if !matches!(filter.op, FilterOp::Is | FilterOp::Contains) {
+            return None;
         }
+        let value = match &filter.value {
+            Value::Array(items) => items.first()?,
+            value => value,
+        };
+        let text = value.as_str().filter(|text| !text.is_empty())?;
+        let target = if text == THIS_PAGE {
+            // Only a row of the database declaring the relation can hold its link
+            let this = self.this?;
+            let folder = this.rsplit_once('/').map_or("", |(folder, _)| folder);
+            (folder == database).then(|| this.to_string())?
+        } else {
+            (self.row)(database, text)?
+        };
+        return Some(RowLink {
+            property: property.name.clone(),
+            target,
+        });
     }
 }
 
@@ -115,12 +197,7 @@ fn from_filter(
             let (option, _) = options.iter().find(|(_, of)| *of == group)?;
             Value::String(option.clone())
         }
-        (
-            FilterOp::Is | FilterOp::Contains,
-            Kind::Relation {
-                match_date: None, ..
-            },
-        ) => {
+        (FilterOp::Is | FilterOp::Contains, Kind::Relation { .. }) => {
             let text = value.as_str()?;
             let target = if text == THIS_PAGE { this? } else { text };
             Value::Array(vec![Value::String(format!("[[{}]]", target_for(target)))])
@@ -139,10 +216,7 @@ fn group_value(schema: &Schema, group: &NewRowGroup) -> Option<(String, Value)> 
     }
     let value = match &property.kind {
         Kind::Checkbox => Value::Bool(group.value == true || group.value == 1),
-        Kind::MultiSelect(_)
-        | Kind::Relation {
-            match_date: None, ..
-        } => Value::Array(vec![group.value.clone()]),
+        Kind::MultiSelect(_) | Kind::Relation { .. } => Value::Array(vec![group.value.clone()]),
         kind if kind.is_computed() => return None,
         _ => group.value.clone(),
     };
@@ -181,10 +255,16 @@ mod tests {
                     Kind::Relation {
                         database: "projects".into(),
                         reverse: None,
-                        match_date: None,
                     },
                 ),
                 property("Created", Kind::Created),
+                property(
+                    "Week",
+                    Kind::Reverse {
+                        database: "weeks".into(),
+                        relation: "Tasks".into(),
+                    },
+                ),
             ],
             ..Schema::default()
         };
@@ -198,6 +278,7 @@ mod tests {
                 property: property.into(),
                 value,
             }),
+            sub_group: None,
             this: Some("weeks/2026-w44.md".into()),
             today: None,
         };
@@ -208,7 +289,7 @@ mod tests {
     }
 
     fn values_at(place: &NewRowPlace) -> Value {
-        return Value::Object(values(&tasks(), place, day("2026-10-14")));
+        return Value::Object(values(&tasks(), place, day("2026-10-14"), &|_, _| None).properties);
     }
 
     #[test]
@@ -262,5 +343,45 @@ mod tests {
         assert_eq!(in_group("Urgent", json!(false)), json!({ "Urgent": false }));
         assert_eq!(in_group("Created", json!("2026-10-14")), json!({}));
         assert_eq!(in_group("Tags", json!("")), json!({}));
+    }
+
+    #[test]
+    fn a_reverse_side_gives_a_link_from_the_row_it_names() {
+        let row = |database: &str, name: &str| -> Option<String> {
+            return (database == "weeks" && name == "Week 45").then(|| "weeks/2026-w45.md".into());
+        };
+        let at = |filters: Value, this: &str| {
+            let mut place = place(filters, None);
+            place.this = Some(this.into());
+            return values(&tasks(), &place, day("2026-10-14"), &row);
+        };
+        let this_week = json!([{ "property": "Week", "op": "contains", "value": "$this" }]);
+        let added = at(this_week.clone(), "weeks/2026-w44.md");
+        assert_eq!(
+            added.links,
+            [RowLink {
+                property: "Week".into(),
+                target: "weeks/2026-w44.md".into()
+            }]
+        );
+        // The new row holds no value for the side it doesn't store
+        assert_eq!(added.properties, Map::new());
+        // A page that is no row of the declaring database can't hold the link
+        assert!(at(this_week, "notes/plan.md").links.is_empty());
+        // A row by its name, `is` as `contains`, once however often the filters ask; none from `any:`
+        let named = json!([
+            { "property": "Week", "op": "is", "value": ["Week 45"] },
+            { "all": [{ "property": "Week", "op": "contains", "value": "Week 45" }] },
+            { "any": [{ "property": "Week", "op": "contains", "value": "$this" }] },
+            { "property": "Week", "op": "contains", "value": "Nowhere" },
+            { "property": "Week", "op": "does_not_contain", "value": "$this" }
+        ]);
+        assert_eq!(
+            at(named, "weeks/2026-w44.md").links,
+            [RowLink {
+                property: "Week".into(),
+                target: "weeks/2026-w45.md".into()
+            }]
+        );
     }
 }

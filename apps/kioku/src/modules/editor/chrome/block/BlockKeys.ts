@@ -15,8 +15,9 @@ import {
 	type TBlock,
 	type TBlockRange
 } from '../../ops/blocks';
-import { lineAbove, lineBelow } from '../../ops/keys';
-import { cellAt } from '../../ops/table';
+import { lineAbove, lineBelow, TOGGLE_AND_CHECK_KEYS } from '../../ops/keys';
+import { LAST_COLOR_KEYS } from '../../ops/marks';
+import { cellAt, cellSelectionKey } from '../../ops/table';
 import { isKeys } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../../spec/types';
@@ -30,10 +31,24 @@ import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from '.
 import type { TBlockContext } from './context';
 
 /**
+ * The keys of the block menu's rows, as Notion's, which the keys, the menu's hints and Settings › Shortcuts read; they
+ * act on the selected blocks or the caret's
+ */
+export const BLOCK_KEYS = {
+	menu: { label: 'Block actions', keys: 'Mod-/' },
+	duplicate: { label: 'Duplicate', keys: 'Mod-d' },
+	// On selected blocks only; without a selection the same key moves the page, see `PAGE_KEYS`
+	moveTo: { label: 'Move to…', keys: 'Shift-Mod-p' },
+	up: { label: 'Move up', keys: 'Shift-Mod-ArrowUp' },
+	down: { label: 'Move down', keys: 'Shift-Mod-ArrowDown' }
+} as const;
+
+/**
  * The block chrome's keys, as Notion's, first in the editor's keymap after the page search and the `/` menu: the
  * block menu's search while it shows; ⌘/ and ⌘⇧P for the menu; ⌘D, ⌘⇧↑↓, ⌘⇧H, ⌘C and ⌘X, the blocks' own
  * shortcuts and Turn into's on selected blocks or the caret's; ⌘A, ⌘Enter and arrows past blocks without text; and
- * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab.
+ * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab. A table's selected cell or row takes the keys
+ * first, see `cellSelectionKey`.
  */
 export class BlockKeys {
 	private readonly registry: BlockRegistry;
@@ -61,41 +76,43 @@ export class BlockKeys {
 		this.gutter.noteKey(event);
 		const mod = isMac() ? event.metaKey : event.ctrlKey;
 		const selected = this.selection.selected();
+		if (selected == null && cellSelectionKey(view, event)) {
+			return true;
+		}
 		const range = selected ?? caretRange(view.state);
-		if (mod && event.key === '/' && range != null) {
+		if (range != null && isKeys(event, BLOCK_KEYS.menu.keys, isMac())) {
 			this.menu.open(range, this.gutter.anchorOf(range));
 			return true;
 		}
-		// Move to for the selected blocks, as Notion's ⌘⇧P; without a selection it moves the page, see `PAGE_KEYS`
-		if (mod && event.shiftKey && event.code === 'KeyP' && selected != null) {
+		if (selected != null && isKeys(event, BLOCK_KEYS.moveTo.keys, isMac())) {
 			this.menu.open(selected, this.gutter.anchorOf(selected), true);
 			return true;
 		}
-		if (
-			mod &&
-			event.shiftKey &&
-			(event.key === 'ArrowUp' || event.key === 'ArrowDown') &&
-			range != null
-		) {
-			this.moveKeepingCaret(view, range, event.key === 'ArrowUp' ? -1 : 1, selected == null);
+		const shift = isKeys(event, BLOCK_KEYS.up.keys, isMac())
+			? -1
+			: isKeys(event, BLOCK_KEYS.down.keys, isMac())
+				? 1
+				: 0;
+		if (shift !== 0 && range != null) {
+			this.moveKeepingCaret(view, range, shift, selected == null);
 			return true;
 		}
 		// The color picked last, as Notion's ⌘⇧H; on selected text the marks' keymap gives it
 		const last = $lastColor.get();
-		if (mod && event.shiftKey && event.code === 'KeyH' && selected != null && last != null) {
+		if (selected != null && last != null && isKeys(event, LAST_COLOR_KEYS, isMac())) {
 			for (const run of this.selection.runs()) {
 				this.actions.setColor(run, last.key, last.color);
 			}
 			return true;
 		}
-		if (mod && !event.shiftKey && event.key.toLowerCase() === 'd' && range != null) {
+		if (range != null && isKeys(event, BLOCK_KEYS.duplicate.keys, isMac())) {
 			this.actions.duplicate(range);
 			return true;
 		}
 		if (mod && !event.shiftKey && event.key.toLowerCase() === 'a') {
 			return this.selectAll(view);
 		}
-		if (mod && !event.shiftKey && !event.altKey && event.key === 'Enter') {
+		if (isKeys(event, TOGGLE_AND_CHECK_KEYS.check.keys, isMac())) {
 			return this.modEnter(view, selected);
 		}
 		const isPlainArrow =
@@ -293,7 +310,7 @@ export class BlockKeys {
 		if (next == null) {
 			if (direction > 0) {
 				const end = tr.doc.content.size;
-				tr.insert(end, emptyBlock());
+				tr.insert(end, emptyBlock(this.registry.defaultBlock.id));
 				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, end + 2)).scrollIntoView());
 			}
 			return true;

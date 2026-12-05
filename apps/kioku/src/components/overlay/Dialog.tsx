@@ -5,19 +5,20 @@ import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { usePortalContainer } from './portal-container';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
 export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
-/** A dialog: centered, for the command palette 15% from the top so results grow downwards, or wide for Settings */
+/** A dialog: centered, or for the command palette 15% from the top so results grow downwards */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { size = 'base', finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	return (
-		<DialogPrimitive.Portal>
+		<DialogPrimitive.Portal container={usePortalContainer()}>
 			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
 			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
@@ -44,8 +45,7 @@ const dialogViewportVariants = cva(
 		variants: {
 			size: {
 				base: 'items-center justify-center py-4',
-				palette: 'flex-col items-center pt-[15dvh] pb-4',
-				wide: 'items-center justify-center py-8'
+				palette: 'flex-col items-center pt-[15dvh] pb-4'
 			}
 		},
 		defaultVariants: { size: 'base' }
@@ -53,14 +53,12 @@ const dialogViewportVariants = cva(
 );
 
 const dialogVariants = cva(
-	'bg-overlay text-base-content border-base-content/13 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-overlay text-base-content border-base-content/11 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
 	{
 		variants: {
 			size: {
 				base: 'max-w-lg overflow-y-auto',
-				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden',
-				// Notion's settings: a large window of its own, with a list of sections beside the one shown
-				wide: 'h-[min(680px,100%)] max-w-(--w-dialog-wide) overflow-hidden'
+				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
 			}
 		},
 		defaultVariants: { size: 'base' }

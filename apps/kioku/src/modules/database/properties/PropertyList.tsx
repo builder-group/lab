@@ -33,11 +33,12 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
 	const canEditSchema = controls != null && !readOnly && !isUnreadable;
-	// A template presets only what rows store; relations and computed values belong to each row
+	// A template presets what rows store, its relations' links from either side included, as Notion's do, which a
+	// template holds itself; computed values belong to each row
 	const properties = React.useMemo(
 		() =>
 			templateOf != null
-				? schema.properties.filter((p) => !isComputedType(p.type))
+				? allProperties(schema).filter((p) => p.type === 'relation' || !isComputedType(p.type))
 				: allProperties(schema),
 		[schema, templateOf]
 	);
@@ -110,7 +111,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-base-content/7 mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
+							className="hover:bg-base-content/5 mt-px min-h-(--h-row-lg) min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
 						/>
 					</div>
 				);
@@ -124,7 +125,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					trigger={
 						<button
 							type="button"
-							className="text-subtle hover:bg-base-content/7 data-popup-open:bg-base-content/7 -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
+							className="text-subtle hover:bg-base-content/5 data-popup-open:bg-base-content/5 -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -133,7 +134,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				/>
 			) : null}
 			{/* Notion's rule between the properties and the page's text, with 16px either side */}
-			<div role="separator" className="border-base-content/13 my-4 border-t-[0.5px]" />
+			<div role="separator" className="border-base-content/11 my-4 border-t-[0.5px]" />
 		</div>
 	);
 };

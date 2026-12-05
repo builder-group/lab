@@ -1,10 +1,13 @@
 /*
  * Tables: rich text cells with hairline rules and the header row on a tint. A table edited as its source shows the
  * same table rendered, with a note. Hovering a table shows a grip above the column and left of the row, and `+`
- * bars below and right of it, see view/table-view.ts.
+ * bars below and right of it, see view/table-view.ts. The frame is as wide as its table, up to the column, so the
+ * bars sit against the table as Notion's do, not at the column's edge.
  */
 .kioku-kernel .kk-table-frame {
 	position: relative;
+	width: fit-content;
+	max-width: 100%;
 	/* Room right of and under the table for the `+` bars */
 	padding: 0 22px 22px 0;
 	margin: 4px 0 calc(var(--block-gap) - 18px);
@@ -20,14 +23,13 @@
 }
 
 /*
- * The frame a database's table has: a rounded hairline around the table, the header row as its top band, and the
- * rules between cells inside it
+ * A full square grid, as Notion's simple table has: a hairline around the table, the header row as its top band, and
+ * the rules between cells inside it. A database's table is open at its sides instead, as Notion's are.
  */
 .kioku-kernel .kioku-table table {
 	border-collapse: separate;
 	border-spacing: 0;
 	border: 0.5px solid var(--content-table-frame);
-	border-radius: var(--radius-card);
 	font-size: var(--content-table);
 }
 
@@ -50,23 +52,6 @@
 	border-bottom-width: 0;
 }
 
-/* The corner cells follow the frame, so the header's fill stays inside it */
-.kioku-kernel .kioku-table tr:first-child > :first-child {
-	border-top-left-radius: var(--radius-card);
-}
-
-.kioku-kernel .kioku-table tr:first-child > :last-child {
-	border-top-right-radius: var(--radius-card);
-}
-
-.kioku-kernel .kioku-table tr:last-child > :first-child {
-	border-bottom-left-radius: var(--radius-card);
-}
-
-.kioku-kernel .kioku-table tr:last-child > :last-child {
-	border-bottom-right-radius: var(--radius-card);
-}
-
 .kioku-kernel .kioku-table th,
 .kioku-kernel .kk-table-frame tr:first-child > td {
 	background: var(--content-table-header-bg);
@@ -76,6 +61,22 @@
 .kioku-kernel .kk-table-frame td {
 	min-height: 1lh;
 	white-space: pre-wrap;
+}
+
+/*
+ * A cell selected with Escape is outlined in blue and its row, after a second Escape, tinted as selected blocks are,
+ * as in Notion's simple table. The caret stays in the cell, hidden.
+ */
+.kioku-kernel .kk-table-frame td.kk-cell-selected {
+	box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.kioku-kernel .kk-table-frame tr.kk-row-selected > td {
+	background-image: linear-gradient(var(--block-selected), var(--block-selected));
+}
+
+.kioku-kernel .ProseMirror.kk-has-cell-selection {
+	caret-color: transparent;
 }
 
 .kioku-kernel .kioku-table-source {

@@ -1,6 +1,6 @@
 import {
 	PROPERTY_TYPE_RULES,
-	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	RELATIVE_DAYS as RELATIVE_DAY_LIST,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -13,7 +13,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
-import { addDays, decimal, isoDay, percent } from '@/lib';
+import { addDays, addMonths, decimal, foldText, isoDay, percent } from '@/lib';
 import type { TLayout } from './layouts/types';
 
 /*
@@ -68,18 +68,18 @@ export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 	});
 }
 
-/** Relations that store links can be edited; date matches are worked out */
-export function isEditableRelation(property: TProperty): boolean {
-	return property.type === 'relation' && property.matchDate == null;
-}
+/**
+ * Days a date filter takes besides a date, as Notion's relative dates, in the order the filter offers them, by their
+ * distance from today in months and then days, counted in the person's time zone
+ */
+export const RELATIVE_DAYS = new Map<string, { months: number; days: number }>(
+	RELATIVE_DAY_LIST.map(({ name, months, days }) => [name, { months, days }])
+);
 
-/** Days a date filter takes besides a date, by their distance from today, counted in the person's time zone */
-export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
-
-/** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
+/** A relative day such as `today` or `one_month_ago` as `YYYY-MM-DD`, `null` for anything else */
 export function relativeDay(value: string, now: Date): string | null {
-	const offset = RELATIVE_DAYS.get(value);
-	return offset == null ? null : addDays(isoDay(now), offset);
+	const distance = RELATIVE_DAYS.get(value);
+	return distance == null ? null : addDays(addMonths(isoDay(now), distance.months), distance.days);
 }
 
 /** The days `between` takes, both included */
@@ -178,12 +178,34 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 		return Number.isFinite(n) ? n : trimmed;
 	}
 	if (type === 'multi_select') {
-		return trimmed
-			.split(',')
-			.map((item) => item.trim())
-			.filter((item) => item !== '');
+		return listItems(trimmed);
 	}
 	return trimmed;
+}
+
+/**
+ * The items of a list typed or pasted as text, split at commas outside `[[…]]`, so a link whose page's title holds a
+ * comma stays one item, each trimmed and without empty ones
+ */
+export function listItems(text: string): string[] {
+	const items: string[] = [];
+	let current = '';
+	let depth = 0;
+	for (const char of text) {
+		if (char === '[') {
+			depth++;
+		} else if (char === ']') {
+			depth = Math.max(0, depth - 1);
+		}
+		if (char === ',' && depth === 0) {
+			items.push(current);
+			current = '';
+		} else {
+			current += char;
+		}
+	}
+	items.push(current);
+	return items.map((item) => item.trim()).filter((item) => item !== '');
 }
 
 /** The properties `columns` names, in their order, such as those a view shows as Rust works them out */
@@ -213,6 +235,31 @@ export function groupedBy(view: TView, name: string, groups: TLayout['groups']):
 		...view,
 		groupBy: { property: name, hideEmpty: view.groupBy?.hideEmpty ?? groups === 'optional' }
 	};
+}
+
+/**
+ * Databases to pick from, as Notion lists them: by title, A to Z, each with its folder as `detail` only where another
+ * has the same title, so people pick by the names they know
+ */
+export function databaseChoices(
+	folders: Iterable<string>,
+	titleOf: (folder: string) => string
+): TDatabaseChoice[] {
+	const choices = [...folders].map((folder) => ({ folder, title: titleOf(folder) }));
+	const count = new Map<string, number>();
+	for (const { title } of choices) {
+		count.set(foldText(title), (count.get(foldText(title)) ?? 0) + 1);
+	}
+	return choices
+		.map((c) => ({ ...c, detail: (count.get(foldText(c.title)) ?? 0) > 1 ? c.folder : null }))
+		.sort((a, b) => a.title.localeCompare(b.title) || a.folder.localeCompare(b.folder));
+}
+
+export interface TDatabaseChoice {
+	folder: string;
+	title: string;
+	/** Its folder, where another database has its title */
+	detail: string | null;
 }
 
 /** A function of Notion's Calculate, a table's foot under a column, `calculate:` in the view by property name */
@@ -254,6 +301,13 @@ export function calculationNamed(id: string | null | undefined): TCalculation | 
 	return isKnown
 		? { id: id as TCalculationFunction, ...CALCULATIONS[id as TCalculationFunction] }
 		: null;
+}
+
+/** `view` calculating the column `name` with `fn`, or no longer calculating it for `null` */
+export function withCalculation(view: TView, name: string, fn: TCalculationFunction | null): TView {
+	const { [name]: _old, ...rest } = view.calculate ?? {};
+	const calculate = fn == null ? rest : { ...rest, [name]: fn };
+	return { ...view, calculate: Object.keys(calculate).length > 0 ? calculate : null };
 }
 
 /** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */

@@ -13,6 +13,7 @@ use std::path::Path;
 
 use kioku_format::links::{resolve, target_for, Pages, Resolved};
 use kioku_format::names::{self, same, stem_of, NameStyle};
+use kioku_format::title::Days;
 use kioku_format::{frontmatter, title};
 use kioku_markdown::{parse, serialize, BlockKind, EditBlock, EditDocument};
 use serde_json::{Map, Value};
@@ -137,6 +138,8 @@ fn canonical_examples_are_what_a_writer_writes() {
             properties_written(&example.text)
         } else if let Some(paths) = writes.strip_prefix("links to ") {
             links_written(example, &backticked(paths))
+        } else if let Some(rest) = writes.strip_prefix("the title with the words \"") {
+            title_written(example, rest)
         } else if writes.ends_with("with its paragraph edited") {
             let before = &all[i.checked_sub(1).expect("an example before")];
             assert_eq!(writes, format!("`{}` with its paragraph edited", before.id));
@@ -184,7 +187,10 @@ fn titles_get_the_file_names_of_the_table() {
         };
         checked += 1;
         assert_eq!(
-            format!("{}.md", names::file_name(title, NameStyle::Slug)),
+            format!(
+                "{}.md",
+                names::file_name(&title::words_alone(title, Days::Written), NameStyle::Slug)
+            ),
             file,
             "{title:?}"
         );
@@ -208,10 +214,10 @@ fn holds(statement: &str, example: &Example, pages: &Workspace) -> Result<(), St
     let quoted = backticked(statement);
     if let Some(rest) = statement.split_once(" is titled \"").map(|(_, rest)| rest) {
         let expected = &rest[..rest.find('"').ok_or("an unclosed title")?];
-        let read = title::read(&quoted[0], &example.text);
-        return (read.text == expected)
+        let read = title::read(&quoted[0], &example.text).words(Days::Written);
+        return (read == expected)
             .then_some(())
-            .ok_or(format!("titled {:?}", read.text));
+            .ok_or(format!("titled {read:?}"));
     }
     let target = quoted[0]
         .strip_prefix("[[")
@@ -311,6 +317,33 @@ fn properties_written(text: &str) -> Result<String, String> {
         written = frontmatter::set(&written, &set, &[]).map_err(|e| format!("{e:?}"))?;
     }
     Ok(written)
+}
+
+/// The example's page as a writer writes it with its title alone, after checking that the title's words, its links
+/// read in the example's workspace, are those `rest` starts with and name the file it names
+fn title_written(example: &Example, rest: &str) -> Result<String, String> {
+    let (expected, rest) = rest.split_once('"').ok_or("an unclosed title")?;
+    let file = backticked(rest).pop().ok_or("a file name")?;
+    let pages = workspace(example);
+    let written = title::read("page.md", &example.text).written;
+    let words = title::words(&written, Days::Written, |target| {
+        match resolve(&pages, "", target) {
+            Resolved::Page(path) => pages
+                .pages
+                .iter()
+                .find(|(p, _, _)| *p == path)
+                .map(|(_, title, _)| title.clone()),
+            _ => None,
+        }
+    });
+    if words != expected {
+        return Err(format!("its words are {words:?}"));
+    }
+    let named = format!("{}.md", names::file_name(&words, NameStyle::Slug));
+    if named != file {
+        return Err(format!("named {named}"));
+    }
+    title::with_title("", &written, true).map_err(|e| format!("{e:?}"))
 }
 
 /// The example's text with each link's target as a writer writes it for the page it names, in order, after checking

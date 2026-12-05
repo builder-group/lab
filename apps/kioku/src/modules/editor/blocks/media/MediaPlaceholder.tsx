@@ -13,7 +13,8 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 	const { kind, host, readOnly, isNew, initialLink = '', onPick, onOpen, onClose } = props;
 	const barRef = React.useRef<HTMLButtonElement>(null);
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const canUpload = host.addFile != null && kind.upload != null;
+	const add = host.files?.add;
+	const canUpload = add != null && kind.upload != null;
 	const tabs = (['upload', 'link'] as const).filter((tab) => tab === 'link' || canUpload);
 	// A new block asks for its content at once, as Notion's does
 	const [isOpen, setIsOpen] = React.useState(isNew && !readOnly && onOpen == null);
@@ -22,12 +23,12 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 	const [isBusy, setIsBusy] = React.useState(false);
 
 	const upload = async (file: File): Promise<void> => {
-		if (host.addFile == null) {
+		if (add == null) {
 			return;
 		}
 		setIsBusy(true);
 		try {
-			const src = await host.addFile(file);
+			const src = await add(file);
 			// A file refused, as one too large for the backup is, leaves the block as it was
 			if (src != null) {
 				setIsOpen(false);

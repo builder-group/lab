@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { shownTitle } from './page-file';
+import { pageName, titleOrUntitled } from './page-file';
 
 describe('page files', () => {
-	it('should show journal and review titles as dates', () => {
-		expect(shownTitle('2026-11-27')).toBe('Friday, 27 November 2026');
-		expect(shownTitle('2026-W48')).toBe('Week 48, 2026');
-		// The other device's copy that Keep both makes reads like its row
-		expect(shownTitle('2026-11-27 (other device)')).toBe('Friday, 27 November 2026 (other device)');
-		expect(shownTitle('Garden plan')).toBe('Garden plan');
-		expect(shownTitle('')).toBe('Untitled');
+	it('should show an empty title as Untitled, and name an untitled page New page as Notion does', () => {
+		expect(titleOrUntitled('')).toBe('Untitled');
+		expect(titleOrUntitled('Today')).toBe('Today');
+		expect(pageName(titleOrUntitled(''))).toBe('New page');
 	});
 });

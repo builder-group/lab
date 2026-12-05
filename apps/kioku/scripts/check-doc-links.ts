@@ -18,8 +18,8 @@ import ts from 'typescript';
 
 const APP = path.join(import.meta.dirname, '..');
 const SKIP = [
-	/^playground\//,
-	/^e2e\/fixtures\//,
+	/^tests\/playground\//,
+	/^tests\/e2e\/fixtures\//,
 	/\/tests\/corpus\//,
 	/\/golden\//,
 	/^src-tauri\/src\/modules\/workspace\/seed\//

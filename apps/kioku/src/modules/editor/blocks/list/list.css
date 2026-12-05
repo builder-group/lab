@@ -24,6 +24,52 @@
 }
 
 /*
+ * Nested numbered items read 1., a., i. by how many numbered items hold them, then again from 1., as Notion's do; the
+ * file keeps its digits
+ */
+.kioku-kernel [data-kind='numbered'] [data-kind='numbered'] > .kk-lead::before {
+	content: counter(kk-number, lower-alpha) '.';
+}
+
+.kioku-kernel
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	> .kk-lead::before {
+	content: counter(kk-number, lower-roman) '.';
+}
+
+.kioku-kernel
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	> .kk-lead::before {
+	content: counter(kk-number) '.';
+}
+
+.kioku-kernel
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	> .kk-lead::before {
+	content: counter(kk-number, lower-alpha) '.';
+}
+
+.kioku-kernel
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	[data-kind='numbered']
+	> .kk-lead::before {
+	content: counter(kk-number, lower-roman) '.';
+}
+
+/*
  * To-dos: Notion's check box, an open box with a solid border that reads as a control on any page color, and when
  * done a primary fill with a check in its content color, the text struck through
  */

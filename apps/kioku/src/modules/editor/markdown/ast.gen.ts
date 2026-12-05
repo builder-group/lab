@@ -1004,10 +1004,15 @@ children: EditBlock_Deserialize[] }) & { align?: never; content?: never; fold?: 
 ({ type: "code"; 
 /**  The info string after the opening fence, as the language and anything after it */
 info?: string; 
+/**
+ *  The attributes to write in place of those `info` holds, as a Mermaid diagram's `{show=code}`; without them
+ *  `info` is written as it is
+ */
+attrs?: EditAttrs_Deserialize | null; 
 /**  The code, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
 /**  A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
 /**  The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity */
@@ -1142,10 +1147,15 @@ children: EditBlock_Serialize[] }) & { align?: never; content?: never; fold?: ne
 ({ type: "code"; 
 /**  The info string after the opening fence, as the language and anything after it */
 info?: string; 
+/**
+ *  The attributes to write in place of those `info` holds, as a Mermaid diagram's `{show=code}`; without them
+ *  `info` is written as it is
+ */
+attrs?: EditAttrs_Serialize | null; 
 /**  The code, each line ending with a line ending */
 text: string; 
 /**  `false` leaves it without a closing fence, when it's the last block in its container */
-closed?: boolean }) & { align?: never; anchor?: never; attrs?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
+closed?: boolean }) & { align?: never; anchor?: never; children?: never; content?: never; fold?: never; kind?: never; level?: never; list?: never; metadata?: never; name?: never; number?: never; rows?: never; setext?: never; task?: never; title?: never; version?: never } | 
 /**  A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML */
 ({ type: "fenced_block"; 
 /**  The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity */
@@ -1270,7 +1280,7 @@ export type InlineKind_Deserialize =
 text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never; value?: never } | 
 /**  A line ending within a paragraph */
 ({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  Two spaces or a backslash at the end of a line */
+/**  Two spaces or a backslash at the end of a line, or `<br>` in a table cell */
 ({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
 /**  A code span, `` `code` `` */
 ({ type: "code"; 
@@ -1368,7 +1378,7 @@ export type InlineKind_Serialize =
 text: string }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; title?: never; url?: never; value?: never } | 
 /**  A line ending within a paragraph */
 ({ type: "soft_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
-/**  Two spaces or a backslash at the end of a line */
+/**  Two spaces or a backslash at the end of a line, or `<br>` in a table cell */
 ({ type: "line_break" }) & { attrs?: never; autolink?: never; children?: never; display?: never; embed?: never; end?: never; heading?: never; start?: never; target?: never; text?: never; title?: never; url?: never; value?: never } | 
 /**  A code span, `` `code` `` */
 ({ type: "code"; 

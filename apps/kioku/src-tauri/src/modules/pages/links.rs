@@ -39,6 +39,43 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
     return Some(out);
 }
 
+/// Rewrites the target and heading of every link `rename` maps, given the target and the heading after `#`, `None`
+/// without one, to the link's new text up to its `|label`, which stays. Links are found as `rewrite` finds them.
+/// `None` when nothing changed.
+pub fn rewrite_with_heading(
+    text: &str,
+    rename: impl Fn(&str, Option<&str>) -> Option<String>,
+) -> Option<String> {
+    let document = kioku_markdown::parse(text);
+    let mut found = Vec::new();
+    if let Some(frontmatter) = &document.frontmatter {
+        found.extend(scan(text, frontmatter.yaml, &[]));
+    }
+    for leaf in leaves(&document.blocks) {
+        found.extend(leaf.links(text));
+    }
+    found.sort();
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (start, target_end) in found {
+        // The heading runs from `#` to the label's `|` or the link's `]]`
+        let rest = &text[target_end..];
+        let end = target_end + rest.find(['|', ']']).unwrap_or(0);
+        let heading = text[target_end..end].strip_prefix('#');
+        let Some(next) = rename(links::target(&text[start..target_end]), heading) else {
+            continue;
+        };
+        out.push_str(&text[copied..start]);
+        out.push_str(&next);
+        copied = end;
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&text[copied..]);
+    return Some(out);
+}
+
 /// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
 /// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's
 /// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`kioku_format::media::resolve`). Links
@@ -346,9 +383,8 @@ pub fn rewrite_database_keys(
     return changed.then_some(out);
 }
 
-/// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, and
-/// an older top-level `default_template:`, from `from` to `to`, keeping each line's quotes and comment. `None` when
-/// nothing changed.
+/// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, from
+/// `from` to `to`, keeping each line's quotes and comment. `None` when nothing changed.
 pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String> {
     let rename = |name: &str| (name == from).then(|| to.to_string());
     let mut out = String::with_capacity(text.len());
@@ -367,7 +403,7 @@ pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String
             key_line(content, "default", false, &rename)
                 .or_else(|| key_line(content, "template", false, &rename))
         } else {
-            key_line(content, "default_template", true, &rename)
+            None
         };
         match next {
             Some(next) => {
@@ -502,10 +538,10 @@ mod tests {
 
     #[test]
     fn renames_a_template_in_its_default_and_repeats_only() {
-        let yaml = "default_template: Daily\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Daily\" # the usual\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n";
+        let yaml = "properties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Daily\" # the usual\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n";
         assert_eq!(
             rewrite_template_names(yaml, "Daily", "Morning").unwrap(),
-            "default_template: Morning\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
+            "properties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
         );
         assert_eq!(rewrite_template_names(yaml, "Other", "Morning"), None);
     }

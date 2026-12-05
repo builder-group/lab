@@ -5,16 +5,16 @@ import {
 	Avatar,
 	Button,
 	ChevronRightIcon,
-	copyText,
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
 	HistoryIcon,
-	HouseIcon,
 	IconButton,
 	Kbd,
 	Menu,
 	MenuContent,
+	MenuFoot,
+	MenuFootLink,
 	MenuItem,
 	MenuRadioGroup,
 	MenuRadioItem,
@@ -31,15 +31,26 @@ import {
 	SettingsIcon,
 	SidebarRow,
 	SidebarSection,
+	Spinner,
 	Table2Icon,
 	toasts,
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { appConfig, commands, isNative } from '@/environment';
+import { appConfig, commands, openLink } from '@/environment';
 import { useNow, useScrollEdges } from '@/hooks';
-import { BUILD, cn } from '@/lib';
-import { newRowInTab } from '../../database';
+import { cn, VERSION } from '@/lib';
+import {
+	$shownViews,
+	DEFAULT_VIEW,
+	layoutOf,
+	newRowInTab,
+	shownView,
+	showView,
+	useDatabaseSchemas,
+	type TDatabaseSchema,
+	type TView
+} from '../../database';
 import { useReviewItems, VersionsTab } from '../../source-control';
 import {
 	IconGlyph,
@@ -50,6 +61,7 @@ import {
 	PageIcon,
 	pageName,
 	parentPath,
+	showsMovingBelow,
 	usePageIcon,
 	useShownTitle,
 	useWorkspace,
@@ -59,7 +71,6 @@ import {
 	type WorkspaceCx
 } from '../../workspace';
 import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
-import { syncLabel } from '../backup/sync-view';
 import { useSyncView } from '../backup/use-sync-view';
 import { pageActions, type TPageAction } from '../page-menu/page-actions';
 import { SettingsNav } from '../settings/SettingsView';
@@ -71,7 +82,7 @@ import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { shell, onSwitch, onNewSample, onClose } = props;
+	const { shell, recent, onOpen, onSwitch } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.tree.$tree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
@@ -89,7 +100,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
 
-	// Opening a page, from a tab, a link or ⌘J, scrolls its row under Pages into view once its parents expand
+	// Opening a page, from a tab, a link or ⌘K, scrolls its row under Pages into view once its parents expand
 	React.useEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current
@@ -123,7 +134,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			if (isUnchanged) {
 				return;
 			}
-			if (drop.inside != null) {
+			// The page shows inside a page or folder it went into; a database lists its rows in its views instead
+			if (drop.inside != null && !workspace.tree.$databases.get().has(drop.folder)) {
 				shell.setExpanded(drop.inside, true);
 			}
 			// Where it was, for ⌘Z
@@ -141,7 +153,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 		}
 	});
 	const { dragging } = drag;
-	const treeContext: TTreeContext = { shell, drag };
+	// A database's views show under it, as Notion's sidebar shows them
+	const schemas = useDatabaseSchemas();
+	const treeContext: TTreeContext = { shell, drag, schemas };
 
 	return (
 		<nav
@@ -176,9 +190,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={treeRef}
 					{...treeEdges}
 					role="tabpanel"
-					id={`${tabsId}-home`}
-					aria-labelledby={`${tabsId}-home-tab`}
-					hidden={mode !== 'home'}
+					id={`${tabsId}-pages`}
+					aria-labelledby={`${tabsId}-pages-tab`}
+					hidden={mode !== 'pages'}
 					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
@@ -219,7 +233,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								aria-hidden
 								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
 								// shows, its icon and title, faded like Notion's
-								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
@@ -265,20 +279,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
-				{/* The setup card, in Home only, above the background work and the bottom bar */}
-				{mode === 'home' ? <SetupCard shell={shell} /> : null}
+				{/* The setup card, in Pages only, above the background work and the bottom bar */}
+				{mode === 'pages' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
-				{/* The bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
+				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
-					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+					className="border-base-content/8 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
-					<WorkspaceMenu
-						shell={shell}
-						onSwitch={onSwitch}
-						onNewSample={onNewSample}
-						onClose={onClose}
-					/>
+					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
@@ -302,9 +311,10 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 interface TSidebarProps {
 	shell: ShellCx;
+	/** The other workspaces this device remembers, newest first, the list Home shows */
+	recent: string[];
+	onOpen: (path: string) => void;
 	onSwitch: () => void;
-	onNewSample: () => void;
-	onClose: () => void;
 }
 
 /**
@@ -318,7 +328,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			type="button"
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-base-100 text-subtle hover:text-base-content border-base-content/13 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			className="bg-base-100 text-subtle hover:text-base-content border-base-content/11 focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
@@ -333,7 +343,7 @@ const MODES: {
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
-	{ mode: 'home', label: 'Home', icon: HouseIcon },
+	{ mode: 'pages', label: 'Pages', icon: FileTextIcon },
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
 	{ mode: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '⌘,' }
@@ -356,7 +366,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		e.preventDefault();
 		const index = shown.findIndex((item) => item.mode === mode);
 		const step = e.key === 'ArrowRight' ? 1 : -1;
-		const next = shown[(index + step + shown.length) % shown.length]?.mode ?? 'home';
+		const next = shown[(index + step + shown.length) % shown.length]?.mode ?? 'pages';
 		onSelect(next);
 		document.getElementById(`${id}-${next}-tab`)?.focus();
 	};
@@ -364,7 +374,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		<div
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="ml-auto flex h-7 min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden"
+			className="ml-auto flex h-(--h-row) shrink-0 items-center justify-end gap-0.5 overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
 			{shown.map((item) => {
@@ -398,7 +408,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-base-content/7' : 'ring-base-300',
+											isSelected ? 'ring-base-content/5' : 'ring-base-300',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -445,13 +455,15 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 }
 
 /**
- * The workspace's menu at the bottom of the sidebar, like Notion's, also where syncing lives while it needs nothing
- * from the person. It names the branch only off the main one.
+ * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
+ * other workspaces opened lately to switch to, the list Home shows as cards, and the few actions on the whole workspace
+ * that have no place of their own, Trash and a branch, then the app's version at its foot. Everything set once, the
+ * backup, agents, an import and the folder, is in Settings, making a sample is Home's, and closing the workspace, which
+ * is rare, the File menu's and ⌘K's. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
-	const { shell, onSwitch, onNewSample, onClose } = props;
+	const { shell, recent, onOpen, onSwitch } = props;
 	const workspace = useWorkspace();
-	const syncView = useSyncView();
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, so the usual case shows nothing about git
 	const branch = sync.isDefaultBranch ? null : sync.branch;
@@ -468,70 +480,64 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				}
 			}}
 		>
+			{/* The workspace's mark alone, so the bar keeps room for the modes; its name shows on hover and heads the menu */}
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset relative flex shrink-0 cursor-pointer items-center gap-2 rounded p-1 transition-colors duration-100 outline-none select-none"
+					className="hover:bg-base-content/5 data-popup-open:bg-base-content/5 focus-visible:outline-ring-inset flex size-7 shrink-0 cursor-pointer items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
 			<MenuContent side="top" align="start" className="w-(--w-menu)">
-				<div className="text-base-content truncate px-2 py-1.5 text-sm font-medium">{name}</div>
+				<div className="text-base-content flex items-center gap-2 px-2 py-1.5 text-sm font-medium">
+					<Avatar name={name} size="sm" />
+					<span className="truncate">{name}</span>
+				</div>
 				<MenuSeparator />
+				{recent.map((path) => {
+					const folder = folderName(path);
+					return (
+						<MenuItem key={path} title={path} onClick={() => onOpen(path)}>
+							<Avatar name={folder} size="xs" />
+							<span className="truncate">{folder}</span>
+						</MenuItem>
+					);
+				})}
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
-				<MenuItem onClick={onNewSample}>New sample workspace…</MenuItem>
-				{isNative ? (
-					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, '')}>
-						Reveal in Finder
-					</MenuItem>
-				) : null}
-				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
-				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
-				{syncView == null ? (
-					<MenuItem onClick={() => shell.openSettings('sync')}>Back up…</MenuItem>
-				) : (
-					<MenuItem onClick={() => shell.openSettings('sync')}>
-						Backup
-						<span
-							title={syncView.detail}
-							className={cn(
-								'ml-auto truncate pl-3 text-xs',
-								syncView.tone === 'needs' ? 'text-error-ink' : 'text-subtle'
-							)}
-						>
-							{syncLabel(syncView)}
-						</span>
-					</MenuItem>
-				)}
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem
 						onClick={() => {
 							shell.setup.restore();
-							shell.showMode('home');
+							shell.showMode('pages');
 						}}
 					>
 						Finish setting up
 					</MenuItem>
 				) : null}
-				<MenuSeparator />
-				{/* Near the foot, as Notion keeps Trash at the end of its sidebar's menu */}
+				{/* A rare action, as Notion keeps Trash at its sidebar's foot */}
 				<MenuItem onClick={() => shell.openTrash()}>Trash</MenuItem>
-				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
-				<MenuItem
-					className="text-subtle text-xs tabular-nums"
-					onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
-				>
-					{appConfig.name} {BUILD}
-				</MenuItem>
+				{/* Which Kioku this is, and the license it comes under; Settings › About has the rest */}
+				<MenuFoot>
+					<span>v{VERSION}</span>
+					<span aria-hidden>·</span>
+					<MenuFootLink onClick={() => openLink('url', appConfig.links.license)}>
+						License
+					</MenuFootLink>
+				</MenuFoot>
 			</MenuContent>
 		</Menu>
 	);
 };
+
+/** A workspace's folder name, which names a workspace that isn't open, as Home's cards do before they read it */
+function folderName(path: string): string {
+	return path.split('/').findLast((part) => part !== '') ?? path;
+}
 
 /**
  * Switching branch, shown only once the workspace has more than one. Only versions move between branches, so edits
@@ -579,9 +585,11 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 
 interface TWorkspaceMenuProps {
 	shell: ShellCx;
+	/** The other workspaces opened lately on this device, newest first */
+	recent: string[];
+	onOpen: (path: string) => void;
+	/** Chooses another folder to open */
 	onSwitch: () => void;
-	onNewSample: () => void;
-	onClose: () => void;
 }
 
 /**
@@ -693,12 +701,14 @@ function treeTarget(row: HTMLElement, key: string): HTMLElement | undefined {
 	}
 }
 
-/** The shell and the drag, for every row of the tree */
+/** The shell, the drag and the databases' views, for every row of the tree */
 const TreeContext = React.createContext<TTreeContext>(null as unknown as TTreeContext);
 
 interface TTreeContext {
 	shell: ShellCx;
 	drag: TTreeDrag;
+	/** Every database by folder, as Rust reads them, whose views show under it */
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
 }
 
 /** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
@@ -714,12 +724,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		isFirst = false
 	} = props;
 	const workspace = useWorkspace();
-	const { shell, drag } = React.use(TreeContext);
+	const { shell, drag, schemas } = React.use(TreeContext);
 	const { stop, setStop } = React.use(TreeStopContext);
 	// Favorites and Pages expand their rows apart, as in Notion
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
 	const isStop = stop === key || (stop == null && isFirst);
-	const isActive = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
+	const isShown = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
 	const hasChanges = useCompute(
 		workspace.versions.$changes,
 		(changes) => changes.some((c) => c.path === node.path || c.path.startsWith(`${node.path}/`)),
@@ -728,12 +738,16 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// "Not in a version yet" once the edits have waited
 	const isVersionOverdue = React.use(OverdueContext);
 	const dot = hasChanges && isVersionOverdue ? 'yours' : null;
-	// The folder holding this row's children: its own path, or a page's folder of subpages
-	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
+	// The folder holding this row's children in the tree: its own path, or a page's folder of subpages. A database's
+	// rows aren't in the tree, as in Notion, so opening one doesn't expand the database.
+	const holder =
+		node.kind === 'page' ? (node.companion ?? null) : node.kind === 'folder' ? node.path : null;
+	// Also while the open page moves inside it, so the move shows at once where the page goes
 	const holdsOpenPage = useCompute(
 		workspace.tabs.$path,
-		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
-		[holder]
+		(p) =>
+			p != null && ((holder != null && p.startsWith(`${holder}/`)) || showsMovingBelow(node, p)),
+		[holder, node]
 	);
 	// Kept on this device, so a reload opens the same rows
 	const isExpanded = useCompute(shell.$expanded, (list) => list.includes(key), [key]);
@@ -749,11 +763,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// Any page can hold subpages, kept in the folder of the same name next to it
 	const folderInside = node.folder;
 	const canHoldPages = node.kind !== 'database';
-	const canExpand = isFolder || node.children.length > 0;
-	// Journal and review pages are named by their date
-	const canRename =
-		node.kind === 'page' &&
-		workspace.tree.pageTitle(node.path) === workspace.tree.titleOf(node.path);
+	// A database's views, in database.yaml's order; one without any shows Kioku's default view
+	const views = node.kind === 'database' ? viewsOf(schemas.get(node.path)) : NO_VIEWS;
+	const canExpand = isFolder || node.children.length > 0 || views.length > 0;
+	// An expanded database marks the view it shows rather than itself
+	const isActive = isShown && !(views.length > 0 && isExpanded);
+	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
 	const ownIcon = usePageIcon(node.path);
@@ -871,6 +886,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						aria-level={depth + 1}
 						aria-expanded={canExpand ? isExpanded : undefined}
 						aria-selected={isActive}
+						aria-busy={node.isMoving === true ? true : undefined}
 					/>
 				}
 				isActive={isActive}
@@ -912,6 +928,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				className={cn(
 					'pr-1',
 					isDragged && 'opacity-40',
+					node.isMoving === true && 'animate-moving',
 					isDropInside &&
 						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
 				)}
@@ -936,12 +953,20 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						<button
 							type="button"
 							tabIndex={-1}
-							aria-label={isExpanded ? 'Hide pages inside' : 'Show pages inside'}
+							aria-label={
+								node.kind === 'database'
+									? isExpanded
+										? 'Hide views'
+										: 'Show views'
+									: isExpanded
+										? 'Hide pages inside'
+										: 'Show pages inside'
+							}
 							onClick={(e) => {
 								e.stopPropagation();
 								setIsExpanded(!isExpanded);
 							}}
-							className="hover:bg-base-content/10 absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
+							className="hover:bg-base-content/8 absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
 						>
 							<ChevronRightIcon
 								className={cn(
@@ -967,6 +992,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				) : (
 					<span className="label-fade flex-1">{title}</span>
 				)}
+				{/* A move still on its way after a moment, see `FileTree.showMove` */}
+				{node.isMoving === true ? (
+					<span className="animate-moving-in mr-1 flex">
+						<Spinner />
+					</span>
+				) : null}
 				{dot != null ? (
 					<span
 						data-state={dot}
@@ -1004,6 +1035,18 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				<TreeActionRows actions={actions} />
 			</PointerMenu>
 			{isOpen
+				? views.map((view) => (
+						<ViewItem
+							key={`${key}:view:${view.name}`}
+							treeKey={`${key}:view:${view.name}`}
+							folder={node.path}
+							view={view}
+							views={views}
+							depth={depth + 1}
+						/>
+					))
+				: null}
+			{isOpen
 				? rowKeys(workspace, node.children).map(([key, child]) => (
 						<TreeItem
 							key={key}
@@ -1017,6 +1060,101 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		</>
 	);
 };
+
+const NO_VIEWS: readonly TView[] = [];
+
+/** A database's views as the sidebar lists them: its own, or Kioku's default view while it has none */
+function viewsOf(schema: TDatabaseSchema | undefined): readonly TView[] {
+	if (schema == null) {
+		return NO_VIEWS;
+	}
+	return schema.views.length > 0 ? schema.views : [DEFAULT_VIEW];
+}
+
+/**
+ * One of a database's views under it, as Notion's sidebar lists them: a click opens the database on that view, here
+ * or, with ⌘, in a new tab. It is marked while its database shows it. It moves and opens with the tree's keys, and a
+ * drag doesn't take it, as a view belongs to its database.
+ */
+const ViewItem: React.FC<TViewItemProps> = (props) => {
+	const { treeKey, folder, view, views, depth } = props;
+	const workspace = useWorkspace();
+	const { stop, setStop } = React.use(TreeStopContext);
+	const { root } = workspace;
+	// The view picked last, else the database's first, as its view bar shows it
+	const isShownView = useCompute($shownViews, () => {
+		const name = shownView(root, folder);
+		const shown = views.some((v) => v.name === name) ? name : views[0]?.name;
+		return shown === view.name;
+	}, [root, folder, views, view.name]);
+	const isOpenHere = useCompute(workspace.tabs.$path, (p) => p === folder, [folder]);
+	const isActive = isOpenHere && isShownView;
+	const Icon = layoutOf(view).icon;
+	const open = (target: TOpenTarget): void => {
+		showView(root, folder, view.name);
+		workspace.tabs.open(folder, target);
+	};
+	const onKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
+		if (e.target !== e.currentTarget || e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
+			return;
+		}
+		const row = e.currentTarget;
+		if (e.key === 'Enter') {
+			open('current-tab');
+		} else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+			treeTarget(row, e.key)?.focus();
+		} else if (e.key === 'ArrowLeft') {
+			treeTarget(row, 'parent')?.focus();
+		} else {
+			return;
+		}
+		e.preventDefault();
+	};
+	return (
+		<SidebarRow
+			render={
+				<div
+					role="treeitem"
+					tabIndex={stop === treeKey ? 0 : -1}
+					aria-label={view.name}
+					aria-level={depth + 1}
+					aria-selected={isActive}
+				/>
+			}
+			isActive={isActive}
+			data-tree-view-of={folder}
+			onFocus={(e: React.FocusEvent<HTMLElement>) => {
+				if (e.target === e.currentTarget) {
+					setStop(treeKey);
+				}
+			}}
+			onClick={(e: React.MouseEvent) => {
+				if (e.button === 0) {
+					open(openTargetOf(e));
+				}
+			}}
+			onKeyDown={onKeyDown}
+			style={{ paddingLeft: 8 + depth * 12 }}
+			className="pr-1"
+		>
+			<span className="-ml-0.5 flex size-5 shrink-0 items-center justify-center">
+				<Icon className="text-faint" />
+			</span>
+			<span className="label-fade flex-1">{view.name}</span>
+		</SidebarRow>
+	);
+};
+
+interface TViewItemProps {
+	/** Its key in the tree, for the tree's Tab stop */
+	treeKey: string;
+	/** Its database's folder */
+	folder: string;
+	view: TView;
+	/** Every view of its database, in order */
+	views: readonly TView[];
+	depth: number;
+}
 
 interface TTreeItemProps {
 	node: TTreeNode;
@@ -1096,7 +1234,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-base-content bg-base-100 shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-xs) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };

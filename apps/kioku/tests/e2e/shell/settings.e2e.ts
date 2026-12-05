@@ -1,0 +1,341 @@
+import type { Locator } from '@playwright/test';
+import {
+	editor,
+	expect,
+	openTitledPage,
+	sidebar,
+	sidebarTab,
+	test,
+	titled,
+	windowTabs
+} from '../test';
+
+/*
+ * Settings, a mode of its own: its sidebar lists the sections and its tab shows one, opened by ⌘, the app menu
+ * and ⌘K. The theme stays on this device; the workspace's name goes into kioku.yaml.
+ */
+test.describe('settings', () => {
+	test('should open with ⌘, and ⌘K, and keep the theme on this device @smoke', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+
+		await page.keyboard.press('Meta+Comma');
+		await expect(settings).toBeVisible();
+		await expect(sidebarTab(page, 'Settings')).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+w');
+		await expect(settings).toBeHidden();
+		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
+
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
+		// Its shortcut as macOS menus write it
+		await expect(palette.getByRole('button', { name: /^Settings/ }).locator('kbd')).toHaveText(
+			'⌘,'
+		);
+		await palette.getByRole('button', { name: /^Settings/ }).click();
+		await expect(settings).toBeVisible();
+
+		await settings.getByRole('button', { name: 'Dark' }).click();
+		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+		await page.reload();
+		await expect(sidebar(page)).toBeVisible();
+		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+		// Nothing of it in the workspace
+		expect(await workspace.exists('kioku.yaml')).toBe(false);
+	});
+
+	test('should start the calendar’s week on Sunday once Start week on Monday is off', async ({
+		page,
+		playground
+	}) => {
+		await page.clock.setSystemTime(new Date('2026-11-28T10:00:00'));
+		await playground.open(page);
+		await page.keyboard.press('Meta+Comma');
+		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		const weekStart = settings.getByRole('switch', { name: 'Start week on Monday' });
+		await expect(weekStart).toBeChecked();
+		await weekStart.click();
+		await sidebarTab(page, 'Pages').click();
+
+		// Today's daily, which its repeating template made
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Today');
+		await palette
+			.getByRole('group', { name: 'Pages' })
+			.getByRole('button', { name: /^Today Daily/ })
+			.click();
+		await page.locator('[data-property="Date"]').click();
+
+		const days = page.getByRole('grid', { name: 'Nov 2026' }).getByRole('columnheader');
+		await expect(days.first()).toHaveText('Su');
+		await expect(days.last()).toHaveText('Sa');
+	});
+
+	test('should name the workspace in kioku.yaml', async ({ page, workspace }) => {
+		await workspace.write(
+			'kioku.yaml',
+			'$kioku: workspace@1\n# By hand\nfavorites:\n  - Welcome.md\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+
+		await page.keyboard.press('Meta+Comma');
+		await sidebar(page)
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'Workspace', exact: true })
+			.click();
+		const settings = page.getByRole('main', { name: 'Settings: Workspace' });
+		await expect(windowTabs(page)).toHaveCount(2);
+		const name = settings.getByRole('textbox', { name: 'Workspace name' });
+		await name.fill('Garden notes');
+		await name.press('Enter');
+
+		await expect
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
+			.toBe('$kioku: workspace@1\n# By hand\nfavorites:\n  - Welcome.md\nname: Garden notes\n');
+		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
+	});
+
+	test('should list the shortcuts the keys run from, found with ⌘K, each doing what it says', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('keyboard');
+		await palette
+			.getByRole('group', { name: 'Settings' })
+			.getByRole('button', { name: /^Shortcuts/ })
+			.click();
+		const main = page.getByRole('main', { name: 'Settings: Shortcuts' });
+		await expect(main.getByRole('region')).toHaveCount(5);
+		expect(
+			await main
+				.getByRole('region')
+				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label')))
+		).toEqual(['General', 'Pages', 'Text', 'Blocks', 'Turn into']);
+
+		// Each row with every way to press it, as the menus and tooltips write them
+		const keysOf = (group: string, label: string): Locator =>
+			main
+				.getByRole('region', { name: group, exact: true })
+				.getByText(label, { exact: true })
+				.locator('..')
+				.locator('kbd');
+		await expect(keysOf('General', 'Search')).toHaveText(['⌘K', '⌘P']);
+		await expect(keysOf('General', 'Settings')).toHaveText(['⌘,']);
+		await expect(keysOf('General', 'Next tab')).toHaveText(['⇧⌘]', '⌃⇥']);
+		await expect(keysOf('Pages', 'Rename')).toHaveText(['⇧⌘R']);
+		await expect(keysOf('Text', 'Strikethrough')).toHaveText(['⇧⌘S']);
+		await expect(keysOf('Blocks', 'Duplicate')).toHaveText(['⌘D']);
+		await expect(keysOf('Blocks', 'Move to…')).toHaveText(['⇧⌘P']);
+		await expect(keysOf('Blocks', 'Check a to-do, open or close a toggle')).toHaveText(['⌘↵']);
+		await expect(keysOf('Blocks', 'Open or close all toggles')).toHaveText(['⌥⌘T']);
+		await expect(keysOf('Blocks', 'Caption')).toHaveText(['⌥⌘M']);
+		await expect(keysOf('Turn into', 'Heading 1')).toHaveText(['⌥⌘1', '#']);
+
+		// The keys listed are the keys that work, and the toolbar shows the same
+		await openTitledPage(page, workspace, 'Notes', 'Water the tomatoes early.\n');
+		await editor(page)
+			.getByText('Water the tomatoes')
+			.dblclick({ position: { x: 90, y: 10 } });
+		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		await expect(toolbar).toBeVisible();
+		await page.keyboard.press('Shift+Meta+s');
+		await expect
+			.poll(() => workspace.read('notes.md'))
+			.toBe(titled('Notes', 'Water the ~~tomatoes~~ early.\n'));
+		await toolbar.getByRole('button', { name: 'Strikethrough' }).hover();
+		await expect(page.locator('[data-slot="tooltip"]').locator('kbd')).toHaveText('⇧⌘S');
+	});
+
+	test('should find a setting with ⌘K first in Settings, below the pages in Pages, and land on it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = async (query: string): Promise<string[]> => {
+			await page.keyboard.press('Meta+k');
+			await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill(query);
+			await expect(palette.getByRole('group', { name: 'Settings' })).toBeVisible();
+			return palette
+				.getByRole('group')
+				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
+		};
+
+		// In Pages the pages come first, and the setting is still found
+		const inPages = await search('dark');
+		expect(inPages[0]).not.toBe('Settings');
+		if (inPages.includes('Pages')) {
+			expect(inPages.indexOf('Settings')).toBeGreaterThan(inPages.indexOf('Pages'));
+		}
+		await page.keyboard.press('Escape');
+
+		// In Settings the settings come first, and Enter lands on the row, highlighted
+		await page.keyboard.press('Meta+Comma');
+		await sidebar(page)
+			.getByRole('navigation', { name: 'Settings sections' })
+			.getByRole('button', { name: 'About' })
+			.click();
+		const inSettings = await search('dark');
+		expect(inSettings[0]).toBe('Settings');
+		await expect(
+			palette.getByRole('group', { name: 'Settings' }).getByRole('button').first()
+		).toContainText('Theme');
+		await page.keyboard.press('Enter');
+		const main = page.getByRole('main', { name: 'Settings: Preferences' });
+		await expect(main.locator('[data-setting="theme"]')).toHaveAttribute('data-highlighted', '');
+		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toContainText(
+			'Search settings'
+		);
+	});
+
+	test('should list Components while Developer tools is on, by category from the sidebar and ⌘K, in both themes', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Components: Inputs');
+		await palette.getByRole('button', { name: /^Components: Inputs/ }).click();
+		const main = page.getByRole('main', { name: 'Settings: Components' });
+		await expect(main.getByRole('heading', { name: 'Inputs', exact: true })).toBeVisible();
+		// Light and dark side by side, whatever the window's theme
+		await expect(main.getByRole('region', { name: 'Light' })).toBeVisible();
+		await expect(main.getByRole('region', { name: 'Dark' })).toBeVisible();
+
+		// The categories show under Components, and a pinned menu opens inside its half, in that half's theme
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		await nav.getByRole('button', { name: 'Overlays and menus' }).click();
+		const pinnedMenu = (theme: string): Locator =>
+			main.getByRole('region', { name: theme }).getByRole('menu').first();
+		await expect(pinnedMenu('Dark')).toBeVisible();
+		const fill = (theme: string): Promise<string> =>
+			pinnedMenu(theme).evaluate((element) => getComputedStyle(element).backgroundColor);
+		expect(await fill('Dark')).not.toBe(await fill('Light'));
+
+		// Off, Settings lists no Components and ⌘K finds none
+		await nav.getByRole('button', { name: 'Preferences' }).click();
+		await page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('switch', { name: 'Developer tools' })
+			.click();
+		await expect(nav.getByRole('button', { name: 'Components' })).toBeHidden();
+		await page.keyboard.press('Meta+k');
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Components: Inputs');
+		await expect(palette.getByRole('button', { name: /^Components: Inputs/ })).toBeHidden();
+	});
+
+	test('should open each section from the sidebar, its groups in their order, and keep each row’s choice on this device', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+Comma');
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		const groupsOf = async (section: string): Promise<string[]> => {
+			await nav.getByRole('button', { name: section, exact: true }).click();
+			return page
+				.getByRole('main', { name: `Settings: ${section}` })
+				.getByRole('region')
+				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
+		};
+		expect(await groupsOf('Preferences')).toEqual(['Appearance', 'Pages', 'App']);
+		expect(await groupsOf('Workspace')).toEqual(['General', 'Connections']);
+		expect(await groupsOf('Versions and backup')).toEqual(['Backup', 'Versions']);
+		expect(await groupsOf('Shortcuts')).toHaveLength(5);
+		expect(await groupsOf('About')).toEqual([]);
+
+		// Each kind of control in Preferences, then Make versions as one choice of when, all kept after a reload
+		await nav.getByRole('button', { name: 'Preferences', exact: true }).click();
+		const preferences = page.getByRole('main', { name: 'Settings: Preferences' });
+		const choose = async (main: Locator, setting: string, option: string): Promise<void> => {
+			await main.getByRole('combobox', { name: setting }).click();
+			await page.getByRole('option', { name: option }).click();
+			await expect(main.getByRole('combobox', { name: setting })).toHaveText(option);
+		};
+		await preferences.getByRole('switch', { name: 'Wrap code' }).click();
+		await preferences.getByRole('switch', { name: 'Smart quotes' }).click();
+		await choose(preferences, 'Load embeds', 'On click');
+		await choose(preferences, 'Open on start', 'Choose a workspace');
+		// Back, so the reload opens this workspace again
+		await choose(preferences, 'Open on start', 'Last workspace');
+		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
+		const versions = page.getByRole('main', { name: 'Settings: Versions and backup' });
+		await choose(versions, 'Make versions', 'After a break of 5 min');
+		await versions.getByRole('switch', { name: 'Back up after each version' }).click();
+
+		await page.reload();
+		await expect(sidebar(page)).toBeVisible();
+		await page.keyboard.press('Meta+Comma');
+		await expect(preferences.getByRole('switch', { name: 'Wrap code' })).toBeChecked();
+		await expect(preferences.getByRole('switch', { name: 'Smart quotes' })).not.toBeChecked();
+		await expect(preferences.getByRole('combobox', { name: 'Load embeds' })).toHaveText('On click');
+		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
+		await expect(versions.getByRole('combobox', { name: 'Make versions' })).toHaveText(
+			'After a break of 5 min'
+		);
+		await expect(
+			versions.getByRole('switch', { name: 'Back up after each version' })
+		).not.toBeChecked();
+		// None of it in the workspace
+		expect(await workspace.exists('kioku.yaml')).toBe(false);
+
+		await nav.getByRole('button', { name: 'About', exact: true }).click();
+		await page
+			.getByRole('main', { name: 'Settings: About' })
+			.getByRole('button', { name: 'Copy' })
+			.click();
+		await expect(page.getByText('Copied version')).toBeVisible();
+	});
+
+	test('should keep every row’s control inside its card at the narrowest Settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		// As narrow as the window gets with the sidebar beside Settings; narrower, the sidebar gives way
+		await page.setViewportSize({ width: 850, height: 820 });
+		await page.keyboard.press('Meta+Comma');
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		for (const section of [
+			'Preferences',
+			'Workspace',
+			'Versions and backup',
+			'Shortcuts',
+			'About'
+		]) {
+			await nav.getByRole('button', { name: section, exact: true }).click();
+			const main = page.getByRole('main', { name: `Settings: ${section}` });
+			await expect(main.locator('[data-slot="card"]').first()).toBeVisible();
+			const outside = await main.locator('[data-slot="card"]').evaluateAll((cards) =>
+				cards.flatMap((card) => {
+					const edge = card.getBoundingClientRect();
+					// Every control a person sees: a row's, the backup form's fields and buttons, and the shortcuts' keys
+					const controls = card.querySelectorAll(
+						'[data-slot="setting-control"], [data-setting] button, [data-setting] input:not([type="hidden"]):not([aria-hidden="true"]), kbd'
+					);
+					return [...controls].flatMap((control) => {
+						const box = control.getBoundingClientRect();
+						const isInside = box.left >= edge.left - 0.5 && box.right <= edge.right + 0.5;
+						const name = control.closest('[data-setting]')?.getAttribute('data-setting');
+						return isInside || box.width === 0 ? [] : [name ?? control.textContent ?? ''];
+					});
+				})
+			);
+			expect(outside, section).toEqual([]);
+		}
+	});
+});

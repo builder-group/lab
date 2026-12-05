@@ -6,7 +6,11 @@
 //!   already had isn't the agent's, so a write that keeps it is allowed.
 //! - [`check_removal`] refuses a whole-text write that would remove most of a page, unless the agent says it means
 //!   to with `allow_removing`.
+//! - [`check_anchors`] refuses a block anchor a write gives a second block of the page, and a synced block written
+//!   without one, by the body spec's anchors and synced block. Where an embed leads is `kioku mcp`'s check, as it
+//!   needs the workspace.
 
+use crate::modules::pages::blocks::SYNCED;
 use kioku_format::frontmatter;
 use kioku_format::names::is_page;
 use kioku_markdown::{walk, BlockKind};
@@ -231,9 +235,61 @@ fn removed(base: &str, text: &str) -> (usize, usize) {
     return (removed, total);
 }
 
+/// Refuses a page's new `text` that has an anchor id on more blocks than `base`, the text the agent read, or more
+/// synced blocks without an anchor: ids are unique in a page, compared without case, and a synced block is
+/// written only with one
+pub fn check_anchors(path: &str, base: &str, text: &str) -> Result<(), String> {
+    if !is_page(path) {
+        return Ok(());
+    }
+    let counts = |text: &str| {
+        let document = kioku_markdown::parse(text);
+        let mut ids: HashMap<String, usize> = HashMap::new();
+        for id in kioku_markdown::anchor_ids(&document) {
+            *ids.entry(id.to_ascii_lowercase()).or_default() += 1;
+        }
+        let unanchored = walk(&document.blocks)
+            .filter(|b| matches!(&b.kind, BlockKind::Container { name, anchor: None, .. } if name == SYNCED))
+            .count();
+        return (ids, unanchored);
+    };
+    let (before, unanchored_before) = counts(base);
+    let (after, unanchored) = counts(text);
+    let mut doubled: Vec<&String> = after
+        .iter()
+        .filter(|(id, n)| **n > 1 && **n > before.get(*id).copied().unwrap_or(0))
+        .map(|(id, _)| id)
+        .collect();
+    doubled.sort();
+    if let Some(id) = doubled.first() {
+        return Err(format!(
+            "{path} would have the anchor ^{id} on two blocks, so nothing was written. An anchor names one block of its page: give the new one another id, such as ^{id}-2."
+        ));
+    }
+    if unanchored > unanchored_before {
+        return Err(format!(
+            "{path} would have a synced block without an anchor, so nothing was written. Write it as `:::synced ^id`, the id from its first words, so embeds can show it."
+        ));
+    }
+    return Ok(());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refuses_an_anchor_on_two_blocks_and_a_synced_block_without_one() {
+        let base = "One ^one\n";
+
+        assert!(check_anchors("Plan.md", base, "One ^one\n\nTwo ^two\n").is_ok());
+        let doubled = check_anchors("Plan.md", base, "One ^one\n\nTwo ^ONE\n").unwrap_err();
+        assert!(doubled.contains("^one on two blocks"), "{doubled}");
+        // A page that had the problem may keep it
+        assert!(check_anchors("Plan.md", "A ^a\n\nB ^a\n", "A ^a\n\nB ^a\n\nC\n").is_ok());
+        let bare = check_anchors("Plan.md", base, ":::synced\n\nText\n\n:::\n").unwrap_err();
+        assert!(bare.contains("`:::synced ^id`"), "{bare}");
+    }
 
     fn refusal(base: &str, text: &str) -> String {
         return check_markdown("Plan.md", base, text).unwrap_err();

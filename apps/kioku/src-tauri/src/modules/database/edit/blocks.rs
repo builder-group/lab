@@ -2,12 +2,14 @@
 //! settings, its filters added to the view's and a layout, sort, grouping, columns, order and widths replacing the
 //! view's. A setting is written in the words `database.yaml`'s views use (`views::write_patch`), and the block's YAML
 //! changes only in the lines of what changes (`lines::rewrite`), keeping its comments and the keys Kioku doesn't read.
+//! A view an embed shows is edited in its original's page by its anchor (`in_page`), where its fence is.
 
 use super::views::{self, ViewPatch};
 use super::{lines, set_key, string, word};
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use kioku_format::yaml;
+use kioku_markdown::BlockKind;
 use serde::{Deserialize, Deserializer};
 use yaml_rust2::yaml::Hash;
 use yaml_rust2::Yaml;
@@ -33,6 +35,10 @@ pub struct ViewBlockChange {
     #[serde(default)]
     #[specta(optional)]
     pub is_ungrouped: bool,
+    /// Hides or shows the database's name over the block, `show_title: false`, the block's own also with tabs
+    #[serde(default)]
+    #[specta(optional)]
+    pub is_title_hidden: Option<bool>,
     /// The block's own settings by the names `read_database` gives a view's. Its layout is written whatever it is,
     /// since a table can replace a saved board.
     #[serde(default)]
@@ -46,8 +52,20 @@ fn some<'de, T: Deserialize<'de>, D: Deserializer<'de>>(d: D) -> Result<Option<T
 
 /// The keys of a block in the order a new one is put among them
 const BLOCK_ORDER: &[&str] = &[
-    "database", "view", "name", "type", "filter", "sort", "group_by", "columns", "order", "widths",
+    "database",
+    "view",
+    "name",
+    "type",
+    "filter",
+    "sort",
+    "group_by",
+    "sub_group",
+    "columns",
+    "order",
+    "widths",
     "limit",
+    "show_title",
+    "tabs",
 ];
 
 /// The new YAML of a view block, `source`, with `change` made, of the tab at `tab` under `tabs:` for a block with
@@ -105,7 +123,7 @@ pub fn in_block(
         kind: None,
         ..change.patch.clone()
     };
-    views::write_patch(item, &own, &patch, &folder, schemas);
+    views::write_patch(item, &own, &patch, &folder, schemas, true);
     if change.is_ungrouped {
         set_key(item, "group_by", Some(string("none")), BLOCK_ORDER);
     }
@@ -117,9 +135,45 @@ pub fn in_block(
             BLOCK_ORDER,
         );
     }
+    if let Some(hidden) = change.is_title_hidden {
+        let value = hidden.then_some(Yaml::Boolean(false));
+        set_key(&mut doc, "show_title", value, BLOCK_ORDER);
+    }
     let written = lines::rewrite(base, &Yaml::Hash(doc))?;
     // A fence's text has no final line ending
     return Ok(written.trim_end().to_string());
+}
+
+/// The page `text` with a view block changed as `in_block` changes its YAML: the `view`th one in page order of the
+/// block anchored `anchor`, or of the whole page without one, as an embed shows them. The fence keeps every other
+/// line, and the page every other byte.
+pub fn in_page(
+    text: &str,
+    anchor: Option<&str>,
+    view: usize,
+    tab: Option<usize>,
+    schemas: &Schemas,
+    change: &ViewBlockChange,
+) -> Result<String, String> {
+    let document = kioku_markdown::parse(text);
+    let blocks = match anchor {
+        Some(anchor) => std::slice::from_ref(
+            kioku_markdown::anchored(&document.blocks, anchor)
+                .ok_or("The block holding this view isn't in its page any more.")?,
+        ),
+        None => document.blocks.as_slice(),
+    };
+    let fence = kioku_markdown::walk(blocks)
+        .filter(
+            |block| matches!(&block.kind, BlockKind::FencedBlock { name, .. } if name == "view"),
+        )
+        .nth(view)
+        .ok_or("This view isn't in its page any more.")?;
+    let BlockKind::FencedBlock { text: source, .. } = &fence.kind else {
+        return Err("This view isn't in its page any more.".to_string());
+    };
+    let written = in_block(source, tab, schemas, change)?;
+    return kioku_markdown::with_fenced_text(text, fence.span, &written).map_err(|e| e.to_string());
 }
 
 #[cfg(test)]
@@ -192,5 +246,28 @@ mod tests {
             in_block("database: [Bo", None, &schemas, &fresh).unwrap(),
             "database: Books"
         );
+    }
+
+    #[test]
+    fn hiding_the_title_writes_show_title_false_on_the_block_before_its_tabs_and_showing_it_takes_it_out(
+    ) {
+        let (_dir, schemas) = schemas();
+        let source = "database: Books\ntabs:\n  - name: Open\n  - name: Done";
+        let hide = ViewBlockChange {
+            is_title_hidden: Some(true),
+            ..ViewBlockChange::default()
+        };
+        let show = ViewBlockChange {
+            is_title_hidden: Some(false),
+            ..ViewBlockChange::default()
+        };
+
+        let hidden = in_block(source, Some(1), &schemas, &hide).unwrap();
+
+        assert_eq!(
+            hidden,
+            "database: Books\nshow_title: false\ntabs:\n  - name: Open\n  - name: Done"
+        );
+        assert_eq!(in_block(&hidden, Some(1), &schemas, &show).unwrap(), source);
     }
 }

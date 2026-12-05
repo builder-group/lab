@@ -6,8 +6,9 @@
 //! both beside this crate. A page's body is `kioku-markdown`'s, which this crate asks where frontmatter ends and
 //! what a page's leading heading is.
 //!
+//! - [`anchors`]: a new block anchor's id, unique in its page, and the anchor a link names
 //! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
-//! - [`title`]: a page's title, its aliases, and setting the title
+//! - [`title`]: a page's title, its inline syntax and words, its aliases, and setting the title
 //! - [`links`]: a link's target, which page it names, and the form a writer writes it in
 //! - [`media`]: the files a page links by path, where its new files go and how it links them
 //! - [`frontmatter`]: a page's properties, read and changed line by line
@@ -35,7 +36,7 @@
 //! // A property set, every other byte kept
 //! let set = Map::from_iter([("Status".to_string(), json!("Draft"))]);
 //! let page = frontmatter::set(&page, &set, &[]).unwrap();
-//! assert_eq!(title::read("q1-plan.md", &page).text, "Q1: plan");
+//! assert_eq!(title::read("q1-plan.md", &page).written, "Q1: plan");
 //! assert_eq!(frontmatter::read(&page).unwrap()["Status"], json!("Draft"));
 //! ```
 //!
@@ -44,6 +45,7 @@
 
 #![warn(missing_docs)]
 
+pub mod anchors;
 pub mod block_settings;
 pub mod database;
 pub mod dates;

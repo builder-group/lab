@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangePart, Piece } from '@/environment';
-import { shownTitle } from '../../workspace';
-import { partIds, partsOf, partsText, propertyChanges } from './parts';
+import { partIds, partsOf, partsText, propertyChanges, type TPropertySide } from './parts';
 
 describe('partsOf', () => {
 	const change = (id: string, part: Partial<ChangePart>): Piece => ({
@@ -49,36 +48,51 @@ describe('partsOf', () => {
 	});
 });
 
-// The titles of the pages these link: their names, as Rust reads a page without `title:`
-const title = (path: string): string => shownTitle(path.split('/').pop() ?? path);
+// A side of a change: its properties, with the page links Rust reads in them, by the names of the pages they name
+const side = (
+	properties: Record<string, unknown>,
+	links: Record<string, string[]> = {}
+): TPropertySide => ({
+	properties,
+	links: Object.fromEntries(
+		Object.entries(links).map(([name, names]) => [
+			name,
+			names.map((target) => ({ text: `[[${target}]]`, name: target }))
+		])
+	)
+});
 
 describe('propertyChanges', () => {
 	it('should read both sides of a frontmatter change as property changes', () => {
-		expect(propertyChanges({ Status: 'Reading' }, { Status: 'Done', Rating: 5 }, title)).toEqual([
+		expect(
+			propertyChanges(side({ Status: 'Reading' }), side({ Status: 'Done', Rating: 5 }))
+		).toEqual([
 			{ name: 'Status', before: 'Reading', after: 'Done' },
 			{ name: 'Rating', before: null, after: '5' }
 		]);
-		expect(propertyChanges({ Pillar: '[[Health]]' }, {}, title)).toEqual([
-			{ name: 'Pillar', before: 'Health', after: null }
-		]);
+		expect(
+			propertyChanges(side({ Pillar: '[[Health]]' }, { Pillar: ['Health'] }), side({}))
+		).toEqual([{ name: 'Pillar', before: 'Health', after: null }]);
 	});
 
 	it('should read links, dates and the page’s own keys as the page shows them', () => {
 		const changes = propertyChanges(
-			{ order: ['B', 'A'] },
-			{
-				'icon': '☀️',
-				'order': ['A', 'B'],
-				'*Daily Tracking': '[[Daily Tracking/2026-11-30]]',
-				'*Date': '2026-11-30'
-			},
-			title
+			side({ order: ['B', 'A'] }),
+			side(
+				{
+					'icon': '☀️',
+					'order': ['A', 'B'],
+					'*Daily Tracking': '[[Daily Tracking/2026-11-30]]',
+					'*Date': '2026-11-30'
+				},
+				{ '*Daily Tracking': ['2026-11-30'] }
+			)
 		);
 
 		expect(changes).toEqual([
 			{ name: 'Sidebar order', before: null, after: null, summary: 'Sidebar order changed' },
 			{ name: 'Icon', before: null, after: '☀️' },
-			{ name: '*Daily Tracking', before: null, after: 'Monday, 30 November 2026' },
+			{ name: '*Daily Tracking', before: null, after: '2026-11-30' },
 			{ name: '*Date', before: null, after: '30 Nov 2026' }
 		]);
 	});
@@ -89,7 +103,7 @@ describe('propertyChanges', () => {
 			before: Record<string, unknown>,
 			after: Record<string, unknown>
 		): (string | undefined)[] =>
-			propertyChanges(before, after, title).map((change) => change.summary);
+			propertyChanges(side(before), side(after)).map((change) => change.summary);
 
 		expect(summaries({}, settings)).toEqual(['Full width on', 'Locked', 'Cover added']);
 		expect(summaries(settings, { cover: 'Images/sea.jpg' })).toEqual([

@@ -27,7 +27,7 @@ import { editAuthor, useLastEdit, usePageCreated } from './use-page-edits';
 /** The page panel's two views: the page's Properties, Info, Linked from and History; or its headings */
 export type TPagePanelView = 'info' | 'contents';
 
-/** Where the window shows a page tab's panel, given to the tab's `PageView` while the panel shows */
+/** Where the window shows the page panel, given to the `PageView` or `DatabasePage` in front while it shows */
 export interface TPagePanelSlot {
 	/** The panel's body, which the page renders its view into */
 	element: HTMLElement;
@@ -49,7 +49,9 @@ export const PagePanel: React.FC<TPagePanelProps> = (props) => {
 	return (
 		<div className="flex flex-col pb-4">
 			{properties != null ? <PropertiesSection path={path} {...properties} /> : null}
-			<InfoSection path={path} editor={editor} isFirst={properties == null} />
+			<InfoSection path={path} isFirst={properties == null}>
+				<WordsRow editor={editor} />
+			</InfoSection>
 			<LinkedFromSection path={path} />
 			<HistorySection path={path} focus={slot.historyFocus} {...history} />
 		</div>
@@ -75,6 +77,23 @@ interface TPanelProperties {
 	onChange: (changes: PropertyChanges) => void;
 }
 
+/**
+ * The body of a database's panel, its page's Info as a row's is: when it was changed and made and by whom, its
+ * folder, the pages that link to it and its history. Its title, icon and cover are on its page, and its properties in
+ * its views, as in Notion, so it has no Properties, and no Contents, having no headings. A version in its History
+ * opens its review in Versions.
+ */
+export const DatabasePanel: React.FC<{ folder: string; slot: TPagePanelSlot }> = (props) => {
+	const { folder, slot } = props;
+	return (
+		<div className="flex flex-col pb-4">
+			<InfoSection path={folder} isFirst />
+			<LinkedFromSection path={folder} />
+			<HistorySection path={folder} focus={slot.historyFocus} />
+		</div>
+	);
+};
+
 // MARK: - Sections
 
 const Section: React.FC<{
@@ -89,11 +108,11 @@ const Section: React.FC<{
 			aria-label={label ?? undefined}
 			className={cn(
 				'flex flex-col',
-				!isFirst && 'border-base-content/9 mt-3 border-t-[0.5px] pt-1'
+				!isFirst && 'border-base-content/8 mt-3 border-t-[0.5px] pt-1'
 			)}
 		>
 			{label != null ? (
-				<h2 className="text-subtle flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none">
+				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-medium select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
@@ -133,17 +152,17 @@ const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props)
 	);
 };
 
+/** Edited and Created, then `children`, such as a page's words, then the path with Reveal in Finder and Copy path */
 const InfoSection: React.FC<{
 	path: string;
-	editor: TKernelEditorHandle | null;
 	isFirst: boolean;
+	children?: React.ReactNode;
 }> = (props) => {
-	const { path, editor, isFirst } = props;
+	const { path, isFirst, children } = props;
 	const workspace = useWorkspace();
 	const user = workspace.info.user;
 	const edit = useLastEdit(path);
 	const created = usePageCreated(path);
-	const words = useEditorValue(editor, (e) => e.words());
 	const folder = parentPath(path);
 	const name = path.slice(folder === '' ? 0 : folder.length + 1);
 	// The extension stays whole while the name before it gives way
@@ -153,8 +172,8 @@ const InfoSection: React.FC<{
 		<Section label="Info" isFirst={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
-			<InfoRow label="Words">{words != null ? count(words) : null}</InfoRow>
-			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
+			{children}
+			<div className="flex h-(--h-row) items-center gap-2 pr-0.5 pl-2">
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
 					{/*
@@ -193,10 +212,21 @@ const InfoSection: React.FC<{
 	);
 };
 
+/** A page's words, live as it is typed */
+const WordsRow: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
+	const { editor } = props;
+	const words = useEditorValue(editor, (e) => e.words());
+	return <InfoRow label="Words">{words != null ? count(words) : null}</InfoRow>;
+};
+
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (
-		<div role="group" aria-label={label} className="flex min-h-7 items-start gap-2 px-2 py-1.5">
+		<div
+			role="group"
+			aria-label={label}
+			className="flex min-h-(--h-row) items-start gap-2 px-2 py-1.5"
+		>
 			<span className="text-subtle w-16 shrink-0 text-xs">{label}</span>
 			{children != null ? (
 				<span className="text-base-content flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
@@ -206,7 +236,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+					className="bg-base-content/5 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
 				/>
 			)}
 		</div>
@@ -240,7 +270,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-base-content/7 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-base-content/5 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
 				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
@@ -263,7 +293,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						<button
 							type="button"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle hover:text-base-content text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+							className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
 						>
 							Show all {backlinks.length}
 						</button>
@@ -284,7 +314,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				type="button"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
@@ -348,7 +378,7 @@ const HistorySection: React.FC<THistorySectionProps> = (props) => {
 					path={path}
 					waitingSince={edit?.isUnsaved === true ? edit.time * 1000 : null}
 					focus={focus}
-					shown={shown}
+					shown={shown ?? null}
 					onShow={onShow}
 				/>
 			</Section>
@@ -359,6 +389,7 @@ const HistorySection: React.FC<THistorySectionProps> = (props) => {
 interface THistorySectionProps {
 	path: string;
 	focus: number;
-	shown: string | null;
-	onShow: (id: string | null) => void;
+	/** A page's version shown in its place and how to show another; without, a version opens its review */
+	shown?: string | null;
+	onShow?: (id: string | null) => void;
 }
