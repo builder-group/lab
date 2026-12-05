@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import {
 	block,
 	box,
@@ -9,27 +9,23 @@ import {
 	overlaps,
 	pageColumn,
 	sidebar,
+	tabPane,
 	test
 } from '../test';
 
-/** The tab's card, whose page the side peek docks beside */
-function tabCard(page: Page): Locator {
-	return page.getByRole('main').locator('[data-slot="card"]').first();
-}
-
 /**
- * Checks, as layout settles, that the side peek docks beside the tab's card, never over it, and leaves the card at
+ * Checks, as layout settles, that the side peek docks beside the tab's pane, never over it, and leaves the pane at
  * least `least` wide
  */
 async function expectPeekDocked(page: Page, least: number): Promise<void> {
 	const peek = page.getByRole('complementary', { name: 'Side peek' });
 	await expect
 		.poll(async () => {
-			const [card, peekBox] = [await box(tabCard(page)), await box(peek)];
-			if (overlaps(peekBox, card)) {
-				return 'over the card';
+			const [pane, peekBox] = [await box(tabPane(page)), await box(peek)];
+			if (overlaps(peekBox, pane)) {
+				return 'over the pane';
 			}
-			return card.width >= least - 1 ? 'docked' : 'docked, squashing the card';
+			return pane.width >= least - 1 ? 'docked' : 'docked, squashing the pane';
 		})
 		.toBe('docked');
 }
@@ -257,18 +253,20 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
-		// Beside the page's panel with a gap, neither covering the other, once the peek has eased open: both measured
-		// together, since the page narrows while the peek widens
-		const panel = tabCard(page);
+		// Right beside the tab's pane, neither covering the other, once the peek has eased open: both measured together,
+		// since the page narrows while the peek widens
+		const panel = tabPane(page);
 		await expect
 			.poll(async () => {
 				const [pageBox, peekBox] = await Promise.all([panel.boundingBox(), peek.boundingBox()]);
-				return pageBox != null && peekBox != null ? peekBox.x - (pageBox.x + pageBox.width) : null;
+				return pageBox != null && peekBox != null
+					? Math.round(peekBox.x - (pageBox.x + pageBox.width))
+					: null;
 			})
-			.toBeGreaterThanOrEqual(4);
+			.toBe(0);
 		const besidePeek = (await panel.boundingBox())?.width ?? 0;
 
-		// The gap's handle resizes it, kept across a reload; dragged as wide as it goes, it stays docked, the page
+		// Its edge's handle resizes it, kept across a reload; dragged as wide as it goes, it stays docked, the page
 		// narrowing beside it, as Notion's does
 		const handle = page.getByRole('separator', { name: 'Resize side peek' });
 		const before = Number(await handle.getAttribute('aria-valuenow'));

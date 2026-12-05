@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, expect, openPage, openRow, overlaps, pageColumn, sidebar, test } from '../test';
+import {
+	box,
+	expect,
+	openPage,
+	openRow,
+	overlaps,
+	pageColumn,
+	sidebar,
+	tabCard,
+	tabPane,
+	test
+} from '../test';
 
 // A window with room for either surface beside a page's column, and one with room for neither, where they dock all the
 // same, as Notion's do
@@ -7,11 +18,6 @@ const WINDOWS = [
 	['a wide window', { width: 1800, height: 900 }, 'wide'],
 	['a narrow window', { width: 1000, height: 760 }, 'narrow']
 ] as const;
-
-/** The tab's card: its header, its page and, while no peek is in front, the page panel */
-function tabCard(page: Page): Locator {
-	return page.getByRole('main').locator('[data-slot="card"]').first();
-}
 
 function pagePanel(scope: Page | Locator): Locator {
 	return scope.getByRole('complementary', { name: 'Page panel' });
@@ -27,8 +33,9 @@ function historyRow(panel: Locator): Locator {
 }
 
 /**
- * Where a side surface sits against `pane`, the tab's card or a peek: inside it level with its header, as the panel; or
- * beside it, as the peek; anything else is out of place
+ * Where a side surface sits against `pane`, the tab's pane or card or a peek: inside it level with its header, as the
+ * panel in its pane and the peek in the tab's card; or beside it, as the peek beside the tab's pane; anything else is
+ * out of place
  */
 async function placeIn(surface: Locator, pane: Locator): Promise<string> {
 	const [inner, outer, header] = [
@@ -69,17 +76,17 @@ test.describe('side surfaces', () => {
 		}) => {
 			await page.setViewportSize(size);
 			await openPage(page, workspace, 'Garden plan');
-			const card = tabCard(page);
-			const title = card.getByRole('textbox', { name: 'Page title' });
+			const pane = tabPane(page);
+			const title = pane.getByRole('textbox', { name: 'Page title' });
 			const column = Math.round((await box(title)).width);
-			await card.getByRole('button', { name: 'Page info' }).click();
+			await pane.getByRole('button', { name: 'Page info' }).click();
 			const panel = pagePanel(page);
 			await expect(panel.getByLabel('Path garden-plan.md')).toBeVisible();
 
 			// Part of the page's card behind a separator, its top row level with the page's header, the page beside it;
 			// with room the page keeps its column, and without it narrows, as Notion's does
-			const scroll = card.locator('[data-page-scroll]').first();
-			await expect.poll(() => placeIn(panel, card)).toBe('level with the header');
+			const scroll = pane.locator('[data-page-scroll]').first();
+			await expect.poll(() => placeIn(panel, pane)).toBe('level with the header');
 			await expect
 				.poll(
 					async () => (await box(panel)).x >= (await box(scroll)).x + (await box(scroll)).width - 1
@@ -94,13 +101,13 @@ test.describe('side surfaces', () => {
 				await expect.poll(async () => Math.round((await box(title)).width)).toBeLessThan(column);
 			}
 			for (const name of ['Page info', 'Page actions', /^(Add to|Remove from) Favorites$/]) {
-				const button = card.getByRole('button', { name }).first();
+				const button = pane.getByRole('button', { name }).first();
 				await expect.poll(async () => overlaps(await box(panel), await box(button))).toBe(false);
 			}
 
 			// It stays open while the page is edited, and Escape in it closes it, giving the keys back to the page
-			const text = card.getByRole('textbox', { name: 'Page text' });
-			await card.getByText('Tomatoes along the fence.').click();
+			const text = pane.getByRole('textbox', { name: 'Page text' });
+			await pane.getByText('Tomatoes along the fence.').click();
 			await page.keyboard.press('End');
 			await page.keyboard.type(' Basil too.');
 			await expect.poll(() => workspace.read('garden-plan.md')).toContain('Basil too.');
@@ -117,25 +124,37 @@ test.describe('side surfaces', () => {
 			await expect(panel).toBeHidden();
 		});
 
-		test(`should dock the side peek as a pane of its own, widened by its page panel, beside the tab’s card, in ${label}`, async ({
+		test(`should dock the side peek in the tab’s card behind a separator, widened by its page panel, in ${label}`, async ({
 			page,
 			workspace
 		}) => {
 			await page.setViewportSize(size);
 			await workspace.open(page);
 			await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-			const card = tabCard(page);
+			const pane = tabPane(page);
 			await openRow(page, 'Piranesi');
 			const peek = sidePeek(page);
 			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
-			// A card of its own beside the tab's, never over it; with room the database's toolbar stays whole beside it
-			await expect.poll(() => placeIn(peek, card)).toBe('beside');
+			// Part of the tab's card behind a separator line, as the panel is of its pane: right beside the tab's pane with no
+			// gap, never over it, and the card's full height below the window's tabs, level with the tab's header; with room
+			// the database's toolbar stays whole beside it
+			await expect.poll(() => placeIn(peek, pane)).toBe('beside');
+			await expect
+				.poll(async () =>
+					Math.round((await box(peek)).x - (await box(pane)).x - (await box(pane)).width)
+				)
+				.toBe(0);
+			const tab = tabCard(page);
+			await expect.poll(() => placeIn(peek, tab)).toBe('level with the header');
+			await expect
+				.poll(async () => Math.round((await box(tab)).height - (await box(peek)).height))
+				.toBeLessThanOrEqual(1);
 			const frame = await frameOf(peek);
-			expect(frame.radius).not.toBe('0px');
-			expect(frame.shadow).not.toBe('none');
+			expect(frame).toMatchObject({ radius: '0px', shadow: 'none' });
+			expect(frame.line).not.toBe('0px');
 			if (room === 'wide') {
-				const newButton = card.getByRole('button', {
+				const newButton = pane.getByRole('button', {
 					name: 'New page in Reading list',
 					exact: true
 				});
@@ -144,7 +163,7 @@ test.describe('side surfaces', () => {
 					.poll(
 						async () =>
 							(await box(newButton)).x + (await box(newButton)).width <=
-							(await box(card)).x + (await box(card)).width
+							(await box(pane)).x + (await box(pane)).width
 					)
 					.toBe(true);
 			}
@@ -187,9 +206,9 @@ test.describe('side surfaces', () => {
 			await page.setViewportSize(size);
 			await workspace.open(page);
 			await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-			const card = tabCard(page);
-			const tabInfo = card.getByRole('button', { name: 'Page info' }).first();
-			const tabPanel = pagePanel(card);
+			const pane = tabPane(page);
+			const tabInfo = pane.getByRole('button', { name: 'Page info' }).first();
+			const tabPanel = pagePanel(pane);
 			await tabInfo.click();
 			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
 
@@ -199,15 +218,15 @@ test.describe('side surfaces', () => {
 			await openRow(page, 'Piranesi');
 			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
-			// The peek is a pane of its own beside the tab's card: the tab's panel stays, and the peek's opens in the
-			// peek, each pressed in its own header
-			await expect.poll(() => placeIn(peek, card)).toBe('beside');
+			// The peek docks beside the tab's pane, a page pane with a panel of its own: the tab's panel stays, and the
+			// peek's opens in the peek, each pressed in its own header
+			await expect.poll(() => placeIn(peek, pane)).toBe('beside');
 			await expect(tabPanel).toBeVisible();
 			await expect(peekPanel).toBeHidden();
 			await peekInfo.click();
 			await expect(peekPanel.getByLabel('Path reading-list/piranesi.md')).toBeVisible();
 			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
-			await expect.poll(() => placeIn(tabPanel, card)).toBe('level with the header');
+			await expect.poll(() => placeIn(tabPanel, pane)).toBe('level with the header');
 			await expect.poll(() => placeIn(peekPanel, peek)).toBe('level with the header');
 			await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
 			await expect(peekInfo).toHaveAttribute('aria-pressed', 'true');
@@ -245,46 +264,186 @@ test.describe('side surfaces', () => {
 		});
 	}
 
-	test('should keep a page’s column beside the side peek and scroll it sideways once its card is narrower, as Notion does', async ({
+	test('should lay a page out at a normal page’s width beside the side peek and scroll it sideways, its header in view, full width or not', async ({
 		page,
 		workspace
 	}) => {
+		const body = [
+			'Read the [[Garden plan]] first.',
+			'',
+			'::::columns',
+			':::column',
+			'### Knowledge Lab',
+			'Notes on reading and remembering.',
+			':::',
+			'',
+			':::column',
+			'### Garden Journal',
+			'Seedlings and watering days.',
+			':::',
+			'',
+			':::column',
+			'> [!tip] Weekly review',
+			'> Look back on Sunday.',
+			':::',
+			'::::',
+			'',
+			// Long enough to scroll down too, whose bar mustn't take the sideways bar's room
+			...Array.from({ length: 40 }, (_, i) => `Line ${i + 1} of the page.\n`)
+		].join('\n');
+		await workspace.write('columns.md', `---\ntitle: Columns\n---\n${body}`);
 		await workspace.write(
-			'welcome.md',
-			'---\ntitle: Welcome\n---\nRead the [[Garden plan]] first.\n'
+			'wide-columns.md',
+			`---\ntitle: Wide columns\nfull_width: true\n---\n${body}`
 		);
-		workspace.commit('Link the plan');
-		// A laptop window, whose page has its whole column until the peek opens beside it
-		await page.setViewportSize({ width: 1280, height: 800 });
+		workspace.commit('Add the pages');
+		const pane = tabPane(page);
+		const scroll = pane.locator('[data-page-scroll]');
+		const layout = pane.locator('[data-page-layout]');
+		const columnWidths = (): Promise<number[]> =>
+			pane
+				.locator('[data-kind="column"]')
+				.evaluateAll((columns) => columns.map((c) => Math.round(c.getBoundingClientRect().width)));
+		const peekLink = async (): Promise<void> => {
+			await pane
+				.getByRole('textbox', { name: 'Page text' })
+				.getByText('Garden plan')
+				.click({ modifiers: ['Alt'] });
+			await expect(sidePeek(page).getByRole('textbox', { name: 'Page title' })).toHaveText(
+				'Garden plan'
+			);
+		};
+
+		// A normal page's columns in a wide window, at its whole column
+		await page.setViewportSize({ width: 1800, height: 900 });
 		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-		const card = tabCard(page);
-		const title = card.getByRole('textbox', { name: 'Page title' });
-		const column = Math.round((await box(title)).width);
-		await card
+		await sidebar(page).getByRole('treeitem', { name: 'Columns', exact: true }).click();
+		await expect(pane.locator('[data-kind="column"]')).toHaveCount(3);
+		const normal = await columnWidths();
+
+		// Beside the peek in a narrow window, the page keeps a normal page's width, so its columns keep theirs, and
+		// scrolls sideways under a scroll bar that keeps its room, while its header keeps to the width in view
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await peekLink();
+		const column = await pageColumn(page);
+		await expect.poll(async () => Math.round((await box(scroll)).width)).toBeLessThan(column);
+		await expect.poll(async () => Math.round((await box(layout)).width)).toBe(column);
+		await expect.poll(columnWidths).toEqual(normal);
+		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+			true
+		);
+		expect(
+			await scroll.evaluate(
+				(element) => (element as HTMLElement).offsetHeight - element.clientHeight
+			)
+		).toBeGreaterThan(0);
+		const header = pane.locator('header').first();
+		const peekBox = await box(sidePeek(page));
+		await expect
+			.poll(async () => (await box(header)).x + (await box(header)).width)
+			.toBeLessThanOrEqual(peekBox.x + 1);
+		for (const name of ['Page info', 'Page actions']) {
+			const button = pane.getByRole('button', { name }).first();
+			await expect(button).toBeInViewport();
+			expect(overlaps(await box(button), peekBox)).toBe(false);
+		}
+
+		// Scrolled to the cut part and closed, the page fits its pane again, back at its start
+		await scroll.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+		await expect.poll(() => scroll.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+		await sidePeek(page).getByRole('button', { name: 'Close side peek' }).click();
+		await expect(sidePeek(page)).toBeHidden();
+		await expect
+			.poll(() =>
+				scroll.evaluate((element) => [
+					element.scrollWidth > element.clientWidth,
+					element.scrollLeft
+				])
+			)
+			.toEqual([false, 0]);
+
+		// A full-width page lays out at the same normal width beside the peek
+		await sidebar(page).getByRole('treeitem', { name: 'Wide columns', exact: true }).click();
+		await expect(pane.getByRole('textbox', { name: 'Page title' })).toHaveText('Wide columns');
+		await peekLink();
+		await expect.poll(async () => Math.round((await box(layout)).width)).toBe(column);
+		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
+			true
+		);
+	});
+
+	test('should keep a tall page’s scroll bar at its edge in view beside the side peek, never behind the peek', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 80 }, (_, i) => `Line ${i + 1} of the page.\n`).join('\n');
+		await workspace.write(
+			'tall.md',
+			`---\ntitle: Tall\nfull_width: true\n---\nRead the [[Garden plan]] first.\n\n${lines}`
+		);
+		workspace.commit('Add the page');
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Tall', exact: true }).click();
+		const pane = tabPane(page);
+		await pane
 			.getByRole('textbox', { name: 'Page text' })
 			.getByText('Garden plan')
 			.click({ modifiers: ['Alt'] });
 		const peek = sidePeek(page);
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
-		await expect.poll(() => placeIn(peek, card)).toBe('beside');
 
-		// The card narrows below the column, and its page keeps the column, scrolling sideways rather than wrapping
-		const scroll = card.locator('[data-page-scroll]').first();
+		// One scroll area scrolls both ways, as Notion's does, its bar down its side ending where the peek starts
+		const scroll = pane.locator('[data-page-scroll]');
+		await expect
+			.poll(() =>
+				scroll.evaluate((element) => [
+					element.scrollWidth > element.clientWidth,
+					element.scrollHeight > element.clientHeight
+				])
+			)
+			.toEqual([true, true]);
+		// Read as layout settles, since the pane narrows while the peek eases open
+		const bar = (): Promise<{ width: number; right: number }> =>
+			scroll.evaluate((element) => {
+				const html = element as HTMLElement;
+				const style = getComputedStyle(html);
+				const left = Number.parseFloat(style.borderLeftWidth);
+				const right = Number.parseFloat(style.borderRightWidth);
+				return {
+					width: html.offsetWidth - html.clientWidth - left - right,
+					right: html.getBoundingClientRect().right - right
+				};
+			});
+		await expect.poll(async () => (await bar()).width).toBeGreaterThan(0);
+		await expect.poll(async () => Math.round((await bar()).right - (await box(peek)).x)).toBe(0);
+	});
+
+	test('should leave a database’s own page to narrow beside the side peek, its views scrolling sideways themselves', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await expect(sidePeek(page).getByRole('textbox', { name: 'Page title' })).toHaveText(
+			'Piranesi'
+		);
+
+		// One scroll for each thing: the table's own, never the page's too
+		const scroll = tabPane(page).locator('[data-page-scroll]');
 		await expect
 			.poll(async () => Math.round((await box(scroll)).width))
 			.toBeLessThan(await pageColumn(page));
-		await expect.poll(async () => Math.round((await box(title)).width)).toBe(column);
 		expect(await scroll.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(
-			true
+			false
 		);
-
-		// Closed, the page has the whole width again and nothing to scroll sideways
-		await peek.getByRole('button', { name: 'Close side peek' }).click();
-		await expect(peek).toBeHidden();
+		const table = page.getByRole('grid', { name: 'Pages' });
+		await expect(table).toBeVisible();
 		await expect
-			.poll(() => scroll.evaluate((element) => element.scrollWidth > element.clientWidth))
-			.toBe(false);
+			.poll(async () => (await box(table)).x + (await box(table)).width)
+			.toBeLessThanOrEqual((await box(scroll)).x + (await box(scroll)).width + 1);
 	});
 
 	test('should collapse the sidebar for a side peek in a window too narrow for both, and bring it back when the peek closes, as Notion does', async ({
@@ -294,7 +453,7 @@ test.describe('side surfaces', () => {
 		await page.setViewportSize({ width: 1000, height: 760 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-		const card = tabCard(page);
+		const pane = tabPane(page);
 		const peek = sidePeek(page);
 		const show = page.getByRole('button', { name: 'Show sidebar' });
 		const hide = page.getByRole('button', { name: 'Hide sidebar' });
@@ -305,7 +464,7 @@ test.describe('side surfaces', () => {
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		await expect(show).toBeVisible();
 		await expect.poll(async () => Math.round((await box(peek)).width)).toBe(560);
-		await expect.poll(async () => (await box(card)).width).toBeGreaterThan(300);
+		await expect.poll(async () => (await box(pane)).width).toBeGreaterThan(300);
 
 		// Closed, the sidebar comes back
 		await peek.getByRole('button', { name: 'Close side peek' }).click();
@@ -353,7 +512,7 @@ test.describe('side surfaces', () => {
 		// Too narrow for the sidebar beside a readable page, it gives way, and the page keeps its room
 		await resize(NARROW);
 		await expect(show).toBeVisible();
-		await expect.poll(async () => (await box(tabCard(page))).width).toBeGreaterThan(700);
+		await expect.poll(async () => (await box(tabPane(page))).width).toBeGreaterThan(700);
 		// With room again, it comes back
 		await resize(1280);
 		await expect(hide).toBeVisible();
@@ -387,16 +546,16 @@ test.describe('side surfaces', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		// The app's least width, where the peek keeps its width beside the page's strip
 		await page.setViewportSize({ width: 840, height: 700 });
-		const card = tabCard(page);
+		const pane = tabPane(page);
 		const peek = sidePeek(page);
 		await openRow(page, 'Piranesi');
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 		await expect.poll(async () => Math.round((await box(peek)).width)).toBe(560);
-		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
+		await expect.poll(async () => Math.round((await box(pane)).width)).toBeGreaterThanOrEqual(240);
 
 		// Narrower still, only in a browser, the peek narrows so the page keeps its strip
 		await page.setViewportSize({ width: 700, height: 700 });
 		await expect.poll(async () => Math.round((await box(peek)).width)).toBeLessThan(560);
-		await expect.poll(async () => Math.round((await box(card)).width)).toBeGreaterThanOrEqual(240);
+		await expect.poll(async () => Math.round((await box(pane)).width)).toBeGreaterThanOrEqual(240);
 	});
 });

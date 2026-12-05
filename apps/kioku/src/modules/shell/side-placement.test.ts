@@ -27,8 +27,7 @@ describe('sideWidth', () => {
 });
 
 describe('sidePeekWidth', () => {
-	const GAP = 8;
-	const BESIDE = GAP + PAGE_BESIDE_PEEK;
+	const BESIDE = PAGE_BESIDE_PEEK;
 	it.each<[string, number, number, number, number, number]>([
 		[
 			'a wide window has room for the peek and both panels at their own widths',
@@ -47,7 +46,7 @@ describe('sidePeekWidth', () => {
 			560
 		],
 		[
-			'a room too short for the strip beside the peek narrows the peek',
+			'a card too short for the strip beside the peek narrows the peek',
 			700,
 			560,
 			0,
@@ -78,14 +77,14 @@ describe('sidePeekWidth', () => {
 			320,
 			PEEK_BESIDE_PANEL + (852 - BESIDE - PEEK_BESIDE_PANEL) / 2
 		],
-		['a room narrower than the tab’s strip shows nothing of it', 100, 360, 320, 320, 0]
-	])('should size it so where %s', (_, room, page, panel, tabPanel, width) => {
-		expect(sidePeekWidth(room, { page, panel, tabPanel, gap: GAP })).toBe(width);
+		['a card narrower than the tab’s strip shows nothing of it', 100, 360, 320, 320, 0]
+	])('should size it so where %s', (_, card, page, panel, tabPanel, width) => {
+		expect(sidePeekWidth(card, { page, panel, tabPanel })).toBe(width);
 	});
 });
 
 describe('sidebarGivesWay', () => {
-	const PEEK = { width: 560, tabPanel: 0, gap: 8 };
+	const PEEK = { width: 560, tabPanel: 0 };
 	it.each<[string, number, number, Partial<typeof PEEK> | null, boolean]>([
 		['a wide window keeps the sidebar beside the peek', 1800, 240, {}, false],
 		['a laptop window keeps it while the page keeps its room', 1280, 240, {}, false],
