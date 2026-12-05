@@ -1,8 +1,8 @@
 import React from 'react';
 import {
-	ArrowUpRightIcon,
 	DatabaseIcon,
 	IconButton,
+	PLACE_ICONS,
 	PlusIcon,
 	SearchList,
 	tellError,
@@ -364,7 +364,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					}}
 					open={
 						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
-							<ArrowUpRightIcon />
+							<PLACE_ICONS.full_page />
 						</IconButton>
 					}
 					trailing={(isNarrow) => (

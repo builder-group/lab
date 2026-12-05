@@ -4,13 +4,15 @@ import {
 	Calendar,
 	ChevronDownIcon,
 	DatePicker,
-	DatePickerRow,
 	DragHandle,
 	EmojiPicker,
 	GutterHint,
 	Picker,
+	PopoverItem,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	SearchList,
-	Select,
 	type TSearchListItem
 } from '@/components';
 import { isoDay, type TDateRange } from '@/lib';
@@ -133,17 +135,22 @@ const DateExample: React.FC<{
 				today={TODAY}
 				settings={
 					hasFormat ? (
-						<DatePickerRow label="Date format">
-							<Select
-								label="Date format"
-								variant="ghost"
-								size="xs"
-								value={format}
-								onValueChange={setFormat}
-								options={DATE_FORMATS}
-								className="text-muted"
-							/>
-						</DatePickerRow>
+						<PopoverSubmenu>
+							<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
+								Date format
+							</PopoverSubTrigger>
+							<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+								{DATE_FORMATS.map((f) => (
+									<PopoverItem
+										key={f.value}
+										isChecked={f.value === format}
+										onClick={() => setFormat(f.value)}
+									>
+										{f.label}
+									</PopoverItem>
+								))}
+							</PopoverSubContent>
+						</PopoverSubmenu>
 					) : null
 				}
 			/>

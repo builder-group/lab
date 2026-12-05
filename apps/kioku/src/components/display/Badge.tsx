@@ -1,24 +1,37 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '@/lib';
+import { ChipRemove } from './chip-remove';
 
 /**
  * A pill in a color role: a hairline on the button fill by default, `ghost` as plain colored text and `filled` as a
- * solid plate. `tint` is a soft fill in the color, for select options and statuses as Notion shows them.
+ * solid plate. `tint` is a soft fill in the color, for select options and statuses as Notion shows them. With
+ * `onRemove` a × inside it, at its end, removes the value, as a `Chip`'s does.
  */
 export const Badge: React.FC<TBadgeProps> = (props) => {
-	const { variant, size, color, className, ...rest } = props;
+	const { variant, size, color, onRemove, removeLabel, className, children, ...rest } = props;
 	return (
 		<span
 			data-slot="badge"
-			className={cn(badgeVariants({ variant, size, color }), className)}
+			className={cn(
+				badgeVariants({ variant, size, color }),
+				onRemove != null && 'gap-0.5 pr-0.5',
+				className
+			)}
 			{...rest}
-		/>
+		>
+			{children}
+			{onRemove != null ? <ChipRemove label={removeLabel ?? 'Remove'} onRemove={onRemove} /> : null}
+		</span>
 	);
 };
 
 export type TBadgeProps = Omit<React.ComponentProps<'span'>, 'color'> &
-	VariantProps<typeof badgeVariants>;
+	VariantProps<typeof badgeVariants> & {
+		onRemove?: () => void;
+		/** The ×'s name, such as "Remove Beta" */
+		removeLabel?: string;
+	};
 
 // The axes, which Settings › Components shows each of
 export const BADGE_VARIANTS = ['default', 'ghost', 'filled', 'tint'] as const;

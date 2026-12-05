@@ -2,7 +2,7 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon, ChevronRightIcon } from '../display/icons';
+import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
 import {
@@ -19,7 +19,9 @@ import {
 	OVERLAY_TRAILING
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
+import { SUBMENU_OFFSET } from './Popover';
 import { usePortalContainer } from './portal-container';
+import { SubmenuTrailing } from './submenu-trailing';
 
 /**
  * A dropdown menu. Compose it as
@@ -41,6 +43,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		side = 'bottom',
 		align = 'start',
 		sideOffset = 4,
+		alignOffset,
 		collisionAvoidance,
 		finalFocus,
 		className,
@@ -55,6 +58,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 				side={side}
 				align={align}
 				sideOffset={sideOffset}
+				alignOffset={alignOffset}
 				collisionAvoidance={collisionAvoidance}
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
@@ -76,7 +80,10 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 };
 
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
-	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset' | 'collisionAvoidance'>;
+	Pick<
+		MenuPrimitive.Positioner.Props,
+		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'
+	>;
 
 const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
@@ -221,10 +228,7 @@ export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 	return (
 		<MenuPrimitive.SubmenuTrigger className={cn(OVERLAY_ROW, className)} {...rest}>
 			{children}
-			<MenuTrailing>
-				{value}
-				<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-			</MenuTrailing>
+			<SubmenuTrailing value={value} />
 		</MenuPrimitive.SubmenuTrigger>
 	);
 };
@@ -234,8 +238,18 @@ export type TMenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
 	value?: React.ReactNode;
 };
 
-export const MenuSubContent: React.FC<Omit<TMenuContentProps, 'side' | 'align'>> = (props) => {
-	return <MenuContent side="right" align="start" sideOffset={-4} {...props} />;
+export const MenuSubContent: React.FC<
+	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset'>
+> = (props) => {
+	return (
+		<MenuContent
+			side="right"
+			align="start"
+			sideOffset={SUBMENU_OFFSET.side}
+			alignOffset={SUBMENU_OFFSET.align}
+			{...props}
+		/>
+	);
 };
 
 /**

@@ -11,6 +11,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	ListRow,
+	ListSubmenu,
 	Menu,
 	MenuCheckboxItem,
 	MenuContent,
@@ -32,9 +33,14 @@ import {
 	PointerMenu,
 	Popover,
 	PopoverContent,
+	PopoverDrillItem,
+	PopoverHeader,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	PopoverTrigger,
 	PopupSurface,
 	Tooltip
@@ -83,6 +89,11 @@ export const OVERLAYS: TCategoryContent = {
 		PopoverItem,
 		PopoverLabel,
 		PopoverSeparator,
+		PopoverSubmenu,
+		PopoverSubTrigger,
+		PopoverSubContent,
+		PopoverHeader,
+		PopoverDrillItem,
 		Dialog,
 		DialogContent,
 		DialogHeader,
@@ -92,6 +103,7 @@ export const OVERLAYS: TCategoryContent = {
 		DialogFooter,
 		Tooltip,
 		ListRow,
+		ListSubmenu,
 		PopupSurface
 	]
 };

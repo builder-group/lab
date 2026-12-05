@@ -20,7 +20,9 @@ test.describe('property menu', () => {
 		await page.getByRole('button', { name: 'Edit Reading' }).click();
 		await page.getByRole('button', { name: 'Blue' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Reading, color: blue }');
-		await page.getByRole('button', { name: 'Back from Status' }).click();
+		// Escape closes the option's menu, under its row, and Edit property stays
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
 
 		// Done dragged by its handle above To read
 		const from = await box(page.getByLabel('Move Done'));
@@ -67,9 +69,15 @@ test.describe('property menu', () => {
 		).toHaveText('Abandoned');
 		await search.fill('');
 
-		// ⋯ on an option opens its menu in place: a color, then a new name for the rows that have it
+		// ⋯ on an option opens its menu beside the picker, which stays open: a color, then a new name for the rows that
+		// have it
 		const option = page.getByRole('option', { name: 'Done' });
 		await clickOnHover(option, option.getByRole('button', { name: 'Edit Done' }));
+		const [picker, menu] = [
+			await box(search),
+			await box(page.getByRole('dialog', { name: 'Done option' }))
+		];
+		expect(menu.x >= picker.x + picker.width || menu.x + menu.width <= picker.x).toBe(true);
 		await page.getByRole('button', { name: 'Green' }).click();
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Done, color: green }');
 		const name = page.getByRole('textbox', { name: 'Option name' });
@@ -78,7 +86,10 @@ test.describe('property menu', () => {
 		await expect
 			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Status: Finished');
-		await page.getByRole('button', { name: 'Back from Status' }).click();
+		// Escape closes the option's menu alone, giving the keys back to the picker's search
+		await page.keyboard.press('Escape');
+		await expect(name).toBeHidden();
+		await expect(search).toBeFocused();
 	});
 
 	test('should calculate a column in the table’s foot from its menu, kept in the view, as Notion’s Calculate', async ({

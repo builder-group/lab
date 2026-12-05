@@ -1,20 +1,19 @@
 import React from 'react';
 import {
-	ArrowUpRightIcon,
-	Button,
 	DatePicker,
-	DatePickerRow,
 	EllipsisIcon,
 	IconButton,
+	PLACE_ICONS,
 	Popover,
 	PopoverContent,
+	PopoverItem,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	SearchList,
-	Select,
 	tryOrTell,
-	XIcon,
 	type TSearchListItem
 } from '@/components';
-import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
 import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
 import {
@@ -27,7 +26,7 @@ import {
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
-import { OptionMenu, optionsOf } from './PropertyMenu';
+import { OptionPopover, optionsOf, tellingEdit } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -348,8 +347,11 @@ const OptionEditor: React.FC<{
 					all.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
 				)
 			: all;
-	// The option whose ⋯ was clicked, shown in place of the list to rename, recolor or delete it, as Notion's
+	// The option whose ⋯ was clicked, its menu beside the picker to rename, recolor or delete it, as Notion's
 	const [editing, setEditing] = React.useState<string | null>(null);
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const rowOf = (option: string): Element | null =>
+		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
 	const isOption = (option: string): boolean => options.includes(option);
 	const items: TSearchListItem<string>[] = ordered.map((option) => ({
 		value: option,
@@ -408,71 +410,66 @@ const OptionEditor: React.FC<{
 		toggle(name);
 	};
 
-	if (editing != null) {
-		return (
-			<OptionMenu
-				key={editing}
-				folder={folder}
-				property={property}
-				option={editing}
-				editSchema={async (edit) => {
-					let edited: DatabaseEdited | null = null;
-					await tryOrTell(`Couldn't change ${property.name}`, async () => {
-						edited = await workspace.databases.edit(folder, edit);
-					});
-					return edited;
-				}}
-				// The database reads database.yaml again once it is written
-				reload={() => Promise.resolve()}
-				onBack={() => setEditing(null)}
-				onRenamed={(option) => setEditing(option)}
-			/>
-		);
-	}
-
 	return (
-		<SearchList
-			items={items}
-			query={query}
-			onQueryChange={setQuery}
-			onSelect={toggle}
-			onItemMenu={(option) => {
-				if (isOption(option)) {
-					setEditing(option);
+		<div ref={listRef} className="flex min-h-0 flex-col">
+			<SearchList
+				items={items}
+				query={query}
+				onQueryChange={setQuery}
+				onSelect={toggle}
+				onItemMenu={(option) => {
+					if (isOption(option)) {
+						setEditing(option);
+					}
+				}}
+				onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
+				onBackspace={
+					chosen.length > 0
+						? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
+						: undefined
 				}
-			}}
-			onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
-			onBackspace={
-				chosen.length > 0
-					? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
-					: undefined
-			}
-			// The chosen option is highlighted, like Notion's, so Enter keeps it
-			initialHighlight={Math.max(0, isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? ''))}
-			// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
-			renderCreate={(name) => <OptionBadge property={property} option={name} className="min-w-0" />}
-			hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
-			placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
-			emptyText="No options"
-			header={
-				chosen.length > 0
-					? chosen.map((option) => (
-							<span key={option} className="inline-flex items-center">
-								<OptionBadge property={property} option={option} />
-								<Button
-									variant="bare"
-									size="auto"
-									aria-label={`Remove ${option}`}
-									onClick={() => remove(option)}
-									className="text-faint size-4"
-								>
-									<XIcon className="size-(--icon-xs)" />
-								</Button>
-							</span>
-						))
-					: null
-			}
-		/>
+				// The chosen option is highlighted, like Notion's, so Enter keeps it
+				initialHighlight={Math.max(
+					0,
+					isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? '')
+				)}
+				// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
+				renderCreate={(name) => (
+					<OptionBadge property={property} option={name} className="min-w-0" />
+				)}
+				hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
+				placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
+				emptyText="No options"
+				header={
+					chosen.length > 0
+						? chosen.map((option) => (
+								<OptionBadge
+									key={option}
+									property={property}
+									option={option}
+									onRemove={() => remove(option)}
+								/>
+							))
+						: null
+				}
+			/>
+			{editing != null ? (
+				<OptionPopover
+					key={editing}
+					place="beside"
+					anchor={() => rowOf(editing)}
+					isOpen
+					onOpenChange={(isOpen) => !isOpen && setEditing(null)}
+					// The keys go back to the picker's search
+					finalFocus={() => listRef.current?.querySelector('input') ?? null}
+					folder={folder}
+					property={property}
+					option={editing}
+					{...tellingEdit(workspace, folder, property.name)}
+					onRenamed={setEditing}
+				/>
+			) : null}
+		</div>
 	);
 };
 
@@ -490,11 +487,12 @@ const DateEditor: React.FC<{
 }> = (props) => {
 	const { property, value, folder, onChange, onDone } = props;
 	const workspace = useWorkspace();
-	const setFormat = (format: string): void => {
+	const format = property.dateFormat ?? 'default';
+	const setFormat = (next: string): void => {
 		if (folder == null) {
 			return;
 		}
-		const settings = { format: format === 'default' ? null : format };
+		const settings = { format: next === 'default' ? null : next };
 		void tryOrTell(`Couldn't change ${property.name}`, () =>
 			workspace.databases.edit(folder, { kind: 'setProperty', name: property.name, settings })
 		);
@@ -506,18 +504,24 @@ const DateEditor: React.FC<{
 			onChange={onChange}
 			onDone={onDone}
 			settings={
+				// Notion's Date format ›, its formats beside the picker
 				folder != null ? (
-					<DatePickerRow label="Date format">
-						<Select
-							value={property.dateFormat ?? 'default'}
-							options={DATE_FORMATS}
-							onValueChange={setFormat}
-							variant="ghost"
-							size="xs"
-							label="Date format"
-							className="text-muted"
-						/>
-					</DatePickerRow>
+					<PopoverSubmenu>
+						<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
+							Date format
+						</PopoverSubTrigger>
+						<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+							{DATE_FORMATS.map((f) => (
+								<PopoverItem
+									key={f.value}
+									isChecked={f.value === format}
+									onClick={() => setFormat(f.value)}
+								>
+									{f.label}
+								</PopoverItem>
+							))}
+						</PopoverSubContent>
+					</PopoverSubmenu>
 				) : null
 			}
 		/>
@@ -567,7 +571,7 @@ const RelationEditor: React.FC<{
 						}}
 						className="text-faint ml-auto"
 					>
-						<ArrowUpRightIcon />
+						<PLACE_ICONS.full_page />
 					</IconButton>
 				) : null}
 			</>

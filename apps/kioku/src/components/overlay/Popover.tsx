@@ -3,7 +3,8 @@ import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon } from '../display/icons';
+import { ArrowLeftIcon, CheckIcon, XIcon } from '../display/icons';
+import { IconButton } from '../input/Button';
 import {
 	OVERLAY_BUTTON_ROW,
 	OVERLAY_LABEL,
@@ -14,6 +15,7 @@ import {
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
+import { SubmenuTrailing } from './submenu-trailing';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
@@ -37,6 +39,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		side = 'bottom',
 		align = 'start',
 		sideOffset = 4,
+		alignOffset,
 		anchor,
 		collisionBoundary,
 		collisionPadding = 12,
@@ -48,12 +51,14 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		...rest
 	} = props;
 	const focusReturn = useFocusReturn();
+	const submenus = useSubmenuGroup();
 	return (
 		<PopoverPrimitive.Portal container={usePortalContainer()}>
 			<PopoverPrimitive.Positioner
 				side={side}
 				align={align}
 				sideOffset={hasArrow && typeof sideOffset === 'number' ? sideOffset + 4 : sideOffset}
+				alignOffset={alignOffset}
 				anchor={anchor}
 				collisionBoundary={collisionBoundary}
 				collisionPadding={collisionPadding}
@@ -76,7 +81,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						// eslint-disable-next-line design/no-raw-px -- the arrow sits half its 10px square outside the edge
 						<PopoverPrimitive.Arrow className="border-base-content/11 bg-overlay size-2.5 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t-[0.5px] data-[side=bottom]:border-l-[0.5px] data-[side=left]:-right-[5px] data-[side=left]:border-t-[0.5px] data-[side=left]:border-r-[0.5px] data-[side=right]:-left-[5px] data-[side=right]:border-b-[0.5px] data-[side=right]:border-l-[0.5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-r-[0.5px] data-[side=top]:border-b-[0.5px]" />
 					) : null}
-					{children}
+					<SubmenuGroupContext value={submenus}>{children}</SubmenuGroupContext>
 				</PopoverPrimitive.Popup>
 			</PopoverPrimitive.Positioner>
 		</PopoverPrimitive.Portal>
@@ -93,6 +98,7 @@ export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
 		| 'side'
 		| 'align'
 		| 'sideOffset'
+		| 'alignOffset'
 		| 'anchor'
 		| 'collisionBoundary'
 		| 'collisionPadding'
@@ -109,13 +115,26 @@ const AVOID_COLLISIONS = { fallbackAxisSide: 'none' } as const;
  * highlighted on hover and keyboard focus. `isChecked` marks the current choice with a check at its end.
  */
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
-	const { intent = 'neutral', isChecked = false, className, children, ...rest } = props;
+	const {
+		intent = 'neutral',
+		isChecked = false,
+		className,
+		children,
+		onPointerEnter,
+		...rest
+	} = props;
+	const submenus = React.use(SubmenuGroupContext);
 	return (
 		<button
 			type="button"
 			data-slot="popover-item"
 			data-intent={intent}
 			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, isChecked && 'pr-7', className)}
+			// Resting on another row closes a submenu open beside the popover, as a menu's does
+			onPointerEnter={(event) => {
+				submenus?.leave();
+				onPointerEnter?.(event);
+			}}
 			{...rest}
 		>
 			{children}
@@ -148,4 +167,281 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 		render,
 		props: mergeProps<'div'>({ className: cn(OVERLAY_LABEL, className) }, rest)
 	});
+};
+
+// MARK: - Submenus
+
+/**
+ * Where a submenu sits from its row, `MenuSubContent`'s and `PopoverSubContent`'s: just outside the menu's edge, its
+ * first row level with the row
+ */
+export const SUBMENU_OFFSET = { side: 8, align: -5 } as const;
+
+/**
+ * How long the pointer rests on a row before its submenu opens, and on another row before an open one closes, long
+ * enough to cross a row on the way to the submenu
+ */
+const SUBMENU_DELAY = { open: 120, close: 250 } as const;
+
+/** The one submenu open among a popover's rows, and how: a hover opens it without taking the keys, a press or → does */
+interface TSubmenuGroup {
+	open: { id: string; reason: 'hover' | 'press' } | null;
+	show: (id: string, reason: 'hover' | 'press') => void;
+	hide: (id: string) => void;
+	/** The pointer rests on `id`'s row, which opens its submenu after a moment */
+	enter: (id: string) => void;
+	/** The pointer rests on a row without a submenu, which closes the open one after a moment */
+	leave: () => void;
+	/** The pointer reached the open submenu, which stays */
+	stay: () => void;
+}
+
+const SubmenuGroupContext = React.createContext<TSubmenuGroup | null>(null);
+
+function useSubmenuGroup(): TSubmenuGroup {
+	const [open, setOpen] = React.useState<TSubmenuGroup['open']>(null);
+	const timerRef = React.useRef<number | undefined>(undefined);
+	React.useEffect(() => () => window.clearTimeout(timerRef.current), []);
+	return React.useMemo(() => {
+		const later = (delay: number, run: () => void): void => {
+			window.clearTimeout(timerRef.current);
+			timerRef.current = window.setTimeout(run, delay);
+		};
+		return {
+			open,
+			show: (id, reason) => {
+				window.clearTimeout(timerRef.current);
+				setOpen({ id, reason });
+			},
+			hide: (id) => {
+				window.clearTimeout(timerRef.current);
+				setOpen((current) => (current?.id === id ? null : current));
+			},
+			enter: (id) =>
+				later(SUBMENU_DELAY.open, () =>
+					setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' }))
+				),
+			leave: () => later(SUBMENU_DELAY.close, () => setOpen(null)),
+			stay: () => window.clearTimeout(timerRef.current)
+		};
+	}, [open]);
+}
+
+interface TSubmenu {
+	reason: 'hover' | 'press';
+	group: TSubmenuGroup;
+	id: string;
+	triggerRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+const SubmenuContext = React.createContext<TSubmenu | null>(null);
+
+function useSubmenu(): TSubmenu {
+	const submenu = React.use(SubmenuContext);
+	if (submenu == null) {
+		throw new Error('A submenu part sits inside a `PopoverSubmenu`');
+	}
+	return submenu;
+}
+
+/**
+ * A row of a popover that opens more choices beside it, as `MenuSubmenu` does in a `Menu`, for a popover of rows that
+ * holds fields, such as a column's menu. It opens on a short hover without taking the keys, or on a click, Enter or →
+ * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay
+ * in the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover
+ * stays. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
+ * <PopoverSubContent>…</PopoverSubContent></PopoverSubmenu>` inside a `PopoverContent`.
+ */
+export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) => {
+	const { children } = props;
+	const local = useSubmenuGroup();
+	const group = React.use(SubmenuGroupContext) ?? local;
+	const id = React.useId();
+	const triggerRef = React.useRef<HTMLButtonElement>(null);
+	const isOpen = group.open?.id === id;
+	const reason = isOpen ? (group.open?.reason ?? 'press') : 'press';
+	const submenu = React.useMemo(() => ({ reason, group, id, triggerRef }), [reason, group, id]);
+	return (
+		<SubmenuContext value={submenu}>
+			<PopoverPrimitive.Root
+				open={isOpen}
+				onOpenChange={(next, details) => {
+					if (next || (details.reason === 'trigger-press' && reason === 'hover')) {
+						// A click on a row whose submenu a hover opened keeps it, now with the keys
+						group.show(id, 'press');
+					} else {
+						group.hide(id);
+					}
+				}}
+			>
+				{children}
+			</PopoverPrimitive.Root>
+		</SubmenuContext>
+	);
+};
+
+/** The row that opens a `PopoverSubmenu`: a popover row with the current choice and `›` at its end */
+export const PopoverSubTrigger: React.FC<TPopoverSubTriggerProps> = (props) => {
+	const { value, className, children, ...rest } = props;
+	const { group, id, triggerRef } = useSubmenu();
+	return (
+		<PopoverPrimitive.Trigger
+			ref={triggerRef}
+			data-slot="popover-sub-trigger"
+			className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, className)}
+			onPointerEnter={() => group.enter(id)}
+			onKeyDown={(event) => {
+				if (event.key === 'ArrowRight') {
+					event.preventDefault();
+					group.show(id, 'press');
+				}
+			}}
+			{...rest}
+		>
+			{children}
+			<SubmenuTrailing value={value} />
+		</PopoverPrimitive.Trigger>
+	);
+};
+
+export type TPopoverSubTriggerProps = Omit<PopoverPrimitive.Trigger.Props, 'value'> & {
+	/** The current choice, shown before the `›`, such as "Table" */
+	value?: React.ReactNode;
+};
+
+/**
+ * The popover a `PopoverSubTrigger` opens beside its row. `closeOnClick` closes it as one of its rows is picked, for a
+ * submenu of one choice, such as a date's format.
+ */
+export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
+	const { closeOnClick = false, className, onKeyDown, onPointerEnter, onClick, ...rest } = props;
+	const { reason, group, id, triggerRef } = useSubmenu();
+	return (
+		<PopoverContent
+			onClick={(event) => {
+				onClick?.(event);
+				if (
+					closeOnClick &&
+					event.target instanceof Element &&
+					event.target.closest('[data-slot="popover-item"]') != null
+				) {
+					group.hide(id);
+				}
+			}}
+			side="right"
+			align="start"
+			sideOffset={SUBMENU_OFFSET.side}
+			alignOffset={SUBMENU_OFFSET.align}
+			// Opened by a hover, the keys stay where they were, as in a menu
+			initialFocus={reason === 'hover' ? false : undefined}
+			finalFocus={triggerRef}
+			onPointerEnter={(event) => {
+				group.stay();
+				onPointerEnter?.(event);
+			}}
+			onKeyDown={(event) => {
+				// ← closes it back to its row, but moves the caret in a field
+				if (event.key === 'ArrowLeft' && !isTextField(event.target)) {
+					event.preventDefault();
+					event.stopPropagation();
+					group.hide(id);
+				}
+				onKeyDown?.(event);
+			}}
+			className={cn('p-1', className)}
+			{...rest}
+		/>
+	);
+};
+
+export type TPopoverSubContentProps = Omit<
+	TPopoverContentProps,
+	'side' | 'align' | 'anchor' | 'sideOffset' | 'alignOffset'
+> & {
+	closeOnClick?: boolean;
+};
+
+function isTextField(target: EventTarget): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target.isContentEditable || target.closest('input, textarea') != null)
+	);
+}
+
+// MARK: - Drill-ins
+
+/**
+ * The pages of a panel whose `›` rows replace its content, as Notion's View settings: the page shown, `go` to drill
+ * into one and `back` to the one before. `reset` opens it on `root` again, as the panel closes.
+ */
+export function useDrillIn<GPage extends string>(root: GPage): TDrillIn<GPage> {
+	const [pages, setPages] = React.useState<GPage[]>([root]);
+	return {
+		page: pages.at(-1) ?? root,
+		isRoot: pages.length <= 1,
+		go: (page) => setPages((shown) => [...shown, page]),
+		back: () => setPages((shown) => (shown.length > 1 ? shown.slice(0, -1) : shown)),
+		reset: () => setPages([root])
+	};
+}
+
+export interface TDrillIn<GPage extends string> {
+	page: GPage;
+	isRoot: boolean;
+	go: (page: GPage) => void;
+	back: () => void;
+	reset: () => void;
+}
+
+/**
+ * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
+ * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it.
+ */
+export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
+	const { title, onBack, onClose, className } = props;
+	return (
+		<div
+			data-slot="popover-header"
+			className={cn('flex h-(--h-row-lg) shrink-0 items-center gap-1 px-1', className)}
+		>
+			{onBack != null ? (
+				<IconButton label="Back" size="2xs" onClick={onBack}>
+					<ArrowLeftIcon />
+				</IconButton>
+			) : null}
+			<span
+				role="heading"
+				aria-level={2}
+				className={cn('min-w-0 flex-1 truncate text-sm font-medium', onBack == null && 'pl-1')}
+			>
+				{title}
+			</span>
+			<IconButton label="Close" size="2xs" onClick={onClose}>
+				<XIcon />
+			</IconButton>
+		</div>
+	);
+};
+
+export interface TPopoverHeaderProps {
+	title: string;
+	/** Left out on the panel's root page */
+	onBack?: () => void;
+	onClose: () => void;
+	className?: string;
+}
+
+/** A panel's row that drills into one of its pages, with the page's current value and `›` at its end */
+export const PopoverDrillItem: React.FC<TPopoverDrillItemProps> = (props) => {
+	const { value, children, ...rest } = props;
+	return (
+		<PopoverItem {...rest}>
+			{children}
+			<SubmenuTrailing value={value} />
+		</PopoverItem>
+	);
+};
+
+export type TPopoverDrillItemProps = Omit<TPopoverItemProps, 'isChecked' | 'value'> & {
+	value?: React.ReactNode;
 };

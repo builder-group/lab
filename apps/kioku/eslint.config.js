@@ -49,11 +49,9 @@ export default [
 	},
 	{
 		// A place a page opens in shows one icon wherever it is opened from, taken from `PLACE_ICONS`, see
-		// docs/decisions/icons.md
+		// docs/decisions/icons.md. A panel's page goes back by `PopoverHeader`'s ←, never a module's own ‹, see
+		// docs/components.md's nested choices.
 		files: ['src/modules/**/*.{ts,tsx}'],
-		// TODO: Move the database module's openers to `PLACE_ICONS` with its cards work: a row's Open and Open in side
-		// peek, and the view block's Open
-		ignores: ['src/modules/database/**'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
@@ -61,6 +59,12 @@ export default [
 					selector:
 						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name=/^(SidePeek|CenterPeek|FullPage|PagePanel)Icon$/]",
 					message: "Show a place's icon as `PLACE_ICONS.<place>` from @/components."
+				},
+				{
+					selector:
+						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name='ChevronLeftIcon']",
+					message:
+						'Go back in a panel with `PopoverHeader` and open more choices with a submenu, see docs/components.md.'
 				}
 			]
 		}

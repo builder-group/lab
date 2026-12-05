@@ -3,7 +3,7 @@ import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { cn, scrollIntoList } from '@/lib';
 import { CheckIcon } from '../display/icons';
-import { OVERLAY_ROW } from './classes';
+import { OVERLAY_ROW, OVERLAY_SURFACE } from './classes';
 
 /**
  * The highlight of a list whose keys come from somewhere that keeps focus: a search field above it, or the editor,
@@ -189,3 +189,70 @@ export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeav
 	'data-highlighted'?: '' | undefined;
 	'onPointerLeave'?: (() => void) | undefined;
 };
+
+/**
+ * A submenu of a list whose focus stays elsewhere, such as the block menu's Turn into: beside the menu at its row's
+ * height, `top` from the menu's top, just outside the menu's right edge, or its left one where the window has no room
+ * on the right. It moves up as far as it needs to end inside the window, as Notion's do, and only what is taller than
+ * the window scrolls. The menu's popup is its positioned parent; the menu's keys and pointer highlight its rows.
+ */
+export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
+	const { label, top, className, children } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const [place, setPlace] = React.useState<TSubmenuPlace>({ top, side: 'right' });
+	// Measured again as its rows or its row change, since they change where it fits
+	React.useLayoutEffect(() => {
+		const element = ref.current;
+		if (element == null) {
+			return;
+		}
+		const menu = (element.offsetParent ?? element).getBoundingClientRect();
+		const bottom = window.innerHeight - SUBMENU_EDGE;
+		const shifted = Math.max(
+			SUBMENU_EDGE - menu.top,
+			Math.min(top, bottom - element.scrollHeight - menu.top)
+		);
+		const side: TSubmenuPlace['side'] =
+			menu.right + element.offsetWidth + SUBMENU_EDGE <= window.innerWidth ? 'right' : 'left';
+		const maxHeight = bottom - menu.top - shifted;
+		setPlace((current) =>
+			current.top === shifted && current.maxHeight === maxHeight && current.side === side
+				? current
+				: { top: shifted, maxHeight, side }
+		);
+	}, [top, children]);
+	return (
+		<div
+			ref={ref}
+			role="listbox"
+			aria-label={label}
+			data-side={place.side}
+			style={{ top: place.top, maxHeight: place.maxHeight }}
+			className={cn(
+				OVERLAY_SURFACE,
+				'absolute w-(--w-menu-sm) overflow-y-auto p-1',
+				place.side === 'right' ? 'left-full ml-1' : 'right-full mr-1',
+				className
+			)}
+		>
+			{children}
+		</div>
+	);
+};
+
+export interface TListSubmenuProps {
+	label: string;
+	/** Its row's top, from the menu's top */
+	top: number;
+	className?: string;
+	children: React.ReactNode;
+}
+
+interface TSubmenuPlace {
+	top: number;
+	maxHeight?: number;
+	side: 'right' | 'left';
+}
+
+// How far a submenu keeps from the window's edges
+const SUBMENU_EDGE = 8;

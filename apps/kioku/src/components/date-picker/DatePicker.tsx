@@ -184,7 +184,7 @@ export interface TDatePickerProps {
 	today?: string;
 	/** Shown between the field and the calendar, such as a filter's relative days */
 	children?: React.ReactNode;
-	/** Rows among End date and Include time, such as a property's Date format */
+	/** Rows among End date and Include time, such as a property's Date format as a `PopoverSubmenu` */
 	settings?: React.ReactNode;
 	className?: string;
 }
@@ -282,20 +282,6 @@ const DateField: React.FC<{
 
 const FIELD =
 	'bg-base-100 border-base-content/11 focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
-
-/**
- * A setting of the picked date under the calendar: its name, and its control at the end, such as a property's Date
- * format, among End date and Include time
- */
-export const DatePickerRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
-	const { label, children } = props;
-	return (
-		<div className={cn(OVERLAY_ROW, 'pr-1')}>
-			<span className="flex-1">{label}</span>
-			{children}
-		</div>
-	);
-};
 
 /** A row with a switch at its end, like Notion's End date and Include time */
 const SwitchRow: React.FC<{

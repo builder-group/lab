@@ -14,15 +14,23 @@ import {
 	ListFilterIcon,
 	Popover,
 	PopoverContent,
+	PopoverDrillItem,
+	PopoverHeader,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	PopoverTrigger,
+	RefreshCwIcon,
+	Rows3Icon,
 	tellError,
 	toasts,
 	toastWithUndo,
 	Tooltip,
 	Trash2Icon,
+	useDrillIn,
 	type TToastType
 } from '@/components';
 import { Row, Section } from '../kit/Section';
@@ -78,6 +86,37 @@ export const Floating: React.FC = () => (
 						</PopoverItem>
 					</PopoverContent>
 				</Popover>
+			</Row>
+			<Row
+				label="Submenu"
+				rule="A floating menu's › opens beside it on a hover or →, the menu staying; it flips where there is no room, ← and Escape close it"
+			>
+				<Popover>
+					<PopoverTrigger render={<Button variant="outline" />}>Column</PopoverTrigger>
+					<PopoverContent className="w-(--w-menu) p-1">
+						<PopoverSubmenu>
+							<PopoverSubTrigger value="Select">
+								<RefreshCwIcon />
+								Change type
+							</PopoverSubTrigger>
+							<PopoverSubContent aria-label="Change type" closeOnClick className="w-(--w-menu-sm)">
+								<PopoverItem>Text</PopoverItem>
+								<PopoverItem isChecked>Select</PopoverItem>
+								<PopoverItem>Status</PopoverItem>
+							</PopoverSubContent>
+						</PopoverSubmenu>
+						<PopoverItem>
+							<EyeOffIcon />
+							Hide
+						</PopoverItem>
+					</PopoverContent>
+				</Popover>
+			</Row>
+			<Row
+				label="Drill-in"
+				rule="A panel's › replaces its page under ← Title ×: ← goes back, × and Escape close it, and it opens on its first page again"
+			>
+				<DrillInExample />
 			</Row>
 		</Section>
 		<Section
@@ -157,6 +196,42 @@ export const Floating: React.FC = () => (
 		</Section>
 	</>
 );
+
+const DrillInExample: React.FC = () => {
+	const [isOpen, setIsOpen] = React.useState(false);
+	const drill = useDrillIn<'settings' | 'layout'>('settings');
+	return (
+		<Popover
+			open={isOpen}
+			onOpenChange={(next) => {
+				setIsOpen(next);
+				drill.reset();
+			}}
+		>
+			<PopoverTrigger render={<Button variant="outline" />}>View settings</PopoverTrigger>
+			<PopoverContent aria-label="View settings" className="flex w-(--w-menu) flex-col p-0">
+				<PopoverHeader
+					title={drill.isRoot ? 'View settings' : 'Layout'}
+					onBack={drill.isRoot ? undefined : drill.back}
+					onClose={() => setIsOpen(false)}
+				/>
+				<div className="flex flex-col p-1 pt-0">
+					{drill.isRoot ? (
+						<PopoverDrillItem value="Table" onClick={() => drill.go('layout')}>
+							<Rows3Icon />
+							Layout
+						</PopoverDrillItem>
+					) : (
+						<>
+							<PopoverItem isChecked>Table</PopoverItem>
+							<PopoverItem>Board</PopoverItem>
+						</>
+					)}
+				</div>
+			</PopoverContent>
+		</Popover>
+	);
+};
 
 const DialogExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(false);

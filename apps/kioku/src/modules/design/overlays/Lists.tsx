@@ -6,6 +6,7 @@ import {
 	Input,
 	LinkIcon,
 	ListRow,
+	ListSubmenu,
 	MenuTrailing,
 	PencilIcon,
 	PopoverItem,
@@ -64,6 +65,29 @@ export const Lists: React.FC = () => (
 					<Trash2Icon />
 					Danger row, highlighted
 				</ListRow>
+			</PopupSurface>
+		</Row>
+		<Row
+			label="ListSubmenu"
+			rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit"
+			isWide
+		>
+			<PopupSurface className="relative w-(--w-menu) p-1">
+				<ListRow>
+					<FilePlusIcon />
+					Duplicate
+				</ListRow>
+				<ListRow data-popup-open="">
+					Turn into
+					<MenuTrailing>
+						<ChevronRightIcon className="text-faint size-(--icon-sm)" />
+					</MenuTrailing>
+				</ListRow>
+				<ListSubmenu label="Turn into" top={32}>
+					<ListRow isChecked>Text</ListRow>
+					<ListRow data-highlighted="">Heading 1</ListRow>
+					<ListRow>To-do list</ListRow>
+				</ListSubmenu>
 			</PopupSurface>
 		</Row>
 		<Row
