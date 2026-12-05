@@ -514,6 +514,11 @@ export const commands = {
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
 	/**
+	 *  The pages of several queries in one call, each as `query_rows` answers it, such as a board's columns: queries
+	 *  that differ only in their window of rows sort their rows once, see `query::query_rows_many`
+	 */
+	queryRowsMany: (rootPath: string, queries: RowQuery[]) => typedError<RowPage[], KiokuError>(__TAURI_INVOKE("query_rows_many", { rootPath, queries })),
+	/**
 	 *  What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
 	 *  reading the workspace, so a view's change asks once
 	 */

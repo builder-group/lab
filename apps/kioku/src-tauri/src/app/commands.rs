@@ -123,6 +123,7 @@ commands![
     database::commands::find_databases,
     database::commands::check_database,
     database::commands::query_rows,
+    database::commands::query_rows_many,
     database::commands::view_queries,
     database::commands::new_row_values,
     database::commands::card_previews,
