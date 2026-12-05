@@ -20,7 +20,11 @@ import {
 	PageFrame,
 	PlusIcon,
 	ResizeRail,
+	SegmentedControl,
+	Select,
 	SettingRow,
+	SettingsGroup,
+	SettingsHeader,
 	SidebarRow,
 	SidebarSection,
 	Switch,
@@ -242,17 +246,69 @@ const Layout: React.FC = () => (
 			</Row>
 		</Section>
 		<Section
+			title="SettingsHeader and SettingsGroup"
+			doc="A Settings page: its title and one line, then its settings in groups, a noun over a card of rows"
+		>
+			<Row
+				label="SettingsHeader"
+				rule="A page's title and what it holds in one line; a control for the whole page sits on its right"
+				isWide
+			>
+				<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
+			</Row>
+			<Row
+				label="SettingsGroup"
+				rule="Its card reaches 16px past the column, so the rows' text lines up under the heading"
+				isWide
+			>
+				<div className="w-full px-4">
+					<SettingsGroup title="Appearance">
+						<SettingRow label="Wrap code" description="Long lines in code blocks wrap">
+							<Switch aria-label="Wrap code" />
+						</SettingRow>
+					</SettingsGroup>
+				</div>
+			</Row>
+		</Section>
+		<Section
 			title="SettingRow"
 			doc="A row of a card of rows: what it sets and when it matters, and its control"
 		>
-			<SettingRow
-				label="Smart quotes"
-				description="Typed quotes and apostrophes curl, except in code and equations"
-			>
+			<SettingRow label="Smart quotes" description="On or off is a Switch, which acts at once">
 				<Switch defaultChecked aria-label="Smart quotes" />
 			</SettingRow>
+			<SettingRow
+				label="Theme"
+				description="Two or three short words side by side, the one people flip"
+			>
+				<SegmentedControl<string>
+					value="system"
+					onValueChange={() => undefined}
+					options={[
+						{ value: 'light', label: 'Light' },
+						{ value: 'dark', label: 'Dark' },
+						{ value: 'system', label: 'System' }
+					]}
+				/>
+			</SettingRow>
+			<SettingRow
+				label="Open on start"
+				description="A longer choice of one value drops down under it"
+			>
+				<Select
+					label="Open on start"
+					value="last"
+					onValueChange={() => undefined}
+					options={[
+						{ value: 'last', label: 'Last workspace' },
+						{ value: 'choose', label: 'Choose a workspace' }
+					]}
+				/>
+			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
-				<Button variant="outline">Reveal in Finder</Button>
+				<Button variant="outline" size="sm">
+					Reveal in Finder
+				</Button>
 			</SettingRow>
 			<SettingRow
 				label="Stacked"
@@ -261,6 +317,27 @@ const Layout: React.FC = () => (
 			>
 				<div className="bg-primary/20 h-(--h-control-base) max-w-80 rounded" />
 			</SettingRow>
+			<Row
+				label="Narrow"
+				rule="Where its card is too narrow for both, the control wraps under the text, never past the edge"
+				isWide
+			>
+				<div className="w-(--w-popover) px-4">
+					<SettingsGroup>
+						<SettingRow label="Theme" description="Light, dark, or as macOS is set">
+							<SegmentedControl<string>
+								value="system"
+								onValueChange={() => undefined}
+								options={[
+									{ value: 'light', label: 'Light' },
+									{ value: 'dark', label: 'Dark' },
+									{ value: 'system', label: 'System' }
+								]}
+							/>
+						</SettingRow>
+					</SettingsGroup>
+				</div>
+			</Row>
 		</Section>
 	</>
 );
@@ -348,6 +425,8 @@ export const LAYOUT: TCategoryContent = {
 		FloatingBar,
 		FloatingBarLead,
 		SettingRow,
+		SettingsGroup,
+		SettingsHeader,
 		Toolbar,
 		ToolbarButton,
 		ToolbarMenuButton,

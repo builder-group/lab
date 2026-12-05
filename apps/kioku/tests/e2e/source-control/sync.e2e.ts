@@ -88,9 +88,9 @@ async function backupBadge(page: Page, name: RegExp): Promise<Locator> {
 	return versionsPart(page, 'History').getByRole('button', { name });
 }
 
-/** Opens Settings › Backup from History's badge and clicks its action, Sync now or what the backup needs */
+/** Opens Settings › Versions and backup from History's badge and clicks its action, Sync now or what the backup needs */
 async function actOnBackup(page: Page, badge: RegExp, action: string | RegExp): Promise<void> {
-	const settings = page.getByRole('main', { name: 'Settings: Backup' });
+	const settings = page.getByRole('main', { name: 'Settings: Versions and backup' });
 	// History draws its header again as versions are made, which can take the badge from under the click
 	await expect(async () => {
 		await (await backupBadge(page, badge)).click({ timeout: 2000 });
@@ -99,11 +99,11 @@ async function actOnBackup(page: Page, badge: RegExp, action: string | RegExp): 
 	await settings.getByRole('button', { name: action }).click();
 }
 
-/** Connects the backup in Settings › Backup and waits for it */
+/** Connects the backup in Settings › Versions and backup and waits for it */
 async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Promise<void> {
 	await workspace.open(page);
 	await openBackUp(page);
-	const dialog = page.getByRole('main', { name: 'Settings: Backup' });
+	const dialog = page.getByRole('main', { name: 'Settings: Versions and backup' });
 	const address = dialog.getByRole('textbox', { name: 'Repository address' });
 	// Settings can draw the field again as it opens, and a fill into the field it replaced is lost
 	await expect(async () => {
@@ -116,12 +116,12 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }
 
-/** Settings › Backup, the one place to set the backup up, opened with ⌘, */
+/** Settings › Versions and backup, the one place to set the backup up, opened with ⌘, */
 async function openBackUp(page: Page): Promise<void> {
 	await page.keyboard.press('Meta+Comma');
 	await sidebar(page)
 		.getByRole('navigation', { name: 'Settings sections' })
-		.getByRole('button', { name: 'Backup' })
+		.getByRole('button', { name: 'Versions and backup' })
 		.click();
 }
 
@@ -143,7 +143,7 @@ test.describe('sync', () => {
 		await workspace.open(page);
 		await openBackUp(page);
 		const address = page
-			.getByRole('main', { name: 'Settings: Backup' })
+			.getByRole('main', { name: 'Settings: Versions and backup' })
 			.getByRole('textbox', { name: 'Repository address' });
 		await expect(address).toBeFocused();
 		await address.fill('https://example.com/notes.git');
@@ -167,7 +167,7 @@ test.describe('sync', () => {
 			versionsPart(page, 'History').getByRole('button', { name: /^Backup/ })
 		).toHaveCount(0);
 		await openBackUp(page);
-		const dialog = page.getByRole('main', { name: 'Settings: Backup' });
+		const dialog = page.getByRole('main', { name: 'Settings: Versions and backup' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
 		await dialog.getByRole('button', { name: 'Connect' }).click();

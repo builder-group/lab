@@ -433,7 +433,8 @@ test.describe('embeds', () => {
 		await page.keyboard.press('Meta+Comma');
 		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
 		await expect(settings.getByText(/^Videos, maps, playlists and other pages/)).toBeVisible();
-		await settings.getByRole('button', { name: 'On click' }).click();
+		await settings.getByRole('combobox', { name: 'Load embeds' }).click();
+		await page.getByRole('option', { name: 'On click' }).click();
 		await page.reload();
 		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
 
@@ -458,7 +459,7 @@ test.describe('embeds', () => {
 		await page.reload();
 		await sidebar(page).getByRole('treeitem', { name: 'Content', exact: true }).click();
 		await song.getByRole('button', { name: 'Change in Settings' }).click();
-		await expect(settings.getByRole('button', { name: 'On click' })).toBeVisible();
+		await expect(settings.getByRole('combobox', { name: 'Load embeds' })).toHaveText('On click');
 		// The setting's row is highlighted, as when ⌘K lands on it
 		await expect(settings.locator('[data-setting="load-embeds"]')).toHaveAttribute(
 			'data-highlighted',

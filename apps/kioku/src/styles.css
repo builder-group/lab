@@ -124,6 +124,12 @@
 		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
 	--sh-highlight: transparent;
 	--card-edge: transparent;
+	/*
+	 * A card of rows draws its edge as a border, which WebKit puts on whole device pixels, where the 0.5px ring of
+	 * `--sh-card` falls between pixels on a 1x screen and loses whole sides; dark keeps its ring outside the border
+	 */
+	--card-edge-line: oklch(0% 0 0 / 0.11);
+	--card-edge-shadow: none;
 
 	/*
 	 * An agent's hue as an avatar's muted fill and its ink, and as the marks of its changes, see `agent-avatar` and
@@ -174,6 +180,8 @@
 		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
 	--card-edge: color-mix(in oklab, var(--base-content) 8%, transparent);
+	--card-edge-line: var(--card-edge);
+	--card-edge-shadow: var(--sh-card);
 
 	--agent-fill-lc: 34% 0.04;
 	--agent-ink-lc: 86% 0.07;
@@ -367,17 +375,19 @@
 	--h-card-preview-lg: 184px;
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
-	--h-picker: 340px;
+	--h-picker: 380px;
 	/* ⌘K and Move to */
 	--w-dialog: 720px;
 	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
-	/* Settings' column, 720px of rows inside 40px of padding on each side, Capy's */
+	/* Settings' column, 720px of text inside 40px of padding on each side, Capy's; its cards reach 16px into that */
 	--w-settings-column: 800px;
 	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
 	--w-setting-label: 240px;
+	/* The shortest a setting's text gets beside its control before the control wraps under it */
+	--w-setting-text: 192px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*

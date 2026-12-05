@@ -58,9 +58,9 @@ test.describe('tabs and modes', () => {
 		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Backup' })
+			.getByRole('button', { name: 'Versions and backup' })
 			.click();
-		await expect(page.getByRole('main', { name: 'Settings: Backup' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
 		await page.keyboard.press('Meta+Comma');
 		await expect(windowTabs(page)).toHaveCount(3);
 
@@ -72,7 +72,7 @@ test.describe('tabs and modes', () => {
 
 		// A mode opens on what it showed last, and a page's tab switches to Pages without closing it
 		await page.keyboard.press('Meta+Comma');
-		await expect(page.getByRole('main', { name: 'Settings: Backup' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: Versions and backup' })).toBeVisible();
 		await windowTab(page, 'Welcome').click();
 		await expectMode(page, 'Pages');
 		await expect(windowTab(page, 'Settings')).toHaveCount(1);

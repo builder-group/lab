@@ -145,7 +145,9 @@ const HistoryMenu: React.FC = () => {
 				<EllipsisIcon />
 			</MenuTrigger>
 			<MenuContent align="end" className="w-(--w-menu-sm)">
-				<MenuItem onClick={() => tabs.openSettings('workspace')}>Version settings…</MenuItem>
+				<MenuItem onClick={() => tabs.openSettings('sync', { focus: 'versions' })}>
+					Version settings…
+				</MenuItem>
 			</MenuContent>
 		</Menu>
 	);

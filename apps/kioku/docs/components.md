@@ -4,7 +4,7 @@ The UI library in `src/components/`, which every surface of the window is built 
 
 ## The library
 
-`src/components/` holds the window's parts on Base UI, in groups: `display` for what shows a value or a state (badges, keys, avatars, chips, icons, toasts), `input` for what takes one (buttons, fields, switches, pickers), `layout` for the frame (cards, columns, headers, the sidebar's rows, toolbars and the floating bar), `overlay` for everything that floats (popovers, menus, lists, dialogs, tooltips) and `date-picker`. A part draws only from the color roles and scales in `src/styles.css`, and its closed axes, such as a button's variants or a badge's colors, are exported as lists, `BUTTON_VARIANTS` and the like, which its class table must match.
+`src/components/` holds the window's parts on Base UI, in groups: `display` for what shows a value or a state (badges, keys, avatars, chips, icons, toasts), `input` for what takes one (buttons, fields, switches, pickers), `layout` for the frame (cards, columns, headers, the sidebar's rows, toolbars, the floating bar, and Settings' headers, groups and rows), `overlay` for everything that floats (popovers, menus, lists, dialogs, tooltips) and `date-picker`. A part draws only from the color roles and scales in `src/styles.css`, and its closed axes, such as a button's variants or a badge's colors, are exported as lists, `BUTTON_VARIANTS` and the like, which its class table must match.
 
 ## The rule
 
