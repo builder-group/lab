@@ -34,13 +34,13 @@ import { PageActions } from './TopBar';
  * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the current
  * tab's or over it, with Notion's bar: open as a full page, the way the view opens its rows, and the rows before and
  * after, then the page's own actions on the right, as the tab's top bar has them. ↑ and ↓ move between rows while the
- * keys aren't in its text. `room` is what the side peek shares with the tab's card.
+ * keys aren't in its text. `card` is the tab's card, which holds the side peek beside the tab's pane.
  */
 export const RowPeek: React.FC<{
 	shell: ShellCx;
-	room: HTMLElement | null;
+	card: HTMLElement | null;
 }> = (props) => {
-	const { shell, room } = props;
+	const { shell, card } = props;
 	const workspace = useWorkspace();
 	const target = useFeatureState(workspace.$peek);
 	const setTarget = React.useCallback(
@@ -51,7 +51,7 @@ export const RowPeek: React.FC<{
 		<>
 			<SidePeek
 				shell={shell}
-				room={room}
+				card={card}
 				target={target?.mode === 'side_peek' ? target : null}
 				setTarget={setTarget}
 			/>
@@ -72,15 +72,15 @@ interface TPeekProps {
 }
 
 /**
- * The side peek, a side surface that always docks, as Notion's does: a pane of its own beside the tab's card, a
- * temporary split view that keeps its width in a narrow window, where the sidebar gives way to it first and then the
- * tab's page narrows, down to `PAGE_BESIDE_PEEK`. It is a page pane
- * with a page panel of its own, docked inside it, and it widens by the panel while that shows, so its page keeps its
- * width, as Notion's peek does. Its width is kept per device. Closing it eases it shut, showing its last page until it
- * is gone.
+ * The side peek, a side surface that always docks, as Notion's does: part of the tab's card behind a separator line,
+ * below the window's tabs, since it is opened from the tab's page and its ↑ ↓ walk the view it came from. It keeps
+ * its width in a narrow window, where the sidebar gives way to it first and then the tab's page narrows, down to
+ * `PAGE_BESIDE_PEEK`. It is a page pane with a page panel of its own, docked inside it, and it widens by the panel
+ * while that shows, so its page keeps its width, as Notion's peek does. Its width is kept per device. Closing it eases
+ * it shut, showing its last page until it is gone.
  */
-const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) => {
-	const { shell, room, target, setTarget } = props;
+const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) => {
+	const { shell, card, target, setTarget } = props;
 	// The page shown, which stays while the peek eases shut
 	const [shown, setShown] = React.useState(target);
 	if (target != null && target !== shown) {
@@ -96,16 +96,11 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 	const panelWidth = target != null && shell.showsPanel('peek') ? panel.width : 0;
 	const tabPanelWidth = shell.showsPanel('tab') ? panel.width : 0;
 	const fit = React.useCallback(
-		(roomWidth: number) =>
-			sidePeekWidth(roomWidth, {
-				page: width,
-				panel: panelWidth,
-				tabPanel: tabPanelWidth,
-				gap: PEEK_GAP
-			}),
+		(cardWidth: number) =>
+			sidePeekWidth(cardWidth, { page: width, panel: panelWidth, tabPanel: tabPanelWidth }),
 		[width, panelWidth, tabPanelWidth]
 	);
-	const shownWidth = useSideWidth(room, fit);
+	const shownWidth = useSideWidth(card, fit);
 	useSidebarForPeek(shell, target != null ? width + panelWidth : null, tabPanelWidth);
 	// Its edge sizes the peek's page, the panel keeping its own width beside it
 	const resize = React.useMemo<TSideResize>(
@@ -125,7 +120,6 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
 	return (
 		<SideSurface
 			label="Side peek"
-			kind="peek"
 			isShown={target != null}
 			width={shownWidth}
 			resize={resize}
@@ -146,9 +140,7 @@ const SidePeek: React.FC<TPeekProps & { room: HTMLElement | null }> = (props) =>
  */
 function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWidth: number): void {
 	React.useEffect(() => {
-		shell.setPeekRoom(
-			peekWidth == null ? null : { width: peekWidth, tabPanel: tabPanelWidth, gap: PEEK_GAP }
-		);
+		shell.setPeekRoom(peekWidth == null ? null : { width: peekWidth, tabPanel: tabPanelWidth });
 	}, [shell, peekWidth, tabPanelWidth]);
 	// Gone with the peek, such as for Settings, the sidebar comes back
 	React.useEffect(() => () => shell.setPeekRoom(null), [shell]);
@@ -156,8 +148,6 @@ function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWid
 
 // The widths it can be dragged to, kept on the device
 const PEEK_WIDTH_RANGE = { min: 360, max: 1200 } as const;
-// Its gap from the tab's card, the peek's `ml-2`
-const PEEK_GAP = 8;
 
 const PEEK_WIDTH = deviceRecord({
 	name: 'peek-width',

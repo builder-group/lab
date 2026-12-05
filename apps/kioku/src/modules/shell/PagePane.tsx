@@ -78,7 +78,6 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			{panel != null ? (
 				<SideSurface
 					label="Page panel"
-					kind="panel"
 					isShown={isShown}
 					width={width}
 					resize={resize}

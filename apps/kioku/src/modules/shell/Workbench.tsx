@@ -21,8 +21,8 @@ import { TabStrip } from './TabStrip';
 import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
- * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, the current tab's
- * page, database or review in an inset panel, and a page in the side peek docked beside it
+ * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, and the current
+ * tab's card, an inset panel with its page, database or review, and a page in the side peek docked in it beside them
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onImportNew, home, onClose } = props;
@@ -35,7 +35,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isHomeShown = useFeatureState(shell.$isHomeShown);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
-	const [room, setRoom] = React.useState<HTMLDivElement | null>(null);
+	const [card, setCard] = React.useState<HTMLDivElement | null>(null);
 	const treeKind = useCompute(
 		workspace.tree.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -106,9 +106,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					onClose={onClose}
 				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
-					{/* The room the tab's card shares with the side peek, docked beside it */}
-					<div ref={setRoom} className="relative flex min-w-0 flex-1">
-						<Card variant="panel" className="@container relative min-w-0 flex-1">
+					{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
+					<Card ref={setCard} variant="panel" className="relative min-w-0 flex-1 flex-row">
+						<div data-tab-pane className="@container relative flex min-w-0 flex-1 flex-col">
 							{review != null ? (
 								// A review draws its own header, with its actions on the right
 								<PageRenderContext value={PAGE_RENDER}>
@@ -163,9 +163,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 									}
 								</PagePane>
 							)}
-						</Card>
-						{isReview || modeView != null ? null : <RowPeek shell={shell} room={room} />}
-					</div>
+						</div>
+						{isReview || modeView != null ? null : <RowPeek shell={shell} card={card} />}
+					</Card>
 				</main>
 			</div>
 			<CommandPalette shell={shell} />

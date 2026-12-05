@@ -4,6 +4,16 @@ export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }
 
+/** The tab's pane in its card: its header, its page and the page panel, without the side peek docked beside it */
+export function tabPane(page: Page): Locator {
+	return page.getByRole('main').locator('[data-tab-pane]');
+}
+
+/** The tab's card, which holds the tab's pane and the side peek */
+export function tabCard(page: Page): Locator {
+	return page.getByRole('main').locator('[data-slot="card"]').first();
+}
+
 /** One of the sidebar's tabs, one per mode: Pages, Versions or Settings */
 export function sidebarTab(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Locator {
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });

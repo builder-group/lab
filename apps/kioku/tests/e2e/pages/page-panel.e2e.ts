@@ -11,6 +11,7 @@ import {
 	showHistory,
 	sidebar,
 	sidebarTab,
+	tabPane,
 	test,
 	toggle,
 	windowTabs
@@ -23,11 +24,6 @@ test.use({ viewport: { width: 1600, height: 900 } });
 /** The page panel in `scope`; the tab's card and the peek each have their own */
 function panel(scope: Page | Locator): Locator {
 	return scope.getByRole('complementary', { name: 'Page panel' });
-}
-
-/** The tab's card: its header, its page and, while no peek shows, the panel */
-function tabCard(page: Page): Locator {
-	return page.getByRole('main').locator('[data-slot="card"]').first();
 }
 
 /** The Page info button in the header of `pane`, the tab's card or the peek */
@@ -363,7 +359,7 @@ test.describe('page panel', () => {
 		// Wide enough for the peek to dock beside the database, a page pane of its own with its own panel
 		await page.setViewportSize({ width: 1800, height: 900 });
 		await openPage(page, workspace, 'Garden plan');
-		await pageInfo(tabCard(page)).click();
+		await pageInfo(tabPane(page)).click();
 		await expect(panel(page).getByLabel('Path garden-plan.md')).toBeVisible();
 
 		// A database has the same panel, open as it was, with its Info, links and history, and no Contents
@@ -383,9 +379,9 @@ test.describe('page panel', () => {
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'false');
 		await pageInfo(peek).click();
 		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-		await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
+		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeVisible();
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
-		await expect(pageInfo(tabCard(page))).toHaveAttribute('aria-pressed', 'true');
+		await expect(pageInfo(tabPane(page))).toHaveAttribute('aria-pressed', 'true');
 
 		// ⇧⌘I acts on the pane with the keys, the peek's here, as Escape in it closes it before the peek
 		await peek.locator('[data-peek]').focus();
@@ -403,7 +399,7 @@ test.describe('page panel', () => {
 		await expect(peek).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
-		await expect(panel(tabCard(page)).getByLabel('Path reading-list')).toBeVisible();
+		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeVisible();
 	});
 });
 

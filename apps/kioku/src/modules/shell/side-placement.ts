@@ -1,8 +1,5 @@
 import React from 'react';
 
-/** The side surfaces: the page panel, which describes the page of its pane, and the side peek, another page */
-export type TSideSurfaceKind = 'panel' | 'peek';
-
 /** The page panes, each with a page panel of its own: the tab's card and the peek */
 export type TPanelPane = 'tab' | 'peek';
 
@@ -22,7 +19,7 @@ export const PAGE_BESIDE_PEEK = 240;
 /** What of the tab's page stays in view beside the side peek while the sidebar shows; with less, the sidebar gives way */
 export const PAGE_BESIDE_PEEK_AND_SIDEBAR = 400;
 
-/** The main area's inset around the room the tab's card and the side peek share, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
+/** The main area's inset around the tab's card, which holds the side peek, `Workbench`'s `pr-2`, and `pl-2` without the sidebar */
 export const ROOM_INSET = 8;
 
 /**
@@ -34,23 +31,22 @@ export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: numb
 }
 
 /**
- * How wide the side peek shows in the room `roomWidth` wide it shares with the tab's card, `gap` apart: its page
- * `pageWidth` and its page panel `panelWidth`, beside the tab's page and the tab's panel `tabPanelWidth`. The peek
- * keeps its width, as Notion's does, while the tab's page narrows to its strip, `PAGE_BESIDE_PEEK`. Where the room is
+ * How wide the side peek shows in the tab's card `cardWidth` wide, which it shares with the tab's pane: its page
+ * `page` and its page panel `panel`, beside the tab's page and the tab's panel `tabPanel`. The peek
+ * keeps its width, as Notion's does, while the tab's page narrows to its strip, `PAGE_BESIDE_PEEK`. Where the card is
  * shorter still, the peek's page narrows to `PEEK_BESIDE_PANEL`, so both headers' actions stay in reach, and the two
  * panels then share what is left.
  */
 export function sidePeekWidth(
-	roomWidth: number,
-	widths: { page: number; panel: number; tabPanel: number; gap: number }
+	cardWidth: number,
+	widths: { page: number; panel: number; tabPanel: number }
 ): number {
-	const { page, panel, tabPanel, gap } = widths;
-	const beside = gap + PAGE_BESIDE_PEEK;
-	const share = Math.max(0, (roomWidth - beside - PEEK_BESIDE_PANEL) / 2);
+	const { page, panel, tabPanel } = widths;
+	const share = Math.max(0, (cardWidth - PAGE_BESIDE_PEEK - PEEK_BESIDE_PANEL) / 2);
 	const least = Math.min(page, PEEK_BESIDE_PANEL) + Math.min(panel, share);
 	return Math.max(
-		sideWidth(roomWidth, page + panel, beside + tabPanel),
-		sideWidth(roomWidth, least, beside)
+		sideWidth(cardWidth, page + panel, PAGE_BESIDE_PEEK + tabPanel),
+		sideWidth(cardWidth, least, PAGE_BESIDE_PEEK)
 	);
 }
 
@@ -65,8 +61,8 @@ export const PAGE_BESIDE_SIDEBAR = 600;
 /**
  * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
  * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
- * side peek `peek.width` wide with its panel and `peek.gap` apart, the tab's page and its panel `peek.tabPanel` beside
- * it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after
+ * side peek `peek.width` wide with its panel, the tab's page and its panel `peek.tabPanel` beside it would keep less
+ * than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after
  * it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses it and brings it back.
  */
 export function sidebarGivesWay(
@@ -78,13 +74,12 @@ export function sidebarGivesWay(
 	if (peek == null) {
 		return room < PAGE_BESIDE_SIDEBAR;
 	}
-	return room - peek.gap - peek.width - peek.tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
+	return room - peek.width - peek.tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
 }
 
-/** What a side peek takes of the room beside the sidebar: its width with its panel, its gap and the tab's panel */
+/** What a side peek takes of the tab's card beside the sidebar: its width with its panel, and the tab's panel */
 export interface TPeekRoom {
 	width: number;
-	gap: number;
 	tabPanel: number;
 }
 

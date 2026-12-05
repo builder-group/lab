@@ -1,29 +1,20 @@
 import React from 'react';
 import { ChevronsRightIcon, IconButton, ResizeRail } from '@/components';
 import { cn } from '@/lib';
-import type { TSideSurfaceKind } from './side-placement';
 
 /**
  * A side surface, the page panel or the side peek: its frame, a rail on its left edge that resizes it, and its keys. It
- * always docks, as Notion's do: the panel as part of its page's pane, the peek as a pane of its own beside the tab's. It stays open until it is closed, with the × of its `SideSurfaceBar`, Escape
- * while the keys are in it, or its own shortcut, never by a click elsewhere, so the person can go on editing the page
- * beside it. Closing it gives the keys back to where they were before they came into it. Its width eases open from
+ * always docks, as Notion's do, in one frame: part of the card it opens from behind a separator line, the panel in its
+ * page's pane and the peek in the tab's card, both temporary and both about what the card shows. Separate cards are
+ * for panes of their own, equal and independent. It stays open until it is closed, with the × of its
+ * `SideSurfaceBar`, Escape while the keys are in it, or its own shortcut, never by a click elsewhere, so the person can
+ * go on editing the page beside it. Closing it gives the keys back to where they were before they came into it. Its width eases open from
  * nothing and shut, its content fading in from the right, so the page beside it makes room as it comes. The panel and
  * the peek give only their content, their bar's controls and where it sits.
  */
 export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
-	const {
-		label,
-		kind,
-		isShown,
-		width,
-		resize,
-		onClose,
-		closeShortcut,
-		onHidden,
-		className,
-		children
-	} = props;
+	const { label, isShown, width, resize, onClose, closeShortcut, onHidden, className, children } =
+		props;
 	const ref = React.useRef<HTMLElement>(null);
 	const [isResizing, setIsResizing] = React.useState(false);
 	// Where the keys were before they came into the surface, to give them back when it closes
@@ -103,13 +94,11 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 					}
 				}}
 				className={cn(
-					'bg-base-200 flex shrink-0 flex-col overflow-hidden',
-					FORMS[kind],
-					kind === 'peek' && (isShown ? 'ml-2' : 'ml-0'),
+					'bg-base-200 border-base-content/8 relative flex shrink-0 flex-col overflow-hidden border-l',
 					isResizing
 						? 'transition-none'
-						: 'ease-out-quint transition-[width,margin] motion-reduce:transition-none',
-					isShown ? 'duration-base' : 'duration-fast border-0 shadow-none',
+						: 'ease-out-quint transition-[width] motion-reduce:transition-none',
+					isShown ? 'duration-base' : 'duration-fast border-0',
 					className
 				)}
 			>
@@ -150,7 +139,6 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 interface TSideSurfaceProps {
 	/** Names it, such as "Page panel", and its Close */
 	label: string;
-	kind: TSideSurfaceKind;
 	/** Closed, its width eases to nothing and it stays out of reach until it opens again */
 	isShown: boolean;
 	/** Its width where it sits: the one kept on the device, but narrower where its pane has no room for that */
@@ -175,15 +163,6 @@ export interface TSideResize {
 	/** Once it is let go, to keep the width */
 	onResizeEnd: (width: number) => void;
 }
-
-/**
- * Each surface's frame: the panel is part of its page's pane behind a separator, and the peek a card like the page's
- * beside it, the window's background between them
- */
-const FORMS: Record<TSideSurfaceKind, string> = {
-	panel: 'border-base-content/8 relative border-l',
-	peek: 'shadow-card relative rounded-(--radius-panel) border-[0.5px] border-(--card-edge)'
-};
 
 // A little longer than `duration-fast`, a surface's motion out
 const HIDE_MS = 250;
