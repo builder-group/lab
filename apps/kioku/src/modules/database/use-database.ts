@@ -557,7 +557,9 @@ export function useRowQueries(
 		}
 		let isCurrent = true;
 		const list = JSON.parse(key) as RowQuery[];
-		Promise.all(list.map((q) => commands.queryRows(workspace.root, q)))
+		// In one call, so a board's columns, which differ only in their window, sort the rows once
+		commands
+			.queryRowsMany(workspace.root, list)
 			.then((pages) => {
 				remember(workspace, `columns:${key}`, pages);
 				if (isCurrent) {

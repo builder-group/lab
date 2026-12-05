@@ -17,6 +17,7 @@ pub mod periods;
 pub mod render;
 pub mod repeats;
 
+use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType};
@@ -98,6 +99,7 @@ pub fn create_from_template(
     args: FromTemplate,
     today: NaiveDate,
 ) -> Result<Made, KiokuError> {
+    let finding = lap("template: find the database and name");
     let schemas = Schemas::load(root)?;
     let database = args.database.trim_matches('/');
     let Some(folder) = schemas.find_folder(database) else {
@@ -176,12 +178,15 @@ pub fn create_from_template(
             (free_path(root, &folder, &name, false), None, title)
         }
     };
+    drop(finding);
     // The page's own day or period wins over a value the view asks for
     let mut set = args.properties.unwrap_or_default();
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
         set.insert(property, value);
     }
+    let making = lap("template: text");
     let made = made_text(root, &folder, template.as_deref(), day, &title, &set)?;
+    drop(making);
     // The view's links, then the template's presets from the other side, each once
     let mut links = args.links.unwrap_or_default();
     for link in made.links {
@@ -190,6 +195,7 @@ pub fn create_from_template(
         }
     }
     let linked = links.iter().map(|l| l.target.clone()).collect();
+    let _writing = lap("template: write");
     write_new(root, author, &path, made.text, links)?;
     return Ok(Made {
         path,

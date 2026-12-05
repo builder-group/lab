@@ -20,7 +20,7 @@
 //! reverse when one fails.
 
 use crate::common::timing::lap;
-use crate::common::{format_words, KiokuError};
+use crate::common::{format_words, parallel, KiokuError};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index;
@@ -226,14 +226,23 @@ fn carry_out_steps<'a>(
         }
         done.push(Step::Moved { from, to, made });
     }
-    for rewrite in &plan.rewrites {
-        files::write(root, &rewrite.path, &rewrite.text)?;
+    // In one write of many files, since a page with many backlinks rewrites hundreds of pages
+    let texts: Vec<(&str, &[u8])> = plan
+        .rewrites
+        .iter()
+        .map(|rewrite| (rewrite.path.as_str(), rewrite.text.as_bytes()))
+        .collect();
+    let (written, result) = match files::write_many(root, &texts) {
+        Ok(()) => (plan.rewrites.len(), Ok(())),
+        Err((renamed, error)) => (renamed, Err(error)),
+    };
+    for rewrite in &plan.rewrites[..written] {
         done.push(Step::Wrote {
             path: &rewrite.path,
             before: &rewrite.before,
         });
     }
-    return Ok(());
+    return result;
 }
 
 fn undo(root: &Path, step: &Step) -> Result<(), String> {
@@ -356,6 +365,27 @@ impl<'a> Texts<'a> {
             self.texts
                 .insert(path.to_string(), (text.clone(), text.clone()));
         }
+        return self.now(path);
+    }
+
+    /// Reads the files of `paths` not read yet, on several threads, for `get` and `now`
+    fn read_all(&mut self, paths: &[&str]) {
+        let unread: Vec<&str> = paths
+            .iter()
+            .copied()
+            .filter(|path| !self.texts.contains_key(*path))
+            .collect();
+        let root = self.root;
+        let read = parallel::map(&unread, |path| files::read(root, path).ok(), |_| None);
+        for (path, text) in unread.into_iter().zip(read) {
+            if let Some(text) = text {
+                self.texts.insert(path.to_string(), (text.clone(), text));
+            }
+        }
+    }
+
+    /// The file's text as the changes so far left it, when it was read
+    fn now(&self, path: &str) -> Option<&str> {
         return self.texts.get(path).map(|(_, now)| now.as_str());
     }
 
@@ -412,13 +442,38 @@ fn keep_links(
     schemas: &Schemas,
     change: &Change,
 ) -> Result<(), KiokuError> {
+    let finding = lap("plan: links: found");
     let rewrites = links_to_keep(root, schemas, change)?;
-    for (source, targets) in rewrites {
-        texts.edit(&source, |text| {
-            return Ok(links::rewrite(text, |target| {
+    drop(finding);
+    let _rewriting = lap("plan: links: rewritten");
+    // Read and rewritten on several threads, since a page with many backlinks rewrites hundreds of pages
+    let rewrites: Vec<(String, HashMap<String, String>)> = rewrites.into_iter().collect();
+    let sources: Vec<&str> = rewrites.iter().map(|(source, _)| source.as_str()).collect();
+    texts.read_all(&sources);
+    let inputs: Vec<(&str, &str, &HashMap<String, String>)> = rewrites
+        .iter()
+        .filter_map(|(source, targets)| Some((source.as_str(), texts.now(source)?, targets)))
+        .collect();
+    // `None` for a page whose thread failed, which refuses the change rather than leave its links behind
+    let rewritten = parallel::map(
+        &inputs,
+        |(_, text, targets)| {
+            Some(links::rewrite(text, |target| {
                 targets.get(&fold(target)).cloned()
-            }));
-        })?;
+            }))
+        },
+        |_| None,
+    );
+    let mut changed = Vec::new();
+    for ((source, _, _), text) in inputs.iter().zip(rewritten) {
+        let text =
+            text.ok_or_else(|| KiokuError::from(format!("Can't rewrite the links in {source}")))?;
+        if let Some(text) = text {
+            changed.push((source.to_string(), text));
+        }
+    }
+    for (source, text) in changed {
+        texts.edit(&source, |_| Ok(Some(text)))?;
     }
     return Ok(());
 }
@@ -442,7 +497,9 @@ pub fn links_to_keep(
         return Ok(BTreeMap::new());
     }
     return index::with_index(root, |conn| {
+        let refreshing = lap("plan: links: index refresh");
         index::refresh(conn, root, None)?;
+        drop(refreshing);
         let base = IndexPages::new(conn, schemas);
         let mut entries: Vec<(String, String)> = change.pages.to_vec();
         let retitled = change.title.as_ref().filter(|(path, _)| is_page(path));

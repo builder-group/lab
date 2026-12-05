@@ -1202,6 +1202,29 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
         .map_err(sql);
 }
 
+/// The titles of the pages right in `folders`, as `titles` gives them, for a list of a few folders rather than all
+pub fn titles_in(
+    conn: &mut Connection,
+    root: &Path,
+    folders: &[&str],
+) -> Result<HashMap<String, String>, String> {
+    refresh(conn, root, None)?;
+    let mut statement = conn
+        .prepare_cached("SELECT path, title FROM pages WHERE folder = ?1")
+        .map_err(sql)?;
+    let mut titles = HashMap::new();
+    for folder in folders {
+        let rows = statement
+            .query_map([folder], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(sql)?;
+        for row in rows {
+            let (path, title) = row.map_err(sql)?;
+            titles.insert(path, title);
+        }
+    }
+    return Ok(titles);
+}
+
 /// Every page's icon by path, `icon:` in its frontmatter, an emoji or a file; `pages::shown` adds databases'
 pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
     refresh(conn, root, None)?;

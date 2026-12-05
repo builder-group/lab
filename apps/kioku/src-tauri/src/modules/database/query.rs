@@ -2,6 +2,7 @@
 //! index, with computed properties worked out by `compute.rs`. Computed properties that a filter, sort or group
 //! reads are worked out for every row first, into `temp.computed`; the others only for the rows returned.
 
+use crate::common::timing::lap;
 use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
@@ -210,6 +211,72 @@ fn unsorted_order() -> [String; 3] {
 
 /// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
 pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let window = Window {
+        offset: query.offset,
+        limit: query.limit,
+    };
+    let mut pages = query_windows(conn, root, query, &[window])?;
+    return Ok(pages.remove(0));
+}
+
+/// The pages of several queries at once, each as `query_rows` answers it. Queries that differ only in their window of
+/// rows, such as a board's columns, run once, so their rows are sorted once.
+pub fn query_rows_many(
+    conn: &mut Connection,
+    root: &Path,
+    queries: &[RowQuery],
+) -> Result<Vec<RowPage>, String> {
+    // The queries without their windows, each with the windows asked of it, and where each query's answer is
+    let mut kinds: Vec<(String, &RowQuery, Vec<Window>)> = Vec::new();
+    let mut places = Vec::with_capacity(queries.len());
+    for query in queries {
+        let window = Window {
+            offset: query.offset,
+            limit: query.limit,
+        };
+        let key = serde_json::to_string(&RowQuery {
+            offset: 0,
+            limit: 0,
+            ..query.clone()
+        })
+        .map_err(|e| e.to_string())?;
+        match kinds.iter().position(|(known, _, _)| *known == key) {
+            Some(kind) => {
+                places.push((kind, kinds[kind].2.len()));
+                kinds[kind].2.push(window);
+            }
+            None => {
+                places.push((kinds.len(), 0));
+                kinds.push((key, query, vec![window]));
+            }
+        }
+    }
+    let mut answers = Vec::with_capacity(kinds.len());
+    for (_, query, windows) in &kinds {
+        answers.push(query_windows(conn, root, query, windows)?);
+    }
+    return Ok(places
+        .into_iter()
+        .map(|(kind, at)| answers[kind][at].clone())
+        .collect());
+}
+
+/// Rows from `offset` on, at most `limit`
+#[derive(Debug, Clone, Copy)]
+struct Window {
+    offset: u32,
+    limit: u32,
+}
+
+/// `query`'s page for each of `windows`, its own window left aside: the matching rows are counted, grouped and
+/// ordered once
+fn query_windows(
+    conn: &mut Connection,
+    root: &Path,
+    query: &RowQuery,
+    windows: &[Window],
+) -> Result<Vec<RowPage>, String> {
+    let loading = lap("query: schemas and refresh");
     let schemas = Schemas::load(root)?;
     let reads = related_folders(&schemas, &query.folder);
     for folder in &reads {
@@ -223,6 +290,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
                 .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
         });
     });
+    drop(loading);
     let conn: &Connection = conn;
     let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
     let now = Local::now().naive_local();
@@ -298,6 +366,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         titles,
         ..
     } = plan;
+    let materializing = lap("query: computed values");
     if !titles.is_empty() {
         engine.materialize_titles(&query.folder, &titles)?;
     }
@@ -307,6 +376,8 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         engine.materialize(&query.folder, &computed)?;
         "pages LEFT JOIN temp.computed c ON c.id = pages.id".to_string()
     };
+    drop(materializing);
+    let counting = lap("query: counts and groups");
     let matching: u32 = conn
         .query_row(
             &format!("SELECT count(*) FROM {from} WHERE {where_clause}"),
@@ -395,8 +466,17 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         calculations(&mut engine, &schema, query, all)?
     };
 
-    args.push(Box::new(query.limit));
-    args.push(Box::new(query.offset));
+    drop(counting);
+    let _rows = lap("query: rows");
+    // One ordered read covering every window, whose rows are read in full only where a window shows them
+    let start = windows.iter().map(|w| w.offset).min().unwrap_or(0);
+    let end = windows
+        .iter()
+        .map(|w| w.offset.saturating_add(w.limit))
+        .max()
+        .unwrap_or(0);
+    args.push(Box::new(end.saturating_sub(start)));
+    args.push(Box::new(start));
     let mut statement = conn
         .prepare(&format!(
             "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}
@@ -406,44 +486,69 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             args.len()
         ))
         .map_err(sql)?;
-    let mut rows = statement
-        .query_map(params_from_iter(args.iter()), |r| {
-            let properties: String = r.get(2)?;
-            return Ok(Row {
-                path: r.get(0)?,
-                title: r.get(1)?,
-                properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
-            });
-        })
-        .map_err(sql)?
-        .collect::<Result<Vec<_>, _>>()
+    let is_shown = |at: u32| {
+        return windows
+            .iter()
+            .any(|w| at >= w.offset && at - w.offset < w.limit);
+    };
+    let mut ordered: Vec<Option<Row>> = Vec::new();
+    let mut read = statement
+        .query(params_from_iter(args.iter()))
         .map_err(sql)?;
+    while let Some(r) = read.next().map_err(sql)? {
+        let at = start + ordered.len() as u32;
+        if !is_shown(at) {
+            ordered.push(None);
+            continue;
+        }
+        let properties: String = r.get(2).map_err(sql)?;
+        ordered.push(Some(Row {
+            path: r.get(0).map_err(sql)?,
+            title: r.get(1).map_err(sql)?,
+            properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
+        }));
+    }
     if schema.properties.iter().any(|p| p.kind.is_computed()) {
-        for row in &mut rows {
+        for row in ordered.iter_mut().flatten() {
             let computed = engine.display(&query.folder, &row.path)?;
             if let Value::Object(properties) = &mut row.properties {
                 properties.extend(computed);
             }
         }
     }
-    let reverse = schema
+    let reverse: Vec<String> = schema
         .properties
         .iter()
         .filter(|p| matches!(p.kind, Kind::Reverse { .. }))
         .map(|p| p.name.clone())
         .collect();
-    return Ok(RowPage {
-        matching,
-        offset: query.offset,
-        total,
-        rows,
-        groups,
-        sub_groups,
-        reverse,
-        reads,
-        reads_versions,
-        totals,
-    });
+    return Ok(windows
+        .iter()
+        .map(|window| {
+            let from = window.offset.saturating_sub(start) as usize;
+            let to = from
+                .saturating_add(window.limit as usize)
+                .min(ordered.len());
+            return RowPage {
+                matching,
+                offset: window.offset,
+                total,
+                rows: ordered
+                    .get(from.min(to)..to)
+                    .unwrap_or_default()
+                    .iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+                groups: groups.clone(),
+                sub_groups: sub_groups.clone(),
+                reverse: reverse.clone(),
+                reads: reads.clone(),
+                reads_versions,
+                totals: totals.clone(),
+            };
+        })
+        .collect());
 }
 
 /// The query's calculations over `rows`, every matching row's path, title and frontmatter, with the computed
@@ -1854,6 +1959,36 @@ mod tests {
             return page.groups.iter().flatten().map(|g| g.count).collect();
         };
         assert_eq!(counts(&window), counts(&all));
+    }
+
+    #[test]
+    fn queries_asked_together_answer_as_each_asked_alone() {
+        let (dir, mut conn) = read_only_playground();
+        let mut column = query("habits", json!([]));
+        column.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        // A board's columns, windows of one query, and another query between them
+        let windows = [(0, 2), (3, 2), (1, 0), (5, 50)];
+        let mut queries: Vec<RowQuery> = windows
+            .iter()
+            .map(|&(offset, limit)| RowQuery {
+                offset,
+                limit,
+                ..column.clone()
+            })
+            .collect();
+        queries.insert(2, query("projects", json!([])));
+        let together = query_rows_many(&mut conn, dir.path(), &queries).unwrap();
+        assert_eq!(together.len(), queries.len());
+        for (asked, answer) in queries.iter().zip(&together) {
+            let alone = run(&mut conn, dir.path(), asked);
+            assert_eq!(titles(answer), titles(&alone));
+            assert_eq!(answer.offset, alone.offset);
+            assert_eq!(answer.matching, alone.matching);
+        }
     }
 
     #[test]

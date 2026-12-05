@@ -7,6 +7,7 @@ pub mod watcher;
 
 pub use media::{is_image, read_media, Media, Part};
 
+use crate::common::parallel;
 use crate::environment::git;
 use kioku_format::links::target_for;
 use kioku_format::names::{companion, is_page, join, name_of, parent, template_database};
@@ -106,15 +107,25 @@ pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
 /// Lists every file and folder below `folder`, `""` for the whole workspace, as `list` does
 pub fn list_in(root: &Path, folder: &str) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
-    walk(root, &root.join(folder), true, &mut entries)?;
-    entries.sort_by_key(|entry| entry.path.to_lowercase());
+    walk(
+        root,
+        &relative(root, &root.join(folder)),
+        true,
+        &mut entries,
+    )?;
+    entries.sort_by_cached_key(|entry| entry.path.to_lowercase());
     return Ok(entries);
 }
 
 /// The files and folders right in `folder`, `""` for the top level, as `list` lists them
 pub fn children(root: &Path, folder: &str) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
-    walk(root, &root.join(folder), false, &mut entries)?;
+    walk(
+        root,
+        &relative(root, &root.join(folder)),
+        false,
+        &mut entries,
+    )?;
     return Ok(entries);
 }
 
@@ -127,20 +138,27 @@ pub fn entry(root: &Path, path: &str) -> Option<FileEntry> {
     return Some(FileEntry::new(root, path.to_string(), meta.is_dir()));
 }
 
-fn walk(root: &Path, dir: &Path, deep: bool, out: &mut Vec<FileEntry>) -> Result<(), String> {
-    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
+// `folder` is workspace-relative, so each entry's path is joined from names rather than taken apart from a full path,
+// and the directory's own listing says what each entry is, without a call to the disk per entry
+fn walk(root: &Path, folder: &str, deep: bool, out: &mut Vec<FileEntry>) -> Result<(), String> {
+    let dir = root.join(folder);
+    let read = fs::read_dir(&dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
     for entry in read.flatten() {
         let name = entry.file_name().to_string_lossy().to_string();
         // Symlinks are skipped: a loop would never end and a link could point outside the workspace
-        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(true);
-        if name.starts_with('.') || is_link {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if name.starts_with('.') || file_type.is_symlink() {
             continue;
         }
-        let path = entry.path();
-        let is_dir = path.is_dir();
-        out.push(FileEntry::new(root, relative(root, &path), is_dir));
+        let path = join(folder, &name);
+        let is_dir = file_type.is_dir();
         if is_dir && deep {
+            out.push(FileEntry::new(root, path.clone(), is_dir));
             walk(root, &path, deep, out)?;
+        } else {
+            out.push(FileEntry::new(root, path, is_dir));
         }
     }
     return Ok(());
@@ -239,14 +257,22 @@ pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String>
 /// was.
 pub fn write_many(root: &Path, files: &[(&str, &[u8])]) -> Result<(), (usize, String)> {
     let mut prepared = Vec::with_capacity(files.len());
-    for (rel, content) in files {
-        match prepare(root, rel, content, push) {
+    let mut failed = None;
+    // On several threads, since each file is pushed to the disk on its own; nothing shows before the renames
+    let steps = parallel::map(
+        files,
+        |(rel, content)| prepare(root, rel, content, push),
+        |(rel, _)| Err(format!("Can't write {rel}")),
+    );
+    for step in steps {
+        match step {
             Ok(step) => prepared.push(step),
-            Err(error) => {
-                prepared.into_iter().for_each(Prepared::discard);
-                return Err((0, error));
-            }
+            Err(error) => failed = failed.or(Some(error)),
         }
+    }
+    if let Some(error) = failed {
+        prepared.into_iter().for_each(Prepared::discard);
+        return Err((0, error));
     }
     if let Some(last) = prepared.last() {
         if let Err(e) = fs::File::open(&last.step).and_then(|file| file.sync_all()) {
@@ -402,7 +428,7 @@ pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
         return Ok(vec![rel.to_string()]);
     }
     let mut entries = Vec::new();
-    walk(root, &path, true, &mut entries)?;
+    walk(root, &relative(root, &path), true, &mut entries)?;
     return Ok(entries
         .into_iter()
         .filter(|e| !e.is_dir)
