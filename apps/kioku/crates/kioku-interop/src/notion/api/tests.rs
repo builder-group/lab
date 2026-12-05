@@ -729,7 +729,7 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
     assert!(
         asked
             .iter()
-            .all(|url| url == "/v1/search" || url.ends_with("/query")),
+            .all(|url| url == "/v1/search" || url.ends_with("/query") || url.contains("/queries")),
         "{asked:?}"
     );
 

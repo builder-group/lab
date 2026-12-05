@@ -2,12 +2,15 @@
 //! views and for linked views in pages. What Kioku's views can't say is written as a YAML comment above the view,
 //! so nothing is lost silently.
 
+use super::blocks::plain;
 use super::schema::{group_named, Kind, Schema};
 use kioku_format::database;
 use kioku_format::dates::{RELATIVE_DAYS, WINDOWS};
+use kioku_format::order;
 use kioku_format::views::{ViewType, THIS_PAGE};
 use kioku_format::yaml::{Hash, Yaml};
 use serde_json::Value;
+use std::collections::HashSet;
 
 /// A string as YAML
 fn text(value: &str) -> Yaml {
@@ -43,6 +46,26 @@ pub struct Scope<'a> {
     pub row_ref: &'a dyn Fn(&str) -> Option<String>,
     /// A person's name by their user id, for a filter on people, which Kioku keeps as names
     pub person_of: &'a dyn Fn(&str) -> Option<String>,
+    /// The rows a view shows in Notion's order, by the view's id, `None` where Notion didn't answer them
+    pub rows_of: &'a dyn Fn(&str) -> Option<Vec<Row<'a>>>,
+}
+
+/// A row a view shows, as its `order:` reads it
+#[derive(Debug, Clone, Copy)]
+pub struct Row<'a> {
+    /// Its title's words, which `order:` names it by
+    pub title: &'a str,
+    /// Its path, which orders rows of one title
+    pub path: &'a str,
+    /// Notion's values of its properties, by their names in Notion
+    pub properties: &'a Value,
+}
+
+/// Kioku's layout for a Notion view's `type`, `None` for one it has no counterpart of, such as a form or a chart. A
+/// timeline and a calendar are tables here.
+pub fn layout(notion_type: &str) -> Option<ViewType> {
+    ViewType::parse(notion_type)
+        .or_else(|| matches!(notion_type, "timeline" | "calendar").then_some(ViewType::Table))
 }
 
 /// The view, `None` for a layout Kioku has no counterpart of, such as a form or a chart
@@ -59,15 +82,13 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         ..View::default()
     };
     // Notion names the layouts both have as Kioku does
-    let kind = match (ViewType::parse(notion_type), notion_type) {
-        (Some(kind), _) => kind,
-        (None, "timeline" | "calendar") => {
-            out.notes
-                .push(format!("a {notion_type} in Notion, a table here"));
-            ViewType::Table
-        }
-        (None, other) => return Err(format!("{other} views")),
+    let Some(kind) = layout(notion_type) else {
+        return Err(format!("{notion_type} views"));
     };
+    if ViewType::parse(notion_type).is_none() {
+        out.notes
+            .push(format!("a {notion_type} in Notion, a table here"));
+    }
     out.entries.push(("type".to_string(), text(kind.name())));
     let config = &view["configuration"];
 
@@ -89,6 +110,8 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     }
 
     let mut sorts = Vec::new();
+    // The Notion names of the properties Kioku's sorts sort by, in which rows they tie have equal values
+    let mut sorted_by = Vec::new();
     for sort in view["sorts"].as_array().into_iter().flatten() {
         let order = if sort["direction"] == "descending" {
             "descending"
@@ -100,11 +123,14 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         if key.is_some_and(|key| scope.schema.find(key).is_none()) {
             continue;
         }
-        match key.and_then(|key| scope.schema.view_name(key)) {
-            Some(property) => sorts.push(map(&[
-                ("property", text(&property)),
-                ("order", text(order)),
-            ])),
+        match key.and_then(|key| Some((scope.schema.view_name(key)?, scope.schema.find(key)?))) {
+            Some((property, prop)) => {
+                sorts.push(map(&[
+                    ("property", text(&property)),
+                    ("order", text(order)),
+                ]));
+                sorted_by.push(prop.source.clone());
+            }
             None => out.notes.push(format!("sorted by {}", describe(sort))),
         }
     }
@@ -187,7 +213,64 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     if kind == ViewType::Gallery {
         gallery_settings(config, scope, &mut out);
     }
+    let rows = view["id"]
+        .as_str()
+        .and_then(|view| (scope.rows_of)(view))
+        .unwrap_or_default();
+    let order = manual_order(&rows, &sorted_by);
+    if !order.is_empty() {
+        let order = order.iter().map(|title| text(title)).collect();
+        out.entries.push(("order".to_string(), Yaml::Array(order)));
+    }
     Ok(out)
+}
+
+/// `order:` for the rows a view shows, given in Notion's order, as far as Kioku wouldn't order them so anyway. Rows
+/// Kioku's sorts tie, the properties `sorted_by` names having equal values, come in `order:`'s order, and the rows it
+/// doesn't name after them in title order, since an import makes every row in one version. So of each run of tied
+/// rows, every row of a view without sorts, it lists the rows before those already in title order.
+fn manual_order(rows: &[Row], sorted_by: &[String]) -> Vec<String> {
+    let key = |row: &Row| -> Vec<Value> {
+        sorted_by
+            .iter()
+            .map(|name| sort_value(&row.properties[name.as_str()]))
+            .collect()
+    };
+    let mut order: Vec<String> = Vec::new();
+    let mut listed = HashSet::new();
+    let mut start = 0;
+    while start < rows.len() {
+        let run_key = key(&rows[start]);
+        let end = rows[start..]
+            .iter()
+            .position(|row| key(row) != run_key)
+            .map_or(rows.len(), |n| start + n);
+        let run: Vec<order::Child> = rows[start..end]
+            .iter()
+            .map(|row| order::Child::new(row.path, row.title))
+            .collect();
+        // Where the run's last stretch in title order starts
+        let mut sorted_from = run.len() - 1;
+        while sorted_from > 0 && order::is_by_title(&run[sorted_from - 1..=sorted_from]) {
+            sorted_from -= 1;
+        }
+        for row in &rows[start..start + sorted_from] {
+            if !row.title.is_empty() && listed.insert(row.title) {
+                order.push(row.title.to_string());
+            }
+        }
+        start = end;
+    }
+    order
+}
+
+/// What a sort compares of a property's Notion value, the same for values it ties: a text's words, else the value
+fn sort_value(property: &Value) -> Value {
+    let kind = property["type"].as_str().unwrap_or_default();
+    match kind {
+        "title" | "rich_text" => Value::String(plain(&property[kind])),
+        _ => property[kind].clone(),
+    }
 }
 
 /// A shown column of a Notion view, by the name Kioku's view gives it
@@ -623,11 +706,13 @@ mod tests {
         let schema = days();
         let row_ref = |page: &str| (page == "spring").then(|| "terms/spring".to_string());
         let person_of = |_: &str| None;
+        let rows_of = |_: &str| None;
         let scope = Scope {
             schema: &schema,
             this: Some("termpage"),
             row_ref: &row_ref,
             person_of: &person_of,
+            rows_of: &rows_of,
         };
         let view = convert(
             &json!({ "name": "Recent", "type": "table", "filter": filter }),
@@ -713,11 +798,13 @@ mod tests {
         let schema = days();
         let row_ref = |_: &str| None;
         let person_of = |_: &str| None;
+        let rows_of = |_: &str| None;
         let scope = Scope {
             schema: &schema,
             this: None,
             row_ref: &row_ref,
             person_of: &person_of,
+            rows_of: &rows_of,
         };
         let view = convert(&view, &scope).unwrap();
         view.entries
@@ -726,16 +813,103 @@ mod tests {
             .map(|(_, columns)| columns)
     }
 
-    #[test]
-    fn a_sub_grouped_view_keeps_its_sub_group_except_in_a_gallery() {
+    /// The `order:` Kioku writes for a view of Days whose rows, `(title, stage)`, Notion shows in this order
+    fn order(sorts: Value, rows: &[(&str, &str)]) -> Vec<String> {
         let schema = days();
+        let properties: Vec<Value> = rows
+            .iter()
+            .map(|(title, stage)| {
+                json!({
+                    "Name": { "type": "title", "title": [{ "plain_text": title }] },
+                    "Stage": { "type": "status", "status": { "name": stage, "color": "blue" } },
+                })
+            })
+            .collect();
+        let shown: Vec<Row> = rows
+            .iter()
+            .zip(&properties)
+            .map(|((title, _), properties)| Row {
+                title,
+                path: title,
+                properties,
+            })
+            .collect();
         let row_ref = |_: &str| None;
         let person_of = |_: &str| None;
+        let rows_of = |view: &str| (view == "v1").then(|| shown.clone());
         let scope = Scope {
             schema: &schema,
             this: None,
             row_ref: &row_ref,
             person_of: &person_of,
+            rows_of: &rows_of,
+        };
+        let view = json!({ "id": "v1", "name": "Routine", "type": "table", "sorts": sorts });
+        let view = convert(&view, &scope).unwrap();
+        let order = view.entries.into_iter().find(|(key, _)| key == "order");
+        match order.map(|(_, order)| order) {
+            Some(Yaml::Array(titles)) => titles
+                .iter()
+                .map(|t| t.as_str().unwrap().to_string())
+                .collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    #[test]
+    fn a_views_manual_order_lists_only_the_rows_title_order_wouldnt_place() {
+        // Without sorts, the rows before the last stretch in title order
+        assert_eq!(
+            order(
+                Value::Null,
+                &[
+                    ("Water plants", ""),
+                    ("Stretch", ""),
+                    ("Coffee", ""),
+                    ("Journal", "")
+                ]
+            ),
+            ["Water plants", "Stretch"]
+        );
+        // Rows already in title order need no `order:`
+        assert!(order(
+            Value::Null,
+            &[("Coffee", ""), ("journal", ""), ("Stretch", "")]
+        )
+        .is_empty());
+    }
+
+    #[test]
+    fn a_views_manual_order_orders_only_the_rows_its_sorts_tie() {
+        let by_stage = json!([{ "property": "s", "direction": "ascending" }]);
+        let rows = [
+            ("Water plants", "In progress"),
+            ("Stretch", "In progress"),
+            ("Coffee", "In progress"),
+            ("Archive notes", "Done"),
+            ("Budget review", "Done"),
+        ];
+        assert_eq!(order(by_stage.clone(), &rows), ["Water plants", "Stretch"]);
+        // Rows the sort sets apart keep their place by it, whatever their titles
+        let apart = [("Water plants", "Not started"), ("Coffee", "Done")];
+        assert!(order(by_stage, &apart).is_empty());
+        // A sort Kioku can't say doesn't set rows apart, so the order holds them in Notion's order
+        let by_created = json!([{ "timestamp": "created_time", "direction": "descending" }]);
+        assert_eq!(order(by_created, &apart), ["Water plants"]);
+    }
+
+    #[test]
+    fn a_sub_grouped_view_keeps_its_sub_group_except_in_a_gallery() {
+        let schema = days();
+        let row_ref = |_: &str| None;
+        let person_of = |_: &str| None;
+        let rows_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: None,
+            row_ref: &row_ref,
+            person_of: &person_of,
+            rows_of: &rows_of,
         };
         let configuration = json!({
             "group_by": { "property_id": "s", "type": "status", "group_by": "option" },

@@ -62,6 +62,8 @@ views:
     widths:
       Name: 276
       Due: 140
+    order:
+      - Write report
   - name: Board
     type: board
     filter:

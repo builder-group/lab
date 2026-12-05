@@ -2794,6 +2794,103 @@
   }
  },
  {
+  "method": "POST",
+  "path": "/v1/views/80000000000000000000000000000001/queries",
+  "body": {},
+  "response": {
+   "object": "view_query",
+   "id": "90000000-0000-0000-0000-000000000001",
+   "view_id": "80000000000000000000000000000001",
+   "total_count": 3,
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000001"
+    },
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000003"
+    }
+   ],
+   "next_cursor": "c1",
+   "has_more": true
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/views/80000000000000000000000000000001/queries/90000000-0000-0000-0000-000000000001",
+  "query": {
+   "start_cursor": "c1"
+  },
+  "response": {
+   "object": "list",
+   "type": "page",
+   "page": {},
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000002"
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/views/80000000000000000000000000000002/queries",
+  "body": {},
+  "response": {
+   "object": "view_query",
+   "id": "90000000-0000-0000-0000-000000000002",
+   "view_id": "80000000000000000000000000000002",
+   "total_count": 3,
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000003"
+    },
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000002"
+    },
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000001"
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
+  "method": "POST",
+  "path": "/v1/views/80000000000000000000000000000009/queries",
+  "body": {},
+  "response": {
+   "object": "view_query",
+   "id": "90000000-0000-0000-0000-000000000009",
+   "view_id": "80000000000000000000000000000009",
+   "total_count": 3,
+   "results": [
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000001"
+    },
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000002"
+    },
+    {
+     "object": "page",
+     "id": "40000000-0000-0000-0000-000000000003"
+    }
+   ],
+   "next_cursor": null,
+   "has_more": false
+  }
+ },
+ {
   "method": "GET",
   "path": "/v1/views/80000000000000000000000000000002",
   "response": {

@@ -279,8 +279,8 @@ fn file_key(key: &str) -> String {
 pub enum Reuse {
     /// Every one, for a stopped import resuming
     All,
-    /// All but the lists of what exists: the search for what's shared and data sources' rows, which change as pages
-    /// are shared and added. A recorder's new run into a folder it recorded before.
+    /// All but the lists of what exists: the search for what's shared and the rows of data sources and views, which
+    /// change as pages are shared and added. A recorder's new run into a folder it recorded before.
     AllButLists,
     /// None, and files are downloaded again too: `kioku notion-record --fresh`
     None,
@@ -290,6 +290,7 @@ impl Reuse {
     fn is_list(request: &Request) -> bool {
         request.path == "/v1/search"
             || (request.path.starts_with("/v1/data_sources/") && request.path.ends_with("/query"))
+            || (request.path.starts_with("/v1/views/") && request.path.contains("/queries"))
     }
 }
 

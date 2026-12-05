@@ -838,11 +838,13 @@ impl<'a> Build<'a> {
             }
             let row_ref = |page: &str| self.row_ref(page);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: None,
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(view, &scope) {
                 Ok(mut converted) => {
@@ -893,6 +895,19 @@ impl<'a> Build<'a> {
             ));
         }
         Ok(out)
+    }
+
+    /// The imported rows a view shows, in Notion's order, by the view's id
+    fn shown_rows(&self, view: &str) -> Option<Vec<views::Row<'_>>> {
+        let rows = self.model.view_rows.get(&id(view))?;
+        let shown = rows.iter().filter_map(|row| {
+            Some(views::Row {
+                title: self.titles.get(row)?,
+                path: self.path.get(row)?,
+                properties: &self.model.pages.get(row)?["properties"],
+            })
+        });
+        Some(shown.collect())
     }
 
     /// A row as a view's filter names it: its full path, as a link to it names it
@@ -1255,11 +1270,13 @@ impl<'a> Build<'a> {
             };
             let row_ref = |p: &str| self.row_ref(p);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(notion_view, &scope) {
                 Ok(view) => {
