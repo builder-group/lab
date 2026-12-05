@@ -62,7 +62,7 @@ test.describe('shell', () => {
 		await expect(card.getByRole('button', { name: 'Back up' })).toBeVisible();
 	});
 
-	test('should keep the workspace menu to switching workspaces, Trash and closing, as Notion’s switcher', async ({
+	test('should keep the workspace menu to switching workspaces and Trash, as Notion’s switcher, with the version at its foot', async ({
 		page,
 		workspace
 	}) => {
@@ -88,13 +88,19 @@ test.describe('shell', () => {
 		await expect(menu.getByText(name, { exact: true })).toBeVisible();
 
 		// The other workspaces to switch to, each after its icon, then what acts on the whole workspace; what is set
-		// once is in Settings
+		// once is in Settings, and closing the workspace is the File menu's and ⌘K's
 		await expect(menu.getByRole('menuitem')).toHaveText([
 			/Recipes$/,
 			'Open another workspace…',
 			'Trash',
-			'Close workspace'
+			'License'
 		]);
+
+		// The foot says which Kioku this is, from the app's package, beside its license
+		const { version } = JSON.parse(await fs.readFile('package.json', 'utf8')) as {
+			version: string;
+		};
+		await expect(menu.locator('[data-slot=menu-foot]')).toHaveText(`v${version}·License`);
 
 		// A workspace that isn't there any more says so and leaves the list
 		await menu.getByRole('menuitem', { name: 'Recipes' }).click();

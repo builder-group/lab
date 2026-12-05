@@ -7,6 +7,7 @@ import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
 import {
 	CHECKBOX_BOX,
+	OVERLAY_FOOT,
 	OVERLAY_FRAME,
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LABEL,
@@ -184,6 +185,29 @@ export const MenuShortcut: React.FC<{ children: string }> = (props) => {
 		<MenuTrailing>
 			<Kbd>{children}</Kbd>
 		</MenuTrailing>
+	);
+};
+
+/**
+ * The menu's last line, small and muted under a `MenuSeparator`, for what the menu says rather than does, such as the
+ * app's version, with at most a link or two as `MenuFootLink`s. One line, as Notion's menus end in "Last edited by".
+ */
+export const MenuFoot: React.FC<React.ComponentProps<'div'>> = (props) => {
+	const { className, ...rest } = props;
+	return <div data-slot="menu-foot" className={cn(OVERLAY_FOOT, className)} {...rest} />;
+};
+
+/** A link in a `MenuFoot`, muted as the line until highlighted, and reached by ↓ as the menu's rows are */
+export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
+	const { className, ...rest } = props;
+	return (
+		<MenuPrimitive.Item
+			className={cn(
+				'hover:text-base-content data-highlighted:text-base-content cursor-pointer rounded-(--radius-inline) outline-none data-highlighted:underline',
+				className
+			)}
+			{...rest}
+		/>
 	);
 };
 

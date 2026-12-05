@@ -134,6 +134,16 @@ export const App: React.FC = () => {
 		}
 	}, [openPath]);
 
+	// The same while one workspace is open, since its shell takes it once, for the File menu and ⌘K
+	const closeWorkspace = React.useCallback(() => {
+		// Closing is a natural break, so its edits become a version first
+		void workspace?.versions.close().then(() => {
+			forgetLastFolder();
+			setOpening(null);
+			setWorkspace(null);
+		});
+	}, [workspace]);
+
 	React.useEffect(() => {
 		// Strict mode runs effects twice, and opening twice would set up a new workspace twice
 		if (hasStartedRef.current) {
@@ -186,14 +196,7 @@ export const App: React.FC = () => {
 					onImportShown={() => setIsImportPending(false)}
 					onImportNew={() => void importNew()}
 					home={home}
-					onClose={() => {
-						// Closing is a natural break, so its edits become a version first
-						void workspace.versions.close().then(() => {
-							forgetLastFolder();
-							setOpening(null);
-							setWorkspace(null);
-						});
-					}}
+					onClose={closeWorkspace}
 				/>
 			</WorkspaceProvider>
 		);

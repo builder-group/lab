@@ -40,6 +40,10 @@ export const OVERLAY_TRAILING =
 export const OVERLAY_LABEL =
 	'text-subtle mt-1 flex min-h-(--h-row-sm) items-center px-2 text-xs font-medium first:mt-0';
 
+/** A menu's last line, `MenuFoot`: small and muted, its parts apart by a middle dot */
+export const OVERLAY_FOOT =
+	'text-subtle flex min-h-(--h-row-sm) items-center gap-1.5 px-2 text-xs select-none';
+
 /** A rule between groups, hidden at the start and end of a list and after another rule */
 export const OVERLAY_SEPARATOR =
 	'bg-base-content/8 -mx-1 my-1 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';

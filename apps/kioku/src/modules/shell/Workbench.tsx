@@ -27,7 +27,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onImportNew, home, onClose } = props;
 	const workspace = useWorkspace();
-	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
+	const shell = React.useMemo(() => new ShellCx(workspace, onClose), [workspace, onClose]);
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const review = useFeatureState(workspace.tabs.$review);
 	const mode = useFeatureState(workspace.tabs.$mode);
@@ -103,7 +103,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					recent={home.workspaces.filter((path) => path !== workspace.root)}
 					onOpen={home.onOpen}
 					onSwitch={home.onOpenFolder}
-					onClose={onClose}
 				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
 					{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
@@ -185,6 +184,7 @@ interface TWorkbenchProps {
 	onImportNew: () => void;
 	/** What Home starts, opens and forgets, see `Home` */
 	home: THomeActions;
+	/** Closes the workspace for Home, from the File menu and ⌘K; the same function while the workspace is open */
 	onClose: () => void;
 }
 

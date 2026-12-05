@@ -8,6 +8,15 @@ import { clickOnHover, createWorkspace, editor, expect, sidebar, test, windowTab
  * Kioku's own, see docs/decisions/home.md.
  */
 
+async function closeWorkspace(page: Page): Promise<void> {
+	await page.keyboard.press('Meta+k');
+	const palette = page.getByRole('dialog', { name: 'Search' });
+	await palette
+		.getByRole('textbox', { name: 'Search pages or type a command' })
+		.fill('Close workspace');
+	await palette.getByRole('button', { name: /^Close workspace/ }).click();
+}
+
 function home(page: Page) {
 	const chip = page.getByRole('button', { name: 'Home', exact: true });
 	return {
@@ -142,8 +151,12 @@ test.describe('home', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
+		// Rare, so the workspace menu leaves it to ⌘K and the File menu
 		await sidebar(page).locator('footer').getByRole('button').first().click();
-		await page.getByRole('menuitem', { name: 'Close workspace' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Trash' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Close workspace' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
+		await closeWorkspace(page);
 
 		const { chip, workspaces } = home(page);
 		await expect(chip).toHaveAttribute('aria-current', 'page');

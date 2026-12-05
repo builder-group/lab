@@ -278,10 +278,12 @@ test.describe('versions', () => {
 	test('should make a version when the workspace closes', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await sidebar(page)
-			.getByRole('button', { name: /kioku-e2e-/ })
-			.click();
-		await page.getByRole('menuitem', { name: 'Close workspace' }).click();
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Close workspace');
+		await palette.getByRole('button', { name: /^Close workspace/ }).click();
 
 		await expect
 			.poll(() => workspace.versions())

@@ -72,6 +72,7 @@ export {
 	FileSymlinkIcon,
 	FileTextIcon,
 	FileUpIcon,
+	FolderClosedIcon,
 	FolderIcon,
 	FolderOpenIcon,
 	FolderXIcon,

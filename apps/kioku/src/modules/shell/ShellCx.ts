@@ -136,6 +136,8 @@ export class ShellCx {
 	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;
+	/** Closes the workspace for Home, the File menu's Close Workspace and ⌘K's */
+	private readonly closeWorkspace: () => void;
 	/** What the side peek takes of the window, `null` while none shows, see `setPeekRoom` */
 	private peekRoom: TPeekRoom | null = null;
 	/** Whether the window or the side peek needs the sidebar's room, as `fitSidebar` last answered */
@@ -146,8 +148,9 @@ export class ShellCx {
 	private paletteKeys: KeyHold | null = null;
 	private paletteTyped = '';
 
-	constructor(workspace: WorkspaceCx) {
+	constructor(workspace: WorkspaceCx, closeWorkspace: () => void) {
 		this.workspace = workspace;
+		this.closeWorkspace = closeWorkspace;
 		this.$expanded = createState(SIDEBAR_EXPANDED.at(workspace.info.path).read());
 		this.notionApi = new NotionApiImportCx(workspace, (summary) => this.tellImported(summary));
 		this.agentActivity = new AgentActivityCx(workspace.versions);
@@ -356,6 +359,9 @@ export class ShellCx {
 				break;
 			case 'open_settings':
 				this.showMode('settings');
+				break;
+			case 'close_workspace':
+				this.closeWorkspace();
 				break;
 			case 'close_tab':
 				tabs.close(tabs.$current.get().id);

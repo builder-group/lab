@@ -4,6 +4,7 @@ import {
 	FileCodeIcon,
 	FileInputIcon,
 	FilePlusIcon,
+	FolderClosedIcon,
 	FolderOpenIcon,
 	HistoryIcon,
 	Link2Icon,
@@ -135,6 +136,15 @@ export const APP_COMMANDS: TAppCommand[] = [
 		icon: FileInputIcon,
 		label: 'Import from Notion…',
 		run: ({ shell }) => shell.$isImportOpen.set(true)
+	},
+	{
+		id: 'close-workspace',
+		icon: FolderClosedIcon,
+		label: 'Close workspace',
+		menu: 'close_workspace',
+		// Rare, releasing the folder, so it shows only when asked for
+		keywords: ['release folder', 'leave workspace'],
+		isSearchOnly: true
 	},
 	...(
 		[

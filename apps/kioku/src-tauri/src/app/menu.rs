@@ -30,6 +30,7 @@ pub enum AppMenu {
     NextTab,
     PreviousTab,
     OpenSettings,
+    CloseWorkspace,
 }
 
 /// A menu item's shortcut: ⌘, with ⇧ when `shift` is set, and the key at `code`, named as `KeyboardEvent.code`
@@ -113,6 +114,14 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
     ),
 ];
 
+/// Commands the window runs without a shortcut, with their menu id and label: closing the workspace is rare, releasing
+/// its folder, so it has no key to press by mistake
+const UNBOUND_WINDOW_COMMANDS: [(AppMenu, &str, &str); 1] = [(
+    AppMenu::CloseWorkspace,
+    "close_workspace",
+    "Close Workspace",
+)];
+
 /// The shortcuts of the items that act in the window, for the browser build, which reads them from keydown since it
 /// has no app menu
 pub fn shortcuts() -> Vec<MenuShortcut> {
@@ -138,6 +147,14 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             .expect("menu command is listed in WINDOW_COMMANDS");
         let shortcut = format!("CmdOrCtrl+{}{code}", if shift { "Shift+" } else { "" });
         return MenuItem::with_id(app, id, label, true, Some(shortcut));
+    };
+    let unbound = |id: &str| -> tauri::Result<MenuItem<Wry>> {
+        let (_, id, label) = UNBOUND_WINDOW_COMMANDS
+            .iter()
+            .find(|(_, item, _)| *item == id)
+            .copied()
+            .expect("menu command is listed in UNBOUND_WINDOW_COMMANDS");
+        return MenuItem::with_id(app, id, label, true, None::<&str>);
     };
 
     let app_menu = SubmenuBuilder::new(app, APP_NAME)
@@ -177,6 +194,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&item("close_tab")?)
         .item(&close_window)
         .item(&item("reopen_closed_tab")?)
+        .separator()
+        .item(&unbound("close_workspace")?)
         .build()?;
     let edit_menu = SubmenuBuilder::new(app, "Edit")
         .undo()
@@ -229,7 +248,17 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         }
         return;
     }
-    if let Some((command, ..)) = WINDOW_COMMANDS.iter().find(|(_, item, ..)| *item == id) {
+    let command = WINDOW_COMMANDS
+        .iter()
+        .find(|(_, item, ..)| *item == id)
+        .map(|(command, ..)| command)
+        .or_else(|| {
+            UNBOUND_WINDOW_COMMANDS
+                .iter()
+                .find(|(_, item, _)| *item == id)
+                .map(|(command, ..)| command)
+        });
+    if let Some(command) = command {
         let _ = app.emit(AppMenu::NAME, command);
     }
 }

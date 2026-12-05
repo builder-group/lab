@@ -11,6 +11,8 @@ import {
 	Menu,
 	MenuCheckboxItem,
 	MenuContent,
+	MenuFoot,
+	MenuFootLink,
 	MenuGroup,
 	MenuItem,
 	MenuLabel,
@@ -66,6 +68,27 @@ export const Menus: React.FC = () => (
 				</MenuTrigger>
 				<MenuContent className="w-(--w-menu)">
 					<MenuRows />
+				</MenuContent>
+			</Menu>
+		</Row>
+		<Row
+			label="Foot"
+			rule="One small, muted line last, under a rule, for what the menu says, such as the version, with a link at most"
+		>
+			<Menu>
+				<MenuTrigger render={<Button variant="outline" />}>
+					Workspace
+					<ChevronDownIcon />
+				</MenuTrigger>
+				<MenuContent className="w-(--w-menu)">
+					<MenuItem>Open another workspace…</MenuItem>
+					<MenuItem>Trash</MenuItem>
+					<MenuSeparator />
+					<MenuFoot>
+						<span>v0.0.1</span>
+						<span aria-hidden>·</span>
+						<MenuFootLink>License</MenuFootLink>
+					</MenuFoot>
 				</MenuContent>
 			</Menu>
 		</Row>
