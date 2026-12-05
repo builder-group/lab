@@ -133,16 +133,14 @@ pub(super) fn edit_embedded_view(
     root: &Path,
     author: &Author,
     path: String,
-    anchor: Option<String>,
-    view: usize,
-    tab: Option<usize>,
+    (anchor, view, tab): (Option<String>, usize, Option<usize>),
+    base: Base,
     change: &ViewBlockChange,
 ) -> Result<Step, Failed> {
-    let text = files::read(root, &path).map_err(KiokuError::invalid)?;
+    let text = base_text(root, &path, &base)?;
     let schemas = Schemas::load(root)?;
     let written = in_page(&text, anchor.as_deref(), view, tab, &schemas, change)
         .map_err(KiokuError::invalid)?;
-    let base = Base::Text(text);
     return write_all(
         root,
         author,

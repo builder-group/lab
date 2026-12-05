@@ -143,6 +143,7 @@ command_with!(A1, A2, A3);
 command_with!(A1, A2, A3, A4);
 command_with!(A1, A2, A3, A4, A5);
 command_with!(A1, A2, A3, A4, A5, A6);
+command_with!(A1, A2, A3, A4, A5, A6, A7);
 
 /// One argument, `null` when the window left it out, as Tauri reads an `Option` it wasn't sent
 fn argument<A: DeserializeOwned>(

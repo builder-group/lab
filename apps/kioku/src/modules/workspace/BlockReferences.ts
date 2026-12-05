@@ -118,18 +118,20 @@ export class BlockReferences {
 
 	/**
 	 * Changes the `view`th view block of the page `path`, inside its block anchored `anchor` or the whole page without
-	 * one, as an embed showing it changes a view: in the original, which every page showing it shows
+	 * one, as an embed showing it changes a view: in the original, which every page showing it shows. `base` is the
+	 * page's text the embed showed, in which the view is counted; a change of the view since refuses the edit.
 	 */
 	async editEmbeddedView(
 		path: string,
-		anchor: string | null,
-		view: number,
-		tab: number | null,
+		at: { anchor: string | null; view: number; tab: number | null },
+		base: string,
 		change: ViewBlockChange
 	): Promise<void> {
+		const { anchor, view, tab } = at;
 		await this.writes.run({
 			flush: [path],
-			send: () => commands.editEmbeddedView(this.workspace.root, path, anchor, view, tab, change),
+			send: () =>
+				commands.editEmbeddedView(this.workspace.root, path, anchor, view, tab, base, change),
 			refresh: { paths: [path] }
 		});
 	}

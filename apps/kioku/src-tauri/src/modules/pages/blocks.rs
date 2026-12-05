@@ -1157,20 +1157,50 @@ mod tests {
             limit: Some(Some(5)),
             ..ViewBlockChange::default()
         };
+        let edit = |base: &str| {
+            return edit_embedded_view(
+                root.clone(),
+                "shelf.md".into(),
+                Some("SHELF".into()),
+                0,
+                None,
+                base.into(),
+                change.clone(),
+            );
+        };
 
+        edit(text).unwrap();
+        let limited =
+            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
+        assert_eq!(read(&dir, "shelf.md"), limited);
+
+        // A view put before it since is no reason to change that one: the embed's text names the view it showed
+        let before = format!("```kioku-view@1\ndatabase: Books\nview: Mine\n```\n\n{limited}");
+        write_text(root.clone(), "shelf.md".into(), before.clone()).unwrap();
+        let change = ViewBlockChange {
+            limit: Some(Some(9)),
+            ..ViewBlockChange::default()
+        };
         edit_embedded_view(
             root.clone(),
             "shelf.md".into(),
-            Some("SHELF".into()),
+            None,
             0,
             None,
+            limited.into(),
             change,
         )
         .unwrap();
-
         assert_eq!(
             read(&dir, "shelf.md"),
-            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n"
+            before.replace("limit: 5", "limit: 9")
+        );
+
+        // A change of the same view since refuses the edit
+        assert!(edit(text).is_err());
+        assert_eq!(
+            read(&dir, "shelf.md"),
+            before.replace("limit: 5", "limit: 9")
         );
     }
 

@@ -561,11 +561,11 @@ export const commands = {
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
 	/**
 	 *  Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
-	 *  block anchored `anchor`, or of the whole page without one, as `with_view_block` changes a block, written on the page
-	 *  as it is now. The original holds the view's settings, so the change shows in every page showing it, and in
-	 *  Changes as that page's; see `Op::EditEmbeddedView`.
+	 *  block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
+	 *  `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
+	 *  the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 	 */
-	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, change })),
+	editEmbeddedView: (rootPath: string, path: string, anchor: string | null, view: number, tab: number | null, base: string, change: ViewBlockChange) => typedError<null, KiokuError>(__TAURI_INVOKE("edit_embedded_view", { rootPath, path, anchor, view, tab, base, change })),
 	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
 	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**

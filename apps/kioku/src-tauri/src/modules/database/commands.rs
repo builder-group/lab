@@ -13,7 +13,7 @@ use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
 use crate::modules::files;
 use crate::modules::index;
-use crate::modules::pages::apply::{self, Author, Done, Op};
+use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use chrono::{Local, NaiveDate};
 use kioku_format::frontmatter;
 use serde::{Deserialize, Serialize};
@@ -205,9 +205,9 @@ pub fn with_view_block(
 }
 
 /// Changes a view an embed shows in the page that holds it, `path`: the `view`th view block in page order of the
-/// block anchored `anchor`, or of the whole page without one, as `with_view_block` changes a block, written on the page
-/// as it is now. The original holds the view's settings, so the change shows in every page showing it, and in
-/// Changes as that page's; see `Op::EditEmbeddedView`.
+/// block anchored `anchor`, or of the whole page without one, in `base`, the page's text the embed showed, as
+/// `with_view_block` changes a block, merged with the page as it is now. The original holds the view's settings, so
+/// the change shows in every page showing it, and in Changes as that page's; see `Op::EditEmbeddedView`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn edit_embedded_view(
@@ -216,6 +216,7 @@ pub fn edit_embedded_view(
     anchor: Option<String>,
     view: u32,
     tab: Option<u32>,
+    base: String,
     change: ViewBlockChange,
 ) -> Result<(), KiokuError> {
     let op = Op::EditEmbeddedView {
@@ -223,6 +224,7 @@ pub fn edit_embedded_view(
         anchor,
         view: view as usize,
         tab: tab.map(|i| i as usize),
+        base: Base::Text(base),
         change: Box::new(change),
     };
     apply::apply_one(&root(&root_path)?, &Author::You, op)?;
