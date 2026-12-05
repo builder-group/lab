@@ -205,6 +205,13 @@ export class ShellCx {
 			this.run(command);
 		};
 		window.addEventListener('keydown', onKeyDown);
+		// Before the hidden workspace's own Escape, such as a floating bar's, which would leave it changed underneath
+		const onHomeKeyDown = (e: KeyboardEvent): void => {
+			if (this.leaveHome(e)) {
+				e.preventDefault();
+			}
+		};
+		window.addEventListener('keydown', onHomeKeyDown, { capture: true });
 		// The sidebar gives way in a window too narrow for it, and comes back as the window widens
 		const fit = (): void => this.fitSidebar();
 		fit();
@@ -237,6 +244,7 @@ export class ShellCx {
 		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('keydown', onHomeKeyDown, { capture: true });
 			window.removeEventListener('resize', fit);
 			unlistenPalette();
 			unlistenMenu();
@@ -247,6 +255,18 @@ export class ShellCx {
 			unmountImport();
 			unmountSetup();
 		};
+	}
+
+	/**
+	 * Escape on Home goes back to the workspace, as ⌘[ and Back do, unless what has the keys takes Escape itself: a menu,
+	 * a dialog such as ⌘K, a list or a text field. Answers whether the key was taken.
+	 */
+	private leaveHome(e: KeyboardEvent): boolean {
+		if (e.key !== 'Escape' || !this.$isHomeShown.get() || hasEscapeOfItsOwn(e.target)) {
+			return false;
+		}
+		this.hideHome();
+		return true;
 	}
 
 	/**
@@ -375,11 +395,18 @@ export class ShellCx {
 			case 'previous_tab':
 				tabs.selectNext(-1);
 				break;
+			// On Home, back is the workspace, and there is nothing to go forward to
 			case 'back':
-				tabs.back();
+				if (this.$isHomeShown.get()) {
+					this.hideHome();
+				} else {
+					tabs.back();
+				}
 				break;
 			case 'forward':
-				tabs.forward();
+				if (!this.$isHomeShown.get()) {
+					tabs.forward();
+				}
 				break;
 			default:
 				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
@@ -694,6 +721,16 @@ const EXPANDED_LIMIT = 500;
 
 function clampWidth(width: number): number {
 	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
+}
+
+/** Whether `target` closes or clears with Escape itself: a menu, a dialog, a list or a text field */
+function hasEscapeOfItsOwn(target: EventTarget | null): boolean {
+	return (
+		isTextField(target) ||
+		(target instanceof Element &&
+			target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]') !=
+				null)
+	);
 }
 
 const NOT_TEXT = new Set(['checkbox', 'radio', 'button', 'submit', 'range', 'color']);

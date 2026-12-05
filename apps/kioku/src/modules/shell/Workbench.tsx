@@ -8,6 +8,7 @@ import { findNode, reviewPlace, useWorkspace, type TabsCx } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
 import { FolderView } from './FolderView';
 import { Home, type THomeActions } from './home/Home';
+import { HomeBand } from './home/HomeWindow';
 import { ImportDialog } from './import/ImportDialog';
 import { NewTab } from './NewTab';
 import { MoveDialog } from './page-menu/MoveDialog';
@@ -78,7 +79,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const hasPanel = shownPath != null && !isFolder;
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
-			<TabStrip shell={shell} />
+			{/* Home is a place of the whole window, so its band takes the tab strip's place */}
+			{isHomeShown ? <HomeBand onBack={() => shell.hideHome()} /> : <TabStrip shell={shell} />}
 
 			{isHomeShown ? (
 				<main className="flex min-h-0 flex-1 px-2 pb-2">

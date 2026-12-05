@@ -29,11 +29,21 @@ Readable, but a second window for a list of a handful of cards is heavy, and a s
 
 ### A place above workspaces, at the tab strip's start
 
-Figma's file browser: the house before the file tabs shows the browser in place of the editor, and a file's tab goes back to it. Home covers the sidebar and the page while it shows, the workspace stays as it is underneath, and any tab goes back. Without a workspace open the window is Home, under the same band. This is the current fit.
+Figma's file browser: the house before the file tabs shows the browser in place of the editor, and a file's tab goes back to it. Home covered the sidebar and the page while it showed, but the workspace's tabs stayed in the header above it, with the house as the current chip before them: the band floated over a screen it didn't belong to, and its tabs said a page was open where none showed.
+
+### A place above workspaces, the window's whole
+
+Home is a place the window goes to, as a browser's start page is: the house in the workspace's tab strip goes there, and Home owns the whole window below the traffic lights, with no tabs and no house in its band. The way back is the open workspace's card, first on Home, Back in the band, ⌘[ and Escape, and the workspace comes back with its tabs as they were. This is the current fit.
+
+### Workspaces as tabs
+
+Each open workspace a tab in the band, Home a tab of its own, as a browser's windows of tabs. It would put several open workspaces, each with a lock, a watcher and an index, in one window, for a person who keeps a handful of folders. Not now.
 
 ## Decision
 
-- **Home is the shell's place**, `ShellCx.$isHomeShown`, shown by the house chip at the tab strip's start and left by anything that moves the tabs. It isn't saved: a restart opens on the pages. Without a workspace open, `HomeWindow` is the whole window.
+- **Home is a place, not a tab**, `ShellCx.$isHomeShown`. The house at the tab strip's start goes there, and shows only while a workspace is open. While Home shows, its band holds what a window needs and nothing that floats: the traffic lights and Back, which goes back to the workspace. The workspace's tabs and the house leave the band, and the sidebar and the tab's card stay mounted underneath. It isn't saved: a restart opens on the pages.
+- **Back to the workspace** is the open workspace's card, first among the workspaces and marked Open, Back and ⌘[ in the band, and Escape, unless a menu, a dialog or a field has the keys; each shows the tabs as they were. Anything that moves the tabs, such as ⌘T or a recent page, leaves Home too.
+- **Without a workspace open** the window is Home, `HomeWindow`, under a band with nothing in it, since there is nothing to go back to.
 - **The sidebar's pages mode is Pages**, so Home means one thing, see [every tab has a mode](tabs-and-modes.md).
 - **Workspaces are cards** with one of their pages in small, drawn from their files: the page visited last there on this device, else the one edited last. Rust reads a workspace that isn't open with `workspace_glimpse`, from its files alone: no index, lock or git, and nothing written, so reading never sets a folder up or marks it opened. It reads only a folder this device opened as a workspace, from Rust's own list of them, so the window can't have it read any other folder. Images in other workspaces aren't served to the window, so cards show emoji icons and glyphs.
 - **Recent is across workspaces**: the pages visited last, newest first, each opening in its own workspace. Visits are one device record, `recent-pages`, with the workspace, path and time, which each workspace's ⌘K and empty tab read their slice of.
@@ -43,6 +53,7 @@ Figma's file browser: the house before the file tabs shows the browser in place 
 ## Consequences
 
 - One place to start workspaces and see them all, which looks the same with a workspace open or not; the workspace menu switches between the same workspaces in two clicks, as Notion's does, from the same list on the device.
+- The band says where the person is: tabs while a workspace shows, none on Home. Home has no tab strip of its own to close, reorder or reopen.
 - Closing a workspace is rare, releasing its folder, so it lives in the File menu and ⌘K rather than the workspace menu, and goes to Home with no workspace open.
 - Home reads every listed workspace's files each time it shows: a workspace's newest file time and a few pages, fast for a handful of workspaces, and fresh, since nothing is cached.
 - A folder opened from the command line or `KIOKU_WORKSPACE` that is empty still starts as the sample, so a first `kioku ~/Notes` is a tour.

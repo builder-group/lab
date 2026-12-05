@@ -5,7 +5,7 @@ import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
-import { HomeWindow } from './home/HomeChip';
+import { HomeWindow } from './home/HomeWindow';
 import { Opening } from './start/Opening';
 import {
 	forgetFolder,
