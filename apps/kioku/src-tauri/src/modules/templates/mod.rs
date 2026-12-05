@@ -248,7 +248,7 @@ pub fn made_text(
     let mut made = made;
     for key in keys {
         let one = Map::from_iter([(key.clone(), set[key].clone())]);
-        made = frontmatter::set(&made, &one, &[]).map_err(refused)?;
+        made = apply::with_properties(&made, one, &[], &[], &[]).map_err(refused)?;
     }
     let made = title::with_title(&made, title, true).map_err(refused)?;
     return Ok(MadeText { text: made, links });

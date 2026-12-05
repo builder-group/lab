@@ -36,6 +36,23 @@ pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
         .collect();
 }
 
+/// `text` with its properties changed line by line as every writer changes them, the window's and an agent's alike:
+/// `rename` first, then `set` with its dates as the format writes them (`written_dates`), `remove` and `empty` as
+/// [`frontmatter::set_with_empty`] takes them
+pub fn with_properties(
+    text: &str,
+    set: Map<String, Value>,
+    remove: &[String],
+    empty: &[String],
+    rename: &[(String, String)],
+) -> Result<String, Refusal> {
+    let mut text = text.to_string();
+    for (from, to) in rename {
+        text = frontmatter::rename_key(&text, from, to)?;
+    }
+    return frontmatter::set_with_empty(&text, &written_dates(set), remove, empty);
+}
+
 /// What `link` did: its step, and the row it wrote in with its text before, so a create can take the link back
 pub(super) struct Linked {
     pub step: Step,
@@ -171,12 +188,7 @@ pub(super) fn set_properties(
         }
         wrote = Wrote::Merged;
     }
-    let mut text = current.clone();
-    for (from, to) in &rename {
-        text = frontmatter::rename_key(&text, from, to)
-            .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
-    }
-    let text = frontmatter::set_with_empty(&text, &set, &remove, &empty)
+    let text = with_properties(&current, set, &remove, &empty, &rename)
         .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
     if text == current {
         return Ok(Step {

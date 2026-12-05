@@ -35,7 +35,7 @@ mod remove;
 mod settings;
 mod write;
 
-pub use properties::written_dates;
+pub use properties::{with_properties, written_dates};
 
 use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
