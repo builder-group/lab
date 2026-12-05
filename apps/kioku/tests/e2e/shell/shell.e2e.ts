@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, openRow, sidebar, test } from '../test';
+import type { Locator } from '@playwright/test';
+import { clickOnHover, expect, openRow, sidebar, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup card’s steps from the workspace, and put it away and back', async ({
@@ -100,6 +101,49 @@ test.describe('shell', () => {
 		await expect(page.getByText("Recipes isn't there any more")).toBeVisible();
 		await trigger.click();
 		await expect(menu.getByRole('menuitem', { name: 'Recipes' })).toHaveCount(0);
+	});
+
+	test('should show each place a page opens in by its one icon, wherever it is opened from', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const icon = (control: Locator): Locator => control.locator('svg').first();
+
+		// The sidebar row's Open in side peek, and the peek's own mode once open
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true });
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
+		await expect(icon(page.getByRole('menuitem', { name: /^Open in side peek/ }))).toHaveClass(
+			/lucide-side-peek/
+		);
+		await page.keyboard.press('Escape');
+
+		// A view's row: the peek's Switch peek mode shows where it is, Open as full page the full page, and the menu
+		// names each place with its icon
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await expect(icon(page.getByRole('button', { name: 'Switch peek mode' }))).toHaveClass(
+			/lucide-side-peek/
+		);
+		await expect(icon(page.getByRole('button', { name: 'Open as full page' }))).toHaveClass(
+			/lucide-full-page/
+		);
+		await page.getByRole('button', { name: 'Switch peek mode' }).click();
+		for (const [name, place] of [
+			['Side peek', 'side-peek'],
+			['Center peek', 'center-peek'],
+			['Full page', 'full-page']
+		]) {
+			await expect(icon(page.getByRole('menuitemradio', { name }))).toHaveClass(
+				new RegExp(`lucide-${place}`)
+			);
+		}
+		await page.keyboard.press('Escape');
+
+		// The page panel's Page info, in the peek's bar as in the page's header
+		await expect(
+			icon(page.locator('[data-peek]').getByRole('button', { name: 'Page info' }))
+		).toHaveClass(/lucide-page-panel/);
 	});
 
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {

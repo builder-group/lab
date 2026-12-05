@@ -1,5 +1,5 @@
 import type React from 'react';
-import { CenterPeekIcon, FullPageIcon, SidePeekIcon } from '@/components';
+import { PLACE_ICONS } from '@/components';
 import type { OpenPagesIn } from '@/environment';
 
 /** Where a view opens its rows; a side peek when the view doesn't say, like Notion's tables */
@@ -11,16 +11,16 @@ export interface TOpenMode {
 	icon: React.FC<{ className?: string }>;
 }
 
-const SIDE_PEEK: TOpenMode = { mode: 'side_peek', label: 'Side peek', icon: SidePeekIcon };
+const SIDE_PEEK: TOpenMode = { mode: 'side_peek', label: 'Side peek', icon: PLACE_ICONS.side_peek };
 
 /**
- * Notion's "Open pages in", each with its icon. A row's Open, the view's setting and the peek's switch show the same
- * icon, so it tells where a row opens.
+ * Notion's "Open pages in", each with its place's icon. A row's Open, the view's setting and the peek's switch show the
+ * same icon, so it tells where a row opens.
  */
 export const OPEN_MODES: TOpenMode[] = [
 	SIDE_PEEK,
-	{ mode: 'center_peek', label: 'Center peek', icon: CenterPeekIcon },
-	{ mode: 'full_page', label: 'Full page', icon: FullPageIcon }
+	{ mode: 'center_peek', label: 'Center peek', icon: PLACE_ICONS.center_peek },
+	{ mode: 'full_page', label: 'Full page', icon: PLACE_ICONS.full_page }
 ];
 
 /** How a view opens its rows: a side peek when it doesn't say */

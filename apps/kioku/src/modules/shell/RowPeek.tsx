@@ -5,14 +5,14 @@ import {
 	ChevronDownIcon,
 	ChevronUpIcon,
 	IconButton,
-	Maximize2Icon,
 	Menu,
 	MenuContent,
 	MenuGroup,
 	MenuLabel,
 	MenuRadioGroup,
 	MenuRadioItem,
-	MenuTrigger
+	MenuTrigger,
+	PLACE_ICONS
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
@@ -261,7 +261,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	const controls = (
 		<>
 			<IconButton label="Open as full page" onClick={openFull}>
-				<Maximize2Icon />
+				<PLACE_ICONS.full_page />
 			</IconButton>
 			{isRow ? (
 				<Menu>

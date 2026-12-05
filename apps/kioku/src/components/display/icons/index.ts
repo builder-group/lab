@@ -4,6 +4,7 @@ export * from './types';
 export * from './logo';
 export * from './brands';
 export * from './glyphs';
+export * from './places';
 
 // Lucide's, under their `…Icon` names so none clashes with a component such as `Calendar`
 export {

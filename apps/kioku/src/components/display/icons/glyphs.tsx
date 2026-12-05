@@ -51,7 +51,7 @@ export const SidePeekIcon = createLucideIcon('side-peek', [
 /** Opens a page in the center peek: the page in the window's middle */
 export const CenterPeekIcon = createLucideIcon('center-peek', [
 	[...WINDOW],
-	['rect', { x: '8', y: '9.5', width: '8', height: '5', rx: '1', ...FILLED, key: 'page' }]
+	['rect', { x: '7', y: '8.5', width: '10', height: '7', rx: '1', ...FILLED, key: 'page' }]
 ]);
 
 /** Opens a page as a full page: the page filling the window */

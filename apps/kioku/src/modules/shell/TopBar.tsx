@@ -9,7 +9,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PagePanelIcon,
+	PLACE_ICONS,
 	StarIcon,
 	Tooltip,
 	tryOrTell
@@ -239,7 +239,7 @@ export const PageActions: React.FC<{
 					aria-pressed={panel.isShown}
 					onClick={() => shell.togglePagePanel(panel.pane)}
 				>
-					<PagePanelIcon />
+					<PLACE_ICONS.page_panel />
 				</IconButton>
 			) : null}
 			<PageMenu path={path} shell={shell} isPeek={isPeek} />
