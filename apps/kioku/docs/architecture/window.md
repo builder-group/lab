@@ -32,7 +32,7 @@ editor ← database, source-control, page
 
 `WorkspaceCx` is one open folder. It coordinates parts that each keep one concept, and every write goes through it:
 
-- `FileTree`, `workspace.tree`, holds the files as Rust last listed them, with their orders, titles, icons and `kioku.yaml`, and drops a read older than one applied. It is the window's one source of titles: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
+- `FileTree`, `workspace.tree`, holds the files as Rust lists them, in the sidebar's order, with their titles, icons and `kioku.yaml`. It is the window's one answer to what is at a path and what it is (`has`, `entry`, `isPage`). A write that makes, moves or deletes pages and folders answers how it changed the list (`pages::listing`): the paths gone, and the entries there, each placed after the one before it in its folder. The tree takes that at once, and its titles and icons follow the moves, so what the write did shows before the list is read again, and a read asked before it is dropped as older. It is the window's one source of titles too: Rust's for every page and database, the last one read for a path gone since, and a plain folder's name.
 - `PathFollower`, `workspace.paths`, follows pages through renames and moves: who a page is, where a page asked for by an old path is now, and the old paths lists still show.
 - `LinkResolver`, `workspace.links`, keeps what links name, see [resolving links](writing-files.md#resolving-links).
 - `OpenPages` holds the open pages, one `PageCx` each, which own a page's text, its typing on the way to disk and its reads: it writes their typing before a command, and has those a write changed read again.
@@ -50,7 +50,7 @@ The window calls Rust's commands from `@/environment`, by one rule each:
 - **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`.**
 - **Reads and commands that change no workspace file** are called from `@/environment` where they are needed, with `workspace.root`, never through a forward on `WorkspaceCx`: a database read or queried, a search, a file's text at a version, a page split or parsed into blocks, or answers that change a text without writing it, such as a view block's settings. `WorkspaceCx.read` is the one read of its own, since a page that waits in memory reads as its draft.
 
-A new page opens as soon as its file is written, with the keys typed since it was asked for held for its title, then typed into its editor as if pressed then. A rename or move keeps the open page's view and editor, since tabs and the peek key a page by `PathFollower`'s identity, and while a title is typed, the tab, sidebar and rows show it before the rename lands.
+A new page opens as soon as its file is written and listed, with the keys typed since it was asked for held for its title, then typed into its editor as if pressed then. A rename or move keeps the open page's view and editor, since tabs and the peek key a page by `PathFollower`'s identity, and while a title is typed, the tab, sidebar and rows show it before the rename lands.
 
 ### Undo for data
 
