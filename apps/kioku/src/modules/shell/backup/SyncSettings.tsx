@@ -8,7 +8,7 @@ import { syncLabel } from './sync-view';
 import { useSyncView } from './use-sync-view';
 
 /**
- * Backing up, the Sync section of Settings: a repository's address to connect while there
+ * Backing up, the Backup group of Settings › Versions and backup: a repository's address to connect while there
  * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
  * Signing in is the Mac's own git setup, so nothing here asks for a password.

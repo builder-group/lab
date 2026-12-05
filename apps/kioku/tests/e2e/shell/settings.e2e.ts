@@ -237,4 +237,105 @@ test.describe('settings', () => {
 			.fill('Components: Inputs');
 		await expect(palette.getByRole('button', { name: /^Components: Inputs/ })).toBeHidden();
 	});
+
+	test('should open each section from the sidebar, its groups in their order, and keep each row’s choice on this device', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+Comma');
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		const groupsOf = async (section: string): Promise<string[]> => {
+			await nav.getByRole('button', { name: section, exact: true }).click();
+			return page
+				.getByRole('main', { name: `Settings: ${section}` })
+				.getByRole('region')
+				.evaluateAll((groups) => groups.map((group) => group.getAttribute('aria-label') ?? ''));
+		};
+		expect(await groupsOf('Preferences')).toEqual(['Appearance', 'Pages', 'App']);
+		expect(await groupsOf('Workspace')).toEqual(['General', 'Connections']);
+		expect(await groupsOf('Versions and backup')).toEqual(['Backup', 'Versions']);
+		expect(await groupsOf('Shortcuts')).toHaveLength(5);
+		expect(await groupsOf('About')).toEqual([]);
+
+		// Each kind of control in Preferences, then Make versions as one choice of when, all kept after a reload
+		await nav.getByRole('button', { name: 'Preferences', exact: true }).click();
+		const preferences = page.getByRole('main', { name: 'Settings: Preferences' });
+		const choose = async (main: Locator, setting: string, option: string): Promise<void> => {
+			await main.getByRole('combobox', { name: setting }).click();
+			await page.getByRole('option', { name: option }).click();
+			await expect(main.getByRole('combobox', { name: setting })).toHaveText(option);
+		};
+		await preferences.getByRole('switch', { name: 'Wrap code' }).click();
+		await preferences.getByRole('switch', { name: 'Smart quotes' }).click();
+		await choose(preferences, 'Load embeds', 'On click');
+		await choose(preferences, 'Open on start', 'Choose a workspace');
+		// Back, so the reload opens this workspace again
+		await choose(preferences, 'Open on start', 'Last workspace');
+		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
+		const versions = page.getByRole('main', { name: 'Settings: Versions and backup' });
+		await choose(versions, 'Make versions', 'After a break of 5 min');
+		await versions.getByRole('switch', { name: 'Back up after each version' }).click();
+
+		await page.reload();
+		await expect(sidebar(page)).toBeVisible();
+		await page.keyboard.press('Meta+Comma');
+		await expect(preferences.getByRole('switch', { name: 'Wrap code' })).toBeChecked();
+		await expect(preferences.getByRole('switch', { name: 'Smart quotes' })).not.toBeChecked();
+		await expect(preferences.getByRole('combobox', { name: 'Load embeds' })).toHaveText('On click');
+		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
+		await expect(versions.getByRole('combobox', { name: 'Make versions' })).toHaveText(
+			'After a break of 5 min'
+		);
+		await expect(
+			versions.getByRole('switch', { name: 'Back up after each version' })
+		).not.toBeChecked();
+		// None of it in the workspace
+		expect(await workspace.exists('kioku.yaml')).toBe(false);
+
+		await nav.getByRole('button', { name: 'About', exact: true }).click();
+		await page
+			.getByRole('main', { name: 'Settings: About' })
+			.getByRole('button', { name: 'Copy' })
+			.click();
+		await expect(page.getByText('Copied version')).toBeVisible();
+	});
+
+	test('should keep every row’s control inside its card at the narrowest Settings', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		// As narrow as the window gets with the sidebar beside Settings; narrower, the sidebar gives way
+		await page.setViewportSize({ width: 850, height: 820 });
+		await page.keyboard.press('Meta+Comma');
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		for (const section of [
+			'Preferences',
+			'Workspace',
+			'Versions and backup',
+			'Shortcuts',
+			'About'
+		]) {
+			await nav.getByRole('button', { name: section, exact: true }).click();
+			const main = page.getByRole('main', { name: `Settings: ${section}` });
+			await expect(main.locator('[data-slot="card"]').first()).toBeVisible();
+			const outside = await main.locator('[data-slot="card"]').evaluateAll((cards) =>
+				cards.flatMap((card) => {
+					const edge = card.getBoundingClientRect();
+					// Every control a person sees: a row's, the backup form's fields and buttons, and the shortcuts' keys
+					const controls = card.querySelectorAll(
+						'[data-slot="setting-control"], [data-setting] button, [data-setting] input:not([type="hidden"]):not([aria-hidden="true"]), kbd'
+					);
+					return [...controls].flatMap((control) => {
+						const box = control.getBoundingClientRect();
+						const isInside = box.left >= edge.left - 0.5 && box.right <= edge.right + 0.5;
+						const name = control.closest('[data-setting]')?.getAttribute('data-setting');
+						return isInside || box.width === 0 ? [] : [name ?? control.textContent ?? ''];
+					});
+				})
+			);
+			expect(outside, section).toEqual([]);
+		}
+	});
 });

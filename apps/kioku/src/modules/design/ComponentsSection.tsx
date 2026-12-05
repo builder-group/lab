@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import React from 'react';
-import { SegmentedControl, Spinner } from '@/components';
+import { SegmentedControl, SettingsHeader, Spinner } from '@/components';
 import { DESIGN_CATEGORIES, designCategory, type TDesignCategoryId } from './categories';
 import { ThemeIslands, type TThemeShown } from './kit/Section';
 
@@ -17,17 +17,13 @@ export const ComponentsSection: React.FC<{ part: string | null }> = (props) => {
 	const Examples = EXAMPLES[category.id];
 	return (
 		<>
-			<header className="flex items-start gap-6">
-				<div className="flex min-w-0 flex-1 flex-col gap-1">
-					<h2 className="text-base-content text-xl font-medium">{category.label}</h2>
-					<p className="text-subtle text-sm">{category.description}</p>
-				</div>
+			<SettingsHeader title={category.label} description={category.description}>
 				<SegmentedControl<TThemeShown>
 					value={shown}
 					onValueChange={(value) => $themeShown.set(value)}
 					options={THEMES}
 				/>
-			</header>
+			</SettingsHeader>
 			<React.Suspense fallback={<Spinner className="mx-auto mt-16" />}>
 				<ThemeIslands key={category.id} shown={shown}>
 					<Examples />

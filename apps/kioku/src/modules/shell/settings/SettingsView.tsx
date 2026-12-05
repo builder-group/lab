@@ -2,11 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
-	Card,
-	CloudIcon,
 	ComponentIcon,
 	copyText,
 	FolderIcon,
+	HistoryIcon,
 	InfoIcon,
 	Input,
 	Kbd,
@@ -14,6 +13,8 @@ import {
 	SegmentedControl,
 	Select,
 	SettingRow,
+	SettingsGroup,
+	SettingsHeader,
 	SidebarRow,
 	SidebarSection,
 	SlidersHorizontalIcon,
@@ -56,7 +57,7 @@ import { useDeveloperTools } from './developer-tools';
 export const SETTINGS_SECTIONS: TSettingsSectionInfo[] = [
 	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
 	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
-	{ id: 'sync', label: 'Backup', icon: CloudIcon, group: 'This workspace' },
+	{ id: 'sync', label: 'Versions and backup', icon: HistoryIcon, group: 'This workspace' },
 	{ id: 'shortcuts', label: 'Shortcuts', icon: KeyboardIcon, group: appConfig.name },
 	{ id: 'about', label: 'About', icon: InfoIcon, group: appConfig.name },
 	{
@@ -110,14 +111,14 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 					<main
 						aria-label={`Settings: ${label}`}
 						className={cn(
-							'mx-auto flex flex-col gap-8 px-10 pt-8 pb-12',
+							'mx-auto flex w-full flex-col gap-10 px-10 pt-8 pb-12',
 							// Components shows its examples side by side in both themes, which needs a page's width
 							section === 'components' ? 'max-w-(--w-page-wide)' : 'max-w-(--w-settings-column)'
 						)}
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
 						{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
-						{section === 'sync' ? <SyncSection /> : null}
+						{section === 'sync' ? <VersionsSection /> : null}
 						{section === 'shortcuts' ? <ShortcutsSection /> : null}
 						{section === 'about' ? <AboutSection /> : null}
 						{section === 'components' ? <ComponentsSection part={part} /> : null}
@@ -182,7 +183,10 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 	);
 };
 
-/** The person's own settings on this Mac, grouped as Notion's Preferences are */
+/**
+ * The person's own settings on this Mac, grouped as Notion's Preferences are: how Kioku looks, how pages behave, and
+ * the app itself, the most used first in each
+ */
 const PreferencesSection: React.FC = () => {
 	const { theme, setTheme } = useTheme();
 	const codeWrap = useCodeWrap();
@@ -193,7 +197,7 @@ const PreferencesSection: React.FC = () => {
 	const developerTools = useDeveloperTools();
 	return (
 		<>
-			<SectionTitle title="Preferences" description="How Kioku looks and behaves on this Mac" />
+			<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
 			<SettingsGroup title="Appearance">
 				<Setting id="theme" label="Theme" description="Light, dark, or as macOS is set">
 					<SegmentedControl<TTheme>
@@ -220,6 +224,17 @@ const PreferencesSection: React.FC = () => {
 			</SettingsGroup>
 			<SettingsGroup title="Pages">
 				<Setting
+					id="week-start"
+					label="Start week on Monday"
+					description="Calendars and new weekly repeats start their week on Monday, else on Sunday"
+				>
+					<Switch
+						aria-label="Start week on Monday"
+						checked={weekStart.isMonday}
+						onCheckedChange={(checked) => weekStart.set(checked)}
+					/>
+				</Setting>
+				<Setting
 					id="smart-quotes"
 					label="Smart quotes"
 					description="Typed quotes and apostrophes curl, except in code and equations"
@@ -235,44 +250,27 @@ const PreferencesSection: React.FC = () => {
 					label="Load embeds"
 					description="Videos, maps, playlists and other pages load as they come into view, or each on a click"
 				>
-					<SegmentedControl<TFrameLoading>
+					<Select<TFrameLoading>
+						label="Load embeds"
 						value={embedLoading}
 						onValueChange={setEmbedLoading}
-						options={[
-							{ value: 'auto', label: 'Automatically' },
-							{ value: 'click', label: 'On click' }
-						]}
-					/>
-				</Setting>
-				<Setting
-					id="week-start"
-					label="Start week on Monday"
-					description="Calendars and new weekly repeats start their week on Monday, else on Sunday"
-				>
-					<Switch
-						aria-label="Start week on Monday"
-						checked={weekStart.isMonday}
-						onCheckedChange={(checked) => weekStart.set(checked)}
+						options={EMBED_LOADING}
 					/>
 				</Setting>
 			</SettingsGroup>
-			<SettingsGroup title="Starting Kioku">
+			<SettingsGroup title="App">
 				<Setting
 					id="open-on-start"
 					label="Open on start"
-					description="Choose what opens when you start Kioku"
+					description="What opens when you start Kioku"
 				>
-					<SegmentedControl<TOpenOnStart>
+					<Select<TOpenOnStart>
+						label="Open on start"
 						value={openOnStart.value}
 						onValueChange={openOnStart.set}
-						options={[
-							{ value: 'last', label: 'Last workspace' },
-							{ value: 'choose', label: 'Choose a workspace' }
-						]}
+						options={OPEN_ON_START}
 					/>
 				</Setting>
-			</SettingsGroup>
-			<SettingsGroup title="Developer">
 				<Setting
 					id="developer-tools"
 					label="Developer tools"
@@ -289,19 +287,28 @@ const PreferencesSection: React.FC = () => {
 	);
 };
 
+const EMBED_LOADING = [
+	{ value: 'auto', label: 'Automatically' },
+	{ value: 'click', label: 'On click' }
+] as const;
+
+const OPEN_ON_START = [
+	{ value: 'last', label: 'Last workspace' },
+	{ value: 'choose', label: 'Choose a workspace' }
+] as const;
+
+/** What is set once for the folder: its name, where it is, and the apps that connect to it */
 const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
 	const name = useFeatureState(workspace.tree.$name);
-	const versions = useFeatureState(workspace.versions.$settings);
-	const [user, setUser] = React.useState(workspace.info.user);
 	return (
 		<>
-			<SectionTitle
+			<SettingsHeader
 				title="Workspace"
-				description="This folder of pages, its versions, and the apps that work with it"
+				description="This folder of pages, and the apps that work with it"
 			/>
-			<SettingsGroup>
+			<SettingsGroup title="General">
 				<Setting
 					id="workspace-name"
 					label="Name"
@@ -332,58 +339,6 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					</Button>
 				</Setting>
 			</SettingsGroup>
-			<SettingsGroup title="Versions">
-				<Setting
-					id="author"
-					label="Your name on versions"
-					description="History shows it on the versions you save. Kept on this Mac, for this workspace."
-					isStacked
-				>
-					<TextSetting
-						key={user}
-						label="Your name on versions"
-						value={user}
-						onCommit={(next) =>
-							tryOrTell("Couldn't change your name", async () =>
-								setUser(await workspace.settings.setAuthorName(next))
-							)
-						}
-					/>
-				</Setting>
-				<Setting
-					id="versions"
-					label="Make versions"
-					description="Your edits are saved on disk either way. Kept on this Mac, for this workspace."
-				>
-					<Select
-						label="Make versions"
-						value={versions.isAutomatic ? 'automatic' : 'manual'}
-						onValueChange={(value) =>
-							workspace.versions.setSettings({ isAutomatic: value === 'automatic' })
-						}
-						options={VERSION_MODES}
-					/>
-				</Setting>
-				{versions.isAutomatic ? (
-					<Setting
-						id="version-break"
-						label="After a break of"
-						description="Also when you close Kioku, and at midnight"
-					>
-						<Select
-							label="After a break of"
-							value={String(versions.idleMinutes)}
-							onValueChange={(value) =>
-								workspace.versions.setSettings({ idleMinutes: Number(value) as TIdleMinutes })
-							}
-							options={IDLE_MINUTES.map((minutes) => ({
-								value: String(minutes),
-								label: `${minutes} min`
-							}))}
-						/>
-					</Setting>
-				) : null}
-			</SettingsGroup>
 			<SettingsGroup title="Connections">
 				<Setting
 					id="agents"
@@ -408,29 +363,30 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-const VERSION_MODES = [
-	{ value: 'automatic', label: 'Automatically' },
-	{ value: 'manual', label: 'Only when I save' }
-] as const;
-
-/** Backing up to a git repository and syncing through it, see `SyncSettings` */
-const SyncSection: React.FC = () => {
-	const { versions } = useWorkspace();
+/**
+ * The workspace's versions and their copy elsewhere, one flow on one page: backing up to a git repository and syncing
+ * through it, see `SyncSettings`, first, since History's backup badge and the setup card land on it, then when versions
+ * are made and the name they carry. All of it is kept on this Mac, for this workspace.
+ */
+const VersionsSection: React.FC = () => {
+	const workspace = useWorkspace();
+	const { versions } = workspace;
 	const settings = useFeatureState(versions.$settings);
+	const [user, setUser] = React.useState(workspace.info.user);
 	return (
 		<>
-			<SectionTitle
-				title="Backup"
-				description="Back up this workspace and sync it between your devices"
+			<SettingsHeader
+				title="Versions and backup"
+				description="Versions of this workspace, and a copy of them on your other devices"
 			/>
-			<SettingTarget id="backup">
-				<SyncSettings />
-			</SettingTarget>
-			<SettingsGroup>
+			<SettingsGroup title="Backup">
+				<SettingTarget id="backup">
+					<SyncSettings />
+				</SettingTarget>
 				<Setting
 					id="backup-after-version"
 					label="Back up after each version"
-					description="When the workspace is backed up. Kept on this Mac."
+					description="Once the workspace is backed up"
 				>
 					<Switch
 						aria-label="Back up after each version"
@@ -439,9 +395,56 @@ const SyncSection: React.FC = () => {
 					/>
 				</Setting>
 			</SettingsGroup>
+			<SettingsGroup title="Versions">
+				<Setting
+					id="versions"
+					label="Make versions"
+					description="Also when you close Kioku, and at midnight. Your edits are saved on disk either way."
+				>
+					<Select
+						label="Make versions"
+						value={settings.isAutomatic ? String(settings.idleMinutes) : MANUAL}
+						onValueChange={(value) =>
+							versions.setSettings(
+								value === MANUAL
+									? { isAutomatic: false }
+									: { isAutomatic: true, idleMinutes: Number(value) as TIdleMinutes }
+							)
+						}
+						options={VERSION_MODES}
+					/>
+				</Setting>
+				<Setting
+					id="author"
+					label="Your name on versions"
+					description="History shows it on the versions you save"
+					isStacked
+				>
+					<TextSetting
+						key={user}
+						label="Your name on versions"
+						value={user}
+						onCommit={(next) =>
+							tryOrTell("Couldn't change your name", async () =>
+								setUser(await workspace.settings.setAuthorName(next))
+							)
+						}
+					/>
+				</Setting>
+			</SettingsGroup>
 		</>
 	);
 };
+
+// Make versions in one choice: after a break of so many minutes, or only by hand, which keeps the minutes for later
+const MANUAL = 'manual';
+const VERSION_MODES = [
+	...IDLE_MINUTES.map((minutes) => ({
+		value: String(minutes),
+		label: `After a break of ${minutes} min`
+	})),
+	{ value: MANUAL, label: 'Only when I save' }
+];
 
 /**
  * The app's keyboard shortcuts, listed from the tables the shell's and the editor's keys run from, so the list never
@@ -451,12 +454,12 @@ const ShortcutsSection: React.FC = () => {
 	const groups = React.useMemo(() => [...shellShortcuts(), ...editorShortcuts()], []);
 	return (
 		<>
-			<SectionTitle
+			<SettingsHeader
 				title="Shortcuts"
 				description="Keys for what you do most, as the menus and tooltips show them"
 			/>
-			<SettingTarget id="shortcuts">
-				<div className="flex flex-col gap-8">
+			<SettingTarget id="shortcuts" className="-mx-4 rounded-(--radius-card) px-4">
+				<div className="flex flex-col gap-10">
 					{groups.map((group) => (
 						<SettingsGroup key={group.title} title={group.title}>
 							{group.rows.map((row) => (
@@ -488,7 +491,7 @@ const ShortcutsSection: React.FC = () => {
 const AboutSection: React.FC = () => {
 	return (
 		<>
-			<SectionTitle
+			<SettingsHeader
 				title="About"
 				description="Notes in plain files you own, with every version kept"
 			/>
@@ -533,34 +536,6 @@ const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 		<Button variant="outline" size="sm" onClick={() => openLink('url', url)}>
 			{children}
 		</Button>
-	);
-};
-
-const SectionTitle: React.FC<{ title: string; description: string }> = (props) => {
-	const { title, description } = props;
-	return (
-		<header className="flex flex-col gap-1">
-			<h2 className="text-base-content text-xl font-medium">{title}</h2>
-			<p className="text-subtle text-sm">{description}</p>
-		</header>
-	);
-};
-
-/**
- * Rows under a section's title on a card, divided by hairlines, so related settings read as one group, with a heading
- * of their own above the card when given
- */
-const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
-	const { title, children } = props;
-	const rows = <Card variant="rows">{children}</Card>;
-	if (title == null) {
-		return rows;
-	}
-	return (
-		<section aria-label={title} className="flex flex-col gap-3">
-			<h3 className="text-base-content text-base font-medium">{title}</h3>
-			{rows}
-		</section>
 	);
 };
 
@@ -648,15 +623,23 @@ function useSettingFocus(id: string): boolean {
 
 const HIGHLIGHT_MS = 1600;
 
-/** A setting that isn't one row, such as Sync's, which ⌘K lands on as on a row */
-const SettingTarget: React.FC<{ id: string; children: React.ReactNode }> = (props) => {
-	const { id, children } = props;
+/**
+ * A setting that isn't one row, which ⌘K lands on as on a row: Backup's form, a row of its card with a row's padding,
+ * or the whole list of Shortcuts, placed by `className`
+ */
+const SettingTarget: React.FC<{ id: string; className?: string; children: React.ReactNode }> = (
+	props
+) => {
+	const { id, className = 'p-4', children } = props;
 	const isHighlighted = useSettingFocus(id);
 	return (
 		<div
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
-			className="-mx-2 rounded px-2 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+			className={cn(
+				'transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				className
+			)}
 		>
 			{children}
 		</div>

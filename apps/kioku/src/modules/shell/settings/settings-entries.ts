@@ -57,24 +57,6 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 	{ id: 'workspace-name', label: 'Workspace name', section: 'workspace', keywords: ['rename'] },
 	{ id: 'folder', label: 'Folder', section: 'workspace', keywords: ['finder', 'path', 'reveal'] },
 	{
-		id: 'author',
-		label: 'Your name on versions',
-		section: 'workspace',
-		keywords: ['author', 'user', 'git name']
-	},
-	{
-		id: 'versions',
-		label: 'Make versions',
-		section: 'workspace',
-		keywords: ['versions', 'automatic', 'save', 'commit', 'history']
-	},
-	{
-		id: 'version-break',
-		label: 'After a break of',
-		section: 'workspace',
-		keywords: ['versions', 'break', 'idle', 'minutes']
-	},
-	{
 		id: 'agents',
 		label: 'Agents',
 		section: 'workspace',
@@ -92,6 +74,18 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		label: 'Back up after each version',
 		section: 'sync',
 		keywords: ['backup', 'sync', 'push', 'versions']
+	},
+	{
+		id: 'versions',
+		label: 'Make versions',
+		section: 'sync',
+		keywords: ['versions', 'automatic', 'save', 'commit', 'history', 'break', 'idle', 'minutes']
+	},
+	{
+		id: 'author',
+		label: 'Your name on versions',
+		section: 'sync',
+		keywords: ['author', 'user', 'git name']
 	},
 	{
 		id: 'shortcuts',

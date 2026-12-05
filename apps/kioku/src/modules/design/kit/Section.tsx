@@ -1,24 +1,18 @@
 import React from 'react';
-import { Card, PortalContainerContext, SettingRow } from '@/components';
+import { PortalContainerContext, SettingRow, SettingsGroup } from '@/components';
 import { cn } from '@/lib';
 
 /**
  * One component on Settings › Components: its name, the one line it is for, then a card of rows. The page is built
- * from the product's own parts, `Card variant="rows"` and `SettingRow`, so it looks as Settings do and has no demo kit
- * of its own to drift.
+ * from the product's own parts, `SettingsGroup` and `SettingRow`, so it looks as Settings do and has no demo kit of its
+ * own to drift.
  */
 export const Section: React.FC<TSectionProps> = (props) => {
 	const { title, doc, children } = props;
 	return (
-		<section aria-label={title} className="flex flex-col gap-3">
-			<header className="flex flex-col gap-0.5">
-				<h3 className="text-base-content text-base font-medium">{title}</h3>
-				{doc != null ? <p className="text-subtle text-sm text-pretty">{doc}</p> : null}
-			</header>
-			<Card variant="rows" className="@container">
-				{children}
-			</Card>
-		</section>
+		<SettingsGroup title={title} description={doc}>
+			{children}
+		</SettingsGroup>
 	);
 };
 
