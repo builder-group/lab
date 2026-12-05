@@ -23,7 +23,7 @@ import {
 	weekday
 } from '@/lib';
 import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName, pageAncestors, PageIcon, useWorkspace } from '../workspace';
+import { baseName, pageAncestors, PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
 import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 
 /**
@@ -46,31 +46,20 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
 	const workspaceName = useFeatureState(workspace.tree.$name);
-	const needle = foldText(query?.query.trim() ?? '');
-	// How many more pages "N more results" showed for this search
-	const [more, setMore] = React.useState({ needle, count: 0 });
-	const moreCount = more.needle === needle ? more.count : 0;
-	const options = React.useMemo(() => {
-		if (query == null) {
-			return [];
-		}
-		// Where a page is, as Notion's second line says it: its parents' titles, or the workspace at the top
-		const where = (path: string): string => {
-			const ancestors = pageAncestors(path, workspace.tree);
-			return ancestors.length > 0 ? ancestors.map((a) => a.title).join(' / ') : workspaceName;
-		};
-		return searchOptions(query, pages, isTemplate, workspace.tree, where, moreCount);
-	}, [query, pages, isTemplate, workspace.tree, workspaceName, moreCount]);
+	// How many more pages "N more results" showed for a search
+	const [more, setMore] = React.useState({ needle: '', count: 0 });
+	const { needle, options, isHidden } = React.useMemo(
+		() => searchList(query, pages, { isTemplate, tree: workspace.tree, name: workspaceName, more }),
+		[query, pages, isTemplate, workspace.tree, workspaceName, more]
+	);
 	// The highlight goes back to the first row whenever the search changes
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const navigation = useListNavigation({ count: options.length, resetKey: needle, listRef });
-	// A mention menu that finds no day or page once a space is typed was likely just an @ in text, so it steps aside
-	const isHidden =
-		query?.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
 
-	const pick = (option: TOption): void => {
+	const pick = (option: TOption, forNeedle: string): void => {
 		if (option.kind === 'more') {
-			setMore({ needle, count: moreCount + MORE_PAGES });
+			const shown = more.needle === forNeedle ? more.count : 0;
+			setMore({ needle: forNeedle, count: shown + MORE_PAGES });
 		} else if (option.kind === 'date') {
 			search.pick('date_mention', option.isTemplateDay === true ? null : option.value);
 		} else {
@@ -78,20 +67,29 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		}
 	};
 
+	// Keys arrive from the editor faster than the list renders, such as a title typed and Enter at once, so they read
+	// the search as it is now rather than as last rendered, as the `/` menu does
 	const onKey = useEventCallback((key: string): boolean => {
-		if (isHidden) {
+		const now = searchList(search.$query.get(), linkTargets(workspace.tree.$files.get()), {
+			isTemplate,
+			tree: workspace.tree,
+			name: workspace.tree.$name.get(),
+			more
+		});
+		if (now.isHidden) {
 			return false;
 		}
+		const live = { count: now.options.length, resetKey: now.needle };
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
-			navigation.move(key === 'ArrowDown' ? 1 : -1);
+			navigation.move(key === 'ArrowDown' ? 1 : -1, live);
 			return true;
 		}
 		if (key === 'Enter' || key === 'Tab') {
-			const option = options[navigation.active];
+			const option = now.options[navigation.current(live)];
 			if (option == null) {
 				return false;
 			}
-			pick(option);
+			pick(option, now.needle);
 			return true;
 		}
 		return key === 'Escape';
@@ -138,7 +136,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						aria-selected={index === navigation.active}
 						aria-label={option.name}
 						{...navigation.row(index)}
-						onClick={() => pick(option)}
+						onClick={() => pick(option, needle)}
 						// A page's row has two lines, its title and where it is, as Notion's
 						className={cn(option.where != null && 'h-auto py-1')}
 					>
@@ -314,6 +312,39 @@ interface TOption {
 	/** A page's file, for its icon */
 	path?: string;
 	group: string;
+}
+
+/**
+ * The search `query` asks for among the pages `targets`: what it searches for, its rows, and whether it steps aside,
+ * as a mention menu that finds no day or page once a space is typed was likely just an @ in text
+ */
+function searchList(
+	query: TLinkQuery | null,
+	targets: string[],
+	context: {
+		isTemplate: boolean;
+		tree: WorkspaceCx['tree'];
+		/** The workspace's name, where a top-level page is */
+		name: string;
+		/** How many more pages "N more results" showed, for its search */
+		more: { needle: string; count: number };
+	}
+): { needle: string; options: TOption[]; isHidden: boolean } {
+	const needle = foldText(query?.query.trim() ?? '');
+	if (query == null) {
+		return { needle, options: [], isHidden: false };
+	}
+	const { isTemplate, tree, name, more } = context;
+	// Where a page is, as Notion's second line says it: its parents' titles, or the workspace at the top
+	const where = (path: string): string => {
+		const ancestors = pageAncestors(path, tree);
+		return ancestors.length > 0 ? ancestors.map((a) => a.title).join(' / ') : name;
+	};
+	const moreCount = more.needle === needle ? more.count : 0;
+	const options = searchOptions(query, targets, isTemplate, tree, where, moreCount);
+	const isHidden =
+		query.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
+	return { needle, options, isHidden };
 }
 
 /**
