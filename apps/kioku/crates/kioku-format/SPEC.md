@@ -441,6 +441,7 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 - **Adding never changes a version.** A new key, attribute, block or form is read by newer readers and kept by older ones.
 - **Removing or renaming does,** and the update step rewrites the old form. If a view's `limit` were renamed `page_size`, views would become `view@2`, and the update step would rewrite `limit` in every `view@1` block.
 - **Old names keep their meaning.** A key or form never gets a new meaning. So a page out of its workspace or an untagged fence is never misread: at worst a removed form shows as unknown, kept as written.
+- **Before the first release.** Until Kioku's first release, version 1 of every family isn't frozen: a key or form may still change its meaning, such as a default, without a new version, a migration or an update step, and a workspace an earlier build wrote may read differently. The rules above hold from the first release on, which freezes each family's version 1 as this spec has it then.
 - **Written on create.** A writer writes the tag as the first key of a `kioku.yaml` or `database.yaml` it makes, and keeps a tag the text has.
 - **A tag that doesn't fit,** one naming another kind of file or without a version, reads as the current version, and a reader says so.
 - **Newer versions.** A file in a version newer than the reader knows is read as well as it can be and never written, by anyone writing through that reader. A `kioku.yaml` in a newer version holds every file of the workspace so.
