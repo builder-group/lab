@@ -78,7 +78,7 @@ test.describe('sidebar', () => {
 		await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeVisible();
 	});
 

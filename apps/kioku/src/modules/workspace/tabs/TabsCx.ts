@@ -30,7 +30,7 @@ import {
  * The open tabs of a workspace, like Notion's: each shows a page, a database, a review or Settings, and has its own
  * back and forward history. The current tab's place is what the window shows, see `WorkspaceCx.$openPath`.
  *
- * Every tab has a mode, Home, Versions or Settings, and the sidebar shows the current tab's. Versions and Settings
+ * Every tab has a mode, Pages, Versions or Settings, and the sidebar shows the current tab's. Versions and Settings
  * have one tab each, which their sidebar reuses and which isn't kept across a restart. See
  * docs/decisions/tabs-and-modes.md.
  */
@@ -54,8 +54,8 @@ export class TabsCx {
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab
 	private closed: TClosedTab[] = [];
 	private readonly saved: TDeviceRecord<TTabs | null>;
-	// The Home tab current last, which leaving a mode goes back to
-	private lastHomeId: string | null = null;
+	// The Pages tab current last, which leaving a mode goes back to
+	private lastPagesId: string | null = null;
 	// What each mode's tab showed last, so the mode opens on it again
 	private lastPlace: Partial<Record<TTabMode, string>> = {};
 	// How far each tab's pages were scrolled, by tab and path, in memory, so Back and Forward return to the place
@@ -96,7 +96,7 @@ export class TabsCx {
 
 	/**
 	 * Shows `path` in the current tab, in a new tab, or in a new tab behind the current one. A place of Versions or
-	 * Settings shows in that mode's tab, see `show`. From those tabs, a page opens in the Home tab current last, or
+	 * Settings shows in that mode's tab, see `show`. From those tabs, a page opens in the Pages tab current last, or
 	 * selects a tab already showing it, like VS Code's editors, so leaving a review never stacks a second tab of the
 	 * same page.
 	 */
@@ -107,17 +107,17 @@ export class TabsCx {
 		}
 		if (target === 'current-tab') {
 			const current = currentTab(this.$tabs.get());
-			if (modeOf(current.path) === 'home') {
+			if (modeOf(current.path) === 'pages') {
 				this.navigate(path);
 				return;
 			}
 			const showing = this.$tabs.get().list.find((tab) => tab.path === path);
-			const home = showing ?? this.homeTab();
-			if (home == null) {
+			const pagesTab = showing ?? this.pagesTab();
+			if (pagesTab == null) {
 				this.open(path, 'new-tab');
 				return;
 			}
-			this.select(home.id);
+			this.select(pagesTab.id);
 			this.navigate(path);
 			return;
 		}
@@ -145,12 +145,12 @@ export class TabsCx {
 	}
 
 	/**
-	 * Shows a mode: Home goes back to the pages, see `goHome`, and Versions and Settings select their tab, or open it on
-	 * what it showed last. Choosing another mode leaves the current one, so its tab closes, as going Home does.
+	 * Shows a mode: Pages goes back to the pages, see `showPages`, and Versions and Settings select their tab, or open it on
+	 * what it showed last. Choosing another mode leaves the current one, so its tab closes, as going to Pages does.
 	 */
 	openMode(mode: TTabMode): void {
-		if (mode === 'home') {
-			this.goHome();
+		if (mode === 'pages') {
+			this.showPages();
 			return;
 		}
 		const left = currentTab(this.$tabs.get());
@@ -162,23 +162,23 @@ export class TabsCx {
 			this.show(this.lastPlace[mode] ?? fallback);
 		}
 		const leftMode = modeOf(left.path);
-		if (leftMode !== 'home' && leftMode !== mode) {
+		if (leftMode !== 'pages' && leftMode !== mode) {
 			this.closeWhere((t) => t.id === left.id);
 		}
 	}
 
 	/**
-	 * Leaves Versions or Settings for the pages: the mode's tab closes and the Home tab current last shows, or an empty
-	 * tab in its place when no Home tab is left
+	 * Leaves Versions or Settings for the pages: the mode's tab closes and the Pages tab current last shows, or an empty
+	 * tab in its place when no Pages tab is left
 	 */
-	goHome(): void {
+	showPages(): void {
 		const current = currentTab(this.$tabs.get());
-		if (modeOf(current.path) === 'home') {
+		if (modeOf(current.path) === 'pages') {
 			return;
 		}
-		const home = this.homeTab();
-		if (home != null) {
-			this.closeWhere((tab) => tab.id === current.id, { keepId: home.id });
+		const pagesTab = this.pagesTab();
+		if (pagesTab != null) {
+			this.closeWhere((tab) => tab.id === current.id, { keepId: pagesTab.id });
 			return;
 		}
 		const empty = newTab(null);
@@ -403,21 +403,21 @@ export class TabsCx {
 		}));
 	}
 
-	/** The Home tab current last, else the last Home tab, `null` without one */
-	private homeTab(): TTab | null {
-		const homes = this.$tabs.get().list.filter((tab) => modeOf(tab.path) === 'home');
-		return homes.find((tab) => tab.id === this.lastHomeId) ?? homes.at(-1) ?? null;
+	/** The Pages tab current last, else the last Pages tab, `null` without one */
+	private pagesTab(): TTab | null {
+		const pages = this.$tabs.get().list.filter((tab) => modeOf(tab.path) === 'pages');
+		return pages.find((tab) => tab.id === this.lastPagesId) ?? pages.at(-1) ?? null;
 	}
 
 	private indexOf(id: string): number {
 		return this.$tabs.get().list.findIndex((tab) => tab.id === id);
 	}
 
-	/** The tabs as kept across a restart: without Versions and Settings, current on the Home tab current last */
+	/** The tabs as kept across a restart: without Versions and Settings, current on the Pages tab current last */
 	private toSave(tabs: TTabs): TTabs {
 		const list = tabs.list.filter((tab) => !isModePlace(tab.path)).map(withoutOpener);
 		const isCurrentKept = list.some((tab) => tab.id === tabs.currentId);
-		return { list, currentId: isCurrentKept ? tabs.currentId : (this.homeTab()?.id ?? '') };
+		return { list, currentId: isCurrentKept ? tabs.currentId : (this.pagesTab()?.id ?? '') };
 	}
 
 	private navigate(path: string): void {
@@ -493,12 +493,12 @@ export class TabsCx {
 		}
 	}
 
-	/** Sets the tabs, remembering the Home tab current last and what each mode's tab shows */
+	/** Sets the tabs, remembering the Pages tab current last and what each mode's tab shows */
 	private commit(tabs: TTabs): void {
 		const current = currentTab(tabs);
 		const mode = modeOf(current.path);
-		if (mode === 'home') {
-			this.lastHomeId = current.id;
+		if (mode === 'pages') {
+			this.lastPagesId = current.id;
 		} else if (current.path != null) {
 			this.lastPlace[mode] = current.path;
 		}

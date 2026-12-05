@@ -7,6 +7,7 @@ import { PageRenderContext, ReviewView } from '../source-control';
 import { findNode, reviewPlace, useWorkspace, type TabsCx } from '../workspace';
 import { ConnectAgentDialog } from './agents/ConnectAgentDialog';
 import { FolderView } from './FolderView';
+import { Home, type THomeActions } from './home/Home';
 import { ImportDialog } from './import/ImportDialog';
 import { NewTab } from './NewTab';
 import { MoveDialog } from './page-menu/MoveDialog';
@@ -24,7 +25,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
  * page, database or review in an inset panel, and a page in the side peek docked beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
-	const { isImportPending, onImportShown, onImportNew, recent, onOpen, onSwitch, onClose } = props;
+	const { isImportPending, onImportShown, onImportNew, home, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.tabs.$path);
@@ -32,6 +33,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
+	const isHomeShown = useFeatureState(shell.$isHomeShown);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const [room, setRoom] = React.useState<HTMLDivElement | null>(null);
 	const treeKind = useCompute(
@@ -61,7 +63,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const modeView = isReview ? null : mode === 'settings' && settingsSection != null ? (
 		<SettingsView shell={shell} section={settingsSection} />
 	) : mode === 'versions' ? (
-		<VersionsHome />
+		<VersionsEmpty />
 	) : null;
 	const isDatabase = openKind === 'database';
 	const isPage = openKind === 'page' || workspace.isPage(openPath);
@@ -78,12 +80,29 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
 
-			<div className="flex min-h-0 flex-1">
+			{isHomeShown ? (
+				<main className="flex min-h-0 flex-1 px-2 pb-2">
+					<Home
+						home={home}
+						here={{
+							path: workspace.root,
+							flush: () => workspace.openPages.flushBelow(''),
+							onReturn: () => shell.hideHome(),
+							onOpenPage: (page) => {
+								workspace.tabs.open(page);
+								shell.hideHome();
+							}
+						}}
+					/>
+				</main>
+			) : null}
+			{/* The workspace stays as it is under Home, so going back to it is instant */}
+			<div hidden={isHomeShown} className="flex min-h-0 flex-1">
 				<Sidebar
 					shell={shell}
-					recent={recent}
-					onOpen={onOpen}
-					onSwitch={onSwitch}
+					recent={home.workspaces.filter((path) => path !== workspace.root)}
+					onOpen={home.onOpen}
+					onSwitch={home.onOpenFolder}
 					onClose={onClose}
 				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
@@ -163,10 +182,8 @@ interface TWorkbenchProps {
 	onImportShown: () => void;
 	/** Chooses a folder for a new workspace to import from Notion into, from the import dialog */
 	onImportNew: () => void;
-	/** The other workspaces opened lately on this device, for the workspace menu */
-	recent: string[];
-	onOpen: (path: string) => void;
-	onSwitch: () => void;
+	/** What Home starts, opens and forgets, see `Home` */
+	home: THomeActions;
 	onClose: () => void;
 }
 
@@ -231,7 +248,7 @@ const RETURN_SCROLL_MS = 3000;
 const PERSON_SCROLLS = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
 /** The Versions tab while nothing is chosen in its sidebar */
-const VersionsHome: React.FC = () => {
+const VersionsEmpty: React.FC = () => {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col">
 			<WindowHeader className="pr-1.5 pl-4">

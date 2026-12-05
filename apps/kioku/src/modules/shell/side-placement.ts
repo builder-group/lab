@@ -55,18 +55,37 @@ export function sidePeekWidth(
 }
 
 /**
- * Whether the sidebar gives way to the side peek in a window `windowWidth` wide, as Notion's does: while it shows at
- * `sidebar` wide, the tab's page and its panel `tabPanel` beside the peek, `peek` wide with its panel and `gap` apart,
- * would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after it,
- * see `sidePeekWidth`; `ShellCx.fitSidebarToPeek` collapses it and brings it back.
+ * What of the tab's card stays beside the sidebar at the least, without a side peek: 600px keeps 504px of a page's
+ * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column is 708px.
+ * With less, the sidebar gives way: at its first width only in the narrowest windows the app allows, and sooner as the
+ * person widens it.
+ */
+export const PAGE_BESIDE_SIDEBAR = 600;
+
+/**
+ * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
+ * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
+ * side peek `peek.width` wide with its panel and `peek.gap` apart, the tab's page and its panel `peek.tabPanel` beside
+ * it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after
+ * it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses it and brings it back.
  */
 export function sidebarGivesWay(
 	windowWidth: number,
-	widths: { sidebar: number; peek: number; tabPanel: number; gap: number }
+	widths: { sidebar: number; peek: TPeekRoom | null }
 ): boolean {
-	const { sidebar, peek, tabPanel, gap } = widths;
+	const { sidebar, peek } = widths;
 	const room = windowWidth - sidebar - ROOM_INSET;
-	return room - gap - peek - tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
+	if (peek == null) {
+		return room < PAGE_BESIDE_SIDEBAR;
+	}
+	return room - peek.gap - peek.width - peek.tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
+}
+
+/** What a side peek takes of the room beside the sidebar: its width with its panel, its gap and the tab's panel */
+export interface TPeekRoom {
+	width: number;
+	gap: number;
+	tabPanel: number;
 }
 
 /**

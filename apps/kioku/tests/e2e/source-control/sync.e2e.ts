@@ -121,7 +121,7 @@ async function openBackUp(page: Page): Promise<void> {
 
 /** Types at the end of a page's text and saves a version with ⌘S, which backs it up */
 async function editAndSave(page: Page, title: string, first: string, text: string): Promise<void> {
-	await sidebarTab(page, 'Home').click();
+	await sidebarTab(page, 'Pages').click();
 	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await editor(page).getByText(first).click();
 	await page.keyboard.press('End');
@@ -144,7 +144,7 @@ test.describe('sync', () => {
 		await settled(page);
 		await expect(address).toHaveValue('https://example.com/notes.git');
 
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await openBackUp(page);
 		await expect(address).toHaveValue('https://example.com/notes.git');
 	});
@@ -195,7 +195,7 @@ test.describe('sync', () => {
 	}) => {
 		await connect(page, workspace, backup);
 		backup.other.join();
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await backup.other.save(
 			'garden-plan.md',
@@ -204,7 +204,7 @@ test.describe('sync', () => {
 
 		await actOnBackup(page, /Backed up/, 'Sync now');
 
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(editor(page)).toContainText('Peas from the other device.');
 		expect(await workspace.read('garden-plan.md')).toContain('Peas from the other device.');
 	});
@@ -291,7 +291,7 @@ test.describe('sync', () => {
 		await expect(await backupBadge(page, /Needs you/)).toBeVisible();
 
 		// The page says so in its floating bar, whose Choose opens both sides
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const bar = page.getByRole('toolbar', { name: 'Changed on both devices' });
 		await bar.getByRole('button', { name: 'Choose' }).click();
@@ -349,7 +349,7 @@ test.describe('sync', () => {
 			'welcome.md',
 			(await workspace.read('welcome.md')) + '\nA note from the other device.\n'
 		);
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');
@@ -377,7 +377,7 @@ test.describe('sync', () => {
 			'welcome.md',
 			'---\ntitle: Welcome\n---\nEverything here is a plain file in a folder you own.\n\n- Pages save as you type\n- Versions are commits\n\nThe pantry still has one jar of marmalade.\n\nA note from the other device.\n'
 		);
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');

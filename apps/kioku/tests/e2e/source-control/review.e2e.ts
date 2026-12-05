@@ -79,7 +79,7 @@ test.describe('outside changes', () => {
 
 		// Discard takes out only the outside change: the person's typing stays, not the last version
 		await expectPage(workspace, 'garden-plan.md', yourText);
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(editor(page)).toContainText('Beans by the shed.');
 
 		// Undo puts the outside edit back, credited to Outside Kioku again

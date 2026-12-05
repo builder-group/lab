@@ -9,7 +9,6 @@ import {
 	FileTextIcon,
 	FolderIcon,
 	HistoryIcon,
-	HouseIcon,
 	IconButton,
 	Kbd,
 	Menu,
@@ -187,9 +186,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={treeRef}
 					{...treeEdges}
 					role="tabpanel"
-					id={`${tabsId}-home`}
-					aria-labelledby={`${tabsId}-home-tab`}
-					hidden={mode !== 'home'}
+					id={`${tabsId}-pages`}
+					aria-labelledby={`${tabsId}-pages-tab`}
+					hidden={mode !== 'pages'}
 					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
@@ -276,8 +275,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
-				{/* The setup card, in Home only, above the background work and the bottom bar */}
-				{mode === 'home' ? <SetupCard shell={shell} /> : null}
+				{/* The setup card, in Pages only, above the background work and the bottom bar */}
+				{mode === 'pages' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
@@ -314,6 +313,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 
 interface TSidebarProps {
 	shell: ShellCx;
+	/** The other workspaces this device remembers, newest first, the list Home shows */
 	recent: string[];
 	onOpen: (path: string) => void;
 	onSwitch: () => void;
@@ -346,7 +346,7 @@ const MODES: {
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
-	{ mode: 'home', label: 'Home', icon: HouseIcon },
+	{ mode: 'pages', label: 'Pages', icon: FileTextIcon },
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
 	{ mode: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '⌘,' }
@@ -369,7 +369,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		e.preventDefault();
 		const index = shown.findIndex((item) => item.mode === mode);
 		const step = e.key === 'ArrowRight' ? 1 : -1;
-		const next = shown[(index + step + shown.length) % shown.length]?.mode ?? 'home';
+		const next = shown[(index + step + shown.length) % shown.length]?.mode ?? 'pages';
 		onSelect(next);
 		document.getElementById(`${id}-${next}-tab`)?.focus();
 	};
@@ -459,9 +459,9 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 
 /**
  * The workspace's menu at the bottom of the sidebar, Notion's workspace switcher: the workspace's icon and name, the
- * other workspaces opened lately to switch to, and the few actions on the whole workspace that have no place of their
- * own, Trash, a branch and closing it. Everything set once, the backup, agents, an import and the folder, is in
- * Settings, and making a sample is the open screen's. It names the branch only off the main one.
+ * other workspaces opened lately to switch to, the list Home shows as cards, and the few actions on the whole workspace
+ * that have no place of their own, Trash, a branch and closing it. Everything set once, the backup, agents, an import
+ * and the folder, is in Settings, and making a sample is Home's. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const { shell, recent, onOpen, onSwitch, onClose } = props;
@@ -514,7 +514,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					<MenuItem
 						onClick={() => {
 							shell.setup.restore();
-							shell.showMode('home');
+							shell.showMode('pages');
 						}}
 					>
 						Finish setting up
@@ -528,7 +528,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	);
 };
 
-/** A workspace's folder name, which names a workspace that isn't open, as on the open screen */
+/** A workspace's folder name, which names a workspace that isn't open, as Home's cards do before they read it */
 function folderName(path: string): string {
 	return path.split('/').findLast((part) => part !== '') ?? path;
 }

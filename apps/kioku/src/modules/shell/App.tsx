@@ -4,6 +4,8 @@ import { tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
+import type { THomeActions } from './home/Home';
+import { HomeWindow } from './home/HomeChip';
 import { Opening } from './start/Opening';
 import {
 	forgetFolder,
@@ -12,13 +14,10 @@ import {
 	rememberFolder,
 	startFolder
 } from './start/start-folders';
-import { Welcome } from './start/Welcome';
 import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
-	// The folder the open workspace was opened from, as the recent ones keep it
-	const [workspacePath, setWorkspacePath] = React.useState<string | null>(null);
 	const [recent, setRecent] = React.useState(recentFolders);
 	// The folder being opened, shown while there is no workspace yet, and why it failed
 	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
@@ -54,7 +53,6 @@ export const App: React.FC = () => {
 				rememberFolder(path);
 				setRecent(recentFolders());
 				setWorkspace(cx);
-				setWorkspacePath(path);
 				setOpening(null);
 				return cx;
 			} catch (e) {
@@ -73,10 +71,9 @@ export const App: React.FC = () => {
 
 	// A recent folder may have moved since; it leaves the list instead of being made again where it was
 	const openRecent = React.useCallback(
-		async (path: string) => {
+		async (path: string): Promise<WorkspaceCx | null> => {
 			if (await commands.folderExists(path)) {
-				await openPath(path);
-				return;
+				return openPath(path);
 			}
 			forgetFolder(path);
 			setRecent(recentFolders());
@@ -84,33 +81,43 @@ export const App: React.FC = () => {
 				title: `${path.split('/').pop() ?? path} isn't there any more`,
 				description: 'It may have been moved or deleted. Open it from where it is now.'
 			});
+			return null;
 		},
 		[openPath]
 	);
 
+	// A folder with files opens as it is, and an empty one starts bare, since the tour is Home's card of its own
 	const choose = React.useCallback(async () => {
 		const path = await open({ directory: true, title: 'Choose a folder for your workspace' });
 		if (typeof path === 'string') {
-			await openPath(path);
+			await openPath(path, 'bare');
 		}
 	}, [openPath]);
 
-	// A new folder, named in the save panel as any new document is, which opening sets up as the example workspace
-	const newSample = React.useCallback(async () => {
-		const path = await save({ title: 'New sample workspace', defaultPath: 'Sample workspace' });
-		if (path == null) {
-			return;
-		}
-		// Only a new folder gets the example, so a folder chosen again in the panel is left as it is
-		if (await commands.folderExists(path)) {
-			toasts.add({
-				title: `“${path.split('/').pop() ?? path}” is already there`,
-				description: 'Choose a new name for the sample workspace.'
+	// A new folder, named in the save panel as any new document is, which opening sets up as `start` says: bare for
+	// a new workspace, or the example for the tour
+	const newFolder = React.useCallback(
+		async (start: WorkspaceStart) => {
+			const kind = start === 'sample' ? 'sample workspace' : 'workspace';
+			const path = await save({
+				title: start === 'sample' ? 'New sample workspace' : 'New workspace',
+				defaultPath: start === 'sample' ? 'Sample workspace' : 'Notes'
 			});
-			return;
-		}
-		await openPath(path);
-	}, [openPath]);
+			if (path == null) {
+				return;
+			}
+			// Only a new folder is set up, so a folder chosen again in the panel is left as it is
+			if (await commands.folderExists(path)) {
+				toasts.add({
+					title: `“${path.split('/').pop() ?? path}” is already there`,
+					description: `Choose a new name for the ${kind}.`
+				});
+				return;
+			}
+			await openPath(path, start);
+		},
+		[openPath]
+	);
 
 	const importNew = React.useCallback(async () => {
 		const path = await open({
@@ -151,6 +158,24 @@ export const App: React.FC = () => {
 		void start().catch((e: unknown) => setOpening({ path: null, error: errorMessage(e) }));
 	}, [openPath]);
 
+	// Home's actions are the app's flows, the same with a workspace open or not
+	const home: THomeActions = {
+		workspaces: recent,
+		onOpen: (path) => void openRecent(path),
+		onOpenPage: (folder, page) =>
+			void openRecent(folder).then((cx) => {
+				cx?.tabs.open(page);
+			}),
+		onNewWorkspace: () => void newFolder('bare'),
+		onOpenFolder: () => void choose(),
+		onImport: () => void importNew(),
+		onTour: () => void newFolder('sample'),
+		onRemove: (path) => {
+			forgetFolder(path);
+			setRecent(recentFolders());
+		}
+	};
+
 	// Switching workspaces shows the new one opening instead of leaving the old one on screen without a sign
 	const isSwitching = workspace != null && opening != null && opening.path != null;
 	if (workspace != null && !isSwitching) {
@@ -160,9 +185,7 @@ export const App: React.FC = () => {
 					isImportPending={isImportPending}
 					onImportShown={() => setIsImportPending(false)}
 					onImportNew={() => void importNew()}
-					recent={recent.filter((path) => path !== workspacePath)}
-					onOpen={(path) => void openRecent(path)}
-					onSwitch={() => void choose()}
+					home={home}
 					onClose={() => {
 						// Closing is a natural break, so its edits become a version first
 						void workspace.versions.close().then(() => {
@@ -189,15 +212,7 @@ export const App: React.FC = () => {
 			/>
 		);
 	}
-	return (
-		<Welcome
-			recent={recent}
-			onChoose={() => void choose()}
-			onNewSample={() => void newSample()}
-			onImport={() => void importNew()}
-			onOpen={(p) => void openRecent(p)}
-		/>
-	);
+	return <HomeWindow home={home} />;
 };
 
 interface TOpeningState {

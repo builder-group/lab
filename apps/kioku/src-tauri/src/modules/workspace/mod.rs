@@ -1,10 +1,11 @@
 //! Opening a folder as a workspace: made a git repository if it is in none, set up as its first version when it has
-//! none, and followed by the watcher. Also the folder to open on launch, and the images the window shows from the
-//! workspaces it opened.
+//! none, and followed by the watcher. Also the folder to open on launch, the images the window shows from the
+//! workspaces it opened, and what Home shows of a workspace, open or not.
 
 pub mod commands;
 #[cfg(test)]
 mod examples;
+pub mod glimpse;
 pub mod media;
 #[cfg(test)]
 mod schemas;

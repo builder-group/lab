@@ -1,7 +1,7 @@
 # Personal State Stays on the Device
 
 Date: 2026-11-29
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-05
 Status: accepted
 
 ## Context
@@ -50,6 +50,7 @@ This is the current fit.
 - The name versions are saved under is git's own `user.name` in the repository's settings, which git keeps on this device and uses itself.
 - What a device knows about the files, such as the repeats it made and what Delete forever took off Trash, lives in Kioku's local records, see [versions are git commits](versions-are-git-commits.md) and [Trash is read from history](trash-from-history.md).
 - Files in the workspace hold content and the workspace's own settings: pages, `database.yaml` with its saved views and templates, and `kioku.yaml`, whose keys, such as `name:`, are written through `pages::apply`.
+- The workspaces opened lately and the pages visited across them, which Home lists, are device records of the window, not of any one workspace: a page visited is kept with its workspace's folder and the time, see [Home is above workspaces](home.md).
 - The last workspace opened is remembered twice, for two readers. The window's record, beside the recent workspaces, decides what opens when the app starts. Rust also writes its path to a `last-workspace` file in the app's support folder, since `kioku mcp` runs without a window and can't read the window's storage: it is the workspace an agent works in unless `KIOKU_WORKSPACE` names another.
 
 ## Consequences

@@ -13,6 +13,11 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
+	 *  What Home shows of the workspace in `folder`, which needn't be open: its name, when it was last edited, and the
+	 *  cards of `pages` that are there, titles in words for `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
+	 */
+	workspaceGlimpse: (folder: string, pages: string[], today: string) => typedError<WorkspaceGlimpse, KiokuError>(__TAURI_INVOKE("workspace_glimpse", { folder, pages, today })),
+	/**
 	 *  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
 	 *  as `start` says, the sample without it.
 	 */
@@ -639,6 +644,11 @@ export const commands = {
 	 *  outside the workspace is shown.
 	 */
 	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
+	/**
+	 *  Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal
+	 *  in Finder does. Only a full path counts.
+	 */
+	revealWorkspace: (folder: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_workspace", { folder })),
 	/**
 	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
 	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
@@ -1533,6 +1543,22 @@ export type OpenPagesIn =
 /**  An option's `color:`, Notion's option colors; `default` is no color of its own */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
 
+/**  A page or database as a card shows it */
+export type PageCard = {
+	/**  The page's path, or the database's folder */
+	path: string,
+	isDatabase: boolean,
+	/**  Its title in words for the reader's day, `""` for an untitled page */
+	title: string,
+	icon: Icon | null,
+	/**  The titles of the pages, databases and folders above it, outermost first */
+	crumbs: string[],
+	/**  When its file last changed, in milliseconds since 1970 */
+	edited: number | null,
+	/**  Its first lines of text, none for a database */
+	lines: string[],
+};
+
 /**
  *  A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
  *  frontmatter itself
@@ -2255,6 +2281,18 @@ export type ViewType =
 
 /**  A day of the week, as a weekly repeat's `on:` names it */
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
+
+/**  A workspace as Home shows it */
+export type WorkspaceGlimpse = {
+	/**  `name:` in its `kioku.yaml`, else its folder's name */
+	name: string,
+	/**  When a page or database in it last changed, in milliseconds since 1970, `None` without one */
+	edited: number | null,
+	/**  The pages asked for that are there, in the order asked */
+	pages: PageCard[],
+	/**  The page edited last, for a preview when none of the pages asked for is there */
+	latest: PageCard | null,
+};
 
 export type WorkspaceInfo = {
 	path: string,

@@ -52,7 +52,7 @@ test.describe('pages', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
 		// Back at the pages, the page's row no longer has a dot
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(
 			sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).locator('[data-state]')
 		).toBeHidden();

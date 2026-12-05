@@ -5,7 +5,7 @@ import type { TTabMode } from '../../workspace';
  * puts its own kind first, see docs/decisions/tabs-and-modes.md.
  */
 export const SEARCH_PLACEHOLDERS: Record<TTabMode, string> = {
-	home: 'Search',
+	pages: 'Search',
 	versions: 'Search versions',
 	settings: 'Search settings'
 };

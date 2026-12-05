@@ -1,10 +1,10 @@
 import { isReviewPlace } from './review-place';
 
 /**
- * What a tab belongs to, and so what the sidebar shows while it is current: Home for pages, databases, folders and
+ * What a tab belongs to, and so what the sidebar shows while it is current: Pages for pages, databases, folders and
  * empty tabs, Versions for changes and versions, Settings for the settings. See docs/decisions/tabs-and-modes.md.
  */
-export type TTabMode = 'home' | 'versions' | 'settings';
+export type TTabMode = 'pages' | 'versions' | 'settings';
 
 /** The sections of Settings, each a place of the Settings tab */
 export type TSettingsSection =
@@ -45,17 +45,17 @@ export function parseSettingsPart(place: string | null): string | null {
  */
 export function modeOf(place: string | null): TTabMode {
 	if (place == null) {
-		return 'home';
+		return 'pages';
 	}
 	if (place === VERSIONS_PLACE || isReviewPlace(place)) {
 		return 'versions';
 	}
-	return place.startsWith(SETTINGS_PREFIX) ? 'settings' : 'home';
+	return place.startsWith(SETTINGS_PREFIX) ? 'settings' : 'pages';
 }
 
-/** Whether a place belongs to a mode other than Home, so it is never kept across a restart */
+/** Whether a place belongs to a mode other than Pages, so it is never kept across a restart */
 export function isModePlace(place: string | null): boolean {
-	return modeOf(place) !== 'home';
+	return modeOf(place) !== 'pages';
 }
 
 const SETTINGS_PREFIX = 'kioku:settings/';

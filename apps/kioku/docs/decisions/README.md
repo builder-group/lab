@@ -43,7 +43,8 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Outside edits are credited and merged](outside-edits-are-credited.md): another app's change is credited to Outside Kioku like an agent's, never locks a page
 - [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
 - [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
-- [Every tab has a mode](tabs-and-modes.md): Home, Versions or Settings, the sidebar showing the current tab's, one tab per mode
+- [Every tab has a mode](tabs-and-modes.md): Pages, Versions or Settings, the sidebar showing the current tab's, one tab per mode
+- [Home is above workspaces](home.md): the house at the tab strip's start, workspaces as cards drawn from their files, recent pages across them
 - [A version reads as a line of activity](version-header.md): "[mark] Claude Code edited Garden plan · Today at 09:24", Compared with, Restore version and ⋯ in one row
 - [The window runs only its own code, and frames only other origins](content-security-policy.md): a strict policy in `tauri.conf.json` that Vite also sends, frames that can't call Rust, `kioku-file:` held to the open workspace
 - [One icon module](icons.md): Lucide and Kioku's own marks and glyphs from `@/components`, each mark's source recorded

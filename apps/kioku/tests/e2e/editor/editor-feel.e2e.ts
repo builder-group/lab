@@ -35,7 +35,7 @@ test.describe('editor feel', () => {
 			// Preferences › Smart quotes, a setting of this Mac
 			await page.keyboard.press('Meta+,');
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
-			await sidebarTab(page, 'Home').click();
+			await sidebarTab(page, 'Pages').click();
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');

@@ -35,6 +35,7 @@ import {
 	type TabsCx,
 	type TTab
 } from '../workspace';
+import { HomeChip } from './home/HomeChip';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -51,6 +52,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	const isCommandHeld = useIsCommandHeld();
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const startDrag = useTabReorder(tabs, listRef);
+	const isHomeShown = useFeatureState(shell.$isHomeShown);
 
 	// Keeps the current tab in view when there are more than fit
 	React.useEffect(() => {
@@ -62,6 +64,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<div data-tauri-drag-region className="bg-base-300 flex h-10 w-full shrink-0 items-center">
 			<TabControls shell={shell} tabs={tabs} />
+			<HomeChip isCurrent={isHomeShown} onClick={() => shell.showHome()} />
 			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
 			<div
 				ref={listRef}
@@ -83,7 +86,14 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 							hasOthers={list.length > 1}
 							// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
 							digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
-							onPointerDown={(e) => startDrag(e, tab.id)}
+							onSelect={() => {
+								shell.hideHome();
+								tabs.select(tab.id);
+							}}
+							onPointerDown={(e) => {
+								shell.hideHome();
+								startDrag(e, tab.id);
+							}}
 						/>
 					);
 				})}
@@ -143,6 +153,8 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
+	// Home has no sidebar and no pages to go back through, so the column stays as a gap that keeps Home's chip in place
+	const isHomeShown = useFeatureState(shell.$isHomeShown);
 	const canGoBack = useCompute(tabs.$current, (tab) => tab.back.length > 0);
 	const canGoForward = useCompute(tabs.$current, (tab) => tab.forward.length > 0);
 
@@ -159,6 +171,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			)}
 		>
 			<span
+				hidden={isHomeShown}
 				className={cn(
 					'flex items-center',
 					isSidebarOpen ? 'ml-auto' : hasTrafficLights && 'ml-2.5'
@@ -188,7 +201,8 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 };
 
 const StripTab: React.FC<TStripTabProps> = (props) => {
-	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onPointerDown } = props;
+	const { tab, tabs, isCurrent, isLeaving, isLast, hasOthers, digit, onSelect, onPointerDown } =
+		props;
 	const workspace = useWorkspace();
 	const kind = useCompute(
 		workspace.tree.$tree,
@@ -198,7 +212,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
 	const shownName = useShownTitle(
-		mode === 'home' ? tab.path : null,
+		mode === 'pages' ? tab.path : null,
 		tab.path == null ? '' : workspace.tree.pageTitle(tab.path)
 	);
 	const title =
@@ -206,12 +220,12 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			? 'New tab'
 			: review != null
 				? reviewTitle(review, (path) => workspace.tree.pageTitle(path))
-				: mode === 'home'
+				: mode === 'pages'
 					? pageName(shownName)
 					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {
-		if (tab.path == null || mode !== 'home') {
+		if (tab.path == null || mode !== 'pages') {
 			return;
 		}
 		void copyText(tab.path, 'path');
@@ -280,7 +294,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 						onKeyDown={(e) => {
 							if (e.key === 'Enter' || e.key === ' ') {
 								e.preventDefault();
-								tabs.select(tab.id);
+								onSelect();
 							}
 						}}
 						className={chip}
@@ -317,10 +331,10 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
-				<MenuItem disabled={mode !== 'home'} onClick={() => tabs.duplicate(tab.id)}>
+				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
 					Duplicate
 				</MenuItem>
-				<MenuItem disabled={tab.path == null || mode !== 'home'} onClick={copyPath}>
+				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>
@@ -338,6 +352,8 @@ interface TStripTabProps {
 	hasOthers: boolean;
 	/** The ⌘ digit that jumps to the tab, shown while ⌘ is held */
 	digit: number | null;
+	/** Selects the tab, as Enter does on it, which also leaves Home */
+	onSelect: () => void;
 	onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
 }
 

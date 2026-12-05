@@ -217,20 +217,29 @@ pub fn glimpse(root: &Path, host: &str, link: &str) -> Result<Option<PageGlimpse
             kioku_markdown::anchor_of(block).map(|a| a.id.clone()),
             std::slice::from_ref(block),
         ),
-        // A page's leading heading is its title while it has no `title:`, which the card shows already
-        None => {
-            let is_title = document.leading_heading.is_some()
-                && !kioku_format::frontmatter::parse(&text)
-                    .0
-                    .contains_key("title");
-            (None, &document.blocks[usize::from(is_title)..])
-        }
+        None => (None, body_blocks(&document, &text)),
     };
     return Ok(Some(PageGlimpse {
         path,
         anchor,
         lines: glimpse_lines(blocks),
     }));
+}
+
+/// The first lines of the page `text` without its title, as much as a card shows, such as Home's preview of a page
+pub fn page_lines(text: &str) -> Vec<String> {
+    let document = kioku_markdown::parse(text);
+    return glimpse_lines(body_blocks(&document, text));
+}
+
+/// The blocks of `document`, the page `text`, without its title: a page's leading heading is its title while it has
+/// no `title:`, which a card shows already
+fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::Block] {
+    let is_title = document.leading_heading.is_some()
+        && !kioku_format::frontmatter::parse(text)
+            .0
+            .contains_key("title");
+    return &document.blocks[usize::from(is_title)..];
 }
 
 /// The first lines of `blocks` as plain text, as much as a card shows

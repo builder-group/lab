@@ -232,7 +232,7 @@ test.describe('versions', () => {
 		await settings.getByRole('combobox', { name: 'Make versions' }).click();
 		await page.getByRole('option', { name: 'Only when I save' }).click();
 		await expect(settings.getByRole('combobox', { name: 'After a break of' })).toBeHidden();
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await setIdle(page, 300);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');

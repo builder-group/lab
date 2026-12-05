@@ -245,6 +245,23 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
     } else {
         files::resolve(&root, &path).map_err(KiokuError::invalid)?
     };
+    return reveal(&path);
+}
+
+/// Shows the folder of a workspace this device remembers selected in a Finder window, open or not, as Home's Reveal
+/// in Finder does. Only a full path counts.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn reveal_workspace(folder: String) -> Result<(), KiokuError> {
+    if !std::path::Path::new(&folder).is_absolute() {
+        return Err(KiokuError::invalid(format!(
+            "{folder} isn't a full path to a folder"
+        )));
+    }
+    return reveal(&workspace::folder(&folder)?);
+}
+
+fn reveal(path: &std::path::Path) -> Result<(), KiokuError> {
     if !path.exists() {
         return Err(KiokuError::not_found(format!(
             "{} doesn't exist",
@@ -253,7 +270,7 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
     }
     let status = std::process::Command::new("open")
         .arg("-R")
-        .arg(&path)
+        .arg(path)
         .status()
         .map_err(|e| e.to_string())?;
     if !status.success() {

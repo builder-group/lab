@@ -25,3 +25,4 @@ export * from './VersionsCx';
 export * from './WorkspaceCx';
 export * from './WorkspaceMedia';
 export * from './WorkspaceProvider';
+export * from './recent-pages';

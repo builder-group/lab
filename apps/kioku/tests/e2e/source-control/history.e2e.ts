@@ -106,7 +106,7 @@ test.describe('page history', () => {
 		await expect(
 			history.getByRole('button', { name: /^Edited · Move the tomatoes/ })
 		).toHaveAttribute('aria-current', 'true');
-		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should show the page at a version with its changes, as it was, or against now', async ({

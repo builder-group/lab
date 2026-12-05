@@ -38,6 +38,7 @@ macro_rules! commands {
 commands![
     workspace::commands::launch_workspace,
     workspace::commands::folder_exists,
+    workspace::commands::workspace_glimpse,
     workspace::commands::open_workspace,
     workspace::commands::own_page_count,
     pages::commands::file_entries,
@@ -156,6 +157,7 @@ commands![
     import::notion_api::commands::notion_api_start_over,
     closing::closing_flushed,
     menu::reveal_in_finder,
+    menu::reveal_workspace,
     menu::open_file,
     menu::open_url,
 ];

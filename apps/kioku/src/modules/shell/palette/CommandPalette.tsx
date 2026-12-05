@@ -89,7 +89,7 @@ const VersionsFeed: React.FC<{ children: (versions: Version[]) => React.ReactNod
 
 /**
  * One palette for every mode. Results are always the whole workspace's; the mode only changes what shows before
- * typing and which kind ranks first: pages in Home, changed pages and versions in Versions, settings in Settings.
+ * typing and which kind ranks first: pages in Pages, changed pages and versions in Versions, settings in Settings.
  */
 const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const { shell, mode, versions, onOpenPage } = props;
@@ -264,7 +264,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				.map((path) => pageItem(path, `recent:${path}`));
 			// A workspace opened for the first time has none yet, so its first pages show instead
 			const firstItems =
-				recentItems.length > 0 || mode !== 'home'
+				recentItems.length > 0 || mode !== 'pages'
 					? []
 					: pages
 							.filter((page) => page.path !== openPage)
@@ -304,7 +304,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			{ label: 'Changes', items: rankCommands(changes, shownQuery).items },
 			{ label: 'Versions', items: rankCommands(versionItems, shownQuery).items }
 		];
-		const home: TGroup[] = [
+		const pageOrder: TGroup[] = [
 			...(matchingCommands.isNamed ? [commandGroup] : []),
 			{ label: 'Pages', items: toldApart(matchingPages) },
 			...(matchingCommands.isNamed ? [] : [commandGroup]),
@@ -313,13 +313,13 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			{ label: 'In page text', items: toldApart(byText) },
 			{ label: 'Partial matches', items: toldApart(partial) }
 		];
-		// The current mode's kind ranks first, then everything else in Home's order
+		// The current mode's kind ranks first, then everything else in Pages' order
 		const all: TGroup[] =
 			mode === 'settings'
-				? [settingsGroup, ...home]
+				? [settingsGroup, ...pageOrder]
 				: mode === 'versions'
-					? [...versionGroups, ...home]
-					: home;
+					? [...versionGroups, ...pageOrder]
+					: pageOrder;
 		return all.filter((group) => group.items.length > 0);
 	}, [
 		pages,
@@ -611,7 +611,7 @@ interface TPaletteBodyProps {
 
 /** The field's words in each mode, naming the mode's own kind first */
 const PLACEHOLDERS: Record<TTabMode, string> = {
-	home: 'Search pages or type a command',
+	pages: 'Search pages or type a command',
 	versions: 'Search versions, pages or commands',
 	settings: 'Search settings, pages or commands'
 };

@@ -91,7 +91,7 @@ interface TOpeningProps {
 	path: string | null;
 	error: string | null;
 	onChoose: () => void;
-	/** Stops waiting and shows the welcome screen with recent workspaces */
+	/** Stops waiting and shows Home, or the workspace that was open */
 	onBack: () => void;
 }
 

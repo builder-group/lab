@@ -171,10 +171,10 @@ describe('TabsCx class', () => {
 
 		// Assert
 		expect(tabs.$tabs.get().list.map((tab) => modeOf(tab.path))).toEqual([
-			'home',
+			'pages',
 			'settings',
 			'versions',
-			'home'
+			'pages'
 		]);
 		expect(tabs.$mode.get()).toBe('versions');
 		tabs.selectAt(1);
@@ -183,7 +183,7 @@ describe('TabsCx class', () => {
 		expect(paths(tabs)).toHaveLength(4);
 	});
 
-	it('should go back to the Home tab current last and close the mode’s tab', () => {
+	it('should go back to the Pages tab current last and close the mode’s tab', () => {
 		// Prepare
 		const tabs = tabsOn('A.md', 'B.md', 'C.md');
 		tabs.selectAt(1);
@@ -192,18 +192,18 @@ describe('TabsCx class', () => {
 		tabs.openMode('versions');
 
 		// Act
-		tabs.goHome();
+		tabs.showPages();
 
 		// Assert
 		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('preferences'), 'C.md']);
 		expect(tabs.$path.get()).toBe('C.md');
 		tabs.selectAt(2);
-		tabs.goHome();
+		tabs.showPages();
 		expect(paths(tabs)).toEqual(['A.md', 'B.md', 'C.md']);
 		expect(tabs.$path.get()).toBe('C.md');
 	});
 
-	it('should close the mode left for another, as going Home does', () => {
+	it('should close the mode left for another, as going to Pages does', () => {
 		const tabs = tabsOn('A.md');
 		tabs.openSettings('sync');
 
@@ -213,15 +213,15 @@ describe('TabsCx class', () => {
 		expect(tabs.$mode.get()).toBe('versions');
 	});
 
-	it('should leave an empty tab going Home when no page tab is left', () => {
+	it('should leave an empty tab going to Pages when no page tab is left', () => {
 		const tabs = tabsOn('A.md');
 		tabs.openMode('versions');
 		tabs.close(tabs.$tabs.get().list[0]?.id ?? '');
 
-		tabs.goHome();
+		tabs.showPages();
 
 		expect(paths(tabs)).toEqual([null]);
-		expect(tabs.$mode.get()).toBe('home');
+		expect(tabs.$mode.get()).toBe('pages');
 	});
 
 	it('should open a mode on what it showed last, and its tab again where it was closed', () => {
@@ -241,14 +241,14 @@ describe('TabsCx class', () => {
 		expect(tabs.$settingsSection.get()).toBe('sync');
 	});
 
-	it('should open a page from a mode in the Home tab current last', () => {
+	it('should open a page from a mode in the Pages tab current last', () => {
 		const tabs = tabsOn('A.md', 'B.md');
 		tabs.openReview({ kind: 'change', path: 'A.md' });
 
 		tabs.open('C.md');
 
 		expect(paths(tabs)).toEqual(['C.md', reviewPlace({ kind: 'change', path: 'A.md' }), 'B.md']);
-		expect(tabs.$mode.get()).toBe('home');
+		expect(tabs.$mode.get()).toBe('pages');
 	});
 
 	it('should show Versions without a review once its change is gone', () => {

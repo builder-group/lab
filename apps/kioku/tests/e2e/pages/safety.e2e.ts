@@ -280,7 +280,7 @@ test.describe('data safety', () => {
 		await expect(
 			changesList(page).getByRole('button', { name: 'Shopping list', exact: true })
 		).toHaveCount(0);
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		const trash = await openTrash(page);
 		await trash
 			.getByRole('listitem', { name: 'Shopping list', exact: true })

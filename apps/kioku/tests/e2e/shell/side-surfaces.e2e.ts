@@ -333,14 +333,60 @@ test.describe('side surfaces', () => {
 		await expect(show).toBeVisible();
 	});
 
+	test('should collapse the sidebar in a window too narrow for it and a readable page, bring it back with room, and leave the person’s choice until the window crosses again', async ({
+		page,
+		workspace
+	}) => {
+		// Among the narrowest windows the app allows, too narrow for the sidebar at its first width and a readable page
+		const NARROW = 844;
+		const resize = async (width: number): Promise<void> => {
+			await page.setViewportSize({ width, height: 800 });
+			// The window has drawn at its new width, so the sidebar has answered the resize
+			await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+		};
+		await resize(1280);
+		await workspace.open(page);
+		const show = page.getByRole('button', { name: 'Show sidebar' });
+		const hide = page.getByRole('button', { name: 'Hide sidebar' });
+		await expect(hide).toBeVisible();
+
+		// Too narrow for the sidebar beside a readable page, it gives way, and the page keeps its room
+		await resize(NARROW);
+		await expect(show).toBeVisible();
+		await expect.poll(async () => (await box(tabCard(page))).width).toBeGreaterThan(700);
+		// With room again, it comes back
+		await resize(1280);
+		await expect(hide).toBeVisible();
+
+		// Shown by hand in the narrow window, it stays while the window stays narrow, until it narrows past the line anew
+		await resize(NARROW);
+		await expect(show).toBeVisible();
+		await show.click();
+		await expect(hide).toBeVisible();
+		await resize(NARROW - 4);
+		await expect(hide).toBeVisible();
+		await resize(1280);
+		await resize(NARROW);
+		await expect(show).toBeVisible();
+
+		// Collapsed by hand in a wide window, it stays collapsed as the window narrows and widens
+		await resize(1280);
+		await expect(hide).toBeVisible();
+		await hide.click();
+		await expect(show).toBeVisible();
+		await resize(NARROW);
+		await resize(1280);
+		await expect(show).toBeVisible();
+	});
+
 	test('should keep the page beside a side peek at a strip in the narrowest window, narrowing the peek below it', async ({
 		page,
 		workspace
 	}) => {
-		// The app's least width, where the peek keeps its width beside the page's strip
-		await page.setViewportSize({ width: 840, height: 700 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		// The app's least width, where the peek keeps its width beside the page's strip
+		await page.setViewportSize({ width: 840, height: 700 });
 		const card = tabCard(page);
 		const peek = sidePeek(page);
 		await openRow(page, 'Piranesi');

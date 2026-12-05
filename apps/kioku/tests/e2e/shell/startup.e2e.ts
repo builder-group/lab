@@ -38,12 +38,10 @@ test.describe('startup', () => {
 		await expect(alert).toContainText(`Opening “${name}” is taking long`);
 		await expect(alert.getByRole('button', { name: 'Choose another folder' })).toBeVisible();
 		await alert.getByRole('button', { name: 'Back' }).click();
-		await expect(page.getByRole('button', { name: 'Open or create a workspace' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
 	});
 
-	test('should show the open screen, without an error, when the last workspace is gone', async ({
-		page
-	}) => {
+	test('should show Home, without an error, when the last workspace is gone', async ({ page }) => {
 		const gone = path.join(os.tmpdir(), 'kioku-e2e-gone', 'Notes');
 		// A folder moved away since, and a word a command line once left there
 		await page.addInitScript((folder) => {
@@ -58,7 +56,7 @@ test.describe('startup', () => {
 		}, gone);
 		await page.goto('/');
 
-		await expect(page.getByRole('button', { name: 'Open or create a workspace' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Open folder…' })).toBeVisible();
 		await expect(page.getByRole('alert')).toHaveCount(0);
 		// The gone folder leaves the recent ones, and a recent one that isn't a folder says so instead of opening
 		await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveCount(0);

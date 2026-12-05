@@ -15,11 +15,11 @@ import {
 } from '../test';
 
 /*
- * Tabs and the sidebar's modes as one model, see docs/decisions/tabs-and-modes.md: every tab has a mode, Home,
+ * Tabs and the sidebar's modes as one model, see docs/decisions/tabs-and-modes.md: every tab has a mode, Pages,
  * Versions or Settings, and the sidebar shows the current tab's. Versions and Settings have one tab each.
  */
 
-async function expectMode(page: Page, name: 'Home' | 'Versions' | 'Settings'): Promise<void> {
+async function expectMode(page: Page, name: 'Pages' | 'Versions' | 'Settings'): Promise<void> {
 	await expect(sidebarTab(page, name)).toHaveAttribute('aria-selected', 'true');
 }
 
@@ -37,9 +37,9 @@ test.describe('tabs and modes', () => {
 		await expect(windowTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 		await expect(windowTabs(page).nth(1)).toHaveAccessibleName('Versions');
 
-		// A page's tab brings Home back, and the mode's tab brings the mode back
+		// A page's tab brings Pages back, and the mode's tab brings the mode back
 		await windowTab(page, 'Garden plan').click();
-		await expectMode(page, 'Home');
+		await expectMode(page, 'Pages');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await windowTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');
@@ -68,19 +68,19 @@ test.describe('tabs and modes', () => {
 		await page.keyboard.press('Meta+w');
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
-		await expectMode(page, 'Home');
+		await expectMode(page, 'Pages');
 
-		// A mode opens on what it showed last, and a page's tab switches to Home without closing it
+		// A mode opens on what it showed last, and a page's tab switches to Pages without closing it
 		await page.keyboard.press('Meta+Comma');
 		await expect(page.getByRole('main', { name: 'Settings: Backup' })).toBeVisible();
 		await windowTab(page, 'Welcome').click();
-		await expectMode(page, 'Home');
+		await expectMode(page, 'Pages');
 		await expect(windowTab(page, 'Settings')).toHaveCount(1);
 
-		// From the mode, Home goes back to the last page tab, closing the mode's tab
+		// From the mode, Pages goes back to the last page tab, closing the mode's tab
 		await windowTab(page, 'Settings').click();
-		await sidebarTab(page, 'Home').click();
-		await expectMode(page, 'Home');
+		await sidebarTab(page, 'Pages').click();
+		await expectMode(page, 'Pages');
 		await expect(windowTab(page, 'Settings')).toHaveCount(0);
 		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 
@@ -92,13 +92,13 @@ test.describe('tabs and modes', () => {
 			windowTab(page, 'Settings').getByRole('button', { name: 'Close tab' })
 		);
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
-		await expectMode(page, 'Home');
+		await expectMode(page, 'Pages');
 
 		// A restart leaves the modes out
 		await page.keyboard.press('Meta+Comma');
 		await page.reload();
 		await expect(windowTabs(page)).toHaveCount(2);
-		await expectMode(page, 'Home');
+		await expectMode(page, 'Pages');
 	});
 
 	test('should keep the three modes in the bar, the current one named, and leave Settings for Versions', async ({
@@ -111,7 +111,7 @@ test.describe('tabs and modes', () => {
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		// The current mode shows its name beside its icon, the others their icon alone: the share of a tab's name
 		// that its clip leaves in view
-		const shown = (name: 'Home' | 'Settings'): Promise<number> =>
+		const shown = (name: 'Pages' | 'Settings'): Promise<number> =>
 			sidebarTab(page, name)
 				.getByText(name, { exact: true })
 				.evaluate((label: HTMLElement) => {
@@ -122,7 +122,7 @@ test.describe('tabs and modes', () => {
 					const inView = Math.min(text.right, clip.right) - Math.max(text.left, clip.left);
 					return Math.max(0, inView) / text.width;
 				});
-		await expect.poll(() => shown('Home')).toBeGreaterThan(0.99);
+		await expect.poll(() => shown('Pages')).toBeGreaterThan(0.99);
 		await expect.poll(() => shown('Settings')).toBe(0);
 
 		// The bar is the one place to click for Settings, besides ⌘, and the app menu. The workspace menu opens a frame
@@ -137,7 +137,7 @@ test.describe('tabs and modes', () => {
 		await sidebarTab(page, 'Settings').click();
 		await expectMode(page, 'Settings');
 		await expect.poll(() => shown('Settings')).toBeGreaterThan(0.99);
-		await expect.poll(() => shown('Home')).toBe(0);
+		await expect.poll(() => shown('Pages')).toBe(0);
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		await sidebarTab(page, 'Versions').click();
 		await expectMode(page, 'Versions');
@@ -180,7 +180,7 @@ test.describe('tabs and modes', () => {
 		await page.keyboard.press('Meta+Comma');
 		await expectMode(page, 'Settings');
 		await page.keyboard.press('Escape');
-		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Pages').click();
 		await expect(ring).toHaveCount(0);
 
 		await page.keyboard.press('Meta+k');

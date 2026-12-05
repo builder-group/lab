@@ -1,12 +1,12 @@
 # Every Tab Has a Mode
 
 Date: 2026-11-30
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-05
 Status: accepted
 
 ## Context
 
-Kioku's window has two ways to change what it shows: the tab strip at the top, like Notion's and VS Code's, and the sidebar's modes, Home for the pages and Versions for changes and history, with Settings as a third. A change or a version opens in a tab of its own, the review tab, and Settings was a dialog.
+Kioku's window has two ways to change what it shows: the tab strip at the top, like Notion's and VS Code's, and the sidebar's modes, Pages for the pages and Versions for changes and history, with Settings as a third. A change or a version opens in a tab of its own, the review tab, and Settings was a dialog.
 
 The two moved apart. Versions could show in the sidebar while a page's tab was current, a review tab could stay open while the sidebar showed the pages, and closing a review left the sidebar where it was. People couldn't tell which of the two said where they were, and the review views had a close button of their own beside the tab's.
 
@@ -25,11 +25,11 @@ Each keeps its own state, as before. VS Code works this way: its activity bar sw
 
 ### Mode tabs that close when the mode is left
 
-A review or Settings tab belongs to its mode and closes once the sidebar goes back to Home, so the two never disagree. It holds the rule, but a click on a page's tab would close the review the person meant to come back to, and a mode's tab couldn't be closed from the strip.
+A review or Settings tab belongs to its mode and closes once the sidebar goes back to Pages, so the two never disagree. It holds the rule, but a click on a page's tab would close the review the person meant to come back to, and a mode's tab couldn't be closed from the strip.
 
 ### Every tab has a mode
 
-A tab's place says its mode: a page, a database, a folder or an empty tab is Home, a review is Versions, a Settings section is Settings. The sidebar shows the current tab's mode, so selecting a tab switches it, and choosing a mode in the sidebar selects that mode's tab. Mode tabs stay tabs: they close like any other, and the tab that comes next brings its mode with it.
+A tab's place says its mode: a page, a database, a folder or an empty tab is Pages, a review is Versions, a Settings section is Settings. The sidebar shows the current tab's mode, so selecting a tab switches it, and choosing a mode in the sidebar selects that mode's tab. Mode tabs stay tabs: they close like any other, and the tab that comes next brings its mode with it.
 
 This is the current fit.
 
@@ -40,23 +40,25 @@ Every tab has a mode, read from its place (`modeOf` in `workspace/tabs/tab-mode.
 - **Selecting a tab** switches the sidebar to its mode.
 - **Choosing a mode** in the sidebar's bottom bar, by ⇧⌘G or by ⌘, and the app menu's Settings…, selects that mode's tab, or opens it after the current tab on what the mode showed last. Versions without a choice shows an empty tab that asks for one; Settings opens on Preferences.
 - **One tab per mode.** Versions and Settings each have one tab, which every change, version and section opened reuses, with its own back and forward. Duplicate leaves them out.
-- **Leaving a mode** for another one in the bar, or by its shortcut, closes the mode's tab. Going back to Home selects the Home tab current last, or leaves an empty tab when no Home tab is left. Selecting another tab in the strip only switches the sidebar and closes nothing.
+- **Leaving a mode** for another one in the bar, or by its shortcut, closes the mode's tab. Going back to Pages selects the Pages tab current last, or leaves an empty tab when no Pages tab is left. Selecting another tab in the strip only switches the sidebar and closes nothing.
 - **Closing a tab** selects the tab that opened it, else the one now in its place, else the one before it, as Notion's and VS Code's tabs do, and the sidebar follows that tab's mode.
-- **Opening a page from a mode** shows it in the Home tab current last, or selects a tab already showing it, and the sidebar goes to Home.
-- **A restart** keeps the Home tabs and drops the mode tabs, so the app opens on the pages.
+- **Opening a page from a mode** shows it in the Pages tab current last, or selects a tab already showing it, and the sidebar goes to Pages.
+- **A restart** keeps the Pages tabs and drops the mode tabs, so the app opens on the pages.
 
-The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Home, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Settings; ⌘, and the app menu open it too, and the workspace menu doesn't. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
+The modes sit in the sidebar's bottom bar, as the desktop reference has them, beside the workspace's icon, named on hover, which leaves the bar room for the current mode's name: Pages, Versions and Settings, always all three, so the bar never shifts. The current one is filled and shows its name, as Notion's sidebar tabs do; the others are icons named on hover. The bar is the one place to click for Settings; ⌘, and the app menu open it too, and the workspace menu doesn't. There is no back row as in the desktop reference's Settings, since macOS's traffic lights sit above the sidebar: Settings is left like any mode.
+
+The pages' mode is called Pages, after what it shows. Home is the place above workspaces, the house at the tab strip's start, as Figma's file browser is; two things named Home would be two places for one word.
 
 Settings is a mode, not a dialog: its sidebar lists its sections under groups, the person's before the workspace's, and its tab shows the chosen one.
 
-Search stays Notion's field at the top of the sidebar in every mode, and names what the mode looks for first: "Search", "Search versions", "Search settings". ⌘K is one palette whose results are always the whole workspace's. The mode changes what shows before typing, recent pages, what waits and the newest versions, or the sections and common settings, and which kind ranks first once typing: the mode's own, then Home's order of pages, commands, settings, versions and page text. Every setting is an entry with its section and keywords (`shell/settings/settings-entries.ts`), so "dark" or "backup" lands on its row in Settings and highlights it. The review views have no close button: the tab's own close, ⌘W and Home are the ways out. A discarded, kept or saved change leaves the Versions tab on its empty state rather than closing it, so reviewing several changes stays in Versions.
+Search stays Notion's field at the top of the sidebar in every mode, and names what the mode looks for first: "Search", "Search versions", "Search settings". ⌘K is one palette whose results are always the whole workspace's. The mode changes what shows before typing, recent pages, what waits and the newest versions, or the sections and common settings, and which kind ranks first once typing: the mode's own, then the Pages mode's order of pages, commands, settings, versions and page text. Every setting is an entry with its section and keywords (`shell/settings/settings-entries.ts`), so "dark" or "backup" lands on its row in Settings and highlights it. The review views have no close button: the tab's own close, ⌘W and Pages are the ways out. A discarded, kept or saved change leaves the Versions tab on its empty state rather than closing it, so reviewing several changes stays in Versions.
 
 ## Consequences
 
 - One rule explains the sidebar, and it is the tab strip's.
-- A version picked in a page's panel shows in place of the page, in its Home tab, as Google Docs shows one, so the sidebar stays on Home; a version opened from Versions shows in the Versions tab.
+- A version picked in a page's panel shows in place of the page, in its Pages tab, as Google Docs shows one, so the sidebar stays on Pages; a version opened from Versions shows in the Versions tab.
 - ⌘-click on a change opens no second review tab.
 - Leaving a mode through the bar closes its tab, which ⌘⇧T opens again; going back to a mode opens it on what it showed last.
-- Reviewing a change hides the page it belongs to, since the review is a tab of its own; Home or the page's tab brings the page back.
-- A mode needs no restore format: `TabsCx` saves only Home tabs, and a saved list from before keeps its pages.
+- Reviewing a change hides the page it belongs to, since the review is a tab of its own; Pages or the page's tab brings the page back.
+- A mode needs no restore format: `TabsCx` saves only Pages tabs, and a saved list from before keeps its pages.
 - The places `review:…` and `kioku:…` never clash with a page's path, which is relative and never starts with either.
