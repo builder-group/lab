@@ -298,8 +298,8 @@ test.describe('side surfaces', () => {
 		);
 		workspace.commit('Add the pages');
 		const pane = tabPane(page);
-		const scroll = pane.locator('[data-page-sideways]');
-		const layout = pane.locator('[data-page-scroll]');
+		const scroll = pane.locator('[data-page-scroll]');
+		const layout = pane.locator('[data-page-layout]');
 		const columnWidths = (): Promise<number[]> =>
 			pane
 				.locator('[data-kind="column"]')
@@ -372,6 +372,53 @@ test.describe('side surfaces', () => {
 		);
 	});
 
+	test('should keep a tall page’s scroll bar at its edge in view beside the side peek, never behind the peek', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 80 }, (_, i) => `Line ${i + 1} of the page.\n`).join('\n');
+		await workspace.write(
+			'tall.md',
+			`---\ntitle: Tall\nfull_width: true\n---\nRead the [[Garden plan]] first.\n\n${lines}`
+		);
+		workspace.commit('Add the page');
+		await page.setViewportSize({ width: 1000, height: 760 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Tall', exact: true }).click();
+		const pane = tabPane(page);
+		await pane
+			.getByRole('textbox', { name: 'Page text' })
+			.getByText('Garden plan')
+			.click({ modifiers: ['Alt'] });
+		const peek = sidePeek(page);
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
+
+		// One scroll area scrolls both ways, as Notion's does, its bar down its side ending where the peek starts
+		const scroll = pane.locator('[data-page-scroll]');
+		await expect
+			.poll(() =>
+				scroll.evaluate((element) => [
+					element.scrollWidth > element.clientWidth,
+					element.scrollHeight > element.clientHeight
+				])
+			)
+			.toEqual([true, true]);
+		// Read as layout settles, since the pane narrows while the peek eases open
+		const bar = (): Promise<{ width: number; right: number }> =>
+			scroll.evaluate((element) => {
+				const html = element as HTMLElement;
+				const style = getComputedStyle(html);
+				const left = Number.parseFloat(style.borderLeftWidth);
+				const right = Number.parseFloat(style.borderRightWidth);
+				return {
+					width: html.offsetWidth - html.clientWidth - left - right,
+					right: html.getBoundingClientRect().right - right
+				};
+			});
+		await expect.poll(async () => (await bar()).width).toBeGreaterThan(0);
+		await expect.poll(async () => Math.round((await bar()).right - (await box(peek)).x)).toBe(0);
+	});
+
 	test('should leave a database’s own page to narrow beside the side peek, its views scrolling sideways themselves', async ({
 		page,
 		workspace
@@ -385,7 +432,7 @@ test.describe('side surfaces', () => {
 		);
 
 		// One scroll for each thing: the table's own, never the page's too
-		const scroll = tabPane(page).locator('[data-page-sideways]');
+		const scroll = tabPane(page).locator('[data-page-scroll]');
 		await expect
 			.poll(async () => Math.round((await box(scroll)).width))
 			.toBeLessThan(await pageColumn(page));

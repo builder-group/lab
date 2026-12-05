@@ -31,6 +31,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const historyFocus = useFeatureState(shell.$historyFocus);
 	const [slot, setSlot] = React.useState<HTMLElement | null>(null);
 	const [frame, setFrame] = React.useState<HTMLDivElement | null>(null);
+	const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
 	// Beside the panel, a tab's page keeps its header's actions in view, and a peek's its bar's controls
 	const reserve = pane === 'peek' ? PEEK_BESIDE_PANEL : PAGE_BESIDE_SURFACE;
 	const fit = React.useCallback(
@@ -47,6 +48,8 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 		() => ({ pane, isOffered: panel != null, isShown }),
 		[pane, panel, isShown]
 	);
+
+	useScrollBarsRedrawn(scroller, isBesidePeek);
 
 	const slotValue: TPagePanelSlot | null =
 		isShown && slot != null
@@ -67,21 +70,19 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			</div>
 			{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
 			<FloatingBarHost className="col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col">
-				{/* The page's sideways scroll beside a side peek, around its own scroll down, so its bar sits at the pane's
-				foot; styled from the start, since WebKit keeps the bars an element was first drawn with */}
 				<div
-					data-page-sideways
-					className="scrollbar-x flex min-h-0 flex-1 flex-col overflow-x-auto overflow-y-hidden"
+					ref={(element) => {
+						setScroller(element);
+						if (scrollRef != null) {
+							scrollRef.current = element;
+						}
+					}}
+					data-page-scroll
+					className={cn('relative min-h-0 flex-1 overflow-auto', isBesidePeek && 'scrollbar-x')}
 				>
-					<div
-						ref={scrollRef}
-						data-page-scroll
-						// A size container, so a database's table can run to the pane's right padding
-						className={cn(
-							'@container relative min-h-0 flex-1 overflow-y-auto',
-							isBesidePeek && BESIDE_PEEK_LAYOUT
-						)}
-					>
+					{/* The page's layout, a size container, so what the page sizes by its width, such as a full-width page's
+					margins or a database's table running to the pane's right padding, follows the width it lays out at */}
+					<div data-page-layout className={cn('@container', isBesidePeek && BESIDE_PEEK_LAYOUT)}>
 						{children(slotValue)}
 					</div>
 				</div>
@@ -123,10 +124,29 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 };
 
 /**
+ * Draws the scroll bars of `scroller` anew as `style` changes, so its new bars show. WebKit keeps the bars an element
+ * was first drawn with: a tall page that only got `scrollbar-x` as a side peek opened kept its overlay bars, with no
+ * room for the sideways bar, until something drew it anew. Hiding its overflow for a moment makes them anew and keeps
+ * where it is scrolled. Styling the tab's bars from its first paint instead would reserve room for the bar down every
+ * tall page's side and move its column.
+ */
+function useScrollBarsRedrawn(scroller: HTMLElement | null, style: unknown): void {
+	React.useLayoutEffect(() => {
+		if (scroller == null) {
+			return;
+		}
+		scroller.style.setProperty('overflow', 'hidden');
+		void scroller.offsetWidth;
+		scroller.style.removeProperty('overflow');
+	}, [scroller, style]);
+}
+
+/**
  * How the tab's page lays out beside a side peek, as Notion's does: it narrows with the room the peek leaves, down to a
- * normal page's width, `--w-page-column`, its column with its padding, and below that it scrolls sideways under a
- * scroll bar that keeps its room and shows under the pointer, as a wide board's does, so the part cut at the peek's
- * edge can be reached. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the
+ * normal page's width, `--w-page-column`, its column with its padding, and below that the page's one scroll area
+ * scrolls sideways as well as down, as Notion's does, under a scroll bar that keeps its room and shows under the
+ * pointer, as a wide board's does, so the part cut at the peek's edge can be reached, with the bar down its side at the
+ * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the
  * peek. Its columns, tables and callouts then never squash, while the pane's header keeps to the width in view, so its
  * actions stay in reach. A database's own page narrows as it does elsewhere, since its views scroll sideways
  * themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages narrow as Notion's do.
