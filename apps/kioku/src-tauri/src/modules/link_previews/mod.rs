@@ -168,7 +168,8 @@ fn get_where(
 
 /// Whether `url` names a host on the public internet: every address its name resolves to is neither this Mac's
 /// (loopback, so Kioku's own server too) nor its network's (private, shared and link-local ranges), so a link
-/// can't have Kioku ask a device or service that a web page couldn't reach
+/// can't have Kioku ask a device or service that a web page couldn't reach. In a debug build, `KIOKU_LOCAL_SITES`
+/// lets this Mac's addresses count, for the e2e tests' sites.
 fn is_public(url: &str) -> bool {
     let Ok(uri) = url.trim().parse::<ureq::http::Uri>() else {
         return false;
@@ -188,7 +189,14 @@ fn is_public(url: &str) -> bool {
         return false;
     };
     let addresses: Vec<SocketAddr> = addresses.collect();
-    return !addresses.is_empty() && addresses.iter().all(|a| is_public_ip(a.ip()));
+    let counts = |ip: IpAddr| is_public_ip(ip) || (are_local_sites() && ip.is_loopback());
+    return !addresses.is_empty() && addresses.iter().all(|a| counts(a.ip()));
+}
+
+fn are_local_sites() -> bool {
+    return cfg!(debug_assertions)
+        && !cfg!(test)
+        && std::env::var_os("KIOKU_LOCAL_SITES").is_some();
 }
 
 fn is_public_ip(ip: IpAddr) -> bool {

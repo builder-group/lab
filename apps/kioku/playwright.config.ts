@@ -66,6 +66,8 @@ export default defineConfig({
 			env: {
 				KIOKU_STATE_DIR: stateDir,
 				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
+				// The sites the embed tests serve on this Mac count as the web, which the app's fetches are kept to
+				KIOKU_LOCAL_SITES: '1',
 				KIOKU_NOTION_RATE: '50'
 			}
 		},
