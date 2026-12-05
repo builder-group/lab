@@ -60,6 +60,7 @@ pub fn glimpse(
         .iter()
         .filter_map(|path| card(folder, path, days))
         .collect();
+    let _latest = crate::common::timing::lap("glimpse: latest page");
     let latest = latest_page(folder)?;
     return Ok(WorkspaceGlimpse {
         name: name(folder),
@@ -93,7 +94,9 @@ fn latest_page(folder: &Path) -> Result<Option<(String, Option<f64>)>, String> {
             FileKind::Database => database_file(&entry.path),
             _ => continue,
         };
-        let time = edited(folder, &file);
+        // The listing holds no links and nothing hidden, so its paths need no `resolve_shown`, whose checks for a
+        // path the window names would cost more than the time it reads, file after file
+        let time = modified(&folder.join(&file));
         if latest.as_ref().is_none_or(|(_, newest)| time > *newest) {
             latest = Some((entry.path, time));
         }
@@ -171,7 +174,11 @@ fn read(folder: &Path, path: &str) -> Option<String> {
 
 /// When the file at `path` last changed, in milliseconds since 1970
 fn edited(folder: &Path, path: &str) -> Option<f64> {
-    let full = files::resolve_shown(folder, path).ok()?;
+    return modified(&files::resolve_shown(folder, path).ok()?);
+}
+
+/// When the file at `full` last changed, in milliseconds since 1970
+fn modified(full: &Path) -> Option<f64> {
     let modified = fs::metadata(full).ok()?.modified().ok()?;
     return Some(modified.duration_since(UNIX_EPOCH).ok()?.as_millis() as f64);
 }

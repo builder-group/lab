@@ -2,6 +2,7 @@
 //! (`listed`), and how a write changed it (`change`). A write that makes, moves or deletes pages and folders answers
 //! its change (`Listed`), so the window lists what it did at once, rather than guess until it reads the list again.
 
+use crate::common::timing::lap;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::Moved;
@@ -14,7 +15,14 @@ use std::path::Path;
 
 /// Every file and folder of the workspace, in the order the sidebar lists them, see `listed`
 pub fn entries(root: &Path) -> Result<Vec<FileEntry>, String> {
-    return Ok(listed(root, files::list(root)?, &titles(root)));
+    let walking = lap("file list: walk");
+    let list = files::list(root)?;
+    drop(walking);
+    let titling = lap("file list: titles");
+    let titles = titles(root);
+    drop(titling);
+    let _sorting = lap("file list: orders and sort");
+    return Ok(listed(root, list, &titles));
 }
 
 /// `entries`, every file and folder of the workspace, in the order the sidebar lists them: each folder's entries
@@ -81,6 +89,12 @@ fn sort(entries: &mut [FileEntry], order: &[String], titles: &HashMap<String, St
 // The titles the list sorts by; without the index, pages sort by their names rather than fail to list
 fn titles(root: &Path) -> HashMap<String, String> {
     return index::with_index(root, |conn| shown::titles(conn, root)).unwrap_or_default();
+}
+
+// `titles` of what is right in `folders`
+fn titles_in(root: &Path, folders: &[&str]) -> HashMap<String, String> {
+    return index::with_index(root, |conn| shown::titles_in(conn, root, folders))
+        .unwrap_or_default();
 }
 
 /// How a write changed the file list, for the window to list at once. The window still reads the list after it, for
@@ -178,12 +192,14 @@ pub fn change(root: &Path, paths: &[String]) -> TreeChange {
         };
     }
     // Each folder holding an entry, with all it holds in the sidebar's order, which places the entry among them
-    let titles = titles(root);
     let folders: BTreeSet<&str> = there.keys().map(|path| parent(path)).collect();
+    let titling = lap("file list change: titles");
+    let titles = titles_in(root, &folders.iter().copied().collect::<Vec<_>>());
+    drop(titling);
     let mut sorted: HashMap<&str, Vec<FileEntry>> = HashMap::new();
     for folder in folders {
         let mut entries = files::children(root, folder).unwrap_or_default();
-        entries.sort_by_key(|entry| entry.path.to_lowercase());
+        entries.sort_by_cached_key(|entry| entry.path.to_lowercase());
         sort(&mut entries, &order::of(root, folder), &titles);
         sorted.insert(folder, entries);
     }

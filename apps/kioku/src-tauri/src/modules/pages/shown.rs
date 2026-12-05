@@ -25,6 +25,21 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
     return Ok(titles);
 }
 
+/// `titles` of the pages and databases right in `folders`, for a list of a few folders
+pub fn titles_in(
+    conn: &mut Connection,
+    root: &Path,
+    folders: &[&str],
+) -> Result<HashMap<String, String>, String> {
+    let mut titles = index::titles_in(conn, root, folders)?;
+    for (folder, schema) in Schemas::load(root)?.databases {
+        if folders.contains(&kioku_format::names::parent(&folder)) {
+            titles.insert(folder, schema.title);
+        }
+    }
+    return Ok(titles);
+}
+
 /// The titles of every page and database, as the window names them
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
