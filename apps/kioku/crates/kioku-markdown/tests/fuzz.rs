@@ -116,13 +116,19 @@ fn lone_carriage_returns_end_lines() {
 fn rare_seeds_read_back() {
     // Written new, a line of colons alone in inline HTML over lines, as in a to-do, gives the container around it
     // more colons, as the same line in an HTML block does (seeds 24721, 34646, 40664 and 88576). An anchor line
-    // first in a quote, a callout or the page gets the blank line it reads as one after (95585).
+    // first in a quote, a callout or the page gets the blank line it reads as one after (95585). A link reference
+    // definition on an item's first line is the item's first block, so the anchor line after it stays one (176176,
+    // 180103), and a definition takes its destination or title from a next line that starts with `[` (187117).
     for text in [
         "::::toggle\n\n- [ ] <!--\n:::\n-->\n\n::::\n",
         "::::toggle\n\nText <!--\n:::\n--> after\n\n::::\n",
         ">\n> ^fuses\n",
         "> [!note] Title\n>\n> ^fuses\n",
         "\n^fuses\n",
+        "- [ref]: https://example.com\n\n  ^fuses\n",
+        "- > [ref]: https://example.com\n",
+        "[f]:\n[\n",
+        "[a]: /u \"title\n[b]: x\"\n",
     ] {
         match written_new(text) {
             Ok(Outcome::Checked) => {}
@@ -130,6 +136,19 @@ fn rare_seeds_read_back() {
             Err(error) => panic!("{text:?}: {error}"),
         }
     }
+    // Written new, math over a paragraph's lines with a line that would start a block, which nothing in math can
+    // escape, is refused (234646). A to-do's text stands four columns into its item, where no line starts a block.
+    for text in ["a\n    $$\n    x\n    $$\n", "a $x\n    # y$\n"] {
+        assert!(
+            matches!(written_new(text), Ok(Outcome::Unwritable)),
+            "{text:?}: the writer writes it"
+        );
+    }
+    let todo = "- [ ] $$\n      x\n      $$\n";
+    assert!(
+        matches!(written_new(todo), Ok(Outcome::Checked)),
+        "{todo:?}"
+    );
     // Written with origins, a callout without blocks keeps the `>` line that ends it before text (59940, 61740)
     for text in [">[!e]\n>\n|", "> [!note]\n>\nText\n"] {
         kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));

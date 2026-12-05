@@ -997,12 +997,14 @@ impl<'d> Writer<'d> {
                 anchor,
             } => {
                 let item_start = self.item_start;
+                // Four columns or more into its container, as a to-do's text after its box, no line starts a block
+                let indented = lead >= 4;
                 let own = Lead {
                     attrs: attrs.clone(),
                     anchor: anchor.clone().or(own_anchor),
                 };
                 let lead = holder_lead.outer(own)?;
-                self.paragraph(content, &lead, block, &ctx, item_start)?;
+                self.paragraph(content, &lead, block, &ctx, item_start, indented)?;
                 Vec::new()
             }
             EditKind::Heading {

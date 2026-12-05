@@ -127,6 +127,9 @@ struct Ictx {
     cell: bool,
     bracket: bool,
     item_start: bool,
+    /// A paragraph four columns or more into its container, as a to-do's text after its box, where no line starts
+    /// a block
+    indented: bool,
     /// Inside `*…*`, where emphasis is written with `_` so it doesn't join the stars around it
     stars: bool,
     /// Text at a line's start whose source starts with colons is written again escaped, also where it stayed the
@@ -163,6 +166,7 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
         item_start: bool,
+        indented: bool,
     ) -> Result<()> {
         let (layout, tail) = match origin {
             Some(Block {
@@ -200,6 +204,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start,
+            indented,
             stars: false,
             colons: false,
         };
@@ -294,6 +299,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start: false,
+            indented: false,
             stars: false,
             colons: false,
         };
@@ -331,6 +337,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start: false,
+            indented: false,
             stars: false,
             colons: false,
         };
@@ -759,6 +766,21 @@ impl<'d> Writer<'d> {
                     .into());
                 }
                 let delim = if *display { "$$" } else { "$" };
+                // Nothing in math is escaped, so a line of it that would start a block can't be written
+                let last = lines.len() - 1;
+                let starts_block = lines.iter().enumerate().any(|(j, line)| {
+                    let open = if j == 0 { delim } else { "" };
+                    let close = if j == last { delim } else { "" };
+                    (j > 0 || at.line_start)
+                        && !ictx.indented
+                        && escape::math_line_starts_block(&format!("{open}{line}{close}"))
+                });
+                if starts_block {
+                    return Err(Unwritable::MathLineStartsBlock {
+                        text: math.to_string(),
+                    }
+                    .into());
+                }
                 self.push(delim);
                 for (j, line) in lines.iter().enumerate() {
                     if j > 0 {
@@ -1066,6 +1088,7 @@ pub(super) fn table(
         cell: true,
         bracket: false,
         item_start: false,
+        indented: false,
         stars: false,
         colons: false,
     };

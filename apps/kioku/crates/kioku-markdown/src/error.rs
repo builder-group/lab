@@ -97,6 +97,11 @@ pub enum Unwritable {
         /// The math as given
         text: String,
     },
+    /// Math over lines of a paragraph with a line that would start a block, such as `$$` alone
+    MathLineStartsBlock {
+        /// The math as given
+        text: String,
+    },
     /// A math block with a `$$` line inside
     MathBlockFence,
     /// A code block's info string holds a line ending
@@ -169,6 +174,9 @@ impl fmt::Display for Unwritable {
                     f,
                     "the math {text:?}, which runs over lines where only one fits"
                 )
+            }
+            Unwritable::MathLineStartsBlock { text } => {
+                write!(f, "the math {text:?}, a line of which would start a block")
             }
             Unwritable::MathBlockFence => f.write_str("a math block with a `$$` line inside"),
             Unwritable::CodeInfoLineEnding => {

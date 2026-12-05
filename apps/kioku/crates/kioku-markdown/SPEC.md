@@ -178,6 +178,7 @@ Tree: `quote [paragraph]`
 - **Display math in a line** is `$$…$$`. A reader reads `$$` before `$`, and the next `$$` closes it, whitespace inside allowed.
 - Inline math binds like a code span: nothing inside it is read as other syntax.
 - **A block equation** is a line `$$`, the LaTeX, and a line `$$`. A paragraph holding only `$$…$$` on one line is a paragraph with display math.
+- A line holding only `$$` opens a block equation wherever a block can start, also among a paragraph's lines, which ends the paragraph before it, as a code fence does. So math over a paragraph's lines can't have a line, its delimiters included, that would start a block where it stands: `$$` alone, or a line such as `# x`, since nothing in math is escaped (section 11). A to-do's text after its box, and the lines under it, start none.
 - A writer escapes a `$` as `\$` only where the text would otherwise read as math, and then escapes the opening `$`. So `$5 and $10` is written as typed.
 
 <a id="ex-math"></a>
@@ -1003,6 +1004,7 @@ These can't be written, so a writer refuses them or says them another way:
 - a page link with a target section 6.1 forbids
 - a date mention right after a letter or digit
 - inline math with whitespace at either end or holding a `$`, and a block equation holding a `$$` line
+- math over a paragraph's lines with a line that would start a block, such as `$$` alone (section 5.2)
 - an attribute value holding braces or a line ending
 - a container's title over more than one line
 - attributes of their own on a quote's first paragraph, on a list's first item when the list opens a quote, or on the first item of a list that opens an item, as in `- - a`
