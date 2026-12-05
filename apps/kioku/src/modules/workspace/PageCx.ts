@@ -164,6 +164,35 @@ export class PageCx {
 		}
 	}
 
+	/**
+	 * The editor's text after a change Rust wrote in the page and the editor took as a step of its history, such as a
+	 * synced block's unsync, which the file holds already. It isn't saved again: the next save starts from it, after
+	 * a save on its way. Saved as typing, it would join the save of a ⌘Z pressed right after it, whose text is the one
+	 * the page had before, and Rust would find nothing to write.
+	 */
+	written(body: string): void {
+		const current = this.file;
+		if (current == null) {
+			return;
+		}
+		const next = { ...current, body };
+		const text = pageText(next);
+		this.file = next;
+		window.clearTimeout(this.pending?.timer);
+		this.pending = null;
+		this.lastWritten = text;
+		const written = (async () => {
+			await this.saving;
+			this.diskText = text;
+		})();
+		this.saving = written;
+		void written.then(() => {
+			if (this.saving === written) {
+				this.saving = null;
+			}
+		});
+	}
+
 	/** Markdown mode's text as typed, which goes to disk once typing pauses */
 	saveText(text: string): void {
 		if (text === this.lastWritten) {

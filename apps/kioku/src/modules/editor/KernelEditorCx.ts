@@ -410,16 +410,17 @@ export class KernelEditorCx {
 	 * Takes `text`, the page's text after a change the person asked of the app and Rust wrote, such as a synced block's
 	 * unsync, as `receive` takes an outside change but as one step of the history, which `step` marks, given the text
 	 * the editor held before. ⌘Z and ⌘⇧Z of the step tie the document to the text of its side again (`tieTo`), and
-	 * their save writes it as it was. The page learns of the text as of a save, through `onChange`. Typing saved
-	 * since the change was written, which the file holds with it, goes into the step too. Resolves to whether the
-	 * editor took the text, `false` once gone or when it holds the text already.
+	 * their save writes it as it was. The page learns of the text as one its file holds, through `onWritten`, so the
+	 * save of a ⌘Z right after starts from it. Typing saved since the change was written, which the file holds with
+	 * it, goes into the step too. Resolves to whether the editor took the text, `false` once gone or when it holds the
+	 * text already.
 	 */
 	async receiveStep(text: string, step: TStepMark): Promise<boolean> {
 		let next: string | null = text;
 		for (let tries = 0; tries < 3 && next != null; tries++) {
 			const received = await this.receive(next, this.reported, step);
 			if (received === 'applied') {
-				this.options.onChange(next);
+				(this.options.onWritten ?? this.options.onChange)(next);
 				return true;
 			}
 			if (received !== 'stale') {
@@ -1117,6 +1118,11 @@ export interface TKernelEditorOptions {
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
+	/**
+	 * The page's text after a change Rust wrote in it, which `receiveStep` took as a step, so the file holds it
+	 * already; left out, `onChange` gets it as a save
+	 */
+	onWritten?: (text: string) => void;
 	/**
 	 * The engine refused a save again after the editor recovered from a refusal; the edits wait until the next change
 	 * or `settle` saves them

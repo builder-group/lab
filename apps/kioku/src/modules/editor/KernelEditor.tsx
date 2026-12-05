@@ -66,6 +66,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		addFile,
 		linkForUrl,
 		onChange,
+		onWritten,
 		onSaveRefused,
 		readText,
 		lastEdit,
@@ -104,6 +105,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// Read when text comes in, which a retitle that adds `title:` follows
 	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
 	const handleChange = useEventCallback(onChange);
+	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
 	const handleSaveRefused = useEventCallback(
 		(error: unknown) =>
 			onSaveRefused?.(error) ??
@@ -317,6 +319,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			hasTitleKey: () => handleHasTitleKey(),
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
+			onWritten: (text) => handleWritten(text),
 			readText: () => handleReadText(),
 			onSaveRefused: (error) => handleSaveRefused(error),
 			onError: (error) =>
@@ -423,6 +426,8 @@ export interface TKernelEditorProps {
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */
 	onChange: (markdown: string) => void;
+	/** The page's text after a change Rust wrote in it, see `TKernelEditorOptions`; left out, `onChange` gets it */
+	onWritten?: (markdown: string) => void;
 	/**
 	 * The engine refused a save again after the editor recovered, see `TKernelEditorOptions`; left out, it is told in
 	 * a toast

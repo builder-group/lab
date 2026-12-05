@@ -121,8 +121,11 @@ test.describe('synced blocks', () => {
 		const ask = page.getByRole('dialog', { name: 'Delete original?' });
 		await expect(ask).toContainText('These blocks are synced in 1 other page.');
 		await ask.getByRole('button', { name: 'Delete and unsync copies' }).click();
+		// Rust writes the original's page before the copies'
 		await expect.poll(() => workspace.read('Commitment.md')).toBe('Kept here.\n');
-		expect(await workspace.read('Daily.md')).toBe('Morning\n\n> [!tip] Read my commitment\n');
+		await expect
+			.poll(() => workspace.read('Daily.md'))
+			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 		await expect(block(page, 'synced')).toHaveCount(0);
 
 		// Both pages come back from the editor's ⌘Z, and go again with ⌘⇧Z
