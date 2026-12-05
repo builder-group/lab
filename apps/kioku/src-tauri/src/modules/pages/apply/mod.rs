@@ -289,12 +289,14 @@ pub enum Op {
     },
     /// Changes the `view`th view block, in page order, of the block anchored `anchor` in the page `path`, or of the
     /// whole page without one, as `database::edit::in_block` does, for a view an embed shows: the original's fence
-    /// holds its settings. Made on the page as it is now, so an edit since stays.
+    /// holds its settings. The view is found in `base`, the text the embed showed, and the change is merged with the
+    /// page as it is now, refused where the page changed since in the same lines, as other block ops are.
     EditEmbeddedView {
         path: String,
         anchor: Option<String>,
         view: usize,
         tab: Option<usize>,
+        base: Base,
         // Boxed, as most ops are much smaller
         change: Box<ViewBlockChange>,
     },
@@ -646,8 +648,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             anchor,
             view,
             tab,
+            base,
             change,
-        } => blocks::edit_embedded_view(root, author, path, anchor, view, tab, &change),
+        } => blocks::edit_embedded_view(root, author, path, (anchor, view, tab), base, &change),
         Op::MoveBlocks {
             path,
             runs,

@@ -306,9 +306,9 @@ fn refresh_paths(
         }
     }
     relink_titles(&tx)?;
+    tx.commit().map_err(sql)?;
     let written: Vec<&str> = written.iter().map(String::as_str).collect();
-    created::fill(&tx, root, &written)?;
-    return tx.commit().map_err(sql);
+    return created::fill(conn, root, &written);
 }
 
 fn indexed_below(conn: &Connection, prefix: &str) -> Result<Vec<String>, String> {
@@ -416,9 +416,9 @@ fn refresh_by_stamps(
     if is_changed {
         relink_titles(&tx)?;
     }
+    tx.commit().map_err(sql)?;
     let read: Vec<&str> = stale.iter().map(|(path, _)| *path).collect();
-    created::fill(&tx, root, &read)?;
-    return tx.commit().map_err(sql);
+    return created::fill(conn, root, &read);
 }
 
 /// Reads the titles that link pages again with their links as the titles of the pages they name, as the index has

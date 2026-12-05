@@ -472,8 +472,10 @@ export class BlockActions {
 			return first != null && last != null ? [first, last] : [];
 		});
 		try {
-			const moved = await this.host.moveTo(path, this.env.places(ends));
-			await this.history.take(moved, { title: `Moved to ${moved.title}`, what: 'the move' });
+			await this.history.takeFrom(
+				() => this.host.moveTo(path, this.env.places(ends)),
+				(moved) => ({ title: `Moved to ${moved.title}`, what: 'the move' })
+			);
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't move the blocks",
@@ -552,11 +554,10 @@ export class BlockActions {
 			return;
 		}
 		try {
-			const change = await turn(this.env.places([block]));
-			await this.history.take(change, {
-				title: 'Turned into a database',
-				what: 'turning it into a database'
-			});
+			await this.history.takeFrom(
+				() => turn(this.env.places([block])),
+				() => ({ title: 'Turned into a database', what: 'turning it into a database' })
+			);
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't turn the table into a database",

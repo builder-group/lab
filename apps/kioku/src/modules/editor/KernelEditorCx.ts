@@ -431,6 +431,17 @@ export class KernelEditorCx {
 	}
 
 	/**
+	 * Reads the page again and takes it in as an outside change, for a change the app wrote that `receiveStep` didn't
+	 * take, so the page shows what its file holds
+	 */
+	async reload(): Promise<void> {
+		const text = await (this.options.readText?.() ?? Promise.resolve(null)).catch(() => null);
+		if (text != null) {
+			await this.receive(text);
+		}
+	}
+
+	/**
 	 * Ties the document to `text`, a text of the page it shows, such as the text a step `receiveStep` took had before
 	 * once ⌘Z took the step back: each block showing as a block of `text` does takes that block's spans, so the save
 	 * that follows writes those blocks' bytes as they were, their anchors included, and the others anew. No save starts
@@ -568,7 +579,7 @@ export class KernelEditorCx {
 		if (tr.doc.childCount === 0) {
 			tr.insert(0, emptyBlock(this.options.registry.defaultBlock.id));
 		}
-		const now = this.applyPlaced(state, step != null ? step(tr, oldText) : tr).doc;
+		const now = this.applyPlaced(state, step != null ? step(tr, oldText, text) : tr).doc;
 		for (const pos of pristine) {
 			const node = now.nodeAt(tr.mapping.map(pos, 1));
 			if (node != null) {
@@ -1071,8 +1082,11 @@ export class KernelEditorCx {
 	}
 }
 
-/** Marks the transaction `receiveStep` takes its text in as a step of the history, given the text held before it */
-export type TStepMark = (tr: Transaction, before: string) => Transaction;
+/**
+ * Marks the transaction `receiveStep` takes its text in as a step of the history, given the text held before it and
+ * the one it takes, which is the page read again when the text asked for came while the editor saved other typing
+ */
+export type TStepMark = (tr: Transaction, before: string, after: string) => Transaction;
 
 /**
  * What became of a text `receive` took:

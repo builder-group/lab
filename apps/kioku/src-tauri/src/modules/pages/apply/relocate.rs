@@ -74,18 +74,23 @@ pub(super) fn rename(
             written: Some(rewrite.text.clone().into_bytes()),
         });
     }
-    // When each moved page was made goes with it, so a database lists it where it was, before the index sees it moved.
-    // It is the index's, a cache, so a failure moves the page all the same.
+    // When each moved page was made goes with it, so a database lists it where it was: read while the old paths are
+    // there, and given to the new ones once the move is made. It is the index's, a cache, so a failure moves the page
+    // all the same.
     let pages: Vec<(String, String)> = plan
         .files
         .iter()
         .filter(|(from, _)| is_page(from))
         .cloned()
         .collect();
-    if let Err(e) = index::created::carry(root, &pages) {
+    let made = index::created::before_move(root, &pages).unwrap_or_else(|e| {
+        eprintln!("Couldn't read when the moved pages were made: {e}");
+        return Vec::new();
+    });
+    rename::carry_out(root, &plan)?;
+    if let Err(e) = index::created::carry(root, &made) {
         eprintln!("Couldn't carry when the moved pages were made: {e}");
     }
-    rename::carry_out(root, &plan)?;
     // Credits go with their files, so an agent's change or one made outside Kioku stays credited where the file went.
     // An agent's own move then credits on from the file as it was found.
     let followed = agent_edits::follow_moves_locked(root, &plan.files)?;

@@ -168,7 +168,7 @@ export class BlockChromeCx {
 					blockSelection(state) != null ? { class: 'kioku-has-block-selection' } : {},
 				handleDOMEvents: {
 					keydown: (view, event) => {
-						const isHandled = this.keys.keyDown(view, event);
+						const isHandled = this.history.holdKey(event) || this.keys.keyDown(view, event);
 						if (isHandled) {
 							event.preventDefault();
 						}

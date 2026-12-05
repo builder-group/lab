@@ -753,6 +753,27 @@ test.describe('blocks', () => {
 			.toBe('See [[Garden plan]] for beds. Also [[welcome]] \n');
 	});
 
+	test('should link the page a [[ search finds for what was typed, also with Enter pressed at once', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Links.md', 'Read\n');
+		await workspace.write('Garden.md', 'Beds.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
+		await editor(page).getByText('Read').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' [[Garden');
+		const search = page.getByRole('listbox', { name: 'Link to page' });
+		await expect(search.getByRole('option').first()).toHaveAccessibleName('Garden');
+
+		// The rest of the title and Enter without waiting for the list to show it
+		await page.keyboard.type(' plan');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Links.md')).toBe('Read [[garden-plan]] \n');
+	});
+
 	test('should say how many more pages match the [[ search than show, and show them on a click, as Notion does', async ({
 		page,
 		workspace

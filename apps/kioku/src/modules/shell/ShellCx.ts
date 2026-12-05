@@ -472,9 +472,10 @@ export class ShellCx {
 	/**
 	 * Collapses the sidebar while the window is too narrow for it beside a readable page, or beside the page and the
 	 * side peek, by `sidebarGivesWay`, as Notion's does, and brings it back once there is room again, only if it
-	 * collapsed it. It acts only as the answer changes, when the window or the peek crosses the line, so the person's
-	 * own choice in between stands: a sidebar they collapsed stays collapsed, and one they showed in a narrow window
-	 * stays until the window narrows past the line anew. Kept off the device, so the sidebar opens as the person left it.
+	 * collapsed it. It acts only as the answer changes, when the window, the peek or a resize of the sidebar crosses the
+	 * line, so the person's own choice in between stands: a sidebar they collapsed stays collapsed, and one they showed
+	 * in a narrow window stays until the window narrows past the line anew. Kept off the device, so the sidebar opens as
+	 * the person left it.
 	 */
 	private fitSidebar(): void {
 		const needsRoom = sidebarGivesWay(window.innerWidth, {
@@ -518,9 +519,11 @@ export class ShellCx {
 		SIDEBAR_EXPANDED.at(this.workspace.info.path).write(next);
 	}
 
+	/** Ends a resize of the sidebar: its width is kept, and a sidebar now too wide for the window gives way */
 	saveSidebarWidth(): void {
 		this.$isSidebarResizing.set(false);
 		SAVED_SIDEBAR_WIDTH.write(this.$sidebarWidth.get());
+		this.fitSidebar();
 	}
 
 	/**

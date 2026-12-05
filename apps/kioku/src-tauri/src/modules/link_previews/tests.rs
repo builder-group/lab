@@ -258,7 +258,7 @@ fn says_a_page_refuses_frames_by_its_frame_ancestors_or_x_frame_options() {
             let _ = request.respond(response);
         }
     });
-    let refuses = |path: &str| refuses_frames(&format!("{origin}{path}")).unwrap();
+    let refuses = |path: &str| refuses_frames_where(&format!("{origin}{path}"), &|_| true).unwrap();
     assert!(refuses("/none"));
     assert!(refuses("/self"));
     assert!(refuses("/deny"));
@@ -268,6 +268,54 @@ fn says_a_page_refuses_frames_by_its_frame_ancestors_or_x_frame_options() {
     assert!(!refuses("/any-over-deny"));
     assert!(!refuses("/open"));
     // A page that can't be reached doesn't refuse, and only web links are asked about
-    assert!(!refuses_frames("http://127.0.0.1:9/gone.pdf").unwrap());
+    assert!(!refuses_frames_where("http://127.0.0.1:9/gone.pdf", &|_| true).unwrap());
     assert!(refuses_frames("file:///etc/hosts").is_err());
+    // Nothing on this Mac or its network is asked
+    assert!(!refuses_frames(&format!("{origin}/deny")).unwrap());
+}
+
+#[test]
+fn asks_only_the_public_internet_also_after_a_redirect() {
+    for url in [
+        "http://localhost:1461/",
+        "http://127.0.0.1/",
+        "http://[::1]/",
+        "http://10.0.0.8/",
+        "http://192.168.1.20:8080/",
+        "http://172.16.0.1/",
+        "http://169.254.169.254/latest/meta-data",
+        "http://100.64.0.1/",
+        "http://[fd00::1]/",
+        "http://[fe80::1]/",
+        "http://[::ffff:127.0.0.1]/",
+        "http://0.0.0.0/",
+    ] {
+        assert!(!is_public(url), "{url}");
+    }
+    assert!(is_public("https://93.184.215.14/"));
+    assert!(is_public("http://[2606:4700::1111]/"));
+
+    // A redirect to a host that isn't allowed is never followed
+    let inside = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let inside_origin = format!("http://{}", inside.server_addr().to_ip().unwrap());
+    let outside = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let outside_origin = format!("http://{}", outside.server_addr().to_ip().unwrap());
+    let to = format!("{inside_origin}/deny");
+    std::thread::spawn(move || {
+        for request in outside.incoming_requests() {
+            let location = tiny_http::Header::from_bytes("Location", to.as_str()).unwrap();
+            let _ = request.respond(tiny_http::Response::empty(302).with_header(location));
+        }
+    });
+    std::thread::spawn(move || {
+        for request in inside.incoming_requests() {
+            let deny = tiny_http::Header::from_bytes("X-Frame-Options", "DENY").unwrap();
+            let _ = request.respond(tiny_http::Response::empty(200).with_header(deny));
+        }
+    });
+    let outside_only = |url: &str| url.starts_with(&outside_origin);
+    let anywhere = |_: &str| true;
+    let url = format!("{outside_origin}/moved");
+    assert!(!refuses_frames_where(&url, &outside_only).unwrap());
+    assert!(refuses_frames_where(&url, &anywhere).unwrap());
 }

@@ -7,6 +7,7 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
+use crate::modules::pages::{images, links};
 use kioku_format::anchors;
 use kioku_format::links::{resolve, target, Resolved};
 use kioku_markdown::{anchored, block_at, embeds, BlockKind, Document, Span};
@@ -266,7 +267,8 @@ fn glimpse_lines(blocks: &[kioku_markdown::Block]) -> Vec<String> {
 const GLIMPSE_LINES: usize = 8;
 const GLIMPSE_CHARS: usize = 480;
 
-fn is_synced(kind: &BlockKind) -> bool {
+/// Whether a block is a synced block's original, the `synced` container
+pub fn is_synced(kind: &BlockKind) -> bool {
     return matches!(kind, BlockKind::Container { name, .. } if name == SYNCED);
 }
 
@@ -421,9 +423,15 @@ pub struct BlocksMoved {
     pub anchors: Vec<(String, String)>,
 }
 
-/// Moves the runs, each from its first to its last sibling block, in the order they have in `text`, after `target`'s
-/// last block
-pub fn moved(text: &str, runs: &[(Span, Span)], target: &str) -> Result<BlocksMoved, String> {
+/// Moves the runs, each from its first to its last sibling block, in the order they have in `text`, the page at `from`,
+/// after the last block of `target`, the page at `to`, their paths and links carried there (`carried`)
+pub fn moved(
+    text: &str,
+    runs: &[(Span, Span)],
+    target: &str,
+    (from, to): (&str, &str),
+    exists: &dyn Fn(&str) -> bool,
+) -> Result<BlocksMoved, String> {
     let document = kioku_markdown::parse(text);
     let mut runs = runs.to_vec();
     runs.sort_by_key(|(first, _)| first.start);
@@ -458,10 +466,11 @@ pub fn moved(text: &str, runs: &[(Span, Span)], target: &str) -> Result<BlocksMo
     }
     let renames: Vec<(String, String)> = anchors
         .iter()
-        .filter(|(id, new)| id != new)
+        .filter(|(id, new)| !anchors::same(id, new))
         .cloned()
         .collect();
     let markdown = kioku_markdown::with_anchors_renamed(&markdown, &renames);
+    let markdown = carried(&markdown, from, to, &anchors, exists);
     // From the last run, so the runs before it keep their places
     let mut from = text.to_string();
     for &(first, last) in runs.iter().rev() {
@@ -472,6 +481,43 @@ pub fn moved(text: &str, runs: &[(Span, Span)], target: &str) -> Result<BlocksMo
         to: appended(target, &markdown),
         anchors,
     });
+}
+
+/// `markdown`, blocks of the page `from` written into the page `to`, as a moved page's paths and links are kept true:
+/// each relative path to a file that `exists`, an image's, a file's, a Markdown link's or a bookmark's, pointed at it
+/// from `to`, and each link to a block without a page, `[[#^id]]`, named by `from`'s path, or for an anchor of
+/// `moved`, `(id, id in to)`, the blocks took along, by its id in `to`
+pub fn carried(
+    markdown: &str,
+    from: &str,
+    to: &str,
+    moved: &[(String, String)],
+    exists: &dyn Fn(&str) -> bool,
+) -> String {
+    if from == to {
+        return markdown.to_string();
+    }
+    // A line break first, so a run starting with a divider is never read as frontmatter
+    let framed = format!("\n{markdown}");
+    let rebased = images::follow(&framed, from, to, &|_| None, exists)
+        .ok()
+        .flatten()
+        .unwrap_or(framed);
+    let page = kioku_format::links::target_for(from);
+    let linked = links::rewrite_with_heading(&rebased, |target, heading| {
+        let id = anchors::of_link(&format!("#{}", heading?))?.to_string();
+        let id = id.as_str();
+        if !target.is_empty() {
+            return None;
+        }
+        return match moved.iter().find(|(old, _)| anchors::same(old, id)) {
+            Some((_, new)) if new != id => Some(format!("#^{new}")),
+            Some(_) => None,
+            None => Some(format!("{page}#^{id}")),
+        };
+    })
+    .unwrap_or(rebased);
+    return linked[1..].to_string();
 }
 
 /// The list of sibling blocks holding the block at `span`, at any depth
@@ -496,7 +542,7 @@ pub fn with_block_links_moved(
     anchors: &[(String, String)],
 ) -> Option<String> {
     let form = kioku_format::links::target_for(to);
-    return crate::modules::pages::links::rewrite_with_heading(text, |target, heading| {
+    return links::rewrite_with_heading(text, |target, heading| {
         let id = anchors::of_link(&format!("#{}", heading?))?.to_string();
         let (_, new) = anchors.iter().find(|(old, _)| anchors::same(old, &id))?;
         let names_from = if target.is_empty() {
@@ -883,6 +929,25 @@ mod tests {
     }
 
     #[test]
+    fn unsyncing_an_anchored_block_that_isnt_synced_changes_nothing() {
+        let (dir, root) = workspace();
+        let list = "- Relays ^relays\n  - Fuse box\n\nThe fuse list. ^fuses\n";
+        write_text(root.clone(), "inbox.md".into(), list.into()).unwrap();
+
+        for block in ["- Relays ^relays\n  - Fuse box", "The fuse list. ^fuses"] {
+            let refused = unsync_block(
+                root.clone(),
+                "inbox.md".into(),
+                span(list, block),
+                list.into(),
+            );
+            assert!(refused.is_err(), "{block:?} stopped syncing");
+        }
+        assert_eq!(read(&dir, "inbox.md"), list);
+        assert_eq!(read(&dir, "life.md"), COMMITMENT);
+    }
+
+    #[test]
     fn deleting_an_original_keeps_its_copies_or_makes_them_its_blocks() {
         let (dir, root) = workspace();
         let fuses = span(COMMITMENT, "The fuse list. ^fuses");
@@ -1029,6 +1094,55 @@ mod tests {
     }
 
     #[test]
+    fn moved_and_copied_blocks_keep_their_files_and_block_links_from_the_new_page() {
+        let (dir, root) = workspace();
+        std::fs::create_dir_all(dir.path().join("notes/inbox")).unwrap();
+        std::fs::write(dir.path().join("notes/inbox/photo.png"), b"png").unwrap();
+        write_text(root.clone(), "plan.md".into(), "Plan\n".into()).unwrap();
+        let inbox = "Stays ^stays\n\n![Photo](inbox/photo.png) and [the plan](../plan.md)\n\nThe fuse list. ^fuses\n\nSee [[#^fuses]] and [[#^stays]].\n\n:::synced ^box\n\n![Photo](inbox/photo.png) as in [[#^stays]]\n\n:::\n";
+        write_text(root.clone(), "notes/inbox.md".into(), inbox.into()).unwrap();
+        write_text(
+            root.clone(),
+            "daily/friday.md".into(),
+            "![[notes/inbox#^box]]\n".into(),
+        )
+        .unwrap();
+
+        // A copy made where it shows points at the original's files and blocks from its own page
+        let friday = read(&dir, "daily/friday.md");
+        unsync_block(
+            root.clone(),
+            "daily/friday.md".into(),
+            span(&friday, "![[notes/inbox#^box]]"),
+            friday,
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "daily/friday.md"),
+            "![Photo](../notes/inbox/photo.png) as in [[notes/inbox#^stays]]\n"
+        );
+
+        // life.md has ^fuses, so the moved block's link to it follows it to ^fuses-2
+        move_blocks(
+            root.clone(),
+            "notes/inbox.md".into(),
+            vec![BlockRun {
+                first: span(
+                    inbox,
+                    "![Photo](inbox/photo.png) and [the plan](../plan.md)",
+                ),
+                last: span(inbox, "See [[#^fuses]] and [[#^stays]]."),
+            }],
+            inbox.into(),
+            "life.md".into(),
+        )
+        .unwrap();
+        assert!(read(&dir, "life.md").ends_with(
+            "The fuse list. ^fuses\n\n![Photo](notes/inbox/photo.png) and [the plan](plan.md)\n\nThe fuse list. ^fuses-2\n\nSee [[#^fuses-2]] and [[notes/inbox#^stays]].\n"
+        ));
+    }
+
+    #[test]
     fn a_view_an_embed_shows_changes_in_its_originals_fence() {
         let (dir, root) = workspace();
         write_text(
@@ -1043,20 +1157,50 @@ mod tests {
             limit: Some(Some(5)),
             ..ViewBlockChange::default()
         };
+        let edit = |base: &str| {
+            return edit_embedded_view(
+                root.clone(),
+                "shelf.md".into(),
+                Some("SHELF".into()),
+                0,
+                None,
+                base.into(),
+                change.clone(),
+            );
+        };
 
+        edit(text).unwrap();
+        let limited =
+            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n";
+        assert_eq!(read(&dir, "shelf.md"), limited);
+
+        // A view put before it since is no reason to change that one: the embed's text names the view it showed
+        let before = format!("```kioku-view@1\ndatabase: Books\nview: Mine\n```\n\n{limited}");
+        write_text(root.clone(), "shelf.md".into(), before.clone()).unwrap();
+        let change = ViewBlockChange {
+            limit: Some(Some(9)),
+            ..ViewBlockChange::default()
+        };
         edit_embedded_view(
             root.clone(),
             "shelf.md".into(),
-            Some("SHELF".into()),
+            None,
             0,
             None,
+            limited.into(),
             change,
         )
         .unwrap();
-
         assert_eq!(
             read(&dir, "shelf.md"),
-            ":::synced ^shelf\n\n```kioku-view@1\ndatabase: Books\nlimit: 5\n```\n\n:::\n"
+            before.replace("limit: 5", "limit: 9")
+        );
+
+        // A change of the same view since refuses the edit
+        assert!(edit(text).is_err());
+        assert_eq!(
+            read(&dir, "shelf.md"),
+            before.replace("limit: 5", "limit: 9")
         );
     }
 

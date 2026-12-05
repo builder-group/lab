@@ -10,6 +10,7 @@
 //!   without one, by the body spec's anchors and synced block. Where an embed leads is `kioku mcp`'s check, as it
 //!   needs the workspace.
 
+use crate::modules::pages::blocks::SYNCED;
 use kioku_format::frontmatter;
 use kioku_format::names::is_page;
 use kioku_markdown::{walk, BlockKind};
@@ -248,7 +249,7 @@ pub fn check_anchors(path: &str, base: &str, text: &str) -> Result<(), String> {
             *ids.entry(id.to_ascii_lowercase()).or_default() += 1;
         }
         let unanchored = walk(&document.blocks)
-            .filter(|b| matches!(&b.kind, BlockKind::Container { name, anchor: None, .. } if name == "synced"))
+            .filter(|b| matches!(&b.kind, BlockKind::Container { name, anchor: None, .. } if name == SYNCED))
             .count();
         return (ids, unanchored);
     };

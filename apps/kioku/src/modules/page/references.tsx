@@ -16,6 +16,7 @@ import { cn } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
 	KernelEditor,
+	sliceBytes,
 	type TDatabaseViewProps,
 	type TEmbedProps,
 	type TKernelEditorHandle,
@@ -184,11 +185,17 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 	const link = block != null ? `${target}#^${block}` : target;
 	const [shown, setShown] = React.useState<TShown | null>(null);
 	const shownPath = shown != null && 'path' in shown.target ? shown.target.path : null;
+	const shownAnchor = shown?.target.kind === 'block' ? shown.target.anchor : null;
 	// The page it shows, whose changes it reads again; while it shows nothing, any change may be what it waits for
 	const shownPathRef = React.useRef(shownPath);
 	React.useEffect(() => {
 		shownPathRef.current = shownPath;
 	});
+	// What its text shows inside, the same while it shows the same, so the embeds in it aren't made again
+	const inside = React.useMemo(
+		() => (shownPath != null ? [...around, { path: shownPath, anchor: shownAnchor }] : around),
+		[around, shownPath, shownAnchor]
+	);
 
 	React.useEffect(() => {
 		let isCurrent = true;
@@ -197,7 +204,12 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 			const next = await workspace.references.readEmbed(hostPath, link, around);
 			const markdown = await shownMarkdown(next);
 			if (isCurrent) {
-				setShown({ target: next, markdown });
+				// A read that finds what shows already, such as after a change elsewhere in its page, changes nothing
+				setShown((current) =>
+					current != null && isSameShown(current, next, markdown)
+						? current
+						: { target: next, markdown }
+				);
 			}
 		};
 		const readSoon = (paths: readonly string[]): void => {
@@ -245,8 +257,9 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 					key={what.path}
 					path={what.path}
 					anchor={anchor}
+					text={what.text}
 					markdown={markdown ?? ''}
-					around={[...around, { path: what.path, anchor }]}
+					around={inside}
 					readOnly={readOnly}
 				/>
 			</div>
@@ -273,6 +286,10 @@ interface TShown {
 	target: EmbedTarget;
 	/** What it shows as Markdown, `null` while it shows nothing */
 	markdown: string | null;
+}
+
+function isSameShown(shown: TShown, target: EmbedTarget, markdown: string | null): boolean {
+	return shown.markdown === markdown && JSON.stringify(shown.target) === JSON.stringify(target);
 }
 
 // What a click in a copy's text leaves to itself rather than opening the original
@@ -328,17 +345,21 @@ async function shownMarkdown(target: EmbedTarget): Promise<string | null> {
 const EmbeddedText: React.FC<{
 	path: string;
 	anchor: string | null;
+	/** The original's page as read, which `markdown` shows of */
+	text: string;
 	markdown: string;
 	around: readonly Shown[];
 	readOnly: boolean;
 }> = (props) => {
-	const { path, anchor, markdown, around, readOnly } = props;
+	const { path, anchor, text, markdown, around, readOnly } = props;
 	const workspace = useWorkspace();
 	const handleRef = React.useRef<TKernelEditorHandle | null>(null);
 	const references = usePageReferences(path, around);
+	// The page's text a view's change is made from, read when it is made, so the views aren't made again with each text
+	const currentText = useEventCallback(() => text);
 	const DatabaseView = React.useMemo(
-		() => embeddedViews(workspace, path, anchor, readOnly),
-		[workspace, path, anchor, readOnly]
+		() => embeddedViews(workspace, path, anchor, currentText, readOnly),
+		[workspace, path, anchor, currentText, readOnly]
 	);
 	React.useEffect(() => {
 		void handleRef.current?.receive(markdown);
@@ -371,19 +392,26 @@ const EmbeddedText: React.FC<{
 
 /**
  * The database view of an embed: rows edit as anywhere, and a change of the view is written into the original's
- * fence, the `view`th view block of the blocks it shows, counted in page order as Rust counts them
+ * fence, the `view`th view block of the blocks it shows, counted in page order as Rust counts them in `text`, the
+ * original's page as the embed shows it
  */
 function embeddedViews(
 	workspace: WorkspaceCx,
 	path: string,
 	anchor: string | null,
+	text: () => string,
 	readOnly: boolean
 ): React.FC<TDatabaseViewProps> {
 	const EmbeddedView: React.FC<TDatabaseViewProps> = (props) => {
 		const { source, isSelected } = props;
 		const ref = React.useRef<HTMLDivElement>(null);
 		const writeChange = (tab: number | null, change: ViewBlockChange): Promise<void> =>
-			workspace.references.editEmbeddedView(path, anchor, viewIndex(ref.current), tab, change);
+			workspace.references.editEmbeddedView(
+				path,
+				{ anchor, view: viewIndex(ref.current), tab },
+				text(),
+				change
+			);
 		return (
 			<div ref={ref}>
 				<ViewBlockView
@@ -446,9 +474,4 @@ function useFollowed<T>(read: () => Promise<T>, deps: React.DependencyList): T |
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, ...deps]);
 	return value;
-}
-
-function sliceBytes(text: string, from: number, to: number): string {
-	const bytes = new TextEncoder().encode(text);
-	return new TextDecoder().decode(bytes.slice(from, to));
 }

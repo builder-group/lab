@@ -44,7 +44,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
 	const [isTourDismissed, setIsTourDismissed] = React.useState(() => TOUR_DISMISSED.read());
-	const recents = homeRecents(recentPages(), glimpses, RECENT_LIMIT);
+	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
 	const isFirstStart = !home.workspaces.length;
 
 	const open = (path: string): void => {

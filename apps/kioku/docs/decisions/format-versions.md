@@ -1,7 +1,7 @@
 # Format Versions
 
 Date: 2026-12-01
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-05
 Status: accepted
 
 ## Context
@@ -44,7 +44,8 @@ As Jupyter does. It puts format changes into the person's own versions file by f
 - **When a version changes.** Only when an older reader would misread or lose data: removing or renaming a key or form. Adding never changes a version, since older readers keep what they don't know. An old name never gets a new meaning, so a stray untagged file is at worst shown as unknown, never misread.
 - **Families and migrations.** `kioku_format::versions` lists the families, `workspace` (which covers every page), `database` and the fenced blocks' `view`, `embed`, `bookmark` and `contents`, each with its migrations, in the spirit of the versjon library: a family's current version follows from its list, and `migrate` runs the chain on a text one step at a time, checking each step's output before the next. Every list is empty, so every family is at version 1.
 - **The update step comes with the first breaking change.** It is one explicit step the person runs, never on open, that moves every older file through its migrations and becomes one version Restore undoes. Until a family has a migration there is nothing for it to do, so it isn't built.
-- **No conversion of earlier files.** Workspaces written before `$kioku:` tags and slug file names aren't converted, since no release wrote them.
+- **Version 1 is frozen by the first release.** Until then, a family's version 1 may still change, a key's meaning or default included, without a new version or a migration, since no release wrote a workspace that would be misread. The rule that an old name never gets a new meaning holds from the first release on. A change before then is written into the spec's version 1 as it is.
+- **No conversion of earlier files.** Workspaces written before `$kioku:` tags and slug file names, or under an earlier meaning of a key, aren't converted, since no release wrote them.
 - **Schemas.** `database@1.json` and `workspace@1.json` in `crates/kioku-format/schemas/` are generated from Rust types that describe what Kioku writes, strictly, and a test fails when they are stale. The readers stay tolerant and the authority.
 
 ## Consequences

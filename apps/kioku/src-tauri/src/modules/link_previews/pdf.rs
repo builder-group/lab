@@ -4,7 +4,7 @@
 //! memory: the last few kept, an older one fetched again when its frame loads it again. See
 //! `docs/decisions/embeds-and-link-previews.md`.
 
-use super::{agent, is_web, player};
+use super::{get_where, is_public, is_web, player};
 use crate::common::KiokuError;
 use std::io::Read;
 use std::sync::{Arc, Mutex};
@@ -18,6 +18,14 @@ pub fn served(url: &str) -> Result<Option<String>, KiokuError> {
     let Some(origin) = player::origin() else {
         return Ok(None);
     };
+    let kept = PDFS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .position(|pdf| pdf.url == url && pdf.bytes.is_some());
+    if let Some(index) = kept {
+        return Ok(Some(format!("{origin}{PATH}{index}")));
+    }
     let Some(bytes) = fetch(url) else {
         return Ok(None);
     };
@@ -70,26 +78,30 @@ fn keep(pdfs: &mut [Fetched], index: usize, bytes: Vec<u8>) -> Arc<Vec<u8>> {
     return bytes;
 }
 
-/// The PDF at `url`, `None` unless the site answers with a PDF no larger than `MAX_BYTES`
+/// The PDF at `url` on the public internet (`is_public`), `None` unless the site answers with a PDF no larger than
+/// `MAX_BYTES`
 fn fetch(url: &str) -> Option<Vec<u8>> {
-    let mut response = agent()
-        .get(url)
-        .header("Accept", "application/pdf")
-        .call()
-        .ok()?;
+    return fetch_where(url, &is_public);
+}
+
+/// `fetch` from the hosts `allowed` takes. Anything but a PDF is let go after its first bytes.
+fn fetch_where(url: &str, allowed: &dyn Fn(&str) -> bool) -> Option<Vec<u8>> {
+    let mut response = get_where(url, Some("application/pdf"), allowed)?;
     if !response.status().is_success() {
         return None;
     }
-    let mut bytes = Vec::new();
-    response
-        .body_mut()
-        .as_reader()
-        .take(MAX_BYTES + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    let is_pdf = bytes.starts_with(b"%PDF-") && bytes.len() as u64 <= MAX_BYTES;
-    return is_pdf.then_some(bytes);
+    let mut reader = response.body_mut().as_reader().take(MAX_BYTES + 1);
+    let mut bytes = vec![0; PDF_START.len()];
+    reader.read_exact(&mut bytes).ok()?;
+    if bytes != PDF_START {
+        return None;
+    }
+    reader.read_to_end(&mut bytes).ok()?;
+    return (bytes.len() as u64 <= MAX_BYTES).then_some(bytes);
 }
+
+/// How every PDF starts
+const PDF_START: &[u8] = b"%PDF-";
 
 struct Fetched {
     url: String,
@@ -129,5 +141,28 @@ mod tests {
         assert!(answer("/pdf/x").is_none());
         assert!(answer("/pdf/999999").is_none());
         assert!(answer("/other/0").is_none());
+    }
+
+    #[test]
+    fn fetches_only_a_pdf_and_never_from_this_mac_or_its_network() {
+        let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        let origin = format!("http://{}", server.server_addr().to_ip().unwrap());
+        std::thread::spawn(move || {
+            for request in server.incoming_requests() {
+                let body: &[u8] = match request.url() {
+                    "/paper.pdf" => b"%PDF-1.4 the paper",
+                    _ => b"<html>A page</html>",
+                };
+                let _ = request.respond(tiny_http::Response::from_data(body.to_vec()));
+            }
+        });
+        let anywhere = |_: &str| true;
+
+        assert_eq!(
+            fetch_where(&format!("{origin}/paper.pdf"), &anywhere).as_deref(),
+            Some(&b"%PDF-1.4 the paper"[..])
+        );
+        assert_eq!(fetch_where(&format!("{origin}/page"), &anywhere), None);
+        assert_eq!(fetch(&format!("{origin}/paper.pdf")), None);
     }
 }

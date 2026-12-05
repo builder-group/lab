@@ -153,8 +153,12 @@ Filter operators: {operators}. at_least and at_most take numbers; after, before,
 // MARK: - Workspace and identity
 
 /// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or
-/// the build's own folder in Application Support
+/// the build's own folder in Application Support. Rust's tests keep theirs in a temporary folder, so the workspaces
+/// they open are never this device's.
 pub fn state_dir() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join("kioku-test-state");
+    }
     return state_dir_from(
         std::env::var("KIOKU_STATE_DIR").ok(),
         cfg!(debug_assertions),
