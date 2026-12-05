@@ -136,6 +136,19 @@ fn rare_seeds_read_back() {
             Err(error) => panic!("{text:?}: {error}"),
         }
     }
+    // Written new, math over a paragraph's lines with a line that would start a block, which nothing in math can
+    // escape, is refused (234646). A to-do's text stands four columns into its item, where no line starts a block.
+    for text in ["a\n    $$\n    x\n    $$\n", "a $x\n    # y$\n"] {
+        assert!(
+            matches!(written_new(text), Ok(Outcome::Unwritable)),
+            "{text:?}: the writer writes it"
+        );
+    }
+    let todo = "- [ ] $$\n      x\n      $$\n";
+    assert!(
+        matches!(written_new(todo), Ok(Outcome::Checked)),
+        "{todo:?}"
+    );
     // Written with origins, a callout without blocks keeps the `>` line that ends it before text (59940, 61740)
     for text in [">[!e]\n>\n|", "> [!note]\n>\nText\n"] {
         kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
