@@ -22,6 +22,7 @@ import { RowProperties } from '../parts/RowProperties';
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {
+		folder,
 		sections,
 		columns,
 		properties,
@@ -31,6 +32,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		collapsed,
 		onToggleGroup,
 		onOpenRow,
+		onSetValue,
 		onCreateIn
 	} = props;
 	const workspace = useWorkspace();
@@ -89,15 +91,18 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 											preview={previews.get(row.path)}
 											height={size.height}
 										/>
-										<div className="flex flex-col items-start gap-2 p-3">
+										{/* The title and properties spaced as a board's card, as Notion's are */}
+										<div className="flex flex-col items-start gap-2.5 px-2.5 py-2">
 											<CardTitle path={row.path} lines={2}>
 												<ShownTitle path={row.path} />
 											</CardTitle>
 											<RowProperties
+												folder={folder}
 												row={row}
 												// The group already says it
 												columns={columns.filter((p) => p !== groupProperty)}
 												isStacked
+												onSetValue={onSetValue}
 											/>
 										</div>
 									</div>
@@ -113,6 +118,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 };
 
 interface TGalleryViewProps {
+	folder: string;
 	/** Rows fetched from the first on, in their groups */
 	sections: TRowSection[];
 	columns: TProperty[];
@@ -126,6 +132,7 @@ interface TGalleryViewProps {
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
 	/** Adds a row named `title` in a section's group, from its "New page" card */
 	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
 }

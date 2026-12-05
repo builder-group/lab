@@ -26,7 +26,7 @@ import {
 } from '../database';
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
-import { DATE_FORMATS, readDate, readLinks, readList } from './format';
+import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
 import { OptionMenu, optionsOf } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
@@ -44,7 +44,7 @@ export function isTextType(type: TPropertyType): boolean {
 
 /**
  * A property value that edits like Notion: text in place, options, dates and relations in a picker under it,
- * checkboxes in one click. The table and a page's properties decide when editing starts.
+ * checkboxes in one click. The table, a card and a page's properties decide when editing starts.
  */
 export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	const {
@@ -73,18 +73,20 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			property={property}
 			value={value}
 			isWrapped={variant === 'property' || isWrapped}
-			isClipped={variant !== 'cell' ? false : !isWrapped}
+			// A card's values keep to its width, chips wrapping and text ending in an ellipsis
+			isClipped={variant === 'property' ? false : variant === 'card' || !isWrapped}
 			isFullLink={variant === 'property'}
 			onOpenRow={(path, event) =>
 				workspace.tabs.open(path, event == null ? 'current-tab' : openTargetOf(event))
 			}
-			// A click on a relation's chip in a cell opens its picker, as Notion's does; ⌘-click opens the page
-			isChipOpenedByModifier={variant === 'cell'}
+			// A click on a relation's chip in a cell or on a card opens its picker, as Notion's does, and ⌘-click the page;
+			// a card's pages it can't change, such as a rollup's, open with a click
+			isChipOpenedByModifier={variant === 'cell' || (variant === 'card' && canEdit)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
 		/>
 	);
-	const isEmpty = readList(value).length === 0 && property.type !== 'checkbox';
+	const isEmpty = !hasValue(property, value);
 
 	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
 	const textEditor = (isWrapping: boolean): React.ReactNode => (
@@ -117,15 +119,21 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 				</PopoverContent>
 			</Popover>
 		);
-	} else if (editing && variant === 'cell' && isTextType(property.type)) {
-		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole
+	} else if (editing && variant !== 'property' && isTextType(property.type)) {
+		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole. On a
+		// card the box is over the value, at least a menu wide and at most as wide as the text, at the card's size.
 		editor = (
 			<Popover open>
 				<PopoverContent
 					anchor={anchorRef}
-					finalFocus={false}
+					finalFocus={variant === 'cell' ? false : undefined}
 					sideOffset={({ anchor }) => -anchor.height}
-					className="w-(--anchor-width) px-2 py-2 text-(length:--content-table) transition-none"
+					className={cn(
+						'transition-none',
+						variant === 'cell'
+							? 'w-(--anchor-width) px-2 py-2 text-(length:--content-table)'
+							: 'w-max max-w-[min(32rem,var(--available-width))] min-w-(--w-menu-sm) px-2 py-1.5 text-(length:--content-card) [--value-line:var(--content-card-line)] [--value-text:var(--content-card)]'
+					)}
 				>
 					{textEditor(true)}
 				</PopoverContent>
@@ -138,8 +146,10 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
-					// An option picker opens over its cell, its chips where the value was, as Notion's does
-					sideOffset={variant !== 'cell' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0}
+					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does
+					sideOffset={
+						variant === 'property' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0
+					}
 					className={cn(
 						'flex w-(--w-menu) flex-col overflow-hidden p-0',
 						// The date picker is as tall as Notion's; lists scroll inside their 22rem
@@ -216,8 +226,11 @@ export interface TPropertyFieldProps {
 	/** A key typed on a selected cell, which replaces the text as editing starts */
 	initialText?: string | null;
 	onChange: (value: unknown) => void;
-	/** A one-line table cell, or a row of a page's properties where badges wrap and chips open pages */
-	variant: 'cell' | 'property';
+	/**
+	 * A one-line table cell; a value on a board's or gallery's card or a list's row, which edits as a cell does over
+	 * the value itself; or a row of a page's properties where badges wrap and chips open pages
+	 */
+	variant: 'cell' | 'card' | 'property';
 	/** A cell whose view wraps its column, so text and badges take more lines */
 	isWrapped?: boolean;
 	readOnly?: boolean;

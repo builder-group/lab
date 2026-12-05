@@ -6,6 +6,7 @@ import { ListView } from './ListView';
 const ListLayout: React.FC<TLayoutProps> = (props) => (
 	<>
 		<ListView
+			folder={props.folder}
 			page={props.page}
 			items={props.items}
 			columns={props.columns}
@@ -16,6 +17,7 @@ const ListLayout: React.FC<TLayoutProps> = (props) => (
 			onShowRows={props.onShowRows}
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
+			onSetValue={props.onSetValue}
 			onCreateIn={props.onCreateIn}
 		/>
 		<div>{props.foot}</div>

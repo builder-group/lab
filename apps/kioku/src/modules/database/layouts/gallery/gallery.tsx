@@ -10,6 +10,7 @@ const GalleryLayout: React.FC<TLayoutProps> = (props) => (
 	<>
 		<GalleryView
 			// Where the filters hide every card, the foot's New takes the place of the New page card
+			folder={props.folder}
 			sections={isFilteredOut(props.page, props.search) ? [] : rowSections(props.page)}
 			columns={props.columns}
 			properties={props.properties}
@@ -20,6 +21,7 @@ const GalleryLayout: React.FC<TLayoutProps> = (props) => (
 			collapsed={props.collapsed}
 			onToggleGroup={props.onToggleGroup}
 			onOpenRow={props.onOpenRow}
+			onSetValue={props.onSetValue}
 			onCreateIn={props.onCreateIn}
 		/>
 		<div>{props.foot}</div>

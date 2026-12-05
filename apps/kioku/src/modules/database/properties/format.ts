@@ -129,6 +129,14 @@ export function readList(value: unknown): string[] {
 	return value == null || value === '' ? [] : [String(value)];
 }
 
+/**
+ * Whether a value shows rather than "Empty" in a page's properties, or at all on a card, as Notion's do: a checkbox
+ * always has one, ticked or not, and a value worked out to 0 or false is one too
+ */
+export function hasValue(property: TProperty, value: unknown): boolean {
+	return property.type === 'checkbox' || readList(value).length > 0;
+}
+
 function asObject<T extends object>(value: unknown): T | null {
 	return value != null && typeof value === 'object' && !Array.isArray(value) ? (value as T) : null;
 }

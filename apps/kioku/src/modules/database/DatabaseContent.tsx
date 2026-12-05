@@ -9,7 +9,7 @@ import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
 import { NewRowButton } from './rows/NewRowButton';
-import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
+import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
 import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
@@ -235,6 +235,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				onRowMenu={rowMenu.openAt}
 				onShowRows={showRows}
 				onToggleGroup={onToggleGroup}
+				edits={edits}
 				onSetValue={onSetValue}
 				onRename={onRename}
 				onCreateIn={createIn}
@@ -303,11 +304,6 @@ const FilteredOut: React.FC<{ onEditFilters?: () => void; newPage: React.ReactNo
 		</div>
 	);
 };
-
-interface TPendingEdit extends TCellEdit {
-	/** The rows' revision from which on they show the write, infinite while it runs */
-	until: number;
-}
 
 /**
  * What Rust found wrong with the shown view, or with database.yaml as a whole, in the view's place like Notion's
