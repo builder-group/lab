@@ -7,6 +7,7 @@ pub mod commands;
 mod examples;
 pub mod glimpse;
 pub mod media;
+pub mod remembered;
 #[cfg(test)]
 mod schemas;
 mod set_up;
@@ -72,8 +73,8 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
 
 /// Refuses a folder that can't be a workspace, whoever names it, since opening one makes it a repository and saves
 /// every file in it as its first version: a path that isn't a full one or climbs with `..`, the disk's root or a
-/// folder right in it, such as `/Users`, the home folder and the folders holding it, and a missing folder whose
-/// parent is missing too
+/// folder right in it, such as `/Users`, a mounted disk's root, the home folder and the folders holding it, and a
+/// missing folder whose parent is missing too
 fn check_folder(path: &Path) -> Result<(), KiokuError> {
     let shown = path.display();
     let is_full = path.is_absolute()
@@ -98,7 +99,10 @@ fn check_folder(path: &Path) -> Result<(), KiokuError> {
             parent.join(name)
         }
     };
-    let is_top = real.parent().is_none_or(|parent| parent.parent().is_none());
+    // A mounted disk's root, `/Volumes/<name>` on macOS, is a whole disk too
+    let is_top = real
+        .parent()
+        .is_none_or(|parent| parent.parent().is_none() || parent == Path::new("/Volumes"));
     let holds_home = std::env::home_dir()
         .and_then(|home| fs::canonicalize(home).ok())
         .is_some_and(|home| home.starts_with(&real));
@@ -154,7 +158,8 @@ mod tests {
             format!("{}/notes/../..", home.display()),
             "notes".to_string(),
         ];
-        for path in refused {
+        let volume = cfg!(target_os = "macos").then(|| "/Volumes/Kioku Backup".to_string());
+        for path in refused.into_iter().chain(volume) {
             let error = open(path.clone(), WorkspaceStart::Bare).unwrap_err();
             assert_eq!(error.kind, ErrorKind::Invalid, "{path}");
         }

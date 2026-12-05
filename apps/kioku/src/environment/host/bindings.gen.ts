@@ -13,8 +13,9 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
-	 *  What Home shows of the workspace in `folder`, which needn't be open: its name, when it was last edited, and the
-	 *  cards of `pages` that are there, titles in words for `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
+	 *  What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
+	 *  `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
+	 *  `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
 	 */
 	workspaceGlimpse: (folder: string, pages: string[], today: string) => typedError<WorkspaceGlimpse, KiokuError>(__TAURI_INVOKE("workspace_glimpse", { folder, pages, today })),
 	/**

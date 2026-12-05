@@ -62,6 +62,7 @@ test.describe('home', () => {
 		const other = await createWorkspace('basic');
 		try {
 			// Opened before on this device, with a page visited there
+			await other.opened();
 			await page.addInitScript((folder) => {
 				localStorage.setItem(
 					'kioku:recent-workspaces',
