@@ -11,13 +11,13 @@ import {
 	Input,
 	LinkIcon,
 	ListRow,
+	ListSubmenu,
 	MenuTrailing,
 	PaletteIcon,
 	Popover,
 	PopoverContent,
 	PopoverLabel,
 	PopoverSeparator,
-	PopupSurface,
 	Repeat2Icon,
 	TrashIcon,
 	useListNavigation,
@@ -576,28 +576,8 @@ const Submenu: React.FC<{
 	onHighlight: (index: number) => void;
 }> = (props) => {
 	const { label, top, rows, highlight, onHighlight } = props;
-	const ref = React.useRef<HTMLDivElement>(null);
-	// Beside its row, moved up as far as it needs to end 8px above the window's bottom, like Notion's; only what
-	// still doesn't fit between the window's edges scrolls
-	const [place, setPlace] = React.useState<{ top: number; maxHeight?: number }>({ top });
-	React.useLayoutEffect(() => {
-		const element = ref.current;
-		if (element == null) {
-			return;
-		}
-		const menuTop = (element.offsetParent ?? element).getBoundingClientRect().top;
-		const bottom = window.innerHeight - 8;
-		const shifted = Math.max(8 - menuTop, Math.min(top, bottom - element.scrollHeight - menuTop));
-		setPlace({ top: shifted, maxHeight: bottom - menuTop - shifted });
-	}, [top, rows.length]);
 	return (
-		<PopupSurface
-			ref={ref}
-			role="listbox"
-			aria-label={label}
-			style={place}
-			className="absolute left-full ml-2 w-(--w-menu-sm) overflow-y-auto p-1"
-		>
+		<ListSubmenu label={label} top={top}>
 			{rows.map((row, index) => (
 				<React.Fragment key={row.id}>
 					{row.section != null ? <PopoverLabel>{row.section}</PopoverLabel> : null}
@@ -617,7 +597,7 @@ const Submenu: React.FC<{
 					</ListRow>
 				</React.Fragment>
 			))}
-		</PopupSurface>
+		</ListSubmenu>
 	);
 };
 

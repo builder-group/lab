@@ -12,7 +12,9 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
-	PLACE_ICONS
+	PLACE_ICONS,
+	ToolbarMenuButton,
+	ToolbarSeparator
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
@@ -258,15 +260,21 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 		}
 	};
 
+	// Open as full page stays one click in every peek, a ⌥-click's too, which has no mode to switch. The switch beside
+	// it picks the view's way to open rows, so it reads as Notion's ⌄ choice, its mode's icon with ⌄, behind a hairline,
+	// rather than as a second button of the same window glyph.
 	const controls = (
 		<>
 			<IconButton label="Open as full page" onClick={openFull}>
 				<PLACE_ICONS.full_page />
 			</IconButton>
+			{isRow ? <ToolbarSeparator /> : null}
 			{isRow ? (
 				<Menu>
-					<MenuTrigger render={<IconButton label="Switch peek mode" />}>
-						<ModeIcon />
+					<MenuTrigger
+						render={<ToolbarMenuButton aria-label="Switch peek mode" className="px-1.5" />}
+					>
+						<ModeIcon className="text-muted size-(--icon-base)" />
 					</MenuTrigger>
 					<MenuContent>
 						<MenuGroup>
@@ -295,6 +303,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 			) : null}
 			{isRow ? (
 				<>
+					<ToolbarSeparator />
 					<IconButton
 						label="Previous page"
 						disabled={previous == null}

@@ -256,12 +256,15 @@ function numberFormat(property: TProperty): TProperty {
 /**
  * An option as a badge in its color, see `optionColor`. Status options also have a dot in the badge's color
  * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colors: an
- * empty ring, half filled, then full.
+ * empty ring, half filled, then full. With `onRemove`, a picker's chosen option, its × sits inside it.
  */
-export const OptionBadge: React.FC<{ property: TProperty; option: string; className?: string }> = (
-	props
-) => {
-	const { property, option, className } = props;
+export const OptionBadge: React.FC<{
+	property: TProperty;
+	option: string;
+	onRemove?: () => void;
+	className?: string;
+}> = (props) => {
+	const { property, option, onRemove, className } = props;
 	const isStatus = property.type === 'status';
 	const group = property.groups?.[option] ?? 'todo';
 	return (
@@ -269,6 +272,8 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 			variant="ghost"
 			size="sm"
 			style={optionStyle(optionColor(property, option))}
+			onRemove={onRemove}
+			removeLabel={`Remove ${option}`}
 			// From the left, so a long value ends in an ellipsis rather than being cut at both ends. At the value's size,
 			// a table's 14px, on Notion's 3px corners
 			className={cn(

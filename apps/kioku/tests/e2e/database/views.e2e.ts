@@ -418,12 +418,15 @@ test.describe('database views', () => {
 			await expect(button).not.toBeFocused();
 		}
 
-		// → at the search's end opens the highlighted option's menu, and one Escape closes the picker
+		// → at the search's end opens the highlighted option's menu beside the picker; Escape closes it back to the
+		// search, and the next Escape the picker
 		await search.focus();
 		await page.keyboard.press('ArrowRight');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
+		await expect(search).toBeFocused();
+		await page.keyboard.press('Escape');
 		await expect(page.getByRole('listbox')).toBeHidden();
 		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 	});

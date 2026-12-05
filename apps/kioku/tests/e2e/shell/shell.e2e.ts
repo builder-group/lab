@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { clickOnHover, expect, openRow, sidebar, test } from '../test';
+import { clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
 
 test.describe('shell', () => {
 	test('should tick off the setup card’s steps from the workspace, and put it away and back', async ({
@@ -124,13 +124,25 @@ test.describe('shell', () => {
 		);
 		await page.keyboard.press('Escape');
 
-		// A view's row: the peek's Switch peek mode shows where it is, Open as full page the full page, and the menu
-		// names each place with its icon
+		// A row's menu opens it as its view does, with that place's icon, as the row's Open shows it
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await tableRow(page, 'Piranesi').locator('[data-row-title]').click({ button: 'right' });
+		for (const name of ['Open', 'Open in side peek']) {
+			await expect(icon(page.getByRole('menuitem', { name, exact: true }))).toHaveClass(
+				/lucide-side-peek/
+			);
+		}
+		await page.keyboard.press('Escape');
+
+		// A view's row: the peek's Switch peek mode shows where it is, with ⌄ as the choice it is, Open as full page
+		// the full page, and the menu names each place with its icon
 		await openRow(page, 'Piranesi');
 		await expect(icon(page.getByRole('button', { name: 'Switch peek mode' }))).toHaveClass(
 			/lucide-side-peek/
 		);
+		await expect(
+			page.getByRole('button', { name: 'Switch peek mode' }).locator('svg').last()
+		).toHaveClass(/lucide-chevron-down/);
 		await expect(icon(page.getByRole('button', { name: 'Open as full page' }))).toHaveClass(
 			/lucide-full-page/
 		);

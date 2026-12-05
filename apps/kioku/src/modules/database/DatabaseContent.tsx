@@ -3,7 +3,7 @@ import React from 'react';
 import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { openMode, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
@@ -85,7 +85,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		}
 		rowMenu.open(event, selected.has(path) ? [...selected] : [path]);
 	};
-	const menu = <RowMenu target={rowMenu.target} onClose={rowMenu.close} onOpen={openRow} />;
+	const menu = (
+		<RowMenu
+			target={rowMenu.target}
+			onClose={rowMenu.close}
+			onOpen={openRow}
+			openAs={openMode(view.open)}
+		/>
+	);
 
 	// A refused write, such as a value another app changed meanwhile, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit

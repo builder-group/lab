@@ -3,10 +3,7 @@ import {
 	ArrowDownUpIcon,
 	Button,
 	buttonVariants,
-	CheckIcon,
 	ChevronDownIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
 	CopyIcon,
 	EyeIcon,
 	EyeOffIcon,
@@ -26,6 +23,8 @@ import {
 	PlusIcon,
 	Popover,
 	PopoverContent,
+	PopoverDrillItem,
+	PopoverHeader,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
@@ -39,6 +38,7 @@ import {
 	Trash2Icon,
 	TriangleAlertIcon,
 	tryOrTell,
+	useDrillIn,
 	XIcon
 } from '@/components';
 import type { GroupSort } from '@/environment';
@@ -237,9 +237,10 @@ function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'subgroup' | 'properties';
 
 /**
- * Notion's View settings, the one place for a view's options: one icon whose menu holds Layout, Filter, Sort, Group,
- * Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some, else pick a property as their icons do;
- * Layout, Group and Properties open in place, with a way back.
+ * Notion's View settings, the one place for a view's options, a panel: one icon whose root page holds Layout, Filter,
+ * Sort, Group, Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some,
+ * else pick a property as their icons do. Each row drills into its page in place, under the shared `← Title ×`
+ * header, as Notion's panel does.
  */
 const ViewSettings: React.FC<{
 	views: TViews;
@@ -252,7 +253,8 @@ const ViewSettings: React.FC<{
 	const { views, properties, chips, canEditViews, titleSwitch, loadLimit } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const [section, setSection] = React.useState<TSettingsSection>('menu');
+	const drill = useDrillIn<TSettingsSection>('menu');
+	const section = drill.page;
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
@@ -270,7 +272,7 @@ const ViewSettings: React.FC<{
 			chips.setOpen(null);
 			close();
 		} else {
-			setSection(kind);
+			drill.go(kind);
 		}
 	};
 	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
@@ -321,13 +323,14 @@ const ViewSettings: React.FC<{
 			}
 		];
 
+	const page = rows.find((row) => row.section === section);
 	return (
 		<Popover
 			open={isOpen}
 			onOpenChange={(next) => {
 				setIsOpen(next);
 				if (next) {
-					setSection('menu');
+					drill.reset();
 				}
 			}}
 		>
@@ -336,107 +339,99 @@ const ViewSettings: React.FC<{
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
-			<PopoverContent align="end" className="flex w-(--w-menu) flex-col p-0">
+			<PopoverContent
+				align="end"
+				aria-label="View settings"
+				className="flex w-(--w-menu) flex-col p-0"
+			>
+				<PopoverHeader
+					title={page?.label ?? 'View settings'}
+					onBack={drill.isRoot ? undefined : drill.back}
+					onClose={close}
+				/>
 				{section === 'menu' ? (
-					<div role="menu" aria-label="View settings" className="flex flex-col p-1">
+					<div role="menu" aria-label="View settings" className="flex flex-col p-1 pt-0">
 						{rows.map((row) => (
-							<PopoverItem
+							<PopoverDrillItem
 								key={row.section}
 								role="menuitem"
+								value={row.value}
 								onClick={() =>
 									row.section === 'filter' || row.section === 'sort'
 										? pickRules(row.section)
-										: setSection(row.section)
+										: drill.go(row.section)
 								}
 							>
 								{row.icon}
 								<span className="flex-1">{row.label}</span>
-								<span className="text-subtle truncate text-xs">{row.value}</span>
-								<ChevronRightIcon className="text-faint" />
-							</PopoverItem>
+							</PopoverDrillItem>
 						))}
 					</div>
+				) : section === 'filter' || section === 'sort' ? (
+					<RulePicker
+						kind={section}
+						views={views}
+						properties={properties}
+						chips={chips}
+						onDone={close}
+					/>
+				) : section === 'layout' ? (
+					<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
+						{LAYOUTS.map((choice) => (
+							<PopoverItem
+								key={choice.type}
+								role="menuitemradio"
+								aria-checked={choice === layout}
+								isChecked={choice === layout}
+								onClick={() => {
+									switchLayout(views, choice);
+									close();
+								}}
+							>
+								<choice.icon className="text-faint" />
+								<span className="flex-1">{choice.label}</span>
+							</PopoverItem>
+						))}
+						{titleSwitch != null ? (
+							<>
+								<PopoverSeparator />
+								<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
+									<span className="flex-1">Show database title</span>
+									<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />
+								</label>
+							</>
+						) : null}
+						{loadLimit != null ? (
+							// Notion's Load limit: how many rows the view in a page shows before Load more
+							<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
+								<span className="flex-1">Load limit</span>
+								<Select
+									label="Load limit"
+									variant="ghost"
+									size="xs"
+									value={String(loadLimit.value)}
+									options={VIEW_BLOCK_LIMITS.map((n) => ({
+										value: String(n),
+										label: String(n)
+									}))}
+									onValueChange={(next) => loadLimit.onChange(Number(next))}
+									className="text-muted"
+								/>
+							</div>
+						) : null}
+					</div>
 				) : (
-					<>
-						<Button
-							variant="bare"
-							size="auto-xs"
-							onClick={() => setSection('menu')}
-							className="h-(--h-row-lg) justify-start px-2 font-normal"
-						>
-							<ChevronLeftIcon className="size-(--icon-xs)" />
-							View settings
-						</Button>
-						{section === 'filter' || section === 'sort' ? (
-							<RulePicker
-								kind={section}
+					<div className="p-2 pt-0">
+						{section === 'group' || section === 'subgroup' ? (
+							<GroupEditor
 								views={views}
 								properties={properties}
-								chips={chips}
-								onDone={close}
+								level={section === 'group' ? 'groupBy' : 'subGroup'}
 							/>
-						) : section === 'layout' ? (
-							<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
-								{LAYOUTS.map((choice) => (
-									<PopoverItem
-										key={choice.type}
-										role="menuitemradio"
-										aria-checked={choice === layout}
-										onClick={() => {
-											switchLayout(views, choice);
-											close();
-										}}
-									>
-										<choice.icon className="text-faint" />
-										<span className="flex-1">{choice.label}</span>
-										{choice === layout ? <CheckIcon className="text-faint" /> : null}
-									</PopoverItem>
-								))}
-								{titleSwitch != null ? (
-									<>
-										<PopoverSeparator />
-										<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
-											<span className="flex-1">Show database title</span>
-											<Switch
-												checked={titleSwitch.isShown}
-												onCheckedChange={titleSwitch.onChange}
-											/>
-										</label>
-									</>
-								) : null}
-								{loadLimit != null ? (
-									// Notion's Load limit: how many rows the view in a page shows before Load more
-									<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
-										<span className="flex-1">Load limit</span>
-										<Select
-											label="Load limit"
-											variant="ghost"
-											size="xs"
-											value={String(loadLimit.value)}
-											options={VIEW_BLOCK_LIMITS.map((n) => ({
-												value: String(n),
-												label: String(n)
-											}))}
-											onValueChange={(next) => loadLimit.onChange(Number(next))}
-											className="text-muted"
-										/>
-									</div>
-								) : null}
-							</div>
 						) : (
-							<div className="p-2 pt-0">
-								{section === 'group' || section === 'subgroup' ? (
-									<GroupEditor
-										views={views}
-										properties={properties}
-										level={section === 'group' ? 'groupBy' : 'subGroup'}
-									/>
-								) : (
-									<ColumnsEditor views={views} properties={properties} />
-								)}
-							</div>
+							<ColumnsEditor views={views} properties={properties} />
 						)}
-					</>
+					</div>
 				)}
 			</PopoverContent>
 		</Popover>

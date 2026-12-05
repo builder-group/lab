@@ -250,8 +250,9 @@ test.describe('dates', () => {
 		await expect(finished).toContainText('28 Nov 2026');
 
 		await finished.click();
-		await page.getByRole('combobox', { name: 'Date format' }).click();
-		await page.getByRole('option', { name: 'Relative' }).click();
+		// Notion's Date format ›, its formats beside the picker
+		await page.getByRole('button', { name: 'Date format' }).click();
+		await page.getByRole('button', { name: 'Relative', exact: true }).click();
 		await expect
 			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('  - name: Finished\n    type: date\n    format: relative\n');

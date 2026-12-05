@@ -1,7 +1,7 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon, ChevronsUpDownIcon } from '../display/icons';
+import { CheckIcon, ChevronDownIcon } from '../display/icons';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
@@ -13,8 +13,9 @@ import { usePortalContainer } from '../overlay/portal-container';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options: a solid button with an up-down chevron, and the menu surface with a check
- * before the chosen row. Like a macOS pop-up button, the list opens over the trigger at the chosen row.
+ * Picks one of a few options, Notion's `⌄` choice: a button with the value and `⌄`, whose list drops down under it,
+ * over what is below, with a check before the chosen row. Every choice of one value in a row, a panel or a form is a
+ * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
 	const {
@@ -54,11 +55,13 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
 				/>
 				<SelectPrimitive.Icon className="text-faint flex">
-					<ChevronsUpDownIcon className="size-(--icon-sm)" />
+					<ChevronDownIcon className="size-(--icon-sm)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>
 				<SelectPrimitive.Positioner
+					alignItemWithTrigger={false}
+					align="start"
 					sideOffset={4}
 					collisionPadding={12}
 					className="z-(--z-overlay-content) outline-none"

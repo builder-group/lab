@@ -14,9 +14,25 @@ A module builds its UI from the library, and asks the library for what it lacks 
 - **A popup is the library's.** Base UI's popovers, menus and selects through `Popover`, `Menu` and `Select`; a popup placed by hand, such as the `/` menu at the caret, on `PopupSurface`. The `OVERLAY_*` class strings are the library's own, never a module's.
 - **A list whose focus stays elsewhere**, in a search field above it or in the editor, is `ListRow`s highlighted by `useListNavigation`. Every such list keeps one keyboard model: ↑ and ↓ move the highlight past disabled rows, round from the last row to the first except in ⌘K, the pointer highlights the row it moves over, the highlighted row stays in view, and the highlight starts again as the query changes. A plain row of actions in a popover is a `PopoverItem`.
 - **A row of tools** over a selection or a hovered block is a `Toolbar`; a mode or a selection of rows is the `FloatingBar`, see [writing the UI](writing-ui.md#floating-bar).
-- **A thing named in a value**, such as a related page, is a `Chip`.
+- **A thing named in a value**, such as a related page, is a `Chip`; an option is a `Badge`. Where the value can be taken out, in an editor or a picker, its × sits inside it at its end, as Notion's chips have it, through `onRemove`.
+- **Nested choices** follow one rule, below.
 
-`design/no-raw-button` in `eslint.design-tokens.js` keeps raw buttons out of modules, next to the token rules.
+`design/no-raw-button` in `eslint.design-tokens.js` keeps raw buttons out of modules, next to the token rules, and `pnpm lint` keeps a module's own ‹ back out of its menus.
+
+## Nested choices
+
+A choice that leads to more choices opens them by the kind of container it sits in, as Notion's do, so a person learns one way per kind and never sees two menus behave differently for the same reason:
+
+| Container                                                                                                   | What a choice does                                                                                                                                                                                                                                                                             | Parts                                                                                                                   |
+| ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **A floating menu**: a column's menu, the block menu, a date picker, the workspace menu, a view's tab       | A `›` row opens a submenu beside the menu, on a short hover without taking the keys, or on a click, Enter or → with them. The menu stays open; the submenu flips to the menu's other side where the window has no room and slides to stay in it. ←, Escape or resting on another row close it. | `MenuSubmenu` in a `Menu`, `PopoverSubmenu` in a popover of rows, `ListSubmenu` in a list whose focus stays in a search |
+| **A panel**: View settings                                                                                  | A `›` row replaces the panel's content with its page, under the `← Title ×` header. ← goes back a page, × and Escape close the panel, which opens on its first page again.                                                                                                                     | `PopoverHeader` on every page, `PopoverDrillItem` rows, `useDrillIn`                                                    |
+| **A `⌄` choice of one value**: a sort's direction, a filter's condition, a status option's group, a setting | A list drops down under the control, over what is below, never beside it, and closes as a value is picked.                                                                                                                                                                                     | `Select`; a chip's segment or a toolbar's button opens a `Menu` the same way                                            |
+| **One item's own menu**: an option's ⋯, a filter rule's ⋯, a board column's ⋯                               | A popover at the item: beside its row in a picker, which stays open behind it, below its row in a panel, a submenu or a column's header.                                                                                                                                                       | `Popover` at the item; an option's is the database's `OptionPopover`, for every place an option is edited               |
+
+A menu's search, such as the block menu's, flattens its submenus into one list while something is typed, each match naming the submenu it comes from.
+
+Kioku keeps Notion's rule with one difference: in Notion's Edit property each setting, such as a relation's database or a number's format, is a `›` row with a submenu of its own, a third menu beside two others. Kioku's are labeled `⌄` choices in Edit property's one column, so a property's whole setup reads at once and a choice never opens a fourth popup.
 
 ## Settings › Components
 

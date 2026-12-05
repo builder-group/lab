@@ -14,13 +14,13 @@ import {
 	PopoverTrigger,
 	tryOrTell
 } from '@/components';
-import type { DatabaseEdited, OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { optionColor, optionStyle } from '../../properties/option-colors';
-import { OptionMenu, optionsOf, type TViews } from '../../properties/PropertyMenu';
+import { OptionPopover, optionsOf, tellingEdit, type TViews } from '../../properties/PropertyMenu';
 import { GroupHeader, groupKey, GroupLabel } from '../../rows/GroupHeader';
 import { isMovableGroup, movedValue } from '../../rows/row-order';
 import { withEdits, type TPendingEdit } from '../../rows/row-window';
@@ -804,11 +804,15 @@ const ColumnMenu: React.FC<{
 	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const option = typeof group.value === 'string' ? group.value : null;
-	const isOption =
-		property != null &&
-		option != null &&
-		hasOptions(property) &&
-		optionsOf(property).some((o) => o.name === option);
+	const trigger = (
+		<IconButton
+			label="Group actions"
+			size="2xs"
+			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
+		>
+			<EllipsisIcon />
+		</IconButton>
+	);
 	const hide = (
 		<PopoverItem
 			onClick={() => {
@@ -820,41 +824,32 @@ const ColumnMenu: React.FC<{
 			Hide group
 		</PopoverItem>
 	);
+	if (
+		property != null &&
+		option != null &&
+		hasOptions(property) &&
+		optionsOf(property).some((o) => o.name === option)
+	) {
+		return (
+			<OptionPopover
+				place="below"
+				trigger={trigger}
+				isOpen={isOpen}
+				onOpenChange={setIsOpen}
+				folder={folder}
+				property={property}
+				option={option}
+				{...tellingEdit(workspace, folder, property.name)}
+				onRenamed={() => setIsOpen(false)}
+				asColumn={hide}
+			/>
+		);
+	}
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger
-				render={
-					<IconButton
-						label="Group actions"
-						size="2xs"
-						className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
-					/>
-				}
-			>
-				<EllipsisIcon />
-			</PopoverTrigger>
-			<PopoverContent align="start" className="flex w-(--w-menu) flex-col p-0">
-				{isOption && property != null && option != null ? (
-					<OptionMenu
-						folder={folder}
-						property={property}
-						option={option}
-						editSchema={async (edit) => {
-							let edited: DatabaseEdited | null = null;
-							await tryOrTell(`Couldn't change ${property.name}`, async () => {
-								edited = await workspace.databases.edit(folder, edit);
-							});
-							return edited;
-						}}
-						// The board reads database.yaml again once it is written
-						reload={() => Promise.resolve()}
-						onBack={() => setIsOpen(false)}
-						onRenamed={() => setIsOpen(false)}
-						asColumn={hide}
-					/>
-				) : (
-					<div className="p-1">{hide}</div>
-				)}
+			<PopoverTrigger render={trigger} />
+			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-1">
+				{hide}
 			</PopoverContent>
 		</Popover>
 	);
