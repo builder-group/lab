@@ -14,6 +14,9 @@
 //! what it adds rather than every blob the record names. Once that chain is `CHAIN` trees deep, the next write makes
 //! one tree of the record's blobs again, which also lets go of blobs the record no longer names.
 //!
+//! A write that leaves the record's text as this process last wrote it, naming no blob beyond those its ref keeps,
+//! changes nothing, so it leaves the file and the ref as they are.
+//!
 //! A record that doesn't read, such as one a disk error damaged, is never saved over. Read under the workspace's
 //! lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and the call fails, so the next change starts
 //! a new record. Read without the lock, it only fails, since a writer may be replacing it.
@@ -78,7 +81,13 @@ pub fn write<T: Serialize>(
     let held = kept
         .remove(name)
         .filter(|held| Some(&held.written) == on_disk.as_ref());
+    let written = digest(json.as_bytes());
     let held = match held {
+        // The record already reads so and its ref keeps its blobs, so the write would change nothing
+        Some(held) if held.written == written && blobs.is_subset(&held.blobs) => {
+            kept.insert(name.to_string(), held);
+            return Ok(());
+        }
         // The ref still points at a tree of those blobs, which keeps these too
         Some(held) if blobs.is_subset(&held.blobs) => held,
         Some(held) if held.depth < CHAIN => match keep_more(root, name, &held, &blobs)? {
@@ -92,20 +101,14 @@ pub fn write<T: Serialize>(
     }
     // Written to disk, then renamed, so a crash or the changes poll never sees half a record
     let step = path.with_extension("json.tmp");
-    let written = (|| {
+    let saved = (|| {
         let mut file = fs::File::create(&step)?;
         file.write_all(json.as_bytes())?;
         file.sync_all()?;
         return fs::rename(&step, &path);
     })();
-    written.map_err(|e| e.to_string())?;
-    kept.insert(
-        name.to_string(),
-        Held {
-            written: digest(json.as_bytes()),
-            ..held
-        },
-    );
+    saved.map_err(|e| e.to_string())?;
+    kept.insert(name.to_string(), Held { written, ..held });
     return Ok(());
 }
 
@@ -287,6 +290,32 @@ mod tests {
         .unwrap();
         assert_eq!(tree.lines().count(), blobs.len());
         assert!(!tree.contains("\tkept"), "{tree}");
+    }
+
+    // Crediting outside changes writes the record for the files changed, then again for the ones deleted, often none
+    #[test]
+    fn a_write_that_changes_nothing_leaves_the_record_and_its_ref_as_they_are() {
+        use std::os::unix::fs::MetadataExt;
+        let (dir, _root) = workspace();
+        let root = dir.path();
+        let blob = git::run_with_input(root, &["hash-object", "-w", "--stdin"], Some(b"Text\n"))
+            .unwrap()
+            .stdout
+            .trim()
+            .to_string();
+        let blobs = std::collections::BTreeSet::from([blob]);
+        super::write(root, "kept-test", &1, blobs.clone()).unwrap();
+        let path = super::path_of(root, "kept-test").unwrap();
+        let file = std::fs::metadata(&path).unwrap().ino();
+
+        let counting = git::faults::count();
+        super::write(root, "kept-test", &1, blobs.clone()).unwrap();
+        assert!(counting.take().is_empty());
+        assert_eq!(std::fs::metadata(&path).unwrap().ino(), file);
+
+        super::write(root, "kept-test", &2, blobs).unwrap();
+        assert_ne!(std::fs::metadata(&path).unwrap().ino(), file);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "2");
     }
 
     #[test]
