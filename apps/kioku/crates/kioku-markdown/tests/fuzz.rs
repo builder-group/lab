@@ -111,6 +111,31 @@ fn lone_carriage_returns_end_lines() {
     assert_eq!(document.blocks.len(), 2);
 }
 
+/// The pages behind the rare seeds of the thousands a release build runs, each cut down to what it needs
+#[test]
+fn rare_seeds_read_back() {
+    // Written new, a line of colons alone in inline HTML over lines, as in a to-do, gives the container around it
+    // more colons, as the same line in an HTML block does (seeds 24721, 34646, 40664 and 88576). An anchor line
+    // first in a quote, a callout or the page gets the blank line it reads as one after (95585).
+    for text in [
+        "::::toggle\n\n- [ ] <!--\n:::\n-->\n\n::::\n",
+        "::::toggle\n\nText <!--\n:::\n--> after\n\n::::\n",
+        ">\n> ^fuses\n",
+        "> [!note] Title\n>\n> ^fuses\n",
+        "\n^fuses\n",
+    ] {
+        match written_new(text) {
+            Ok(Outcome::Checked) => {}
+            Ok(Outcome::Unwritable) => panic!("{text:?}: the writer refuses it"),
+            Err(error) => panic!("{text:?}: {error}"),
+        }
+    }
+    // Written with origins, a callout without blocks keeps the `>` line that ends it before text (59940, 61740)
+    for text in [">[!e]\n>\n|", "> [!note]\n>\nText\n"] {
+        kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
+    }
+}
+
 fn run(check_page: fn(&str) -> Result<Outcome, String>) {
     run_on(|seed| Page::new(seed).text(), 3000, check_page);
 }
