@@ -246,6 +246,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					receiveStep: (text, step) =>
 						link.editor?.receiveStep(text, step) ?? Promise.resolve(false),
 					tieTo: (text) => link.editor?.tieTo(text),
+					reload: () => link.editor?.reload() ?? Promise.resolve(),
 					references: link.isReadOnly ? undefined : host.references
 				}
 			)
@@ -549,9 +550,9 @@ class EditorLink {
 		}
 	}
 
-	/** Takes a change Rust wrote in the page as one step of the editor's history, see `BlockHistory.take` */
-	async take(change: TPageChange, what: string): Promise<void> {
-		await this.chrome?.history.take(change, { what });
+	/** Asks for a change Rust writes in the page and takes it as a step of the editor's history, see `BlockHistory.takeFrom` */
+	take(change: () => Promise<TPageChange>, what: string): Promise<TPageChange> {
+		return this.chrome?.history.takeFrom(change, () => ({ what })) ?? change();
 	}
 
 	detach(editor: KernelEditorCx): void {
@@ -567,11 +568,11 @@ class EditorLink {
 
 /**
  * The references `get` answers now, for a host made once. A change they write in the page is one step of the editor's
- * history, which `take` makes.
+ * history, which `take` asks for and makes.
  */
 function liveReferences(
 	get: () => TReferencesCapability | undefined,
-	take: (change: TPageChange, what: string) => Promise<void>
+	take: (change: () => Promise<TPageChange>, what: string) => Promise<TPageChange>
 ): TReferencesCapability {
 	const current = (): TReferencesCapability => {
 		const references = get();
@@ -584,17 +585,12 @@ function liveReferences(
 		React.createElement(current().ShownIn, props);
 	const Embed: TReferencesCapability['Embed'] = (props) =>
 		React.createElement(current().Embed, props);
-	const taken = async (changing: Promise<TPageChange>, what: string): Promise<TPageChange> => {
-		const change = await changing;
-		await take(change, what);
-		return change;
-	};
 	return {
 		anchor: (at) => current().anchor(at),
-		sync: (blocks) => taken(current().sync(blocks), 'turning it into a synced block'),
-		unsync: (at, anchor) => taken(current().unsync(at, anchor), 'the unsync'),
+		sync: (blocks) => take(() => current().sync(blocks), 'turning it into a synced block'),
+		unsync: (at, anchor) => take(() => current().unsync(at, anchor), 'the unsync'),
 		deleteOriginal: (at, anchor) =>
-			taken(current().deleteOriginal(at, anchor), 'deleting the original'),
+			take(() => current().deleteOriginal(at, anchor), 'deleting the original'),
 		copyLink: (link) => current().copyLink(link),
 		shownIn: (anchor) => current().shownIn(anchor),
 		ShownIn,

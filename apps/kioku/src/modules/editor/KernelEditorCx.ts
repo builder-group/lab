@@ -431,6 +431,17 @@ export class KernelEditorCx {
 	}
 
 	/**
+	 * Reads the page again and takes it in as an outside change, for a change the app wrote that `receiveStep` didn't
+	 * take, so the page shows what its file holds
+	 */
+	async reload(): Promise<void> {
+		const text = await (this.options.readText?.() ?? Promise.resolve(null)).catch(() => null);
+		if (text != null) {
+			await this.receive(text);
+		}
+	}
+
+	/**
 	 * Ties the document to `text`, a text of the page it shows, such as the text a step `receiveStep` took had before
 	 * once ⌘Z took the step back: each block showing as a block of `text` does takes that block's spans, so the save
 	 * that follows writes those blocks' bytes as they were, their anchors included, and the others anew. No save starts

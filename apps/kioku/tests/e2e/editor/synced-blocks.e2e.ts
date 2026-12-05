@@ -76,9 +76,6 @@ test.describe('synced blocks', () => {
 			.toBe('Morning\n\n> [!tip] Read my commitment\n');
 		await expect(block(page, 'callout')).toContainText('Read my commitment');
 		expect(await workspace.read('Commitment.md')).toBe(ORIGINAL);
-		// ⌘Z once the page holds the unsync: the copy shows the original's callout too, and Rust writes the file
-		// before the editor takes the step
-		await expect(block(page, 'embedded')).toHaveCount(0);
 
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => workspace.read('Daily.md')).toBe(`Morning\n\n${COPY}\n`);

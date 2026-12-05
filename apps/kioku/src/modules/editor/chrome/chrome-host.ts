@@ -71,6 +71,8 @@ export interface TBlockChromeEnv {
 	) => Promise<boolean>;
 	/** Ties the document to a text of the page it shows, so its save writes that text as it was, see `KernelEditorCx.tieTo` */
 	tieTo: (text: string) => void;
+	/** Reads the page again, for a change the app wrote that the editor didn't take, see `KernelEditorCx.reload` */
+	reload: () => Promise<void>;
 	/** Anchors and synced blocks, for Copy link to block and Turn into Synced block; left out, neither shows */
 	references?: TReferencesCapability;
 }
