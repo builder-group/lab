@@ -6,6 +6,7 @@ import {
 	Card,
 	CARD_VARIANTS,
 	CloudCheckIcon,
+	CompassIcon,
 	EllipsisIcon,
 	FileTextIcon,
 	FloatingBar,
@@ -24,6 +25,8 @@ import {
 	SidebarSection,
 	Switch,
 	TextAlignCenterIcon,
+	Tile,
+	TILE_SIZES,
 	Toolbar,
 	ToolbarButton,
 	ToolbarMenuButton,
@@ -59,6 +62,40 @@ const Layout: React.FC = () => (
 					</Card>
 				</Row>
 			))}
+		</Section>
+		<Section
+			title="Tile"
+			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
+		>
+			{TILE_SIZES.map((size) => (
+				<Row key={size} label={size} rule={TILE_SIZE_RULES[size]}>
+					<Tile
+						size={size}
+						className={size === 'base' ? 'w-(--w-card)' : 'w-(--w-card-sm)'}
+						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
+						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
+						title="Field notes"
+						meta={['Notes / Garden', 'Edited 5 min ago']}
+						actions={
+							<IconButton label="More actions" size="xs" variant="solid">
+								<EllipsisIcon />
+							</IconButton>
+						}
+					/>
+				</Row>
+			))}
+			<Row
+				label="dashed"
+				rule="Something not made yet, such as the tour to start; × on hover puts it away"
+			>
+				<Tile
+					variant="dashed"
+					className="w-(--w-card)"
+					preview={<CompassIcon className="size-(--icon-lg)" />}
+					title="Take the tour"
+					meta={['Sample workspace']}
+				/>
+			</Row>
 		</Section>
 		<Section
 			title="PageFrame"
@@ -286,6 +323,11 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 	rows: 'Rows divided by hairlines, as every group of settings'
 };
 
+const TILE_SIZE_RULES: Record<(typeof TILE_SIZES)[number], string> = {
+	base: "A workspace: one of its pages in small on the window's background",
+	sm: "A page: its icon over a short band, as Notion's Recently visited"
+};
+
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
 	page: "Notion's 708px of text, about 70 characters a line",
 	wide: 'A page that holds tables, and this page',
@@ -296,6 +338,7 @@ export const LAYOUT: TCategoryContent = {
 	Examples: Layout,
 	covers: [
 		Card,
+		Tile,
 		PageFrame,
 		WindowHeader,
 		SidebarRow,
