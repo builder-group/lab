@@ -25,9 +25,9 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
         .title(APP_NAME)
         .inner_size(1280.0, 820.0)
-        // Half of a 13-inch MacBook's screen, so a window tiled beside another fits; the sidebar gives way there and a
-        // side peek narrows, see `sidebarGivesWay` and `sidePeekWidth` in `shell/side-placement.ts`
-        .min_inner_size(720.0, 560.0)
+        // Wide enough that the page beside a side peek at its first width keeps its strip, the window's
+        // `PAGE_BESIDE_PEEK` in `shell/side-placement.ts`, as Notion's least width keeps it
+        .min_inner_size(840.0, 560.0)
         .resizable(true)
         .background_color(BACKGROUND_LIGHT)
         // Files dragged in from Finder reach the page as the web's drop events, with their bytes, as in the browser.

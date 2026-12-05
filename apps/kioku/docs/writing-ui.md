@@ -6,7 +6,7 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 
 - Kioku uses American English everywhere, as Notion does: the UI (Favorites, color, license), docs, comments, identifiers, tests and file names. Settings search keeps British words as aliases, so "colour" finds Theme.
 - Sentence case for labels, buttons, menu rows and titles: "Move to Trash", "New page", "Version history". Trash and Favorites keep their capitals as names.
-- An action that asks for more before it happens ends in "…": "Move to…", "Back up…", "Open folder…". One that happens at once doesn't.
+- An action that asks for more before it happens ends in "…": "Move to…", "Back up…", "Open another workspace…". One that happens at once doesn't.
 - A search field in a menu or picker ends its placeholder in "…": "Search actions…", "Filter by…", "Search options…". A field that stays on screen doesn't: "Search", "Search pages in Trash".
 - Straight apostrophes, "Couldn't", "Page's icon". Curly quotes around a name in a sentence: Couldn't open “Notes”.
 - A failure says what didn't happen, "Couldn't move the page", and the reason after it when there is one.

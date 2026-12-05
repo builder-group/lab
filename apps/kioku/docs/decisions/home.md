@@ -37,12 +37,12 @@ Figma's file browser: the house before the file tabs shows the browser in place 
 - **The sidebar's pages mode is Pages**, so Home means one thing, see [every tab has a mode](tabs-and-modes.md).
 - **Workspaces are cards** with one of their pages in small, drawn from their files: the page visited last there on this device, else the one edited last. Rust reads a workspace that isn't open with `workspace_glimpse`, from its files alone: no index, lock or git, and nothing written, so reading never sets a folder up or marks it opened. Images in other workspaces aren't served to the window, so cards show emoji icons and glyphs.
 - **Recent is across workspaces**: the pages visited last, newest first, each opening in its own workspace. Visits are one device record, `recent-pages`, with the workspace, path and time, which each workspace's ⌘K and empty tab read their slice of.
-- **Starting a workspace is Home's**: New workspace… and Open folder… start an empty folder bare, Import from Notion… is the import's flow, and the tour is a card, Take the tour, that the person can put away for good. The workspace menu keeps only what is about the open workspace.
+- **Starting a workspace is Home's**: New workspace… and Open folder… start an empty folder bare, Import from Notion… is the import's flow, and the tour is a card, Take the tour, that the person can put away for good. The workspace menu keeps Notion's switcher, the same list as rows, for people who reach for it there; Home adds the overview.
 - **Removing a workspace from Home forgets it on this device** and never touches its files.
 
 ## Consequences
 
-- One place to switch, open and start workspaces, which looks the same with a workspace open or not.
+- One place to start workspaces and see them all, which looks the same with a workspace open or not; the workspace menu switches between the same workspaces in two clicks, as Notion's does, from the same list on the device.
 - Home reads every listed workspace's files each time it shows: a workspace's newest file time and a few pages, fast for a handful of workspaces, and fresh, since nothing is cached.
 - A folder opened from the command line or `KIOKU_WORKSPACE` that is empty still starts as the sample, so a first `kioku ~/Notes` is a tour.
 - Covers and image icons of other workspaces don't show on their cards until the window can be served their files.

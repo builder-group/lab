@@ -98,7 +98,13 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			) : null}
 			{/* The workspace stays as it is under Home, so going back to it is instant */}
 			<div hidden={isHomeShown} className="flex min-h-0 flex-1">
-				<Sidebar shell={shell} onClose={onClose} />
+				<Sidebar
+					shell={shell}
+					recent={home.workspaces.filter((path) => path !== workspace.root)}
+					onOpen={home.onOpen}
+					onSwitch={home.onOpenFolder}
+					onClose={onClose}
+				/>
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
 					{/* The room the tab's card shares with the side peek, docked beside it */}
 					<div ref={setRoom} className="relative flex min-w-0 flex-1">
