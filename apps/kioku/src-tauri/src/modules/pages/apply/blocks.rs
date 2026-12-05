@@ -69,16 +69,19 @@ pub(super) fn unsync(
             Some(anchor) => format!("{}#^{anchor}", embed.target),
             None => embed.target.clone(),
         };
-        let copy = match blocks::read_embed(root, &path, &link, &[])? {
-            EmbedTarget::Block { text, span, .. } => blocks::copy_of(&text, span.into()),
-            EmbedTarget::Page { text, .. } => blocks::copy_of_page(&text),
+        let (original, copy) = match blocks::read_embed(root, &path, &link, &[])? {
+            EmbedTarget::Block {
+                path, text, span, ..
+            } => (path, blocks::copy_of(&text, span.into())),
+            EmbedTarget::Page { path, text } => (path, blocks::copy_of_page(&text)),
             _ => {
                 return Err(Failed::from(KiokuError::invalid(
                     "This embed shows nothing to copy: what it names is missing",
                 )))
             }
-        }
-        .map_err(KiokuError::invalid)?;
+        };
+        let copy = copy.map_err(KiokuError::invalid)?;
+        let copy = blocks::carried(&copy, &original, &path, &[], &exists_in(root));
         let written = kioku_markdown::replaced_by(&text, block, &copy)
             .map_err(|e| KiokuError::invalid(e.to_string()))?;
         return write_all(
@@ -88,7 +91,11 @@ pub(super) fn unsync(
             Done::Blocks(vec![path]),
         );
     }
-    let Some(anchor) = kioku_markdown::anchor_of(found).map(|a| a.id.clone()) else {
+    // Only a synced block's frame comes off: any other anchored block would be swapped for its children
+    let anchor = kioku_markdown::anchor_of(found)
+        .filter(|_| blocks::is_synced(&found.kind))
+        .map(|a| a.id.clone());
+    let Some(anchor) = anchor else {
         return Err(Failed::from(KiokuError::invalid(
             "Only an embed or a synced block can stop syncing",
         )));
@@ -159,7 +166,8 @@ pub(super) fn move_blocks(
     }
     let text = base_text(root, &path, &base)?;
     let target = files::read(root, &to).map_err(KiokuError::not_found)?;
-    let moved = blocks::moved(&text, runs, &target).map_err(KiokuError::invalid)?;
+    let moved = blocks::moved(&text, runs, &target, (&path, &to), &exists_in(root))
+        .map_err(KiokuError::invalid)?;
     let schemas = Schemas::load(root)?;
     let writes = index::with_index(root, |conn| {
         index::refresh(conn, root, None)?;
@@ -318,8 +326,10 @@ fn with_copies_everywhere(
         let pages = IndexPages::new(conn, &schemas);
         let own = blocks::with_copies(&pages, &own, path, &original, &copy)?.unwrap_or(own);
         let mut writes = vec![(path.to_string(), own, base)];
+        let exists = exists_in(root);
         for page in showing.into_iter().filter(|p| p != path) {
             let found = files::read(root, &page)?;
+            let copy = blocks::carried(&copy, path, &page, &[], &exists);
             if let Some(written) = blocks::with_copies(&pages, &found, &page, &original, &copy)? {
                 writes.push((page, written, Base::Text(found)));
             }
@@ -362,6 +372,11 @@ fn write_all(
         });
     }
     return Ok(Step { done, touched });
+}
+
+/// Whether a file is at a workspace path, for the paths blocks carried to another page point at
+fn exists_in(root: &Path) -> impl Fn(&str) -> bool + '_ {
+    return move |path: &str| root.join(path).is_file();
 }
 
 /// The text `base` names
