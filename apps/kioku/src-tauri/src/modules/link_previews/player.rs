@@ -28,35 +28,45 @@ pub fn start(ancestors: Vec<String>) {
     }
     std::thread::spawn(move || {
         for request in server.incoming_requests() {
-            let host_header = request
-                .headers()
-                .iter()
-                .find(|h| h.field.equiv("Host"))
-                .map(|h| h.value.to_string());
-            // Only asked for by this address, so a web page can't reach it under another name
-            let answer = if host_header.as_deref() != Some(host.as_str()) {
-                None
-            } else if request.url().starts_with(pdf::PATH) {
-                pdf::answer(request.url()).map(|bytes| pdf_answer(&bytes, &ancestors))
+            if request.url().starts_with(pdf::PATH) {
+                // A PDF let go is fetched again, which mustn't hold up the other requests
+                let (host, ancestors) = (host.clone(), ancestors.clone());
+                std::thread::spawn(move || respond(request, &host, &ancestors));
             } else {
-                answer(request.url(), &ancestors)
-                    .map(|(html, headers)| (html.into_bytes(), headers))
-            };
-            let response = match answer {
-                Some((body, headers)) => {
-                    let mut response = tiny_http::Response::from_data(body);
-                    for (name, value) in headers {
-                        if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
-                            response = response.with_header(header);
-                        }
-                    }
-                    response
-                }
-                None => tiny_http::Response::from_string("Not found").with_status_code(404),
-            };
-            let _ = request.respond(response);
+                respond(request, &host, &ancestors);
+            }
         }
     });
+}
+
+/// Answers a request asked for by this server's own address, `host`, and no other name, so a web page can't reach it
+/// under another
+fn respond(request: tiny_http::Request, host: &str, ancestors: &[String]) {
+    let host_header = request
+        .headers()
+        .iter()
+        .find(|h| h.field.equiv("Host"))
+        .map(|h| h.value.to_string());
+    let answer = if host_header.as_deref() != Some(host) {
+        None
+    } else if request.url().starts_with(pdf::PATH) {
+        pdf::answer(request.url()).map(|bytes| pdf_answer(&bytes, ancestors))
+    } else {
+        answer(request.url(), ancestors).map(|(html, headers)| (html.into_bytes(), headers))
+    };
+    let response = match answer {
+        Some((body, headers)) => {
+            let mut response = tiny_http::Response::from_data(body);
+            for (name, value) in headers {
+                if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
+                    response = response.with_header(header);
+                }
+            }
+            response
+        }
+        None => tiny_http::Response::from_string("Not found").with_status_code(404),
+    };
+    let _ = request.respond(response);
 }
 
 /// The server's origin, `None` while it isn't running
