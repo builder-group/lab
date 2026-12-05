@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import type { Locator } from '@playwright/test';
 import {
 	changesList,
 	clickOnHover,
@@ -474,6 +475,49 @@ test.describe('pages', () => {
 			title: 'Allotment',
 			body: 'Tomatoes along the fence. Beans.\n'
 		});
+	});
+
+	test('should match Notion: jump the emoji picker to a category from its bar, marking the one in view, and hide the bar while searching', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await clickOnHover(
+			page.getByRole('textbox', { name: 'Page title' }),
+			page.getByRole('button', { name: 'Add icon' })
+		);
+		const filter = page.getByRole('searchbox', { name: 'Filter emoji' });
+		await expect(filter).toBeFocused();
+		const bar = page.getByRole('toolbar', { name: 'Emoji categories' });
+		const category = (name: string): Locator => bar.getByRole('button', { name, exact: true });
+		await expect(category('People')).toHaveAttribute('aria-current', 'true');
+
+		// A click jumps the list to the category and marks it
+		await category('Food & drink').click();
+		await expect(page.getByRole('gridcell', { name: 'Grapes', exact: true })).toBeInViewport();
+		await expect(category('Food & drink')).toHaveAttribute('aria-current', 'true');
+		await expect(category('People')).not.toHaveAttribute('aria-current', 'true');
+
+		// Scrolling marks the category in view
+		await page
+			.locator('[frimousse-viewport]')
+			.evaluate((viewport) => (viewport.scrollTop = viewport.scrollHeight));
+		await expect(category('Flags')).toHaveAttribute('aria-current', 'true');
+
+		// From the keyboard: Tab stops on the marked one, the arrows move along the bar and Enter jumps
+		await category('Flags').focus();
+		await page.keyboard.press('ArrowLeft');
+		await expect(category('Symbols')).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(category('Symbols')).toHaveAttribute('aria-current', 'true');
+		await expect(category('Symbols')).toHaveAttribute('tabindex', '0');
+
+		// A search lists only matches, without the bar, and its matches still pick
+		await filter.fill('seedling');
+		await expect(bar).toBeHidden();
+		await page.getByRole('gridcell', { name: 'Seedling' }).click();
+		await expect.poll(() => workspace.read('garden-plan.md')).toMatch(/\nicon: 🌱\n/);
 	});
 
 	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {

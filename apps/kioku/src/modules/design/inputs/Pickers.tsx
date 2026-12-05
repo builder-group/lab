@@ -52,7 +52,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row
 				label="With Remove"
-				rule="Remove shows only while an icon is set; Upload is the caller's"
+				rule="Remove shows only while an icon is set; Upload is the caller's. The bar at the foot jumps to a category and marks the one in view, and hides while a search filters the list"
 				isWide
 			>
 				<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-picker) rounded-(--radius-overlay) border-[0.5px]">

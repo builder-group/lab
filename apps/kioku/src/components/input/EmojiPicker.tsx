@@ -10,15 +10,27 @@ import {
 import React from 'react';
 import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
 import { capitalize, cn, focusOnMount } from '@/lib';
-import { ShuffleIcon } from '../display/icons';
+import {
+	CarrotIcon,
+	FlagIcon,
+	HeartIcon,
+	LeafIcon,
+	LightbulbIcon,
+	PlaneIcon,
+	ShuffleIcon,
+	SmileIcon,
+	VolleyballIcon,
+	type TIcon
+} from '../display/icons';
 import { Tooltip } from '../overlay';
-import { Button } from './Button';
+import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
 /**
  * Notion's emoji picker: a filter field, a random pick, the skin tone and Remove on top, the emoji picked last on
- * this device, then the emoji by category. With `upload`, tabs for Emoji and Upload lead it, with Remove beside them.
- * The emoji data ships with the app, so it works offline.
+ * this device, then the emoji by category, with Notion's bar of categories at the foot, which jumps to one and marks
+ * the one in view. With `upload`, tabs for Emoji and Upload lead it, with Remove beside them. The emoji data ships
+ * with the app, so it works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
@@ -27,6 +39,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	// Live, so a picker reopened before it finished closing shows the emoji just picked
 	const recent = useFeatureState($recentEmoji);
 	const [skinTone] = React.useState(SKIN_TONE.read);
+	const viewportRef = React.useRef<HTMLDivElement>(null);
 	const onPick = (emoji: string): void => {
 		rememberEmoji(emoji);
 		onPickProp(emoji);
@@ -94,7 +107,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 					</div>
 				</div>
 			) : null}
-			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
+			<Picker.Viewport ref={viewportRef} className="relative min-h-0 flex-1 outline-none">
 				<Picker.Loading className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
 					Loading…
 				</Picker.Loading>
@@ -103,6 +116,8 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				</Picker.Empty>
 				<Picker.List className="pb-1.5 select-none" components={LIST_COMPONENTS} />
 			</Picker.Viewport>
+			{/* A search lists only what matches, so there is nothing to jump between */}
+			{query === '' ? <CategoryBar viewportRef={viewportRef} /> : null}
 		</Picker.Root>
 	);
 	if (upload == null) {
@@ -188,9 +203,120 @@ const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
 	return null;
 };
 
+/**
+ * The list's categories in Notion's order and words, each from emojibase's groups: People holds the smileys too, as
+ * Notion's does, and the skin tone components show in no category
+ */
+const CATEGORIES: readonly { label: string; icon: TIcon; groups: readonly number[] }[] = [
+	{ label: 'People', icon: SmileIcon, groups: [0, 1] },
+	{ label: 'Animals & nature', icon: LeafIcon, groups: [3] },
+	{ label: 'Food & drink', icon: CarrotIcon, groups: [4] },
+	{ label: 'Activities', icon: VolleyballIcon, groups: [6] },
+	{ label: 'Travel & places', icon: PlaneIcon, groups: [5] },
+	{ label: 'Objects', icon: LightbulbIcon, groups: [7] },
+	{ label: 'Symbols', icon: HeartIcon, groups: [8] },
+	{ label: 'Flags', icon: FlagIcon, groups: [9] }
+];
+
+/**
+ * Notion's bar of categories under the list: a click jumps the list to a category, and the category at the list's
+ * top is marked as it scrolls. A toolbar, so Tab stops once on the marked one and ← and → move between them. Recent
+ * has no button, since Kioku's recent emoji stay in view above the list.
+ */
+const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null> }> = (props) => {
+	const { viewportRef } = props;
+	const [current, setCurrent] = React.useState(0);
+	const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
+
+	// The category whose part of the list holds the viewport's top line
+	React.useEffect(() => {
+		const viewport = viewportRef.current;
+		if (viewport == null) {
+			return;
+		}
+		let frame = 0;
+		const onScroll = (): void => {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => {
+				const top = viewport.getBoundingClientRect().top;
+				let index = 0;
+				for (const part of categoryParts(viewport)) {
+					if (part.element.getBoundingClientRect().top - top <= 1) {
+						index = Math.max(index, part.index);
+					}
+				}
+				setCurrent(index);
+			});
+		};
+		viewport.addEventListener('scroll', onScroll, { passive: true });
+		return () => {
+			cancelAnimationFrame(frame);
+			viewport.removeEventListener('scroll', onScroll);
+		};
+	}, [viewportRef]);
+
+	const jump = (index: number): void => {
+		const viewport = viewportRef.current;
+		const part = viewport != null ? categoryParts(viewport).find((p) => p.index === index) : null;
+		if (viewport == null || part == null) {
+			return;
+		}
+		viewport.scrollTop +=
+			part.element.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+		setCurrent(index);
+	};
+
+	const onKeyDown = (event: React.KeyboardEvent): void => {
+		const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+		const focused = buttonsRef.current.findIndex((button) => button === document.activeElement);
+		if (step === 0 || focused < 0) {
+			return;
+		}
+		event.preventDefault();
+		buttonsRef.current[(focused + step + CATEGORIES.length) % CATEGORIES.length]?.focus();
+	};
+
+	return (
+		<div
+			role="toolbar"
+			aria-label="Emoji categories"
+			onKeyDown={onKeyDown}
+			className="border-base-content/8 flex shrink-0 items-center justify-between border-t-[0.5px] px-1.5 py-1"
+		>
+			{CATEGORIES.map((category, index) => (
+				<IconButton
+					key={category.label}
+					ref={(button) => {
+						buttonsRef.current[index] = button;
+					}}
+					label={category.label}
+					size="sm"
+					tabIndex={index === current ? 0 : -1}
+					aria-current={index === current ? 'true' : undefined}
+					data-selected={index === current ? '' : undefined}
+					onClick={() => jump(index)}
+				>
+					<category.icon />
+				</IconButton>
+			))}
+		</div>
+	);
+};
+
+/** The list's part of each category, by its place in `CATEGORIES`, from the labels its headers carry */
+function categoryParts(viewport: HTMLElement): { index: number; element: HTMLElement }[] {
+	return [...viewport.querySelectorAll<HTMLElement>('[data-emoji-category]')].flatMap((header) => {
+		const index = CATEGORIES.findIndex((c) => c.label === header.dataset['emojiCategory']);
+		// The header is sticky inside its category's part, which keeps its place in the list
+		const element = header.closest<HTMLElement>('[frimousse-category]');
+		return index >= 0 && element != null ? [{ index, element }] : [];
+	});
+}
+
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
+			data-emoji-category={category.label}
 			className="bg-overlay text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-medium"
 			{...rest}
 		>
@@ -228,17 +354,20 @@ const resolveEmojiData: EmojiDataResolver = () => {
 		const toneNames = ['light', 'medium-light', 'medium', 'medium-dark', 'dark'] as const;
 		return {
 			locale: 'en',
-			categories: messages.groups
-				.filter((group) => group.key !== 'component')
-				.map((group) => ({ index: group.order, label: capitalize(group.message) })),
+			categories: CATEGORIES.map((category, index) => ({ index, label: category.label })),
 			skinTones: Object.fromEntries(
 				messages.skinTones.map((tone) => [tone.key, capitalize(tone.message)])
 			) as EmojiData['skinTones'],
 			emojis: emojis
-				.filter((e) => e.group != null && e.group !== 2 && e.version <= MAX_EMOJI_VERSION)
-				.map((e) => ({
+				.flatMap((e) => {
+					const category = CATEGORIES.findIndex(
+						(c) => e.group != null && c.groups.includes(e.group)
+					);
+					return category >= 0 && e.version <= MAX_EMOJI_VERSION ? [{ e, category }] : [];
+				})
+				.map(({ e, category }) => ({
 					emoji: e.emoji,
-					category: e.group ?? 0,
+					category,
 					label: capitalize(e.label),
 					version: e.version,
 					tags: e.tags ?? [],
