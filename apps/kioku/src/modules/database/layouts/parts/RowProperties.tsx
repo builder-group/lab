@@ -88,7 +88,7 @@ const CardValue: React.FC<{
 				onEditingChange={setIsEditing}
 				onChange={(value) => onSetValue?.(row, property.name, value)}
 				readOnly={!canEdit}
-				className={cn(!isStacked && 'text-muted shrink')}
+				className={cn(!isStacked && 'shrink')}
 			/>
 			{/* A checkbox says nothing without its name, after its box as on Notion's cards; a list's line shows the box */}
 			{property.type === 'checkbox' && isStacked ? (
