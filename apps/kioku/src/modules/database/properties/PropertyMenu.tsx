@@ -971,9 +971,22 @@ const OptionRows: React.FC<{
  * highlights, opened by `isOpen`.
  */
 export const OptionPopover: React.FC<TOptionPopoverProps> = (props) => {
-	const { place, trigger, anchor, isOpen, onOpenChange, finalFocus, ...menu } = props;
+	const { place, trigger, anchor, isOpen, onOpenChange, finalFocus, onRenamed, ...menu } = props;
+	// A rename answers once Rust has written the rows and database.yaml, so the menu may have closed meanwhile, such as
+	// by Escape right after Enter. It follows the option's new name only while it is still open, and never opens again.
+	const isOpenRef = React.useRef(isOpen);
+	React.useEffect(() => {
+		isOpenRef.current = isOpen;
+		return () => {
+			isOpenRef.current = false;
+		};
+	}, [isOpen]);
+	const openChange = (next: boolean): void => {
+		isOpenRef.current = next;
+		onOpenChange(next);
+	};
 	return (
-		<Popover open={isOpen} onOpenChange={onOpenChange}>
+		<Popover open={isOpen} onOpenChange={openChange}>
 			{trigger != null ? <PopoverTrigger render={trigger} /> : null}
 			<PopoverContent
 				anchor={anchor}
@@ -991,12 +1004,20 @@ export const OptionPopover: React.FC<TOptionPopoverProps> = (props) => {
 						!(event.target instanceof HTMLInputElement)
 					) {
 						event.preventDefault();
-						onOpenChange(false);
+						openChange(false);
 					}
 				}}
 				className="flex w-(--w-menu-sm) flex-col p-1"
 			>
-				<OptionMenu {...menu} onDone={() => onOpenChange(false)} />
+				<OptionMenu
+					{...menu}
+					onDone={() => openChange(false)}
+					onRenamed={(option) => {
+						if (isOpenRef.current) {
+							onRenamed(option);
+						}
+					}}
+				/>
 			</PopoverContent>
 		</Popover>
 	);
