@@ -91,42 +91,67 @@ function mergeCompanions(node: TTreeNode): void {
  * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
  * (`TreeChange`): the paths gone leave with everything below them, an entry listed already takes the answer's fields
  * in its place, and a new one goes where Rust placed it, right after the entry before it in its folder and what is
- * below that, or first in its folder
+ * below that, or first in its folder. It takes time in proportion to the list and the change, also for a folder of
+ * thousands of rows moved: the list is split by folder once, each entry goes into its folder's list, and the folders
+ * are put together again in the list's order.
  */
 export function withChange(files: readonly FileEntry[], change: TreeChange): FileEntry[] {
-	const isGone = (path: string): boolean =>
-		change.gone.some((gone) => path === gone || path.startsWith(`${gone}/`));
-	const out = change.gone.length > 0 ? files.filter((file) => !isGone(file.path)) : [...files];
+	const gone = new Set(change.gone);
+	const byPath = new Map<string, FileEntry>();
+	// The paths in each folder, `''` the top level, in the sidebar's order
+	const inFolder = new Map<string, string[]>();
+	const folderOf = (folder: string): string[] => {
+		let paths = inFolder.get(folder);
+		if (paths == null) {
+			paths = [];
+			inFolder.set(folder, paths);
+		}
+		return paths;
+	};
+	for (const file of files) {
+		if (gone.size === 0 || !isBelowAny(file.path, gone)) {
+			byPath.set(file.path, file);
+			folderOf(parentPath(file.path)).push(file.path);
+		}
+	}
 	for (const { after, ...entry } of change.entries) {
-		const at = out.findIndex((file) => file.path === entry.path);
-		if (at >= 0) {
-			out[at] = entry;
+		const isListed = byPath.has(entry.path);
+		byPath.set(entry.path, entry);
+		if (isListed) {
 			continue;
 		}
-		out.splice(placeIn(out, entry.path, after), 0, entry);
+		const paths = folderOf(parentPath(entry.path));
+		// Rust answers a folder's new entries in order, so most go last, after the one placed just before
+		if (after != null && paths[paths.length - 1] === after) {
+			paths.push(entry.path);
+		} else {
+			paths.splice(after == null ? 0 : paths.indexOf(after) + 1, 0, entry.path);
+		}
 	}
+	const out: FileEntry[] = [];
+	const pushFolder = (folder: string): void => {
+		for (const path of inFolder.get(folder) ?? []) {
+			const entry = byPath.get(path);
+			if (entry != null) {
+				out.push(entry);
+				if (entry.isDir) {
+					pushFolder(path);
+				}
+			}
+		}
+	};
+	pushFolder('');
 	return out;
 }
 
-// Where a new entry at `path` goes in `files`: after `after` and what is below it, else first in its folder, which
-// is right after the folder's own entry
-function placeIn(files: readonly FileEntry[], path: string, after: string | null): number {
-	const folder = parentPath(path);
-	if (after == null && folder === '') {
-		return 0;
+// Whether `path` is one of `folders` or below one
+function isBelowAny(path: string, folders: ReadonlySet<string>): boolean {
+	for (let at = path; at !== ''; at = parentPath(at)) {
+		if (folders.has(at)) {
+			return true;
+		}
 	}
-	const at = files.findIndex((file) => file.path === (after ?? folder));
-	if (at < 0) {
-		return files.length;
-	}
-	if (after == null) {
-		return at + 1;
-	}
-	let end = at + 1;
-	while (end < files.length && files[end]?.path.startsWith(`${after}/`) === true) {
-		end++;
-	}
-	return end;
+	return false;
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */
