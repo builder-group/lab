@@ -29,8 +29,8 @@ vi.mock('@/components', () => ({
 const ON_DISK = '---\ntitle: Garden plan\n---\nTomatoes.\n';
 const TYPED = '---\ntitle: Garden plan\n---\nTomatoes. Beans.\n';
 
-/** A stand-in for the workspace with one page on disk, whose next save fails with `kind` */
-function workspace(kind: ErrorKind) {
+/** A stand-in for the workspace with one page on disk, whose next save fails with `kind` when given */
+function workspace(kind?: ErrorKind) {
 	let disk: string | null = ON_DISK;
 	const savePage = vi.fn(
 		(
@@ -43,12 +43,14 @@ function workspace(kind: ErrorKind) {
 			return Promise.resolve('written');
 		}
 	);
-	savePage.mockImplementationOnce(() => {
-		if (kind === 'deletedSinceRead') {
-			disk = null;
-		}
-		return Promise.reject(new CommandError({ kind, message: 'The disk is full.' }));
-	});
+	if (kind != null) {
+		savePage.mockImplementationOnce(() => {
+			if (kind === 'deletedSinceRead') {
+				disk = null;
+			}
+			return Promise.reject(new CommandError({ kind, message: 'The disk is full.' }));
+		});
+	}
 	const fake = {
 		openPages: { add: () => () => {} },
 		paths: { pathAfterMoves: (path: string) => Promise.resolve(path) },
@@ -116,5 +118,30 @@ describe('PageCx class', () => {
 				expect(files.content.savePage).toHaveBeenLastCalledWith(page, TYPED, base, true);
 			}
 		);
+	});
+
+	describe('a change Rust wrote', () => {
+		it('should write the text before it back from it when ⌘Z takes it back at once', async () => {
+			// Prepare
+			const files = workspace();
+			const page = new PageCx(files, 'garden-plan.md', { isTab: true, isMarkdownMode: false });
+			page.mount();
+			await settled();
+			page.setEditor(editor());
+
+			// Act: the editor takes the change as a step, and ⌘Z's save of the text before follows before any save ran
+			page.written('Beans.\n');
+			page.save('Tomatoes.\n');
+			await settled();
+
+			// Assert
+			expect(files.content.savePage).toHaveBeenCalledTimes(1);
+			expect(files.content.savePage).toHaveBeenLastCalledWith(
+				page,
+				ON_DISK,
+				'---\ntitle: Garden plan\n---\nBeans.\n',
+				false
+			);
+		});
 	});
 });
