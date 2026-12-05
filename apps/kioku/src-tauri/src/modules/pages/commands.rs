@@ -9,10 +9,11 @@ use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
 use crate::modules::pages::blocks::{self, BlockRun, BlockSpan, EmbedTarget, Shown};
+use crate::modules::pages::listing::{self, Listed};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
 use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
-use crate::modules::pages::{order, shown};
+use crate::modules::pages::shown;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::links;
@@ -24,14 +25,11 @@ use serde_json::{Map, Value};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed`
+/// Every file and folder of the workspace, in the order the sidebar lists them, see `pages::listing`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
-    let root = root(&root_path)?;
-    // Without the index, pages sort by their names rather than fail to list
-    let titles = index::with_index(&root, |conn| shown::titles(conn, &root)).unwrap_or_default();
-    return Ok(order::listed(&root, files::list(&root)?, &titles));
+    return Ok(listing::entries(&root(&root_path)?)?);
 }
 
 /// Titles of pages and databases by path, in words as they show on `today`, the window's day, `YYYY-MM-DD`, and as
@@ -256,13 +254,21 @@ pub fn copy_file(
     return add_file(root_path, page, name, bytes, form);
 }
 
-/// Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
-/// back (`bring_back`)
+/// What a delete removed
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Removed {
+    /// Every file it deleted, which the window's Undo brings back (`bring_back`)
+    pub files: Vec<String>,
+}
+
+/// Deletes a page or folder with everything in it, and answers the files it deleted
 #[tauri::command(async)]
 #[specta::specta]
-pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, KiokuError> {
-    return match apply::apply_one(&root(&root_path)?, &Author::You, Op::Delete { path })? {
-        Done::Deleted(paths) => Ok(paths),
+pub fn remove_path(root_path: String, path: String) -> Result<Listed<Removed>, KiokuError> {
+    let root = root(&root_path)?;
+    let op = Op::Delete { path: path.clone() };
+    return match apply::apply_one(&root, &Author::You, op)? {
+        Done::Deleted(files) => Ok(Listed::at(&root, Removed { files }, &[path])),
         _ => Err(KiokuError::from("Nothing was deleted")),
     };
 }
@@ -277,9 +283,11 @@ pub struct Created {
 }
 
 impl Created {
-    fn at(path: String, linked: Vec<String>) -> Created {
+    // What was made at `path`, with how the file list is now there
+    fn listed(root: &Path, path: String, linked: Vec<String>) -> Listed<Created> {
         let link = links::target_for(&path);
-        return Created { path, link, linked };
+        let at = [path.clone()];
+        return Listed::at(root, Created { path, link, linked }, &at);
     }
 }
 
@@ -298,7 +306,8 @@ pub fn create_page(
     text: String,
     last_among: Option<Vec<String>>,
     links: Option<Vec<RowLink>>,
-) -> Result<Created, KiokuError> {
+) -> Result<Listed<Created>, KiokuError> {
+    let root = root(&root_path)?;
     let links = links.unwrap_or_default();
     let linked = links.iter().map(|l| l.target.clone()).collect();
     let op = Op::Create {
@@ -309,8 +318,8 @@ pub fn create_page(
         last_among,
         links,
     };
-    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(Created::at(path, linked)),
+    return match apply::apply_one(&root, &Author::You, op)? {
+        Done::Added(path) => Ok(Created::listed(&root, path, linked)),
         _ => Err(KiokuError::from("The page wasn't made")),
     };
 }
@@ -325,14 +334,15 @@ pub fn create_database(
     folder: String,
     title: String,
     last_among: Option<Vec<String>>,
-) -> Result<Created, KiokuError> {
+) -> Result<Listed<Created>, KiokuError> {
+    let root = root(&root_path)?;
     let op = Op::CreateDatabase {
         folder,
         title,
         last_among,
     };
-    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(Created::at(path, Vec::new())),
+    return match apply::apply_one(&root, &Author::You, op)? {
+        Done::Added(path) => Ok(Created::listed(&root, path, Vec::new())),
         _ => Err(KiokuError::from("The database wasn't made")),
     };
 }
@@ -356,12 +366,12 @@ pub fn retitle_page(
     root_path: String,
     path: String,
     title: TitleInput,
-) -> Result<Relocated, KiokuError> {
+) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Retitle {
         from: path,
         title: title.written()?,
     };
-    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+    return relocated(&root(&root_path)?, op);
 }
 
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
@@ -369,18 +379,26 @@ pub fn retitle_page(
 /// has there is refused with `createdMeanwhile`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn rename_path(root_path: String, from: String, to: String) -> Result<Relocated, KiokuError> {
+pub fn rename_path(
+    root_path: String,
+    from: String,
+    to: String,
+) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Rename { from, to };
-    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+    return relocated(&root(&root_path)?, op);
 }
 
 /// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 /// added when that is taken there
 #[tauri::command(async)]
 #[specta::specta]
-pub fn move_path(root_path: String, path: String, folder: String) -> Result<Relocated, KiokuError> {
+pub fn move_path(
+    root_path: String,
+    path: String,
+    folder: String,
+) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Move { from: path, folder };
-    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+    return relocated(&root(&root_path)?, op);
 }
 
 /// Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
@@ -395,19 +413,23 @@ pub fn place_path(
     folder: String,
     others: Vec<String>,
     index: Option<u32>,
-) -> Result<Relocated, KiokuError> {
+) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Place {
         from: path,
         folder,
         others,
         index: index.map(|index| index as usize),
     };
-    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+    return relocated(&root(&root_path)?, op);
 }
 
-fn relocated(done: Done) -> Result<Relocated, KiokuError> {
-    return match done {
-        Done::Moved(relocated) => Ok(relocated),
+// Applies a rename or move, and answers what moved, with how the file list is now where it was and went
+fn relocated(root: &Path, op: Op) -> Result<Listed<Relocated>, KiokuError> {
+    return match apply::apply_one(root, &Author::You, op)? {
+        Done::Moved(relocated) => {
+            let paths = listing::moved(&relocated.moves);
+            Ok(Listed::at(root, relocated, &paths))
+        }
         _ => Err(KiokuError::from("Nothing was moved")),
     };
 }
@@ -1176,6 +1198,7 @@ mod tests {
         // A date mention typed in the title, and a link to a page there
         let dated = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
             .unwrap()
+            .answer
             .path;
         let dated = retitle_page(
             root.clone(),
@@ -1185,6 +1208,7 @@ mod tests {
         .unwrap();
         let linked = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
             .unwrap()
+            .answer
             .path;
         let linked = retitle_page(
             root.clone(),
@@ -1239,6 +1263,7 @@ mod tests {
         // A day written as text stays text, and the link in a title follows its page when it is renamed
         let plain = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
             .unwrap()
+            .answer
             .path;
         let plain = retitle_page(root.clone(), plain, "Plan for 2026-12-04".into()).unwrap();
         assert!(read(&plain.path).starts_with("---\ntitle: Plan for 2026-12-04\n---\n"));

@@ -6,6 +6,7 @@ use crate::environment::workspace::root;
 use crate::modules::database::new_row::RowLink;
 use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
+use crate::modules::pages::listing::Listed;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, render, FromTemplate, Made, Template};
 use chrono::{Local, NaiveDate, NaiveDateTime};
@@ -15,13 +16,19 @@ use serde::{Deserialize, Serialize};
 /// window gives is text as typed, which a mention or link in it doesn't start.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn create_from_template(root_path: String, args: FromTemplate) -> Result<Made, KiokuError> {
+pub fn create_from_template(
+    root_path: String,
+    args: FromTemplate,
+) -> Result<Listed<Made>, KiokuError> {
+    let root = root(&root_path)?;
     let today = Local::now().date_naive();
     let args = FromTemplate {
         title: args.title.as_deref().map(kioku_format::title::escaped),
         ..args
     };
-    return templates::create_from_template(&root(&root_path)?, &Author::You, args, today);
+    let made = templates::create_from_template(&root, &Author::You, args, today)?;
+    let at = [made.path.clone()];
+    return Ok(Listed::at(&root, made, &at));
 }
 
 /// A page with no text yet to start from a template, see `start_from_template`

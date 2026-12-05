@@ -1715,7 +1715,10 @@ mod tests {
             assert_eq!(read(&dir, rel), format!("{rel}\n"));
         }
 
-        let mut deleted = remove_path(root.clone(), "Trip".into()).unwrap();
+        let mut deleted = remove_path(root.clone(), "Trip".into())
+            .unwrap()
+            .answer
+            .files;
         deleted.sort();
         assert_eq!(deleted, files);
         bring_back(root.clone(), deleted).unwrap();

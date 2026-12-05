@@ -1,4 +1,4 @@
-import type { FileEntry } from '@/environment';
+import type { FileEntry, TreeChange } from '@/environment';
 import { baseName, parentPath } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
@@ -85,6 +85,48 @@ function mergeCompanions(node: TTreeNode): void {
 	}
 	node.children = node.children.filter((child) => !merged.has(child));
 	node.children.forEach(mergeCompanions);
+}
+
+/**
+ * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
+ * (`TreeChange`): the paths gone leave with everything below them, an entry listed already takes the answer's fields
+ * in its place, and a new one goes where Rust placed it, right after the entry before it in its folder and what is
+ * below that, or first in its folder
+ */
+export function withChange(files: readonly FileEntry[], change: TreeChange): FileEntry[] {
+	const isGone = (path: string): boolean =>
+		change.gone.some((gone) => path === gone || path.startsWith(`${gone}/`));
+	const out = change.gone.length > 0 ? files.filter((file) => !isGone(file.path)) : [...files];
+	for (const { after, ...entry } of change.entries) {
+		const at = out.findIndex((file) => file.path === entry.path);
+		if (at >= 0) {
+			out[at] = entry;
+			continue;
+		}
+		out.splice(placeIn(out, entry.path, after), 0, entry);
+	}
+	return out;
+}
+
+// Where a new entry at `path` goes in `files`: after `after` and what is below it, else first in its folder, which
+// is right after the folder's own entry
+function placeIn(files: readonly FileEntry[], path: string, after: string | null): number {
+	const folder = parentPath(path);
+	if (after == null && folder === '') {
+		return 0;
+	}
+	const at = files.findIndex((file) => file.path === (after ?? folder));
+	if (at < 0) {
+		return files.length;
+	}
+	if (after == null) {
+		return at + 1;
+	}
+	let end = at + 1;
+	while (end < files.length && files[end]?.path.startsWith(`${after}/`) === true) {
+		end++;
+	}
+	return end;
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */

@@ -192,7 +192,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	const workspace = useWorkspace();
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
-			{path != null && workspace.isPage(path) ? (
+			{path != null && workspace.tree.isPage(path) ? (
 				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>

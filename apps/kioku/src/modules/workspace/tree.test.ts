@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@/environment';
-import { buildTree } from './tree';
+import { buildTree, withChange } from './tree';
 
 // Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when it holds a database.yaml
 const entries = (paths: string[]): FileEntry[] =>
@@ -40,5 +40,45 @@ describe('sidebar tree', () => {
 		expect(tree.map((n) => [n.kind, n.path, n.companion])).toEqual([
 			['database', 'Pillars', 'Pillars.md']
 		]);
+	});
+});
+
+describe('withChange', () => {
+	// Entries at `paths` with the entry before each in its folder, by path
+	const placed = (paths: Record<string, string | null>) =>
+		entries(Object.keys(paths)).map((entry) => ({ ...entry, after: paths[entry.path] ?? null }));
+
+	it("should put a write's new entries where Rust placed them and drop what is gone with what is below it", () => {
+		const files = entries([
+			'Trips',
+			'Trips/Porto.md',
+			'Trips/Old',
+			'Trips/Old/Map.png',
+			'Trips.md',
+			'Notes.md'
+		]);
+
+		const next = withChange(files, {
+			gone: ['Trips/Old'],
+			entries: placed({
+				'Trips': null,
+				'Trips/Faro.md': null,
+				'Trips/Lisbon': 'Trips/Porto.md',
+				'Trips/Lisbon/Food.md': null,
+				'Zurich.md': 'Notes.md'
+			})
+		});
+
+		expect(next.map((entry) => entry.path)).toEqual([
+			'Trips',
+			'Trips/Faro.md',
+			'Trips/Porto.md',
+			'Trips/Lisbon',
+			'Trips/Lisbon/Food.md',
+			'Trips.md',
+			'Notes.md',
+			'Zurich.md'
+		]);
+		expect(next.every((entry) => !('after' in entry))).toBe(true);
 	});
 });

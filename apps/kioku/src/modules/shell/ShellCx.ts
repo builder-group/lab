@@ -611,7 +611,7 @@ export class ShellCx {
 
 	/** Whether the current tab shows a page, the only kind of tab with Markdown mode and page shortcuts */
 	isPageTab(): boolean {
-		return this.workspace.isPage(this.workspace.tabs.$path.get());
+		return this.workspace.tree.isPage(this.workspace.tabs.$path.get());
 	}
 
 	private setPagePanel(change: Partial<TPagePanel>): void {
@@ -630,7 +630,7 @@ function tabsShown(tabs: TTabs): string {
 /** Whether `path` has a page panel: a page or a database, not a folder */
 export function hasPagePanel(workspace: WorkspaceCx, path: string | null): boolean {
 	return (
-		path != null && (workspace.isPage(path) || workspace.tree.entry(path)?.kind === 'database')
+		path != null && (workspace.tree.isPage(path) || workspace.tree.entry(path)?.kind === 'database')
 	);
 }
 

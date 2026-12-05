@@ -12,6 +12,7 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };
+use crate::modules::pages::listing::{self, TreeChange};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -56,6 +57,8 @@ fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Reverted, Ki
 pub struct DiscardedRename {
     pub relocated: Relocated,
     pub discarded: Discarded,
+    /// How the file list changed, see `pages::listing`
+    pub tree: TreeChange,
 }
 
 /// Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
@@ -74,9 +77,11 @@ pub fn discard_rename(
     let relocated = done
         .relocated
         .ok_or_else(|| KiokuError::from("The rename wasn't discarded"))?;
+    let tree = listing::change(&root(&root_path)?, &listing::moved(&relocated.moves));
     return Ok(DiscardedRename {
         relocated,
         discarded: done.discarded,
+        tree,
     });
 }
 
@@ -114,6 +119,8 @@ pub struct Relocations {
     pub moves: Vec<Moved>,
     /// Files whose links a rename rewrote in place
     pub rewritten: Vec<String>,
+    /// How the file list changed, see `pages::listing`
+    pub tree: TreeChange,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -147,12 +154,10 @@ pub fn discard_all(
             return (c.path, scope);
         })
         .collect();
-    let applied = apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        vec![Op::Revert { changes }],
-    )?;
+    let root = root(&root_path)?;
+    let applied = apply::apply(&root, &Author::You, vec![Op::Revert { changes }])?;
     let mut relocations = Relocations {
+        tree: listing::change(&root, &applied.paths),
         paths: applied.paths,
         ..Relocations::default()
     };
@@ -201,11 +206,8 @@ pub fn undo_discard_all(
             to: file.renamed,
         })
         .collect();
-    return Ok(relocations(apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        ops,
-    )?));
+    let root = root(&root_path)?;
+    return Ok(relocations(&root, apply::apply(&root, &Author::You, ops)?));
 }
 
 /// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
@@ -228,16 +230,17 @@ pub fn undo_discard(
         seen,
         to,
     };
-    return Ok(relocations(apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        vec![op],
-    )?));
+    let root = root(&root_path)?;
+    return Ok(relocations(
+        &root,
+        apply::apply(&root, &Author::You, vec![op])?,
+    ));
 }
 
 /// What applied ops moved, rewrote and changed, for the window to follow
-fn relocations(applied: apply::Applied) -> Relocations {
+fn relocations(root: &Path, applied: apply::Applied) -> Relocations {
     let mut relocations = Relocations {
+        tree: listing::change(root, &applied.paths),
         paths: applied.paths,
         ..Relocations::default()
     };

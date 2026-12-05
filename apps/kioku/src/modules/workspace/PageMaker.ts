@@ -3,9 +3,11 @@ import {
 	type Created,
 	type FromTemplate,
 	type ImportSummary,
+	type Listed,
 	type Made,
 	type NotionApiOutcome,
-	type RowLink
+	type RowLink,
+	type TreeChange
 } from '@/environment';
 import { findHolder, findNode, orderName } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -36,23 +38,14 @@ export interface TNewRow {
 
 /**
  * New pages and databases: made one at a time, from the sidebar, a link, a template or `/page`, or many at once by
- * an import. One made to open opens as soon as its file is written, with the keys typed since it was asked for held
- * for its title (`NewPageHold`), and counts as existing until the tree read after it lists it (`madeKind`).
+ * an import. One made to open opens as soon as its file is written and listed, from Rust's answer, with the keys
+ * typed since it was asked for held for its title (`NewPageHold`).
  */
 export class PageMaker {
-	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
-	// lists them
-	private readonly made = new Map<string, 'page' | 'database'>();
-
 	constructor(
 		private readonly workspace: WorkspaceCx,
 		private readonly writes: WriteGateway
 	) {}
-
-	/** What the page or database just made and opened at `path` is, until the tree lists it, `null` for none */
-	madeKind(path: string): 'page' | 'database' | null {
-		return this.made.get(path) ?? null;
-	}
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
@@ -121,7 +114,7 @@ export class PageMaker {
 		return run.then((made) => made.path);
 	}
 
-	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Made> {
+	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Listed<Made>> {
 		const links = row.links.length > 0 ? row.links : null;
 		// The rows the links go in write their typing first
 		if (links != null) {
@@ -148,13 +141,13 @@ export class PageMaker {
 	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
 	 * unless the template names it, as by its day, when the title has nothing to type.
 	 */
-	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Made> {
+	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Listed<Made>> {
 		const { root, newPageHold } = this.workspace;
 		if (open !== false && args.title != null) {
 			newPageHold.hold();
 		}
 		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
-		await this.afterMade(made.path, 'page', open, null, made.linked);
+		await this.afterMade(made, open, null, made.linked);
 		return made;
 	}
 
@@ -245,13 +238,12 @@ export class PageMaker {
 	 * typing is written first and it reloads after.
 	 */
 	private async makeIn(
-		kind: 'page' | 'database',
 		folder: string,
 		title: string,
 		open: TOpenMade,
-		make: (shown: string[]) => Promise<Created>,
+		make: (shown: string[]) => Promise<Listed<Created>>,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
+	): Promise<Listed<Created>> {
 		const { tree, newPageHold } = this.workspace;
 		if (open !== false) {
 			newPageHold.hold();
@@ -266,7 +258,7 @@ export class PageMaker {
 		const created = await newPageHold.dropOnError(make(shown));
 		tree.knowTitle(created.path, title);
 		onMade?.(created);
-		await this.afterMade(created.path, kind, open, holder, created.linked);
+		await this.afterMade(created, open, holder, created.linked);
 		return created;
 	}
 
@@ -276,10 +268,10 @@ export class PageMaker {
 		content: string,
 		open: TOpenMade,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
-		const make = (shown: string[]): Promise<Created> =>
+	): Promise<Listed<Created>> {
+		const make = (shown: string[]): Promise<Listed<Created>> =>
 			commands.createPage(this.workspace.root, folder, title, content, shown, null);
-		return this.makeIn('page', folder, title, open, make, onMade);
+		return this.makeIn(folder, title, open, make, onMade);
 	}
 
 	private makeDatabase(
@@ -287,43 +279,39 @@ export class PageMaker {
 		title: string,
 		open: TOpenMade,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
-		const make = (shown: string[]): Promise<Created> =>
+	): Promise<Listed<Created>> {
+		const make = (shown: string[]): Promise<Listed<Created>> =>
 			commands.createDatabase(this.workspace.root, folder, title, shown);
-		return this.makeIn('database', folder, title, open, make, onMade);
+		return this.makeIn(folder, title, open, make, onMade);
 	}
 
 	/*
-	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
-	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
-	 * `holder` is the parent page whose order Rust wrote, and `linked` the rows a link to it was written in, which read
-	 * their files again.
+	 * A page just written is listed from Rust's answer and opens at once, with the caret in its title taking the keys
+	 * held since it was asked for. The tree is read again meanwhile, for titles, icons and orders, which takes longest
+	 * in a big workspace. `holder` is the parent page whose order Rust wrote, and `linked` the rows a link to it was
+	 * written in, which read their files again.
 	 */
 	private async afterMade(
-		path: string,
-		kind: 'page' | 'database',
+		made: { path: string; tree: TreeChange },
 		open: TOpenMade,
 		holder: string | null = null,
 		linked: readonly string[] = []
 	): Promise<void> {
-		const { paths, newPageHold, tabs } = this.workspace;
+		const { paths, newPageHold, tabs, tree } = this.workspace;
+		const { path } = made;
 		// A page made where another was moved from is a page of its own
 		paths.forget(path);
+		tree.take(made.tree);
 		if (open !== false) {
 			newPageHold.giveTo(path);
-			this.made.set(path, kind);
 			if (open === true) {
 				tabs.open(path);
 			} else {
 				open(path);
 			}
 		}
-		try {
-			// The new page reads its file as it opens
-			const reload = [...(holder != null ? [holder] : []), ...linked];
-			await this.writes.refresh([path, ...linked], { reload });
-		} finally {
-			this.made.delete(path);
-		}
+		// The new page reads its file as it opens
+		const reload = [...(holder != null ? [holder] : []), ...linked];
+		await this.writes.refresh([path, ...linked], { reload, isTreeChanged: true });
 	}
 }

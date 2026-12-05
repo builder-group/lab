@@ -408,9 +408,11 @@ mod tests {
         // Inside a page, in its folder of subpages, and under a free name
         let first = create_database(root.clone(), "Journal".into(), "".into(), None)
             .unwrap()
+            .answer
             .path;
         let second = create_database(root.clone(), "Journal".into(), "".into(), None)
             .unwrap()
+            .answer
             .path;
         assert_eq!(first, "Journal/untitled");
         assert_eq!(second, "Journal/untitled-2");
@@ -447,7 +449,7 @@ mod tests {
         assert!(
             read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
         );
-        let moved = read_database(root.clone(), renamed.path).unwrap();
+        let moved = read_database(root.clone(), renamed.answer.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");
         let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();
         assert_eq!(kept.path, second);

@@ -192,7 +192,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const openReview = useFeatureState(workspace.tabs.$review);
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
-	const canOpenPage = workspace.isPage(item.path);
+	const canOpenPage = workspace.tree.isPage(item.path);
 	const isNewPage = item.status === 'added' && canOpenPage;
 	const discard = (): void => {
 		if (isNewPage) {

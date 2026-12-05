@@ -30,7 +30,7 @@ export class FileContent {
 			refresh: { paths: [path] },
 			// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
 			undo:
-				base != null && !this.workspace.isPage(path)
+				base != null && !this.workspace.tree.isPage(path)
 					? () => ({
 							undo: () => this.write(path, base, content),
 							redo: () => this.write(path, content, base),

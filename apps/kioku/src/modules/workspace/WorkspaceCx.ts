@@ -3,7 +3,6 @@ import { copyText, toasts } from '@/components';
 import {
 	commands,
 	onFilesChanged,
-	type FileKind,
 	type FilesChanged,
 	type WorkspaceInfo,
 	type WorkspaceStart
@@ -61,7 +60,7 @@ export class WorkspaceCx {
 	readonly links: LinkResolver;
 	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
 	readonly paths = new PathFollower(
-		(path) => this.isOnDisk(path),
+		(path) => this.tree.has(path),
 		(folder) => this.pageOfFolder(folder),
 		(path) => this.showTitle(path, null)
 	);
@@ -153,7 +152,7 @@ export class WorkspaceCx {
 		if (made === 0) {
 			await cx.refreshFiles();
 		}
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage());
+		cx.tabs.load((p) => cx.tree.has(p), cx.firstPage());
 		return cx;
 	}
 
@@ -167,7 +166,7 @@ export class WorkspaceCx {
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.tree.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
+			this.tabs.keepExisting((p) => this.tree.has(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
@@ -266,34 +265,6 @@ export class WorkspaceCx {
 	private firstPage(): string | null {
 		const first = this.tree.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
-	}
-
-	/** Whether a file or folder is there, or a page just made opens */
-	exists(path: string): boolean {
-		return this.maker.madeKind(path) != null || this.isOnDisk(path);
-	}
-
-	/**
-	 * Whether `path` is a page, as Rust listed it, or as it was just made: what opens in the editor
-	 * with a page panel, rather than a database, a folder or another file
-	 */
-	isPage(path: string | null | undefined): boolean {
-		if (path == null) {
-			return false;
-		}
-		const kind =
-			this.tree.entry(path)?.kind ?? this.maker.madeKind(path) ?? this.kindBeforeMoves(path);
-		return kind === 'page';
-	}
-
-	// What a path the tree doesn't list yet was before the renames and moves that led to it, as the tree lists it still
-	private kindBeforeMoves(path: string): FileKind | 'page' | 'database' | null {
-		const at = this.paths.listedPath(path);
-		return at === path ? null : (this.tree.entry(at)?.kind ?? this.maker.madeKind(at) ?? null);
-	}
-
-	private isOnDisk(path: string): boolean {
-		return this.tree.has(path);
 	}
 
 	// A folder's page beside it, as Rust names it; `null` for a path that is no folder the tree lists
