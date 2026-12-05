@@ -480,6 +480,39 @@ pub fn view_block(database: &str) -> String {
     )
 }
 
+/// The databases a ` ```kioku-view ` block's YAML names, as written: its own `database:` and each tab's, a number or
+/// a boolean read as its words. A name is a database's folder, or its folder's name when only one database has it. Empty for YAML
+/// that doesn't read as a mapping.
+///
+/// ```
+/// assert_eq!(
+///     kioku_format::database::view_block_databases("database: garden/beds\ntabs:\n  - view: All\n  - database: 2026\n"),
+///     ["garden/beds", "2026"]
+/// );
+/// ```
+#[must_use]
+pub fn view_block_databases(source: &str) -> Vec<String> {
+    let Ok(serde_json::Value::Object(block)) = yaml::to_json(source) else {
+        return Vec::new();
+    };
+    let tabs = match block.get("tabs") {
+        Some(serde_json::Value::Array(tabs)) => {
+            tabs.iter().filter_map(|tab| tab.as_object()).collect()
+        }
+        _ => Vec::new(),
+    };
+    std::iter::once(&block)
+        .chain(tabs)
+        .filter_map(|settings| match settings.get("database")? {
+            serde_json::Value::String(name) => Some(name.trim().to_string()),
+            serde_json::Value::Number(number) => Some(number.to_string()),
+            serde_json::Value::Bool(value) => Some(value.to_string()),
+            _ => None,
+        })
+        .filter(|name| !name.is_empty())
+        .collect()
+}
+
 /// A new `database.yaml`, or a ` ```kioku-view ` block's YAML, from its content, in the style of [`write_entry`]
 #[must_use]
 pub fn write(doc: &Hash) -> String {

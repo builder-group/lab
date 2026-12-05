@@ -2,6 +2,7 @@
 //! file, removing, renaming or moving with what belongs to them and what points at them, resolving links, and
 //! changing properties. Changes go through `pages::apply`.
 
+use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::database::new_row::RowLink;
@@ -428,6 +429,7 @@ fn relocated(root: &Path, op: Op) -> Result<Listed<Relocated>, KiokuError> {
     return match apply::apply_one(root, &Author::You, op)? {
         Done::Moved(relocated) => {
             let paths = listing::moved(&relocated.moves);
+            let _listing = lap("move: file list change");
             Ok(Listed::at(root, relocated, &paths))
         }
         _ => Err(KiokuError::from("Nothing was moved")),

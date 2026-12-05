@@ -164,6 +164,14 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 
 `KIOKU_SEARCH_WORKSPACE=<folder>` before the last runs its queries on a copy of a real workspace instead. It writes the index into that folder's local records, so point it at a copy, never the original.
 
+### Timing an action
+
+`scripts/time-action.ts` times one action on a big workspace through the real Rust commands, as the window calls them, with what the window reads after it. It clones the workspace, a git repository, into `.local/`, runs the debug build's bridge on the clone with `KIOKU_TRACE_TIMING`, under which `common::timing`'s laps print each step's time, and deletes the clone at the end. The workspace is named only by its argument or `KIOKU_TIMING_WORKSPACE`, so no personal path or page lands in the repository. An action is an entry of its `ACTIONS`; a step worth timing gets a lap where it runs.
+
+```sh
+node scripts/time-action.ts <workspace> move <page> <folder> [--rounds 2] [--port 1470]
+```
+
 ### What keeps the editor fast
 
 - **Keys.** The editor saves once typing pauses, and the page writes the answer at once. Placing an answer redraws the blocks whose spans moved, so saves between keys would hold up the keys.

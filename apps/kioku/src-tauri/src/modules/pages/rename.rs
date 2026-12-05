@@ -19,6 +19,7 @@
 //! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was, and undoes its steps in
 //! reverse when one fails.
 
+use crate::common::timing::lap;
 use crate::common::{format_words, KiokuError};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
@@ -135,6 +136,7 @@ fn plan_as(
         .filter(|(file, _)| is_page(file))
         .cloned()
         .collect();
+    let linking = lap("plan: links");
     keep_links(
         root,
         &mut texts,
@@ -147,6 +149,7 @@ fn plan_as(
             is_copy,
         },
     )?;
+    drop(linking);
     let exists = |path: &str| root.join(path).is_file();
     for (before, after) in &pages {
         texts.edit(before, |text| {
@@ -155,7 +158,9 @@ fn plan_as(
             });
         })?;
     }
+    let naming = lap("plan: database names");
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
+    drop(naming);
     rewrite_template_settings(&mut texts, from, to)?;
     rewrite_favorites(&mut texts, &moves)?;
     rewrite_orders(root, &mut texts, &moves)?;
@@ -641,20 +646,16 @@ fn rewrite_database_names(
             return Ok(links::rewrite_database_keys(text, &rename));
         })?;
     }
-    for entry in files::list(root)? {
-        if entry.is_dir || !is_page(&entry.path) {
-            continue;
-        }
-        // Only pages with views are kept in `texts`, so a large workspace isn't held in memory
-        let has_views = match texts.texts.get(&entry.path) {
-            Some((_, now)) => now.contains("kioku-view"),
-            None => files::read(root, &entry.path).is_ok_and(|text| text.contains("kioku-view")),
-        };
-        if has_views {
-            texts.edit(&entry.path, |text| {
-                return Ok(links::rewrite_view_databases(text, &rename));
-            })?;
-        }
+    // Only the pages whose views the index finds naming a moved database are read, not every page of the workspace
+    let folders: Vec<String> = moved.keys().cloned().collect();
+    let pages = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        return index::pages_viewing(conn, &folders);
+    })?;
+    for page in pages {
+        texts.edit(&page, |text| {
+            return Ok(links::rewrite_view_databases(text, &rename));
+        })?;
     }
     return Ok(());
 }
