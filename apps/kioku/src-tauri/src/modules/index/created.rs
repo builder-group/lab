@@ -1,18 +1,39 @@
-//! When each page was made, in the index's `created` table, which a database view without a sort lists its rows by,
-//! as Notion's does. Kioku saves a page by writing a new file and renaming it over the old one, so a file's birth
-//! time says when it was last saved, and asking git per query is too slow. So the index looks a page's time up once,
-//! when it first sees the file: the version that first added it, else, for a file in no version yet, its birth time
-//! then. Kioku's own renames and moves carry the time to the new path (`before_move`, `carry`), and a page's time
-//! goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times come from the versions and files
-//! again.
+//! When each page was made, which a database view lists rows its sorts tie by, as Notion's does, and a `created`
+//! property shows. A page's `created:` says it first, as an import writes it from its source's record
+//! (`kioku_format::frontmatter::created`), and the index keeps it with the page's entry (`recorded`). Without one,
+//! the index's `created` table holds the time. Kioku saves a page by writing a new file and renaming it over the old
+//! one, so a file's birth time says when it was last saved, and asking git per query is too slow. So the index looks
+//! a page's time up once, when it first sees the file: the version that first added it, else, for a file in no
+//! version yet, its birth time then. Kioku's own renames and moves carry the time to the new path (`before_move`,
+//! `carry`), and a page's time goes with its entry. Like the rest of the index, it is a cache: rebuilt, the times
+//! come from the pages, versions and files again.
 
 use super::{sql, with_index};
 use crate::environment::git;
+use chrono::Local;
+use kioku_format::frontmatter;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 use std::time::UNIX_EPOCH;
+
+/// When each page was made, as SQL over `pages`, in nanoseconds since the epoch: its `created:`, else the `created`
+/// table's time; NULL for a page with neither yet
+pub const MADE_AT: &str =
+    "coalesce(pages.created, (SELECT at FROM created WHERE created.path = pages.path))";
+
+/// When a page's `created:` says it was made, its day's start for a day, in local time, in nanoseconds since the
+/// epoch
+pub fn recorded(properties: &Map<String, Value>) -> Option<i64> {
+    let made = frontmatter::created(properties)?;
+    return made
+        .start
+        .and_local_timezone(Local)
+        .earliest()?
+        .timestamp_nanos_opt();
+}
 
 /// More paths than this are looked up in all of the workspace's history, which one `git log` reads at once, rather
 /// than each named on the command line
@@ -357,6 +378,20 @@ mod tests {
         // Written by another app, in no version yet, and first by its title
         fs::write(dir.path().join("Books/Aardvark.md"), "Burrows.\n").unwrap();
         assert_eq!(rows(&root), ["Piranesi", "Dune", "Aardvark"]);
+    }
+
+    #[test]
+    fn a_rows_created_key_says_when_it_was_made_before_its_version_does() {
+        let (dir, root) = books();
+        fs::write(
+            dir.path().join("Books/Dune.md"),
+            "---\ncreated: 2019-06-01\n---\nSand.\n",
+        )
+        .unwrap();
+        assert_eq!(rows(&root), ["Dune", "Piranesi"]);
+        // Without the key, the version that added it says again
+        fs::write(dir.path().join("Books/Dune.md"), "Sand.\n").unwrap();
+        assert_eq!(rows(&root), ["Piranesi", "Dune"]);
     }
 
     #[test]

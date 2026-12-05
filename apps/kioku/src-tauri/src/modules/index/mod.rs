@@ -36,7 +36,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 12;
+const VERSION: i64 = 13;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -120,6 +120,9 @@ pub fn open(root: &Path) -> Result<Connection, String> {
                  -- The file name without `.md` as names compare, which links name pages by first
                  name TEXT NOT NULL,
                  properties TEXT NOT NULL,
+                 -- When the page's `created:` says it was made, in nanoseconds since the epoch, which wins over the
+                 -- `created` table's time (`created::recorded`)
+                 created INTEGER,
                  modified INTEGER NOT NULL,
                  changed INTEGER NOT NULL,
                  size INTEGER NOT NULL
@@ -635,6 +638,8 @@ struct PageEntry {
     aliases: Vec<String>,
     /// The frontmatter as JSON
     properties: String,
+    /// When its `created:` says it was made, in nanoseconds
+    created: Option<i64>,
     property_text: String,
     /// Headings and toggle headings in page order, which search reads
     headings: Vec<String>,
@@ -672,6 +677,7 @@ impl PageEntry {
             name: fold(stem_of(path)),
             aliases: Vec::new(),
             properties: "{}".to_string(),
+            created: None,
             property_text: String::new(),
             headings: Vec::new(),
             body_text: String::new(),
@@ -735,6 +741,7 @@ impl PageEntry {
             title,
             written,
             property_text: property_text(&properties),
+            created: created::recorded(&properties),
             properties: Value::Object(properties).to_string(),
             headings: kioku_markdown::outline(&document)
                 .into_iter()
@@ -769,6 +776,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         key,
         name,
         properties: json,
+        created,
         ..
     } = page;
     let existing: Option<i64> = conn
@@ -779,11 +787,11 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         Some(id) => {
             conn.prepare_cached(
                 "UPDATE pages SET folder = ?2, title = ?3, properties = ?4, modified = ?5, changed = ?6,
-                 size = ?7, key = ?8, name = ?9, written = ?10 WHERE id = ?1",
+                 size = ?7, key = ?8, name = ?9, written = ?10, created = ?11 WHERE id = ?1",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written
+                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
                 ])
             })
             .map_err(sql)?;
@@ -795,12 +803,12 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         }
         None => {
             conn.prepare_cached(
-                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name, written)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name, written, created)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written
+                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name, written, created
                 ])
             })
             .map_err(sql)?;

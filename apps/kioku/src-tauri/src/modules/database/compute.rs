@@ -11,6 +11,7 @@ use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
 use chrono::NaiveDateTime;
+use kioku_format::frontmatter;
 use kioku_format::links as format_links;
 use kioku_format::names::{fold, name_of};
 use rusqlite::{params, Connection};
@@ -205,6 +206,11 @@ impl<'a> Engine<'a> {
             Kind::Created | Kind::Edited => {
                 let table = self.table(folder)?;
                 let page = &table.rows[row];
+                // A page's `created:` says when it was made before its versions do
+                if let (Kind::Created, Some(made)) = (kind, frontmatter::created(page.properties()))
+                {
+                    return Ok(Val::Date(made));
+                }
                 let times = self.git_times(folder)?;
                 let seconds = match (times.commits.get(&page.path), kind) {
                     // A page with changes since its last version was edited when its file was
