@@ -14,7 +14,8 @@ import {
 	MenuTrigger,
 	PLACE_ICONS,
 	ToolbarMenuButton,
-	ToolbarSeparator
+	ToolbarSeparator,
+	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
@@ -276,7 +277,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						render={
 							<ToolbarMenuButton
 								aria-label="Switch peek mode"
-								className="h-(--h-bar-button) gap-0.5 px-1 [&>svg:last-child]:opacity-60"
+								className="h-(--h-control-large) gap-0.5 px-1 [&>svg:last-child]:opacity-60"
 							/>
 						}
 					>
@@ -349,7 +350,9 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					isSide ? (
 						<SideSurfaceBar>{controls}</SideSurfaceBar>
 					) : (
-						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
+						<WindowHeader isDragRegion={false} className="px-2">
+							<div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
+						</WindowHeader>
 					)
 				}
 				panel={{ path: target.path, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }}

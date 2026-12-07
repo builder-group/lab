@@ -5,6 +5,7 @@ import {
 	Button,
 	Card,
 	CARD_VARIANTS,
+	ChevronsRightIcon,
 	CloudCheckIcon,
 	CompassIcon,
 	EllipsisIcon,
@@ -15,6 +16,7 @@ import {
 	HistoryIcon,
 	IconButton,
 	ImageIcon,
+	InfoIcon,
 	ItalicIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
@@ -118,18 +120,19 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="WindowHeader"
-			doc="The 44px row across the top of a tab's card: crumbs on the left, actions on the right"
+			doc="The one bar at the top of every pane, 44px: a tab's page, Settings, a review, the side and center peek and the page panel; its buttons are a toolbar's, large with 18px icons and no bezel"
+			props="leading, children, trailing, isDragRegion, className"
 		>
 			<Row
 				label="Crumbs and actions"
-				rule="Leading for a toggle, children are the crumbs, trailing the page's actions"
+				rule="Leading for a toggle, children are the crumbs, trailing the page's actions; empty space drags the window"
 				isWide
 			>
 				<Card className="w-full">
 					<WindowHeader
 						className="pr-1.5 pl-4"
 						trailing={
-							<IconButton label="Page actions">
+							<IconButton label="Page actions" size="large">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -137,6 +140,31 @@ const Layout: React.FC = () => (
 						<span className="text-muted px-1 text-sm">Projects</span>
 						<span className="text-faint text-sm">/</span>
 						<span className="text-base-content px-1 text-sm">Field notes</span>
+					</WindowHeader>
+				</Card>
+			</Row>
+			<Row
+				label="A side surface's bar"
+				rule="The peek's and the page panel's: close first, then the surface's own controls, a labeled button taking the bar's 18px icon"
+				isWide
+			>
+				<Card className="w-full">
+					<WindowHeader
+						className="gap-0.5 px-2"
+						leading={
+							<IconButton label="Close" size="large">
+								<ChevronsRightIcon />
+							</IconButton>
+						}
+					>
+						<Button variant="ghost" size="large" data-selected="" className="gap-1.5">
+							<InfoIcon />
+							Info
+						</Button>
+						<Button variant="ghost" size="large" className="gap-1.5">
+							<HistoryIcon />
+							History
+						</Button>
 					</WindowHeader>
 				</Card>
 			</Row>

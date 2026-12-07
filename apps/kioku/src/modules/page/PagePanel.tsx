@@ -100,16 +100,18 @@ const Section: React.FC<{
 	label: string | null;
 	count?: number;
 	isFirst?: boolean;
+	/** The heading names the region only, where the tab above already says it, such as Info under the Info tab */
+	isHeadingHidden?: boolean;
 	children: React.ReactNode;
 }> = (props) => {
-	const { label, count, isFirst = false, children } = props;
+	const { label, count, isFirst = false, isHeadingHidden = false, children } = props;
 	return (
 		<section
 			aria-label={label ?? undefined}
 			className={cn('flex flex-col', !isFirst && 'border-separator mt-3 border-t-[0.5px] pt-1')}
 		>
-			{label != null ? (
-				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-medium select-none">
+			{label != null && !isHeadingHidden ? (
+				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-semibold select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
@@ -166,7 +168,7 @@ const InfoSection: React.FC<{
 	const dot = name.lastIndexOf('.');
 	const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 	return (
-		<Section label="Info" isFirst={isFirst}>
+		<Section label="Info" isFirst={isFirst} isHeadingHidden={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}

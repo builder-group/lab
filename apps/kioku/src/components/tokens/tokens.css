@@ -378,6 +378,8 @@
 	/* A menu's padding above its first row and below its last, AppKit's, and a panel's inside a popover */
 	--menu-inset: 5px;
 	--popover-inset: 10px;
+	/* The bar at the top of a pane, `WindowHeader` */
+	--h-pane-header: 44px;
 	/* A Settings row, System Settings' with a regular control */
 	--h-setting-row: 38px;
 	--h-badge-xs: 18px;
