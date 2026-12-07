@@ -228,7 +228,7 @@ function render(rustList: TDependency[], jsList: TDependency[]): string {
 		'',
 		'## JavaScript packages',
 		'',
-		"The packages in the window's bundle, with the Inter and Geist Mono fonts, and what they depend on.",
+		"The packages in the window's bundle and what they depend on.",
 		'',
 		...table(jsList),
 		'',
