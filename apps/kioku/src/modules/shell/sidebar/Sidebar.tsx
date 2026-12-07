@@ -73,6 +73,7 @@ import {
 import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
 import { useSyncView } from '../backup/use-sync-view';
 import { pageActions, type TPageAction } from '../page-menu/page-actions';
+import { LastEditedFooter } from '../page-menu/PageMenu';
 import { SettingsNav } from '../settings/SettingsView';
 import { SetupCard } from '../setup/SetupCard';
 import { SIDEBAR_WIDTH, type ShellCx } from '../ShellCx';
@@ -820,6 +821,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		}
 	});
 
+	// A page's or database's menu ends in who edited it last, as Notion's sidebar menu does; a plain folder has none
+	const lastEdited = isFolder ? null : <LastEditedFooter path={node.path} />;
+
 	// ⌘⇧R renames the open page here, in its row, when the row shows
 	useListener(shell.$renamingPath, ({ value: asked }) => {
 		if (asked === node.path && canRename && !isFavoriteRow) {
@@ -1011,7 +1015,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					className="hidden items-center group-hover/row:flex group-has-[[data-popup-open]]/row:flex"
 					onClick={(e) => e.stopPropagation()}
 				>
-					<TreeItemMenu actions={actions} />
+					<TreeItemMenu actions={actions} foot={lastEdited} />
 					{canHoldPages ? (
 						<IconButton label="New page inside" size="2xs" tabIndex={-1} onClick={newPageInside}>
 							<PlusIcon />
@@ -1033,6 +1037,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			</SidebarRow>
 			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
+				{lastEdited}
 			</PointerMenu>
 			{isOpen
 				? views.map((view) => (
@@ -1175,9 +1180,9 @@ function menuSpot(row: HTMLElement): { x: number; y: number } {
 	return { x: box.left + 8, y: box.bottom };
 }
 
-/** The row's actions behind "…", the same as its right-click menu */
-const TreeItemMenu: React.FC<{ actions: TPageAction[][] }> = (props) => {
-	const { actions } = props;
+/** The row's actions behind "…", the same as its right-click menu, and `foot` under them */
+const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }> = (props) => {
+	const { actions, foot } = props;
 	return (
 		<Menu>
 			<MenuTrigger
@@ -1190,6 +1195,7 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][] }> = (props) => {
 			/>
 			<MenuContent className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
+				{foot}
 			</MenuContent>
 		</Menu>
 	);

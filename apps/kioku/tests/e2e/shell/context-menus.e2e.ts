@@ -17,6 +17,8 @@ test.describe('right-click menus', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click({ button: 'right' });
 		await expect(page.getByRole('menuitem', { name: 'New page inside' })).toBeVisible();
+		// Who edited it last, at the menu's foot, as Notion's sidebar menu has it
+		await expect(page.getByRole('note', { name: 'Last edited' })).toContainText('You');
 		await page.getByRole('menuitem', { name: 'Add to Favorites' }).click();
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
