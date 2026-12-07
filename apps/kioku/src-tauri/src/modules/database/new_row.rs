@@ -76,7 +76,7 @@ pub struct RowLink {
 }
 
 /// What a new row added at `place` starts with. A filter sets a value where it names one the row can hold: `is` a
-/// value, a date's relative day as the day, a status's `in_group` its group's first option, a multi-select's
+/// value, a date's `is`, `on_or_before` or `on_or_after` its day, a relative day as the day, a status's `in_group` its group's first option, a multi-select's
 /// `contains` an item, and a relation's `contains` a link, `$this` to the page showing the view. A reverse side's
 /// `is` or `contains` gives a link from the row it names, `$this` the page showing the view when that is a row of
 /// the database declaring the relation; `row` finds a row of a database by its name, as a relation's link names
@@ -183,7 +183,8 @@ fn from_filter(
         return None;
     }
     let set = match (filter.op, &property.kind) {
-        (FilterOp::Is, Kind::Date) => {
+        // The day itself is on or before and on or after it, so a row added in a view of the days up to today is today's
+        (FilterOp::Is | FilterOp::OnOrBefore | FilterOp::OnOrAfter, Kind::Date) => {
             let text = value.as_str()?;
             match dates::relative_day(text, today) {
                 Some(day) => Value::String(day.format("%Y-%m-%d").to_string()),
@@ -312,6 +313,30 @@ mod tests {
                 "Project": ["[[weeks/2026-w44]]"]
             })
         );
+    }
+
+    #[test]
+    fn a_date_filter_up_to_or_from_a_day_gives_that_day() {
+        // As Notion's: a row added in a view of the days up to today or from today on is dated today, so it shows there
+        let dated = |op: &str, value: &str| {
+            let filters = json!([{ "property": "Due", "op": op, "value": value }]);
+            return values_at(&place(filters, None));
+        };
+        assert_eq!(
+            dated("on_or_before", "today"),
+            json!({ "Due": "2026-10-14" })
+        );
+        assert_eq!(
+            dated("on_or_after", "today"),
+            json!({ "Due": "2026-10-14" })
+        );
+        assert_eq!(
+            dated("on_or_after", "2026-11-02"),
+            json!({ "Due": "2026-11-02" })
+        );
+        // No one day is the day before or after, so those leave the date empty
+        assert_eq!(dated("below", "today"), json!({}));
+        assert_eq!(dated("above", "today"), json!({}));
     }
 
     #[test]
