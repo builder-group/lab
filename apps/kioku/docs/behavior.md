@@ -256,7 +256,7 @@ At the start of a line, then a space.
 - A pencil on a card's hover turns its title into a field, as Notion's board does: Enter, Escape or a click elsewhere renames the page as a table's title cell does, without opening it: [board › should rename a card in place from the pencil on its hover, as Notion’s board does](../tests/e2e/database/board.e2e.ts)
 - A card's values keep to the card, a long text ending in an ellipsis, as in Notion's cards without Wrap all properties: [board › should keep a card's long text inside the card](../tests/e2e/database/board.e2e.ts)
 - A view block's table's header sticks to the top of the page while its rows scroll past, opaque also under its faded edge, so no row shows through, and leaves with its last row, never staying over Load more or what follows: [blocks › should keep a view’s sticky header within its table, leaving with its last row](../tests/e2e/editor/blocks.e2e.ts)
-- Once a database's tabs don't all fit, on its page or in a view block, the shown view's tab stands alone and its menu lists the others first, as Notion's does, rather than a "+N" after the tabs that fit: [database views › should fold the view tabs to the shown one once they don’t all fit, its menu listing the others, as Notion’s do](../tests/e2e/database/views.e2e.ts)
+- Once a database's tabs don't all fit, on its page or in a view block, the tabs that fit show in order and the rest wait behind "N more…", as Notion's do, the shown view's tab always among those shown: [database views › should show the view tabs that fit and the rest behind “N more…”, the shown one always among them, as Notion’s do](../tests/e2e/database/views.e2e.ts)
 
 ## Links and mentions
 

@@ -1,15 +1,10 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon, ChevronDownIcon } from '../display/icons';
-import {
-	OVERLAY_ICON_SLOT,
-	OVERLAY_LIST,
-	OVERLAY_MOTION,
-	OVERLAY_ROW,
-	OVERLAY_SURFACE
-} from '../overlay/classes';
+import { ChevronDownIcon } from '../display/icons';
+import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
+import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
 
 /**
@@ -74,10 +69,10 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					>
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
 							{options.map((option) => (
-								<SelectPrimitive.Item
+								<Row
 									key={option.value}
-									value={option.value}
-									className={OVERLAY_ROW}
+									data-slot="select-item"
+									render={<SelectPrimitive.Item value={option.value} />}
 								>
 									{option.icon}
 									<SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">
@@ -89,12 +84,12 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 										</span>
 									) : null}
 									{/* The check at the row's end, as in every menu and picker */}
-									<span className={OVERLAY_ICON_SLOT}>
-										<SelectPrimitive.ItemIndicator className="text-base-content flex">
-											<CheckIcon />
+									<RowTrailing className="w-(--icon-xs)">
+										<SelectPrimitive.ItemIndicator className="flex">
+											<RowCheck />
 										</SelectPrimitive.ItemIndicator>
-									</span>
-								</SelectPrimitive.Item>
+									</RowTrailing>
+								</Row>
 							))}
 						</SelectPrimitive.List>
 					</SelectPrimitive.Popup>

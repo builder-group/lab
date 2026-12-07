@@ -43,15 +43,21 @@ import {
 	PopoverSubTrigger,
 	PopoverTrigger,
 	PopupSurface,
+	Row,
+	RowCheck,
+	RowTrailing,
+	SubmenuTrailing,
 	Tooltip
 } from '@/components';
 import type { TCategoryContent } from '../categories';
 import { Floating } from './Floating';
 import { Lists } from './Lists';
 import { Menus } from './Menus';
+import { Rows } from './Rows';
 
 const Overlays: React.FC = () => (
 	<>
+		<Rows />
 		<Menus />
 		<Lists />
 		<Floating />
@@ -61,6 +67,10 @@ const Overlays: React.FC = () => (
 export const OVERLAYS: TCategoryContent = {
 	Examples: Overlays,
 	covers: [
+		Row,
+		RowTrailing,
+		RowCheck,
+		SubmenuTrailing,
 		Menu,
 		MenuTrigger,
 		MenuContent,

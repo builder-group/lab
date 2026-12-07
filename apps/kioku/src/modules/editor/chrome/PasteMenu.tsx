@@ -59,7 +59,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 						onPointerMove={() => cx.highlight(index)}
 						onClick={() => cx.pick(index)}
 					>
-						<row.icon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
+						<row.icon />
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
 					</ListRow>
 				))}

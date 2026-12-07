@@ -15,26 +15,9 @@ export const OVERLAY_FRAME =
 /** The scrolling list inside a menu, bleeding into the popup's padding so rows keep their 4px inset */
 export const OVERLAY_LIST = '-m-1 min-h-0 overflow-x-hidden overflow-y-auto p-1';
 
-/**
- * A 28px row, highlighted by pointer or keyboard, 1px from the next (`list-row`), the 1px above it its own to hit
- * (`before:`), so the pointer is always on a row, never between two; `list-row` adds the keyboard ring to a
- * highlight the arrows moved. Its own icons are 14px, whatever size they bring from elsewhere, such as a property
- * type's icon, and a page's icon inside it stays 16px. A leading icon is muted; a danger row is red, its icon too, and
- * highlights red. Hover and focus highlight it too, for rows that are plain buttons.
- */
-export const OVERLAY_ROW =
-	"list-row text-base-content relative flex h-(--h-picker-row) w-full min-w-0 items-center gap-2 rounded px-2 text-left text-sm font-normal outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&>svg]:size-(--icon-sm) [&_svg:not([class*='size-'])]:size-(--icon-row) [&>svg:not([class*='text-'])]:text-faint data-[intent=error]:text-error-ink data-[intent=error]:[&_svg]:text-error-ink!";
-
-/** Highlights for rows that are plain buttons rather than Base UI items */
-export const OVERLAY_BUTTON_ROW = 'list-row-hover';
-
 /** The leading 14px slot of a row, for a check or a checkbox, so labels line up */
 export const OVERLAY_ICON_SLOT =
 	'text-faint flex size-(--icon-sm) shrink-0 items-center justify-center';
-
-/** The end of a row: a shortcut, a value such as "Default", or a submenu's chevron */
-export const OVERLAY_TRAILING =
-	'text-muted ml-auto flex shrink-0 items-center gap-1.5 text-sm font-normal';
 
 /** A small heading above a group of rows */
 export const OVERLAY_LABEL =

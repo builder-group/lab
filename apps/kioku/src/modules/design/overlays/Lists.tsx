@@ -4,16 +4,11 @@ import {
 	CopyIcon,
 	FilePlusIcon,
 	Input,
-	LinkIcon,
 	ListRow,
 	ListSubmenu,
 	MenuTrailing,
-	PencilIcon,
 	PopoverItem,
-	PopoverLabel,
-	PopoverSeparator,
 	PopupSurface,
-	Trash2Icon,
 	useListNavigation,
 	useSubmenuAim
 } from '@/components';
@@ -31,45 +26,6 @@ export const Lists: React.FC = () => {
 			title="ListRow and PopupSurface"
 			doc="A list whose keys come from a field or the editor, which keeps focus: the / menu, the block menu, a page's ⋯, ⌘K and the pickers"
 		>
-			<Row
-				label="Row states"
-				rule="Default, highlighted, disabled, checked, danger, danger highlighted, a shortcut and an open submenu; one highlight for pointer and keys alike, `--menu-highlight`: the accent with white text, or Notion's gray"
-				isWide
-			>
-				<PopupSurface className="w-(--w-menu) p-1">
-					<PopoverLabel>Page</PopoverLabel>
-					<ListRow>
-						<FilePlusIcon />
-						Default row
-					</ListRow>
-					<ListRow data-highlighted="">
-						<PencilIcon />
-						Highlighted row
-						<MenuTrailing>⌘E</MenuTrailing>
-					</ListRow>
-					<ListRow isDisabled>
-						<LinkIcon />
-						Disabled row
-					</ListRow>
-					<ListRow isChecked>Checked row</ListRow>
-					<ListRow data-popup-open="">
-						Submenu open
-						<MenuTrailing>
-							Table
-							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-						</MenuTrailing>
-					</ListRow>
-					<PopoverSeparator />
-					<ListRow intent="error">
-						<Trash2Icon />
-						Danger row
-					</ListRow>
-					<ListRow intent="error" data-highlighted="">
-						<Trash2Icon />
-						Danger row, highlighted
-					</ListRow>
-				</PopupSurface>
-			</Row>
 			<Row
 				label="ListSubmenu"
 				rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit; a row crossed on the way to it leaves it open"

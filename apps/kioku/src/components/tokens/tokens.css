@@ -532,14 +532,16 @@
  * A row of a list, such as a menu's, a picker's or Contents': rows abut, as AppKit's, and the highlighted one, by the
  * pointer or the keys alike, takes `--menu-highlight`'s look. In `accent` the row's text roles turn white, so its
  * label, icons, shortcut and chevron follow, while badges and emoji keep their colors. A row that is a plain button,
- * `list-row-hover`, highlights under the pointer and with keyboard focus; `data-pin="hover"` pins the highlight.
+ * `list-row-hover`, highlights under the pointer and with keyboard focus, and so does a row around a button that
+ * covers it, `list-row-proxy`, such as a panel's Back; `data-pin="hover"` pins the highlight.
  */
 @utility list-row {
 	&:is(
 		[data-highlighted],
 		[data-popup-open],
 		[data-pin~='hover'],
-		.list-row-hover:is(:hover, :focus-visible)
+		.list-row-hover:is(:hover, :focus-visible),
+		:has(> .list-row-proxy:is(:hover, :focus-visible))
 	) {
 		background-color: var(--row-highlight, var(--fill-hover));
 	}
@@ -553,7 +555,8 @@
 			[data-highlighted],
 			[data-popup-open],
 			[data-pin~='hover'],
-			.list-row-hover:is(:hover, :focus-visible)
+			.list-row-hover:is(:hover, :focus-visible),
+			:has(> .list-row-proxy:is(:hover, :focus-visible))
 		) {
 			--row-highlight: var(--selection);
 			--base-content: var(--selection-content);

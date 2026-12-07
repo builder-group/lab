@@ -1,17 +1,16 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
 import { cn } from '@/lib';
-import { CheckIcon, XIcon } from '../display/icons';
+import { XIcon } from '../display/icons';
 import {
-	OVERLAY_BUTTON_ROW,
 	OVERLAY_MOTION,
-	OVERLAY_ROW,
 	OVERLAY_SEARCH_BAR,
 	OVERLAY_SEARCH_INPUT,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
 } from './classes';
 import { usePortalContainer } from './portal-container';
+import { Row, RowCheck } from './Row';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
@@ -71,29 +70,30 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 						</ComboboxPrimitive.Empty>
 						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden">
 							{(option: string) => (
-								<ComboboxPrimitive.Item
+								<Row
 									key={option}
-									value={option}
-									className={cn(OVERLAY_ROW, 'pr-7')}
+									size="picker"
+									className="pr-7"
+									render={<ComboboxPrimitive.Item value={option} />}
 								>
 									<span className="truncate">{option}</span>
 									<ComboboxPrimitive.ItemIndicator className="absolute right-2 flex">
-										<CheckIcon className="text-base-content" />
+										<RowCheck />
 									</ComboboxPrimitive.ItemIndicator>
-								</ComboboxPrimitive.Item>
+								</Row>
 							)}
 						</ComboboxPrimitive.List>
 						{hasValue ? (
 							<div className="shrink-0 px-1 pb-1">
 								<div className={OVERLAY_SEPARATOR} />
-								<button
-									type="button"
-									onClick={clear}
-									className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
+								<Row
+									size="picker"
+									className="list-row-hover text-muted"
+									render={<button type="button" onClick={clear} />}
 								>
 									<XIcon />
 									Clear
-								</button>
+								</Row>
 							</div>
 						) : null}
 					</ComboboxPrimitive.Popup>

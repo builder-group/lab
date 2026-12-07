@@ -178,9 +178,9 @@ const SlashMenuList: React.FC<{
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
-									className="text-base"
+									size="blocks"
 								>
-									<item.icon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
+									<item.icon />
 									<span className="min-w-0 flex-1 truncate">
 										{item.label}
 										{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}

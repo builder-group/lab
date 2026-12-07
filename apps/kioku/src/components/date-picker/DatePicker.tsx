@@ -11,7 +11,8 @@ import {
 	type TDateRange
 } from '@/lib';
 import { Switch } from '../input/Switch';
-import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay/classes';
+import { OVERLAY_SEPARATOR } from '../overlay/classes';
+import { Row } from '../overlay/Row';
 import { Calendar } from './Calendar';
 
 /**
@@ -151,17 +152,22 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			</div>
 			<div className={cn(OVERLAY_SEPARATOR, 'mx-0')} />
 			<div className="flex flex-col px-1 pb-1">
-				<button
-					type="button"
-					disabled={date == null}
-					onClick={() => {
-						save(null);
-						onDone?.();
-					}}
-					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW)}
+				<Row
+					size="picker"
+					className="list-row-hover"
+					render={
+						<button
+							type="button"
+							disabled={date == null}
+							onClick={() => {
+								save(null);
+								onDone?.();
+							}}
+						/>
+					}
 				>
 					Clear
-				</button>
+				</Row>
 			</div>
 		</div>
 	);
@@ -291,9 +297,9 @@ const SwitchRow: React.FC<{
 }> = (props) => {
 	const { label, checked, onCheckedChange } = props;
 	return (
-		<label className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'cursor-default')}>
+		<Row size="picker" className="list-row-hover" render={<label />}>
 			<span className="flex-1">{label}</span>
 			<Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
-		</label>
+		</Row>
 	);
 };

@@ -13,20 +13,25 @@ import {
 	OVERLAY_LABEL,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
-	OVERLAY_ROW,
 	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE,
-	OVERLAY_TRAILING
+	OVERLAY_SURFACE
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
-import { SUBMENU_OFFSET } from './Popover';
 import { usePortalContainer } from './portal-container';
-import { SubmenuTrailing } from './submenu-trailing';
+import {
+	Row,
+	RowCheck,
+	RowTrailing,
+	SUBMENU_OFFSET,
+	SubmenuTrailing,
+	type TRowIntent,
+	type TRowSize
+} from './Row';
 
 /**
  * A dropdown menu. Compose it as
  * `<Menu><MenuTrigger render={<Button variant="ghost" />} /><MenuContent>…</MenuContent></Menu>`.
- * Rows are 28px with 14px icons; a leading icon is muted, shortcuts and values sit at the end.
+ * Its rows are the library's `Row` at AppKit's 24px; a leading icon is muted, shortcuts and values sit at the end.
  */
 export const Menu: React.FC<TMenuProps> = (props) => {
 	return <MenuPrimitive.Root {...props} />;
@@ -87,26 +92,33 @@ export type TMenuContentProps = MenuPrimitive.Popup.Props &
 
 const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
-/** A row. `intent="error"` makes it red, with a red highlight. */
+/** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes it red, with a red highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { intent = 'neutral', className, ...rest } = props;
+	const { intent, size, className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.Item
+		<Row
 			data-slot="menu-item"
-			data-intent={intent}
-			className={cn(OVERLAY_ROW, className)}
-			{...rest}
-		/>
+			size={size}
+			intent={intent}
+			className={className}
+			render={<MenuPrimitive.Item {...rest} />}
+		>
+			{children}
+		</Row>
 	);
 };
 
-export type TMenuItemProps = MenuPrimitive.Item.Props & { intent?: 'neutral' | 'error' };
+export type TMenuItemProps = Omit<MenuPrimitive.Item.Props, 'className'> & {
+	intent?: TRowIntent;
+	size?: TRowSize;
+	className?: string;
+};
 
 /** A row with a leading checkbox, for settings that are each on or off */
-export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
+export const MenuCheckboxItem: React.FC<TMenuCheckableProps> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, className)} {...rest}>
+		<Row className={className} render={<MenuPrimitive.CheckboxItem {...rest} />}>
 			<span className={OVERLAY_ICON_SLOT}>
 				<MenuPrimitive.CheckboxItemIndicator
 					keepMounted
@@ -116,23 +128,30 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
-		</MenuPrimitive.CheckboxItem>
+		</Row>
 	);
+};
+
+export type TMenuCheckableProps = Omit<MenuPrimitive.CheckboxItem.Props, 'className'> & {
+	className?: string;
 };
 
 /**
  * A row with a switch at its end, like Notion's Full width and Lock page in a page's menu: a setting of what the menu
  * is for, which stays open as it flips
  */
-export const MenuSwitchItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
+export const MenuSwitchItem: React.FC<TMenuCheckableProps> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'group/switch', className)} {...rest}>
+		<Row
+			className={cn('group/switch', className)}
+			render={<MenuPrimitive.CheckboxItem {...rest} />}
+		>
 			{children}
-			<MenuTrailing>
+			<RowTrailing>
 				<SwitchMark />
-			</MenuTrailing>
-		</MenuPrimitive.CheckboxItem>
+			</RowTrailing>
+		</Row>
 	);
 };
 
@@ -144,18 +163,22 @@ export const MenuRadioGroup: React.FC<MenuPrimitive.RadioGroup.Props> = (props) 
 	return <MenuPrimitive.RadioGroup {...props} />;
 };
 
-export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) => {
+export const MenuRadioItem: React.FC<TMenuRadioItemProps> = (props) => {
 	const { className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.RadioItem className={cn(OVERLAY_ROW, className)} {...rest}>
+		<Row className={className} render={<MenuPrimitive.RadioItem {...rest} />}>
 			{children}
-			<MenuTrailing>
-				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
-					<CheckIcon className="text-base-content" />
+			<RowTrailing>
+				<MenuPrimitive.RadioItemIndicator className="flex">
+					<RowCheck />
 				</MenuPrimitive.RadioItemIndicator>
-			</MenuTrailing>
-		</MenuPrimitive.RadioItem>
+			</RowTrailing>
+		</Row>
 	);
+};
+
+export type TMenuRadioItemProps = Omit<MenuPrimitive.RadioItem.Props, 'className'> & {
+	className?: string;
 };
 
 export const MenuGroup: React.FC<MenuPrimitive.Group.Props> = (props) => {
@@ -179,11 +202,8 @@ export const MenuSeparator: React.FC<MenuPrimitive.Separator.Props> = (props) =>
 	);
 };
 
-/** The end of a row: a value such as "Default", or `<Kbd>` keys */
-export const MenuTrailing: React.FC<React.ComponentProps<'span'>> = (props) => {
-	const { className, ...rest } = props;
-	return <span className={cn(OVERLAY_TRAILING, className)} {...rest} />;
-};
+/** The end of a row: a value such as "Default", or `<Kbd>` keys, see `RowTrailing` */
+export const MenuTrailing = RowTrailing;
 
 /** A row's shortcut, such as ⌘N */
 export const MenuShortcut: React.FC<{ children: string }> = (props) => {
@@ -226,14 +246,15 @@ export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) =>
 export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 	const { value, className, children, ...rest } = props;
 	return (
-		<MenuPrimitive.SubmenuTrigger className={cn(OVERLAY_ROW, className)} {...rest}>
+		<Row className={className} render={<MenuPrimitive.SubmenuTrigger {...rest} />}>
 			{children}
 			<SubmenuTrailing value={value} />
-		</MenuPrimitive.SubmenuTrigger>
+		</Row>
 	);
 };
 
-export type TMenuSubTriggerProps = MenuPrimitive.SubmenuTrigger.Props & {
+export type TMenuSubTriggerProps = Omit<MenuPrimitive.SubmenuTrigger.Props, 'className'> & {
+	className?: string;
 	/** The current choice, shown before the chevron, such as "Recently updated" */
 	value?: React.ReactNode;
 };
