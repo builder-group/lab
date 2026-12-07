@@ -8,7 +8,7 @@ import { Tooltip } from '../overlay/Tooltip';
  * A button, macOS's push button and its relatives: a variant for the look, an intent for the color role and a size
  * from AppKit's control sizes. `solid` is the push button and the default, `ghost` a borderless toolbar or row action,
  * `solid` with `intent="primary"` the one default action of a surface. `data-selected` marks the current one of a
- * group, such as an open panel's button. A click leaves focus where it was, see `renderPlainButton`.
+ * group, such as an open panel's button. A click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
 	const { variant, intent, size, shape, className, ...rest } = props;
