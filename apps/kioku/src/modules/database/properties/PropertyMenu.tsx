@@ -66,7 +66,7 @@ import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
 import { AddPropertyPopover } from './AddProperty';
 import { DATE_FORMATS, isNumberRollup } from './format';
-import { optionColor, optionStyle } from './option-colors';
+import { OPTION_FILL, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
 /**
@@ -1161,8 +1161,12 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 					}
 				>
 					<span
+						data-row-value=""
 						style={optionStyle(c)}
-						className="border-separator size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
+						className={cn(
+							OPTION_FILL,
+							'border-separator size-4 shrink-0 rounded-(--radius-inline) border-[0.5px]'
+						)}
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}

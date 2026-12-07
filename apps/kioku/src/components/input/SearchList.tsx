@@ -28,6 +28,7 @@ export const SearchList = <GValue extends string>(
 		hint,
 		onBackspace,
 		onItemMenu,
+		onEnterWithoutHighlight,
 		header,
 		below,
 		placeholder: placeholderProp,
@@ -82,7 +83,11 @@ export const SearchList = <GValue extends string>(
 			onItemMenu(shown[active].value);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			pick(active);
+			if (active === -1) {
+				onEnterWithoutHighlight?.();
+			} else {
+				pick(active);
+			}
 		} else if (event.key === 'Backspace' && query === '' && onBackspace != null) {
 			onBackspace();
 		}
@@ -176,6 +181,8 @@ export interface TSearchListProps<GValue extends string> {
 	onBackspace?: () => void;
 	/** → at the query's end or ⌘Enter on a highlighted item, such as to open an option's ⋯ menu */
 	onItemMenu?: (value: GValue) => void;
+	/** Enter while no row is highlighted, such as to close a picker that opened on its chosen value */
+	onEnterWithoutHighlight?: () => void;
 	/** Shown before the field, such as chips of chosen values */
 	header?: React.ReactNode;
 	/** Shown under the field, over the list, such as a link's title */
@@ -183,7 +190,10 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
-	/** The item highlighted at first, such as the chosen one, so Enter keeps it */
+	/**
+	 * The item highlighted at first and again as the query changes, the first by default; -1 for none, as a picker
+	 * that opens on its chosen value, checked, with the highlight only where the pointer or the keys put it
+	 */
 	initialHighlight?: number;
 	className?: string;
 }

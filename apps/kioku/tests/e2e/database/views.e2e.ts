@@ -375,7 +375,7 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: 'Finished' }).click();
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 
-		// The picker opens on the chosen option, so Enter keeps it
+		// The picker opens with the chosen option checked and nothing highlighted, so Enter keeps it
 		await (await cell(page, 'Piranesi', 'Status')).click();
 		await expect(page.getByRole('listbox')).toBeVisible();
 		await page.keyboard.press('Enter');
@@ -388,9 +388,25 @@ test.describe('database views', () => {
 		await settled(page);
 		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 
-		// Another option leaves the filtered view at once, as Notion's does
 		await page.keyboard.press('Enter');
-		await page.keyboard.press('ArrowUp');
+		const picker = page.getByRole('listbox');
+		await expect(picker.getByRole('option', { name: 'Done' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(picker.locator('[data-highlighted]')).toHaveCount(0);
+
+		// Another option leaves the filtered view at once, as Notion's does: ↓ starts at the first
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await expect(picker.getByRole('option', { name: 'Reading' })).toHaveAttribute(
+			'data-highlighted',
+			''
+		);
+		// Its chip keeps its own fill on the blue, on the menu's surface, with its own text color
+		const chip = picker.getByRole('option', { name: 'Reading' }).locator('[data-slot="badge"]');
+		await expect(chip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+		await expect(chip).not.toHaveCSS('color', 'rgb(255, 255, 255)');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/piranesi.md'))
