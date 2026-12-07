@@ -178,9 +178,9 @@ const SlashMenuList: React.FC<{
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
-									className="text-base"
+									size="blocks"
 								>
-									<item.icon className="size-(--icon-base)" strokeWidth={1.75} />
+									<item.icon />
 									<span className="min-w-0 flex-1 truncate">
 										{item.label}
 										{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
@@ -196,7 +196,7 @@ const SlashMenuList: React.FC<{
 					</div>
 				))}
 			</div>
-			<div className="border-base-content/8 border-t p-1">
+			<div className="border-separator border-t p-1">
 				<PopoverItem className="text-muted" onClick={onClose}>
 					<span className="flex-1">Close menu</span>
 					<MenuTrailing>esc</MenuTrailing>

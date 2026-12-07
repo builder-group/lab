@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PlusIcon } from '@/components';
+import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
@@ -82,7 +82,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 												onOpenRow(row.path);
 											}
 										}}
-										className="bg-base-100 shadow-card flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100 hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+										className="bg-base-100 shadow-card hover:bg-surface-hover flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100"
 									>
 										<CardPicture
 											row={row}
@@ -149,14 +149,16 @@ const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (p
 		);
 	}
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			onClick={() => setIsAdding(true)}
-			className="text-subtle hover:bg-base-content/5 hover:text-muted border-base-content/11 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+			// As wide as its cell of the grid, as the cards beside it
+			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 w-auto gap-1.5 rounded-(--radius-card) text-sm"
 		>
 			<PlusIcon className="size-(--icon-sm)" />
 			New page
-		</button>
+		</Button>
 	);
 };
 
@@ -196,10 +198,7 @@ const CardPicture: React.FC<{
 		return null;
 	}
 	const url = (src: string): string => workspace.media.url(row.path, src) ?? src;
-	const box = cn(
-		'bg-base-content/4 border-base-content/8 w-full shrink-0 border-b-[0.5px]',
-		height
-	);
+	const box = cn('bg-fill-subtle border-separator w-full shrink-0 border-b-[0.5px]', height);
 	if (filesProperty != null) {
 		const image = readList(row.properties[filesProperty.name]).find(isImageFile);
 		return image != null ? (

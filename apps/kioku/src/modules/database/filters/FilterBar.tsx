@@ -140,6 +140,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	return (
 		<>
 			<IconButton
+				size="large"
 				ref={filterRef}
 				label="Filter"
 				intent={isFiltered ? 'primary' : 'neutral'}
@@ -149,6 +150,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				<ListFilterIcon />
 			</IconButton>
 			<IconButton
+				size="large"
 				ref={sortRef}
 				label="Sort"
 				intent={isSorted ? 'primary' : 'neutral'}
@@ -249,8 +251,8 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
-	<div className="border-base-content/8 border-t-[0.5px] p-1">
-		<Button variant="ghost" size="xs" className="w-full justify-start" onClick={props.onClick}>
+	<div className="border-separator border-t-[0.5px] p-1">
+		<Button variant="ghost" size="regular" className="w-full justify-start" onClick={props.onClick}>
 			<PlusIcon />
 			Add advanced filter
 		</Button>
@@ -305,13 +307,14 @@ export const PropertyPicker: React.FC<{
 
 // A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-base-content/11 bg-base-100 shadow-plate flex h-(--h-control-xs) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-separator bg-base-100 shadow-plate flex h-(--h-control-regular) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
-	'border-base-content/11 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
+	'border-separator flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
+// A segment's control, square and without a frame of its own, so only the line between segments shows
 const SEGMENT_BUTTON =
-	'outline-none transition-colors duration-100 hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/5';
+	'justify-start rounded-none border-0 outline-none transition-colors duration-100 hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-fill-pressed';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -356,7 +359,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 				</RuleChip>
 			) : null}
 			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
-				<span aria-hidden className="bg-base-content/11 mx-0.5 h-4 w-px" />
+				<span aria-hidden className="bg-separator mx-0.5 h-4 w-px" />
 			) : null}
 			{rules > 0 ? (
 				<RuleChip
@@ -412,7 +415,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-regular) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -493,8 +496,9 @@ interface TRuleChipProps {
 }
 
 const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props) => (
-	<button
-		type="button"
+	<Button
+		variant="bare"
+		size="auto"
 		aria-label={props.label}
 		// Keeps focus where it was, as chips do
 		onMouseDown={(e) => e.preventDefault()}
@@ -502,7 +506,7 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle px-1')}
 	>
 		<XIcon className="size-(--icon-xs)" />
-	</button>
+	</Button>
 );
 
 /**
@@ -522,8 +526,9 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 
 	return (
 		<div ref={chipRef} role="group" aria-label={label} className={CHIP}>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				aria-haspopup="dialog"
 				onClick={() => onOpenChange(true)}
 				className={cn(
@@ -534,7 +539,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			>
 				<PropertyIcon property={property ?? null} />
 				<span className={CHIP_TEXT}>{filter.property}</span>
-			</button>
+			</Button>
 			{type === 'checkbox' ? (
 				<span className={cn(SEGMENT, 'text-subtle')}>{words.operator}</span>
 			) : (
@@ -566,22 +571,23 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 				</Menu>
 			)}
 			{hasValueSegment ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					aria-haspopup="dialog"
 					onClick={() => onOpenChange(true)}
-					className={cn(SEGMENT, SEGMENT_BUTTON, 'min-w-0 shrink')}
+					className={cn(SEGMENT, SEGMENT_BUTTON, 'text-base-content min-w-0 shrink')}
 				>
 					{words.value != null ? (
 						<span className={cn(CHIP_TEXT, 'text-base-content font-medium')}>{words.value}</span>
 					) : (
 						<span className="text-faint">Select…</span>
 					)}
-				</button>
+				</Button>
 			) : null}
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
-				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
+				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-(--menu-inset)">
 					<div className="flex h-(--h-row) items-center gap-1 pl-2">
 						<span className="text-subtle truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (
@@ -589,7 +595,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 						) : (
 							<OperatorSelect
 								variant="ghost"
-								size="xs"
+								size="regular"
 								filter={filter}
 								properties={properties}
 								onChange={onChange}
@@ -598,7 +604,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 						)}
 						<span className="flex-1" />
 						<Menu>
-							<MenuTrigger render={<IconButton label="Filter options" size="xs" />}>
+							<MenuTrigger render={<IconButton label="Filter options" size="regular" />}>
 								<MoreHorizontalIcon />
 							</MenuTrigger>
 							<MenuContent align="end">
@@ -663,7 +669,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						style={{ height: SORT_ROW }}
 						className={cn(
 							'flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/5'
+							reorder.target === at && 'bg-fill-hover'
 						)}
 					>
 						<span
@@ -705,7 +711,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						/>
 						<IconButton
 							label={`Remove sort on ${sort.property}`}
-							size="xs"
+							size="regular"
 							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
 						>
 							<XIcon />
@@ -715,7 +721,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 			})}
 			<div className="mt-1 flex items-center">
 				<Popover open={isAdding} onOpenChange={setIsAdding}>
-					<PopoverTrigger render={<Button variant="ghost" size="xs" />}>
+					<PopoverTrigger render={<Button variant="ghost" size="regular" />}>
 						<PlusIcon />
 						Add sort
 					</PopoverTrigger>
@@ -733,7 +739,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 					</PopoverContent>
 				</Popover>
 				<span className="flex-1" />
-				<Button variant="ghost" size="xs" intent="error" onClick={() => setSorts([])}>
+				<Button variant="ghost" size="regular" intent="error" onClick={() => setSorts([])}>
 					<Trash2Icon />
 					Delete sort
 				</Button>

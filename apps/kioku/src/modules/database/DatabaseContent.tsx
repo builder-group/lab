@@ -186,7 +186,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : null}
 			{page.matching > count ? (
 				<div className="flex h-(--h-row-lg) items-center gap-0.5 px-1">
-					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
+					<Button variant="ghost" size="regular" onClick={loadMore} className="text-muted">
 						<ArrowDownIcon />
 						Load more
 					</Button>
@@ -281,7 +281,7 @@ const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (pro
 		<div className="flex min-h-(--h-row-lg) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
 			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
 			{onClearSearch != null ? (
-				<Button variant="ghost" size="xs" onClick={onClearSearch} className="text-muted">
+				<Button variant="ghost" size="regular" onClick={onClearSearch} className="text-muted">
 					Clear search
 				</Button>
 			) : null}

@@ -123,7 +123,7 @@ const PagesMenu: React.FC<{
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger className={cn(LABEL, 'hover:bg-base-content/5')}>
+			<MenuTrigger className={cn(LABEL, 'hover:bg-fill-hover')}>
 				{label}
 				<ChevronDownIcon className="size-3" />
 			</MenuTrigger>
@@ -177,7 +177,7 @@ function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): vo
 }
 
 const LABEL =
-	'border-base-content/10 bg-base-100 text-subtle shadow-sm inline-flex h-6 items-center gap-1 rounded-(--radius-handle) border px-2 text-xs whitespace-nowrap';
+	'border-separator bg-base-100 text-subtle shadow-sm inline-flex h-6 items-center gap-1 rounded-(--radius-handle) border px-2 text-xs whitespace-nowrap';
 
 // MARK: - Embeds
 
@@ -276,7 +276,7 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 			{what.kind === 'blockMissing' && what.foundIn != null ? (
 				<Button
 					variant="ghost"
-					size="xs"
+					size="regular"
 					disabled={readOnly}
 					onClick={() => what.foundIn != null && onPoint(linkTarget(what.foundIn))}
 				>

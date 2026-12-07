@@ -1,5 +1,5 @@
 import React from 'react';
-import { errorMessage } from '@/lib';
+import { errorMessage } from '../lib';
 
 /**
  * Keeps a part's render error to that part: it shows `fallback` with the error's message in its place, so the rest of

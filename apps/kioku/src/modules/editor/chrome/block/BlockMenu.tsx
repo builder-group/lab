@@ -8,10 +8,10 @@ import {
 	CopyIcon,
 	CornerUpRightIcon,
 	FileCodeIcon,
-	Input,
 	LinkIcon,
 	ListRow,
 	ListSubmenu,
+	MenuSearch,
 	MenuTrailing,
 	PaletteIcon,
 	Popover,
@@ -446,7 +446,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			finalFocus={false}
 			onKeyDown={onKeyDown}
 			// The submenu shows beside the menu, outside its edge
-			className="relative flex max-h-(--available-height) w-(--w-menu) flex-col overflow-visible p-1"
+			className="relative flex max-h-(--available-height) w-(--w-menu) flex-col overflow-visible p-(--menu-inset)"
 		>
 			{isMoving ? (
 				<div className="-m-1 flex max-h-[min(var(--h-menu-blocks),var(--available-height))] flex-col">
@@ -456,7 +456,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 				</div>
 			) : (
 				<>
-					<Input
+					<MenuSearch
 						ref={focusOnMount}
 						value={query}
 						onChange={(e) => {
@@ -465,7 +465,6 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						}}
 						placeholder="Search actions…"
 						aria-label="Search actions"
-						size="sm"
 						className="mb-1"
 					/>
 					{/* Only the actions scroll when the content area is short, so Turn into's blocks can show beside them */}
@@ -573,7 +572,7 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 		<div
 			role="note"
 			aria-label="Last edited"
-			className="border-base-content/8 text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
+			className="border-separator text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
 		>
 			<div>Last edited</div>
 			{/* Kept one line high while git answers, so the menu doesn't grow */}

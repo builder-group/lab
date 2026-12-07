@@ -136,6 +136,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	if (variant === 'icon') {
 		return (
 			<IconButton
+				size="large"
 				label={`New page in ${workspace.tree.titleOf(folder)}`}
 				onClick={() => void create()}
 			>
@@ -147,6 +148,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	return (
 		<div className="flex items-center">
 			<Button
+				size="large"
 				variant="solid"
 				intent="primary"
 				className="rounded-r-none pr-2"
@@ -159,6 +161,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				<MenuTrigger
 					render={
 						<Button
+							size="large"
 							variant="solid"
 							intent="primary"
 							className="ml-px rounded-l-none px-1"

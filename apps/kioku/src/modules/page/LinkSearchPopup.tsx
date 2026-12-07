@@ -125,7 +125,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1"
+			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-(--menu-inset)"
 		>
 			{options.map((option, index) => (
 				<React.Fragment key={`${option.kind}:${option.value}`}>
@@ -272,7 +272,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
 					// The menu row's highlight, so every list of the editor highlights alike
-					className="flex size-8 items-center justify-center rounded text-xl leading-none data-highlighted:bg-(color:--menu-row-highlight)"
+					className="list-row flex size-8 items-center justify-center rounded text-xl leading-none"
 				>
 					{item.emoji}
 				</div>

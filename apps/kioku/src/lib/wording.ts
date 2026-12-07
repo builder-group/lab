@@ -1,4 +1,6 @@
-import { addDays, isoDay, twoDigits, type TDateRange } from './dates';
+import { addDays, isoDay, twoDigits, type TDateRange } from '../components/lib/dates';
+
+export { capitalize } from '../components/lib/text';
 
 /*
  * How the window writes dates, times and numbers, one style on every device whatever its region: American English
@@ -164,11 +166,6 @@ function dateValueDay(
 			return `${near ?? `${day.date} ${MONTHS[day.month]}${year}`}${time}`;
 		}
 	}
-}
-
-/** `text` with its first letter upper case, for a label that starts a sentence */
-export function capitalize(text: string): string {
-	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // MARK: - Numbers

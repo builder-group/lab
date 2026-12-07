@@ -74,7 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				disabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
-					'hover:bg-base-content/5 -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
+					'hover:bg-fill-hover -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
 				)}
 			>
 				<IconGlyph icon={icon} owner={owner} size={isInline ? 'title' : 'header'} />
@@ -92,7 +92,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" size="base" onClick={upload.pick}>
+							<Button variant="solid" size="large" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>
@@ -110,7 +110,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 		readOnly || (hasIcon && hasCover) ? null : (
 			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
-					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
+					<Button variant="ghost" size="large" className="text-subtle text-sm" onClick={addIcon}>
 						<SmileIcon />
 						Add icon
 					</Button>
@@ -118,7 +118,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				{!hasCover ? (
 					<Button
 						variant="ghost"
-						size="sm"
+						size="large"
 						className="text-subtle text-sm"
 						onClick={() =>
 							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
@@ -143,8 +143,11 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 			) : (
 				<>
 					{hasIcon ? (
-						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
-						<div className={cn('flex', hasCover ? 'relative z-[1] -mt-8' : top)}>{iconPicker}</div>
+						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
+						// wide as the icon only, so the cover's controls beside it stay in reach
+						<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>
+							{iconPicker}
+						</div>
 					) : null}
 					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
 					    on a page and in the peek alike, as Notion's */}
@@ -273,7 +276,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 			{readOnly ? null : isRepositioning ? (
 				<div className="absolute right-12 bottom-3 flex gap-px">
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-r-none"
 						autoFocus
@@ -292,7 +295,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						Save position
 					</Button>
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-l-none"
 						onClick={() => setDraft(null)}
@@ -304,27 +307,29 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
 					<Popover open={isOpen} onOpenChange={setIsOpen}>
 						<PopoverTrigger
-							render={<Button size="xs" variant="solid" className="rounded-r-none" />}
+							render={<Button size="regular" variant="solid" className="rounded-r-none" />}
 						>
 							Change cover
 						</PopoverTrigger>
-						<PopoverContent align="end" className="w-(--w-picker) p-2">
+						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
-								<Button variant="ghost" size="xs" onClick={upload.pick}>
+								<Button variant="ghost" size="regular" onClick={upload.pick}>
 									<UploadIcon />
 									Upload…
 								</Button>
 							</div>
 							<div className="grid grid-cols-4 gap-1.5 p-1">
 								{COVERS.map((c) => (
-									<button
+									<Button
 										key={c.name}
-										type="button"
+										variant="bare"
+										size="auto"
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
+										// As wide as its cell of the grid
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_11%,transparent)] transition-transform duration-100 active:scale-97',
+											'h-12 w-auto shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}
@@ -341,7 +346,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					</Popover>
 					{src != null ? (
 						<Button
-							size="xs"
+							size="regular"
 							variant="solid"
 							className="rounded-none"
 							onClick={() => setDraft(shown)}
@@ -350,7 +355,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						</Button>
 					) : null}
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-l-none"
 						onClick={() => onSet('cover', null)}
@@ -401,7 +406,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 			<PopoverLabel className="px-0">Link</PopoverLabel>
 			<div className="flex gap-1.5">
 				<Input
-					size="sm"
+					size="large"
 					value={text}
 					placeholder="Paste an image link…"
 					aria-label="Image link"
@@ -411,7 +416,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 						setIsRefused(false);
 					}}
 				/>
-				<Button type="submit" size="sm" disabled={text.trim() === ''}>
+				<Button type="submit" size="regular" disabled={text.trim() === ''}>
 					Add
 				</Button>
 			</div>

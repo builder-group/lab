@@ -162,7 +162,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					onOpen(row.path);
 				}
 			}}
-			className="hover:bg-base-content/5 flex h-(--h-row-lg) shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
+			className="hover:bg-fill-hover flex h-(--h-row-lg) shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />

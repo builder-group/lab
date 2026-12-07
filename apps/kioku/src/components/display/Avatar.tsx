@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted

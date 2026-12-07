@@ -1,0 +1,874 @@
+/*
+ * The library's tokens: the palette, the color roles of light and dark, type, sizes, radii, states, motion and layers,
+ * then the utilities and base rules the library's parts rely on. The chrome copies macOS, measured through AppKit on a
+ * Mac, and page content follows Notion; the app's own scales, such as page content's, are in the app's stylesheet.
+ * Color comes in two layers: the palette holds raw colors and is never used by parts, and each theme gives the roles
+ * their colors, so a theme is a set of role values and nothing else. Sizes, type and states are one set for every
+ * platform and theme.
+ */
+
+/*
+ * `.dark` on <html> is set before the first paint and kept current by `ThemeProvider`. A box marked
+ * `data-theme-preview` shows its inside in the other theme, such as Settings › Components' Both.
+ */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme-preview='dark'], [data-theme-preview='dark'] *):not(:where([data-theme-preview='light'], [data-theme-preview='light'] *)));
+
+/*
+ * Pinned states: a part shows hover, pressed or keyboard focus without the pointer or the keys where `data-pin` names
+ * the state, `hover`, `active` or `focus`, so Settings › Components shows the real part in each of its states.
+ * Tailwind's own variants match the pins, so every part draws a pinned state with the classes of the live one.
+ */
+@custom-variant hover {
+	@media (hover: hover) {
+		&:hover {
+			@slot;
+		}
+	}
+
+	&:where([data-pin~='hover']) {
+		@slot;
+	}
+}
+
+@custom-variant active {
+	&:active {
+		@slot;
+	}
+
+	&:where([data-pin~='active']) {
+		@slot;
+	}
+}
+
+@custom-variant focus {
+	&:focus {
+		@slot;
+	}
+
+	&:where([data-pin~='focus']) {
+		@slot;
+	}
+}
+
+@custom-variant focus-visible {
+	&:focus-visible {
+		@slot;
+	}
+
+	&:where([data-pin~='focus']) {
+		@slot;
+	}
+}
+
+/* MARK: - Palette */
+
+:root {
+	--gray-0: oklch(100% 0 0);
+	/* macOS's under-page gray, the window behind the page and the sidebar in light */
+	--gray-100: oklch(97.3% 0 0);
+	--gray-150: oklch(94.04% 0.0013 286.4);
+	--gray-200: oklch(93.2% 0.0028 290);
+	/* macOS's label in dark, white at 84.7% over the window */
+	--gray-250: oklch(88.6% 0 0);
+	--gray-700: oklch(32.93% 0.0017 286.3);
+	--gray-750: oklch(28.5% 0.0019 286.3);
+	/*
+	 * macOS's dark sidebar and toolbar as they draw on a dark desktop, #333333: System Settings', Finder's and Notes'
+	 * read #353331 to #33312F in a capture, without the wallpaper's tint
+	 */
+	--gray-775: oklch(32.11% 0 0);
+	--gray-800: oklch(25% 0.0019 286.2);
+	/* macOS's label in light, black at 84.7% over white */
+	--gray-850: oklch(26.5% 0 0);
+	/* Notion's dark page, #191919 */
+	--gray-900: oklch(21.34% 0 0);
+	--gray-950: oklch(18.5% 0.0022 286.1);
+	/* The system blue, macOS's accent when the person picked none or the web view can't tell */
+	--blue-system: #007aff;
+	--blue-300: oklch(70% 0.15 267.8);
+	--blue-450: oklch(58% 0.213 267.8);
+	--blue-500: oklch(54% 0.213 267.8);
+	--blue-600: oklch(43.74% 0.1725 267.8);
+	--sky-500: oklch(60% 0.2 250);
+	--purple-500: oklch(60% 0.21 292);
+	--purple-400: oklch(68% 0.17 292);
+	--orange-450: oklch(72% 0.19 41);
+	--green-500: oklch(56% 0.15 142.85);
+	--green-400: oklch(68% 0.14 142.85);
+	--yellow-200: oklch(87% 0.145 96);
+	--yellow-300: oklch(85% 0.155 96);
+	--amber-600: oklch(62% 0.125 85);
+	--red-500: oklch(55% 0.185 27);
+	--coral-400: oklch(66% 0.14 25);
+	--coral-500: oklch(55% 0.15 27);
+}
+
+/*
+ * macOS's accent, which follows the person's Theme Color where the web view knows it, as WebKit on a Mac does, and is
+ * the system blue elsewhere, so every platform shows the Mac's look
+ */
+:root {
+	--system-accent: var(--blue-system);
+}
+
+@supports (color: -apple-system-control-accent) {
+	:root {
+		--system-accent: -apple-system-control-accent;
+	}
+}
+
+/* MARK: - Light theme */
+
+/* Also every theme preview, so a dark one starts from light's values and the derived roles below follow its own */
+:root,
+[data-theme-preview] {
+	color-scheme: light;
+
+	/*
+	 * Surfaces: cards, fields and buttons (base-100), the page (base-200), and the window behind it with the sidebar
+	 * and tabs (base-300), macOS's under-page gray. Text on all of them is base-content, macOS's label color.
+	 */
+	--base-100: var(--gray-0);
+	--base-200: var(--gray-0);
+	--base-300: var(--gray-100);
+	--base-content: var(--gray-850);
+	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
+	--overlay: var(--gray-0);
+	/* A quiet solid fill that isn't a surface: avatars, a chip in running text */
+	--neutral: var(--gray-200);
+	--neutral-content: var(--gray-850);
+	/*
+	 * A control's own plate, AppKit's control color: a push button, a segmented control's chosen option, a switch's
+	 * thumb. White in light; in dark white at a quarter over what is below, as macOS's dark buttons
+	 */
+	--control: var(--gray-0);
+	/* Actions, selection and focus: the system's accent */
+	--primary: var(--system-accent);
+	--primary-content: var(--gray-0);
+	/*
+	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
+	 * a link in a page, warning's and error's. Dark needs them lighter than the fill.
+	 */
+	--primary-ink: var(--primary);
+	--link: var(--blue-600);
+	--warning-ink: var(--amber-600);
+	--error-ink: var(--coral-500);
+	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
+	--secondary: var(--purple-500);
+	--secondary-content: var(--gray-0);
+	/* What waits for the person */
+	--accent: var(--orange-450);
+	--accent-content: var(--gray-850);
+	--info: var(--sky-500);
+	--info-content: var(--gray-0);
+	/* Also added text in a diff */
+	--success: var(--green-500);
+	--success-content: var(--gray-0);
+	/* Also favorites and matches of a search */
+	--warning: var(--yellow-300);
+	--warning-content: var(--gray-850);
+	/* Also deleted text in a diff */
+	--error: var(--red-500);
+	--error-content: var(--gray-0);
+
+	/*
+	 * States, AppKit's system fills over whatever is below: black in light, white in dark, at the same strength in
+	 * both. A quiet static fill, a hover, a press or an open popup's trigger, and the selected one of a list or group,
+	 * which stays the same while the window is in the background.
+	 */
+	--fill-ink: oklch(0% 0 0);
+	/* macOS's separator, between rows and around cards and popups, and the stronger edge of a field or a check box */
+	--separator: oklch(0% 0 0 / 0.1);
+	--separator-strong: oklch(0% 0 0 / 0.18);
+	/*
+	 * macOS's selected content: the highlighted row of a menu or a focused list, under white text; macOS's own
+	 * selection color is the accent a step darker
+	 */
+	--selection: color-mix(in srgb, var(--primary) 86%, black);
+	--selection-content: var(--gray-0);
+	/* The selected row of a list without focus */
+	--selection-unfocused: oklch(89.2% 0 0);
+	/* Text selected on a surface, macOS's light blue behind text that keeps its color */
+	--text-selection: #b3d7ff;
+	/* macOS's focus ring: the accent at half strength */
+	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+
+	/*
+	 * Depth: the shadows of a card's edge, a raised plate such as a button, floating surfaces, then a button's top
+	 * highlight and a card's hairline, which only dark shows
+	 */
+	/*
+	 * A card's edge is a whole pixel: a 0.5px ring falls between pixels on a 1x screen, where WebKit drops whole sides
+	 * of it, as on a board's or a gallery's cards, a tile and the setup card
+	 */
+	--sh-card: 0 0 0 1px var(--separator);
+	--sh-plate: 0 0.5px 1px oklch(0% 0 0 / 0.12);
+	--sh-overlay:
+		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
+	--sh-highlight: transparent;
+	--card-edge: transparent;
+	/*
+	 * A card of rows draws its edge as a border, which WebKit puts on whole device pixels, where a 0.5px ring falls
+	 * between pixels on a 1x screen and loses whole sides; dark keeps its ring outside the border
+	 */
+	--card-edge-line: var(--separator);
+	--card-edge-shadow: none;
+}
+
+/* MARK: - Dark theme */
+
+/*
+ * The page stays Notion's #191919, since page content follows Notion, and macOS's dark chrome goes around it: the
+ * window, sidebar and tabs on macOS's dark sidebar gray, lighter than the page as in native apps and Notion
+ */
+:root.dark,
+[data-theme-preview='dark'] {
+	color-scheme: dark;
+
+	--base-100: var(--gray-800);
+	--base-200: var(--gray-900);
+	--base-300: var(--gray-775);
+	--base-content: var(--gray-250);
+	--overlay: var(--gray-750);
+	--neutral: var(--gray-700);
+	--neutral-content: var(--gray-150);
+	--control: oklch(100% 0 0 / 0.247);
+	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
+	--link: var(--blue-300);
+	--warning-ink: var(--yellow-200);
+	--error-ink: var(--coral-400);
+	--secondary: var(--purple-400);
+	--success: var(--green-400);
+	--warning-content: var(--gray-950);
+
+	--fill-ink: oklch(100% 0 0);
+	--separator: oklch(100% 0 0 / 0.12);
+	--separator-strong: oklch(100% 0 0 / 0.2);
+	--selection: color-mix(in srgb, var(--primary) 82%, black);
+	--selection-unfocused: oklch(39.5% 0 0);
+	--text-selection: #3f638b;
+	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
+	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
+
+	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
+	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
+	/* Deeper than light's, so menus and popovers lift off a dark page */
+	--sh-overlay:
+		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
+	--sh-highlight: oklch(100% 0 0 / 0.04);
+	--card-edge: var(--separator);
+	--card-edge-line: var(--card-edge);
+	--card-edge-shadow: var(--sh-card);
+}
+
+/* MARK: - Derived roles */
+
+/*
+ * Worked out from the roles the same way in every theme, so a theme never sets them, and again inside a theme
+ * preview from its own roles
+ *
+ * - Quieter text, base-content mixed toward the window, so each stays one color on any surface: secondary text,
+ *   macOS's secondary label (muted), then hints and meta (subtle), then icons, placeholders and the faintest marks
+ *   (faint), and a disabled control's label and glyph, macOS's disabled control text at a quarter
+ * - The fills of the states, AppKit's: quaternary (subtle), tertiary (hover), secondary (pressed) and system
+ *   (selected) fill
+ */
+:root,
+[data-theme-preview] {
+	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
+	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
+	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
+	--disabled: color-mix(in oklab, var(--base-content) 30%, transparent);
+	--fill-subtle: color-mix(in oklab, var(--fill-ink) 2.7%, transparent);
+	--fill-hover: color-mix(in oklab, var(--fill-ink) 4.7%, transparent);
+	--fill-pressed: color-mix(in oklab, var(--fill-ink) 7.8%, transparent);
+	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
+	/* A control's own fill where it must read on any surface, such as an off switch's track */
+	--fill-strong: color-mix(in oklab, var(--fill-ink) 16%, transparent);
+	/* A Settings group's card, System Settings': black 4% on the page in light, white 5% in dark */
+	--fill-group: light-dark(
+		color-mix(in oklab, var(--fill-ink) 4%, transparent),
+		color-mix(in oklab, var(--fill-ink) 5%, transparent)
+	);
+	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
+	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
+	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
+	/* The hover fill on the window's own gray, opaque, for a part that masks what it covers, such as a tab */
+	--chrome-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-300));
+}
+
+/*
+ * The highlight of a row under the pointer or the keys, in every menu, picker and list whose focus stays in a search,
+ * one switch: `accent`, macOS's selected content color with white text and icons, or `gray`, Notion's fill with the
+ * row's own colors. A danger row highlights in its red either way.
+ */
+:root {
+	--menu-highlight: accent;
+}
+
+@theme inline {
+	--color-base-100: var(--base-100);
+	--color-base-200: var(--base-200);
+	--color-base-300: var(--base-300);
+	--color-base-content: var(--base-content);
+	--color-overlay: var(--overlay);
+	--color-neutral: var(--neutral);
+	--color-neutral-content: var(--neutral-content);
+	--color-primary: var(--primary);
+	--color-primary-content: var(--primary-content);
+	--color-primary-ink: var(--primary-ink);
+	--color-link: var(--link);
+	--color-secondary: var(--secondary);
+	--color-secondary-content: var(--secondary-content);
+	--color-accent: var(--accent);
+	--color-accent-content: var(--accent-content);
+	--color-info: var(--info);
+	--color-info-content: var(--info-content);
+	--color-success: var(--success);
+	--color-success-content: var(--success-content);
+	--color-warning: var(--warning);
+	--color-warning-content: var(--warning-content);
+	--color-warning-ink: var(--warning-ink);
+	--color-error: var(--error);
+	--color-error-content: var(--error-content);
+	--color-error-ink: var(--error-ink);
+	--color-muted: var(--muted);
+	--color-subtle: var(--subtle);
+	--color-faint: var(--faint);
+	--color-disabled: var(--disabled);
+	--color-fill-subtle: var(--fill-subtle);
+	--color-fill-hover: var(--fill-hover);
+	--color-fill-pressed: var(--fill-pressed);
+	--color-fill-selected: var(--fill-selected);
+	--color-fill-strong: var(--fill-strong);
+	--color-fill-group: var(--fill-group);
+	--color-surface-hover: var(--surface-hover);
+	--color-surface-pressed: var(--surface-pressed);
+	--color-control: var(--control);
+	--color-separator: var(--separator);
+	--color-separator-strong: var(--separator-strong);
+	--color-selection: var(--selection);
+	--color-selection-content: var(--selection-content);
+	--color-selection-unfocused: var(--selection-unfocused);
+	--color-focus-ring: var(--focus-ring);
+	--shadow-card: var(--sh-card);
+	--shadow-plate: var(--sh-plate);
+	--shadow-overlay: var(--sh-overlay);
+}
+
+/* MARK: - Sizes */
+
+:root {
+	/*
+	 * Radii grow with the size of what they round: marks, inline code, check boxes and option chips, small targets
+	 * inside rows, controls and rows (macOS's push button), cards and floating surfaces, a Settings group (System
+	 * Settings' cards), then panels and dialogs. Controls and rows round by bare `rounded`, which is `--radius-button`.
+	 */
+	--radius-inner: 2px;
+	--radius-inline: 3px;
+	--radius-handle: 4px;
+	--radius-row: 5px;
+	--radius-button: 6px;
+	--radius-card: 8px;
+	--radius-overlay: 8px;
+	--radius-group: 10px;
+	--radius-panel: 12px;
+	--duration-fast: 0.15s;
+	--duration-base: 0.2s;
+	--duration-slow: 0.3s;
+	/*
+	 * Control heights, AppKit's control sizes: mini for steppers and tiny toggles, small for actions inside a row,
+	 * regular, the default, for buttons, selects and fields in forms, panels and Settings, large for a header's and a
+	 * toolbar's controls and search fields, and extra large for the one primary action of an empty window
+	 */
+	--h-control-mini: 16px;
+	--h-control-small: 20px;
+	--h-control-regular: 24px;
+	--h-control-large: 28px;
+	--h-control-xl: 36px;
+	/*
+	 * Rows of a list by size, then by role: a menu's row and the chrome's lists, such as Changes and Trash, AppKit's
+	 * 24; a picker's row, a list with a search such as an option or a relation picker, Notion's 28; the sidebar's row,
+	 * macOS's source list at its default size, and the `/` menu's, 32; ⌘K's two-line result, 40
+	 */
+	--h-row-sm: 24px;
+	--h-row: 28px;
+	--h-row-lg: 32px;
+	--h-menu-row: var(--h-row-sm);
+	--h-picker-row: var(--h-row);
+	--h-sidebar-row: var(--h-row-lg);
+	--h-palette-row: 40px;
+	/* A menu's separator, a band with a line in its middle, AppKit's */
+	--h-menu-separator: 11px;
+	/* A menu's padding above its first row and below its last, AppKit's, and a panel's inside a popover */
+	--menu-inset: 5px;
+	--popover-inset: 10px;
+	/* The bar at the top of a pane, `WindowHeader` */
+	--h-pane-header: 44px;
+	/* A Settings row, System Settings' with a regular control */
+	--h-setting-row: 38px;
+	--h-badge-xs: 18px;
+	--h-badge-sm: 20px;
+	--h-badge-base: 24px;
+	--h-badge-count: 16px;
+	/*
+	 * Icons by box: 12px for marks only (chevrons, carets, a chip's remove ×), 14px inside a control with text, 16px in
+	 * a menu's or a list's row, 18px in the sidebar and a header's buttons, macOS's, and 20px where an icon stands for
+	 * a whole thing, such as the `/` menu's rows, a type picker's tiles or an empty state
+	 */
+	--icon-xs: 12px;
+	--icon-sm: 14px;
+	--icon-base: 16px;
+	--icon-lg: 18px;
+	--icon-xl: 20px;
+	/*
+	 * An icon's stroke on Lucide's 24px grid, so the drawn stroke matches SF Symbols' Regular weight at the text beside
+	 * it: 2 at 12 and 14px, 1.75 at 16 and 18px, 1.5 at 20px. A part sets `--icon-stroke` for the icons it holds, and a
+	 * mark in it, such as a submenu's chevron, keeps the control's.
+	 */
+	--icon-stroke-control: 2;
+	--icon-stroke-row: 1.75;
+	--icon-stroke-large: 1.5;
+	/* The check of a check box, bolder than a mark, as macOS's */
+	--icon-stroke-check: 2.5;
+	--icon-stroke: var(--icon-stroke-control);
+	/* A menu's and a list's row, and a page's icon in one */
+	--icon-row: var(--icon-base);
+	/* The sidebar's rows */
+	--icon-sidebar: var(--icon-lg);
+	/*
+	 * The icon buttons of the window's top bars, the tab band, a tab's header, the peek's bar and the page panel's,
+	 * one size in all of them: a large control's box with an 18px icon, no bezel, as macOS's toolbar items
+	 */
+	--h-bar-button: var(--h-control-large);
+	--icon-bar: var(--icon-lg);
+	/*
+	 * Widths of floating surfaces: a short list of choices, the usual menu, a menu that edits a rule or shows values
+	 * beside names, a list of blocks, and a popover that holds a panel's worth; a menu without one fits its content
+	 */
+	--w-menu-min: 160px;
+	--w-menu-sm: 220px;
+	--w-menu: 256px;
+	--w-menu-lg: 300px;
+	--w-menu-xl: 320px;
+	--w-popover: 400px;
+	--w-popover-lg: 600px;
+	/* The emoji picker, and the cover picker beside it */
+	--w-picker: 348px;
+	--h-picker: 380px;
+	/* Settings' column, System Settings': 640px inside 20px margins */
+	--w-settings-column: 680px;
+	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
+	--w-setting-label: 240px;
+	/* The shortest a setting's text gets beside its control before the control wraps under it */
+	--w-setting-text: 192px;
+	--sidebar-section-gap: 12px;
+	--sidebar-section-header: 28px;
+	/* How far a tree's row sits in from its parent's */
+	--tree-indent: 12px;
+	/*
+	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
+	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as
+	 * a Lucide icon of that size.
+	 */
+	--emoji-scale: 0.9;
+	--image-icon-scale: 0.86;
+	/*
+	 * The window's layers, lowest first: dialogs and the center peek, Base UI's popovers, menus and selects, popups
+	 * placed by hand over them, such as the `/` menu, toasts, what the pointer carries, then tooltips. Stacking inside
+	 * one part uses Tailwind's small `z-*` steps instead.
+	 */
+	--z-dialog: 500;
+	--z-overlay-content: 550;
+	--z-popup: 560;
+	--z-toast: 600;
+	--z-drag: 650;
+	--z-tooltip: 700;
+}
+
+/*
+ * Type: the system font, SF Pro on a Mac, at macOS's text styles with no tracking of its own, since SF tracks each
+ * size: 11/14 for secondary text, small headings and tooltips, 13/16 for body text, labels, menus and the sidebar,
+ * 15/20 for a pane's title, 17/22 and 22/26 for larger titles, 26/32 for a large title
+ */
+@theme {
+	--font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+	--font-weight-normal: 400;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--font-weight-bold: 700;
+	--text-xs: 11px;
+	--text-xs--line-height: 14px;
+	--text-sm: 13px;
+	--text-sm--line-height: 16px;
+	--text-base: 15px;
+	--text-base--line-height: 20px;
+	--text-lg: 17px;
+	--text-lg--line-height: 22px;
+	--text-xl: 22px;
+	--text-xl--line-height: 26px;
+	--text-2xl: 26px;
+	--text-2xl--line-height: 32px;
+	/* Bare `rounded` is `--radius-button`, 6px, not Tailwind's 4px */
+	--radius: var(--radius-button);
+	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+	--default-transition-duration: 150ms;
+	--animate-tooltip-in: fade-in 0.14s var(--ease-out);
+	/* Appears after a moment, so something that finishes fast never flashes */
+	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
+	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
+	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
+	/* A floating bar rises a little into place from the page's foot */
+	--animate-bar-in: bar-in 0.18s var(--ease-out-quint);
+
+	@keyframes popover-in {
+		from {
+			opacity: 0;
+			scale: 0.97;
+		}
+	}
+
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes bar-in {
+		from {
+			opacity: 0;
+			translate: 0 6px;
+		}
+	}
+}
+
+/* MARK: - Utilities */
+
+@utility duration-fast {
+	transition-duration: var(--duration-fast);
+}
+
+@utility duration-base {
+	transition-duration: var(--duration-base);
+}
+
+@utility duration-slow {
+	transition-duration: var(--duration-slow);
+}
+
+/*
+ * A row of a list, such as a menu's, a picker's or Contents': rows abut, as AppKit's, and the highlighted one, by the
+ * pointer or the keys alike, takes `--menu-highlight`'s look. In `accent` the row's text roles turn white, so its
+ * label, icons, shortcut and chevron follow, while badges and emoji keep their colors. A row that is a plain button,
+ * `list-row-hover`, highlights under the pointer and with keyboard focus, and so does a row around a button that
+ * covers it, `list-row-proxy`, such as a panel's Back; `data-pin="hover"` pins the highlight.
+ */
+@utility list-row {
+	&:is(
+		[data-highlighted],
+		[data-popup-open],
+		[data-pin~='hover'],
+		.list-row-hover:is(:hover, :focus-visible),
+		:has(> .list-row-proxy:is(:hover, :focus-visible))
+	) {
+		background-color: var(--row-highlight, var(--fill-hover));
+	}
+
+	&[data-intent='error'] {
+		--row-highlight: color-mix(in oklab, var(--error) 20%, transparent);
+	}
+
+	@container style(--menu-highlight: accent) {
+		&:is(
+			[data-highlighted],
+			[data-popup-open],
+			[data-pin~='hover'],
+			.list-row-hover:is(:hover, :focus-visible),
+			:has(> .list-row-proxy:is(:hover, :focus-visible))
+		) {
+			--row-highlight: var(--selection);
+			--base-content: var(--selection-content);
+			--muted: var(--selection-content);
+			--subtle: var(--selection-content);
+			--faint: var(--selection-content);
+			--error-ink: var(--selection-content);
+			color: var(--selection-content);
+
+			&[data-intent='error'] {
+				--row-highlight: var(--error);
+			}
+		}
+	}
+}
+
+/*
+ * The focus ring of a control, only on keyboard focus: macOS's, 3px of the accent at half strength flush outside its
+ * edge, following its radius. Rows, cells and tabs draw a 2px ring inside their edge instead, so a list or a scrolling
+ * box never clips it.
+ */
+@utility outline-ring {
+	outline: 3px solid var(--focus-ring);
+	outline-offset: 0;
+}
+
+@utility outline-ring-inset {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+
+/* A text field's ring while it has the caret, by click or by keyboard: macOS's, as a control's */
+@utility outline-field {
+	outline: 3px solid var(--focus-ring);
+	outline-offset: 0;
+}
+
+@utility scrollbar-hide {
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+/*
+ * A thin sideways scroll bar under a wide table or board, shown while the pointer is over it, like macOS's, so a
+ * dashboard of views stays calm. Its room stays, so rows don't move as it shows. Styling the bar is what lets WebKit
+ * draw it on hover; the standard properties would bring back the overlay bar.
+ */
+@utility scrollbar-x {
+	scrollbar-width: auto;
+	scrollbar-color: auto;
+
+	&::-webkit-scrollbar {
+		width: 6px;
+		height: 6px;
+		background: transparent;
+	}
+
+	&::-webkit-scrollbar-thumb {
+		border-radius: calc(infinity* 1px);
+		background: transparent;
+	}
+
+	&:hover::-webkit-scrollbar-thumb {
+		background: color-mix(in oklch, var(--subtle) 35%, transparent);
+	}
+
+	&::-webkit-scrollbar-thumb:hover {
+		background: color-mix(in oklch, var(--subtle) 55%, transparent);
+	}
+}
+
+/* Long titles fade out at the end instead of an ellipsis */
+@utility mask-fade-r {
+	-webkit-mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--mask-fade-ramp, 16px)),
+		transparent 100%
+	);
+	mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--mask-fade-ramp, 16px)),
+		transparent 100%
+	);
+}
+
+/*
+ * A one-line label that fades out at its end only when it doesn't fit, instead of ending in "…". The fade lies in
+ * the label's end padding, which text reaches only when it overflows; a caller takes the padding back with a
+ * negative end margin where the gap matters.
+ */
+@utility label-fade {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	padding-inline-end: var(--mask-fade-ramp, 16px);
+	-webkit-mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--mask-fade-ramp, 16px)),
+		transparent 100%
+	);
+	mask-image: linear-gradient(
+		to right,
+		black calc(100% - var(--mask-fade-ramp, 16px)),
+		transparent 100%
+	);
+}
+
+@utility mask-fade-l {
+	-webkit-mask-image: linear-gradient(to right, transparent 0, black var(--mask-fade-ramp, 16px));
+	mask-image: linear-gradient(to right, transparent 0, black var(--mask-fade-ramp, 16px));
+}
+
+/* A box that scrolls fades at an edge with more beyond it, as a cue that it scrolls; see `useScrollEdges` */
+@utility scroll-fade-x {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to right,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 40px;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 40px;
+	}
+}
+
+@utility scroll-fade-y {
+	--fade-start: 0px;
+	--fade-end: 0px;
+	-webkit-mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+	mask-image: linear-gradient(
+		to bottom,
+		transparent,
+		black var(--fade-start),
+		black calc(100% - var(--fade-end)),
+		transparent
+	);
+
+	&[data-overflow-start] {
+		--fade-start: 16px;
+	}
+
+	&[data-overflow-end] {
+		--fade-end: 24px;
+	}
+}
+
+/*
+ * An emoji or image icon in a box sized by one of the `--icon-*` sizes. The box is a size container, so the glyph
+ * scales from the box alone and a caller's font size never changes it.
+ */
+@utility icon-glyph {
+	container-type: size;
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	line-height: 1;
+	text-decoration: none;
+
+	& > span {
+		font-size: calc(100cqh * var(--emoji-scale));
+	}
+
+	& > img {
+		width: calc(100cqh * var(--image-icon-scale));
+		height: calc(100cqh * var(--image-icon-scale));
+		border-radius: 12%;
+		object-fit: cover;
+	}
+
+	& > svg {
+		width: 100%;
+		height: 100%;
+	}
+}
+
+/* MARK: - Base */
+
+/* In the base layer, so utilities such as `outline-none` on a popup still win */
+@layer base {
+	html,
+	body,
+	#root {
+		height: 100%;
+	}
+
+	* {
+		outline-color: var(--focus-ring);
+	}
+
+	body {
+		margin: 0;
+		background: var(--base-300);
+		color: var(--base-content);
+		font-family: var(--font-sans);
+		font-size: var(--text-sm);
+		line-height: var(--text-sm--line-height);
+		font-weight: var(--font-weight-normal);
+		-webkit-font-smoothing: antialiased;
+		user-select: none;
+		cursor: default;
+		overflow: hidden;
+		overscroll-behavior-y: none;
+	}
+
+	/* macOS's selection: a light blue behind the text, which keeps its own color */
+	::selection {
+		background: var(--text-selection);
+	}
+
+	input,
+	textarea {
+		user-select: text;
+	}
+
+	/*
+	 * The cursor, as a desktop app's: the arrow on every control, row, tab and menu, which the body gives everything
+	 * and this keeps on buttons and links; the text cursor in editable text. The hand belongs to links inside page
+	 * content only, which the app sets, see docs/components.md.
+	 */
+	button,
+	a {
+		cursor: default;
+	}
+
+	[contenteditable='true'] {
+		cursor: text;
+	}
+
+	[contenteditable='false'] {
+		cursor: default;
+	}
+
+	/* An icon's stroke follows the part it sits in, see `--icon-stroke` */
+	svg.lucide {
+		stroke-width: var(--icon-stroke);
+	}
+
+	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */
+	:focus-visible,
+	[data-pin~='focus'] {
+		outline: 3px solid var(--focus-ring);
+		outline-offset: 0;
+	}
+
+	:focus:not(:focus-visible),
+	input:focus-visible,
+	textarea:focus-visible,
+	[contenteditable]:focus-visible {
+		outline: none;
+	}
+
+	/* Scrollbars that stay out of the way */
+	* {
+		scrollbar-width: thin;
+		scrollbar-color: color-mix(in oklch, var(--neutral) 50%, transparent) transparent;
+	}
+
+	:where(.dark, [data-theme-preview='dark']) * {
+		scrollbar-color: color-mix(in oklch, var(--subtle) 30%, transparent) transparent;
+	}
+}

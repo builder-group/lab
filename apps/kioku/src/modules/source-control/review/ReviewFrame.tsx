@@ -2,6 +2,7 @@ import React from 'react';
 import {
 	Button,
 	EllipsisIcon,
+	IconButton,
 	Menu,
 	MenuContent,
 	MenuItem,
@@ -65,7 +66,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 						{controls}
 						{hasModes ? (
 							<SegmentedControl
-								size="xs"
 								value={settings.mode}
 								onValueChange={settings.setMode}
 								options={MODES}
@@ -76,9 +76,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							<Menu>
 								<MenuTrigger
 									render={
-										<Button variant="ghost" size="icon-xs" aria-label="Review actions">
+										<IconButton label="Review actions">
 											<EllipsisIcon />
-										</Button>
+										</IconButton>
 									}
 								/>
 								<MenuContent align="end" className="min-w-(--w-menu-sm)">
@@ -208,14 +208,16 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 			) : null}{' '}
 			{activity.page != null ? (
 				canOpen ? (
-					<button
-						type="button"
+					<Button
+						variant="bare"
+						size="auto"
 						onClick={onOpen}
 						title="Open page"
-						className="text-base-content focus-visible:outline-primary min-w-0 truncate rounded font-medium underline-offset-2 outline-none hover:underline"
+						// A block, as its title ends in an ellipsis
+						className="text-base-content focus-visible:outline-primary inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
 					>
 						{workspace.tree.pageTitle(ownerPath(activity.page))}
-					</button>
+					</Button>
 				) : (
 					<span className="text-base-content min-w-0 truncate font-medium">
 						{workspace.tree.pageTitle(ownerPath(activity.page))}

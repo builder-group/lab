@@ -1,20 +1,17 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
-import { cn } from '@/lib';
-import { CheckIcon, ChevronDownIcon } from '../display/icons';
-import {
-	OVERLAY_ICON_SLOT,
-	OVERLAY_LIST,
-	OVERLAY_MOTION,
-	OVERLAY_ROW,
-	OVERLAY_SURFACE
-} from '../overlay/classes';
+import { ChevronsUpDownIcon } from '../display/icons';
+import { cn } from '../lib';
+import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
+import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, Notion's `⌄` choice: a button with the value and `⌄`, whose list drops down under it,
- * over what is below, with a check at the chosen row's end. Every choice of one value in a row, a panel or a form is a
+ * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list drops down
+ * under it, over what is below, with a check at the chosen row's end. `solid` is the push button's plate, for a form;
+ * `ghost` has no bezel, its glyph on a small round fill, for a Settings row or a line of text such as a filter's
+ * condition. Every choice of one value in a row, a panel or a form is a
  * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
@@ -24,7 +21,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		options,
 		placeholder,
 		variant = 'solid',
-		size = 'sm',
+		size = 'regular',
 		disabled,
 		label,
 		className
@@ -44,9 +41,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				aria-label={label}
 				className={cn(
 					buttonVariants({ variant, size }),
-					'min-w-0 justify-between pr-1.5 font-normal',
-					variant === 'ghost' && '[--intent-text:var(--base-content)]',
-					size === 'xs' ? 'text-xs' : 'text-sm',
+					'group/select min-w-0 justify-between gap-1 pr-1 font-normal',
+					variant === 'ghost' &&
+						'[--intent-text:var(--base-content)] hover:bg-transparent active:bg-transparent data-popup-open:bg-transparent',
 					className
 				)}
 			>
@@ -54,8 +51,14 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					placeholder={placeholder}
 					className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
 				/>
-				<SelectPrimitive.Icon className="text-faint flex">
-					<ChevronDownIcon className="size-(--icon-sm)" />
+				<SelectPrimitive.Icon
+					className={cn(
+						'text-muted flex size-4 shrink-0 items-center justify-center rounded-full [--icon-stroke:var(--icon-stroke-control)]',
+						variant === 'ghost' &&
+							'bg-fill-hover group-hover/select:bg-fill-pressed group-data-popup-open/select:bg-fill-pressed'
+					)}
+				>
+					<ChevronsUpDownIcon className="size-(--icon-xs)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>
@@ -70,15 +73,15 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,
-							'max-h-[min(60dvh,var(--available-height))] min-w-(--anchor-width) overflow-y-auto p-1'
+							'max-h-[min(60dvh,var(--available-height))] min-w-(--anchor-width) overflow-y-auto p-(--menu-inset)'
 						)}
 					>
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
 							{options.map((option) => (
-								<SelectPrimitive.Item
+								<Row
 									key={option.value}
-									value={option.value}
-									className={OVERLAY_ROW}
+									data-slot="select-item"
+									render={<SelectPrimitive.Item value={option.value} />}
 								>
 									{option.icon}
 									<SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">
@@ -90,12 +93,12 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 										</span>
 									) : null}
 									{/* The check at the row's end, as in every menu and picker */}
-									<span className={OVERLAY_ICON_SLOT}>
-										<SelectPrimitive.ItemIndicator className="text-base-content flex">
-											<CheckIcon strokeWidth={2.25} />
+									<RowTrailing className="w-(--icon-xs)">
+										<SelectPrimitive.ItemIndicator className="flex">
+											<RowCheck />
 										</SelectPrimitive.ItemIndicator>
-									</span>
-								</SelectPrimitive.Item>
+									</RowTrailing>
+								</Row>
 							))}
 						</SelectPrimitive.List>
 					</SelectPrimitive.Popup>
@@ -112,7 +115,7 @@ export interface TSelectProps<GValue extends string> {
 	placeholder?: string;
 	/** `solid` as a form field, `ghost` inside a row of text such as a filter */
 	variant?: 'solid' | 'ghost';
-	size?: 'xs' | 'sm' | 'base';
+	size?: 'small' | 'regular' | 'large';
 	disabled?: boolean;
 	/** Names the field for screen readers when no visible label does */
 	label?: string;

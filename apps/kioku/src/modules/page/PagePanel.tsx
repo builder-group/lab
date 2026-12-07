@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
+import { Button, CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
 import {
 	commands,
 	isNative,
@@ -100,19 +100,18 @@ const Section: React.FC<{
 	label: string | null;
 	count?: number;
 	isFirst?: boolean;
+	/** The heading names the region only, where the tab above already says it, such as Info under the Info tab */
+	isHeadingHidden?: boolean;
 	children: React.ReactNode;
 }> = (props) => {
-	const { label, count, isFirst = false, children } = props;
+	const { label, count, isFirst = false, isHeadingHidden = false, children } = props;
 	return (
 		<section
 			aria-label={label ?? undefined}
-			className={cn(
-				'flex flex-col',
-				!isFirst && 'border-base-content/8 mt-3 border-t-[0.5px] pt-1'
-			)}
+			className={cn('flex flex-col', !isFirst && 'border-separator mt-3 border-t-[0.5px] pt-1')}
 		>
-			{label != null ? (
-				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-medium select-none">
+			{label != null && !isHeadingHidden ? (
+				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-semibold select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
@@ -169,7 +168,7 @@ const InfoSection: React.FC<{
 	const dot = name.lastIndexOf('.');
 	const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 	return (
-		<Section label="Info" isFirst={isFirst}>
+		<Section label="Info" isFirst={isFirst} isHeadingHidden={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
@@ -194,7 +193,7 @@ const InfoSection: React.FC<{
 				{isNative ? (
 					<IconButton
 						label="Reveal in Finder"
-						size="xs"
+						size="regular"
 						onClick={() => void commands.revealInFinder(workspace.root, path)}
 					>
 						<FolderOpenIcon />
@@ -202,7 +201,7 @@ const InfoSection: React.FC<{
 				) : null}
 				<IconButton
 					label="Copy path"
-					size="xs"
+					size="regular"
 					onClick={() => void copyText(`${workspace.root}/${path}`, 'path')}
 				>
 					<CopyIcon />
@@ -236,7 +235,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
 				<span
 					aria-hidden
-					className="bg-base-content/5 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+					className="bg-fill-subtle animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
 				/>
 			)}
 		</div>
@@ -270,7 +269,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-base-content/5 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-fill-subtle animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
 				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
@@ -290,13 +289,14 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						/>
 					))}
 					{!isShowingAll && backlinks.length > FIRST_LINKS ? (
-						<button
-							type="button"
+						<Button
+							variant="bare"
+							size="auto"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle hover:text-base-content text-2xs flex h-(--h-row) w-fit items-center px-2 font-medium transition-colors duration-100"
+							className="text-subtle flex h-(--h-row) px-2 text-xs font-medium"
 						>
 							Show all {backlinks.length}
-						</button>
+						</Button>
 					) : null}
 				</div>
 			)}
@@ -310,11 +310,12 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 	const folder = parentPath(link.path);
 	return (
 		<div role="listitem" aria-label={workspace.tree.pageTitle(link.path)} className="list-row">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start gap-1.5 px-2 text-left text-sm"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
@@ -324,7 +325,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
 					{folder.split('/').pop()}
 				</span>
-			</button>
+			</Button>
 		</div>
 	);
 };

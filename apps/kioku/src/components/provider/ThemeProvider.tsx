@@ -1,54 +1,37 @@
-import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
-import { deviceRecord, isNative, isOneOf } from '@/environment';
+import { useLibrary, type TStoredSpec } from './LibraryProvider';
 
 export type TTheme = 'system' | 'light' | 'dark';
 
-// Note: the script in index.html reads `kioku:theme` too, with its tag, to apply the theme before the first paint
-const THEME = deviceRecord<TTheme>({
-	name: 'theme',
-	version: 1,
-	is: isOneOf(['system', 'light', 'dark']),
-	fallback: 'system'
-});
-// The window background behind the page, see `--base-300` in styles.css and src-tauri/src/app/window.rs
-const WINDOW_BACKGROUND = { light: '#F2F2F4', dark: '#09090A' } as const;
-
-const ThemeContext = React.createContext<TThemeContext>({ theme: 'system', setTheme: () => {} });
-
-interface TThemeContext {
-	theme: TTheme;
-	setTheme: (theme: TTheme) => void;
-}
-
-/** Keeps `.dark` on <html>, the native window theme and its background in step with the chosen theme */
+/**
+ * Keeps `.dark` on <html> in step with the chosen theme, kept on this device through the library's storage, and tells
+ * the app's `onThemeChange` as it applies, such as for a native window. `LibraryProvider` provides it.
+ */
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
-	const [theme, setTheme] = React.useState<TTheme>(THEME.read);
+	const { storage, onThemeChange } = useLibrary();
+	const record = React.useMemo(() => storage.record(THEME), [storage]);
+	const [theme, setTheme] = React.useState<TTheme>(record.read);
 
 	React.useEffect(() => {
 		const query = window.matchMedia('(prefers-color-scheme: dark)');
 		const apply = (): void => {
 			const isDark = theme === 'dark' || (theme === 'system' && query.matches);
 			document.documentElement.classList.toggle('dark', isDark);
-			if (isNative) {
-				const win = getCurrentWindow();
-				// Native menus and the title bar follow the window theme
-				void win.setTheme(theme === 'system' ? null : theme).catch(console.error);
-				void win
-					.setBackgroundColor(isDark ? WINDOW_BACKGROUND.dark : WINDOW_BACKGROUND.light)
-					.catch(console.error);
-			}
+			onThemeChange?.(theme, isDark);
 		};
 		apply();
 		query.addEventListener('change', apply);
 		return () => query.removeEventListener('change', apply);
-	}, [theme]);
+	}, [theme, onThemeChange]);
 
-	const chooseTheme = React.useCallback((next: TTheme) => {
-		THEME.write(next);
-		setTheme(next);
-	}, []);
+	const chooseTheme = React.useCallback(
+		(next: TTheme) => {
+			record.write(next);
+			setTheme(next);
+		},
+		[record]
+	);
 
 	const value = React.useMemo(() => ({ theme, setTheme: chooseTheme }), [theme, chooseTheme]);
 	return <ThemeContext value={value}>{children}</ThemeContext>;
@@ -57,3 +40,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 export function useTheme(): TThemeContext {
 	return React.use(ThemeContext);
 }
+
+interface TThemeContext {
+	theme: TTheme;
+	setTheme: (theme: TTheme) => void;
+}
+
+const ThemeContext = React.createContext<TThemeContext>({ theme: 'system', setTheme: () => {} });
+
+const THEMES: readonly TTheme[] = ['system', 'light', 'dark'];
+
+/** The theme chosen on this device; an app that paints before the library loads reads it by this name too */
+export const THEME: TStoredSpec<TTheme> = {
+	name: 'theme',
+	version: 1,
+	is: (value): value is TTheme => THEMES.includes(value as TTheme),
+	fallback: 'system'
+};

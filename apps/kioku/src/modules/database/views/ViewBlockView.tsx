@@ -323,7 +323,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					<header
 						className={cn(
 							'flex h-9 items-center gap-1',
-							!layoutOf(view).hasTopLine && 'border-base-content/11 border-b-[0.5px]'
+							!layoutOf(view).hasTopLine && 'border-separator border-b-[0.5px]'
 						)}
 					>
 						<span className="text-muted truncate text-xs">{viewLabel}</span>
@@ -363,7 +363,11 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+						<IconButton
+							size="large"
+							label={`Open ${title}`}
+							onClick={() => workspace.tabs.open(folder)}
+						>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}
@@ -589,7 +593,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 		<section
 			aria-label="View block"
 			className={cn(
-				'border-base-content/11 bg-base-content/4 rounded-(--radius-card) border-[0.5px] p-1',
+				'border-separator bg-fill-subtle rounded-(--radius-card) border-[0.5px] p-1',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
@@ -599,7 +603,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (
-					<IconButton label="Delete" size="xs" onClick={onRemove}>
+					<IconButton label="Delete" size="regular" onClick={onRemove}>
 						<Trash2Icon />
 					</IconButton>
 				)}

@@ -69,7 +69,7 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 			className="flex h-(--h-card-preview-lg) w-(--w-card) flex-col gap-1 overflow-hidden px-4 pt-4"
 		>
 			<PreviewHead path={glimpse.path} />
-			<p className="text-subtle text-2xs mt-1 min-h-0 overflow-hidden leading-relaxed whitespace-pre-line">
+			<p className="text-subtle mt-1 min-h-0 overflow-hidden text-xs leading-relaxed whitespace-pre-line">
 				{glimpse.lines.join('\n')}
 			</p>
 		</PopupSurface>
@@ -137,7 +137,7 @@ const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props) => {
 				path={path}
 				kind={isDatabase ? 'database' : 'page'}
 				size={isLarge ? 'title' : 'row'}
-				className={cn('shrink-0', !isLarge && 'size-(--icon-lg)')}
+				className={cn('shrink-0', !isLarge && 'size-(--icon-xl)')}
 			/>
 			{where.length > 0 ? (
 				<p className="text-subtle mt-1 truncate text-xs">{where.join(' / ')}</p>

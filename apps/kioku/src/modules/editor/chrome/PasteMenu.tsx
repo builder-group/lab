@@ -46,7 +46,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			isKeepingFocus
 			data-block-chrome=""
 			data-paste-menu=""
-			className="flex flex-col p-1"
+			className="flex flex-col p-(--menu-inset)"
 			style={{ ...position, width: WIDTH }}
 		>
 			<PopoverLabel className="h-(--h-row-sm)">Paste as</PopoverLabel>
@@ -59,7 +59,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 						onPointerMove={() => cx.highlight(index)}
 						onClick={() => cx.pick(index)}
 					>
-						<row.icon className="size-(--icon-base)" strokeWidth={1.75} />
+						<row.icon />
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
 					</ListRow>
 				))}

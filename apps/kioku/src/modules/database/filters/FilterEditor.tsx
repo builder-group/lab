@@ -161,7 +161,7 @@ const TextValue: React.FC<{
 	const [text, setText] = React.useState(value == null ? '' : String(value));
 	return (
 		<Input
-			size="sm"
+			size="large"
 			autoFocus={autoFocus}
 			inputMode={isNumber ? 'decimal' : undefined}
 			value={text}
@@ -281,7 +281,7 @@ const OptionsValue: React.FC<{
 		<div className="flex min-h-0 flex-col">
 			<div className="flex flex-wrap items-center gap-1 p-1">
 				<Input
-					size="sm"
+					size="large"
 					autoFocus
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}
@@ -322,7 +322,12 @@ const OptionsValue: React.FC<{
 				) : null}
 			</div>
 			{ticked.length > 0 ? (
-				<Button variant="ghost" size="xs" className="mt-1 justify-start" onClick={() => set([])}>
+				<Button
+					variant="ghost"
+					size="regular"
+					className="mt-1 justify-start"
+					onClick={() => set([])}
+				>
 					Clear selection
 				</Button>
 			) : null}
@@ -399,7 +404,7 @@ const DayValue: React.FC<{
 		>
 			<div className="flex px-2 pb-1">
 				<Select
-					size="xs"
+					size="regular"
 					label="Relative date"
 					value={isRelative ? value : EXACT_DATE}
 					options={[
@@ -473,7 +478,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 			<RuleList root={root} onChange={setRoot} properties={properties} depth={0} />
 			<div className="flex items-center gap-1">
 				<Menu>
-					<MenuTrigger render={<Button variant="ghost" size="xs" />}>
+					<MenuTrigger render={<Button variant="ghost" size="regular" />}>
 						<PlusIcon />
 						Add filter rule
 					</MenuTrigger>
@@ -508,7 +513,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
-				<Button variant="ghost" size="xs" intent="error" onClick={onDelete}>
+				<Button variant="ghost" size="regular" intent="error" onClick={onDelete}>
 					<Trash2Icon />
 					Delete filter
 				</Button>
@@ -562,7 +567,7 @@ const RuleList: React.FC<{
 					{isCondition(node) ? (
 						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
-						<div className="bg-base-content/4 border-base-content/8 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
+						<div className="bg-fill-subtle border-separator flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}
@@ -571,7 +576,7 @@ const RuleList: React.FC<{
 							/>
 							<Button
 								variant="ghost"
-								size="xs"
+								size="regular"
 								className="self-start"
 								onClick={() => {
 									const group = groupOf(node);
@@ -601,7 +606,7 @@ const RuleList: React.FC<{
 							render={
 								<IconButton
 									label={isCondition(node) ? 'Rule options' : 'Group options'}
-									size="xs"
+									size="regular"
 									className="mt-0.5"
 								/>
 							}
@@ -697,7 +702,7 @@ export const OperatorSelect: React.FC<{
 	properties: TProperty[];
 	onChange: (filter: TFilter) => void;
 	variant?: 'solid' | 'ghost';
-	size?: 'xs' | 'sm';
+	size?: 'small' | 'regular';
 	className?: string;
 }> = (props) => {
 	const { filter, properties, onChange, variant, size, className } = props;
@@ -738,7 +743,7 @@ const FilterValueEditorInline: React.FC<{
 };
 
 const VALUE_TRIGGER = cn(
-	buttonVariants({ variant: 'solid', size: 'sm' }),
+	buttonVariants({ variant: 'solid', size: 'regular' }),
 	'min-w-0 flex-1 justify-start text-left text-sm font-normal'
 );
 
@@ -761,7 +766,7 @@ const ValueButton: React.FC<{
 					<span className="truncate">{text}</span>
 				)}
 			</PopoverTrigger>
-			<PopoverContent className="w-(--w-menu) p-1">
+			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<FilterValueEditor
 					filter={filter}
 					property={property}

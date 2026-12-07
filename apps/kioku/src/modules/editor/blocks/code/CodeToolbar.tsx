@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Button,
 	CheckIcon,
 	ChevronDownIcon,
 	CopyIcon,
@@ -65,10 +66,16 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 						}
 					}}
 					trigger={
-						<button type="button" className="kioku-code-language" aria-label="Language">
+						<Button
+							variant="bare"
+							size="auto"
+							// code.css draws the button
+							className="kioku-code-language border-0"
+							aria-label="Language"
+						>
 							{languageLabel(language) ?? (language === '' ? 'Plain text' : language)}
 							{!readOnly ? <ChevronDownIcon aria-hidden /> : null}
-						</button>
+						</Button>
 					}
 				/>
 				<ToolbarButton

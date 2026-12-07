@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib';
 import { GripVerticalIcon } from '../display/icons';
+import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**
@@ -26,7 +26,7 @@ export const DragHandle: React.FC<TDragHandleProps> = (props) => {
 				className={cn(GUTTER_BUTTON, HANDLE_WIDTH, 'cursor-grab touch-none', className)}
 				{...rest}
 			>
-				<GripVerticalIcon className="size-(--icon-base)" strokeWidth={1.75} />
+				<GripVerticalIcon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
 			</button>
 		</Tooltip>
 	);
@@ -41,7 +41,7 @@ export type TDragHandleProps = React.ComponentProps<'button'> & {
 
 // Notion's gutter buttons: faint until hovered, a row's height, on its 4px corners
 export const GUTTER_BUTTON =
-	'text-faint hover:bg-base-content/5 hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-fill-hover hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
 // Where a dragged block or row lands, Notion's blue line between them
 export const DROP_LINE = 'bg-primary/40 pointer-events-none h-(--w-indicator) rounded-full';
 // eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle

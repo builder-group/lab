@@ -115,7 +115,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				className={cn(
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
-					!views.layout.hasTopLine && 'border-base-content/11 border-b-[0.5px]',
+					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
 					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
@@ -170,7 +170,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	};
 	if (!isOpen) {
 		return (
-			<IconButton label="Search in view" onClick={() => setIsOpen(true)}>
+			<IconButton size="large" label="Search in view" onClick={() => setIsOpen(true)}>
 				<SearchIcon />
 			</IconButton>
 		);
@@ -195,7 +195,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 				className="text-base-content placeholder:text-faint w-36 min-w-0 bg-transparent text-sm outline-none"
 			/>
 			{search !== '' ? (
-				<IconButton label="Clear search" size="2xs" onClick={close}>
+				<IconButton label="Clear search" size="small" onClick={close}>
 					<XIcon />
 				</IconButton>
 			) : null}
@@ -327,7 +327,9 @@ const ViewSettings: React.FC<{
 			}}
 		>
 			<PopoverTrigger
-				render={<IconButton label="View settings" intent={isSet ? 'primary' : 'neutral'} />}
+				render={
+					<IconButton size="large" label="View settings" intent={isSet ? 'primary' : 'neutral'} />
+				}
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
@@ -402,7 +404,7 @@ const ViewSettings: React.FC<{
 								<Select
 									label="Load limit"
 									variant="ghost"
-									size="xs"
+									size="regular"
 									value={String(loadLimit.value)}
 									options={VIEW_BLOCK_LIMITS.map((n) => ({
 										value: String(n),
@@ -468,8 +470,14 @@ interface TTitleSwitch {
 	onChange: (isShown: boolean) => void;
 }
 
-// Tabs as ghost buttons, the shown one marked `data-selected`
-const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
+/*
+ * A view's tab, Notion's: a pill 28px tall with the view's layout icon, the shown one on the selected fill and in
+ * medium weight, marked `data-selected`
+ */
+const TAB = cn(
+	buttonVariants({ variant: 'ghost', size: 'large' }),
+	'gap-1.5 rounded-full px-2.5 data-selected:font-medium'
+);
 
 /**
  * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
@@ -526,11 +534,11 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	const [renaming, setRenaming] = React.useState<number | null>(null);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
-	const [isFolded, setIsFolded] = React.useState(false);
+	const [shown, setShown] = React.useState<number[] | null>(null);
 	const names = views.views.map((v) => v.name).join('\u0000');
 
-	// Shows every tab while the row has room for them all, measured from an unseen copy of them, else the shown one
-	// alone, its menu listing the others, as Notion's do
+	// Shows the tabs that fit, in order and the shown one always, then "N more…" for the rest, as Notion's do, measured
+	// from an unseen copy of every tab and of the more button
 	React.useLayoutEffect(() => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
@@ -538,19 +546,20 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 			return;
 		}
 		const update = (): void => {
-			const widths = Array.from(measure.children, (child) => (child as HTMLElement).offsetWidth);
-			const available = row.clientWidth - (canEdit ? 24 + TAB_GAP : 0);
-			const needed = widths.reduce((sum, width) => sum + width + TAB_GAP, -TAB_GAP);
-			setIsFolded(widths.length > 1 && needed > available);
+			const children = Array.from(measure.children) as HTMLElement[];
+			const more = children.pop()?.offsetWidth ?? 0;
+			const widths = children.map((child) => child.offsetWidth);
+			const available = row.clientWidth - (canEdit ? ADD_VIEW + TAB_GAP : 0);
+			setShown(fitTabs(widths, views.activeIndex, available, more));
 		};
 		update();
 		const observer = new ResizeObserver(update);
 		observer.observe(row);
 		return () => observer.disconnect();
-	}, [names, canEdit]);
+	}, [names, canEdit, views.activeIndex]);
 
-	const shown = isFolded ? [views.activeIndex] : views.views.map((_view, i) => i);
-	const otherViews = isFolded ? <OtherViews views={views} /> : null;
+	const shownTabs = shown ?? views.views.map((_view, i) => i);
+	const hidden = views.views.map((_view, i) => i).filter((i) => !shownTabs.includes(i));
 
 	return (
 		<div
@@ -564,15 +573,20 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 			>
 				{views.views.map((view, i) => {
 					return (
-						<span key={view.name} className={TAB}>
+						<span
+							key={view.name}
+							data-selected={i === views.activeIndex ? '' : undefined}
+							className={TAB}
+						>
 							<LayoutIcon view={view} />
 							{view.name}
 							{i === views.activeIndex ? <ChevronDownIcon className="size-(--icon-xs)" /> : null}
 						</span>
 					);
 				})}
+				<span className={TAB}>{moreLabel(views.views.length)}</span>
 			</div>
-			{shown.map((i) => {
+			{shownTabs.map((i) => {
 				const view = views.views[i];
 				if (view == null) {
 					return null;
@@ -612,7 +626,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 							</MenuTrigger>
 							<MenuContent>
-								{otherViews}
 								<LayoutChoice views={views} properties={properties} />
 							</MenuContent>
 						</Menu>
@@ -620,9 +633,10 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				}
 				if (!isActive) {
 					return (
-						<button
+						<Button
 							key={view.name}
-							type="button"
+							variant="ghost"
+							size="large"
 							data-selected={isActive ? '' : undefined}
 							aria-pressed={isActive}
 							onClick={() => views.select(view.name)}
@@ -630,7 +644,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-						</button>
+						</Button>
 					);
 				}
 				// The shown view opens its menu, like Notion
@@ -642,7 +656,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 							<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
-							{otherViews}
 							<LayoutChoice views={views} properties={properties} />
 							<MenuSeparator />
 							<MenuGroup>
@@ -685,10 +698,13 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					</Menu>
 				);
 			})}
+			{hidden.length > 0 ? <MoreViews views={views} hidden={hidden} /> : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
-					<MenuTrigger render={<IconButton label="Add a view" size="xs" className="shrink-0" />}>
+					<MenuTrigger
+						render={<IconButton label="Add a view" size="regular" className="shrink-0" />}
+					>
 						<PlusIcon />
 					</MenuTrigger>
 					<MenuContent>
@@ -719,24 +735,65 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	);
 };
 
-/** The other views, first in the shown tab's menu while the row has room for that tab only */
-const OtherViews: React.FC<{ views: TViews }> = (props) => {
-	const { views } = props;
+// The add-a-view button's width beside the tabs
+const ADD_VIEW = 24;
+
+/**
+ * The tabs that fit in `available`, in order: as many from the first as leave room for the more button when some don't
+ * fit, with the shown one taking the last place when it would be left out
+ */
+export function fitTabs(
+	widths: readonly number[],
+	active: number,
+	available: number,
+	more: number
+): number[] {
+	const total = widths.reduce((sum, width) => sum + width + TAB_GAP, -TAB_GAP);
+	if (total <= available) {
+		return widths.map((_width, i) => i);
+	}
+	const room = available - more - TAB_GAP;
+	const fitted: number[] = [];
+	let used = -TAB_GAP;
+	for (const [i, width] of widths.entries()) {
+		if (used + TAB_GAP + width > room) {
+			break;
+		}
+		used += TAB_GAP + width;
+		fitted.push(i);
+	}
+	if (!fitted.includes(active)) {
+		while (fitted.length > 0 && used + TAB_GAP + (widths[active] ?? 0) > room) {
+			const last = fitted.pop() ?? 0;
+			used -= TAB_GAP + (widths[last] ?? 0);
+		}
+		fitted.push(active);
+	}
+	return fitted;
+}
+
+function moreLabel(count: number): string {
+	return `${String(count)} more…`;
+}
+
+/** "N more…" after the tabs that fit, Notion's, listing the views that don't */
+const MoreViews: React.FC<{ views: TViews; hidden: number[] }> = (props) => {
+	const { views, hidden } = props;
 	return (
-		<>
-			<MenuGroup>
-				<MenuLabel>Views</MenuLabel>
-				{views.views.map((view, i) =>
-					i === views.activeIndex ? null : (
+		<Menu>
+			<MenuTrigger className={cn(TAB, 'shrink-0')}>{moreLabel(hidden.length)}</MenuTrigger>
+			<MenuContent>
+				{hidden.map((i) => {
+					const view = views.views[i];
+					return view == null ? null : (
 						<MenuItem key={view.name} onClick={() => views.select(view.name)}>
 							<LayoutIcon view={view} />
 							{view.name}
 						</MenuItem>
-					)
-				)}
-			</MenuGroup>
-			<MenuSeparator />
-		</>
+					);
+				})}
+			</MenuContent>
+		</Menu>
 	);
 };
 
@@ -901,14 +958,19 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button variant="ghost" size="xs" disabled={!shown.length} onClick={() => setColumns([])}>
+				<Button
+					variant="ghost"
+					size="regular"
+					disabled={!shown.length}
+					onClick={() => setColumns([])}
+				>
 					Hide all
 				</Button>
 			</div>
 			{ordered.map((property, i) => (
 				<div
 					key={property.name}
-					className={cn(row, drag?.to === i && 'bg-base-content/5')}
+					className={cn(row, drag?.to === i && 'bg-fill-hover')}
 					style={{ height: ROW_HEIGHT }}
 				>
 					<span
@@ -941,7 +1003,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 					<span className="flex-1 truncate">{property.name}</span>
 					<IconButton
 						label={`Hide ${property.name}`}
-						size="2xs"
+						size="small"
 						onClick={() => setColumns(names.filter((n) => n !== property.name))}
 					>
 						<EyeIcon />
@@ -954,7 +1016,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
 						<Button
 							variant="ghost"
-							size="xs"
+							size="regular"
 							onClick={() => setColumns(properties.map((p) => p.name))}
 						>
 							Show all
@@ -967,7 +1029,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 							<span className="text-muted flex-1 truncate">{property.name}</span>
 							<IconButton
 								label={`Show ${property.name}`}
-								size="2xs"
+								size="small"
 								onClick={() => setColumns([...names, property.name])}
 							>
 								<EyeOffIcon />

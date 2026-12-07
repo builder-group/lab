@@ -1,15 +1,14 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn } from '@/lib';
 import { ChevronRightIcon } from '../display/icons';
+import { cn } from '../lib';
 
 /**
- * A 28px sidebar row: a 14px icon in the row's own color, 13px medium label in the first muted tone. Hover
- * is a light section fill and the active row a stronger secondary fill in the text color, so the open page stays
- * clear while the pointer rests on another row. While the window is in the background, the active fill fades like
- * macOS source lists. Renders a button unless `render` says otherwise, such as a div for rows that hold buttons
- * of their own.
+ * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
+ * at SF Regular's weight, rounded inside the sidebar's inset. The pointer's fill is the hover token and the open
+ * page's the selected one, which stays the same while the window is in the background, as Finder's does. Renders a
+ * button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	const { isActive = false, render, className, ...rest } = props;
@@ -18,13 +17,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 		render,
 		props: mergeProps<'button'>(
 			{
+				'data-slot': 'sidebar-row',
 				'data-active': isActive ? '' : undefined,
-				'className': cn(
-					'group/row text-muted not-data-active:hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
-					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row)",
-					'data-active:bg-base-content/8 data-active:text-base-content inactive:data-active:bg-base-content/4 inactive:data-active:text-muted',
-					className
-				)
+				'className': cn(SIDEBAR_ROW, className)
 			} as React.ComponentProps<'button'>,
 			rest
 		)
@@ -33,8 +28,103 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 
 export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?: boolean };
 
+const SIDEBAR_ROW = cn(
+	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-card) px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
+	'not-data-active:hover:bg-fill-hover data-active:bg-fill-selected',
+	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sidebar)"
+);
+
 /**
- * A section heading in the sidebar, with an action such as New page that shows on hover. With `onToggle`, a click on
+ * A row of the sidebar's tree, a `SidebarRow` indented by its `depth`: a leading slot with its icon, which turns into
+ * the disclosure triangle under the pointer when the row holds more, as Notion's; its label; a quiet `status` at its
+ * end, such as a dot; and `actions` that take the status's place under the pointer or while one of their menus is
+ * open. `expandLabel` names the triangle, such as "Show pages inside".
+ */
+export const TreeRow: React.FC<TTreeRowProps> = (props) => {
+	const {
+		depth = 0,
+		icon,
+		isExpanded,
+		onExpandedChange,
+		expandLabel,
+		status,
+		actions,
+		style,
+		className,
+		children,
+		...rest
+	} = props;
+	const isExpandable = onExpandedChange != null;
+	return (
+		<SidebarRow
+			{...rest}
+			style={{ paddingLeft: `calc(${String(depth)} * var(--tree-indent) + 8px)`, ...style }}
+			className={cn('pr-1', className)}
+		>
+			<span className="relative -ml-0.5 flex size-5 shrink-0 items-center justify-center">
+				<span
+					className={cn(
+						'flex items-center justify-center',
+						isExpandable && 'group-hover/row:opacity-0'
+					)}
+				>
+					{icon}
+				</span>
+				{isExpandable ? (
+					<button
+						type="button"
+						tabIndex={-1}
+						aria-label={expandLabel}
+						onClick={(event) => {
+							event.stopPropagation();
+							onExpandedChange(isExpanded !== true);
+						}}
+						className="hover:bg-fill-hover absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
+					>
+						<ChevronRightIcon
+							className={cn(
+								'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150 [--icon-stroke:var(--icon-stroke-control)]',
+								isExpanded === true && 'rotate-90'
+							)}
+						/>
+					</button>
+				) : null}
+			</span>
+			{children}
+			{status != null ? (
+				<span className="flex shrink-0 items-center group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden">
+					{status}
+				</span>
+			) : null}
+			{actions != null ? (
+				<div
+					className="hidden items-center group-hover/row:flex group-has-[[data-popup-open]]/row:flex"
+					onClick={(event) => event.stopPropagation()}
+				>
+					{actions}
+				</div>
+			) : null}
+		</SidebarRow>
+	);
+};
+
+export type TTreeRowProps = Omit<TSidebarRowProps, 'children'> & {
+	/** How deep the row is in the tree, 0 for the top */
+	depth?: number;
+	icon: React.ReactNode;
+	isExpanded?: boolean;
+	/** Given for a row that holds more, which shows the disclosure triangle */
+	onExpandedChange?: (isExpanded: boolean) => void;
+	expandLabel?: string;
+	/** At the row's end until the pointer is over it, such as a dot for what waits */
+	status?: React.ReactNode;
+	/** At the row's end under the pointer, such as its ⋯ and + */
+	actions?: React.ReactNode;
+	children: React.ReactNode;
+};
+
+/**
+ * A section heading in the sidebar, macOS's: 11/14 semibold in the secondary tone on a 28px band, with an action such as New page that shows on hover. With `onToggle`, a click on
  * the heading folds the section, as Notion's Private does, a chevron after the label showing on hover and while
  * folded. The label sits on the left and what describes the section on the right: `count` in a lighter tone, such as
  * how many files Changes holds, or a `badge`, which always shows, after the hover action.
@@ -54,7 +144,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					type="button"
 					aria-expanded={isOpen}
 					onClick={() => onToggle(!isOpen)}
-					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-(--h-row-sm) min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
+					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-(--h-row-sm) min-w-0 items-center gap-1.5 rounded px-1 text-xs font-semibold transition-colors duration-100 outline-none select-none"
 				>
 					{heading}
 					<ChevronRightIcon
@@ -66,7 +156,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					/>
 				</button>
 			) : (
-				<span className="text-subtle flex min-w-0 items-center gap-1.5 text-xs font-medium">
+				<span className="text-subtle flex min-w-0 items-center gap-1.5 text-xs font-semibold">
 					{heading}
 				</span>
 			)}

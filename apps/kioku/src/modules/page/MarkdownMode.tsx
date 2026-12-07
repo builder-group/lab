@@ -11,10 +11,10 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 	const { initial, readOnly, autoFocus, caret, onReady, onChange, onDone } = props;
 	return (
 		<section aria-label="Markdown" className="mt-3">
-			<div className="border-base-content/8 flex h-(--h-row-lg) items-center justify-between border-b-[0.5px]">
+			<div className="border-separator flex h-(--h-row-lg) items-center justify-between border-b-[0.5px]">
 				<span className="text-subtle text-xs">Markdown</span>
 				{/* The shortcut shows beside Done, so the way back and forth is learned */}
-				<Button variant="soft" size="sm" onClick={onDone}>
+				<Button variant="soft" size="large" onClick={onDone}>
 					Done
 					<Kbd aria-hidden>⇧⌘\</Kbd>
 				</Button>

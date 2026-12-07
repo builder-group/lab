@@ -51,7 +51,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}
 						onChange={(value) => onSet(rows, setting.name, value)}
-						className="h-(--h-control-sm) min-w-24 flex-1"
+						className="h-(--h-control-large) min-w-24 flex-1"
 					/>
 				</div>
 			) : (
@@ -59,7 +59,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 				<Popover open={isPicking} onOpenChange={setIsPicking}>
 					<PopoverTrigger
 						render={
-							<Button variant="ghost" size="xs" className="shrink-0">
+							<Button variant="ghost" size="regular" className="shrink-0">
 								<ListIcon />
 								Set property
 							</Button>
@@ -78,7 +78,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 					</PopoverContent>
 				</Popover>
 			)}
-			<Button variant="ghost" size="xs" className="shrink-0" onClick={onTrash}>
+			<Button variant="ghost" size="regular" className="shrink-0" onClick={onTrash}>
 				<Trash2Icon />
 				Move to Trash
 			</Button>

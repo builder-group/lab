@@ -5,6 +5,8 @@ import {
 	Button,
 	Card,
 	CARD_VARIANTS,
+	Checkbox,
+	ChevronsRightIcon,
 	CloudCheckIcon,
 	CompassIcon,
 	EllipsisIcon,
@@ -15,6 +17,7 @@ import {
 	HistoryIcon,
 	IconButton,
 	ImageIcon,
+	InfoIcon,
 	ItalicIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
@@ -36,12 +39,13 @@ import {
 	ToolbarMenuButton,
 	ToolbarSeparator,
 	Trash2Icon,
+	TreeRow,
 	UnderlineIcon,
 	WindowHeader
 } from '@/components';
 import { cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
-import { Row, Section } from '../kit/Section';
+import { Row, Section, States } from '../kit/Section';
 
 const Layout: React.FC = () => (
 	<>
@@ -81,7 +85,7 @@ const Layout: React.FC = () => (
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
-							<IconButton label="More actions" size="xs" variant="solid">
+							<IconButton label="More actions" size="regular" variant="solid">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -95,7 +99,7 @@ const Layout: React.FC = () => (
 				<Tile
 					variant="dashed"
 					className="w-(--w-card)"
-					preview={<CompassIcon className="size-(--icon-lg)" />}
+					preview={<CompassIcon className="size-(--icon-xl)" />}
 					title="Take the tour"
 					meta={['Sample workspace']}
 				/>
@@ -117,18 +121,19 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="WindowHeader"
-			doc="The 44px row across the top of a tab's card: crumbs on the left, actions on the right"
+			doc="The one bar at the top of every pane, 44px: a tab's page, Settings, a review, the side and center peek and the page panel; its buttons are a toolbar's, large with 18px icons and no bezel"
+			props="leading, children, trailing, isDragRegion, className"
 		>
 			<Row
 				label="Crumbs and actions"
-				rule="Leading for a toggle, children are the crumbs, trailing the page's actions"
+				rule="Leading for a toggle, children are the crumbs, trailing the page's actions; empty space drags the window"
 				isWide
 			>
 				<Card className="w-full">
 					<WindowHeader
 						className="pr-1.5 pl-4"
 						trailing={
-							<IconButton label="Page actions">
+							<IconButton label="Page actions" size="large">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -139,17 +144,68 @@ const Layout: React.FC = () => (
 					</WindowHeader>
 				</Card>
 			</Row>
+			<Row
+				label="A side surface's bar"
+				rule="The peek's and the page panel's: close first, then the surface's own controls, a labeled button taking the bar's 18px icon"
+				isWide
+			>
+				<Card className="w-full">
+					<WindowHeader
+						className="gap-0.5 px-2"
+						leading={
+							<IconButton label="Close" size="large">
+								<ChevronsRightIcon />
+							</IconButton>
+						}
+					>
+						<Button variant="ghost" size="large" data-selected="" className="gap-1.5">
+							<InfoIcon />
+							Info
+						</Button>
+						<Button variant="ghost" size="large" className="gap-1.5">
+							<HistoryIcon />
+							History
+						</Button>
+					</WindowHeader>
+				</Card>
+			</Row>
 		</Section>
 		<Section
 			title="Sidebar"
-			doc="The window's left column: sections of 28px rows on the window background"
+			doc="The window's left column, macOS's source list: sections of 32px rows on the window background, 10px in from its edges"
+			props="SidebarRow isActive, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
-				rule="Hover a light fill; the open page a stronger one, which fades while the window is in the background"
+				rule="32px, 13/400 in the label color, 18px icons; a section's heading 11/14 semibold on a 28px band; a tree's rows indent 12px a level and show their triangle and actions under the pointer"
 				isWide
 			>
 				<SidebarExample />
+			</Row>
+			<Row
+				label="States"
+				rule="The hover fill under the pointer, the selected fill for the open page, the same while the window is in the background, and the inner ring on keyboard focus"
+			>
+				<div className="bg-base-300 rounded p-2.5">
+					<States states={['rest', 'hover', 'focus']}>
+						{(pin) => (
+							<SidebarRow {...pin} className="w-44">
+								<FileTextIcon />
+								Reading list
+							</SidebarRow>
+						)}
+					</States>
+				</div>
+				<div className="bg-base-300 rounded p-2.5">
+					<States states={['selected']}>
+						{() => (
+							<SidebarRow isActive className="w-44">
+								<FileTextIcon />
+								Reading list
+							</SidebarRow>
+						)}
+					</States>
+				</div>
 			</Row>
 			<Row
 				label="ResizeRail"
@@ -163,14 +219,14 @@ const Layout: React.FC = () => (
 			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
 		>
 			<Row
-				label="base"
-				rule="36px over selected text: a menu button for Turn into, then 28px marks, groups split by hairlines"
+				label="large"
+				rule="36px over selected text: a menu button for Turn into, then large buttons with page content's 16px icons, groups split by hairlines"
 			>
-				<Toolbar size="base" aria-label="Format text">
+				<Toolbar size="large" aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
 					<ToolbarSeparator />
 					<ToolbarButton
-						size="sm"
+						size="large"
 						label="Bold"
 						shortcut="⌘B"
 						data-selected=""
@@ -178,17 +234,17 @@ const Layout: React.FC = () => (
 					>
 						<BoldIcon />
 					</ToolbarButton>
-					<ToolbarButton size="sm" label="Italic" shortcut="⌘I" className="text-base-content">
+					<ToolbarButton size="large" label="Italic" shortcut="⌘I" className="text-base-content">
 						<ItalicIcon />
 					</ToolbarButton>
-					<ToolbarButton size="sm" label="Underline" shortcut="⌘U" className="text-base-content">
+					<ToolbarButton size="large" label="Underline" shortcut="⌘U" className="text-base-content">
 						<UnderlineIcon />
 					</ToolbarButton>
 				</Toolbar>
 			</Row>
 			<Row
-				label="sm"
-				rule="28px in a block's top-right corner, 24px buttons, ⋯ for the block menu last"
+				label="regular"
+				rule="28px in a block's top-right corner, regular buttons, ⋯ for the block menu last"
 			>
 				<Toolbar aria-label="Block tools">
 					<ToolbarButton label="Align">
@@ -213,7 +269,7 @@ const Layout: React.FC = () => (
 				rule="What is going on, at most three ghost actions, the one filled action that finishes, then ×"
 				isWide
 			>
-				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar
 						label="Selected pages"
 						priority={BAR_PRIORITY.selection}
@@ -221,10 +277,10 @@ const Layout: React.FC = () => (
 						closeLabel="Clear selection"
 					>
 						<FloatingBarLead>2 selected</FloatingBarLead>
-						<Button variant="ghost" size="xs">
+						<Button variant="ghost" size="regular">
 							Set property
 						</Button>
-						<Button variant="ghost" size="xs" intent="error">
+						<Button variant="ghost" size="regular" intent="error">
 							<Trash2Icon />
 							Move to Trash
 						</Button>
@@ -232,13 +288,13 @@ const Layout: React.FC = () => (
 				</FloatingBarHost>
 			</Row>
 			<Row label="Waiting for a choice" rule="No ×: it stays until the choice is made" isWide>
-				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
 						<FloatingBarLead>
 							<HistoryIcon className="text-faint size-(--icon-sm)" />
 							Version of 2 Dec
 						</FloatingBarLead>
-						<Button intent="primary" size="xs">
+						<Button intent="primary" size="regular">
 							Restore version
 						</Button>
 					</FloatingBar>
@@ -247,24 +303,40 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="SettingsHeader and SettingsGroup"
-			doc="A Settings page: its title and one line, then its settings in groups, a noun over a card of rows"
+			doc="A Settings pane, System Settings': the pane's title in its bar, then its settings in groups, a noun over a borderless card of rows in a 640px column"
+			props="SettingsGroup title, description · SettingsHeader title, description, children"
 		>
 			<Row
 				label="SettingsHeader"
-				rule="A page's title and what it holds in one line; a control for the whole page sits on its right"
+				rule="A documentation page's title and one line, such as this page's categories; a settings pane has none, its title is the bar's"
 				isWide
 			>
 				<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
 			</Row>
 			<Row
 				label="SettingsGroup"
-				rule="Its card reaches 16px past the column, so the rows' text lines up under the heading"
+				rule="Its heading 13/16 bold 8px above the card; the card on the group fill, radius 10, no border; rows at least 38px, hairlines inset 10px; groups 24px apart"
 				isWide
 			>
-				<div className="w-full px-4">
+				<div className="flex w-full flex-col gap-6">
 					<SettingsGroup title="Appearance">
 						<SettingRow label="Wrap code" description="Long lines in code blocks wrap">
 							<Switch aria-label="Wrap code" />
+						</SettingRow>
+						<SettingRow label="Load embeds">
+							<Select<'auto' | 'click'>
+								variant="ghost"
+								label="Load embeds"
+								value="auto"
+								onValueChange={() => undefined}
+								options={[
+									{ value: 'auto', label: 'Automatically' },
+									{ value: 'click', label: 'On click' }
+								]}
+							/>
+						</SettingRow>
+						<SettingRow label="Show the page panel">
+							<Checkbox size="small" defaultChecked aria-label="Show the page panel" />
 						</SettingRow>
 					</SettingsGroup>
 				</div>
@@ -306,7 +378,7 @@ const Layout: React.FC = () => (
 				/>
 			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
-				<Button variant="outline" size="sm">
+				<Button variant="outline" size="regular">
 					Reveal in Finder
 				</Button>
 			</SettingRow>
@@ -315,7 +387,7 @@ const Layout: React.FC = () => (
 				description="isStacked puts a control below its text, for a field that needs the width"
 				isStacked
 			>
-				<div className="bg-primary/20 h-(--h-control-base) max-w-80 rounded" />
+				<div className="bg-primary/20 h-(--h-control-large) max-w-80 rounded" />
 			</SettingRow>
 			<Row
 				label="Narrow"
@@ -344,34 +416,53 @@ const Layout: React.FC = () => (
 
 const SidebarExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(true);
+	const [isExpanded, setIsExpanded] = React.useState(true);
 	return (
-		<div className="bg-base-300 flex w-64 flex-col gap-px rounded p-2">
+		<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
 			<SidebarSection
 				label="Private"
 				isOpen={isOpen}
 				onToggle={setIsOpen}
 				action={
-					<IconButton label="New page" size="2xs">
+					<IconButton label="New page" size="small">
 						<PlusIcon />
 					</IconButton>
 				}
 			/>
 			{isOpen ? (
 				<>
-					<SidebarRow>
-						<FileTextIcon />
-						Reading list
-					</SidebarRow>
-					<SidebarRow isActive>
-						<span className="icon-glyph size-(--icon-row)">
-							<span>🌱</span>
-						</span>
-						Garden
-					</SidebarRow>
-					<SidebarRow className="pl-7">
-						<FileTextIcon />
-						Indented subpage
-					</SidebarRow>
+					<TreeRow
+						icon={<FileTextIcon />}
+						isExpanded={isExpanded}
+						onExpandedChange={setIsExpanded}
+						expandLabel="Show pages inside"
+						actions={
+							<IconButton label="New page inside" size="small">
+								<PlusIcon />
+							</IconButton>
+						}
+					>
+						<span className="label-fade flex-1">Reading list</span>
+					</TreeRow>
+					{isExpanded ? (
+						<TreeRow
+							depth={1}
+							icon={<FileTextIcon />}
+							status={<span className="bg-accent mr-1 size-1.5 rounded-full" />}
+						>
+							<span className="label-fade flex-1">A subpage, with a dot</span>
+						</TreeRow>
+					) : null}
+					<TreeRow
+						isActive
+						icon={
+							<span className="icon-glyph size-(--icon-sidebar)">
+								<span>🌱</span>
+							</span>
+						}
+					>
+						<span className="label-fade flex-1">Garden</span>
+					</TreeRow>
 				</>
 			) : null}
 			<SidebarSection
@@ -420,6 +511,7 @@ export const LAYOUT: TCategoryContent = {
 		WindowHeader,
 		SidebarRow,
 		SidebarSection,
+		TreeRow,
 		ResizeRail,
 		FloatingBarHost,
 		FloatingBar,

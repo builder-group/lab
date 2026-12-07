@@ -55,7 +55,7 @@ export const Pickers: React.FC = () => (
 				rule="Remove shows only while an icon is set; Upload is the caller's. The bar at the foot jumps to a category and marks the one in view, and hides while a search filters the list"
 				isWide
 			>
-				<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-picker) rounded-(--radius-overlay) border-[0.5px]">
+				<div className="bg-overlay border-separator shadow-overlay w-(--w-picker) rounded-(--radius-overlay) border-[0.5px]">
 					<EmojiPicker
 						onPick={() => undefined}
 						onRemove={() => undefined}
@@ -101,7 +101,7 @@ export const Pickers: React.FC = () => (
 		>
 			<Row label="Idle and hovered" rule="Faint until hovered; its tooltip says both what it does">
 				<DragHandle menuKeys="⌘/" />
-				<span className="bg-overlay border-base-content/11 shadow-overlay rounded border-[0.5px] px-2 py-1 text-xs font-medium">
+				<span className="bg-overlay border-separator shadow-overlay rounded border-[0.5px] px-2 py-1 text-xs font-medium">
 					<GutterHint
 						lines={[
 							['Drag', 'to move'],
@@ -125,7 +125,7 @@ const DateExample: React.FC<{
 	const [format, setFormat] = React.useState('default');
 	const [value, setValue] = React.useState<TDateRange | null>({ start: TODAY, end: null });
 	return (
-		<div className="bg-overlay border-base-content/11 shadow-overlay w-(--w-menu-lg) rounded-(--radius-overlay) border-[0.5px] p-2">
+		<div className="bg-overlay border-separator shadow-overlay w-(--w-menu-lg) rounded-(--radius-overlay) border-[0.5px] p-2">
 			<DatePicker
 				value={value}
 				onChange={setValue}
@@ -167,7 +167,7 @@ const SearchExample: React.FC<{ query?: string; onCreate?: boolean }> = (props) 
 	const [query, setQuery] = React.useState(props.query ?? '');
 	const [chosen, setChosen] = React.useState('doing');
 	return (
-		<div className="bg-overlay border-base-content/11 shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
+		<div className="bg-overlay border-separator shadow-overlay flex h-56 w-(--w-menu) flex-col rounded-(--radius-overlay) border-[0.5px]">
 			<SearchList
 				items={STATUSES.map((item) => ({ ...item, isSelected: item.value === chosen }))}
 				query={query}

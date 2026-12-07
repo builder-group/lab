@@ -1,6 +1,6 @@
 // Notion's lines: a hairline under and right of every body cell, the last row's too, so the rows are a grid open at
 // its sides, and a cell's edges are there to aim at
-export const CELL_LINE = 'border-base-content/9 border-r';
+export const CELL_LINE = 'border-separator border-r';
 
 // A row's cells on the table's fill, opaque as it is, and without a hover fill, as Notion's
 export const BODY_ROW =

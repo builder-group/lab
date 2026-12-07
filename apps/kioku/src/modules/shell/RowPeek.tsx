@@ -14,7 +14,8 @@ import {
 	MenuTrigger,
 	PLACE_ICONS,
 	ToolbarMenuButton,
-	ToolbarSeparator
+	ToolbarSeparator,
+	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
@@ -190,7 +191,7 @@ const CenterPeek: React.FC<TPeekProps> = (props) => {
 						aria-label="Center peek"
 						aria-hidden={isLeaving || undefined}
 						className={cn(
-							'bg-base-200 text-base-content border-base-content/11 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+							'bg-base-200 text-base-content border-separator shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
 							POPUP_MOTION
 						)}
 					>
@@ -265,7 +266,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	// rather than as a second button of the same window glyph.
 	const controls = (
 		<>
-			<IconButton label="Open as full page" size="bar" onClick={openFull}>
+			<IconButton label="Open as full page" size="large" onClick={openFull}>
 				<PLACE_ICONS.full_page />
 			</IconButton>
 			{isRow ? <ToolbarSeparator /> : null}
@@ -276,7 +277,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						render={
 							<ToolbarMenuButton
 								aria-label="Switch peek mode"
-								className="h-(--h-bar-button) gap-0.5 px-1 [&>svg:last-child]:opacity-60"
+								className="h-(--h-control-large) gap-0.5 px-1 [&>svg:last-child]:opacity-60"
 							/>
 						}
 					>
@@ -312,13 +313,18 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					<ToolbarSeparator />
 					<IconButton
 						label="Previous page"
-						size="bar"
+						size="large"
 						disabled={previous == null}
 						onClick={() => go(previous)}
 					>
 						<ChevronUpIcon />
 					</IconButton>
-					<IconButton label="Next page" size="bar" disabled={next == null} onClick={() => go(next)}>
+					<IconButton
+						label="Next page"
+						size="large"
+						disabled={next == null}
+						onClick={() => go(next)}
+					>
 						<ChevronDownIcon />
 					</IconButton>
 				</>
@@ -344,7 +350,9 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					isSide ? (
 						<SideSurfaceBar>{controls}</SideSurfaceBar>
 					) : (
-						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
+						<WindowHeader isDragRegion={false} className="px-2">
+							<div className="flex min-w-0 flex-1 items-center gap-0.5">{controls}</div>
+						</WindowHeader>
 					)
 				}
 				panel={{ path: target.path, views: isDatabase ? DATABASE_VIEWS : PAGE_VIEWS }}

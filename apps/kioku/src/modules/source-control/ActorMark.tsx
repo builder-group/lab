@@ -114,7 +114,7 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 					className={cn(
 						SLOT[size],
 						AGENT_TEXT[size],
-						'agent-avatar relative flex shrink-0 items-center justify-center rounded font-semibold tracking-[-0.02em] select-none',
+						'agent-avatar relative flex shrink-0 items-center justify-center rounded font-semibold select-none',
 						className
 					)}
 				>

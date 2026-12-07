@@ -1,9 +1,8 @@
-import { mergeProps } from '@base-ui/react/merge-props';
-import { useRender } from '@base-ui/react/use-render';
+import type { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn, scrollIntoList } from '@/lib';
-import { CheckIcon } from '../display/icons';
-import { OVERLAY_ROW, OVERLAY_SURFACE } from './classes';
+import { cn, scrollIntoList } from '../lib';
+import { OVERLAY_SURFACE } from './classes';
+import { Row, SUBMENU_GAP, type TRowIntent, type TRowSize } from './Row';
 import type { TSubmenuAim } from './submenu-aim';
 
 /**
@@ -143,47 +142,33 @@ interface TChosen {
 }
 
 /**
- * A row of a list whose focus stays elsewhere, highlighted by `useListNavigation` through `data-highlighted`: the menu
- * row's look, 28px with a muted 14px icon. A press doesn't take focus, so typing goes on in the search field or the
- * editor. `isChecked` marks the current choice with a check at its end; `intent="error"` makes it red. It is a `div`
- * unless `render` says otherwise, such as a `label` around a checkbox.
+ * A row of a list whose focus stays elsewhere, highlighted by `useListNavigation` through `data-highlighted`: the
+ * library's `Row`, a picker's 28px by default, as the list has a search field above it. A press doesn't take focus, so
+ * typing goes on in the search field or the editor. `isChecked` marks the current choice with a check at its end;
+ * `intent="error"` makes it red. It is a `div` unless `render` says otherwise, such as a `label` around a checkbox.
  */
 export const ListRow: React.FC<TListRowProps> = (props) => {
-	const {
-		intent = 'neutral',
-		isChecked = false,
-		isDisabled = false,
-		render,
-		className,
-		children,
-		...rest
-	} = props;
-	return useRender({
-		defaultTagName: 'div',
-		render,
-		props: mergeProps<'div'>(
-			{
-				'role': 'option',
-				'data-slot': 'list-row',
-				'data-intent': intent,
-				'data-disabled': isDisabled ? '' : undefined,
-				'aria-disabled': isDisabled ? true : undefined,
-				'onPointerDown': (event) => event.preventDefault(),
-				'className': cn(OVERLAY_ROW, isChecked && 'pr-7', className),
-				'children': (
-					<>
-						{children}
-						{isChecked ? <CheckIcon className="text-base-content absolute right-2" /> : null}
-					</>
-				)
-			} as React.ComponentProps<'div'>,
-			rest
-		)
-	});
+	const { size = 'picker', isDisabled = false, onPointerDown, ...rest } = props;
+	return (
+		<Row
+			role="option"
+			data-slot="list-row"
+			data-disabled={isDisabled ? '' : undefined}
+			aria-disabled={isDisabled ? true : undefined}
+			size={size}
+			onPointerDown={(event) => {
+				event.preventDefault();
+				onPointerDown?.(event);
+			}}
+			{...rest}
+		/>
+	);
 };
 
 export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeave'> & {
-	'intent'?: 'neutral' | 'error';
+	'intent'?: TRowIntent;
+	/** A picker's 28px by default; `blocks` for the `/` menu and other lists of blocks */
+	'size'?: TRowSize;
 	/** The current choice, such as a block's own type in Turn into */
 	'isChecked'?: boolean;
 	'isDisabled'?: boolean;
@@ -238,11 +223,15 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 			aria-label={label}
 			onPointerEnter={aim.cancel}
 			data-side={place.side}
-			style={{ top: place.top, maxHeight: place.maxHeight }}
+			style={{
+				top: place.top,
+				maxHeight: place.maxHeight,
+				[place.side === 'right' ? 'marginLeft' : 'marginRight']: SUBMENU_GAP
+			}}
 			className={cn(
 				OVERLAY_SURFACE,
-				'absolute w-(--w-menu-sm) overflow-y-auto p-1',
-				place.side === 'right' ? 'left-full ml-1' : 'right-full mr-1',
+				'absolute w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
+				place.side === 'right' ? 'left-full' : 'right-full',
 				className
 			)}
 		>

@@ -4,16 +4,11 @@ import {
 	CopyIcon,
 	FilePlusIcon,
 	Input,
-	LinkIcon,
 	ListRow,
 	ListSubmenu,
 	MenuTrailing,
-	PencilIcon,
 	PopoverItem,
-	PopoverLabel,
-	PopoverSeparator,
 	PopupSurface,
-	Trash2Icon,
 	useListNavigation,
 	useSubmenuAim
 } from '@/components';
@@ -32,69 +27,11 @@ export const Lists: React.FC = () => {
 			doc="A list whose keys come from a field or the editor, which keeps focus: the / menu, the block menu, a page's ⋯, ⌘K and the pickers"
 		>
 			<Row
-				label="Row states"
-				rule="Default, highlighted, disabled, checked, danger, danger highlighted, a shortcut and an open submenu; one highlight everywhere, /4 doubled in dark"
-				isWide
-			>
-				<PopupSurface className="w-(--w-menu) p-1">
-					<PopoverLabel>Page</PopoverLabel>
-					<ListRow>
-						<FilePlusIcon />
-						Default row
-					</ListRow>
-					<ListRow data-highlighted="">
-						<PencilIcon />
-						Highlighted row
-						<MenuTrailing>⌘E</MenuTrailing>
-					</ListRow>
-					<ListRow isDisabled>
-						<LinkIcon />
-						Disabled row
-					</ListRow>
-					<ListRow isChecked>Checked row</ListRow>
-					<ListRow data-popup-open="">
-						Submenu open
-						<MenuTrailing>
-							Table
-							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-						</MenuTrailing>
-					</ListRow>
-					<PopoverSeparator />
-					<ListRow intent="error">
-						<Trash2Icon />
-						Danger row
-					</ListRow>
-					<ListRow intent="error" data-highlighted="">
-						<Trash2Icon />
-						Danger row, highlighted
-					</ListRow>
-				</PopupSurface>
-			</Row>
-			<Row
-				label="Keyboard highlight"
-				rule="A highlight the arrows or Tab moved adds a 2px ring 2px off the row, as Notion's; the pointer's is the fill alone"
-			>
-				<PopupSurface data-keyboard-nav="" className="w-(--w-menu-sm) p-1">
-					<ListRow>
-						<FilePlusIcon />
-						Duplicate
-					</ListRow>
-					<ListRow data-highlighted="">
-						<PencilIcon />
-						Rename
-					</ListRow>
-					<ListRow>
-						<LinkIcon />
-						Copy link
-					</ListRow>
-				</PopupSurface>
-			</Row>
-			<Row
 				label="ListSubmenu"
 				rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit; a row crossed on the way to it leaves it open"
 				isWide
 			>
-				<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-1">
+				<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-(--menu-inset)">
 					<ListRow>
 						<FilePlusIcon />
 						Duplicate
@@ -123,7 +60,7 @@ export const Lists: React.FC = () => {
 				label="PopoverItem"
 				rule="A row of actions that takes focus itself, highlighted on hover and by Tab, for popovers without a field"
 			>
-				<PopupSurface className="w-(--w-menu-sm) p-1">
+				<PopupSurface className="w-(--w-menu-sm) p-(--menu-inset)">
 					<PopoverItem>
 						<CopyIcon />
 						Duplicate
@@ -149,9 +86,9 @@ const LiveList: React.FC = () => {
 		listRef
 	});
 	return (
-		<PopupSurface className="flex w-(--w-menu) flex-col p-1">
+		<PopupSurface className="flex w-(--w-menu) flex-col p-(--menu-inset)">
 			<Input
-				size="sm"
+				size="large"
 				value={query}
 				placeholder="Search actions…"
 				aria-label="Search actions"

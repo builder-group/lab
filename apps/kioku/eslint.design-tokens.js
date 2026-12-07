@@ -20,7 +20,7 @@ import path from 'node:path';
  *   but the one rule in `src/styles.css`, which keeps the arrow on the chrome and the hand on page content's links,
  *   see docs/components.md.
  * - `design/no-raw-button`: a raw `<button>` in a module. Buttons are the library's `Button`, `IconButton`, `ListRow`,
- *   `PopoverItem` or `Chip`, see docs/components.md. `RAW_BUTTONS_TO_MOVE` lists the modules that still draw their own.
+ *   `PopoverItem` or `Chip`, see docs/components.md.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -200,72 +200,30 @@ const cssTokens = {
 	}
 };
 
-/**
- * Modules that still draw raw buttons, by file relative to `src/`: rows, cells and targets with a look of their own
- * that no library part has yet. Each is a button still to move onto the library; remove the entry when it has.
- *
- * @type {string[]}
- */
-export const RAW_BUTTONS_TO_MOVE = [
-	'modules/database/filters/FilterBar.tsx',
-	'modules/database/layouts/gallery/GalleryView.tsx',
-	'modules/database/properties/FilesField.tsx',
-	'modules/database/properties/PlainPropertyList.tsx',
-	'modules/database/properties/PropertyList.tsx',
-	'modules/database/properties/PropertyMenu.tsx',
-	'modules/database/rows/GroupHeader.tsx',
-	'modules/database/templates/RepeatDialog.tsx',
-	'modules/database/templates/TemplateParts.tsx',
-	'modules/database/views/ViewBar.tsx',
-	'modules/editor/blocks/code/CodeToolbar.tsx',
-	'modules/editor/blocks/contents/contents.tsx',
-	'modules/editor/blocks/embed/embed.tsx',
-	'modules/editor/blocks/file/file.tsx',
-	'modules/editor/blocks/media/MediaPlaceholder.tsx',
-	'modules/editor/chrome/SelectionToolbar.tsx',
-	'modules/editor/chrome/block/BlockGutter.tsx',
-	'modules/editor/view/TableHandles.tsx',
-	'modules/page/PageContents.tsx',
-	'modules/page/PageHeader.tsx',
-	'modules/page/PagePanel.tsx',
-	'modules/shell/FolderView.tsx',
-	'modules/shell/NewTab.tsx',
-	'modules/shell/TabStrip.tsx',
-	'modules/shell/TopBar.tsx',
-	'modules/shell/backup/BackupBadge.tsx',
-	'modules/shell/palette/CommandPalette.tsx',
-	'modules/shell/setup/SetupCard.tsx',
-	'modules/shell/sidebar/BackgroundWork.tsx',
-	'modules/shell/sidebar/Sidebar.tsx',
-	'modules/shell/sidebar/Trash.tsx',
-	'modules/source-control/changes/ChangesView.tsx',
-	'modules/source-control/changes/FileLine.tsx',
-	'modules/source-control/diff/DiffView.tsx',
-	'modules/source-control/diff/RenderedDiff.tsx',
-	'modules/source-control/history/HistoryView.tsx',
-	'modules/source-control/history/PageHistory.tsx',
-	'modules/source-control/review/FileChange.tsx',
-	'modules/source-control/review/ReviewFrame.tsx'
-];
-
 const noRawButton = {
 	meta: {
 		type: 'suggestion',
 		docs: { description: 'Use the buttons of the library in modules instead of a raw <button>' },
 		messages: {
 			rawButton:
-				'Use `Button` (`variant="bare"` or `"ghost"`), `IconButton`, `ListRow`, `PopoverItem` or `Chip` from @/components instead of a raw <button>, see docs/components.md.'
+				'Use `Button` (`variant="bare"` or `"ghost"`), `IconButton`, a `Row`, `ListRow`, `PopoverItem` or `Chip` from @/components instead of a raw <button>, see docs/components.md.'
 		},
 		schema: []
 	},
 	create(context) {
 		const file = context.filename.split(`${path.sep}src${path.sep}`).pop() ?? '';
-		if (!file.startsWith(`modules${path.sep}`) || RAW_BUTTONS_TO_MOVE.includes(file)) {
+		if (!file.startsWith(`modules${path.sep}`)) {
 			return {};
 		}
 		return {
 			JSXOpeningElement(node) {
-				if (node.name.type === 'JSXIdentifier' && node.name.name === 'button') {
+				// A library part's `render={<button … />}`, such as a `Row` on a plain button, is the part's, not raw
+				const container = node.parent.parent;
+				const isRendered =
+					container?.type === 'JSXExpressionContainer' &&
+					container.parent?.type === 'JSXAttribute' &&
+					container.parent.name.name === 'render';
+				if (node.name.type === 'JSXIdentifier' && node.name.name === 'button' && !isRendered) {
 					context.report({ node, messageId: 'rawButton' });
 				}
 			}

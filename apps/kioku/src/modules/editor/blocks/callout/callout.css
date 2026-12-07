@@ -47,7 +47,7 @@
 	width: var(--content-lead);
 	height: var(--content-lead);
 	border-radius: var(--radius-handle);
-	font-size: var(--icon-lg);
+	font-size: var(--icon-xl);
 	line-height: 1;
 }
 

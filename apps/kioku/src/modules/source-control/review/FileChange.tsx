@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRightIcon, EmptyState } from '@/components';
+import { Button, ChevronRightIcon, EmptyState } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { isText } from '../changes/review-actions';
@@ -88,11 +88,12 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 	const [isOpen, setIsOpen] = React.useState(false);
 	return (
 		<div className="flex flex-col gap-4">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset flex h-9 w-full items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-3 text-left text-sm transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover flex h-9 w-full justify-start gap-2 rounded-(--radius-card) border-(--card-edge) px-3 text-left text-sm"
 			>
 				<ChevronRightIcon
 					className={cn(
@@ -105,7 +106,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 					{lines} {lines === 1 ? 'line' : 'lines'}
 				</span>
 				<span className="text-error-ink text-xs font-medium tabular-nums">−{lines}</span>
-			</button>
+			</Button>
 			{isOpen ? children : null}
 		</div>
 	);

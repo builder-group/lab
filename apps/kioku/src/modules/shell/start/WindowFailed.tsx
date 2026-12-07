@@ -24,7 +24,7 @@ export const WindowFailed: React.FC<{ message: string }> = (props) => {
 						<Button
 							variant="solid"
 							intent="primary"
-							size="base"
+							size="xl"
 							onClick={() => window.location.reload()}
 						>
 							Reload

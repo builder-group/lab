@@ -1,9 +1,10 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 
@@ -53,7 +54,7 @@ const dialogViewportVariants = cva(
 );
 
 const dialogVariants = cva(
-	'bg-overlay text-base-content border-base-content/11 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-overlay text-base-content border-separator shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
 	{
 		variants: {
 			size: {
@@ -68,6 +69,7 @@ const dialogVariants = cva(
 /** The title, an optional description below it, and a close button in the corner */
 export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 	const { hasClose = true, className, children, ...rest } = props;
+	const { labels } = useLibrary();
 	return (
 		<div
 			className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-5 pt-4', className)}
@@ -78,7 +80,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 				<DialogPrimitive.Close
 					render={
 						<IconButton
-							label="Close"
+							label={labels.close}
 							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>
 					}
@@ -97,7 +99,7 @@ export const DialogTitle: React.FC<DialogPrimitive.Title.Props> = (props) => {
 	return (
 		<DialogPrimitive.Title
 			className={cn(
-				'text-base-content col-start-1 row-start-1 self-center font-medium text-balance',
+				'text-base-content col-start-1 row-start-1 self-center text-sm font-semibold text-balance',
 				className
 			)}
 			{...rest}

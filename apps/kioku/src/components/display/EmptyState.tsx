@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * Text that stands in for an empty list: plain in a list or panel, or `boxed` with a hairline where the
@@ -38,7 +38,7 @@ const emptyStateVariants = cva('', {
 			list: 'text-subtle px-2 py-3 text-sm font-normal',
 			panel: 'text-subtle px-2 py-10 text-center text-sm',
 			boxed:
-				'border-base-content/11 flex flex-col items-center gap-0.5 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
+				'border-separator flex flex-col items-center gap-0.5 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
 		} satisfies Record<(typeof EMPTY_STATE_VARIANTS)[number], string>
 	},
 	defaultVariants: { variant: 'panel' }

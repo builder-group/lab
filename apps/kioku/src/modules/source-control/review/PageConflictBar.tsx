@@ -27,7 +27,7 @@ export const PageConflictBar: React.FC<{ path: string }> = (props) => {
 			<Button
 				variant="solid"
 				intent="primary"
-				size="xs"
+				size="regular"
 				className="ml-1 shrink-0"
 				onClick={() => workspace.tabs.openReview({ kind: 'conflict', path })}
 			>

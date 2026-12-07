@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Button,
 	copyText,
 	ExternalLinkIcon,
 	FileUpIcon,
@@ -91,9 +92,11 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 		<div ref={rootRef} className="kioku-media">
 			<div className="kioku-media-box kioku-file-box">
 				<div className="kioku-media-frame kioku-file-frame">
-					<button
-						type="button"
-						className="kioku-file-row"
+					<Button
+						variant="bare"
+						size="auto"
+						// file.css draws the row
+						className="kioku-file-row justify-start border-0 whitespace-normal"
 						aria-label={label}
 						data-kind={kind}
 						onClick={open}
@@ -101,7 +104,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 						<FileKindIcon kind={kind} className="kioku-file-icon" />
 						<span className="kioku-file-name">{label}</span>
 						<FileFacts info={info} />
-					</button>
+					</Button>
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 						{isRemote ? (
 							<ToolbarButton label="View original" onClick={reveal}>

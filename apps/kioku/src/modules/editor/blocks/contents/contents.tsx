@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@/components';
 import { defineBlock, type TBlockPartProps, type TOutlineHeading } from '../../spec';
 
 /**
@@ -26,15 +27,17 @@ const ContentsPart: React.FC<TBlockPartProps> = (props) => {
 	return (
 		<nav aria-label="Table of contents">
 			{headings.map((heading) => (
-				<button
+				<Button
 					key={heading.pos}
-					type="button"
-					className="kioku-contents-row"
+					variant="bare"
+					size="auto"
+					// contents.css draws the row; a long heading wraps
+					className="kioku-contents-row border-0 whitespace-normal"
 					data-depth={Math.min(heading.level - top, 2)}
 					onClick={() => outline.reveal(heading.pos)}
 				>
 					{heading.text.trim() || 'Untitled'}
-				</button>
+				</Button>
 			))}
 		</nav>
 	);

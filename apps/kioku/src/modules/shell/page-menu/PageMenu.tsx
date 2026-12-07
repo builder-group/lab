@@ -3,8 +3,8 @@ import React from 'react';
 import {
 	EllipsisIcon,
 	IconButton,
-	Input,
 	ListRow,
+	MenuSearch,
 	MenuShortcut,
 	MenuTrailing,
 	Popover,
@@ -57,7 +57,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx; isPeek?: boolean
 		>
 			<PopoverTrigger
 				render={
-					<IconButton label="Page actions" size="bar">
+					<IconButton label="Page actions" size="large">
 						<EllipsisIcon />
 					</IconButton>
 				}
@@ -65,7 +65,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx; isPeek?: boolean
 			<PopoverContent
 				align="end"
 				aria-label="Page actions"
-				className="flex w-(--w-menu) flex-col overflow-hidden p-1"
+				className="flex w-(--w-menu) flex-col overflow-hidden p-(--menu-inset)"
 			>
 				{isOpen ? (
 					<ActionList groups={groups} onClose={() => setIsOpen(false)}>
@@ -134,8 +134,7 @@ const ActionList: React.FC<{
 	let index = 0;
 	return (
 		<>
-			<Input
-				size="sm"
+			<MenuSearch
 				autoFocus
 				value={query}
 				placeholder="Search actions…"

@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * A key or shortcut, such as ⌘K: plain muted text in menus and the palette, a `chip` in tooltips and
@@ -22,7 +22,7 @@ const kbdVariants = cva(
 		variants: {
 			variant: {
 				default: '',
-				chip: 'bg-base-content/5 h-4 min-w-4 rounded-(--radius-inline) px-1',
+				chip: 'bg-fill-subtle h-4 min-w-4 rounded-(--radius-inline) px-1',
 				onFill: 'h-4 min-w-4 rounded-(--radius-inline) bg-current/15 px-1 text-current/80'
 			} satisfies Record<(typeof KBD_VARIANTS)[number], string>
 		},

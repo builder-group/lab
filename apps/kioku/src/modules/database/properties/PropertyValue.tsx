@@ -162,7 +162,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					)}
 					<IconButton
 						label={`Open ${text}`}
-						size="2xs"
+						size="small"
 						onClick={(e) => {
 							e.stopPropagation();
 							openLink(type, text);

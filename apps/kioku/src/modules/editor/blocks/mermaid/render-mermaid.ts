@@ -12,7 +12,7 @@ export async function renderMermaid(source: string): Promise<TMermaidResult> {
 		startOnLoad: false,
 		securityLevel: 'strict',
 		theme: 'base',
-		fontFamily: 'Inter Variable, -apple-system, sans-serif',
+		fontFamily: '-apple-system, BlinkMacSystemFont, system-ui, sans-serif',
 		// Sequence diagrams size their text and boxes apart from the theme; these are compact at 13px
 		sequence: {
 			actorFontSize: 13,

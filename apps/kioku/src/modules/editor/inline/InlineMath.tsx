@@ -52,7 +52,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 				>
 					<Input
 						ref={focusOnMount}
-						size="sm"
+						size="large"
 						font="mono"
 						aria-label="Equation"
 						placeholder="E = mc^2"
@@ -65,7 +65,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 							}
 						}}
 					/>
-					<Button size="sm" intent="primary" onClick={() => close(true)}>
+					<Button size="regular" intent="primary" onClick={() => close(true)}>
 						Done
 					</Button>
 				</PopoverContent>

@@ -1,7 +1,8 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
 import React from 'react';
-import { cn } from '@/lib';
 import { buttonVariants } from '../input/Button';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import {
 	CircleAlertIcon,
 	CircleCheckIcon,
@@ -45,13 +46,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 
 const ToastList: React.FC = () => {
 	const { toasts: list } = ToastPrimitive.useToastManager();
+	const { labels } = useLibrary();
 	return list.map((toast) => (
 		<ToastPrimitive.Root
 			key={toast.id}
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-overlay text-base-content border-base-content/11 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
+				'bg-overlay text-base-content border-separator shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
@@ -78,14 +80,17 @@ const ToastList: React.FC = () => {
 						</div>
 						{toast.actionProps != null ? (
 							<ToastPrimitive.Action
-								className={cn(buttonVariants({ variant: 'solid', size: 'sm' }), '-my-1 shrink-0')}
+								className={cn(
+									buttonVariants({ variant: 'solid', size: 'regular' }),
+									'-my-1 shrink-0'
+								)}
 							/>
 						) : null}
 					</div>
 				</div>
 				<ToastPrimitive.Close
-					aria-label="Dismiss"
-					className="text-faint hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
+					aria-label={labels.dismiss}
+					className="text-faint hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
 				>
 					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>

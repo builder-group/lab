@@ -382,7 +382,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-base-content/8 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
+			<div className="border-separator flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
 				<SearchIcon aria-hidden className="text-faint size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
@@ -421,7 +421,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 								<p className="text-subtle">Some results may be in your deleted pages.</p>
 								<Button
 									variant="link"
-									size="xs"
+									size="regular"
 									className="h-auto px-0"
 									onClick={() => {
 										onOpenPage();
@@ -462,13 +462,13 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 							<PageGlimpsePane
 								key={highlighted.path}
 								path={highlighted.path}
-								className="bg-base-200 border-base-content/11 h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8"
+								className="bg-base-200 border-separator h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8"
 							/>
 						) : null}
 					</div>
 				) : null}
 			</div>
-			<div className="border-base-content/8 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
+			<div className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -493,16 +493,16 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const Icon = item.icon;
 	const hasSnippet = item.snippet != null;
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			data-index={index}
 			data-highlighted={isActive ? '' : undefined}
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
-				'list-row flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
-				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
-				'data-highlighted:bg-(color:--menu-row-highlight)'
+				'list-row text-base-content flex w-full justify-start gap-2.5 rounded-(--radius-overlay) px-2.5 text-left',
+				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (
@@ -538,7 +538,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			</span>
 			{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
-		</button>
+		</Button>
 	);
 };
 

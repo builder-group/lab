@@ -49,7 +49,7 @@ export const Floating: React.FC = () => (
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Rename…</PopoverTrigger>
 					<PopoverContent className="w-(--w-menu-lg)">
-						<Input size="sm" defaultValue="Field notes" aria-label="Title" />
+						<Input size="large" defaultValue="Field notes" aria-label="Title" />
 					</PopoverContent>
 				</Popover>
 				<Popover>
@@ -65,7 +65,7 @@ export const Floating: React.FC = () => (
 			>
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Column</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PopoverLabel>Status</PopoverLabel>
 						<PopoverItem>
 							<ListFilterIcon />
@@ -93,7 +93,7 @@ export const Floating: React.FC = () => (
 			>
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Column</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PopoverSubmenu>
 							<PopoverSubTrigger value="Select">
 								<RefreshCwIcon />
@@ -155,7 +155,7 @@ export const Floating: React.FC = () => (
 					<Button
 						key={type}
 						variant="outline"
-						size="xs"
+						size="regular"
 						onClick={() =>
 							toasts.add({ type, title: TOAST_TITLES[type], description: 'Field notes' })
 						}
@@ -170,7 +170,7 @@ export const Floating: React.FC = () => (
 			>
 				<Button
 					variant="outline"
-					size="xs"
+					size="regular"
 					onClick={() =>
 						toastWithUndo({
 							title: 'Moved to Trash',
@@ -186,7 +186,7 @@ export const Floating: React.FC = () => (
 			<Row label="tellError" rule="A failure says what didn't happen, then why">
 				<Button
 					variant="outline"
-					size="xs"
+					size="regular"
 					intent="error"
 					onClick={() => tellError("Couldn't move the page", new Error('The folder is read-only'))}
 				>

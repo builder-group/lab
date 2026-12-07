@@ -1,24 +1,20 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
-import { cn } from '@/lib';
-import { CheckIcon, XIcon } from '../display/icons';
-import {
-	OVERLAY_BUTTON_ROW,
-	OVERLAY_MOTION,
-	OVERLAY_ROW,
-	OVERLAY_SEARCH_BAR,
-	OVERLAY_SEARCH_INPUT,
-	OVERLAY_SEPARATOR,
-	OVERLAY_SURFACE
-} from './classes';
+import { XIcon } from '../display/icons';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
+import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
+import { MENU_SEARCH_FIELD, MENU_SEARCH_INPUT } from './MenuSearch';
 import { usePortalContainer } from './portal-container';
+import { Row, RowCheck } from './Row';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
  * option picker. Typing filters the options; Enter picks the highlighted one.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
-	const { trigger, options, placeholder = 'Search options…', disabled, className } = props;
+	const { trigger, options, placeholder, disabled, className } = props;
+	const { labels } = useLibrary();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
 
@@ -63,37 +59,41 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 							className
 						)}
 					>
-						<div className={OVERLAY_SEARCH_BAR}>
-							<ComboboxPrimitive.Input placeholder={placeholder} className={OVERLAY_SEARCH_INPUT} />
+						<div className={cn(MENU_SEARCH_FIELD, 'mx-(--menu-inset) mt-(--menu-inset)')}>
+							<ComboboxPrimitive.Input
+								placeholder={placeholder ?? labels.search}
+								className={MENU_SEARCH_INPUT}
+							/>
 						</div>
 						<ComboboxPrimitive.Empty className="text-subtle px-2 py-6 text-center text-sm empty:hidden">
-							No options
+							{labels.noOptions}
 						</ComboboxPrimitive.Empty>
-						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden">
+						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset) empty:hidden">
 							{(option: string) => (
-								<ComboboxPrimitive.Item
+								<Row
 									key={option}
-									value={option}
-									className={cn(OVERLAY_ROW, 'pr-7')}
+									size="picker"
+									className="pr-7"
+									render={<ComboboxPrimitive.Item value={option} />}
 								>
 									<span className="truncate">{option}</span>
 									<ComboboxPrimitive.ItemIndicator className="absolute right-2 flex">
-										<CheckIcon className="text-base-content" />
+										<RowCheck />
 									</ComboboxPrimitive.ItemIndicator>
-								</ComboboxPrimitive.Item>
+								</Row>
 							)}
 						</ComboboxPrimitive.List>
 						{hasValue ? (
 							<div className="shrink-0 px-1 pb-1">
 								<div className={OVERLAY_SEPARATOR} />
-								<button
-									type="button"
-									onClick={clear}
-									className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
+								<Row
+									size="picker"
+									className="list-row-hover text-muted"
+									render={<button type="button" onClick={clear} />}
 								>
 									<XIcon />
-									Clear
-								</button>
+									{labels.clear}
+								</Row>
 							</div>
 						) : null}
 					</ComboboxPrimitive.Popup>

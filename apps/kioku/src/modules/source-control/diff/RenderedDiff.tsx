@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRightIcon } from '@/components';
+import { ArrowRightIcon, Button } from '@/components';
 import { cn } from '@/lib';
 import { usePageFile } from '../../workspace';
 import { authorTint, type TAuthor } from '../authors';
@@ -131,14 +131,15 @@ const RemovedBlocks: React.FC<{ count: number; children: React.ReactNode }> = (p
 	const [isOpen, setIsOpen] = React.useState(false);
 	return (
 		<div className="whitespace-normal">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
 				className={REMOVED_MARKER}
 			>
 				{removedLabel(count)}
-			</button>
+			</Button>
 			{isOpen ? <div className={REMOVED_BLOCKS}>{children}</div> : null}
 		</div>
 	);

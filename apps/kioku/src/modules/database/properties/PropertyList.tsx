@@ -1,5 +1,5 @@
 import React from 'react';
-import { PlusIcon, TriangleAlertIcon } from '@/components';
+import { Button, PlusIcon, TriangleAlertIcon } from '@/components';
 import type { PropertyLink } from '@/environment';
 import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../../workspace';
@@ -111,7 +111,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-base-content/5 mt-px min-h-(--h-row-lg) min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
+							className="hover:bg-fill-hover mt-px min-h-(--h-row-lg) min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
 						/>
 					</div>
 				);
@@ -123,18 +123,19 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					schemas={schemas}
 					editSchema={controls.editSchema}
 					trigger={
-						<button
-							type="button"
-							className="text-subtle hover:bg-base-content/5 data-popup-open:bg-base-content/5 -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
+						<Button
+							variant="ghost"
+							size="auto"
+							className="text-subtle -mx-1.5 flex h-(--content-property-row) gap-1.5 px-1.5"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
-						</button>
+						</Button>
 					}
 				/>
 			) : null}
 			{/* Notion's rule between the properties and the page's text, with 16px either side */}
-			<div role="separator" className="border-base-content/11 my-4 border-t-[0.5px]" />
+			<div role="separator" className="border-separator my-4 border-t-[0.5px]" />
 		</div>
 	);
 };

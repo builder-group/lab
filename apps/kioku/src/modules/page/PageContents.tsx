@@ -1,4 +1,5 @@
 import React from 'react';
+import { Button } from '@/components';
 import { cn } from '@/lib';
 import type { THeadingEntry, TKernelEditorHandle } from '../editor';
 import { useEditorValue } from './use-editor-value';
@@ -53,8 +54,9 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 		>
 			{headings.map((heading) => (
 				<div key={heading.pos} role="listitem" className="list-row">
-					<button
-						type="button"
+					<Button
+						variant="bare"
+						size="auto"
 						title={heading.text}
 						aria-current={heading.pos === current ? 'true' : undefined}
 						// A click leaves the focus in the page, so typing goes on where the caret was
@@ -62,14 +64,14 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						onClick={() => editor?.reveal(heading.pos)}
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
 						className={cn(
-							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
+							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start pr-2 text-left text-sm',
 							heading.pos === current
-								? 'bg-base-content/5 text-base-content'
-								: 'text-muted hover:bg-base-content/5 hover:text-base-content'
+								? 'bg-fill-selected text-base-content'
+								: 'text-muted hover:bg-fill-hover hover:text-base-content'
 						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>
-					</button>
+					</Button>
 				</div>
 			))}
 		</div>

@@ -135,13 +135,13 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-base-content/5 data-popup-open:bg-base-content/5 rounded text-left transition-colors duration-100',
+					'hover:bg-fill-hover data-popup-open:bg-fill-pressed rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
 				{children}
 			</PopoverTrigger>
-			<PopoverContent className="w-(--w-menu) p-1">
+			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<PropertyMenu
 					folder={folder}
 					property={property}
@@ -207,13 +207,13 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 						onPointerDown={drag?.start}
 						className={cn(
 							trigger,
-							'hover:bg-base-content/5 data-popup-open:bg-base-content/5',
+							'hover:bg-fill-hover data-popup-open:bg-fill-pressed',
 							drag?.carried != null && 'opacity-40'
 						)}
 					>
 						{label}
 					</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PropertyMenu
 							folder={folder}
 							property={property}
@@ -377,7 +377,7 @@ const PropertyMenu: React.FC<
 				</span>
 				{isOwn ? (
 					<Input
-						size="sm"
+						size="large"
 						autoFocus
 						defaultValue={name}
 						aria-label="Property name"
@@ -646,7 +646,7 @@ const PropertySettings: React.FC<{
 				<div className={row}>
 					<span className={fieldLabel}>Shown as</span>
 					<Input
-						size="sm"
+						size="large"
 						defaultValue={property.reverse ?? ''}
 						placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
 						aria-label="Name on the related database"
@@ -661,7 +661,7 @@ const PropertySettings: React.FC<{
 		return (
 			<>
 				<Input
-					size="sm"
+					size="large"
 					defaultValue={property.formula ?? ''}
 					placeholder='prop("Done") / prop("Goal")'
 					aria-label="Formula"
@@ -897,7 +897,7 @@ const OptionsEditor: React.FC<{
 				: rows(options)}
 			<div className="p-1">
 				<Input
-					size="sm"
+					size="large"
 					value={draft}
 					placeholder="Add an option"
 					aria-label="Add an option"
@@ -934,8 +934,8 @@ const OptionRows: React.FC<{
 						key={option.name}
 						style={{ height: OPTION_ROW }}
 						className={cn(
-							'hover:bg-base-content/4 has-data-popup-open:bg-base-content/4 flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/5'
+							'hover:bg-fill-hover has-data-popup-open:bg-fill-pressed flex items-center gap-1 rounded px-1',
+							reorder.target === at && 'bg-fill-hover'
 						)}
 					>
 						<span
@@ -981,7 +981,7 @@ export const EditOptionsPopover: React.FC<TEditOptionsPopoverProps> = (props) =>
 				sideOffset={SUBMENU_OFFSET.side}
 				finalFocus={finalFocus}
 				aria-label="Edit property"
-				className="w-(--w-menu-lg) p-1"
+				className="w-(--w-menu-lg) p-(--menu-inset)"
 			>
 				<OptionsEditor
 					folder={folder}
@@ -1109,7 +1109,7 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 		<div className="flex flex-col">
 			<div className="p-1">
 				<Input
-					size="sm"
+					size="large"
 					autoFocus={asColumn == null}
 					defaultValue={option}
 					aria-label="Option name"
@@ -1162,7 +1162,7 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-base-content/11 size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
+						className="border-separator size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}
@@ -1217,7 +1217,7 @@ export const AddPropertyButton: React.FC<{
 			align={trigger != null ? 'start' : 'end'}
 			trigger={
 				trigger ?? (
-					<IconButton label="Add a property" size="xs" className="mx-1">
+					<IconButton label="Add a property" size="regular" className="mx-1">
 						<PlusIcon />
 					</IconButton>
 				)

@@ -126,15 +126,17 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 				data-resizing={drag.width != null ? '' : undefined}
 			>
 				{target == null ? (
-					<button
-						type="button"
-						className="kioku-embed-card"
+					<Button
+						variant="bare"
+						size="auto"
+						// embed.css draws the card
+						className="kioku-embed-card border-0 whitespace-normal"
 						onClick={() => host.links.openUrl(url)}
 					>
 						<AppWindowIcon aria-hidden />
 						<span className="kioku-embed-card-title">{hostOf(url)}</span>
 						<span className="kioku-embed-note">Opens in the browser</span>
-					</button>
+					</Button>
 				) : (
 					<EmbedFrame
 						key={url}
@@ -315,18 +317,18 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 			{waiting === 'offline' ? null : (
 				<>
 					{waiting === 'refused' ? (
-						<Button size="sm" onClick={onOpen}>
+						<Button size="regular" onClick={onOpen}>
 							<ExternalLinkIcon />
 							Open in browser
 						</Button>
 					) : (
-						<Button size="sm" onClick={onLoad}>
+						<Button size="regular" onClick={onLoad}>
 							{isMedia ? <PlayIcon /> : <EyeIcon />}
 							{isMedia ? 'Play' : 'Show'} {target.noun}
 						</Button>
 					)}
 					{waiting === 'click' && onSettings != null ? (
-						<Button variant="ghost" size="sm" onClick={onSettings}>
+						<Button variant="ghost" size="regular" onClick={onSettings}>
 							Change in Settings
 						</Button>
 					) : null}

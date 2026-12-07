@@ -247,8 +247,8 @@
 }
 
 .kioku-kernel .kioku-frame-waiting-mark > svg {
-	width: var(--icon-lg);
-	height: var(--icon-lg);
+	width: var(--icon-xl);
+	height: var(--icon-xl);
 }
 
 /* A name over its second line, spaced as a setting's label over its description */

@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { CheckIcon, Tooltip } from '@/components';
+import { Button, CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn, count, counted } from '@/lib';
 import { ActorMark } from '../../source-control';
@@ -41,12 +41,13 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 			className="shrink-0 px-2 pb-2"
 		>
 			<Tooltip content={shown.tooltip ?? label} side="right" className="max-w-80">
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					aria-label="Show background work"
 					onClick={shown.run}
 					data-state={shown.isDone ? 'done' : 'running'}
-					className="animate-delayed-in bg-base-100 shadow-card focus-visible:outline-ring-inset flex w-full flex-col gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+					className="animate-delayed-in bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover text-base-content flex w-full flex-col items-stretch justify-start gap-1.5 rounded-(--radius-card) border-(--card-edge) px-2.5 py-2 text-left whitespace-normal"
 				>
 					<span className="flex min-w-0 items-center gap-2">
 						{shown.mark ??
@@ -64,13 +65,13 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 							{shown.label}
 						</span>
 						{others > 0 ? (
-							<span className="text-subtle text-2xs shrink-0 tabular-nums">+{others}</span>
+							<span className="text-subtle shrink-0 text-xs tabular-nums">+{others}</span>
 						) : null}
 					</span>
 					{shown.share != null || shown.detail != null ? (
 						<span className="flex min-w-0 items-center gap-2">
 							{shown.share != null ? (
-								<span className="bg-base-content/11 flex h-1 flex-1 overflow-hidden rounded-full">
+								<span className="bg-fill-selected flex h-1 flex-1 overflow-hidden rounded-full">
 									<span
 										className="bg-primary duration-base h-full rounded-full transition-[width]"
 										style={{ width: `${Math.round(Math.min(1, shown.share) * 100)}%` }}
@@ -80,11 +81,11 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 								<span className="flex-1" />
 							)}
 							{shown.detail != null ? (
-								<span className="text-subtle text-2xs shrink-0 tabular-nums">{shown.detail}</span>
+								<span className="text-subtle shrink-0 text-xs tabular-nums">{shown.detail}</span>
 							) : null}
 						</span>
 					) : null}
-				</button>
+				</Button>
 			</Tooltip>
 		</div>
 	);

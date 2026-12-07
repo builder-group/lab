@@ -65,14 +65,14 @@ export const Home: React.FC<THomeProps> = (props) => {
 		<Tile
 			key="tour"
 			variant="dashed"
-			preview={<CompassIcon className="size-(--icon-lg)" />}
+			preview={<CompassIcon className="size-(--icon-xl)" />}
 			title="Take the tour"
 			meta={['Sample workspace']}
 			onClick={home.onTour}
 			actions={
 				<IconButton
 					label="Dismiss tour"
-					size="xs"
+					size="regular"
 					onClick={() => {
 						TOUR_DISMISSED.write(true);
 						setIsTourDismissed(true);
@@ -123,15 +123,15 @@ export const Home: React.FC<THomeProps> = (props) => {
 						grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
 						actions={
 							<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-1">
-								<Button variant="ghost" size="sm" onClick={home.onNewWorkspace}>
+								<Button variant="ghost" size="large" onClick={home.onNewWorkspace}>
 									<PlusIcon />
 									New workspace…
 								</Button>
-								<Button variant="ghost" size="sm" onClick={home.onOpenFolder}>
+								<Button variant="ghost" size="large" onClick={home.onOpenFolder}>
 									<FolderOpenIcon />
 									Open folder…
 								</Button>
-								<Button variant="ghost" size="sm" onClick={home.onImport}>
+								<Button variant="ghost" size="large" onClick={home.onImport}>
 									<FileInputIcon />
 									Import from Notion…
 								</Button>
@@ -250,7 +250,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					actions={
 						<Menu>
 							<MenuTrigger
-								render={<IconButton label="Workspace actions" size="xs" variant="solid" />}
+								render={<IconButton label="Workspace actions" size="regular" variant="solid" />}
 							>
 								<EllipsisIcon />
 							</MenuTrigger>
@@ -286,7 +286,7 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (state.status === 'gone') {
 		return (
 			<span className="text-faint flex flex-1 items-center justify-center">
-				<FolderXIcon className="size-(--icon-lg)" />
+				<FolderXIcon className="size-(--icon-xl)" />
 			</span>
 		);
 	}
@@ -319,7 +319,7 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 		<Tile
 			size="sm"
 			aria-label={title}
-			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-lg)" />}
+			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-xl)" />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),
@@ -347,7 +347,7 @@ const CardIcon: React.FC<{ card: PageCard; className?: string }> = (props) => {
 	const Glyph = card.isDatabase ? Table2Icon : FileTextIcon;
 	return (
 		<span aria-hidden className={cn('icon-glyph text-faint', className)}>
-			<Glyph className="size-full" strokeWidth={1.5} />
+			<Glyph className="size-full [--icon-stroke:var(--icon-stroke-large)]" />
 		</span>
 	);
 };

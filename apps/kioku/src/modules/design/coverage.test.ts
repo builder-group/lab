@@ -8,11 +8,12 @@ import { DESIGN_CATEGORIES } from './categories';
  * user's
  */
 const NOT_SHOWN = new Set<unknown>([
-	library.AppProvider,
+	library.LibraryProvider,
 	library.ThemeProvider,
 	library.ToastProvider,
 	library.TooltipProvider,
 	library.PortalContainerContext,
+	library.PaneShownContext,
 	library.RememberFocus,
 	library.ErrorBoundary
 ]);

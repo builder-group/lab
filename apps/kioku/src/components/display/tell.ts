@@ -1,4 +1,4 @@
-import { errorMessage } from '@/lib';
+import { errorMessage } from '../lib';
 import { toasts } from './Toast';
 
 /**

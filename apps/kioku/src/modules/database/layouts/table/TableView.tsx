@@ -1,9 +1,8 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Checkbox, DROP_LINE } from '@/components';
+import { Checkbox, DROP_LINE, useScrollEdges } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
 import { moveToTrash, nodeOf, openMode, useWorkspace, type TOpenPagesIn } from '../../../workspace';
@@ -478,9 +477,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														onToggle={() => onToggleGroup(item.key)}
 														className={cn(
 															'mb-0.5 w-full rounded-(--radius-card)',
-															isSub
-																? 'hover:bg-base-content/5'
-																: 'bg-base-content/4 hover:bg-base-content/8'
+															isSub ? 'hover:bg-fill-hover' : 'bg-fill-subtle hover:bg-fill-hover'
 														)}
 													/>
 												</th>

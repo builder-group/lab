@@ -3,7 +3,7 @@ import React from 'react';
 /**
  * Whether a scrolling box has more before or after what shows, along `axis`, so its edges can fade as a cue
  * that it scrolls: spread the result on the box together with `scroll-fade-x` or `scroll-fade-y` from
- * styles.css. Follows scrolling and both the box's and its content's size.
+ * the library's tokens. Follows scrolling and both the box's and its content's size.
  */
 export function useScrollEdges(
 	ref: React.RefObject<HTMLElement | null>,

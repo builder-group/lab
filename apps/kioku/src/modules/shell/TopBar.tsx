@@ -127,7 +127,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 						{fold}
 						<Button
 							variant="ghost"
-							size="xs"
+							size="regular"
 							disabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
@@ -186,7 +186,12 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button variant="ghost" size="xs" aria-label="Show hidden parents" className="shrink-0">
+					<Button
+						variant="ghost"
+						size="regular"
+						aria-label="Show hidden parents"
+						className="shrink-0"
+					>
 						…
 					</Button>
 				}
@@ -234,7 +239,7 @@ export const PageActions: React.FC<{
 			{panel.isOffered ? (
 				<IconButton
 					label="Page info"
-					size="bar"
+					size="large"
 					shortcut="⇧⌘I"
 					data-selected={panel.isShown ? '' : undefined}
 					aria-pressed={panel.isShown}
@@ -269,19 +274,20 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		<Tooltip
 			content={`${fullTime(edit.time * 1000)}${notInVersion != null ? `, ${notInVersion}` : ''}`}
 		>
-			<button
-				type="button"
+			<Button
+				variant="ghost"
+				size="auto"
 				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset mr-1 flex h-(--h-control-sm) items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+				className="text-subtle focus-visible:outline-ring-inset mr-1 flex h-(--h-control-large) gap-1 px-2 text-xs @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (
 					<span className="text-faint">· {notInVersion}</span>
 				) : null}
-			</button>
+			</Button>
 		</Tooltip>
 	);
 };
@@ -293,7 +299,7 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	return (
 		<IconButton
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
-			size="bar"
+			size="large"
 			aria-pressed={isFavorite}
 			onClick={() =>
 				void tryOrTell("Couldn't change Favorites", () =>
@@ -321,7 +327,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 		<Tooltip content="Unlock page">
 			<Button
 				variant="ghost"
-				size="xs"
+				size="regular"
 				onClick={() => page.setLocked(false)}
 				className="text-subtle shrink-0 gap-1 text-sm"
 			>

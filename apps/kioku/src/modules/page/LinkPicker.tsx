@@ -113,10 +113,10 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 				}}
 				below={
 					title != null ? (
-						<div className="border-base-content/8 border-b-[0.5px] px-2 pt-1 pb-2">
+						<div className="border-separator border-b-[0.5px] px-2 pt-1 pb-2">
 							<PopoverLabel className="px-0">Link title</PopoverLabel>
 							<Input
-								size="sm"
+								size="large"
 								value={newTitle}
 								aria-label="Link title"
 								onChange={(event) => setNewTitle(event.target.value)}

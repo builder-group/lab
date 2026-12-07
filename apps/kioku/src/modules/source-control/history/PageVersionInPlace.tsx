@@ -104,7 +104,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 				<Button
 					variant="solid"
 					intent="primary"
-					size="xs"
+					size="regular"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndClose()}

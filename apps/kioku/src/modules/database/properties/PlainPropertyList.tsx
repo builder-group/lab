@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Button,
 	CheckIcon,
 	FileTextIcon,
 	Input,
@@ -105,13 +106,14 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						.filter(([name]) => !names.includes(name))
 						.map(([name, typed]) => ({ name, type: typed.type }))}
 					trigger={
-						<button
-							type="button"
-							className="text-subtle hover:bg-base-content/5 hover:text-base-content data-popup-open:bg-base-content/5 flex h-(--h-row) w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
+						<Button
+							variant="ghost"
+							size="auto"
+							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-xs"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
-						</button>
+						</Button>
 					}
 					onAdd={add}
 				/>
@@ -194,16 +196,16 @@ const PlainPropertyMenu: React.FC<{
 				aria-label={`${name} property`}
 				className={cn(
 					box,
-					'hover:bg-base-content/5 data-popup-open:bg-base-content/5 transition-colors duration-100'
+					'hover:bg-fill-hover data-popup-open:bg-fill-pressed transition-colors duration-100'
 				)}
 			>
 				{label}
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-(--w-menu) p-1">
+			<PopoverContent align="start" className="w-(--w-menu) p-(--menu-inset)">
 				<div className="flex items-center gap-1 p-1">
 					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
 					<Input
-						size="sm"
+						size="large"
 						autoFocus
 						defaultValue={name}
 						aria-label="Property name"
@@ -323,20 +325,21 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 		>
 			{plain.kind === 'links'
 				? plain.links.map((link, i) => (
-						<button
+						<Button
 							// Two links can name the same page
 							// eslint-disable-next-line @eslint-react/no-array-index-key
 							key={`${link.text}:${i}`}
-							type="button"
+							variant="bare"
+							size="auto"
 							onClick={(e) => {
 								e.stopPropagation();
 								onOpenLink(link.text, e);
 							}}
-							className="text-base-content hover:bg-base-content/5 inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
+							className="text-base-content hover:bg-fill-hover max-w-full gap-1 px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
 						>
 							<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />
 							<span className="truncate">{link.name}</span>
-						</button>
+						</Button>
 					))
 				: plain.items.map((item) => (
 						<OptionBadge key={item} property={{ name, type: 'multi_select' }} option={item} />
@@ -386,10 +389,10 @@ const TextInput: React.FC<{
 					done(draft === initial ? null : draft);
 				}
 			}}
-			className="text-base-content placeholder:text-faint h-(--h-control-sm) min-w-0 flex-1 bg-transparent text-sm outline-none"
+			className="text-base-content placeholder:text-faint h-(--h-control-large) min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);
 };
 
 const VALUE =
-	'hover:bg-base-content/5 flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';
+	'hover:bg-fill-hover flex min-h-(--h-row) min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';

@@ -114,7 +114,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					finalFocus={variant === 'cell' ? false : undefined}
 					sideOffset={4}
 					aria-label={`${property.name} setup`}
-					className="flex w-(--w-menu) flex-col gap-2 p-2"
+					className="flex w-(--w-menu) flex-col gap-2 p-(--popover-inset)"
 				>
 					{setup}
 				</PopoverContent>
@@ -368,7 +368,7 @@ const OptionEditor: React.FC<{
 		trailing: isOption(option) ? (
 			<IconButton
 				label={`Edit ${option}`}
-				size="2xs"
+				size="small"
 				// Out of the Tab order, so Tab doesn't walk every option; → or ⌘Enter opens it from the search
 				tabIndex={-1}
 				onPointerDown={(e) => e.preventDefault()}
@@ -589,7 +589,7 @@ const RelationEditor: React.FC<{
 				{linkedPaths.has(link.path) ? (
 					<IconButton
 						label={`Open ${link.title}`}
-						size="2xs"
+						size="small"
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
 							e.stopPropagation();

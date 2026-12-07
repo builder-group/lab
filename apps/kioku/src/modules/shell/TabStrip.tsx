@@ -4,9 +4,13 @@ import { flushSync } from 'react-dom';
 import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
+	ArrowRightToLineIcon,
+	CircleXIcon,
+	ClipboardCopyIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
+	CopyIcon,
 	copyText,
 	GitCompareArrowsIcon,
 	HistoryIcon,
@@ -18,7 +22,6 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
-	Tooltip,
 	XIcon
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
@@ -93,7 +96,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			</div>
 			<IconButton
 				label="New tab"
-				size="bar"
+				size="large"
 				shortcut="⌘T"
 				className="mx-1 shrink-0"
 				onClick={() => shell.run('new_tab')}
@@ -170,7 +173,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-					size="bar"
+					size="large"
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
@@ -178,7 +181,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				</IconButton>
 				<IconButton
 					label="Back"
-					size="bar"
+					size="large"
 					shortcut="⌘["
 					disabled={!canGoBack}
 					onClick={() => tabs.back()}
@@ -187,7 +190,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				</IconButton>
 				<IconButton
 					label="Forward"
-					size="bar"
+					size="large"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}
@@ -250,15 +253,16 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		</span>
 	);
 
-	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
-	// It grows in from nothing when it opens, and shrinks away when it closes.
+	// A chip: the current tab is a card on the overlay surface in medium weight, the others sit on the window's band,
+	// as a Mac's tabs do, filled under the pointer. It grows in from nothing when it opens, and shrinks away when it
+	// closes.
 	const chip = cn(
-		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-normal select-none',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent
-			? 'text-base-content shadow-card border-(--card-edge) [--tab-surface:var(--overlay)]'
-			: 'text-muted hover:text-base-content/80 border-transparent [--tab-surface:var(--base-200)] hover:[--tab-surface:var(--base-100)]'
+			? 'text-base-content shadow-card border-(--card-edge) font-medium [--tab-surface:var(--overlay)]'
+			: 'text-muted hover:text-base-content border-transparent [--tab-surface:var(--base-300)] hover:[--tab-surface:var(--chrome-hover)]'
 	);
 
 	if (isLeaving) {
@@ -303,37 +307,42 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				{face}
 				{digit == null ? (
 					<span className="mask-fade-l pointer-events-none absolute inset-y-0 right-1 flex items-center bg-(--tab-surface) pl-4 opacity-0 transition-[opacity,background-color] duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
-						<Tooltip content="Close tab" shortcut={isCurrent ? '⌘W' : undefined}>
-							<button
-								type="button"
-								aria-label="Close tab"
-								onPointerDown={(e) => e.stopPropagation()}
-								onClick={() => tabs.close(tab.id)}
-								className="text-subtle hover:text-base-content focus-visible:outline-ring-inset flex size-5 items-center justify-center rounded outline-none"
-							>
-								<XIcon className="size-(--icon-sm)" />
-							</button>
-						</Tooltip>
+						<IconButton
+							label="Close tab"
+							shortcut={isCurrent ? '⌘W' : undefined}
+							variant="bare"
+							size="small"
+							onPointerDown={(e) => e.stopPropagation()}
+							onClick={() => tabs.close(tab.id)}
+							className="text-subtle focus-visible:outline-ring-inset"
+						>
+							<XIcon className="size-(--icon-sm)" />
+						</IconButton>
 					</span>
 				) : null}
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-(--w-menu-sm)">
 				<MenuItem onClick={() => tabs.close(tab.id)}>
+					<XIcon />
 					Close
 					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
 				</MenuItem>
 				<MenuItem disabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
+					<CircleXIcon />
 					Close others
 				</MenuItem>
 				<MenuItem disabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
+					<ArrowRightToLineIcon />
 					Close to the right
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
 				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
+					<CopyIcon />
 					Duplicate
 				</MenuItem>
 				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
+					<ClipboardCopyIcon />
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>

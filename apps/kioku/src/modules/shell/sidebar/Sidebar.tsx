@@ -4,7 +4,6 @@ import { createPortal } from 'react-dom';
 import {
 	Avatar,
 	Button,
-	ChevronRightIcon,
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
@@ -27,18 +26,19 @@ import {
 	PlusIcon,
 	PointerMenu,
 	ResizeRail,
-	SearchIcon,
+	SearchFieldButton,
 	SettingsIcon,
-	SidebarRow,
 	SidebarSection,
 	Spinner,
 	Table2Icon,
 	toasts,
 	Tooltip,
-	tryOrTell
+	TreeRow,
+	tryOrTell,
+	useScrollEdges
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
-import { useNow, useScrollEdges } from '@/hooks';
+import { useNow } from '@/hooks';
 import { cn, VERSION } from '@/lib';
 import {
 	$shownViews,
@@ -185,7 +185,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				)}
 			>
 				{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
-				<div className="flex shrink-0 flex-col px-2 pb-2">
+				<div className="flex shrink-0 flex-col px-2.5 pb-2">
 					<SearchField mode={mode} onClick={() => shell.$isPaletteOpen.set(true)} />
 				</div>
 
@@ -197,7 +197,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					id={`${tabsId}-pages`}
 					aria-labelledby={`${tabsId}-pages-tab`}
 					hidden={mode !== 'pages'}
-					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2.5 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
 						<TreeContext value={treeContext}>
@@ -211,7 +211,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 									<IconButton
 										label="New page"
 										shortcut="⌘N"
-										size="2xs"
+										size="small"
 										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
@@ -237,7 +237,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								aria-hidden
 								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
 								// shows, its icon and title, faded like Notion's
-								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-(--h-sidebar-row) items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
@@ -289,7 +289,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
-					className="border-base-content/8 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+					className="border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
 					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -328,16 +328,13 @@ interface TSidebarProps {
 const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) => {
 	const { mode, onClick } = props;
 	return (
-		<button
-			type="button"
+		<SearchFieldButton
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-base-100 text-subtle hover:text-base-content border-base-content/11 focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			trailing={<Kbd variant="chip">⌘K</Kbd>}
 		>
-			<SearchIcon className="size-(--icon-row) shrink-0" />
-			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
-			<Kbd variant="chip">⌘K</Kbd>
-		</button>
+			{SEARCH_PLACEHOLDERS[mode]}
+		</SearchFieldButton>
 	);
 };
 
@@ -393,7 +390,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 					>
 						<Button
 							variant="ghost"
-							size="sm"
+							size="large"
 							role="tab"
 							id={`${id}-${item.mode}-tab`}
 							aria-label={item.label}
@@ -412,7 +409,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-base-content/5' : 'ring-base-300',
+											isSelected ? 'ring-fill-selected' : 'ring-base-300',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -488,7 +485,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/5 data-popup-open:bg-base-content/5 focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
+					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
 				</MenuTrigger>
@@ -510,7 +507,6 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					);
 				})}
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
-				<MenuSeparator />
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem
@@ -657,7 +653,7 @@ const PageTree: React.FC<{ label: string; nodes: TTreeNode[]; isFavorite?: boole
 	const value = React.useMemo(() => ({ stop, setStop }), [stop]);
 	return (
 		<TreeStopContext value={value}>
-			<div ref={ref} role="tree" aria-label={label} className="flex flex-col gap-px">
+			<div ref={ref} role="tree" aria-label={label} className="flex flex-col">
 				{rowKeys(workspace, nodes).map(([key, node], i) => (
 					<TreeItem
 						key={key}
@@ -884,7 +880,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	return (
 		<>
-			<SidebarRow
+			<TreeRow
 				render={
 					<div
 						role="treeitem"
@@ -931,59 +927,66 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				}}
 				onKeyDown={onKeyDown}
 				onContextMenu={isRenaming ? undefined : onContextMenu}
-				style={{ paddingLeft: 8 + depth * 12 }}
+				depth={depth}
+				icon={
+					ownIcon != null ? (
+						<IconGlyph icon={ownIcon} owner={node.path} size="sidebar" />
+					) : companionIcon != null && node.companion != null ? (
+						<IconGlyph icon={companionIcon} owner={node.companion} size="sidebar" />
+					) : (
+						<Icon />
+					)
+				}
+				isExpanded={isExpanded}
+				onExpandedChange={canExpand ? setIsExpanded : undefined}
+				expandLabel={
+					node.kind === 'database'
+						? isExpanded
+							? 'Hide views'
+							: 'Show views'
+						: isExpanded
+							? 'Hide pages inside'
+							: 'Show pages inside'
+				}
+				status={
+					dot != null ? (
+						<span data-state={dot} className={cn('mr-1 size-1.5 rounded-full', STATE_DOT[dot])} />
+					) : undefined
+				}
+				actions={
+					<>
+						<TreeItemMenu actions={actions} foot={lastEdited} />
+						{canHoldPages ? (
+							<IconButton
+								label="New page inside"
+								size="small"
+								tabIndex={-1}
+								onClick={newPageInside}
+							>
+								<PlusIcon />
+							</IconButton>
+						) : (
+							// A database's +, as its New: a row from its default template, opened here
+							<IconButton
+								label="New page inside"
+								size="small"
+								tabIndex={-1}
+								onClick={() =>
+									void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
+								}
+							>
+								<PlusIcon />
+							</IconButton>
+						)}
+					</>
+				}
 				className={cn(
-					'pr-1',
 					isDragged && 'opacity-40',
 					node.isMoving === true && 'animate-moving',
 					isDropInside &&
 						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
 				)}
 			>
-				{/* Notion's leading slot: the row's icon, which turns into the chevron on hover when it holds pages */}
-				<span className="relative -ml-0.5 flex size-5 shrink-0 items-center justify-center">
-					<span
-						className={cn(
-							'flex items-center justify-center',
-							canExpand && 'group-hover/row:opacity-0'
-						)}
-					>
-						{ownIcon != null ? (
-							<IconGlyph icon={ownIcon} owner={node.path} />
-						) : companionIcon != null && node.companion != null ? (
-							<IconGlyph icon={companionIcon} owner={node.companion} />
-						) : (
-							<Icon />
-						)}
-					</span>
-					{canExpand ? (
-						<button
-							type="button"
-							tabIndex={-1}
-							aria-label={
-								node.kind === 'database'
-									? isExpanded
-										? 'Hide views'
-										: 'Show views'
-									: isExpanded
-										? 'Hide pages inside'
-										: 'Show pages inside'
-							}
-							onClick={(e) => {
-								e.stopPropagation();
-								setIsExpanded(!isExpanded);
-							}}
-							className="hover:bg-base-content/8 absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
-						>
-							<ChevronRightIcon
-								className={cn(
-									'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150',
-									isExpanded && 'rotate-90'
-								)}
-							/>
-						</button>
-					) : null}
-				</span>
 				{isRenaming ? (
 					<RenameInput
 						initial={node.title}
@@ -1005,39 +1008,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						<Spinner />
 					</span>
 				) : null}
-				{dot != null ? (
-					<span
-						data-state={dot}
-						className={cn(
-							'mr-1 size-1.5 shrink-0 rounded-full group-hover/row:hidden group-has-[[data-popup-open]]/row:hidden',
-							STATE_DOT[dot]
-						)}
-					/>
-				) : null}
-				<div
-					className="hidden items-center group-hover/row:flex group-has-[[data-popup-open]]/row:flex"
-					onClick={(e) => e.stopPropagation()}
-				>
-					<TreeItemMenu actions={actions} foot={lastEdited} />
-					{canHoldPages ? (
-						<IconButton label="New page inside" size="2xs" tabIndex={-1} onClick={newPageInside}>
-							<PlusIcon />
-						</IconButton>
-					) : (
-						// A database's +, as its New: a row from its default template, opened here
-						<IconButton
-							label="New page inside"
-							size="2xs"
-							tabIndex={-1}
-							onClick={() =>
-								void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
-							}
-						>
-							<PlusIcon />
-						</IconButton>
-					)}
-				</div>
-			</SidebarRow>
+			</TreeRow>
 			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
 				{lastEdited}
@@ -1119,7 +1090,7 @@ const ViewItem: React.FC<TViewItemProps> = (props) => {
 		e.preventDefault();
 	};
 	return (
-		<SidebarRow
+		<TreeRow
 			render={
 				<div
 					role="treeitem"
@@ -1142,14 +1113,11 @@ const ViewItem: React.FC<TViewItemProps> = (props) => {
 				}
 			}}
 			onKeyDown={onKeyDown}
-			style={{ paddingLeft: 8 + depth * 12 }}
-			className="pr-1"
+			depth={depth}
+			icon={<Icon className="text-faint" />}
 		>
-			<span className="-ml-0.5 flex size-5 shrink-0 items-center justify-center">
-				<Icon className="text-faint" />
-			</span>
 			<span className="label-fade flex-1">{view.name}</span>
-		</SidebarRow>
+		</TreeRow>
 	);
 };
 
@@ -1191,7 +1159,7 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }
 			<MenuTrigger
 				render={
 					// Out of the Tab order, so the tree is one stop; Shift+F10 opens the same menu
-					<IconButton label="More" size="2xs" tabIndex={-1}>
+					<IconButton label="More" size="small" tabIndex={-1}>
 						<EllipsisIcon />
 					</IconButton>
 				}
@@ -1243,7 +1211,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-xs) min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-regular) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };

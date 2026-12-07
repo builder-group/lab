@@ -135,12 +135,12 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						{/* Notion's Open on the hovered row's title */}
 						<Button
 							variant="solid"
-							size="xs"
+							size="regular"
 							tabIndex={-1}
 							data-row-open={openAs.mode}
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
-							className="text-muted text-2xs absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+							className="text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
 							<openAs.icon />
 							Open

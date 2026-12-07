@@ -72,14 +72,14 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 			}}
 		>
 			<PopoverTrigger render={trigger} />
-			<PopoverContent align={align} className="w-(--w-popover) p-1">
+			<PopoverContent align={align} className="w-(--w-popover) p-(--menu-inset)">
 				<div className="flex items-center gap-1.5 p-1">
 					{picked != null ? (
 						<PropertyIcon property={{ name, type: picked }} className="ml-1" />
 					) : null}
 					<Input
 						ref={inputRef}
-						size="sm"
+						size="large"
 						autoFocus
 						value={name}
 						placeholder="Property name"

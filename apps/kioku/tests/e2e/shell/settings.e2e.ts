@@ -125,8 +125,8 @@ test.describe('settings', () => {
 		const keysOf = (group: string, label: string): Locator =>
 			main
 				.getByRole('region', { name: group, exact: true })
-				.getByText(label, { exact: true })
-				.locator('..')
+				.locator('[data-slot="setting-row"]')
+				.filter({ has: page.getByText(label, { exact: true }) })
 				.locator('kbd');
 		await expect(keysOf('General', 'Search')).toHaveText(['⌘K', '⌘P']);
 		await expect(keysOf('General', 'Settings')).toHaveText(['⌘,']);
@@ -319,8 +319,8 @@ test.describe('settings', () => {
 		]) {
 			await nav.getByRole('button', { name: section, exact: true }).click();
 			const main = page.getByRole('main', { name: `Settings: ${section}` });
-			await expect(main.locator('[data-slot="card"]').first()).toBeVisible();
-			const outside = await main.locator('[data-slot="card"]').evaluateAll((cards) =>
+			await expect(main.locator('[data-slot="settings-group"]').first()).toBeVisible();
+			const outside = await main.locator('[data-slot="settings-group"]').evaluateAll((cards) =>
 				cards.flatMap((card) => {
 					const edge = card.getBoundingClientRect();
 					// Every control a person sees: a row's, the backup form's fields and buttons, and the shortcuts' keys

@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * Picks one of a few options that read best by their icon, as tiles three to a row, as Notion's View settings › Layout
@@ -48,10 +48,10 @@ export const ChoiceTiles = <GValue extends string>(
 						tabIndex={isChecked || (at === -1 && index === 0) ? 0 : -1}
 						onClick={() => onValueChange(option.value)}
 						className={cn(
-							'focus-visible:outline-ring text-muted hover:bg-base-content/4 flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:size-(--icon-base) [&_svg]:shrink-0',
+							'focus-visible:outline-ring text-muted hover:bg-fill-hover flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:size-(--icon-base) [&_svg]:shrink-0',
 							isChecked
 								? 'border-primary text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)]'
-								: 'border-base-content/11'
+								: 'border-separator'
 						)}
 					>
 						{option.icon}

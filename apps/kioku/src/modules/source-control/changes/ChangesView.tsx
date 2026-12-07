@@ -80,7 +80,7 @@ const SaveVersion: React.FC = () => {
 			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
 				<Button
 					shape="segment-start"
-					size="sm"
+					size="large"
 					className="min-w-0 flex-1"
 					onClick={() => void versions.save()}
 				>
@@ -90,7 +90,12 @@ const SaveVersion: React.FC = () => {
 			<Menu>
 				<MenuTrigger
 					render={
-						<Button shape="segment-end" size="sm" className="px-1" aria-label="More ways to save" />
+						<Button
+							shape="segment-end"
+							size="large"
+							className="px-1"
+							aria-label="More ways to save"
+						/>
 					}
 				>
 					<ChevronDownIcon />
@@ -116,14 +121,14 @@ const SaveVersion: React.FC = () => {
 					>
 						<Input
 							autoFocus
-							size="sm"
+							size="large"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={message ?? 'Version name'}
 							aria-label="Version name"
 							className="min-w-0 flex-1"
 						/>
-						<Button type="submit" variant="solid" intent="primary" size="sm">
+						<Button type="submit" variant="solid" intent="primary" size="regular">
 							Save
 						</Button>
 					</form>
@@ -154,14 +159,18 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 	}
 	return (
 		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={depth}
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
 				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(ROW, 'text-muted focus-visible:outline-ring-inset w-full outline-none')}
+				className={cn(
+					ROW,
+					'text-muted hover:text-muted focus-visible:outline-ring-inset w-full justify-start'
+				)}
 			>
 				{isOpen ? (
 					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
@@ -169,7 +178,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
 				)}
 				<span className="label-fade">{node.name}</span>
-			</button>
+			</Button>
 			{isOpen ? (
 				<div role="group">
 					{node.children.map((child) => (
@@ -208,17 +217,18 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			data-active={isActive ? '' : undefined}
 			className={cn(
 				ROW,
-				'group/file hover:bg-base-content/5 data-active:bg-base-content/5 relative pr-1.5'
+				'group/file hover:bg-fill-hover data-active:bg-fill-selected relative pr-1.5'
 			)}
 		>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={depth}
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={() => workspace.tabs.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
-				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
+				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-1.5 text-left"
 			>
 				<PageIcon path={item.path} className="size-(--icon-sm)" />
 				{item.from != null ? (
@@ -235,17 +245,17 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 							: fileTitle(workspace, item.path)}
 					</span>
 				)}
-			</button>
+			</Button>
 			<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
 				<ActorStack authors={item.authors} />
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" size="2xs" onClick={() => workspace.tabs.open(item.path)}>
+					<IconButton label="Open page" size="small" onClick={() => workspace.tabs.open(item.path)}>
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label="Discard changes" size="2xs" onClick={discard}>
+				<IconButton label="Discard changes" size="small" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			</span>

@@ -3,7 +3,7 @@ import { createState } from 'feature-state';
 import { deviceRecord, isBoolean } from '@/environment';
 
 /*
- * Whether weeks start on Monday or Sunday on this device, Notion's "Start week on Monday": the calendar's first
+ * Whether weeks start on Monday or Sunday on this device, which the UI library's calendar takes from `KiokuLibrary`, Notion's "Start week on Monday": the calendar's first
  * column and the day a new weekly repeat starts on. Monday unless the person turned it off. It is device state,
  * never written to a file, so the workspace's own weeks, such as `2026-W49` pages and the "this week" filter, stay
  * ISO weeks from Monday on every device.

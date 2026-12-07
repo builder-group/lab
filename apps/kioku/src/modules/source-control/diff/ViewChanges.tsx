@@ -283,7 +283,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 			{children}
 			<Button
 				variant="ghost"
-				size="xs"
+				size="regular"
 				aria-expanded={isShowingYaml}
 				className="text-muted -ml-2 self-start"
 				onClick={() => setIsShowingYaml(!isShowingYaml)}

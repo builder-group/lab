@@ -12,10 +12,11 @@ import {
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
-	tryOrTell
+	tryOrTell,
+	useScrollEdges
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { useScrollEdges, useWhileShown } from '@/hooks';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
@@ -414,7 +415,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				) : null}
 				<IconButton
 					label={`New page in ${columnLabel(group, groupName)}`}
-					size="2xs"
+					size="small"
 					className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 					onClick={() => setAdding(first)}
 				>
@@ -480,7 +481,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				{isCut ? (
 					<Button
 						variant="ghost"
-						size="xs"
+						size="regular"
 						className="text-muted justify-start"
 						onClick={() =>
 							setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
@@ -494,7 +495,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				) : (
 					<Button
 						variant="ghost"
-						size="xs"
+						size="regular"
 						aria-label={lane == null ? undefined : `New page in ${label}`}
 						className={cn(
 							'text-subtle justify-start',
@@ -527,14 +528,14 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				{hiddenGroups.map((group) => (
 					<div
 						key={group.key}
-						className="group/hidden hover:bg-base-content/5 flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
+						className="group/hidden hover:bg-fill-hover flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
 					>
 						<GroupLabel group={group} property={groupProperty} name={groupName} />
 						<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 						<span className="flex-1" />
 						<IconButton
 							label={`Show ${columnLabel(group, groupName)}`}
-							size="2xs"
+							size="small"
 							className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
 							onClick={() => setHidden(group.key, false)}
 						>
@@ -825,7 +826,7 @@ const ColumnMenu: React.FC<{
 	const trigger = (
 		<IconButton
 			label="Group actions"
-			size="2xs"
+			size="small"
 			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
 		>
 			<EllipsisIcon />
@@ -866,7 +867,7 @@ const ColumnMenu: React.FC<{
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger render={trigger} />
-			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-1">
+			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-(--menu-inset)">
 				{hide}
 			</PopoverContent>
 		</Popover>
@@ -910,7 +911,7 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-base-content/5 shrink-0 rounded-(--radius-card)"
+		className="bg-fill-subtle shrink-0 rounded-(--radius-card)"
 	/>
 );
 
@@ -963,7 +964,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',
@@ -997,7 +998,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				<IconButton
 					label="Rename"
 					variant="solid"
-					size="xs"
+					size="regular"
 					// Its own press, so the card neither starts a drag nor opens
 					onPointerDown={(e) => e.stopPropagation()}
 					onClick={(e) => {

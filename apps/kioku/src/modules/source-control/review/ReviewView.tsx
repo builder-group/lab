@@ -120,7 +120,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			settings={settings}
 			isFullWidth={isFullWidth}
 			action={
-				<IconButton label="Discard changes" shortcut="⌘⌫" size="xs" onClick={discard}>
+				<IconButton label="Discard changes" shortcut="⌘⌫" size="regular" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			}
@@ -137,7 +137,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					renderActions={
 						canDiscardParts
 							? (changes) => (
-									<Button variant="ghost" size="xs" onClick={() => discardParts(changes)}>
+									<Button variant="ghost" size="regular" onClick={() => discardParts(changes)}>
 										<Undo2Icon />
 										Discard
 									</Button>
@@ -318,7 +318,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				<Button
 					variant="solid"
 					intent="primary"
-					size="xs"
+					size="regular"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndShow()}

@@ -1,8 +1,12 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
-/** A switch: a muted track with a hairline when off, the primary color when on */
+/**
+ * A switch, macOS's mini switch, the size System Settings' rows use: a 36 × 16 track, the accent when on and a strong
+ * fill when off, with a white 20 × 12 pill that travels 12px. A single emphasized setting is a switch; a setting
+ * with settings under it is a `Checkbox`, as the HIG says.
+ */
 export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 	const { className, ...rest } = props;
 	return (
@@ -10,7 +14,7 @@ export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 			data-slot="switch"
 			className={cn(
 				SWITCH_TRACK,
-				'focus-visible:outline-ring outline-none data-disabled:cursor-not-allowed data-disabled:opacity-55',
+				'focus-visible:outline-ring outline-none data-disabled:opacity-50',
 				className
 			)}
 			{...rest}
@@ -30,10 +34,7 @@ export const SwitchMark: React.FC<{ isOn?: boolean }> = (props) => {
 		<span
 			aria-hidden
 			data-checked={isOn === true ? '' : undefined}
-			className={cn(
-				SWITCH_TRACK,
-				'group/mark group-data-checked/switch:bg-primary group-data-checked/switch:border-transparent'
-			)}
+			className={cn(SWITCH_TRACK, 'group/mark group-data-checked/switch:bg-primary')}
 		>
 			<span
 				className={cn(
@@ -45,9 +46,9 @@ export const SwitchMark: React.FC<{ isOn?: boolean }> = (props) => {
 	);
 };
 
-// The thumb is 12px in a 28 × 16px track, 1.5px from its edge
+// The track is 36 × 16 with the thumb 2px in, so its 20 × 12 pill travels the 12px between its ends
 const SWITCH_TRACK =
-	'border-base-content/11 bg-neutral data-checked:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent';
+	'bg-fill-strong data-checked:bg-primary duration-fast relative inline-flex h-4 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors';
 
 const SWITCH_THUMB =
-	'bg-primary-content shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform data-checked:translate-x-3 motion-reduce:transition-none';
+	'duration-fast ease-out-quint block h-3 w-5 rounded-full bg-white shadow-[0_0.5px_1px_oklch(0%_0_0/0.3)] transition-transform data-checked:translate-x-3 motion-reduce:transition-none';

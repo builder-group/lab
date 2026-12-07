@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronsRightIcon, IconButton, ResizeRail } from '@/components';
+import { ChevronsRightIcon, IconButton, ResizeRail, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 
 /**
@@ -94,7 +94,7 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 					}
 				}}
 				className={cn(
-					'bg-base-200 border-base-content/8 relative flex shrink-0 flex-col overflow-hidden border-l',
+					'bg-base-200 border-separator relative flex shrink-0 flex-col overflow-hidden border-l',
 					isResizing
 						? 'transition-none'
 						: 'ease-out-quint transition-[width] motion-reduce:transition-none',
@@ -179,17 +179,21 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 		throw new Error('SideSurfaceBar is only inside a SideSurface');
 	}
 	return (
-		<header data-tauri-drag-region className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2">
-			<IconButton
-				size="bar"
-				label={surface.closeLabel}
-				shortcut={surface.closeShortcut}
-				onClick={surface.close}
-			>
-				<ChevronsRightIcon />
-			</IconButton>
-			{children}
-		</header>
+		<WindowHeader
+			className="min-w-0 gap-0.5 px-2"
+			leading={
+				<IconButton
+					size="large"
+					label={surface.closeLabel}
+					shortcut={surface.closeShortcut}
+					onClick={surface.close}
+				>
+					<ChevronsRightIcon />
+				</IconButton>
+			}
+		>
+			<div className="flex min-w-0 flex-1 items-center gap-0.5">{children}</div>
+		</WindowHeader>
 	);
 };
 
