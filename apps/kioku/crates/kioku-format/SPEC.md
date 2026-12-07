@@ -18,13 +18,13 @@ This is the normative spec of a Kioku workspace: a folder of pages and databases
 - The root folder `.kioku/` is reserved for files a later version shares with the workspace, such as plugins and themes, never one person's state. Kioku creates nothing there yet.
 - **Subpages.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`.
 - **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
-- **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every path that passes through it: page links (section 8), Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, the parent's `order` and `favorites` in `kioku.yaml`. It also rewrites the moved page's own relative paths that lead outside it.
+- **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every path that passes through it: page links and embeds (section 8), Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, the parent's `order` and `favorites` in `kioku.yaml`. It also rewrites the moved page's own relative paths that lead outside it.
 
 ## 3. Names
 
 Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml`.
 
-- **The slug** of a title, or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
+- **The slug** of a title, by its words with its days as written (section 4), or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
   1. Apply NFC and Unicode's simple lowercase mapping.
   2. Keep the characters of the general categories L, M and Nd. Turn every other character into `-` and runs of `-` into one, drop `-` at the ends, and apply NFC again.
   3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
@@ -33,7 +33,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
 - **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
 - **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2). A file renamed outside Kioku keeps its name until its title next changes.
 
-| Title | File name |
+| `title:` | File name |
 | --- | --- |
 | `Garden plan` | `garden-plan.md` |
 | `Q1: plan` | `q1-plan.md` |
@@ -42,6 +42,7 @@ Every file and folder a writer names is a slug, and the names people see are dat
 | `हिन्दी` | `हिन्दी.md` |
 | `İstanbul` | `istanbul.md` |
 | `2026-12-01` | `2026-12-01.md` |
+| `@2026-12-01` | `2026-12-01.md` |
 | empty | `untitled.md` |
 
 "Garden plan" is `garden-plan-2.md` when `garden-plan.md` or `garden-plan/` is taken.
@@ -50,11 +51,34 @@ Every file and folder a writer names is a slug, and the names people see are dat
 
 ## 4. Titles
 
-- **The title** is the page's name as people see it, and a database row's Name. It is plain text.
-- A writer writes it as `title:` in every page it makes, by section 6, so `title: "Q1: plan"` is quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
+- **The title** is the page's name as people see it, and a database row's Name. It is one line of the body's inline syntax, read and written as a line of text in a body is, holding text, [date mentions](../kioku-markdown/SPEC.md#71-date-mentions) and [page links](../kioku-markdown/SPEC.md#61-page-links), as a Notion title holds its mentions. A writer escapes what would read as either by the body spec's [escaping](../kioku-markdown/SPEC.md#11-escaping), `\@2026-12-01` for the text. Every other inline form, such as emphasis, code or a span, is text in a title, as written: `title: Notes *draft*` is titled "Notes \*draft\*", the asterisks included, which a writer writes `Notes \*draft\*`.
+- A writer writes it as `title:` in every page it makes, by section 6, so `title: "Q1: plan"` and `title: "@2026-12-01"` are quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
 - A reader takes `title:` when the key is present, even if it is empty. A page without the key is another tool's, and COMPATIBILITY says where its title comes from.
 - **The title isn't a block.** Changing it rewrites only the `title:` line, and every block of the body keeps its bytes.
-- A database's title is `title:` in its `database.yaml`.
+- **Its words** are how a title reads as text, in a list, a tab, a file name, a link by title and a version's message: its text, a page link as its label, else as the words of the title of the page it names, whose own links read as their label or target, else as its target as written, and a date mention as its date. A reader shows the date in its words, as the body's mentions show, so on 1 December 2026 `@2026-12-01` shows as "Today". A file name, a link by title and the title order take the date as written, `2026-12-01`, a range's ends joined by ` → `, so they don't change as the days pass. A template's mention of the day a page is made from it, `@{{date:iso}}`, reads as "Today".
+- A database's title is `title:` in its `database.yaml`, plain text without inline syntax.
+
+<a id="ex-title-mentions"></a>
+
+```md
+---
+title: "@2026-12-01"
+---
+```
+
+Writes: the title with the words "2026-12-01", named `2026-12-01.md`
+
+<a id="ex-title-link"></a>
+
+```md
+---
+title: Review of [[van/wiring]] for @2026-12-01
+---
+```
+
+Workspace: `van/wiring.md` "Wiring"
+
+Writes: the title with the words "Review of Wiring for 2026-12-01", named `review-of-wiring-for-2026-12-01.md`
 
 ## 5. Frontmatter
 
@@ -66,8 +90,8 @@ The body spec says where frontmatter starts and ends. A page without keys has no
   - `icon`: an emoji, or an image's path relative to the page; a value with a `/` or a file extension is a path
   - `cover`: a built-in cover's name, `sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky` or `stone`, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom, the middle without it
-  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order: titles that start with a year, `2026-12-01`, first and newest first, then the others without case or accents, so `Évora` sorts among the E's, and equal titles by name. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
-  - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record
+  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order, without case or accents, so `Évora` sorts among the E's, and equal titles by name; titles sort by their words with their days as written (section 4), so a title that is a day, `2026-12-01` or `@2026-12-01`, sorts as its text, as any other. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
+  - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record. A reader takes it over anything else it knows of when the page was made, such as the version that added the file: a `created` property shows it, and rows sorts tie come in its order (section 7.5). A value that isn't one day or moment counts as none.
   - `full_width`: `true` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
   - `aliases`: other names for the page, see COMPATIBILITY
@@ -170,7 +194,7 @@ views:
 - **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
   - a key it doesn't know, at the top, in a property, an option, a view or `templates`, is kept as written
   - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
-  - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_year`, or an unknown `type` shows without that part
+  - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_decade`, or an unknown `type` shows without that part
   - a repeat without `template` or a known `every` is left out
   - a file that doesn't read as YAML is an empty database until it is fixed
 - A writer MUST NOT write a `database.yaml` that doesn't read as YAML.
@@ -191,7 +215,7 @@ Each property is a mapping with a `name` and a `type`. The title column is the r
 | `url`, `email`, `phone` | a string |
 | `relation` | a list of page links (section 7.3); one link counts as a list of one |
 | `files` | a list of paths relative to the row's folder, or web addresses; one counts as a list of one |
-| `created`, `edited` | none: the first and last version that changed the file, or the file's modification time while it has changes not in a version |
+| `created`, `edited` | none: the first and last version that changed the file, or the file's modification time while it has changes not in a version; `created` shows the page's `created:` where it has one (section 5) |
 | `rollup`, `formula` | none: worked out by the reader (section 7.4), never written |
 
 - **Options.** A `select`, `multi_select` or `status` option is a name or `{ name, color }`. `color` is one of `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. An option without one, or with another word, takes a color picked from its name, the same for every reader and never `default`; listed options take different colors while the nine last, and a `status` option without one takes its group's: gray for `todo`, blue for `doing`, green for `done`. A writer that renames an option without a `color` writes the color it showed in, so a rename doesn't change it. A value that isn't one of the property's options shows in `default`.
@@ -225,8 +249,7 @@ properties:
 
 - **Target.** `database:` names the target database (section 7).
 - **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
-- **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice.
-- **Date matches.** `match_date: Date`, in place of stored links, relates each row to the target rows whose period holds the first day of the row's `Date`. A target row's period is its title when that is a period, `2026-W48`, `2026-11`, `2026-Q4`, `2026` or `2026-11-27`, and otherwise its database's first `date` property. A date match has no stored values, and MAY have a `reverse`.
+- **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice. A template is the one exception: it holds its reverse sides' presets itself (section 7.7).
 
 ```yaml
 - name: Pillar
@@ -237,7 +260,7 @@ properties:
 
 ### 7.4 Rollups and formulas
 
-A **rollup** reads `property` of the rows linked through `relation`, which is a relation, a reverse side or a date match, by `function`:
+A **rollup** reads `property` of the rows linked through `relation`, which is a relation or a reverse side, by `function`:
 
 - `count`: the linked rows; `count_values`: their non-empty values, a list's items one by one
 - `sum`, `average`, `min` and `max`: the numbers, and for `min` and `max` also dates
@@ -291,16 +314,18 @@ A view is a mapping. Every layout reads:
 - `name`: its name
 - `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`
 - `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
-- `group_by`: `{ property, hide_empty, hidden, sort, colors, show_no_value }`, or a property's name alone, or `none`
-- `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
-- `order`: row titles in the order they were placed by hand, which come first in their group while the view has no sort; a title that names no row is skipped
+- `group_by`: `{ property, hide_empty, hidden, sort, colors }`, or a property's name alone, or `none`
+- `sub_group`: groups inside each group by a second property, Notion's Sub-group: `{ property, hide_empty, hidden, sort }`, or a property's name alone, or `none`, read as `group_by`'s keys. It is read only with `group_by` and by another property.
+- `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three, and a gallery none, its cards showing their title only, as Notion's do. `columns: []` shows none.
+- `order`: row titles in the order they were placed by hand, as Notion's manual order: they come first in their group, in this order, while the view has no sort, and order the rows its sorts tie; a title that names no row is skipped
 - `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
 
 A table also reads `wrap`, the columns whose text wraps, `Name` for the title; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
 
-- **Sorts** apply in order. Select and status sort by option order, and empty values last in either direction.
-- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, unless `hide_empty`. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
-- **Boards** show a column per group. The column of rows without a value is left out while it is empty, unless `show_no_value: true`. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
+- **Sorts** apply in order. Select and status sort by option order, a relation or reverse side by its pages' titles in order, comparing the whole list as Notion does, so a row linking only Craft comes before one linking Craft and Garden, and empty values last in either direction. Rows they tie come in `order`, then in the order they were made, by `created:` or else the version that added them, then by title.
+- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, and so is the group of rows without a value, last, unless `hide_empty`. Without `hide_empty`, a table, list or gallery hides its empty groups and a board shows them as columns to drag pages into, as Notion's new groupings do; `hide_empty: false` shows a table's, and `hide_empty: true` hides a board's. A checkbox has no such group, and a status has it only while a row has no status, as Notion's status always has a value. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
+- **Boards** show a column per group. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
+- **Sub-groups** come in each group in the order groups do, the same rules for empty and hidden ones applied to `sub_group`'s keys; rows order by their group, then their sub-group, then the sorts. A table or list shows each group's sub-groups nested in it; a board shows them as rows across its columns, each row a sub-group holding the cards of every column that have its value; a gallery shows none. A row of a multi-select sub-group is in the sub-group of its first option.
 
 ```yaml
 views:
@@ -324,6 +349,7 @@ views:
     group_by:
       property: Status
       hidden: [Done, null]
+    sub_group: Area
     order: [Fix the gate, Order tiles]
 ```
 
@@ -343,12 +369,12 @@ A page shows a view of any database through a view block, the [body spec's](../k
 | `between` | dates from `start` to `end`, both included: `between: { start: 2026-12-01, end: today }` |
 | `is_empty: true` or `false`, `is_not_empty: true` | an empty value or not, of any type; an unchecked checkbox and a relation without links are empty |
 | `in_group` | a status group, `todo`, `doing` or `done`; `todo` also matches an empty status |
-| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year` |
+| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year`, `next_year` |
 
 - `is_not` and `does_not_contain` match empty values.
 - `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
-- **Days.** A date operator takes a day, `2026-12-01`, or `today`, `yesterday` or `tomorrow`, which follow the reader's day. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, and `past_year` starts the day after the same day a year ago.
-- **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page showing the view. A row matches when one of its links names that same row. A view showing on no page, such as the database's own, reads `$this` as no filter.
+- **Days.** A date operator takes a day, `2026-12-01`, or a day relative to the reader's day, as Notion's relative dates: `today`, `yesterday`, `tomorrow`, `one_week_ago`, `one_week_from_now`, `one_month_ago` or `one_month_from_now`. A month ago or from now is the same day of that month, or its last day when it is shorter. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, `past_year` starts the day after the same day a year ago, and `next_year` ends the day before the same day a year on.
+- **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page holding the view block, also when an embed shows it elsewhere (body spec, section 10.4). A row matches when one of its links names that same row. A reverse side filters alike, by the rows whose links name the row, so a view of the rows related to the page showing it reads `contains: $this` on either side, and so does a `show` rollup that lists pages, the related rows or their relation's, by the pages it lists. A view showing on no page, such as the database's own, reads `$this` as no filter.
 - Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
 
 ### 7.7 Templates and repeats
@@ -363,25 +389,39 @@ templates:
       every: week
       on: [monday]
       at: '08:00'
-      title: '{{start:DD.MM}} - {{end:DD.MM}}'
 ```
 
-- **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty. A reader also reads `default_template: <name>` at the top level, which a writer moves into `templates:` when it next sets the default.
-- **A new row** takes the template's body and the frontmatter values it has no value for, with the variables filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's `today` as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A template titled `@Today` gives the row the day's title and name, `2026-11-28`, and the day in its database's first `date` property.
+- **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty.
+- **A new row** takes the template's body and the frontmatter values it has no value for, with its variable filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's relative day as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page holding the view block; the first of several values, and none from `any:`. A reverse side's `is` or `contains` links it from the row it names, `$this` the page holding the view block when that is a row of the database declaring the relation: the link is written in that row, which stores the relation (section 7.3), so the new row shows in the view of the rows related to that page. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A new row's values come only from these and the template's, as Notion's do.
+- **Presets from the other side.** A template's frontmatter MAY hold a value for a reverse side of its database (section 7.3), under its name: links to rows of the database declaring the relation, as Notion's templates preset a relation from either side. Only a template holds such a key. A new row from the template doesn't take it: each link that names a row of that database is written into that row's relation, in the same write as the new row, so the new row shows the link on its reverse side. A writer editing the reverse side of a template writes the template's key, never the rows it names.
+
+  ```md
+  ---
+  title: Weekly review
+  Goals:
+    - "[[goals/run-a-marathon]]"
+  ---
+  ```
+
+  Here `goals/database.yaml` declares a relation to the template's database with `reverse: Goals`, and a new row from the template is listed in `goals/run-a-marathon.md`'s relation.
+- **Titles.** A new row is untitled, unless its template's title holds the mention of the day a page is made from it, Notion's @Today: then the row takes the template's title with the day filled in, `@2026-11-28`, and is named by its words, `2026-11-28.md`.
 - **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
-- **A repeat's page** is titled by `title`, filled in, and named by its slug, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
-- **The period's page** is the row whose date property starts on the period's first day, whatever its name, or else a row named as the period with no date. Repeats, today's page and links to a period find it this way. A new period's page whose name an older one has gets a `-2` (section 3).
-- **Variables** fill in when a row is made, in frontmatter and body, from the day it is made for: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` (2026) and `{{title}}`. `{{start}}` and `{{end}}` are the first and last day of the page's period, or the day for a template that doesn't repeat. `{{date:…}}`, `{{start:…}}` and `{{end:…}}` take `formatDate`'s tokens (section 7.4): `{{start:MMMM YYYY}}` is "December 2026". An unknown variable stays as written. In frontmatter a variable needs no quotes, and a value that reads differently once filled in is written quoted.
-- **Links to a period's page.** `{{day:title}}`, `{{week:title}}`, `{{month:title}}`, `{{quarter:title}}` and `{{year:title}}` in a relation's preset are the full path of the related database's page for that period, so a daily template's `"[[{{week:title}}]]"` links each day to its week. When that page isn't there, it is made with the row, as the related database's repeat by that period makes it, or else from its default template.
+- **A repeat's page** is titled by its day's mention, `@2026-11-27`, as Notion's daily pages are, or by its period, `2026-W48`, `2026-11`, `2026-Q4` or `2026`, and named by the slug of its words, `2026-11-27.md`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
+- **The period's page** is the row named as the period whose date property starts on the period's first day or that has no date, else the row whose date is the period, the day or its first to last day, whatever its name. For a week or longer, a row whose date is just the period's first day counts after those, unless the database also repeats daily, where that day is a daily page. A repeat finds its page this way. A new period's page whose name an older one has gets a `-2` (section 3).
+- **A new row from a repeat's template**, as an app's New makes one, is a new page each time, as any template's: one titled with the day's mention is titled and named by the day, and a second one that day gets a `-2` (section 3).
+- **The day.** `{{date:iso}}` fills in when a row is made, in frontmatter and body, as the day it is made for, `2026-11-27`. A template's @Today is the date mention `@{{date:iso}}`, see the [body spec](../kioku-markdown/SPEC.md#71-date-mentions). Any other variable stays as written. In frontmatter a variable needs no quotes, and a value whose variable stays as written is written quoted where it would read as YAML of its own.
 - **`$this`** in a view block in a template stays as written, so it means the new page.
 - Renaming a template, a property or an option renames it in `templates:` and in every template too.
 
 ## 8. Links and paths
 
 - **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
-- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
+- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text and a title, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
 - **Reading a link.** A link names the page at its path from the root, compared as names (section 3). When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
 - **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
+- **Links to blocks.** A link or an embed whose heading part is `^id`, `[[van/wiring#^fuses]]` or `![[van/wiring#^fuses]]`, names the block holding that anchor in the page its target names, the first in page order, comparing ids without case (body spec, section 8.4). An embed is a link, so the rules above keep it true, with its `#^id`.
+  - A writer that moves an anchored block to another page moves its anchor with it, adding `-2` or more when that page has its id, and in the same change rewrites by that page's full path every link and embed naming the block.
+  - A link naming an id that no block of its page holds names the page, and a reader says the block is missing. When one other page holds the id, a reader may offer to point the link there.
 
 <a id="ex-page-links"></a>
 
@@ -401,6 +441,7 @@ Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
 - **Adding never changes a version.** A new key, attribute, block or form is read by newer readers and kept by older ones.
 - **Removing or renaming does,** and the update step rewrites the old form. If a view's `limit` were renamed `page_size`, views would become `view@2`, and the update step would rewrite `limit` in every `view@1` block.
 - **Old names keep their meaning.** A key or form never gets a new meaning. So a page out of its workspace or an untagged fence is never misread: at worst a removed form shows as unknown, kept as written.
+- **Before the first release.** Until Kioku's first release, version 1 of every family isn't frozen: a key or form may still change its meaning, such as a default, without a new version, a migration or an update step, and a workspace an earlier build wrote may read differently. The rules above hold from the first release on, which freezes each family's version 1 as this spec has it then.
 - **Written on create.** A writer writes the tag as the first key of a `kioku.yaml` or `database.yaml` it makes, and keeps a tag the text has.
 - **A tag that doesn't fit,** one naming another kind of file or without a version, reads as the current version, and a reader says so.
 - **Newer versions.** A file in a version newer than the reader knows is read as well as it can be and never written, by anyone writing through that reader. A `kioku.yaml` in a newer version holds every file of the workspace so.

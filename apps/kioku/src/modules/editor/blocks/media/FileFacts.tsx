@@ -16,19 +16,20 @@ export const FileKindIcon: React.FC<{ kind: TFileKind; className?: string }> = (
  */
 export function useFileInfo(host: TBlockHost, src: string): TFileInfo | null {
 	const [info, setInfo] = React.useState<{ src: string; info: TFileInfo | null } | null>(null);
+	const read = host.files?.info;
 	React.useEffect(() => {
-		if (src === '' || isWebLink(src) || host.fileInfo == null) {
+		if (src === '' || isWebLink(src) || read == null) {
 			return;
 		}
 		let isCurrent = true;
-		host.fileInfo(src).then(
+		read(src).then(
 			(found) => isCurrent && setInfo({ src, info: found }),
 			() => isCurrent && setInfo({ src, info: null })
 		);
 		return () => {
 			isCurrent = false;
 		};
-	}, [host, src]);
+	}, [read, src]);
 	return info?.src === src ? info.info : null;
 }
 

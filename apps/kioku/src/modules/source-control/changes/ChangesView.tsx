@@ -30,7 +30,7 @@ import {
 	isSameReview,
 	PageIcon,
 	parentPath,
-	shownTitle,
+	titleOrUntitled,
 	useWorkspace,
 	type WorkspaceCx
 } from '../../workspace';
@@ -192,7 +192,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const openReview = useFeatureState(workspace.tabs.$review);
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
-	const canOpenPage = workspace.isPage(item.path);
+	const canOpenPage = workspace.tree.isPage(item.path);
 	const isNewPage = item.status === 'added' && canOpenPage;
 	const discard = (): void => {
 		if (isNewPage) {
@@ -208,7 +208,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			data-active={isActive ? '' : undefined}
 			className={cn(
 				ROW,
-				'group/file hover:bg-base-content/7 data-active:bg-base-content/7 relative pr-1.5'
+				'group/file hover:bg-base-content/5 data-active:bg-base-content/5 relative pr-1.5'
 			)}
 		>
 			<button
@@ -231,7 +231,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						)}
 					>
 						{item.baseTitle != null && item.status === 'deleted'
-							? shownTitle(item.baseTitle)
+							? titleOrUntitled(item.baseTitle)
 							: fileTitle(workspace, item.path)}
 					</span>
 				)}
@@ -298,7 +298,7 @@ const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: strin
 	const { from, fromTitle, to } = props;
 	const workspace = useWorkspace();
 	const titles = new Map([
-		[from, fromTitle != null ? shownTitle(fromTitle) : fileTitle(workspace, from)],
+		[from, fromTitle != null ? titleOrUntitled(fromTitle) : fileTitle(workspace, from)],
 		[to, fileTitle(workspace, to)]
 	]);
 	const isSameTitle = titles.get(from) === titles.get(to);

@@ -2,8 +2,8 @@
 //! between its steps. No file that is there is ever written over.
 //!
 //! - **An empty folder**, ignoring hidden files such as `.git`, starts as `WorkspaceStart` says. `WorkspaceStart::Sample` is the example
-//!   workspace, `seed/`: a short tour, one page per part of Kioku under "Welcome to Kioku", a journal and weekly
-//!   reviews made by their repeating templates, a reading list, and an `AGENTS.md` of its layout. `WorkspaceStart::Bare`, for
+//!   workspace, `seed/`: a short tour, one page per part of Kioku under "Welcome to Kioku", a reading list, and an
+//!   `AGENTS.md` of its layout. `WorkspaceStart::Bare`, for
 //!   an import, is a `kioku.yaml` and an `AGENTS.md` alone. Agents' tools and the file format are `kioku mcp`'s
 //!   `get_guide`.
 //! - **A folder with files**, such as an Obsidian vault or an unzipped export, keeps them as they are, and its visible
@@ -26,7 +26,7 @@ use std::path::Path;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum WorkspaceStart {
-    /// The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list
+    /// The example workspace: the tour of Kioku and a reading list
     #[default]
     Sample,
     /// `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills
@@ -52,10 +52,6 @@ pub(super) const SEED: &[(&str, &str)] = &[
         include_str!("seed/welcome-to-kioku.md"),
     ),
     (
-        "journal/database.yaml",
-        include_str!("seed/journal/database.yaml"),
-    ),
-    (
         "reading-list/database.yaml",
         include_str!("seed/reading-list/database.yaml"),
     ),
@@ -70,10 +66,6 @@ pub(super) const SEED: &[(&str, &str)] = &[
     (
         "reading-list/the-dispossessed.md",
         include_str!("seed/reading-list/the-dispossessed.md"),
-    ),
-    (
-        "reviews/database.yaml",
-        include_str!("seed/reviews/database.yaml"),
     ),
     (
         "welcome-to-kioku/agents.md",
@@ -102,14 +94,6 @@ pub(super) const SEED: &[(&str, &str)] = &[
     (
         "welcome-to-kioku/versions-and-history.md",
         include_str!("seed/welcome-to-kioku/versions-and-history.md"),
-    ),
-    (
-        "journal/_templates/daily.md",
-        include_str!("seed/journal/_templates/daily.md"),
-    ),
-    (
-        "reviews/_templates/weekly-review.md",
-        include_str!("seed/reviews/_templates/weekly-review.md"),
     ),
 ];
 
@@ -171,7 +155,7 @@ pub fn set_up(root: &Path, start: WorkspaceStart) -> Result<(), KiokuError> {
 }
 
 /// How many pages the workspace has of its own, not counting the example's as set up: the tour's pages as they were
-/// written, and the journal and reviews of the example's databases while those are as they were. Notion's import asks
+/// written, and the rows of the example's database while its `database.yaml` is as it was. Notion's import asks
 /// before adding its pages beside any others.
 pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
     let unchanged = |path: &str| {
@@ -306,8 +290,8 @@ mod tests {
         let root = dir.path();
         open(text(root), WorkspaceStart::Sample).unwrap();
         assert_eq!(own_pages(root).unwrap(), 0);
-        // A day of the example's journal is the example's too
-        files::write(root, "journal/2026-12-01.md", "Slept well\n").unwrap();
+        // A row of the example's reading list is the example's too
+        files::write(root, "reading-list/middlemarch.md", "A slow read\n").unwrap();
         assert_eq!(own_pages(root).unwrap(), 0);
         files::write(root, "Plans.md", "Next year\n").unwrap();
         files::write(root, "welcome-to-kioku.md", "Edited\n").unwrap();

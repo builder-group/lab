@@ -1,9 +1,17 @@
-/* Quotes: a bar left of the text */
+/*
+ * Quotes, Notion's: a 3px bar left of the text, as tall as its 24px line, in a 40px block. A colored quote's color is
+ * as tall as the bar, which is its left edge.
+ */
 .kioku-kernel .kk-quote {
-	padding-block: 8px;
+	--kk-room-top: 8px;
+	--kk-room-bottom: 8px;
 }
 
 .kioku-kernel .kk-quote > .kk-content {
 	padding-left: 22px;
 	border-left: 3px solid currentColor;
+}
+
+.kioku-kernel .kk-quote > .kk-content > .kk-line {
+	padding-block: 0;
 }

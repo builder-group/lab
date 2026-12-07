@@ -1,7 +1,7 @@
 //! A property's new name in every `database.yaml` that names it, for `Op::RenameProperty`:
 //!
 //! - in its own database: the property itself, or a relation's `reverse:` in another database when it is that other
-//!   side; a rollup's `relation:` and a date match's `match_date:`; and its views' sorts, groups, filters, columns,
+//!   side; a rollup's `relation:`; and its views' sorts, groups, filters, columns,
 //!   wrapped columns, widths, calculations and a gallery's `preview:`
 //! - in any database: a rollup's `property:` that reads it through its relation, and a formula's `prop("…")` that
 //!   reads it, of the formula's own row or of a related row, such as `current.prop("…")` in `map`
@@ -93,7 +93,6 @@ pub fn readers(
                         || (property["property"].as_str() == Some(name)
                             && read.rollup_target(property).as_deref() == Some(database))
                 }
-                Some("relation") => is_own_name("match_date"),
                 Some("formula") => property["formula"]
                     .as_str()
                     .is_some_and(|source| read.formula(source).is_some()),
@@ -133,8 +132,8 @@ impl Rename<'_> {
             {
                 let property = &self.doc["properties"][*i];
                 let renames = match key.as_str() {
-                    // A rollup's relation and a date match's date are properties of the database declaring them
-                    "name" | "relation" | "match_date" => is_own && names,
+                    // A rollup's relation is a property of the database declaring it
+                    "name" | "relation" => is_own && names,
                     "property" => {
                         names && self.rollup_target(property).as_deref() == Some(self.database)
                     }
@@ -225,7 +224,7 @@ pub fn is_view_name(path: &[Seg], is_key: bool) -> bool {
     return match path {
         // Sorts, `group_by: { property }` and filters at any depth
         [.., Seg::Key(last)] if last == "property" => true,
-        [Seg::Key(key)] => key == "group_by" || key == "preview",
+        [Seg::Key(key)] => key == "group_by" || key == "sub_group" || key == "preview",
         [Seg::Key(key), Seg::Index(_)] => key == "columns" || key == "wrap",
         _ => false,
     };

@@ -3,7 +3,7 @@
 //! - **Pages** keep the export's hierarchy and their titles, named by their slugs. A page with children is
 //!   `name.md` with its children, and its attachments, in the folder `name/` beside it.
 //! - **Databases** become folders with a `database.yaml`. Each `… (DB) <id>_all.csv` and its folder of
-//!   row pages is one database, named without " (DB)". When a page holds nothing but one database, as
+//!   row pages is one database, named as in Notion. When a page holds nothing but one database, as
 //!   wrapper pages in a PPV setup do, the database takes the page's place and name, and the page's text
 //!   stays as `name.md` beside the folder, like a page with children. A database page's own text does the
 //!   same.
@@ -40,6 +40,7 @@ use crate::{ImportError, Phase};
 use kioku_format::database::{self, NumberFormat, PropertyType};
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::title::{self, Days};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::yaml::{self, Hash, Yaml};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
@@ -90,7 +91,10 @@ struct Page {
     /// File name without the id and `.md`, which is also the name of its children's folder
     name: String,
     id: Option<String>,
+    /// The title in words, the day of a mention as written, which names the page and its relations
     title: String,
+    /// The title as `title:` holds it, with its date mentions
+    written: String,
     has_text: bool,
     /// The database this page is a row of
     row_of: Option<usize>,
@@ -115,6 +119,7 @@ impl Page {
             name: title.to_string(),
             id: None,
             title: title.to_string(),
+            written: title.to_string(),
             has_text: false,
             row_of: Some(row_of),
             page_of: None,
@@ -168,7 +173,7 @@ struct Database {
     title_column: Option<String>,
     /// Folder in the workspace
     folder: String,
-    /// Its title, its page's without " (DB)", or the title of the page whose place it took
+    /// Its title, its page's, or the title of the page whose place it took
     title: String,
     properties: Vec<Prop>,
     views: Vec<ViewNote>,
@@ -292,6 +297,7 @@ impl<'a> Import<'a> {
                     name: name.to_string(),
                     id: id.map(String::from),
                     title: String::new(),
+                    written: String::new(),
                     has_text: false,
                     row_of: None,
                     page_of: None,
@@ -414,10 +420,13 @@ impl<'a> Import<'a> {
                 .clone()
                 .filter(|t| !t.is_empty())
                 .unwrap_or_else(|| page.name.clone());
-            // A daily page titled with a mention of its day is named by the day
-            if let Some(day) = mentions::title_day(&page.title, self.today) {
-                page.title = day;
-            }
+            // A title's date mentions are Kioku's, `@2023-12-30`, and its words, the day as written, name the page
+            let rewritten = mentions::rewrite_mentions(&page.title, self.today);
+            page.written = match rewritten == page.title {
+                true => title::escaped(&page.title),
+                false => rewritten,
+            };
+            page.title = title::words_alone(&page.written, Days::Written);
             page.has_text = has_text;
             if page.row_of.is_some() {
                 page.first_paragraph = split
@@ -546,7 +555,6 @@ impl<'a> Import<'a> {
                     Some(page) => self.pages[page].title.clone(),
                     None => self.databases[database].base.clone(),
                 };
-                let title = title.strip_suffix(" (DB)").unwrap_or(&title).to_string();
                 let claimed = self.names.claim_page(out, &title);
                 self.place_database(database, join(out, &claimed), title);
             }
@@ -684,7 +692,7 @@ impl<'a> Import<'a> {
                 })
                 .collect();
             let kind = self.infer_property(&values, &source);
-            let name = property_name(&source, &order);
+            let name = property_name(&source);
             props.push(Prop { name, source, kind });
         }
         self.databases[d].properties = props;
@@ -749,7 +757,10 @@ impl<'a> Import<'a> {
                 if let Some(target) = page.and_then(|page| self.pages[page].row_of) {
                     *targets.entry(target).or_default() += 1;
                 }
-                let title = mentions::title_day(&item.title, self.today).unwrap_or(item.title);
+                let title = title::words_alone(
+                    &mentions::rewrite_mentions(&item.title, self.today),
+                    Days::Written,
+                );
                 row.push((title, page));
             }
             resolved.push((*p, row));
@@ -950,7 +961,7 @@ impl<'a> Import<'a> {
             };
             let (body, stats, _) = self.rewrite_body(p, body, None);
             self.add_stats(&stats);
-            let content = page_text(&self.pages[p].title, &properties, &body);
+            let content = page_text(&self.pages[p].written, &properties, &body);
             files.write(&format!("{out}.md"), content.as_bytes())?;
         }
         let assets = self.assets.clone();

@@ -1,16 +1,54 @@
-/* Mermaid: code's card, see code.css, with a 32px header over the diagram centered on the panel */
-.kioku-kernel .ProseMirror .kioku-source > .kk-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	height: 32px;
-	padding: 0 6px 0 12px;
-	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
+/*
+ * Mermaid: code's card, see code.css, with Notion's tools on hover over its top-right corner, as code has them. It
+ * shows its code with the diagram under it (Split), only its code (Code) or only the diagram (Preview), whose code shows
+ * while the caret is in it. The preview part says which in `data-show`.
+ */
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] > .kk-header {
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	z-index: 2;
 	user-select: none;
 }
 
-.kioku-kernel .kioku-source[data-type='mermaid'] > .kk-content > .kioku-source-code {
-	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] > .kk-header .kioku-block-toolbar {
+	position: static;
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-code-language {
+	padding: 0 6px;
+	font-family: var(--font-sans);
+	font-weight: var(--font-weight-medium);
+}
+
+.kioku-kernel
+	.kioku-source[data-type='mermaid']:not(:has(> .kioku-source-preview > [data-show='preview']))
+	> .kk-content {
+	display: block;
+}
+
+/* Notion's room: 36px above the code, which leaves room for the tools, and below the card's last part */
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] pre.kioku-source-code {
+	padding: 36px 22px 12px;
+}
+
+.kioku-kernel
+	.ProseMirror
+	.kioku-source[data-type='mermaid']:has([data-show='code'])
+	pre.kioku-source-code {
+	padding-bottom: 36px;
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-mermaid {
+	padding: 0 10px 24px;
+}
+
+.kioku-kernel
+	.ProseMirror
+	.kioku-source[data-type='mermaid']:not([data-editing])
+	[data-show='preview']
+	.kioku-mermaid {
+	padding-top: 24px;
 }
 
 .kioku-kernel .ProseMirror .kioku-mermaid-diagram {

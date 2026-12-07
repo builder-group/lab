@@ -2,11 +2,12 @@
 //! index, with computed properties worked out by `compute.rs`. Computed properties that a filter, sort or group
 //! reads are worked out for every row first, into `temp.computed`; the others only for the rows returned.
 
+use crate::common::timing::lap;
 use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
-use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
-use crate::modules::index::{self, refresh, sql};
+use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
+use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::{links, names};
@@ -28,6 +29,11 @@ pub struct RowQuery {
     pub sorts: Vec<Sort>,
     #[serde(default)]
     pub group_by: Option<GroupBy>,
+    /// Groups inside each group, Notion's Sub-group: rows order by their group, then their sub-group. Read only with
+    /// `group_by`.
+    #[serde(default)]
+    #[specta(optional)]
+    pub sub_group: Option<GroupBy>,
     /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
     /// order, and the rest after them. Sorts come before it.
     #[serde(default)]
@@ -149,8 +155,13 @@ pub struct RowPage {
     pub total: u32,
     /// Rows in group order when the query groups, then in sort order
     pub rows: Vec<Row>,
-    /// Groups in option order with their matching rows, when the query groups
+    /// Groups in option order with their matching rows, when the query groups, each with its sub-groups when it
+    /// sub-groups
     pub groups: Option<Vec<RowGroup>>,
+    /// Every sub-group across the groups, in order with their matching rows, when the query sub-groups: a board's rows
+    /// across its columns
+    #[specta(optional)]
+    pub sub_groups: Option<Vec<RowGroup>>,
     /// Properties other databases add to this one with `reverse:`
     pub reverse: Vec<String>,
     /// The databases the answer read, by folder: this one, and those its relations, reverse sides and rollups read.
@@ -182,15 +193,134 @@ pub struct RowGroup {
     /// `None` for other groups, which show their value.
     pub title: Option<String>,
     pub count: u32,
+    /// Its sub-groups in order, of which the group's rows come group after group, when the query sub-groups
+    #[specta(optional)]
+    pub groups: Option<Vec<RowGroup>>,
 }
 
-/// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
-pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+/// The order of rows nothing else orders, in every layout: after a view's groups, sorts and dragged order, rows go in
+/// the order they were made in, as Notion's do, by `created:` or else the version that added them
+/// (`index::created::MADE_AT`), then by title and path, so the order never jumps between queries
+fn unsorted_order() -> [String; 3] {
+    return [
+        format!("coalesce({}, 9223372036854775807)", created::MADE_AT),
+        "pages.title COLLATE fold".to_string(),
+        "pages.path".to_string(),
+    ];
+}
+
+/// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index, read through one of
+/// the index's read connections, see `index::read`
+pub fn rows(root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let mut pages = rows_many(root, std::slice::from_ref(query))?;
+    return Ok(pages.remove(0));
+}
+
+/// The pages of several queries at once, each as `rows` answers it, see `windows_of`
+pub fn rows_many(root: &Path, queries: &[RowQuery]) -> Result<Vec<RowPage>, String> {
+    let loading = lap("query: schemas");
     let schemas = Schemas::load(root)?;
-    let reads = related_folders(&schemas, &query.folder);
-    for folder in &reads {
-        refresh(conn, root, Some(folder))?;
+    let reads = read_folders(&schemas, queries);
+    drop(loading);
+    return index::read(root, index::Scope::Folders(&reads), |conn| {
+        return windows_of(conn, root, &schemas, queries);
+    });
+}
+
+/// `rows` on `conn`, which the query brings up to date first, for tests that hold a connection of their own
+#[cfg(test)]
+pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let mut pages = query_rows_many(conn, root, std::slice::from_ref(query))?;
+    return Ok(pages.remove(0));
+}
+
+/// `rows_many` on `conn`, see `query_rows`
+#[cfg(test)]
+pub fn query_rows_many(
+    conn: &mut Connection,
+    root: &Path,
+    queries: &[RowQuery],
+) -> Result<Vec<RowPage>, String> {
+    let schemas = Schemas::load(root)?;
+    for folder in read_folders(&schemas, queries) {
+        index::refresh(conn, root, Some(&folder))?;
     }
+    return windows_of(conn, root, &schemas, queries);
+}
+
+// The databases `queries` read, each with the databases its relations name, which the index brings up to date first
+fn read_folders(schemas: &Schemas, queries: &[RowQuery]) -> Vec<String> {
+    let mut reads: Vec<String> = Vec::new();
+    for query in queries {
+        for folder in related_folders(schemas, &query.folder) {
+            if !reads.contains(&folder) {
+                reads.push(folder);
+            }
+        }
+    }
+    return reads;
+}
+
+/// The pages of `queries`, on an index that is current. Queries that differ only in their window of rows, such as a
+/// board's columns, run once, so their rows are sorted once.
+fn windows_of(
+    conn: &Connection,
+    root: &Path,
+    schemas: &Schemas,
+    queries: &[RowQuery],
+) -> Result<Vec<RowPage>, String> {
+    // The queries without their windows, each with the windows asked of it, and where each query's answer is
+    let mut kinds: Vec<(String, &RowQuery, Vec<Window>)> = Vec::new();
+    let mut places = Vec::with_capacity(queries.len());
+    for query in queries {
+        let window = Window {
+            offset: query.offset,
+            limit: query.limit,
+        };
+        let key = serde_json::to_string(&RowQuery {
+            offset: 0,
+            limit: 0,
+            ..query.clone()
+        })
+        .map_err(|e| e.to_string())?;
+        match kinds.iter().position(|(known, _, _)| *known == key) {
+            Some(kind) => {
+                places.push((kind, kinds[kind].2.len()));
+                kinds[kind].2.push(window);
+            }
+            None => {
+                places.push((kinds.len(), 0));
+                kinds.push((key, query, vec![window]));
+            }
+        }
+    }
+    let mut answers = Vec::with_capacity(kinds.len());
+    for (_, query, windows) in &kinds {
+        answers.push(query_windows(conn, root, schemas, query, windows)?);
+    }
+    return Ok(places
+        .into_iter()
+        .map(|(kind, at)| answers[kind][at].clone())
+        .collect());
+}
+
+/// Rows from `offset` on, at most `limit`
+#[derive(Debug, Clone, Copy)]
+struct Window {
+    offset: u32,
+    limit: u32,
+}
+
+/// `query`'s page for each of `windows`, its own window left aside: the matching rows are counted, grouped and
+/// ordered once
+fn query_windows(
+    conn: &Connection,
+    root: &Path,
+    schemas: &Schemas,
+    query: &RowQuery,
+    windows: &[Window],
+) -> Result<Vec<RowPage>, String> {
+    let reads = related_folders(schemas, &query.folder);
     let reads_versions = reads.iter().any(|folder| {
         return schemas.get(folder).is_some_and(|schema| {
             return schema
@@ -199,7 +329,6 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
                 .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
         });
     });
-    let conn: &Connection = conn;
     let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
     let now = Local::now().naive_local();
     let today = query
@@ -207,15 +336,17 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         .as_deref()
         .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
         .unwrap_or(now.date());
-    let mut engine = Engine::new(conn, root, &schemas, now);
+    let mut engine = Engine::new(conn, root, schemas, now);
     let mut plan = Plan {
         conn,
         engine: &mut engine,
         schema: &schema,
+        schemas,
         query,
         today,
         args: vec![Box::new(query.folder.clone())],
         computed: vec![],
+        titles: vec![],
     };
 
     let mut conditions = vec!["pages.folder = ?1".to_string()];
@@ -237,9 +368,16 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             .map(|key| (group_by, key)),
         None => None,
     };
+    // Sub-groups only inside groups
+    let sub = match (&group, &query.sub_group) {
+        (Some(_), Some(sub_group)) => plan
+            .group_key(&sub_group.property)
+            .map(|key| (sub_group, key)),
+        _ => None,
+    };
     let group_args = plan.args.len();
     let mut order = Vec::new();
-    if let Some((group_by, (key, _))) = &group {
+    for (group_by, (key, _)) in group.iter().chain(&sub) {
         // Groups in option order, or by their text when the view sorts its groups
         let options = match group_by.descending {
             None => plan.options(&group_by.property),
@@ -257,19 +395,26 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.title LIMIT 1), 1000000000)"
         ));
     }
-    // Ties and unsorted views go by title, then path, so the order never jumps between queries
-    order.push("pages.title COLLATE fold".to_string());
-    order.push("pages.path".to_string());
+    order.extend(unsorted_order());
 
     let Plan {
-        mut args, computed, ..
+        mut args,
+        computed,
+        titles,
+        ..
     } = plan;
+    let materializing = lap("query: computed values");
+    if !titles.is_empty() {
+        engine.materialize_titles(&query.folder, &titles)?;
+    }
     let from = if computed.is_empty() {
         "pages".to_string()
     } else {
         engine.materialize(&query.folder, &computed)?;
         "pages LEFT JOIN temp.computed c ON c.id = pages.id".to_string()
     };
+    drop(materializing);
+    let counting = lap("query: counts and groups");
     let matching: u32 = conn
         .query_row(
             &format!("SELECT count(*) FROM {from} WHERE {where_clause}"),
@@ -284,29 +429,55 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             |r| r.get(0),
         )
         .map_err(sql)?;
-    let groups = match &group {
+    let (groups, sub_groups) = match &group {
         Some((group_by, (key, kind))) => {
+            // With sub-groups, counted by group and sub-group; the second key is NULL without them
+            let sub_key = sub.as_ref().map_or("NULL", |(_, (key, _))| key.as_str());
             let mut statement = conn
                 .prepare(&format!(
-                    "SELECT {key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1
-                     ORDER BY 1 COLLATE fold"
+                    "SELECT {key}, {sub_key}, count(*) FROM {from} WHERE {where_clause} GROUP BY 1, 2
+                     ORDER BY 1 COLLATE fold, 2 COLLATE fold"
                 ))
                 .map_err(sql)?;
             let counted = statement
                 .query_map(params_from_iter(args[..group_args].iter()), |r| {
-                    return Ok((sql_json(r.get_ref(0)?), r.get::<_, u32>(1)?));
+                    return Ok((
+                        sql_json(r.get_ref(0)?),
+                        sql_json(r.get_ref(1)?),
+                        r.get::<_, u32>(2)?,
+                    ));
                 })
                 .map_err(sql)?
                 .collect::<Result<Vec<_>, _>>()
                 .map_err(sql)?;
-            Some(order_groups(
-                counted,
+            let by_group = summed(counted.iter().map(|(g, _, c)| (g.clone(), *c)));
+            let mut groups = order_groups(
+                by_group,
                 kind.as_ref(),
                 group_by.hide_empty,
                 group_by.descending,
-            ))
+            );
+            let sub_groups = sub.as_ref().map(|(sub_group, (_, sub_kind))| {
+                let order = |counted: Vec<(Value, u32)>| {
+                    return order_groups(
+                        counted,
+                        sub_kind.as_ref(),
+                        sub_group.hide_empty,
+                        sub_group.descending,
+                    );
+                };
+                for group in &mut groups {
+                    let inside = counted
+                        .iter()
+                        .filter(|(g, _, _)| is_in_group(g, &group.value))
+                        .map(|(_, s, c)| (s.clone(), *c));
+                    group.groups = Some(order(summed(inside)));
+                }
+                return order(summed(counted.iter().map(|(_, s, c)| (s.clone(), *c))));
+            });
+            (Some(groups), sub_groups)
         }
-        None => None,
+        None => (None, None),
     };
 
     let totals = if query.calculate.is_empty() {
@@ -332,8 +503,17 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         calculations(&mut engine, &schema, query, all)?
     };
 
-    args.push(Box::new(query.limit));
-    args.push(Box::new(query.offset));
+    drop(counting);
+    let _rows = lap("query: rows");
+    // One ordered read covering every window, whose rows are read in full only where a window shows them
+    let start = windows.iter().map(|w| w.offset).min().unwrap_or(0);
+    let end = windows
+        .iter()
+        .map(|w| w.offset.saturating_add(w.limit))
+        .max()
+        .unwrap_or(0);
+    args.push(Box::new(end.saturating_sub(start)));
+    args.push(Box::new(start));
     let mut statement = conn
         .prepare(&format!(
             "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}
@@ -343,43 +523,69 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
             args.len()
         ))
         .map_err(sql)?;
-    let mut rows = statement
-        .query_map(params_from_iter(args.iter()), |r| {
-            let properties: String = r.get(2)?;
-            return Ok(Row {
-                path: r.get(0)?,
-                title: r.get(1)?,
-                properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
-            });
-        })
-        .map_err(sql)?
-        .collect::<Result<Vec<_>, _>>()
+    let is_shown = |at: u32| {
+        return windows
+            .iter()
+            .any(|w| at >= w.offset && at - w.offset < w.limit);
+    };
+    let mut ordered: Vec<Option<Row>> = Vec::new();
+    let mut read = statement
+        .query(params_from_iter(args.iter()))
         .map_err(sql)?;
+    while let Some(r) = read.next().map_err(sql)? {
+        let at = start + ordered.len() as u32;
+        if !is_shown(at) {
+            ordered.push(None);
+            continue;
+        }
+        let properties: String = r.get(2).map_err(sql)?;
+        ordered.push(Some(Row {
+            path: r.get(0).map_err(sql)?,
+            title: r.get(1).map_err(sql)?,
+            properties: serde_json::from_str(&properties).unwrap_or(Value::Null),
+        }));
+    }
     if schema.properties.iter().any(|p| p.kind.is_computed()) {
-        for row in &mut rows {
+        for row in ordered.iter_mut().flatten() {
             let computed = engine.display(&query.folder, &row.path)?;
             if let Value::Object(properties) = &mut row.properties {
                 properties.extend(computed);
             }
         }
     }
-    let reverse = schema
+    let reverse: Vec<String> = schema
         .properties
         .iter()
         .filter(|p| matches!(p.kind, Kind::Reverse { .. }))
         .map(|p| p.name.clone())
         .collect();
-    return Ok(RowPage {
-        matching,
-        offset: query.offset,
-        total,
-        rows,
-        groups,
-        reverse,
-        reads,
-        reads_versions,
-        totals,
-    });
+    return Ok(windows
+        .iter()
+        .map(|window| {
+            let from = window.offset.saturating_sub(start) as usize;
+            let to = from
+                .saturating_add(window.limit as usize)
+                .min(ordered.len());
+            return RowPage {
+                matching,
+                offset: window.offset,
+                total,
+                rows: ordered
+                    .get(from.min(to)..to)
+                    .unwrap_or_default()
+                    .iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+                groups: groups.clone(),
+                sub_groups: sub_groups.clone(),
+                reverse: reverse.clone(),
+                reads: reads.clone(),
+                reads_versions,
+                totals: totals.clone(),
+            };
+        })
+        .collect());
 }
 
 /// The query's calculations over `rows`, every matching row's path, title and frontmatter, with the computed
@@ -455,10 +661,7 @@ fn related_folders(schemas: &Schemas, folder: &str) -> Vec<String> {
 /// Computed properties that need every row worked out before SQL can filter or sort by them. Stored
 /// relations are matched through the links table instead.
 fn is_materialized(kind: &Kind) -> bool {
-    return match kind {
-        Kind::Relation { match_date, .. } => match_date.is_some(),
-        other => other.is_computed(),
-    };
+    return !matches!(kind, Kind::Relation { .. }) && kind.is_computed();
 }
 
 /// What a relation's link, or a filter's value for it, names in the relation's database: the row
@@ -550,11 +753,14 @@ struct Plan<'q, 'e> {
     /// Loads the rows of a relation's database, which its links are resolved against
     engine: &'q mut Engine<'e>,
     schema: &'q Schema,
+    schemas: &'q Schemas,
     query: &'q RowQuery,
     today: NaiveDate,
     args: Vec<Box<dyn ToSql>>,
     /// Computed properties the SQL reads from `temp.computed`
     computed: Vec<String>,
+    /// Relations the SQL sorts by, whose titles it reads from `temp.titles`
+    titles: Vec<String>,
 }
 
 impl Plan<'_, '_> {
@@ -659,9 +865,9 @@ impl Plan<'_, '_> {
         return match filter.op {
             FilterOp::IsEmpty | FilterOp::IsNotEmpty => {
                 let empty = match &kind {
-                    Some(Kind::Relation {
-                        match_date: None, ..
-                    }) => format!("NOT {}", self.link_exists(&field, None)?),
+                    Some(Kind::Relation { .. }) => {
+                        format!("NOT {}", self.link_exists(&field, None)?)
+                    }
                     Some(Kind::Checkbox) => format!("coalesce({v}, 0) = 0"),
                     _ => format!("({v} IS NULL OR {v} = '' OR {v} = '[]')"),
                 };
@@ -752,7 +958,7 @@ impl Plan<'_, '_> {
                             | Kind::Relation { .. }
                             | Kind::Reverse { .. }
                     )
-                );
+                ) || kind.as_ref().is_some_and(|k| self.pages_of(k).is_some());
                 let equal = if is_list {
                     format!("coalesce({}, 0)", self.contains_sql(&field, value)?)
                 } else if kind.as_ref().is_some_and(Kind::is_date) {
@@ -812,14 +1018,7 @@ impl Plan<'_, '_> {
                 let p = self.bind(value_text(value)?);
                 Some(format!("instr(fold(pages.title), fold({p})) > 0"))
             }
-            (
-                _,
-                Some(Kind::Relation {
-                    match_date: None,
-                    database,
-                    ..
-                }),
-            ) => {
+            (_, Some(Kind::Relation { database, .. })) => {
                 let target = self.relation_target(database, value)?;
                 self.link_exists(field, Some((database, &target)))
             }
@@ -829,14 +1028,13 @@ impl Plan<'_, '_> {
                 },
                 _,
             ) => {
-                // Computed relations list the paths of the rows they found, which a name without a row never is
-                let needle = match kind {
-                    Some(Kind::Reverse { database, .. } | Kind::Relation { database, .. }) => {
-                        match self.relation_target(database, value)? {
-                            Linked::Row(path) | Linked::Text(path) => path,
-                        }
-                    }
-                    _ => value_text(value)?,
+                // Computed relations and rollups of pages list the paths of the rows they found, which a name without a
+                // row never is
+                let needle = match kind.as_ref().and_then(|k| self.pages_of(k)) {
+                    Some(database) => match self.relation_target(&database, value)? {
+                        Linked::Row(path) | Linked::Text(path) => path,
+                    },
+                    None => value_text(value)?,
                 };
                 let p = self.bind(needle);
                 Some(format!(
@@ -845,6 +1043,36 @@ impl Plan<'_, '_> {
                       ELSE instr(fold(json_extract({doc}, {path})), fold({p})) > 0 END)"
                 ))
             }
+        };
+    }
+
+    /// The database whose rows a computed property's values are: a relation's or reverse side's target, and for a
+    /// `show` rollup of the related rows themselves or of their relation, that one's. `None` for values that aren't
+    /// pages.
+    fn pages_of(&self, kind: &Kind) -> Option<String> {
+        let target = |kind: &Kind| match kind {
+            Kind::Relation { database, .. } | Kind::Reverse { database, .. } => {
+                Some(database.clone())
+            }
+            _ => None,
+        };
+        let Kind::Rollup {
+            relation,
+            property,
+            function,
+        } = kind
+        else {
+            return target(kind);
+        };
+        if *function != RollupFunction::Show {
+            return None;
+        }
+        let related = target(&self.schema.property(relation)?.kind)?;
+        return match self.schemas.get(&related)?.property(property) {
+            Some(shown) => target(&shown.kind),
+            // The title of related rows reads as the pages themselves
+            None if property == "Name" => Some(related),
+            None => None,
         };
     }
 
@@ -899,6 +1127,21 @@ impl Plan<'_, '_> {
     }
 
     fn sort_sql(&mut self, sort: &Sort) -> Vec<String> {
+        let relation = sort.property.as_ref().filter(|name| {
+            return self.schema.property(name).is_some_and(|p| {
+                return matches!(p.kind, Kind::Relation { .. } | Kind::Reverse { .. });
+            });
+        });
+        // A relation sorts by its pages' titles in order, which `temp.titles` holds
+        if let Some(name) = relation {
+            if !self.titles.contains(name) {
+                self.titles.push(name.clone());
+            }
+            let property = self.bind(name.clone());
+            let key =
+                format!("(SELECT titles FROM temp.titles t WHERE t.id = pages.id AND t.property = {property})");
+            return self.order_by(&key, None, sort.descending);
+        }
         let Some(field) = self.field(&sort.property) else {
             return vec![];
         };
@@ -971,8 +1214,35 @@ fn sql_json(value: ValueRef) -> Value {
     };
 }
 
+/// Counts of the same value added up, in the order each value first comes
+fn summed(counted: impl Iterator<Item = (Value, u32)>) -> Vec<(Value, u32)> {
+    let mut out: Vec<(Value, u32)> = Vec::new();
+    for (value, count) in counted {
+        match out.iter_mut().find(|(v, _)| *v == value) {
+            Some((_, sum)) => *sum += count,
+            None => out.push((value, count)),
+        }
+    }
+    return out;
+}
+
+/// Whether a row whose group key is `value` is in the group `group` that `order_groups` made: an option's by its
+/// text without case or accents, a checkbox's by its state, the group without a value by an empty one
+fn is_in_group(value: &Value, group: &Value) -> bool {
+    return match (value, group) {
+        (Value::Null, Value::Null) => true,
+        (Value::String(s), Value::Null) => s.is_empty(),
+        (Value::String(a), Value::String(b)) => {
+            kioku_format::text::fold(a) == kioku_format::text::fold(b)
+        }
+        (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
+        (a, b) => a == b,
+    };
+}
+
 /// Groups in option order, then other values, then rows without a value. Unless `hide_empty`, every
-/// option shows, also without rows.
+/// option shows, also without rows, and so does the group without a value, as Notion's "No Select", except a
+/// checkbox's, which has none, and a status's while every row has one.
 fn order_groups(
     counted: Vec<(Value, u32)>,
     kind: Option<&Kind>,
@@ -997,24 +1267,18 @@ fn order_groups(
         None => None,
     };
     for option in options.unwrap_or_default() {
-        let matches = |v: &Value| match (v, &option) {
-            (Value::String(a), Value::String(b)) => {
-                kioku_format::text::fold(a) == kioku_format::text::fold(b)
-            }
-            (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
-            _ => false,
-        };
         let count: u32 = rest
             .iter()
-            .filter(|(v, _)| matches(v))
+            .filter(|(v, _)| is_in_group(v, &option))
             .map(|(_, c)| c)
             .sum();
-        rest.retain(|(v, _)| !matches(v));
+        rest.retain(|(v, _)| !is_in_group(v, &option));
         if count > 0 || !hide_empty {
             groups.push(RowGroup {
                 value: option,
                 title: None,
                 count,
+                groups: None,
             });
         }
     }
@@ -1022,6 +1286,7 @@ fn order_groups(
         title: relation_title(&value, kind),
         value,
         count,
+        groups: None,
     }));
     // A sorted grouping orders the groups by their text, rows without a value still last
     if let Some(descending) = descending {
@@ -1036,11 +1301,15 @@ fn order_groups(
             groups.reverse();
         }
     }
-    if empty > 0 {
+    // A checkbox is never without a value, and a status shows its group without one only while a row has none, as
+    // Notion's status always starts with a value
+    let has_no_value = kind.is_some_and(|k| !matches!(k, Kind::Checkbox | Kind::Status(_)));
+    if empty > 0 || (!hide_empty && has_no_value) {
         groups.push(RowGroup {
             value: Value::Null,
             title: None,
             count: empty,
+            groups: None,
         });
     }
     return groups;
@@ -1078,7 +1347,7 @@ mod tests {
     /// that changes its files
     fn playground() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
-        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
+        let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/playground/workspace");
         copy(&workspace, dir.path(), &workspace.join("inventory"));
         fs::create_dir_all(dir.path().join(".git")).unwrap();
         let conn = open(dir.path()).unwrap();
@@ -1091,7 +1360,7 @@ mod tests {
         static SHARED: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
         let dir = SHARED.get_or_init(|| {
             let (dir, mut conn) = playground();
-            refresh(&mut conn, dir.path(), None).unwrap();
+            index::refresh(&mut conn, dir.path(), None).unwrap();
             return dir;
         });
         return (dir, open(dir.path()).unwrap());
@@ -1119,6 +1388,7 @@ mod tests {
             filters: serde_json::from_value(filters).unwrap(),
             sorts: vec![],
             group_by: None,
+            sub_group: None,
             offset: 0,
             limit: 100,
             order: None,
@@ -1177,7 +1447,7 @@ mod tests {
             squat["Pillar"],
             json!([{ "path": "pillars/health.md", "title": "Health" }])
         );
-        // A rollup through a relation whose target is itself date-matched
+        // A rollup through a relation of the related rows
         assert_eq!(
             squat["Year"],
             json!([{ "path": "annual-reviews/2026.md", "title": "2026" }])
@@ -1227,7 +1497,7 @@ mod tests {
     }
 
     #[test]
-    fn date_matches_find_their_periods_and_rollups_average() {
+    fn relations_find_their_periods_and_rollups_average() {
         let (dir, mut conn) = read_only_playground();
         let first_week = json!([
             { "property": "Date", "op": "above", "value": "2026-09-06" },
@@ -1390,6 +1660,81 @@ mod tests {
         );
     }
 
+    /// The rows a ` ```kioku-view ` block with `yaml` shows on the page at `this`, composed as the window and agents
+    /// compose it (`view_query`)
+    fn block_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
+        use crate::modules::database::definition;
+        use crate::modules::database::view_query::{view_query, ViewDatabase, ViewSource};
+        let block = crate::modules::database::view_blocks::read(yaml).view;
+        let schemas = Schemas::load(root).unwrap();
+        let folder = schemas
+            .find_folder(block.database.as_deref().unwrap())
+            .unwrap();
+        let read = schemas.definition(&folder).unwrap();
+        let database = ViewDatabase::from(&definition::database(&folder, &read, &schemas));
+        let source = ViewSource::Block { block };
+        let shown = view_query(
+            &folder,
+            &database,
+            &source,
+            Some(this.into()),
+            Some("2026-10-14".into()),
+            None,
+        );
+        let mut query = shown.query;
+        query.limit = 100;
+        let page = run(conn, root, &query);
+        return titles(&page).into_iter().map(String::from).collect();
+    }
+
+    #[test]
+    fn a_view_shows_the_rows_related_to_its_page_through_either_side() {
+        let (dir, mut conn) = read_only_playground();
+        // Recipes declares Ingredients, so on Ingredients the relation is the reverse side Recipes
+        let ingredients =
+            "database: Ingredients\nfilter:\n  - property: Recipes\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), ingredients, "recipes/pancakes.md"),
+            ["Butter", "Eggs", "Flour", "Milk"]
+        );
+        // The declaring side, shown on an ingredient
+        let recipes =
+            "database: Recipes\nfilter:\n  - property: Ingredients\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), recipes, "ingredients/butter.md"),
+            ["Pancakes"]
+        );
+        // On a page no row relates to, neither side shows a row
+        assert!(block_rows(&mut conn, dir.path(), ingredients, "life-hub.md").is_empty());
+    }
+
+    #[test]
+    fn a_date_filter_takes_days_relative_to_today_as_notions() {
+        let (dir, mut conn) = read_only_playground();
+        // Daily runs from 7 September to 5 November 2026, and today is 14 October
+        let count = |conn: &mut Connection, op: &str, value: &str| -> u32 {
+            let filter = json!([{ "property": "Date", "op": op, "value": value }]);
+            return run(conn, dir.path(), &query("daily", filter)).matching;
+        };
+        // From 7 October on, and from 14 September on
+        assert_eq!(count(&mut conn, "on_or_after", "one_week_ago"), 30);
+        assert_eq!(count(&mut conn, "on_or_after", "one_month_ago"), 53);
+        assert_eq!(count(&mut conn, "above", "one_week_ago"), 29);
+        // Until 21 October, and on 14 November, which has no page
+        assert_eq!(count(&mut conn, "on_or_before", "one_week_from_now"), 45);
+        assert_eq!(count(&mut conn, "is", "one_month_from_now"), 0);
+        let filter = json!([{ "property": "Date", "op": "is", "value": "one_month_ago" }]);
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &query("daily", filter))),
+            ["2026-09-14"]
+        );
+        let next_year = json!([{ "property": "Date", "op": "within", "value": "next_year" }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("daily", next_year)).matching,
+            23
+        );
+    }
+
     #[test]
     fn notions_operators_match_text_lists_and_date_spans() {
         let (dir, mut conn) = read_only_playground();
@@ -1492,7 +1837,8 @@ mod tests {
                 (json!("Wake up"), 0),
                 (json!("Deep work"), 2),
                 (json!("Wind down"), 0),
-                (json!("Weekend"), 0)
+                (json!("Weekend"), 0),
+                (Value::Null, 0)
             ]
         );
 
@@ -1510,6 +1856,89 @@ mod tests {
         );
         let counts: Vec<u32> = page.groups.unwrap().iter().map(|g| g.count).collect();
         assert_eq!(counts, [1, 1, 2, 1]);
+    }
+
+    #[test]
+    fn a_status_shows_its_group_without_a_value_only_while_a_row_has_none_as_notion_does() {
+        let (dir, mut conn) = read_only_playground();
+        let mut stages = query("projects", json!([]));
+        stages.group_by = Some(GroupBy {
+            property: Some("Stage".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        // Every project has a stage, so no empty "No Stage", while a select keeps its empty "No Bundle"
+        let page = run(&mut conn, dir.path(), &stages);
+        let groups = page.groups.unwrap();
+        assert_eq!(groups.len(), 9);
+        assert!(groups.iter().all(|g| !g.value.is_null()));
+        let mut habits = query("habits", json!([]));
+        habits.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &habits);
+        assert!(page.groups.unwrap().last().unwrap().value.is_null());
+    }
+
+    #[test]
+    fn sub_groups_order_each_groups_rows_and_count_them_in_and_across_the_groups() {
+        let (dir, mut conn) = read_only_playground();
+        let mut habits = query("habits", json!([]));
+        habits.group_by = Some(GroupBy {
+            property: Some("Frequency".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        habits.sub_group = Some(GroupBy {
+            property: Some("Time of Day".into()),
+            hide_empty: true,
+            descending: None,
+        });
+        let page = run(&mut conn, dir.path(), &habits);
+        assert_eq!(
+            titles(&page),
+            [
+                "Inbox zero",
+                "Meditate",
+                "Workout",
+                "Journal",
+                "Read",
+                "Plan the week"
+            ]
+        );
+        let counts = |groups: &[RowGroup]| -> Vec<(Value, u32)> {
+            return groups.iter().map(|g| (g.value.clone(), g.count)).collect();
+        };
+        let groups = page.groups.unwrap();
+        assert_eq!(
+            counts(&groups),
+            [(json!("Daily"), 5), (json!("Weekly"), 1), (Value::Null, 0)]
+        );
+        // Each group's sub-groups in option order, empty ones hidden as the sub-group asks
+        assert_eq!(
+            counts(groups[0].groups.as_ref().unwrap()),
+            [
+                (json!("Morning"), 2),
+                (json!("Afternoon"), 1),
+                (json!("Evening"), 2)
+            ]
+        );
+        assert_eq!(
+            counts(groups[1].groups.as_ref().unwrap()),
+            [(json!("Morning"), 1)]
+        );
+        assert!(groups[2].groups.as_ref().unwrap().is_empty());
+        // Across the groups, a board's rows
+        assert_eq!(
+            counts(&page.sub_groups.unwrap()),
+            [
+                (json!("Morning"), 3),
+                (json!("Afternoon"), 1),
+                (json!("Evening"), 2)
+            ]
+        );
     }
 
     #[test]
@@ -1570,6 +1999,76 @@ mod tests {
     }
 
     #[test]
+    fn queries_asked_together_answer_as_each_asked_alone() {
+        let (dir, mut conn) = read_only_playground();
+        let mut column = query("habits", json!([]));
+        column.group_by = Some(GroupBy {
+            property: Some("Bundle".into()),
+            hide_empty: false,
+            descending: None,
+        });
+        // A board's columns, windows of one query, and another query between them
+        let windows = [(0, 2), (3, 2), (1, 0), (5, 50)];
+        let mut queries: Vec<RowQuery> = windows
+            .iter()
+            .map(|&(offset, limit)| RowQuery {
+                offset,
+                limit,
+                ..column.clone()
+            })
+            .collect();
+        queries.insert(2, query("projects", json!([])));
+        let together = query_rows_many(&mut conn, dir.path(), &queries).unwrap();
+        assert_eq!(together.len(), queries.len());
+        for (asked, answer) in queries.iter().zip(&together) {
+            let alone = run(&mut conn, dir.path(), asked);
+            assert_eq!(titles(answer), titles(&alone));
+            assert_eq!(answer.offset, alone.offset);
+            assert_eq!(answer.matching, alone.matching);
+        }
+    }
+
+    #[test]
+    fn rows_come_in_the_order_their_created_key_says_they_were_made_which_a_created_property_shows()
+    {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join(".git")).unwrap();
+        fs::create_dir_all(root.join("trips")).unwrap();
+        fs::write(
+            root.join("trips/database.yaml"),
+            "$kioku: database@1\ntitle: Trips\nproperties:\n  - name: Made\n    type: created\n",
+        )
+        .unwrap();
+        let page = |name: &str, created: &str| {
+            let created = match created {
+                "" => String::new(),
+                at => format!("created: {at}\n"),
+            };
+            fs::write(
+                root.join(format!("trips/{name}.md")),
+                format!("---\ntitle: {name}\n{created}---\n"),
+            )
+            .unwrap();
+        };
+        page("Alps", "2026-03-02T09:30");
+        page("Baltic", "2026-03-01");
+        page("Coast", "");
+        page("Delta", "not a day");
+        let mut conn = open(root).unwrap();
+        let trips = run(&mut conn, root, &query("trips", json!([])));
+        // Rows whose `created:` says when they were made come by it, before those made by their files today
+        assert_eq!(&titles(&trips)[..2], ["Baltic", "Alps"]);
+        assert_eq!(row(&trips, "Alps")["Made"], json!("2026-03-02T09:30"));
+        assert_eq!(row(&trips, "Baltic")["Made"], json!("2026-03-01"));
+        assert_ne!(row(&trips, "Delta")["Made"], json!("not a day"));
+        // A changed `created:` moves the row
+        page("Alps", "2026-02-28");
+        let trips = run(&mut conn, root, &query("trips", json!([])));
+        assert_eq!(&titles(&trips)[..2], ["Alps", "Baltic"]);
+    }
+
+    #[test]
     fn a_dragged_order_comes_first_in_each_group() {
         let (dir, mut conn) = read_only_playground();
         let mut projects = query("projects", json!([]));
@@ -1603,6 +2102,21 @@ mod tests {
         let sorted = run(&mut conn, dir.path(), &projects);
         let sorted = titles(&sorted);
         assert_eq!(shipped(&sorted), ["Budget spreadsheet", "Race plan"]);
+        // Rows a sort ties keep the dragged order, not their titles'
+        projects.group_by = None;
+        projects.sorts =
+            vec![
+                serde_json::from_value(json!({ "property": "Stage", "descending": false }))
+                    .unwrap(),
+            ];
+        let tied = run(&mut conn, dir.path(), &projects);
+        assert_eq!(shipped(&titles(&tied)), ["Race plan", "Budget spreadsheet"]);
+        projects.order = None;
+        let by_title = run(&mut conn, dir.path(), &projects);
+        assert_eq!(
+            shipped(&titles(&by_title)),
+            ["Budget spreadsheet", "Race plan"]
+        );
     }
 
     #[test]
@@ -1621,6 +2135,56 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("people", json!([])));
         assert!(page.rows[0].properties["A"]["error"].is_string());
         assert!(page.rows[0].properties["Broken"]["error"].is_string());
+    }
+
+    #[test]
+    fn a_relation_sorts_by_its_pages_titles_in_order_as_notion_compares_the_whole_list() {
+        let (dir, mut conn) = playground();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        fs::create_dir_all(dir.path().join("areas")).unwrap();
+        fs::create_dir_all(dir.path().join("topics")).unwrap();
+        write("areas/database.yaml", "properties: []\n");
+        write("areas/craft.md", "---\ntitle: Craft\n---\n");
+        // Named so its link's text sorts first, while its title sorts after Craft
+        write("areas/a-garden.md", "---\ntitle: Garden\n---\n");
+        write(
+            "topics/database.yaml",
+            "properties:\n  - name: Areas\n    type: relation\n    database: areas\n",
+        );
+        let topic = |name: &str, areas: &str| {
+            write(
+                &format!("topics/{}.md", name.to_lowercase()),
+                &format!("---\ntitle: {name}\n{areas}---\n"),
+            );
+        };
+        topic(
+            "Knitting",
+            "Areas: [\"[[Craft]]\", \"[[areas/a-garden]]\"]\n",
+        );
+        topic("Woodwork", "Areas: [\"[[Craft]]\"]\n");
+        topic("Pottery", "Areas: [\"[[Craft]]\"]\n");
+        topic("Compost", "Areas: [\"[[areas/a-garden]]\"]\n");
+        topic("Loose", "");
+
+        let sorted = |conn: &mut Connection, descending: bool| -> Vec<String> {
+            let mut topics = query("topics", json!([]));
+            topics.sorts = vec![Sort {
+                property: Some("Areas".into()),
+                descending,
+            }];
+            let page = run(conn, dir.path(), &topics);
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        // Rows linking only Craft before the one linking Craft and Garden, ties in the order they were made, rows
+        // without a link last
+        assert_eq!(
+            sorted(&mut conn, false),
+            ["Woodwork", "Pottery", "Knitting", "Compost", "Loose"]
+        );
+        assert_eq!(
+            sorted(&mut conn, true),
+            ["Compost", "Knitting", "Woodwork", "Pottery", "Loose"]
+        );
     }
 
     #[test]
@@ -1663,6 +2227,74 @@ mod tests {
         assert_eq!(owned_by(&mut conn, "Ada Lovelace"), ["Notes"]);
         // A link that names no row matches by the text its cell shows
         assert_eq!(owned_by(&mut conn, "nobody"), ["Draft"]);
+    }
+
+    #[test]
+    fn a_rollup_of_pages_matches_the_page_showing_the_view_and_rows_by_name() {
+        let (dir, mut conn) = playground();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        for folder in ["terms", "units", "lessons"] {
+            fs::create_dir_all(dir.path().join(folder)).unwrap();
+        }
+        write("terms/database.yaml", "properties: []\n");
+        write("terms/spring.md", "---\ntitle: Spring\n---\n");
+        write("terms/autumn.md", "---\ntitle: Autumn\n---\n");
+        write(
+            "units/database.yaml",
+            "properties:\n  - name: Term\n    type: relation\n    database: terms\n",
+        );
+        write(
+            "units/fractions.md",
+            "---\ntitle: Fractions\nTerm: [\"[[terms/spring]]\"]\n---\n",
+        );
+        write(
+            "units/geometry.md",
+            "---\ntitle: Geometry\nTerm: [\"[[Autumn]]\"]\n---\n",
+        );
+        write(
+            "lessons/database.yaml",
+            "properties:\n  - name: Unit\n    type: relation\n    database: units\n  - name: Lesson term\n    type: rollup\n    relation: Unit\n    property: Term\n    function: show\n  - name: Unit name\n    type: rollup\n    relation: Unit\n    property: Name\n    function: show\n",
+        );
+        write(
+            "lessons/halves.md",
+            "---\ntitle: Halves\nUnit: [\"[[units/fractions]]\"]\n---\n",
+        );
+        write(
+            "lessons/quarters.md",
+            "---\ntitle: Quarters\nUnit: [\"[[Fractions]]\"]\n---\n",
+        );
+        write(
+            "lessons/angles.md",
+            "---\ntitle: Angles\nUnit: [\"[[units/geometry]]\"]\n---\n",
+        );
+        let lessons = |conn: &mut Connection, filter: Value, this: Option<&str>| -> Vec<String> {
+            let mut q = query("lessons", json!([filter]));
+            q.this = this.map(String::from);
+            let page = run(conn, dir.path(), &q);
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        // A rollup of the related rows' relation, shown on a term, lists the lessons of its units
+        let this_term = json!({ "property": "Lesson term", "op": "contains", "value": "$this" });
+        assert_eq!(
+            lessons(&mut conn, this_term.clone(), Some("terms/spring.md")),
+            ["Halves", "Quarters"]
+        );
+        assert_eq!(
+            lessons(&mut conn, this_term, Some("terms/autumn.md")),
+            ["Angles"]
+        );
+        // A row by its title, as a relation's value names it, and `is` as `contains`
+        let autumn = json!({ "property": "Lesson term", "op": "is", "value": "Autumn" });
+        assert_eq!(lessons(&mut conn, autumn, None), ["Angles"]);
+        let not_spring =
+            json!({ "property": "Lesson term", "op": "does_not_contain", "value": "terms/spring" });
+        assert_eq!(lessons(&mut conn, not_spring, None), ["Angles"]);
+        // A rollup of the related rows themselves
+        let this_unit = json!({ "property": "Unit name", "op": "contains", "value": "$this" });
+        assert_eq!(
+            lessons(&mut conn, this_unit, Some("units/geometry.md")),
+            ["Angles"]
+        );
     }
 
     #[test]

@@ -3,6 +3,7 @@
 
 use super::parts::{self, Credit, Piece, Session};
 use super::renames;
+use crate::common::timing::lap;
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
@@ -12,6 +13,7 @@ use crate::modules::files::trust::{self, Change};
 use crate::modules::pages::apply::{
     self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
 };
+use crate::modules::pages::listing::{self, TreeChange};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -56,6 +58,8 @@ fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Reverted, Ki
 pub struct DiscardedRename {
     pub relocated: Relocated,
     pub discarded: Discarded,
+    /// How the file list changed, see `pages::listing`
+    pub tree: TreeChange,
 }
 
 /// Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
@@ -74,9 +78,11 @@ pub fn discard_rename(
     let relocated = done
         .relocated
         .ok_or_else(|| KiokuError::from("The rename wasn't discarded"))?;
+    let tree = listing::change(&root(&root_path)?, &listing::moved(&relocated.moves));
     return Ok(DiscardedRename {
         relocated,
         discarded: done.discarded,
+        tree,
     });
 }
 
@@ -114,6 +120,8 @@ pub struct Relocations {
     pub moves: Vec<Moved>,
     /// Files whose links a rename rewrote in place
     pub rewritten: Vec<String>,
+    /// How the file list changed, see `pages::listing`
+    pub tree: TreeChange,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -147,12 +155,10 @@ pub fn discard_all(
             return (c.path, scope);
         })
         .collect();
-    let applied = apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        vec![Op::Revert { changes }],
-    )?;
+    let root = root(&root_path)?;
+    let applied = apply::apply(&root, &Author::You, vec![Op::Revert { changes }])?;
     let mut relocations = Relocations {
+        tree: listing::change(&root, &applied.paths),
         paths: applied.paths,
         ..Relocations::default()
     };
@@ -201,11 +207,8 @@ pub fn undo_discard_all(
             to: file.renamed,
         })
         .collect();
-    return Ok(relocations(apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        ops,
-    )?));
+    let root = root(&root_path)?;
+    return Ok(relocations(&root, apply::apply(&root, &Author::You, ops)?));
 }
 
 /// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
@@ -228,16 +231,17 @@ pub fn undo_discard(
         seen,
         to,
     };
-    return Ok(relocations(apply::apply(
-        &root(&root_path)?,
-        &Author::You,
-        vec![op],
-    )?));
+    let root = root(&root_path)?;
+    return Ok(relocations(
+        &root,
+        apply::apply(&root, &Author::You, vec![op])?,
+    ));
 }
 
 /// What applied ops moved, rewrote and changed, for the window to follow
-fn relocations(applied: apply::Applied) -> Relocations {
+fn relocations(root: &Path, applied: apply::Applied) -> Relocations {
     let mut relocations = Relocations {
+        tree: listing::change(root, &applied.paths),
         paths: applied.paths,
         ..Relocations::default()
     };
@@ -519,7 +523,10 @@ impl From<Attribution> for AgentEdit {
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     let root = root(&root_path)?;
+    let listing = lap("changes: list");
     let mut list = trust::changes(&root)?;
+    drop(listing);
+    let crediting = lap("changes: credits");
     let mut attribution = workspace::locked(&root, || {
         if list.iter().any(|c| c.origin == trust::Origin::Outside) {
             list = trust::recheck_outside(&root, std::mem::take(&mut list))?;
@@ -528,6 +535,8 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
         }
         return agent_edits::attribution(&root);
     })?;
+    drop(crediting);
+    let _pairing = lap("changes: renames and titles");
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
@@ -575,7 +584,9 @@ fn title_in_last_version(root: &Path, path: &str) -> Option<String> {
         return None;
     }
     let text = git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?;
-    return Some(kioku_format::title::read(path, &text).text);
+    return Some(
+        kioku_format::title::read(path, &text).words(crate::modules::pages::shown::today()),
+    );
 }
 
 #[cfg(test)]

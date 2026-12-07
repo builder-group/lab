@@ -1,0 +1,86 @@
+import React from 'react';
+
+/*
+ * The design tokens as the stylesheets have them, read live rather than retyped, so a token added to or changed in
+ * styles.css shows on Settings › Components without a page edit: names from the stylesheets' rules, values computed
+ * inside the theme preview they show in.
+ */
+
+/** Every custom property the stylesheets declare on `:root`, in source order */
+export function tokenNames(): string[] {
+	const names = new Set<string>();
+	for (const sheet of Array.from(document.styleSheets)) {
+		let rules: CSSRuleList;
+		try {
+			rules = sheet.cssRules;
+		} catch {
+			// A sheet from another origin can't be read, and holds none of Kioku's tokens
+			continue;
+		}
+		collect(rules, names);
+	}
+	return [...names];
+}
+
+/** The names declared in a theme's own block, the roles a theme sets: Kioku's colors, shadows and page colors */
+export function themeRoleNames(): string[] {
+	const names = new Set<string>();
+	for (const sheet of Array.from(document.styleSheets)) {
+		try {
+			collect(sheet.cssRules, names, (selector) => selector.includes(':root.dark'));
+		} catch {
+			continue;
+		}
+	}
+	return [...names];
+}
+
+function collect(
+	rules: CSSRuleList,
+	names: Set<string>,
+	// Utilities with a `dark:` variant name theme previews too, so only the blocks on `:root` count
+	isTokenRule: (selector: string) => boolean = (selector) => selector.includes(':root')
+): void {
+	for (const rule of Array.from(rules)) {
+		if (rule instanceof CSSStyleRule && isTokenRule(rule.selectorText.replaceAll('"', "'"))) {
+			for (const property of Array.from(rule.style)) {
+				if (property.startsWith('--')) {
+					names.add(property);
+				}
+			}
+		} else if ('cssRules' in rule && rule.cssRules instanceof CSSRuleList) {
+			// Tailwind's theme layer and `@media` blocks hold their own rules
+			collect(rule.cssRules, names, isTokenRule);
+		}
+	}
+}
+
+/**
+ * The tokens whose names start with `prefix`, such as `--radius-`, with their values inside `element`, which follow its
+ * theme preview. Empty until the element mounts.
+ */
+export function useTokens(
+	element: Element | null,
+	prefix: string,
+	names: () => string[] = tokenNames
+): TToken[] {
+	return React.useMemo(() => {
+		if (element == null) {
+			return [];
+		}
+		const style = getComputedStyle(element);
+		return names()
+			.filter((name) => name.startsWith(prefix))
+			.map((name) => ({ name, value: style.getPropertyValue(name).trim() }));
+	}, [element, prefix, names]);
+}
+
+export interface TToken {
+	name: string;
+	value: string;
+}
+
+/** A token's name without its prefix, such as `card` for `--radius-card` */
+export function shortName(token: TToken, prefix: string): string {
+	return token.name.slice(prefix.length);
+}

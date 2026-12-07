@@ -53,6 +53,64 @@ fn first_text(document: &kioku_markdown::Document) -> String {
 }
 
 #[test]
+fn a_callouts_empty_own_line_before_its_blocks_is_a_blank_line_after_its_first() {
+    let callout = |title: Option<Vec<EditInline>>, children: Vec<EditBlock>, span: Option<Span>| {
+        EditBlock::Node(Box::new(EditNode {
+            span,
+            kind: EditKind::Callout {
+                kind: "note".into(),
+                metadata: None,
+                fold: None,
+                title,
+                attrs: None,
+                anchor: None,
+                children,
+            },
+        }))
+    };
+    let title_of = |document: &kioku_markdown::Document| match &document.blocks[0].kind {
+        BlockKind::Callout { title, .. } => title.as_ref().map(|t| t.content.len()),
+        other => panic!("not a callout: {other:?}"),
+    };
+
+    // Prepare: a callout whose first paragraph is its own line, as GitHub's alerts are written
+    let original = "> [!note]\n> Body\n";
+    let read = parse(original);
+    let BlockKind::Callout { children, .. } = &read.blocks[0].kind else {
+        panic!("not a callout");
+    };
+    let body = EditBlock::Keep(Keep {
+        span: children[0].span,
+    });
+
+    // Act: the own line empties and its text becomes its first block, as Enter at the line's start does
+    let moved = save(
+        &page(vec![callout(
+            Some(Vec::new()),
+            vec![body],
+            Some(read.blocks[0].span),
+        )]),
+        original,
+    )
+    .expect("saves")
+    .text;
+
+    // Assert: the blank line says the own line is empty, and reads back so
+    assert_eq!(moved, "> [!note]\n>\n> Body\n");
+    assert_eq!(title_of(&parse(&moved)), Some(0));
+    assert_eq!(title_of(&parse(original)), None);
+    // A title typed into the empty line takes the blank line's place, and an empty one alone writes none
+    let (titled, _) = write(vec![callout(
+        Some(vec![text("Budget")]),
+        vec![paragraph(vec![text("Body")])],
+        None,
+    )]);
+    assert_eq!(titled, "> [!note] Budget\n> Body\n");
+    let (alone, document) = write(vec![callout(Some(Vec::new()), Vec::new(), None)]);
+    assert_eq!((alone.as_str(), title_of(&document)), ("> [!note]\n", None));
+}
+
+#[test]
 fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
     let fence = |version: Option<u32>| {
         node(EditKind::FencedBlock {
@@ -102,6 +160,65 @@ fn a_new_fenced_block_takes_the_version_its_edit_names_and_none_without() {
     assert_eq!(
         edited(Some(width)),
         "```kioku-embed@1 {width=400}\nurl: b\n```\n"
+    );
+}
+
+#[test]
+fn a_code_blocks_attributes_go_after_its_language_and_before_its_anchor() {
+    let edited = |original: &str, entries: Vec<Attr>| {
+        let span = parse(original).blocks[0].span;
+        let info = match &parse(original).blocks[0].kind {
+            BlockKind::Code { info, .. } => info.clone(),
+            other => panic!("not code: {other:?}"),
+        };
+        let block = EditBlock::Node(Box::new(EditNode {
+            span: Some(span),
+            kind: EditKind::Code {
+                info,
+                attrs: Some(EditAttrs {
+                    span: None,
+                    entries,
+                }),
+                text: "graph TD\n".into(),
+                closed: true,
+            },
+        }));
+        save(&page(vec![block]), original).expect("saves").text
+    };
+    let show = |value: &str| {
+        vec![Attr::Pair {
+            key: "show".into(),
+            value: value.into(),
+        }]
+    };
+    assert_eq!(
+        edited("```mermaid\ngraph TD\n```\n", show("code")),
+        "```mermaid {show=code}\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited(
+            "```mermaid {show=code} ^flow\ngraph TD\n```\n",
+            show("preview")
+        ),
+        "```mermaid {show=preview} ^flow\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited("```mermaid {show=code}\ngraph TD\n```\n", Vec::new()),
+        "```mermaid\ngraph TD\n```\n"
+    );
+    // The same attributes keep the line as written, and other text after the language can't take them
+    assert_eq!(
+        edited("```mermaid  {show=code}\ngraph TD\n```\n", show("code")),
+        "```mermaid  {show=code}\ngraph TD\n```\n"
+    );
+    assert_eq!(
+        edited("```js title=a\ngraph TD\n```\n", show("code")),
+        "```js title=a\ngraph TD\n```\n"
+    );
+    // Braces in first place would be read as the language
+    assert_eq!(
+        edited("```\ngraph TD\n```\n", show("code")),
+        "```text {show=code}\ngraph TD\n```\n"
     );
 }
 
@@ -412,6 +529,113 @@ fn a_new_tables_rows_have_no_padding_and_place_their_cells() {
 }
 
 #[test]
+fn a_line_break_in_a_cell_is_written_as_br_and_reads_back() {
+    let line_break = || inline(EditInlineKind::LineBreak);
+    let cell = |content| EditCell {
+        span: None,
+        content,
+    };
+    let row = |cells| EditRow::Row { span: None, cells };
+    let (written, document) = write(vec![node(EditKind::Table {
+        align: vec![Align::None, Align::None],
+        rows: vec![
+            row(vec![cell(vec![text("Plan")]), cell(vec![text("<br>")])]),
+            row(vec![
+                cell(vec![text("a "), line_break(), text(" b")]),
+                cell(vec![text("c\\"), line_break(), line_break()]),
+            ]),
+        ],
+    })]);
+    assert_eq!(
+        written,
+        "| Plan | \\<br> |\n| --- | --- |\n| a <br> b | c\\\\<br><br> |\n"
+    );
+    let BlockKind::Table { rows, .. } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let kinds = |k: usize, c: usize| -> Vec<InlineKind> {
+        rows[k].cells[c]
+            .content
+            .iter()
+            .map(|n| n.kind.clone())
+            .collect()
+    };
+    let text_kind = |s: &str| InlineKind::Text { text: s.into() };
+    assert_eq!(
+        kioku_markdown::plain_text(&rows[0].cells[1].content),
+        "<br>"
+    );
+    assert_eq!(
+        kinds(1, 0),
+        vec![text_kind("a "), InlineKind::LineBreak, text_kind(" b")]
+    );
+    assert_eq!(
+        kinds(1, 1),
+        vec![
+            text_kind("c\\"),
+            InlineKind::LineBreak,
+            InlineKind::LineBreak
+        ]
+    );
+}
+
+#[test]
+fn an_edited_cell_keeps_the_form_of_a_break_it_didnt_touch() {
+    let original = "| Plan |\n| --- |\n| Pack<BR/>Leave |\n";
+    let document = parse(original);
+    let BlockKind::Table { align, rows } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let cell = &rows[1].cells[0];
+    let [_, line_break, after] = cell.content.as_slice() else {
+        panic!("text, a break and text: {:?}", cell.content);
+    };
+    assert_eq!(line_break.kind, InlineKind::LineBreak);
+    let edited = EditRow::Row {
+        span: Some(rows[1].span),
+        cells: vec![EditCell {
+            span: Some(cell.span),
+            content: vec![
+                text("Pack the car"),
+                EditInline::Keep(Keep {
+                    span: line_break.span,
+                }),
+                EditInline::Keep(Keep { span: after.span }),
+            ],
+        }],
+    };
+    let edit = page(vec![EditBlock::Node(Box::new(EditNode {
+        span: Some(document.blocks[0].span),
+        kind: EditKind::Table {
+            align: align.clone(),
+            rows: vec![EditRow::Keep(Keep { span: rows[0].span }), edited],
+        },
+    }))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "| Plan |\n| --- |\n| Pack the car<BR/>Leave |\n"
+    );
+    support::placed_match(&output).expect("rows and cells match the parse");
+}
+
+#[test]
+fn a_break_outside_a_cell_stays_written_as_a_line_ending() {
+    let (written, document) = write(vec![paragraph(vec![
+        text("Pack"),
+        inline(EditInlineKind::LineBreak),
+        text("Leave"),
+    ])]);
+    assert_eq!(written, "Pack\\\nLeave\n");
+    assert_eq!(first_text(&document), "Pack Leave");
+    let document = parse("Pack<br>Leave\n");
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    assert!(matches!(content[1].kind, InlineKind::Html { .. }));
+}
+
+#[test]
 fn kiokus_forms_are_written_canonically() {
     let attrs = |entries: Vec<Attr>| EditAttrs {
         span: None,
@@ -524,6 +748,26 @@ fn a_closing_sequence_typed_into_a_heading_is_escaped() {
         panic!("a heading");
     };
     assert_eq!(kioku_markdown::plain_text(content), "Plans #");
+}
+
+#[test]
+fn a_page_links_label_with_brackets_is_escaped_and_reads_back() {
+    let link = inline(EditInlineKind::WikiLink {
+        target: "notes/tide-table".into(),
+        heading: None,
+        embed: false,
+        children: vec![text("[T]")],
+    });
+    let (written, document) = write(vec![paragraph(vec![link, text(" after")])]);
+    assert_eq!(written, "[[notes/tide-table|\\[T\\]]] after\n");
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    let InlineKind::WikiLink { children, .. } = &content[0].kind else {
+        panic!("a page link: {content:?}");
+    };
+    assert_eq!(kioku_markdown::plain_text(children), "[T]");
+    assert_eq!(first_text(&document), "[T] after");
 }
 
 #[test]

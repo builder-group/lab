@@ -4,6 +4,7 @@
 
 pub mod commands;
 mod html;
+pub mod pdf;
 pub mod player;
 pub mod youtube;
 
@@ -11,6 +12,7 @@ use crate::common::KiokuError;
 use crate::modules::pages::apply::{self, Author, Done, Op};
 use serde::Deserialize;
 use std::io::Read;
+use std::net::{IpAddr, SocketAddr, ToSocketAddrs};
 use std::path::Path;
 use std::time::Duration;
 use ureq::ResponseExt;
@@ -118,6 +120,142 @@ pub fn preview(
     return Ok(preview);
 }
 
+/// Whether the page at `url` refuses to be shown in a frame of another site, as its answer's
+/// `Content-Security-Policy: frame-ancestors` or, without one, `X-Frame-Options` says, so a frame of it would stay
+/// blank. Asked only as a frame of it loads, which contacts the site anyway. A page that can't be reached doesn't
+/// refuse: its frame shows what the browser shows for it.
+pub fn refuses_frames(url: &str) -> Result<bool, KiokuError> {
+    return refuses_frames_where(url, &is_public);
+}
+
+/// `refuses_frames` asking only the hosts `allowed` takes; the others don't refuse
+fn refuses_frames_where(url: &str, allowed: &dyn Fn(&str) -> bool) -> Result<bool, KiokuError> {
+    if !is_web(url) {
+        return Err(KiokuError::invalid(format!("{url} isn't a web link")));
+    }
+    let Some(response) = get_where(url, None, allowed) else {
+        return Ok(false);
+    };
+    return Ok(refuses(response.headers()));
+}
+
+/// The answer to a GET of `url`, its redirects followed only to the hosts `allowed` takes, such as `is_public`;
+/// `None` when one isn't or a site can't be reached
+fn get_where(
+    url: &str,
+    accept: Option<&str>,
+    allowed: &dyn Fn(&str) -> bool,
+) -> Option<ureq::http::Response<ureq::Body>> {
+    let agent = agent_with(0);
+    let mut url = url.to_string();
+    for _ in 0..=MAX_REDIRECTS {
+        if !allowed(&url) {
+            return None;
+        }
+        let mut request = agent.get(&url);
+        if let Some(accept) = accept {
+            request = request.header("Accept", accept);
+        }
+        let response = request.call().ok()?;
+        if !response.status().is_redirection() {
+            return Some(response);
+        }
+        let location = response.headers().get("location")?.to_str().ok()?;
+        url = html::absolute(&url, location)?;
+    }
+    return None;
+}
+
+/// Whether `url` names a host on the public internet: every address its name resolves to is neither this Mac's
+/// (loopback, so Kioku's own server too) nor its network's (private, shared and link-local ranges), so a link
+/// can't have Kioku ask a device or service that a web page couldn't reach. In a debug build, `KIOKU_LOCAL_SITES`
+/// lets this Mac's addresses count, for the e2e tests' sites.
+fn is_public(url: &str) -> bool {
+    let Ok(uri) = url.trim().parse::<ureq::http::Uri>() else {
+        return false;
+    };
+    let Some(host) = uri.host() else {
+        return false;
+    };
+    let host = host.trim_start_matches('[').trim_end_matches(']');
+    let port = uri
+        .port_u16()
+        .unwrap_or(if uri.scheme_str() == Some("https") {
+            443
+        } else {
+            80
+        });
+    let Ok(addresses) = (host, port).to_socket_addrs() else {
+        return false;
+    };
+    let addresses: Vec<SocketAddr> = addresses.collect();
+    let counts = |ip: IpAddr| is_public_ip(ip) || (are_local_sites() && ip.is_loopback());
+    return !addresses.is_empty() && addresses.iter().all(|a| counts(a.ip()));
+}
+
+fn are_local_sites() -> bool {
+    return cfg!(debug_assertions)
+        && !cfg!(test)
+        && std::env::var_os("KIOKU_LOCAL_SITES").is_some();
+}
+
+fn is_public_ip(ip: IpAddr) -> bool {
+    return match ip {
+        IpAddr::V4(v4) => {
+            let [first, second, ..] = v4.octets();
+            // 100.64.0.0/10, shared by carriers' networks
+            let is_shared = first == 100 && (second & 0xC0) == 64;
+            !(v4.is_loopback()
+                || v4.is_private()
+                || v4.is_link_local()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+                || v4.is_documentation()
+                || is_shared)
+        }
+        IpAddr::V6(v6) => match v6.to_ipv4_mapped() {
+            Some(v4) => is_public_ip(IpAddr::V4(v4)),
+            None => {
+                let first = v6.segments()[0];
+                // fc00::/7, unique local, and fe80::/10, link-local
+                let is_local = (first & 0xFE00) == 0xFC00 || (first & 0xFFC0) == 0xFE80;
+                !(v6.is_loopback() || v6.is_unspecified() || is_local)
+            }
+        },
+    };
+}
+
+/// Whether a page's headers keep it out of other sites' frames. `frame-ancestors` names who may frame it, and only
+/// `*` lets an app's window do; it overrides `X-Frame-Options`, whose `DENY` and `SAMEORIGIN` refuse.
+fn refuses(headers: &ureq::http::HeaderMap) -> bool {
+    let values = |name: &str| -> Vec<String> {
+        return headers
+            .get_all(name)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+            .map(|value| value.trim().to_ascii_lowercase())
+            .collect();
+    };
+    let ancestors: Vec<Vec<String>> = values("content-security-policy")
+        .iter()
+        .flat_map(|policy| policy.split(';').map(str::to_string).collect::<Vec<_>>())
+        .filter_map(|directive| {
+            let mut words = directive.split_whitespace();
+            return (words.next() == Some("frame-ancestors"))
+                .then(|| words.map(str::to_string).collect());
+        })
+        .collect();
+    if !ancestors.is_empty() {
+        // Each policy must allow the frame
+        return ancestors
+            .iter()
+            .any(|sources| !sources.iter().any(|source| source == "*"));
+    }
+    return values("x-frame-options")
+        .iter()
+        .any(|option| option == "deny" || option == "sameorigin");
+}
+
 /// Whether `url` is an `http` or `https` link, the only ones Kioku fetches
 pub fn is_web(url: &str) -> bool {
     let lower = url.trim().to_ascii_lowercase();
@@ -149,9 +287,17 @@ struct Found {
 }
 
 fn agent() -> ureq::Agent {
+    return agent_with(MAX_REDIRECTS);
+}
+
+// About as many as a browser follows for a link
+const MAX_REDIRECTS: u32 = 5;
+
+/// The agent that fetches, following up to `redirects` redirects itself
+fn agent_with(redirects: u32) -> ureq::Agent {
     let config = ureq::Agent::config_builder()
         .http_status_as_error(false)
-        .max_redirects(5)
+        .max_redirects(redirects)
         .timeout_global(Some(Duration::from_secs(8)))
         // As a browser asks, since some sites serve their tags only to browsers
         .user_agent(USER_AGENT)

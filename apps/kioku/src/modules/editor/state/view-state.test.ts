@@ -21,10 +21,10 @@ describe('view state', () => {
 		const opened = state.apply(setOpen(state.tr, [toggle], true));
 
 		// Act
-		const moved = opened.apply(opened.tr.insert(0, emptyBlock()));
+		const moved = opened.apply(opened.tr.insert(0, emptyBlock('text')));
 
 		// Assert
-		expect(isOpen(moved, toggle + emptyBlock().nodeSize)).toBe(true);
+		expect(isOpen(moved, toggle + emptyBlock('text').nodeSize)).toBe(true);
 		expect(moved.doc.child(2).attrs).toEqual(state.doc.child(1).attrs);
 	});
 
@@ -108,7 +108,7 @@ function titled(path: string, titles: string[], kinds: string[] = []): EditorSta
 
 /** A page of a text block, then a toggle holding a toggle */
 function page(path: string): EditorState {
-	const doc = nodeType('doc').create(null, [emptyBlock(), emptyBlock('toggle')]);
+	const doc = nodeType('doc').create(null, [emptyBlock('text'), emptyBlock('toggle')]);
 	const state = EditorState.create({ doc, plugins: [viewStatePlugin(path)] });
 	const tr = state.tr;
 	insertInto(tr, doc.child(0).nodeSize, [emptyBlock('toggle')], true);

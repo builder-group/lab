@@ -1,7 +1,7 @@
 import React from 'react';
 import type { TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
-import { openFilterChip, useChipBar } from './filters/FilterBar';
+import { openFilterChip, openFilters, useChipBar } from './filters/FilterBar';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRowButton } from './rows/NewRowButton';
 import { useViewRows } from './rows/use-view-rows';
@@ -39,7 +39,8 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 		views,
 		editSchema,
 		reload,
-		openFilter: (property) => openFilterChip(views, chips, property, rows.properties)
+		openFilter: (property) => openFilterChip(views, chips, property, rows.properties),
+		editFilters: () => openFilters(views, chips)
 	};
 	const matching = page?.matching ?? 0;
 	const total = page?.total ?? 0;

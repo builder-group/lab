@@ -1,24 +1,58 @@
 import type React from 'react';
-import { WorkflowIcon } from '@/components';
-import { defineBlock, type TBlockPartProps } from '../../spec';
-import { MermaidDiagram, MermaidHeader } from './MermaidDiagram';
+import { defineBlock, optionValue, type TBlockPartProps, type TChoiceOption } from '../../spec';
+import { MermaidDiagram, MermaidToolbar } from './MermaidDiagram';
 
-const MermaidHeaderPart: React.FC<TBlockPartProps> = (props) => (
-	<MermaidHeader source={props.source} />
-);
+/** What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram or both */
+const SHOW: TChoiceOption = {
+	key: 'show',
+	label: 'Show',
+	icon: 'rows-2',
+	type: 'choice',
+	choices: [
+		{ value: 'code', label: 'Code', icon: 'code' },
+		{ value: 'preview', label: 'Preview', icon: 'eye' },
+		{ value: 'split', label: 'Split', icon: 'rows-2' }
+	],
+	default: 'split',
+	stored: 'attribute',
+	place: 'toolbar'
+};
 
-const MermaidPreview: React.FC<TBlockPartProps> = (props) => (
-	<MermaidDiagram source={props.source} isDeferred />
-);
+const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
+	const { attrs, source, setAttrs, openMenu, readOnly } = props;
+	return (
+		<MermaidToolbar
+			source={source}
+			show={readOnly ? null : { option: SHOW, attrs, setAttrs }}
+			onMore={readOnly ? undefined : openMenu}
+		/>
+	);
+};
 
-/** A diagram from a ```` ```mermaid ```` fence, in a card with Expand and Copy */
+/** The diagram under its code, or alone, and nothing in Code; `data-show` tells the card's CSS when its code shows */
+const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
+	const show = optionValue(SHOW, props.attrs, null);
+	return (
+		<div data-show={show}>
+			{show !== 'code' ? <MermaidDiagram source={props.source} isDeferred /> : null}
+		</div>
+	);
+};
+
+/** A diagram from a ```` ```mermaid ```` fence, in code's card with its tools on hover */
 export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',
-	icon: WorkflowIcon,
+	description:
+		'A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.',
+	examples: [
+		'```mermaid\ngraph TD\n  Seed --> Sprout\n```\n',
+		'```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n'
+	],
+	icon: 'workflow',
 	markdown: { code: 'mermaid' },
 	content: { code: true },
-	attrs: { info: { type: 'string', default: 'mermaid' } },
+	attrs: { info: { type: 'string', default: 'mermaid' }, show: { type: 'string' } },
 	group: 'Media',
 	slash: [
 		{
@@ -27,10 +61,11 @@ export const mermaid = defineBlock({
 			keywords: ['diagram', 'chart', 'flowchart', 'sequence']
 		}
 	],
+	options: [SHOW],
 	view: {
 		className: 'kioku-source',
 		dataType: 'mermaid',
-		header: MermaidHeaderPart,
+		header: MermaidToolbarPart,
 		preview: MermaidPreview,
 		handle: { top: ':scope' }
 	}

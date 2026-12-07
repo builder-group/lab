@@ -1,11 +1,19 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { CalendarDaysIcon, matchEmoji, PlusIcon } from '@/components';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
+import {
+	CalendarDaysIcon,
+	EllipsisIcon,
+	ListRow,
+	matchEmoji,
+	PlusIcon,
+	PopoverLabel,
+	PopupSurface,
+	useListNavigation
+} from '@/components';
 import {
 	addDays,
 	cn,
+	counted,
 	foldText,
 	fullDay,
 	isoDay,
@@ -15,13 +23,15 @@ import {
 	weekday
 } from '@/lib';
 import { placeAtLine, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName, PageIcon, parentPath, useWorkspace } from '../workspace';
+import { baseName, pageAncestors, PageIcon, useWorkspace, type WorkspaceCx } from '../workspace';
 import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
- * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and "in" the page or folder
- * it is in. Enter picks the highlighted row.
+ * Yesterday, the day typed text means, such as "next fri", then pages, each with its icon and where it is as a gray
+ * second line, "Projects / Garden" or the workspace's name at the top level, "N more results" when more pages match
+ * than show, and last a new page by the typed title. Enter picks the highlighted row; on "N more results" it shows the
+ * next pages in its place.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search } = props;
@@ -35,42 +45,51 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
 	const pages = useCompute(workspace.tree.$files, (files) => linkTargets(files), []);
-	const needle = foldText(query?.query.trim() ?? '');
-	// The highlight goes back to the first row whenever the search changes
-	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
-	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
-	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
-	const options = React.useMemo(
-		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree)),
-		[query, pages, isTemplate, workspace.tree]
+	const workspaceName = useFeatureState(workspace.tree.$name);
+	// How many more pages "N more results" showed for a search
+	const [more, setMore] = React.useState({ needle: '', count: 0 });
+	const { needle, options, isHidden } = React.useMemo(
+		() => searchList(query, pages, { isTemplate, tree: workspace.tree, name: workspaceName, more }),
+		[query, pages, isTemplate, workspace.tree, workspaceName, more]
 	);
-	const active = Math.min(highlight, Math.max(0, options.length - 1));
-	// A mention menu that finds nothing once a space is typed was likely just an @ in text, so it steps aside
-	const isHidden = query?.trigger === '@' && !options.length && needle.includes(' ');
+	// The highlight goes back to the first row whenever the search changes
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const navigation = useListNavigation({ count: options.length, resetKey: needle, listRef });
 
-	const pick = (option: TOption): void => {
-		if (option.kind === 'date') {
+	const pick = (option: TOption, forNeedle: string): void => {
+		if (option.kind === 'more') {
+			const shown = more.needle === forNeedle ? more.count : 0;
+			setMore({ needle: forNeedle, count: shown + MORE_PAGES });
+		} else if (option.kind === 'date') {
 			search.pick('date_mention', option.isTemplateDay === true ? null : option.value);
 		} else {
 			search.pick('wiki_link', option.value);
 		}
 	};
 
+	// Keys arrive from the editor faster than the list renders, such as a title typed and Enter at once, so they read
+	// the search as it is now rather than as last rendered, as the `/` menu does
 	const onKey = useEventCallback((key: string): boolean => {
-		if (isHidden) {
+		const now = searchList(search.$query.get(), linkTargets(workspace.tree.$files.get()), {
+			isTemplate,
+			tree: workspace.tree,
+			name: workspace.tree.$name.get(),
+			more
+		});
+		if (now.isHidden) {
 			return false;
 		}
+		const live = { count: now.options.length, resetKey: now.needle };
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
-			const step = key === 'ArrowDown' ? 1 : -1;
-			setHighlight((active + step + options.length) % Math.max(1, options.length));
+			navigation.move(key === 'ArrowDown' ? 1 : -1, live);
 			return true;
 		}
 		if (key === 'Enter' || key === 'Tab') {
-			const option = options[active];
+			const option = now.options[navigation.current(live)];
 			if (option == null) {
 				return false;
 			}
-			pick(option);
+			pick(option, now.needle);
 			return true;
 		}
 		return key === 'Escape';
@@ -89,8 +108,12 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 		gap: 4
 	});
 	const label = query.trigger === '@' ? 'Mention' : 'Link to page';
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			ref={listRef}
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			role="listbox"
 			aria-label={label}
 			style={
@@ -102,28 +125,25 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className={cn(
-				OVERLAY_SURFACE,
-				'fixed z-(--z-popup) w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1'
-			)}
-			onPointerDown={(e) => e.preventDefault()}
+			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1"
 		>
 			{options.map((option, index) => (
 				<React.Fragment key={`${option.kind}:${option.value}`}>
 					{option.group !== options[index - 1]?.group ? (
-						<div className={OVERLAY_LABEL}>{option.group}</div>
+						<PopoverLabel>{option.group}</PopoverLabel>
 					) : null}
-					<div
-						role="option"
-						aria-selected={index === active}
+					<ListRow
+						aria-selected={index === navigation.active}
 						aria-label={option.name}
-						data-highlighted={index === active ? '' : undefined}
-						onPointerMove={() => setHighlight(index)}
-						onClick={() => pick(option)}
-						className={OVERLAY_ROW}
+						{...navigation.row(index)}
+						onClick={() => pick(option, needle)}
+						// A page's row has two lines, its title and where it is, as Notion's
+						className={cn(option.where != null && 'h-auto py-1')}
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
+						) : option.kind === 'more' ? (
+							<EllipsisIcon className="text-faint" />
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
@@ -132,15 +152,25 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 								kind={
 									workspace.tree.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'
 								}
+								className="mt-0.5 self-start"
 							/>
 						)}
-						<span className="min-w-0 flex-1 truncate">
-							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
-						</span>
+						{option.where != null ? (
+							<span className="flex min-w-0 flex-1 flex-col">
+								<span className="truncate">{option.label}</span>
+								<span className="text-subtle truncate text-xs">{option.where}</span>
+							</span>
+						) : (
+							<span
+								className={cn('min-w-0 flex-1 truncate', option.kind === 'more' && 'text-muted')}
+							>
+								{option.kind === 'new' ? `New page “${option.value}”` : option.label}
+							</span>
+						)}
 						{option.detail !== '' ? (
 							<span className="text-faint max-w-36 shrink-0 truncate text-xs">{option.detail}</span>
 						) : null}
-					</div>
+					</ListRow>
 				</React.Fragment>
 			))}
 			{!options.length ? (
@@ -148,8 +178,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 					{query.trigger === '@' ? 'No results' : 'Type a page name'}
 				</p>
 			) : null}
-		</div>,
-		document.body
+		</PopupSurface>
 	);
 };
 
@@ -217,8 +246,11 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 		minBelow: 120,
 		gap: 4
 	});
-	return createPortal(
-		<div
+	return (
+		<PopupSurface
+			placement="fixed"
+			origin={place.isAbove ? 'bottom' : 'top'}
+			isKeepingFocus
 			role="listbox"
 			aria-label="Emoji"
 			aria-orientation="horizontal"
@@ -227,8 +259,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					? { left: place.left, bottom: window.innerHeight - place.edge }
 					: { left: place.left, top: place.edge }
 			}
-			className={cn(OVERLAY_SURFACE, 'fixed z-(--z-popup) grid grid-cols-10 gap-0.5 p-1.5')}
-			onPointerDown={(e) => e.preventDefault()}
+			className="grid grid-cols-10 gap-0.5 p-1.5"
 		>
 			{emoji.map((item, index) => (
 				<div
@@ -240,13 +271,13 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					data-highlighted={index === active ? '' : undefined}
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
-					className="data-highlighted:bg-base-content/6 flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none"
+					// The menu row's highlight, so every list of the editor highlights alike
+					className="flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none data-highlighted:bg-(color:--menu-row-highlight)"
 				>
 					{item.emoji}
 				</div>
 			))}
-		</div>,
-		document.body
+		</PopupSurface>
 	);
 };
 
@@ -262,8 +293,11 @@ export interface TLinkSearchPopupProps {
 	isTemplate: boolean;
 }
 
+// How many more pages each pick of "N more results" shows
+const MORE_PAGES = 20;
+
 interface TOption {
-	kind: 'page' | 'new' | 'date';
+	kind: 'page' | 'new' | 'date' | 'more';
 	/** A page link's target, or a date mention's day */
 	value: string;
 	/** A template's Today, which mentions the day a page is made from it */
@@ -271,51 +305,108 @@ interface TOption {
 	label: string;
 	/** What the row is called for screen readers and tests: a page's title, a date as shown */
 	name: string;
-	/** Muted text at the row's end: where a page is, a date's day */
+	/** Muted text at the row's end, such as a date's day */
 	detail: string;
+	/** Where a page is, its second line */
+	where?: string;
 	/** A page's file, for its icon */
 	path?: string;
 	group: string;
 }
 
-/** The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page */
+/**
+ * The search `query` asks for among the pages `targets`: what it searches for, its rows, and whether it steps aside,
+ * as a mention menu that finds no day or page once a space is typed was likely just an @ in text
+ */
+function searchList(
+	query: TLinkQuery | null,
+	targets: string[],
+	context: {
+		isTemplate: boolean;
+		tree: WorkspaceCx['tree'];
+		/** The workspace's name, where a top-level page is */
+		name: string;
+		/** How many more pages "N more results" showed, for its search */
+		more: { needle: string; count: number };
+	}
+): { needle: string; options: TOption[]; isHidden: boolean } {
+	const needle = foldText(query?.query.trim() ?? '');
+	if (query == null) {
+		return { needle, options: [], isHidden: false };
+	}
+	const { isTemplate, tree, name, more } = context;
+	// Where a page is, as Notion's second line says it: its parents' titles, or the workspace at the top
+	const where = (path: string): string => {
+		const ancestors = pageAncestors(path, tree);
+		return ancestors.length > 0 ? ancestors.map((a) => a.title).join(' / ') : name;
+	};
+	const moreCount = more.needle === needle ? more.count : 0;
+	const options = searchOptions(query, targets, isTemplate, tree, where, moreCount);
+	const isHidden =
+		query.trigger === '@' && !options.some((o) => o.kind !== 'new') && needle.includes(' ');
+	return { needle, options, isHidden };
+}
+
+/**
+ * The rows for what was typed: for `@` dates first, then pages; for `[[` pages, then a new page. Pages show `more`
+ * past the first few, and a row says how many more match.
+ */
 function searchOptions(
 	query: TLinkQuery,
 	pages: string[],
 	isTemplate: boolean,
-	tree: TLinkTree
+	tree: TLinkTree,
+	where: (path: string) => string,
+	more: number
 ): TOption[] {
 	const title = (path: string): string => tree.pageTitle(path);
 	const typed = query.query.trim();
 	const needle = foldText(typed);
-	const matches = matchPages(pages, needle, title, query.trigger === '@' ? 6 : 8);
+	const found = matchPages(pages, needle, title, Infinity);
+	const matches = found.slice(0, (query.trigger === '@' ? 6 : 8) + more);
+	const hidden = found.length - matches.length;
+	const moreOption: TOption[] =
+		hidden > 0
+			? [
+					{
+						kind: 'more',
+						value: '',
+						label: counted(hidden, 'more result', 'more results'),
+						name: 'More results',
+						detail: '',
+						group: 'Link to page'
+					}
+				]
+			: [];
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
 		value: linkOf(tree, path),
 		label: title(path),
 		name: title(path),
-		detail: parentPath(path) === '' ? '' : `in ${title(parentPath(path))}`,
+		detail: '',
+		where: where(path),
 		path,
 		group: 'Link to page'
 	}));
+	// Both end in a new page by the typed title while no page has it, as Notion's @ menu does
+	const hasExact = found.some((path) => foldText(baseName(path)) === needle);
+	const create: TOption[] =
+		needle !== '' && !hasExact
+			? [
+					{
+						kind: 'new',
+						value: typed,
+						label: typed,
+						name: `New page ${typed}`,
+						detail: '',
+						group: 'Link to page'
+					}
+				]
+			: [];
 	if (query.trigger === '[[') {
-		const hasExact = matches.some((path) => foldText(baseName(path)) === needle);
-		const create: TOption[] =
-			needle !== '' && !hasExact
-				? [
-						{
-							kind: 'new',
-							value: typed,
-							label: typed,
-							name: `New page ${typed}`,
-							detail: '',
-							group: 'Link to page'
-						}
-					]
-				: [];
-		return [...pageOptions, ...create];
+		return [...pageOptions, ...moreOption, ...create];
 	}
-	return [...dateOptions(needle, isTemplate), ...pageOptions];
+	return [...dateOptions(needle, isTemplate), ...pageOptions, ...moreOption, ...create];
 }
 
 /** Today, Tomorrow and Yesterday while their names match, then the day the text means when it is another */

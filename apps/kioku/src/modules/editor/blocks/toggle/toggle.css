@@ -20,10 +20,3 @@
 .kioku-kernel [data-kind='toggle']:not([data-open]) > .kk-content > .kk-group {
 	display: none;
 }
-
-/* A filled toggle's background reaches 4px past its triangle and its text */
-.kioku-kernel .ProseMirror .kioku-toggle[data-background] {
-	margin-inline: -4px;
-	padding-inline: 4px;
-	border-radius: var(--radius-handle);
-}

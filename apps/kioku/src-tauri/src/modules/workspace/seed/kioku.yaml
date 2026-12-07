@@ -1,6 +1,4 @@
 $kioku: workspace@1
 order:
   - welcome-to-kioku
-  - journal
-  - reviews
   - reading-list

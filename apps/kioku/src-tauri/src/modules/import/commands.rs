@@ -10,7 +10,10 @@ use std::path::Path;
 /// how far it is as `import-progress` events.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn import_notion(root_path: String, source_path: String) -> Result<ImportSummary, KiokuError> {
+pub fn notion_export_import(
+    root_path: String,
+    source_path: String,
+) -> Result<ImportSummary, KiokuError> {
     let root = root(&root_path)?;
     let progress = |p| events::emit(&p);
     return Ok(import::import_notion(

@@ -8,6 +8,7 @@ import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
 import { embed } from './embed/embed';
 import { file } from './file/file';
+import { frame } from './frame/frame';
 import { heading } from './heading/heading';
 import { image, video } from './image/image';
 import { bulleted, numbered, todo } from './list/list';
@@ -15,6 +16,7 @@ import { math } from './math/math';
 import { mermaid } from './mermaid/mermaid';
 import { pdf } from './pdf/pdf';
 import { quote } from './quote/quote';
+import { embedded, synced } from './synced/synced';
 import { table } from './table/table';
 import { text } from './text/text';
 import { toggle } from './toggle/toggle';
@@ -49,6 +51,10 @@ export const BUILT_IN_BLOCKS = [
 	databaseView,
 	// After the table, so `/table` still makes a table
 	contents,
+	synced,
+	embedded,
 	columns,
-	column
+	column,
+	// Claims a container no other block does, so it comes last
+	frame
 ];

@@ -143,6 +143,7 @@ command_with!(A1, A2, A3);
 command_with!(A1, A2, A3, A4);
 command_with!(A1, A2, A3, A4, A5);
 command_with!(A1, A2, A3, A4, A5, A6);
+command_with!(A1, A2, A3, A4, A5, A6, A7);
 
 /// One argument, `null` when the window left it out, as Tauri reads an `Option` it wasn't sent
 fn argument<A: DeserializeOwned>(
@@ -191,11 +192,14 @@ fn routes(config: &Config) -> HashMap<String, Route> {
         "launch_workspace",
         self::call(move || Ok::<_, KiokuError>(folder.clone())),
     );
-    // Opens without remembering the folder for `kioku mcp`, so a test's workspace never becomes an agent's
+    // Opens without remembering the folder for `kioku mcp`, so a test's workspace never becomes an agent's, but for
+    // Home, which reads only workspaces opened on this device
     replace(
         "open_workspace",
         self::call(|path: String, start: Option<WorkspaceStart>| {
-            return workspace::open(path, start.unwrap_or_default());
+            let info = workspace::open(path, start.unwrap_or_default())?;
+            workspace::remembered::remember(&agents::mcp::state_dir(), &info.path);
+            return Ok::<_, KiokuError>(info);
         }),
     );
     // Leaves Claude Code's settings alone and answers with the setup to copy

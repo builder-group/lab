@@ -1,0 +1,201 @@
+import type { Page } from '@playwright/test';
+import {
+	clickOnHover,
+	dragRow,
+	expect,
+	openDatabase,
+	rowHandle,
+	rowTitles,
+	tableRow,
+	test,
+	type TWorkspace
+} from '../test';
+
+/** Adds `view` to the Projects database, saved as a version, and opens it */
+async function withView(
+	page: Page,
+	playground: TWorkspace,
+	name: string,
+	view: string
+): Promise<void> {
+	const schema = await playground.read('projects/database.yaml');
+	await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${view}`);
+	playground.commit(`Add ${name}`);
+	await playground.open(page);
+	await openDatabase(page, 'Projects');
+	await page.getByRole('button', { name, exact: true }).click();
+}
+
+const ALL = `  - name: All
+    columns: [Stage, Hours]
+`;
+
+const BY_TITLE = [
+	'Balcony garden',
+	'Budget spreadsheet',
+	'Chapter outline',
+	'Gym routine v2',
+	'Newsletter',
+	'Race plan'
+];
+
+test.describe('row drag', () => {
+	test('should drag a row by its handle into the view’s order, with the selected rows together, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await withView(page, playground, 'All', ALL);
+		await expect.poll(() => rowTitles(page)).toEqual(BY_TITLE);
+
+		// The drop line shows where the row lands, and the drop keeps the order in the view
+		await dragRow(page, 'Race plan', 'Budget spreadsheet');
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual([
+				'Balcony garden',
+				'Race plan',
+				'Budget spreadsheet',
+				'Chapter outline',
+				'Gym routine v2',
+				'Newsletter'
+			]);
+		await expect(page.locator('[data-drop-line]')).toBeHidden();
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toMatch(/order:\n\s+- Balcony garden\n\s+- Race plan\n\s+- Budget spreadsheet/);
+
+		// Ticked rows go together, in their order, wherever the one dragged is among them
+		for (const title of ['Chapter outline', 'Newsletter']) {
+			await clickOnHover(
+				tableRow(page, title).locator('[data-row-title]'),
+				page.getByRole('checkbox', { name: `Select ${title}` })
+			);
+		}
+		await dragRow(page, 'Newsletter', 'Balcony garden');
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual([
+				'Chapter outline',
+				'Newsletter',
+				'Balcony garden',
+				'Race plan',
+				'Budget spreadsheet',
+				'Gym routine v2'
+			]);
+	});
+
+	test('should open the row’s menu from a click on its handle, selecting the row, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await withView(page, playground, 'All', ALL);
+		await (await rowHandle(page, 'Newsletter')).click();
+		const menu = page.getByRole('menu');
+		await expect(menu.getByRole('menuitem')).toHaveText([
+			'Open',
+			'Open in side peek',
+			'Open in new tab',
+			'Add to Favorites',
+			'Edit icon',
+			'Copy link',
+			'Duplicate',
+			'Move to Trash'
+		]);
+		await expect(tableRow(page, 'Newsletter')).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+		// Nothing was moved by the click
+		expect(await rowTitles(page)).toEqual(BY_TITLE);
+	});
+
+	test('should ask to remove the sort on a drop, keeping the sorted rows with the drop as the order, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await withView(
+			page,
+			playground,
+			'By hours',
+			`  - name: By hours
+    sort:
+      - property: Hours
+        order: descending
+    columns: [Stage, Hours]
+`
+		);
+		const sorted = [
+			'Chapter outline',
+			'Gym routine v2',
+			'Newsletter',
+			'Race plan',
+			'Budget spreadsheet',
+			'Balcony garden'
+		];
+		await expect.poll(() => rowTitles(page)).toEqual(sorted);
+
+		// Don't remove leaves the rows and the sort
+		await dragRow(page, 'Balcony garden', 'Gym routine v2');
+		const question = page.getByRole('dialog', { name: 'Would you like to remove sorting?' });
+		await question.getByRole('button', { name: "Don't remove" }).click();
+		await expect(question).toBeHidden();
+		expect(await rowTitles(page)).toEqual(sorted);
+
+		// Remove takes the sort away and keeps the rows as they showed, with the drop
+		await dragRow(page, 'Balcony garden', 'Gym routine v2');
+		await expect(question.getByRole('button', { name: 'Remove', exact: true })).toBeFocused();
+		await question.getByRole('button', { name: 'Remove', exact: true }).click();
+		const dropped = [
+			'Chapter outline',
+			'Balcony garden',
+			'Gym routine v2',
+			'Newsletter',
+			'Race plan',
+			'Budget spreadsheet'
+		];
+		await expect.poll(() => rowTitles(page)).toEqual(dropped);
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toMatch(/order:\n\s+- Chapter outline\n\s+- Balcony garden\n\s+- Gym routine v2/);
+		expect(await playground.read('projects/database.yaml')).not.toContain('order: descending');
+	});
+
+	test('should give a row dragged into another group the group’s value, as a board’s card gets its column’s', async ({
+		page,
+		playground
+	}) => {
+		await withView(
+			page,
+			playground,
+			'By stage',
+			`  - name: By stage
+    group_by:
+      property: Stage
+    columns: [Hours]
+`
+		);
+		await expect(tableRow(page, 'Balcony garden')).toBeVisible();
+		await dragRow(page, 'Balcony garden', 'Race plan');
+		await expect
+			.poll(() => playground.read('projects/balcony-garden.md'))
+			.toContain('Stage: Shipped');
+		// It lands between Budget spreadsheet and Race plan, in Shipped's order
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual([
+				'Chapter outline',
+				'Gym routine v2',
+				'Newsletter',
+				'Budget spreadsheet',
+				'Balcony garden',
+				'Race plan'
+			]);
+		await expect
+			.poll(() => playground.read('projects/database.yaml'))
+			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Balcony garden\n\s+- Race plan/);
+
+		// The value and the order undo as one step
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read('projects/balcony-garden.md')).toContain('Stage: Idea');
+		await expect.poll(() => playground.read('projects/database.yaml')).not.toContain('order:');
+	});
+});

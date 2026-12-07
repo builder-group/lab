@@ -1,6 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	FileTextIcon,
@@ -12,12 +13,15 @@ import {
 	Spinner,
 	Table2Icon,
 	useFocusReturn,
+	useListNavigation,
 	useTheme,
 	type TIcon
 } from '@/components';
 import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
+import { DESIGN_CATEGORIES } from '../../design';
+import { PageGlimpsePane } from '../../page';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
@@ -29,9 +33,10 @@ import {
 	type TPageIcon,
 	type TTabMode
 } from '../../workspace';
+import { useDeveloperTools } from '../settings/developer-tools';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
-import { SETTINGS_SECTIONS } from '../settings/SettingsView';
-import type { ShellCx } from '../ShellCx';
+import { SETTINGS_SECTIONS, useSettingsSections } from '../settings/SettingsView';
+import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
 import { snippetText } from './snippet-text';
@@ -56,7 +61,12 @@ export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 	return (
 		<Dialog open={isOpen} onOpenChange={(open) => shell.$isPaletteOpen.set(open)}>
-			<DialogContent size="palette" aria-label="Search" finalFocus={focusReturn.finalFocus}>
+			<DialogContent
+				size="palette"
+				aria-label="Search"
+				finalFocus={focusReturn.finalFocus}
+				className="@container max-w-(--w-palette)"
+			>
 				{/* Mounted while open, so every opening starts with an empty query */}
 				{mode === 'versions' ? (
 					<VersionsFeed>
@@ -86,7 +96,7 @@ const VersionsFeed: React.FC<{ children: (versions: Version[]) => React.ReactNod
 
 /**
  * One palette for every mode. Results are always the whole workspace's; the mode only changes what shows before
- * typing and which kind ranks first: pages in Home, changed pages and versions in Versions, settings in Settings.
+ * typing and which kind ranks first: pages in Pages, changed pages and versions in Versions, settings in Settings.
  */
 const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const { shell, mode, versions, onOpenPage } = props;
@@ -99,16 +109,22 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	// Rows name pages by the tree's titles
 	useFeatureState(workspace.tree.$tree);
 	const recent = useFeatureState(workspace.$recent);
-	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const openPage = useCompute(workspace.tabs.$path, (path) =>
-		workspace.isPage(path) ? path : null
+		workspace.tree.isPage(path) ? path : null
 	);
-	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
+	// The pane that had the keys as ⌘K opened, whose page panel its commands are for, read before the field takes them
+	const [pane] = React.useState(() => shell.panelPane());
+	const isPanelShown = useCompute(shell.$pagePanel, () => shell.showsPanel(pane), [pane]);
+	const inFront =
+		pane === 'peek' || openPage != null
+			? 'page'
+			: hasPagePanel(workspace, workspace.tabs.$path.get())
+				? 'database'
+				: null;
 	// Keys typed between ⌘K and the field showing, which the shell held, start the query
 	const [query, setQuery] = React.useState(() => shell.takePaletteKeys());
 	// The field shows each key at once, and the results follow when React has time
 	const shownQuery = React.useDeferredValue(query);
-	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const { hits, isSearching } = useTextSearch(query);
 	const pages = React.useMemo(
@@ -136,12 +152,19 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 
 	// Pages put away as archived or deprecated, read once per opening, which rank after all others, and pages by
 	// their last edit, which rank next after the ones opened lately
-	const retired = useRetiredPages();
 	const edited = useEditOrder();
 
 	const context = React.useMemo(
-		(): TCommandContext => ({ shell, workspace, setTheme, openPage, isPanelOpen, hasDaily }),
-		[shell, workspace, setTheme, openPage, isPanelOpen, hasDaily]
+		(): TCommandContext => ({
+			shell,
+			workspace,
+			setTheme,
+			openPage,
+			pane,
+			inFront,
+			isPanelShown
+		}),
+		[shell, workspace, setTheme, openPage, pane, inFront, isPanelShown]
 	);
 	const commands = React.useMemo(
 		(): TItem[] =>
@@ -157,9 +180,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		[context]
 	);
 
+	const isDeveloper = useDeveloperTools().isOn;
+	const sections = useSettingsSections();
 	const settings = React.useMemo(
-		(): TItem[] =>
-			SETTINGS_ENTRIES.map((entry) => {
+		(): TItem[] => [
+			...SETTINGS_ENTRIES.map((entry) => {
 				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
 				return {
 					id: `setting:${entry.id}`,
@@ -168,10 +193,22 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					trail: `Settings / ${section?.label ?? ''}`,
 					keywords: entry.keywords,
 					isCommon: entry.isCommon,
-					run: () => shell.openSettings(entry.section, entry.id)
+					run: () => shell.openSettings(entry.section, { focus: entry.id })
 				};
 			}),
-		[shell]
+			// Each category of Components, while Developer tools lists it
+			...(isDeveloper
+				? DESIGN_CATEGORIES.map((category) => ({
+						id: `components:${category.id}`,
+						icon: category.icon,
+						label: `Components: ${category.label}`,
+						trail: 'Settings / Components',
+						keywords: ['design system', 'components', 'library'],
+						run: () => shell.openSettings('components', { part: category.id })
+					}))
+				: [])
+		],
+		[shell, isDeveloper]
 	);
 	const changes = React.useMemo(
 		(): TItem[] =>
@@ -203,7 +240,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 
 	const groups = React.useMemo((): TGroup[] => {
-		const isRetired = (path: string): boolean => retired.has(path);
 		if (shownQuery.trim() === '') {
 			// The mode's own kind first: settings' sections and the ones changed most, or what waits and what was saved
 			const own: TGroup[] =
@@ -211,7 +247,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					? [
 							{
 								label: 'Settings',
-								items: SETTINGS_SECTIONS.map((section): TItem => ({
+								items: sections.map((section): TItem => ({
 									id: `section:${section.id}`,
 									icon: section.icon,
 									label: section.label,
@@ -235,7 +271,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				.map((path) => pageItem(path, `recent:${path}`));
 			// A workspace opened for the first time has none yet, so its first pages show instead
 			const firstItems =
-				recentItems.length > 0 || mode !== 'home'
+				recentItems.length > 0 || mode !== 'pages'
 					? []
 					: pages
 							.filter((page) => page.path !== openPage)
@@ -250,17 +286,15 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		}
 		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT, {
 			recent,
-			edited,
-			isRetired
+			edited
 		}).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
 		const shown = new Set(matchingPages.map((item) => item.id));
-		// Pages whose text matches come last, unless their name already matched, those put away after the rest. When no
+		// Pages whose text matches come last, unless their name already matched, in Rust's order of relevance. When no
 		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
 		const textHits = hits
 			.filter(
 				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !templates.has(hit.path)
 			)
-			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
 			.map((hit): { isPartial: boolean; item: TItem } => ({
 				isPartial: hit.partial,
 				item: { ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }
@@ -277,7 +311,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			{ label: 'Changes', items: rankCommands(changes, shownQuery).items },
 			{ label: 'Versions', items: rankCommands(versionItems, shownQuery).items }
 		];
-		const home: TGroup[] = [
+		const pageOrder: TGroup[] = [
 			...(matchingCommands.isNamed ? [commandGroup] : []),
 			{ label: 'Pages', items: toldApart(matchingPages) },
 			...(matchingCommands.isNamed ? [] : [commandGroup]),
@@ -286,13 +320,13 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			{ label: 'In page text', items: toldApart(byText) },
 			{ label: 'Partial matches', items: toldApart(partial) }
 		];
-		// The current mode's kind ranks first, then everything else in Home's order
+		// The current mode's kind ranks first, then everything else in Pages' order
 		const all: TGroup[] =
 			mode === 'settings'
-				? [settingsGroup, ...home]
+				? [settingsGroup, ...pageOrder]
 				: mode === 'versions'
-					? [...versionGroups, ...home]
-					: home;
+					? [...versionGroups, ...pageOrder]
+					: pageOrder;
 		return all.filter((group) => group.items.length > 0);
 	}, [
 		pages,
@@ -303,16 +337,25 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		changes,
 		versionItems,
 		mode,
+		sections,
 		shell,
 		recent,
 		openPage,
 		edited,
-		retired,
 		shownQuery,
 		hits
 	]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
+	// The first result is highlighted as the query changes, and the keys stop at the list's ends
+	const navigation = useListNavigation({
+		count: items.length,
+		resetKey: query,
+		isLooping: false,
+		listRef
+	});
+	const index = navigation.active;
+	const highlighted = items[index];
 
 	// MARK: - Actions
 
@@ -325,17 +368,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			onOpenPage();
 		}
 		shell.$isPaletteOpen.set(false);
-		if (isPeek && item.path != null && workspace.isPage(item.path)) {
+		if (isPeek && item.path != null && workspace.tree.isPage(item.path)) {
 			workspace.peekPage(item.path);
 		} else {
 			item.run();
 		}
-	};
-
-	const move = (step: number): void => {
-		const next = Math.max(0, Math.min(items.length - 1, index + step));
-		setIndex(next);
-		listRef.current?.querySelector(`[data-index="${next}"]`)?.scrollIntoView({ block: 'nearest' });
 	};
 
 	// MARK: - UI
@@ -345,19 +382,16 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-base-content/9 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
+			<div className="border-base-content/8 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
 				<SearchIcon aria-hidden className="text-faint size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
 					value={query}
-					onChange={(e) => {
-						setQuery(e.target.value);
-						setIndex(0);
-					}}
+					onChange={(e) => setQuery(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 							e.preventDefault();
-							move(e.key === 'ArrowDown' ? 1 : -1);
+							navigation.move(e.key === 'ArrowDown' ? 1 : -1);
 						}
 						if (e.key === 'Enter') {
 							e.preventDefault();
@@ -370,42 +404,71 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			<div
-				ref={listRef}
-				className="max-h-[min(400px,60vh)] min-h-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
-			>
-				{!items.length ? (
-					<p className="text-subtle px-2 py-10 text-center text-sm">
-						{isSearching ? 'Searching…' : 'No matches'}
-					</p>
-				) : null}
-				{groups.map((group, g) => (
-					<div
-						key={group.label}
-						role="group"
-						aria-label={group.label}
-						className="flex flex-col gap-px"
-					>
-						<p className="text-subtle flex min-h-7 items-center px-2.5 text-xs font-medium">
-							{group.label}
-						</p>
-						{group.items.map((item, i) => {
-							const itemIndex = (starts[g] ?? 0) + i;
-							return (
-								<PaletteRow
-									key={item.id}
-									item={item}
-									index={itemIndex}
-									isActive={itemIndex === index}
-									onHover={setIndex}
-									onRun={run}
-								/>
-							);
-						})}
+			<div className="flex min-h-0 flex-1">
+				<div
+					ref={listRef}
+					className="h-[min(440px,60vh)] min-w-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
+				>
+					{!items.length ? (
+						isSearching || shownQuery.trim() === '' ? (
+							<p className="text-subtle px-2 py-10 text-center text-sm">
+								{isSearching ? 'Searching…' : 'No results'}
+							</p>
+						) : (
+							// As Notion's: a page that isn't found may be in Trash, which opens searching for the same words
+							<div className="flex flex-col items-center gap-0.5 px-2 py-10 text-center text-sm">
+								<p className="text-subtle">No results</p>
+								<p className="text-subtle">Some results may be in your deleted pages.</p>
+								<Button
+									variant="link"
+									size="xs"
+									className="h-auto px-0"
+									onClick={() => {
+										onOpenPage();
+										shell.$isPaletteOpen.set(false);
+										shell.openTrash(shownQuery.trim());
+									}}
+								>
+									Search deleted pages
+								</Button>
+							</div>
+						)
+					) : null}
+					{groups.map((group, g) => (
+						<div key={group.label} role="group" aria-label={group.label} className="flex flex-col">
+							<p className="text-subtle flex min-h-(--h-row) items-center px-2.5 text-xs font-medium">
+								{group.label}
+							</p>
+							{group.items.map((item, i) => {
+								const itemIndex = (starts[g] ?? 0) + i;
+								return (
+									<PaletteRow
+										key={item.id}
+										item={item}
+										index={itemIndex}
+										isActive={itemIndex === index}
+										onHover={(next) => navigation.setActive(next)}
+										onRun={run}
+									/>
+								);
+							})}
+						</div>
+					))}
+				</div>
+				{/* Notion's preview of the highlighted page, a card of the page beside the list where the window has room */}
+				{items.length > 0 ? (
+					<div className="hidden w-(--w-popover) shrink-0 py-3 pr-3 @3xl:block">
+						{highlighted?.path != null ? (
+							<PageGlimpsePane
+								key={highlighted.path}
+								path={highlighted.path}
+								className="bg-base-200 border-base-content/11 h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8"
+							/>
+						) : null}
 					</div>
-				))}
+				) : null}
 			</div>
-			<div className="border-base-content/9 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
+			<div className="border-base-content/8 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -424,7 +487,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 };
 
-/** 32px rows, and two lines for a match in a page's text, with its snippet */
+/** 40px rows, and two lines for a match in a page's text, with its snippet */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
@@ -433,12 +496,13 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 		<button
 			type="button"
 			data-index={index}
+			data-highlighted={isActive ? '' : undefined}
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
-				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
-				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-row-lg)',
-				isActive && 'bg-base-content/6'
+				'list-row flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
+				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
+				'data-highlighted:bg-(color:--menu-row-highlight)'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (
@@ -584,7 +648,7 @@ interface TPaletteBodyProps {
 
 /** The field's words in each mode, naming the mode's own kind first */
 const PLACEHOLDERS: Record<TTabMode, string> = {
-	home: 'Search pages or type a command',
+	pages: 'Search pages or type a command',
 	versions: 'Search versions, pages or commands',
 	settings: 'Search settings, pages or commands'
 };
@@ -674,27 +738,6 @@ function useEditOrder(): ReadonlyMap<string, number> {
 		};
 	}, [workspace]);
 	return edited;
-}
-
-/** The pages and databases put away as archived or deprecated, read when the palette opens */
-function useRetiredPages(): Set<string> {
-	const workspace = useWorkspace();
-	const [retired, setRetired] = React.useState<Set<string>>(() => new Set());
-	React.useEffect(() => {
-		let isCurrent = true;
-		host
-			.retiredPages(workspace.root)
-			.then((paths) => {
-				if (isCurrent) {
-					setRetired(new Set(paths));
-				}
-			})
-			.catch((error: unknown) => console.error(error));
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace]);
-	return retired;
 }
 
 // Short enough to feel instant, long enough not to query on every key while typing fast

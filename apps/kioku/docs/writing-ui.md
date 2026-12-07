@@ -8,41 +8,42 @@ The words Kioku shows, so every surface names the same thing the same way, the f
 - Sentence case for labels, buttons, menu rows and titles: "Move to Trash", "New page", "Version history". Trash and Favorites keep their capitals as names.
 - An action that asks for more before it happens ends in "…": "Move to…", "Back up…", "Open another workspace…". One that happens at once doesn't.
 - A search field in a menu or picker ends its placeholder in "…": "Search actions…", "Filter by…", "Search options…". A field that stays on screen doesn't: "Search", "Search pages in Trash".
-- Straight apostrophes, "Couldn't", "Today's page". Curly quotes around a name in a sentence: Couldn't open “Notes”.
+- Straight apostrophes, "Couldn't", "Page's icon". Curly quotes around a name in a sentence: Couldn't open “Notes”.
 - A failure says what didn't happen, "Couldn't move the page", and the reason after it when there is one.
+- An empty list says "No … yet", with a hint after it when there is something to do: "No pages yet", "No deleted pages yet", "No versions yet. Save one with ⌘S." A search that finds nothing says "No results", and a database whose filters hide every row "No pages match the filters", Notion's words. A state that isn't a list says what it is, such as "No changes".
 - Dates, times and numbers are written by `src/lib/wording.ts`, one style on every device whatever its region: American English names, the day before the month and a 24-hour clock, "2 Dec 2026", and a moment with its time as "30 Nov 2026 at 12:54". A recent moment is relative: "just now", "5 min ago". Numbers group thousands with commas: "1,234 pages".
 
 ## Words
 
-| Say                           | For                                                                                       | Not                         |
-| ----------------------------- | ----------------------------------------------------------------------------------------- | --------------------------- |
-| Page                          | any page, also a database's row opened as a page                                          | note, document, file        |
-| Database, view, property      | a database, one of its tables, boards, lists or galleries, and one of its columns         | collection, field, column   |
-| New page, New                 | making a page; New in a database's toolbar, as Notion's                                   | Add page, Create            |
-| Move to Trash, Moved to Trash | a page or row going to Trash; the toast that follows says what happened in the same words | Delete, Remove              |
-| Restore, Delete forever       | Trash's two actions on a page                                                             | Undelete, Purge             |
-| Delete                        | something that doesn't go to Trash: a block, a template, a property                       | Remove, Trash               |
-| Remove                        | taking something out of a list without deleting it: from Favorites, a sort, a filter      | Delete                      |
-| Page, Markdown                | the two ways to see a page; "Edit as Markdown" switches                                   | Rendered, Source, Raw       |
-| Edited                        | the last change to a page: "Edited 2 min ago by you", Edited in the page panel's Info     | Modified, Updated, Changed  |
-| Version                       | a saved state of the workspace, made by hand or at a natural break                        | commit, snapshot, revision  |
-| Save version                  | making a version; the button under Changes, and its ▾'s "Save with a name…"               | Commit, Save (alone)        |
-| Version history, History      | a page's versions in the page panel, and the workspace's in Versions                      | Log, Timeline               |
-| Changes                       | edits that aren't in a version yet                                                        | Uncommitted, Working copy   |
-| Not in a version yet          | a change, page or edit waiting for a version                                              | unsaved, uncommitted, dirty |
-| Discard                       | dropping a change that isn't in a version yet                                             | Revert, Reset               |
-| New, Edited, Deleted, Renamed | what happened to a file in Changes, shown as N, E, D and R                                | Added, Modified, Removed    |
-| Outside Kioku                 | a change made by another app                                                              | external, on disk           |
-| Back up, backup               | connecting the workspace to a copy elsewhere, and that copy; Settings › Backup            | push, remote, origin        |
-| Sync, Syncing, Backed up      | exchanging versions with the backup, and how that stands                                  | pull, fetch, push           |
-| Only on this Mac              | a workspace without a backup                                                              | local only, no remote       |
-| Agent                         | Claude Code or another app editing through `kioku mcp`                                    | bot, AI, assistant          |
+| Say                           | For                                                                                         | Not                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------- | --------------------------- |
+| Page                          | any page, also a database's row opened as a page                                            | note, document, file        |
+| Database, view, property      | a database, one of its tables, boards, lists or galleries, and one of its columns           | collection, field, column   |
+| New page, New                 | making a page; New in a database's toolbar, as Notion's                                     | Add page, Create            |
+| Move to Trash, Moved to Trash | a page or row going to Trash; the toast that follows says what happened in the same words   | Delete, Remove              |
+| Restore, Delete forever       | Trash's two actions on a page                                                               | Undelete, Purge             |
+| Delete                        | something that doesn't go to Trash: a block, a template, a property                         | Remove, Trash               |
+| Remove                        | taking something out of a list without deleting it: from Favorites, a sort, a filter        | Delete                      |
+| Page, Markdown                | the two ways to see a page; "Edit as Markdown" switches                                     | Rendered, Source, Raw       |
+| Edited                        | the last change to a page: "Edited 2 min ago by you", Edited in the page panel's Info       | Modified, Updated, Changed  |
+| Version                       | a saved state of the workspace, made by hand or at a natural break                          | commit, snapshot, revision  |
+| Save version                  | making a version; the button under Changes, and its ▾'s "Save with a name…"                 | Commit, Save (alone)        |
+| Version history, History      | a page's versions in the page panel, and the workspace's in Versions                        | Log, Timeline               |
+| Changes                       | edits that aren't in a version yet                                                          | Uncommitted, Working copy   |
+| Not in a version yet          | a change, page or edit waiting for a version                                                | unsaved, uncommitted, dirty |
+| Discard                       | dropping a change that isn't in a version yet                                               | Revert, Reset               |
+| New, Edited, Deleted, Renamed | what happened to a file in Changes, shown as N, E, D and R                                  | Added, Modified, Removed    |
+| Outside Kioku                 | a change made by another app                                                                | external, on disk           |
+| Back up, backup               | connecting the workspace to a copy elsewhere, and that copy; Settings › Versions and backup | push, remote, origin        |
+| Sync, Syncing, Backed up      | exchanging versions with the backup, and how that stands                                    | pull, fetch, push           |
+| Only on this Mac              | a workspace without a backup                                                                | local only, no remote       |
+| Agent                         | Claude Code or another app editing through `kioku mcp`                                      | bot, AI, assistant          |
 
 Git's own words show only to people who use git: a branch's name when the workspace is on one other than its main branch, and "repository" where the person makes one on GitHub to back up to.
 
 ## Settings
 
-Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; About Kioku. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
+Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Versions and backup of this workspace; Shortcuts and About of Kioku. Each section's groups are nouns too, "Appearance", "Connections", and the most used row comes first in each. Each setting and each action set once, such as backing up, connecting an agent or importing from Notion, has one place there, and menus don't repeat it. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence. A choice of one value reads as its whole answer, "After a break of 15 min", rather than splitting into a second row that shows for one answer of the first.
 
 ## Floating bar
 
@@ -70,8 +71,8 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 | Role                             | For                                                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `base-100`                       | cards, inputs and buttons on the page                                                                                                |
-| `base-200`                       | the page's panel                                                                                                                     |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page                                                   |
+| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                            |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                              |
 | `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
 | `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
 | `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                            |
@@ -86,23 +87,24 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 
 A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
 
-- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface: `hover:bg-base-content/7` for a row or a ghost button, `/6` for a menu row, `/10` for a soft button's hover, `/4` for a quiet section. Borders are `/9` between rows, `/13` around controls and cards, `/17` where an edge must hold. A checkbox is a 1px border at `/72`, the to-do's and Notion's, everywhere: a to-do, a checkbox property and a menu's check, so an unchecked box reads on any surface, where a hairline at `/17` disappears on the page's warm background.
-- Focus shows one way, and only from the keyboard (`:focus-visible`): 2px of `primary` at full strength, Notion's ring, which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, `outline-ring-inset`; buttons, checkboxes and switches 1px outside it, `outline-ring`, so it never sits on their fill. A text field with the caret has its own 1px edge, `outline-field`, by click too.
+- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface. The app's chrome follows Capy's scale: `hover:bg-base-content/5` for a row or a ghost button, `/4` for a menu row's or ⌘K's highlight, doubled in dark and kept once as `--menu-row-highlight`, `/8` for a selected row, `/5` for a soft fill and `/8` for its hover, `/4` for a quiet section. Borders are `/8` between rows, `/11` around controls and cards, `/15` where an edge must hold. Page content keeps Notion's values, such as a table's lines at 9% and 13%, a code block's fill at 7%, a link's underline at 17% and an empty block's placeholder at 27%, Notion's on the white page. A checkbox is a 1px border at `/72`, the to-do's and Notion's, everywhere: a to-do, a checkbox property and a menu's check, so an unchecked box reads on any surface, where a hairline at `/17` disappears on the page's warm background.
+- Focus shows one way, and only from the keyboard (`:focus-visible`): 2px of `primary` at full strength, Notion's ring, which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, `outline-ring-inset`; buttons, checkboxes and switches 1px outside it, `outline-ring`, so it never sits on their fill. A menu's, picker's or select's row highlighted by the arrows or Tab adds the ring to its fill, 2px off its edge with the popup's color between, as Notion's; the pointer's highlight is the fill alone, and typing in a field or the editor leaves it so. A text field with the caret has its own 1px edge, `outline-field`, by click too.
 - Tints of a color are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
 - An arbitrary color value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
 - Component props name colors by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
+- Page content reads as Notion's paper and the chrome as Capy's desktop scale: the page's panel, `base-200`, is white beside the chrome's off-white, and content text weighs 400, `--content-weight`, in a page's text, a database's table and the like, where the chrome keeps 450. The selection keeps Kioku's indigo on both.
 - Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/properties/option-colors.css` for database options.
 
 ## Content colors
 
-A page's colors keep Notion's names, default, gray, brown, orange, yellow, green, blue, purple, pink and red, since pages store them and the Notion import maps onto them. Each is a text color and a background; a callout without a color is a border without a fill, as Notion's is, and a gray one is filled. Body text, headings, code, tables and property names reuse the shell's roles, so they follow a retheme.
+A page's colors keep Notion's names, default, gray, brown, orange, yellow, green, blue, purple, pink and red, since pages store them and the Notion import maps onto them. Each is a text color and a background; a callout without a color is gray, as Notion's are, and one set to Default background is a border without a fill. Body text, headings, code, tables and property names reuse the shell's roles, so they follow a retheme. Tables have no fill of their own, as Notion's don't: a Markdown table's header row is a tint of `base-content` and a database's header and rows paint what they sit on, the page or the background of a callout or colored block around them, so a table inside a callout doesn't stand out.
 
 The hues are Notion's, read from its app's CSS: the hue of each text color, and of each background, in each theme. Notion's own text colors mostly fall short of 4.5:1, and its dark theme keeps the light theme's text colors, so Kioku sets lightness and chroma by one rule per theme instead:
 
 - **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
 - **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1. Light yellow is the exception and keeps Notion's own, `oklch(96.3% 0.031 94.9)`: by the rule it read as beige, and yellow is the most used highlight. Backgrounds carry no text contrast rule of their own, since body text on each stays above 9:1.
-- **Callout:** a gray callout is filled halfway in lightness between the page and the gray background; one without a color has a `base-content` border at 13% and no fill.
+- **Callout:** a gray callout, also one without a color, is filled halfway in lightness between the page and the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
 

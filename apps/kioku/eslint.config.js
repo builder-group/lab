@@ -48,6 +48,28 @@ export default [
 		}
 	},
 	{
+		// A place a page opens in shows one icon wherever it is opened from, taken from `PLACE_ICONS`, see
+		// docs/decisions/icons.md. A panel's page goes back by `PopoverHeader`'s ←, never a module's own ‹, see
+		// docs/components.md's nested choices.
+		files: ['src/modules/**/*.{ts,tsx}'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name=/^(SidePeek|CenterPeek|FullPage|PagePanel)Icon$/]",
+					message: "Show a place's icon as `PLACE_ICONS.<place>` from @/components."
+				},
+				{
+					selector:
+						"ImportDeclaration[source.value='@/components'] > ImportSpecifier[imported.name='ChevronLeftIcon']",
+					message:
+						'Go back in a panel with `PopoverHeader` and open more choices with a submenu, see docs/components.md.'
+				}
+			]
+		}
+	},
+	{
 		// What the window keeps on the device goes through one versioned store, see src/environment/device-storage.ts
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['src/environment/device-storage.ts', 'src/environment/device-storage.test.ts'],
@@ -76,7 +98,12 @@ export default [
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
-		rules: { 'design/no-raw-px': 'error', 'design/no-raw-z-index': 'error' }
+		rules: {
+			'design/no-raw-button': 'error',
+			'design/no-raw-px': 'error',
+			'design/no-raw-z-index': 'error',
+			'design/valid-css-value': 'error'
+		}
 	},
 	{
 		// The same scales in the CSS files. Tolerant, since Tailwind's at-rules, such as `@theme`, aren't standard CSS.
@@ -88,14 +115,14 @@ export default [
 	},
 	{
 		// A control shown on hover hides again when a redraw moves it under the pointer, see docs/testing.md
-		files: ['e2e/**/*.ts'],
+		files: ['tests/e2e/**/*.ts'],
 		rules: {
 			'no-restricted-syntax': [
 				'error',
 				{
 					selector:
 						"ExpressionStatement[expression.argument.callee.property.name='hover'] + ExpressionStatement[expression.argument.callee.property.name='click']",
-					message: 'Click a control shown on hover with clickOnHover from e2e/test.ts.'
+					message: 'Click a control shown on hover with clickOnHover from tests/e2e/test.ts.'
 				}
 			]
 		}

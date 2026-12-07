@@ -1,12 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CommandError, commands, type Wrote } from '@/environment';
 import { DataHistory } from './DataHistory';
 import { WriteGateway, type TWriteParts } from './WriteGateway';
-
-vi.mock('@/environment', async (importOriginal) => {
-	const original = await importOriginal<typeof import('@/environment')>();
-	return { ...original, commands: { writeText: vi.fn() } };
-});
 
 vi.mock('@/components', () => ({
 	tellError: vi.fn(),
@@ -25,7 +19,8 @@ function gateway(onDisk: string[] = []) {
 				await Promise.resolve();
 				log.push(`flush ${path}`);
 			}),
-			reload: vi.fn()
+			reload: vi.fn(),
+			wrote: vi.fn()
 		},
 		tree: {
 			has: (path: string) => onDisk.includes(path),
@@ -33,7 +28,7 @@ function gateway(onDisk: string[] = []) {
 				log.push('read tree');
 				return Promise.resolve();
 			}),
-			refreshSoon: vi.fn()
+			refreshNamesSoon: vi.fn()
 		},
 		versions: { noteEdit: vi.fn(), refreshSoon: vi.fn() },
 		history,
@@ -64,6 +59,31 @@ describe('WriteGateway class', () => {
 			expect(fake.openPages.reload).toHaveBeenCalledExactlyOnceWith(['Trip.md'], null);
 			expect(fake.versions.noteEdit).toHaveBeenCalledOnce();
 			expect(fake.versions.refreshSoon).toHaveBeenCalledOnce();
+		});
+
+		it('should read no file list after a write whose answer the tree took, such as a new page or a move', async () => {
+			// Prepare: a page new to the tree, which would read the list
+			const { writes, fake } = gateway([]);
+
+			// Act
+			await writes.run({
+				send: () => Promise.resolve(),
+				refresh: { paths: ['Trip.md'], isTreeTaken: true }
+			});
+
+			// Assert
+			expect(fake.tree.refresh).not.toHaveBeenCalled();
+			expect(fake.tree.refreshNamesSoon).not.toHaveBeenCalled();
+			expect(fake.versions.refreshSoon).toHaveBeenCalledOnce();
+		});
+
+		it('should read only titles, icons and settings after a write that changed what is in files', async () => {
+			const { writes, fake } = gateway(['Trip.md']);
+
+			await writes.run({ send: () => Promise.resolve(), refresh: { paths: ['Trip.md'] } });
+
+			expect(fake.tree.refresh).not.toHaveBeenCalled();
+			expect(fake.tree.refreshNamesSoon).toHaveBeenCalledOnce();
 		});
 
 		it('should send an op with nothing to write first at once, in the order it was asked', () => {
@@ -127,53 +147,6 @@ describe('WriteGateway class', () => {
 			expect(undo).not.toHaveBeenCalled();
 			expect(fake.versions.noteEdit).not.toHaveBeenCalled();
 			expect(fake.openPages.reload).not.toHaveBeenCalled();
-		});
-
-		it('should give a page waiting in memory its file before an op that changes it', async () => {
-			// Prepare
-			const { writes, log } = gateway();
-			writes.keepDraft('Today.md', 'Plans\n');
-			vi.mocked(commands.writeText).mockImplementationOnce(() => {
-				log.push('write draft');
-				return Promise.resolve<Wrote>('written');
-			});
-
-			// Act
-			await writes.run({
-				flush: ['Today.md'],
-				drafts: ['Today.md'],
-				send: () => {
-					log.push('op');
-					return Promise.resolve();
-				},
-				refresh: { paths: ['Today.md'] }
-			});
-
-			// Assert
-			expect(commands.writeText).toHaveBeenCalledWith('/notes', 'Today.md', 'Plans\n', null);
-			expect(log.slice(0, 2)).toEqual(['flush Today.md', 'write draft']);
-			expect(log).toContain('op');
-			expect(writes.draftOf('Today.md')).toBeNull();
-		});
-	});
-
-	describe('sendText method', () => {
-		it('should write a draft as a new file, and again from the draft when a file was made meanwhile', async () => {
-			// Prepare
-			const { writes } = gateway();
-			writes.keepDraft('Today.md', 'Plans\n');
-			const send = vi
-				.fn<(base: string | null) => Promise<Wrote>>()
-				.mockRejectedValueOnce(new CommandError({ kind: 'createdMeanwhile', message: 'Made' }))
-				.mockResolvedValueOnce('merged');
-
-			// Act
-			const wrote = await writes.sendText('Today.md', 'ignored', send);
-
-			// Assert
-			expect(send.mock.calls).toEqual([[null], ['Plans\n']]);
-			expect(wrote).toBe('merged');
-			expect(writes.draftOf('Today.md')).toBeNull();
 		});
 	});
 });

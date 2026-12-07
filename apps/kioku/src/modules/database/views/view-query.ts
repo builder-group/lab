@@ -54,9 +54,18 @@ export async function inLayout(
 	type: TViewType
 ): Promise<TView> {
 	const next: TView = { ...view, type: type === 'table' ? undefined : type };
-	const [shown] = await shownViews([viewRequest(folder, schema, { kind: 'shown', view: next })]);
+	const [shown, before] = await shownViews([
+		viewRequest(folder, schema, { kind: 'shown', view: next }),
+		viewRequest(folder, schema, { kind: 'shown', view })
+	]);
 	const groupBy = shown?.view.groupBy;
-	return next.groupBy == null && groupBy != null ? { ...next, groupBy } : next;
+	if (next.groupBy == null) {
+		return groupBy != null ? { ...next, groupBy } : next;
+	}
+	// A grouping that leaves hiding empty groups to its layout keeps what it did in the old one, as Notion's view keeps
+	// its setting
+	const hideEmpty = next.groupBy.hideEmpty ?? before?.view.groupBy?.hideEmpty;
+	return { ...next, groupBy: { ...next.groupBy, hideEmpty } };
 }
 
 /** What each request shows, asked in one call */

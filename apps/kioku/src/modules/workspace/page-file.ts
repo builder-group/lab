@@ -1,5 +1,4 @@
 import { DATABASE_FILE, type PageFile } from '@/environment';
-import { titleDay, weekTitle } from '@/lib';
 
 /**
  * A page's text as Rust splits it: its properties, its frontmatter as written and its body, see `read_page_file`.
@@ -42,27 +41,12 @@ export function joinPath(...parts: string[]): string {
 	return parts.filter((p) => p !== '').join('/');
 }
 
-// A dated name, with what follows it in brackets kept, such as the other device's copy that Keep both makes
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
-const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
-
 /**
- * How a title shows: "Untitled" for an empty one, and a journal title like `2026-11-27` as a readable date,
- * `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)"
+ * A title as it shows wherever a page is named, its words as Rust gives them (`commands.pageTitles`): "Untitled" for
+ * an empty one, as `title: ""` reads (the workspace format's "Titles")
  */
-export function shownTitle(name: string): string {
-	if (name.trim() === '') {
-		return UNTITLED;
-	}
-	const date = ISO_DATE.exec(name);
-	if (date != null) {
-		return `${titleDay(name)}${date[4] ?? ''}`;
-	}
-	const week = ISO_WEEK.exec(name);
-	if (week != null) {
-		return `${weekTitle(Number(week[1]), Number(week[2]))}${week[3] ?? ''}`;
-	}
-	return name;
+export function titleOrUntitled(title: string): string {
+	return title.trim() === '' ? UNTITLED : title;
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */

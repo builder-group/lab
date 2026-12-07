@@ -2,8 +2,9 @@ export * from './database';
 export * from './DatabaseContent';
 export * from './DatabaseBody';
 export * from './views/describe-view';
-export * from './views/embed';
-export * from './views/EmbeddedView';
+export * from './views/view-block';
+export * from './views/shown-view';
+export * from './views/ViewBlockView';
 export * from './properties/format';
 export * from './layouts';
 export { plainNames } from './properties/plain-properties';
@@ -13,3 +14,9 @@ export * from './rows/rows';
 export * from './templates/TemplateParts';
 export * from './use-database';
 export * from './rows/use-view-rows';
+export {
+	OptionBadge,
+	PropertyIcon,
+	PropertyValue,
+	PROPERTY_TYPES
+} from './properties/PropertyValue';

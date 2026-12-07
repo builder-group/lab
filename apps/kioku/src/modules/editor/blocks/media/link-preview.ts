@@ -33,12 +33,12 @@ export function useLinkPreview(
 			const written = writingRef.current.then(async () => {
 				const before = sourceRef.current;
 				if (options.onlyFor != null) {
-					const now = await host.blockSettings(before);
+					const now = await host.settings.read(before);
 					if (now['url'] !== options.onlyFor) {
 						return;
 					}
 				}
-				const next = await host.withBlockSettings(fence, before, change);
+				const next = await host.settings.write(fence, before, change);
 				sourceRef.current = next;
 				setSource(next, { isUndone: options.isUndone });
 			});
@@ -50,13 +50,14 @@ export function useLinkPreview(
 
 	const load = React.useCallback(
 		(next: string, isOwnChange: boolean, replacing?: string): void => {
-			if (host.linkPreview == null || readOnly) {
+			const preview = host.web?.preview;
+			if (preview == null || readOnly) {
 				return;
 			}
 			startedRef.current = next;
 			setLoadingFor(next);
-			host
-				.linkPreview(next, fence, replacing)
+			// A bookmark's card shows an image and the site's icon, an embed a poster until its frame loads
+			preview(next, fence === 'bookmark' ? 'card' : 'poster', replacing)
 				.then((preview) =>
 					// Only while the block still links the page it was fetched for
 					write(
@@ -137,7 +138,7 @@ function useBlockSettings(host: TBlockHost, source: string): Record<string, stri
 	const [read, setRead] = React.useState<Record<string, string> | null>(null);
 	React.useEffect(() => {
 		let isCurrent = true;
-		host.blockSettings(source).then(
+		host.settings.read(source).then(
 			(settings) => {
 				if (isCurrent) {
 					setRead(settings);

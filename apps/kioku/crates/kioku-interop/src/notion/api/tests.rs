@@ -1,4 +1,4 @@
-//! The API import against `e2e/fixtures/notion-api`, a made-up workspace written as Notion's API answers it, with
+//! The API import against `tests/e2e/fixtures/notion-api`, a made-up workspace written as Notion's API answers it, with
 //! every block, mention and property type the import reads, linked views and two related databases. Its output is
 //! `golden/`; after a deliberate change, `KIOKU_UPDATE_GOLDEN=1 cargo test -p kioku-interop --features notion-api`
 //! writes it again. The app's own test imports the same fixture with Kioku's database engine against these files.
@@ -7,7 +7,6 @@ use super::client::Limiter;
 use super::store::{Request, Store};
 use super::*;
 use crate::stage::Summary;
-use chrono::Datelike;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::AtomicUsize;
@@ -15,89 +14,20 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 fn fixture() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../e2e/fixtures/notion-api")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/e2e/fixtures/notion-api")
 }
 
 fn golden() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("src/notion/api/golden")
 }
 
-/// Kioku's database engine as far as the fixture needs it: every formula reads, and titles fill in Moment's tokens
+/// Kioku's database engine as far as the fixture needs it: every formula reads
 pub(crate) struct Stand;
 
 impl Rules for Stand {
     fn check_formula(&self, _: &str) -> Result<(), String> {
         Ok(())
     }
-
-    fn period_title(
-        &self,
-        template: Option<&str>,
-        every: Period,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> String {
-        let default = match every {
-            Period::Day => "{{date:iso}}",
-            Period::Week => "{{week}}",
-            Period::Month => "{{month}}",
-            Period::Quarter => "{{quarter}}",
-            Period::Year => "{{year}}",
-        };
-        let mut text = template.unwrap_or(default).to_string();
-        while let Some(open) = text.find("{{") {
-            let Some(close) = text[open..].find("}}").map(|c| open + c) else {
-                break;
-            };
-            let variable = &text[open + 2..close];
-            let (name, format) = variable.split_once(':').unwrap_or((variable, ""));
-            let day = if name == "end" { end } else { start };
-            let value = match (name, format) {
-                ("week", _) => format!("{}-W{:02}", day.iso_week().year(), day.iso_week().week()),
-                ("month", _) => day.format("%Y-%m").to_string(),
-                ("quarter", _) => format!("{}-Q{}", day.year(), (day.month() - 1) / 3 + 1),
-                ("year", _) => day.year().to_string(),
-                (_, "iso") => day.format("%Y-%m-%d").to_string(),
-                _ => moment(day, format),
-            };
-            text.replace_range(open..close + 2, &value);
-        }
-        text
-    }
-}
-
-/// `day` in Moment's format, for the tokens the fixture and the period tests use
-fn moment(day: NaiveDate, format: &str) -> String {
-    const TOKENS: [&str; 13] = [
-        "YYYY", "YY", "MMMM", "MMM", "MM", "M", "DD", "D", "dddd", "ddd", "WW", "W", "Q",
-    ];
-    let mut out = String::new();
-    let mut rest = format;
-    while !rest.is_empty() {
-        let Some(token) = TOKENS.iter().find(|t| rest.starts_with(**t)) else {
-            let c = rest.chars().next().unwrap_or_default();
-            out.push(c);
-            rest = &rest[c.len_utf8()..];
-            continue;
-        };
-        out.push_str(&match *token {
-            "YYYY" => day.format("%Y").to_string(),
-            "YY" => day.format("%y").to_string(),
-            "MMMM" => day.format("%B").to_string(),
-            "MMM" => day.format("%b").to_string(),
-            "MM" => day.format("%m").to_string(),
-            "M" => day.month().to_string(),
-            "DD" => day.format("%d").to_string(),
-            "D" => day.day().to_string(),
-            "dddd" => day.format("%A").to_string(),
-            "ddd" => day.format("%a").to_string(),
-            "WW" => format!("{:02}", day.iso_week().week()),
-            "W" => day.iso_week().week().to_string(),
-            _ => ((day.month() - 1) / 3 + 1).to_string(),
-        });
-        rest = &rest[token.len()..];
-    }
-    out
 }
 
 fn utc() -> Options {
@@ -224,7 +154,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
             no_stop(),
         )
         .unwrap();
-    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
+    assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
     assert_eq!(summary.unresolved_relation_links, 0);
     // A page's file keeps when it was last edited in Notion, which ⌘K ranks by
     let modified = fs::metadata(root.join("life-hub/weekly-reviews/16-11-22-11.md"))
@@ -257,11 +187,26 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
         );
     }
 
-    // Pages whose frontmatter reads back as YAML
+    // Pages whose frontmatter reads back as YAML, and whose synced originals have the anchors the app makes from
+    // their blocks, a view's name or the words in its columns among them
     for (name, bytes) in &written {
         if name.ends_with(".md") {
             let text = String::from_utf8(bytes.clone()).unwrap();
             let document = kioku_markdown::parse(&text);
+            let mut taken = Vec::new();
+            for block in kioku_markdown::walk(&document.blocks) {
+                let Some(anchor) = kioku_markdown::anchor_of(block) else {
+                    continue;
+                };
+                let is_synced = matches!(&block.kind,
+                    kioku_markdown::BlockKind::Container { name: kind, .. } if kind == blocks::SYNCED);
+                if is_synced {
+                    let (words, _) = kioku_format::anchors::words_of(block);
+                    let made = kioku_format::anchors::new_id(&words, blocks::SYNCED, &taken);
+                    assert_eq!(anchor.id, made, "{name}'s synced block");
+                }
+                taken.push(anchor.id.clone());
+            }
             if text.starts_with("---\n") {
                 let span = document.frontmatter.as_ref().expect(name).yaml;
                 let yaml = &text[span.start..span.end];
@@ -281,6 +226,8 @@ struct Fake {
     answered: AtomicUsize,
     stop_after: Option<usize>,
     stop: Arc<AtomicBool>,
+    /// File names whose download fails, and why
+    refused: Vec<(&'static str, ApiError)>,
 }
 
 impl Transport for Fake {
@@ -299,7 +246,11 @@ impl Transport for Fake {
     }
 
     fn download(&self, url: &str) -> Result<Vec<u8>, ApiError> {
-        Ok(format!("file {}", blocks::file_name_of(url)).into_bytes())
+        let name = blocks::file_name_of(url);
+        if let Some((_, error)) = self.refused.iter().find(|(n, _)| *n == name) {
+            return Err(error.clone());
+        }
+        Ok(format!("file {name}").into_bytes())
     }
 }
 
@@ -316,6 +267,23 @@ impl Transport for Counted {
 }
 
 fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
+    fake_refusing(stop_after, stop, Vec::new())
+}
+
+/// Notion's answer for a file it holds that won't download
+fn forbidden() -> ApiError {
+    ApiError::Status {
+        status: 403,
+        code: "download_failed".to_string(),
+        message: "the file answered 403".to_string(),
+    }
+}
+
+fn fake_refusing(
+    stop_after: Option<usize>,
+    stop: Arc<AtomicBool>,
+    refused: Vec<(&'static str, ApiError)>,
+) -> Arc<Fake> {
     let recorded = recording();
     let store = Store::open(recorded.path()).unwrap();
     // The store has read exchanges.json; the folder can go
@@ -326,7 +294,104 @@ fn fake(stop_after: Option<usize>, stop: Arc<AtomicBool>) -> Arc<Fake> {
         answered: AtomicUsize::new(0),
         stop_after,
         stop,
+        refused,
     })
+}
+
+#[test]
+fn lists_each_file_that_couldnt_be_downloaded_with_why_also_after_a_resume() {
+    let one_thread = || Options {
+        threads: 1,
+        ..utc()
+    };
+    let workspace = Workspace::new();
+    let stop = no_stop();
+    // Stopped once the root page's blocks, naming `lost.png`, are recorded
+    let first = fake_refusing(Some(12), stop.clone(), vec![("lost.png", forbidden())]);
+    let source = Source::Live(Box::new(Counted(first)));
+    assert!(workspace.import(source, one_thread(), stop).is_none());
+
+    // The resumed run reuses the answer naming the file, so it doesn't download it again
+    let second = fake(None, no_stop());
+    let source = Source::Live(Box::new(Counted(second)));
+    workspace.import(source, one_thread(), no_stop()).unwrap();
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    assert!(
+        report.contains("| Files that couldn't be downloaded | 1 |"),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "- lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403\n"
+        ),
+        "{report}"
+    );
+}
+
+#[test]
+fn says_why_a_file_from_another_site_couldnt_be_downloaded_and_notion_s_own_as_notion_s() {
+    let refused = vec![
+        ("lost.png", ApiError::Unreached(Unreached::Timeout)),
+        ("leaf.png", ApiError::Unreached(Unreached::Refused)),
+    ];
+    let workspace = Workspace::new();
+    let fake = fake_refusing(None, no_stop(), refused);
+    workspace
+        .import(Source::Live(Box::new(Counted(fake))), utc(), no_stop())
+        .unwrap();
+    let report = fs::read_to_string(workspace.root().join(REPORT_FILE)).unwrap();
+    assert!(
+        report.contains(
+            "- lost.png in `life-hub`: Couldn't reach Notion: it didn't answer in time\n"
+        ),
+        "{report}"
+    );
+    assert!(
+        report.contains(
+            "- cover in `life-hub/weekly-review`: images.example.com refused the connection\n"
+        ),
+        "{report}"
+    );
+
+    let site = "files.example.com";
+    let answered = ApiError::Status {
+        status: 404,
+        code: "download_failed".to_string(),
+        message: "the file answered 404".to_string(),
+    };
+    assert_eq!(answered.at_site(site), "files.example.com answered 404");
+    let not_found = ApiError::Unreached(Unreached::NotFound);
+    assert_eq!(not_found.at_site(site), "files.example.com wasn't found");
+    let late = ApiError::Unreached(Unreached::Timeout);
+    assert_eq!(
+        late.at_site(site),
+        "files.example.com didn't answer in time"
+    );
+}
+
+#[test]
+fn tells_a_refused_connection_from_a_host_without_an_address() {
+    // A port nothing listens on, once the server that held it is gone
+    let port = {
+        let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+        server.server_addr().to_ip().unwrap().port()
+    };
+    let http = Http::new(
+        Secret::new("secret_download_test"),
+        "http://127.0.0.1:1",
+        50.0,
+        no_stop(),
+    );
+    let refused = http
+        .download(&format!("http://127.0.0.1:{port}/a.png"))
+        .unwrap_err();
+    assert_eq!(refused, ApiError::Unreached(Unreached::Refused));
+    let unknown = http.download("http://nowhere.invalid/a.png").unwrap_err();
+    assert_eq!(unknown, ApiError::Unreached(Unreached::NotFound));
+    assert_eq!(
+        unknown.to_string(),
+        "Couldn't reach Notion: its address wasn't found"
+    );
 }
 
 #[test]
@@ -519,6 +584,10 @@ fn notion_server() -> (String, Seen) {
                 .replace(
                     "https://www.notion.so/images/",
                     &format!("{files_base}/images/"),
+                )
+                .replace(
+                    "https://images.example.com/",
+                    &format!("{files_base}/elsewhere/"),
                 );
             let _ =
                 request.respond(tiny_http::Response::from_string(body).with_status_code(status));
@@ -564,7 +633,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         &progress,
     )
     .unwrap();
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["filesNotDownloaded"], json!([]), "{summary}");
 
     let seen = seen.lock().unwrap().clone();
@@ -646,12 +715,12 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
         .unwrap()
     };
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let whole = seen.lock().unwrap().len();
 
     // Another run asks for the lists of what exists and reuses pages, blocks and files
     let summary = run(false);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     let asked: Vec<String> = seen.lock().unwrap()[whole..]
         .iter()
         .map(|(url, _)| url.clone())
@@ -660,55 +729,167 @@ fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
     assert!(
         asked
             .iter()
-            .all(|url| url == "/v1/search" || url.ends_with("/query")),
+            .all(|url| url == "/v1/search" || url.ends_with("/query") || url.contains("/queries")),
         "{asked:?}"
     );
 
     // --fresh asks for everything again, files included
     let before = seen.lock().unwrap().len();
     let summary = run(true);
-    assert_eq!(summary["pages"], json!(20), "{summary}");
+    assert_eq!(summary["pages"], json!(23), "{summary}");
     assert_eq!(summary["replayed"], json!(0), "{summary}");
     assert_eq!(seen.lock().unwrap().len() - before, whole);
 }
 
+/// The conversion's view of a page for rich text alone: no pages, files or databases
+struct Plain;
+impl blocks::Cx for Plain {
+    fn children(&mut self, _: &str) -> Vec<Value> {
+        Vec::new()
+    }
+    fn page_link(&mut self, _: &str) -> Option<String> {
+        None
+    }
+    fn database_title(&self, _: &str) -> Option<String> {
+        None
+    }
+    fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
+        None
+    }
+    fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+        None
+    }
+    fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
+        None
+    }
+    fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
+        build::local_date(
+            text,
+            Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
+        )
+    }
+    fn is_template(&self) -> bool {
+        false
+    }
+    fn left_out(&mut self, _: &str) {}
+}
+
+/// Rich text as the Markdown of a paragraph
+fn paragraph_text(cx: &mut dyn blocks::Cx, rich: &Value) -> String {
+    let content = blocks::rich_text(cx, rich);
+    let edit = kioku_markdown::EditDocument {
+        frontmatter: None,
+        blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
+            kioku_markdown::EditNode {
+                span: None,
+                kind: kioku_markdown::EditKind::Paragraph {
+                    content,
+                    attrs: None,
+                    anchor: None,
+                },
+            },
+        ))],
+    };
+    kioku_markdown::serialize(&edit, "").unwrap().text
+}
+
+/// `Plain` with one page the import has, `garden-plan.md` by its Notion id `…0099`
+struct OnePage;
+impl blocks::Cx for OnePage {
+    fn children(&mut self, block: &str) -> Vec<Value> {
+        Plain.children(block)
+    }
+    fn page_link(&mut self, page: &str) -> Option<String> {
+        (page == "10000000000000000000000000000099").then(|| "garden-plan".to_string())
+    }
+    fn database_title(&self, database: &str) -> Option<String> {
+        Plain.database_title(database)
+    }
+    fn file(&mut self, key: &str, url: &str, name: &str) -> Option<String> {
+        Plain.file(key, url, name)
+    }
+    fn database_block(&mut self, database: &str) -> Option<kioku_markdown::EditBlock> {
+        Plain.database_block(database)
+    }
+    fn subpage_block(&mut self, page: &str) -> Option<kioku_markdown::EditBlock> {
+        Plain.subpage_block(page)
+    }
+    fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
+        Plain.date(text)
+    }
+    fn is_template(&self) -> bool {
+        false
+    }
+    fn left_out(&mut self, _: &str) {}
+}
+
+#[test]
+fn a_title_keeps_its_date_and_page_mentions_as_the_texts_and_drops_its_formatting() {
+    let rich = json!([
+        run("Review ", true, false, "default"),
+        { "type": "text", "text": { "content": "of" }, "plain_text": "of", "annotations": { "code": true } },
+        run(" ", false, false, "default"),
+        { "type": "mention", "plain_text": "Garden plan",
+          "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000099" } } },
+        run(" for ", false, false, "default"),
+        { "type": "mention", "plain_text": "@December 3, 2026",
+          "mention": { "type": "date", "date": { "start": "2026-12-03", "end": null } } }
+    ]);
+    let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
+    assert_eq!(written, "Review of [[garden-plan]] for @2026-12-03");
+    // A page the import doesn't have is its text, and a title that holds text alone is escaped as text
+    let rich = json!([
+        { "type": "mention", "plain_text": "Elsewhere",
+          "mention": { "type": "page", "page": { "id": "10000000-0000-0000-0000-000000000098" } } },
+        run(" *draft*", false, false, "default")
+    ]);
+    let written = kioku_format::title::written_from(&blocks::rich_text(&mut OnePage, &rich));
+    assert_eq!(written, "Elsewhere \\*draft\\*");
+}
+
+#[test]
+fn a_text_link_to_a_page_keeps_its_text_as_the_label_and_the_next_runs_space_outside() {
+    let linked = |text: &str| {
+        json!({ "type": "text", "plain_text": text, "annotations": { "bold": false },
+                "text": { "content": text, "link": { "url": "/10000000000000000000000000000099" } } })
+    };
+    // Brackets are the label's own characters, and the bold run's leading space stays between the two
+    let rich = json!([
+        linked("[T]"),
+        run(" “Water the beans at dawn.”", true, false, "default")
+    ]);
+    let text = paragraph_text(&mut OnePage, &rich);
+    assert_eq!(
+        text,
+        "[[garden-plan|\\[T\\]]] **“Water the beans at dawn.”**\n"
+    );
+    let parsed = kioku_markdown::parse(&text);
+    let kioku_markdown::BlockKind::Paragraph { content, .. } = &parsed.blocks[0].kind else {
+        panic!("a paragraph");
+    };
+    let kioku_markdown::InlineKind::WikiLink { children, .. } = &content[0].kind else {
+        panic!("a page link: {content:?}");
+    };
+    assert_eq!(kioku_markdown::plain_text(children), "[T]");
+    // Spaces at a linked text's edges go outside the link, and a `|` stays in the label
+    let rich = json!([
+        run("See", false, false, "default"),
+        linked(" beds | rows "),
+        run("now", false, false, "default")
+    ]);
+    assert_eq!(
+        paragraph_text(&mut OnePage, &rich),
+        "See [[garden-plan|beds | rows]] now\n"
+    );
+}
+
+fn run(text: &str, bold: bool, italic: bool, color: &str) -> Value {
+    json!({ "type": "text", "text": { "content": text }, "plain_text": text,
+            "annotations": { "bold": bold, "italic": italic, "color": color } })
+}
+
 #[test]
 fn nests_marks_so_the_markdown_reads_back_as_the_text() {
-    struct Plain;
-    impl blocks::Cx for Plain {
-        fn children(&mut self, _: &str) -> Vec<Value> {
-            Vec::new()
-        }
-        fn page_link(&mut self, _: &str) -> Option<String> {
-            None
-        }
-        fn database_title(&self, _: &str) -> Option<String> {
-            None
-        }
-        fn file(&mut self, _: &str, _: &str, _: &str) -> Option<String> {
-            None
-        }
-        fn database_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            None
-        }
-        fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
-            None
-        }
-        fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
-            build::local_date(
-                text,
-                Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
-            )
-        }
-        fn is_template(&self) -> bool {
-            false
-        }
-        fn left_out(&mut self, _: &str) {}
-    }
-    let run = |text: &str, bold: bool, italic: bool, color: &str| {
-        json!({ "type": "text", "text": { "content": text }, "plain_text": text,
-                "annotations": { "bold": bold, "italic": italic, "color": color } })
-    };
     let rich = json!([
         run("Bold ", true, false, "default"),
         run("and both", true, true, "default"),
@@ -724,21 +905,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         { "type": "mention", "plain_text": "y",
           "mention": { "type": "date", "date": { "start": "2026-12-02", "end": "2026-12-03T10:00:00.000+00:00" } } },
     ]);
-    let content = blocks::rich_text(&mut Plain, &rich);
-    let edit = kioku_markdown::EditDocument {
-        frontmatter: None,
-        blocks: vec![kioku_markdown::EditBlock::Node(Box::new(
-            kioku_markdown::EditNode {
-                span: None,
-                kind: kioku_markdown::EditKind::Paragraph {
-                    content,
-                    attrs: None,
-                    anchor: None,
-                },
-            },
-        ))],
-    };
-    let text = kioku_markdown::serialize(&edit, "").unwrap().text;
+    let text = paragraph_text(&mut Plain, &rich);
     assert_eq!(
         text,
         "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
@@ -747,5 +914,24 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     assert_eq!(
         kioku_markdown::extract(&parsed).dates[0].value,
         "2026-12-02T09:30"
+    );
+}
+
+#[test]
+fn keeps_each_line_break_of_a_paragraph_also_before_and_inside_a_bold_run() {
+    let rich = json!([
+        run("Goal: a quiet garden\n", false, false, "default"),
+        run("Today:", true, false, "default"),
+        run(" sow the beans\n", false, false, "default"),
+        run("This week:\n", true, false, "default"),
+        run("weed\n\n", false, false, "default"),
+    ]);
+
+    let text = paragraph_text(&mut Plain, &rich);
+
+    // Breaks at a bold run's edges go outside it, and those at the paragraph's end have nothing to break before
+    assert_eq!(
+        text,
+        "Goal: a quiet garden\\\n**Today:** sow the beans\\\n**This week:**\\\nweed\n"
     );
 }

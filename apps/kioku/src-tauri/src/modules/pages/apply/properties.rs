@@ -1,6 +1,6 @@
-//! The ops that change properties line by line: `SetProperties` on one page, `RenameProperty` and `RenameOption`
-//! across a database's rows and the `database.yaml` files naming them together, and `EditDatabase` of one
-//! `database.yaml`
+//! The ops that change properties line by line: `SetProperties` on one page, `Link` of two rows through a relation,
+//! `RenameProperty` and `RenameOption` across a database's rows and the `database.yaml` files naming them together,
+//! and `EditDatabase` of one `database.yaml`
 
 use super::write::{check_config, check_format};
 use super::{found, refused, resolve, Author, Base, Done, Step, Touched, Wrote};
@@ -8,16 +8,20 @@ use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::modules::changes::agent_edits;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
-use crate::modules::database::schema::Schemas;
+use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::{option_rename, property_rename, view_blocks};
 use crate::modules::files;
 use crate::modules::files::names::is_database;
+use crate::modules::index;
 use crate::modules::pages::links as pages_links;
 use crate::modules::pages::rename;
+use crate::modules::pages::resolve::IndexPages;
 use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::links::{self as format_links, Resolved};
 use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
 use kioku_format::template;
 use serde_json::{Map, Value};
+use std::collections::HashMap;
 use std::path::Path;
 
 /// `set` with the dates it was handed, `{ start, end }`, as the format writes them (`kioku_format::dates::written`):
@@ -30,6 +34,104 @@ pub fn written_dates(set: Map<String, Value>) -> Map<String, Value> {
             return (key, value);
         })
         .collect();
+}
+
+/// `text` with its properties changed line by line as every writer changes them, the window's and an agent's alike:
+/// `rename` first, then `set` with its dates as the format writes them (`written_dates`), `remove` and `empty` as
+/// [`frontmatter::set_with_empty`] takes them
+pub fn with_properties(
+    text: &str,
+    set: Map<String, Value>,
+    remove: &[String],
+    empty: &[String],
+    rename: &[(String, String)],
+) -> Result<String, Refusal> {
+    let mut text = text.to_string();
+    for (from, to) in rename {
+        text = frontmatter::rename_key(&text, from, to)?;
+    }
+    return frontmatter::set_with_empty(&text, &written_dates(set), remove, empty);
+}
+
+/// What `link` did: its step, and the row it wrote in with its text before, so a create can take the link back
+pub(super) struct Linked {
+    pub step: Step,
+    pub row: String,
+    pub before: String,
+}
+
+/// `Op::Link`: the link between the row `path` of `database` and the row `target` through `property`, added or
+/// taken out in the row that holds the relation
+pub(super) fn link(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    path: &str,
+    property: &str,
+    target: &str,
+    linked: bool,
+) -> Result<Linked, KiokuError> {
+    let schemas = Schemas::load(root)?;
+    let kind = schemas
+        .get(database)
+        .and_then(|s| s.property(property))
+        .map(|p| p.kind.clone());
+    // A template holds its presets of reverse sides itself, which a row made from it links from the rows they name
+    let is_template =
+        path.starts_with(&format!("{}/", template_folder(database.trim_matches('/'))));
+    let (file, relation, other) = match kind {
+        Some(Kind::Relation { .. }) => (path, property.to_string(), target),
+        Some(Kind::Reverse { .. }) if is_template => (path, property.to_string(), target),
+        Some(Kind::Reverse { relation, .. }) => (target, relation, path),
+        _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
+    };
+    let text = files::read(root, file)?;
+    let (properties, _) = frontmatter::parse(&text);
+    let listed = format_links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
+    // The links that name the other row are taken out, and it is linked in the form writers write
+    let (mut targets, form) = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let named = Resolved::Page(other.to_string());
+        let kept: Vec<String> = listed
+            .into_iter()
+            .filter(|t| format_links::resolve(&pages, file, t) != named)
+            .collect();
+        let form = format_links::target_for(other);
+        return pages.checked((kept, form));
+    })?;
+    if linked {
+        targets.push(form);
+    }
+    // A list, also of one link, as the format writes a relation; none removes the property
+    let links: Vec<Value> = targets
+        .iter()
+        .map(|t| Value::String(format!("[[{t}]]")))
+        .collect();
+    let value = if links.is_empty() {
+        Value::Null
+    } else {
+        Value::Array(links)
+    };
+    let set = Map::from_iter([(relation, value)]);
+    let step = set_properties(
+        root,
+        author,
+        file.to_string(),
+        set,
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        Base::Text(text.clone()),
+    )?;
+    return Ok(Linked {
+        step: Step {
+            done: Done::Rows(vec![file.to_string()]),
+            touched: step.touched,
+        },
+        row: file.to_string(),
+        before: text,
+    });
 }
 
 // The fields of `Op::SetProperties`, as it holds them
@@ -86,12 +188,7 @@ pub(super) fn set_properties(
         }
         wrote = Wrote::Merged;
     }
-    let mut text = current.clone();
-    for (from, to) in &rename {
-        text = frontmatter::rename_key(&text, from, to)
-            .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
-    }
-    let text = frontmatter::set_with_empty(&text, &set, &remove, &empty)
+    let text = with_properties(&current, set, &remove, &empty, &rename)
         .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
     if text == current {
         return Ok(Step {
@@ -192,7 +289,9 @@ pub(super) fn rename_property(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     };
     let title = &schema.title;
     if schema.property(from).is_none() {
@@ -247,7 +346,7 @@ pub(super) fn rename_property(
         Vec::new()
     };
     let in_blocks = |text: &str| view_blocks::rename_property(text, &schemas, database, from, to);
-    let pages = in_view_blocks(root, rows, in_blocks)?;
+    let pages = in_view_blocks(root, database, rows, in_blocks)?;
     return write_whole(root, author, pages, schema_texts);
 }
 
@@ -284,14 +383,16 @@ fn write_whole(
             written: Some(file.after.clone()),
         });
     }
-    for (i, file) in texts.iter().enumerate() {
-        if let Err(error) = files::write_bytes(root, &file.path, &file.after) {
-            let undone = texts[..i]
-                .iter()
-                .rev()
-                .try_for_each(|done| files::write(root, &done.path, &done.before));
-            return Err(KiokuError::from(rename::after_undo(error, undone)));
-        }
+    let writes: Vec<(&str, &[u8])> = texts
+        .iter()
+        .map(|file| (file.path.as_str(), file.after.as_slice()))
+        .collect();
+    if let Err((renamed, error)) = files::write_many(root, &writes) {
+        let undone = texts[..renamed]
+            .iter()
+            .rev()
+            .try_for_each(|done| files::write(root, &done.path, &done.before));
+        return Err(KiokuError::from(rename::after_undo(error, undone)));
     }
     return Ok(Step { done, touched });
 }
@@ -310,7 +411,9 @@ fn in_rows(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     if !is_database(root, database) {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     }
     let mut changed = Vec::new();
     let templates = rows(root, &template_folder(database)).unwrap_or_default();
@@ -384,7 +487,9 @@ pub(super) fn rename_option(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     };
     let title = &schema.title;
     let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
@@ -437,7 +542,7 @@ pub(super) fn rename_option(
             let in_blocks = |text: &str| {
                 return view_blocks::rename_option(text, &schemas, database, property, from, to);
             };
-            in_view_blocks(root, rows, in_blocks)?
+            in_view_blocks(root, database, rows, in_blocks)?
         }
         // A view block's filter on an option no row has any more matches nothing, as a saved view's does
         None => rows,
@@ -445,21 +550,30 @@ pub(super) fn rename_option(
     return write_whole(root, author, pages, schema_texts);
 }
 
-/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks `change` changes, a row
-/// among them changed further, all read under the lock and checked before any is written, for `write_whole`
+/// `pages`, the new texts of a rename's rows, with every page whose ` ```kioku-view ` blocks of `database` `change`
+/// changes, a row among them changed further, all read under the lock and checked before any is written, for
+/// `write_whole`
 fn in_view_blocks(
     root: &Path,
+    database: &str,
     mut pages: Vec<NewText>,
     change: impl Fn(&str) -> Result<Option<String>, String>,
 ) -> Result<Vec<NewText>, KiokuError> {
-    for entry in files::list(root)? {
-        if entry.is_dir || !is_page(&entry.path) {
-            continue;
-        }
-        let at = pages.iter().position(|page| page.path == entry.path);
+    let mut positions: HashMap<String, usize> = pages
+        .iter()
+        .enumerate()
+        .map(|(i, page)| (page.path.clone(), i))
+        .collect();
+    // Only the pages whose views the index finds naming the database are read, not every page of the workspace
+    let viewing = index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        return index::pages_viewing(conn, &[database.to_string()]);
+    })?;
+    for path in viewing {
+        let at = positions.get(&path).copied();
         let text = match at {
             Some(at) => String::from_utf8_lossy(&pages[at].after).to_string(),
-            None => match std::fs::read_to_string(root.join(&entry.path)) {
+            None => match std::fs::read_to_string(root.join(&path)) {
                 Ok(text) => text,
                 Err(_) => continue,
             },
@@ -473,8 +587,9 @@ fn in_view_blocks(
         match at {
             Some(at) => pages[at].after = next.into_bytes(),
             None => {
+                positions.insert(path.clone(), pages.len());
                 pages.push(NewText {
-                    path: entry.path,
+                    path,
                     before: text,
                     after: next.into_bytes(),
                 });
@@ -498,7 +613,9 @@ pub(super) fn edit_database(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     if schemas.get(database).is_none() {
-        return Err(KiokuError::invalid(format!("{database} isn't a database")));
+        return Err(KiokuError::not_found(format!(
+            "{database} isn't a database"
+        )));
     }
     let path = database_file(database);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;

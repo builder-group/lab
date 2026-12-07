@@ -1,5 +1,8 @@
-import { Columns2Icon, RectangleVerticalIcon } from '@/components';
 import { defineBlock } from '../../spec';
+
+// A row of two columns, the wider taking two thirds, which both blocks' examples are
+const ROW =
+	'::::columns\n:::column {ratio=2}\n\nThe wide column.\n\n:::\n\n:::column\n\nThe narrow one.\n\n:::\n::::\n';
 
 /**
  * Notion's columns: `::::columns` holding a `:::column` for each, side by side. They have no title, so their lines
@@ -9,7 +12,9 @@ import { defineBlock } from '../../spec';
 export const columns = defineBlock({
 	id: 'columns',
 	label: 'Columns',
-	icon: Columns2Icon,
+	description: 'Columns side by side, each holding blocks.',
+	examples: [ROW],
+	icon: 'columns-2',
 	markdown: { directive: 'columns' },
 	content: { line: 'richText', holds: 'blocks' },
 	slash: [2, 3, 4].map((count) => ({
@@ -25,7 +30,9 @@ export const columns = defineBlock({
 export const column = defineBlock({
 	id: 'column',
 	label: 'Column',
-	icon: RectangleVerticalIcon,
+	description: 'One column of a row of columns; its ratio is its share of the row.',
+	examples: [ROW],
+	icon: 'rectangle-vertical',
 	markdown: { directive: 'column' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { ratio: { type: 'number' } },

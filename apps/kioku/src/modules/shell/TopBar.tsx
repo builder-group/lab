@@ -9,7 +9,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	PagePanelIcon,
+	PLACE_ICONS,
 	StarIcon,
 	Tooltip,
 	tryOrTell
@@ -29,7 +29,8 @@ import {
 	type TTreeKind
 } from '../workspace';
 import { PageMenu } from './page-menu/PageMenu';
-import type { ShellCx, TPanelTarget } from './ShellCx';
+import { usePanePanel } from './PagePane';
+import type { ShellCx } from './ShellCx';
 
 /**
  * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
@@ -47,13 +48,13 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
 	const ancestors = pageAncestors(path, workspace.tree);
 	const kind: TTreeKind =
-		findNode(tree, path)?.kind ?? (workspace.isPage(path) ? 'page' : 'database');
+		findNode(tree, path)?.kind ?? (workspace.tree.isPage(path) ? 'page' : 'database');
 	const crumbs: TCrumb[] = [
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
 		{
 			folder: path,
 			title,
-			target: trailing != null && workspace.isPage(path) ? path : null,
+			target: trailing != null && workspace.tree.isPage(path) ? path : null,
 			kind,
 			icon: path,
 			companion: findNode(tree, path)?.companion ?? undefined
@@ -215,34 +216,33 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 
 /**
  * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
- * a page's panel and its menu, each acting on `path`
+ * the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
+ * closes its own pane's page panel, and shows as pressed while that one shows.
  */
 export const PageActions: React.FC<{
 	path: string;
 	shell: ShellCx;
-	hasPanel: boolean;
-	isPanelShown: boolean;
-	/** The tab's page, or the peeked page, whose panel the toggle opens inside the peek */
-	target?: TPanelTarget;
+	/** In the peek's bar, whose page's menu leaves out what only the tab's page has */
+	isPeek?: boolean;
 }> = (props) => {
-	const { path, shell, hasPanel, isPanelShown, target = 'page' } = props;
+	const { path, shell, isPeek = false } = props;
+	const panel = usePanePanel();
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
-			{hasPanel ? (
+			{panel.isOffered ? (
 				<IconButton
 					label="Page info"
 					shortcut="⇧⌘I"
-					data-page-panel-toggle
-					data-selected={isPanelShown ? '' : undefined}
-					aria-pressed={isPanelShown}
-					onClick={() => shell.togglePagePanel(target)}
+					data-selected={panel.isShown ? '' : undefined}
+					aria-pressed={panel.isShown}
+					onClick={() => shell.togglePagePanel(panel.pane)}
 				>
-					<PagePanelIcon />
+					<PLACE_ICONS.page_panel />
 				</IconButton>
 			) : null}
-			<PageMenu path={path} shell={shell} isPeek={target === 'peek'} />
+			<PageMenu path={path} shell={shell} isPeek={isPeek} />
 		</div>
 	);
 };
@@ -274,7 +274,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+				className="text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset mr-1 flex h-(--h-control-sm) items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (

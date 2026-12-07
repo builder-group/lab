@@ -10,7 +10,8 @@ use crate::modules::database::dates::{self, DateValue};
 use crate::modules::database::formula::{self, Context, Val};
 use crate::modules::database::property_types::CalculationFunction;
 use crate::modules::database::schema::{Kind, RollupFunction, Schemas};
-use chrono::{NaiveDate, NaiveDateTime};
+use chrono::NaiveDateTime;
+use kioku_format::frontmatter;
 use kioku_format::links as format_links;
 use kioku_format::names::{fold, name_of};
 use rusqlite::{params, Connection};
@@ -205,6 +206,11 @@ impl<'a> Engine<'a> {
             Kind::Created | Kind::Edited => {
                 let table = self.table(folder)?;
                 let page = &table.rows[row];
+                // A page's `created:` says when it was made before its versions do
+                if let (Kind::Created, Some(made)) = (kind, frontmatter::created(page.properties()))
+                {
+                    return Ok(Val::Date(made));
+                }
                 let times = self.git_times(folder)?;
                 let seconds = match (times.commits.get(&page.path), kind) {
                     // A page with changes since its last version was edited when its file was
@@ -219,11 +225,7 @@ impl<'a> Engine<'a> {
                     .map(Val::Date)
                     .unwrap_or(Val::Empty))
             }
-            Kind::Relation {
-                match_date: None,
-                database,
-                ..
-            } => {
+            Kind::Relation { database, .. } => {
                 // Unresolved links still show, by their text, so a typo isn't silently hidden
                 let table = self.table(folder)?;
                 let target = self.table(database)?;
@@ -246,7 +248,7 @@ impl<'a> Engine<'a> {
                         .collect(),
                 ))
             }
-            Kind::Relation { .. } | Kind::Reverse { .. } => {
+            Kind::Reverse { .. } => {
                 let related = self.related(folder, name)?;
                 let target = self.table(&related.folder)?;
                 Ok(Val::List(
@@ -302,7 +304,7 @@ impl<'a> Engine<'a> {
         };
     }
 
-    /// Rows each row links to through a relation, its reverse side or a date match
+    /// Rows each row links to through a relation or its reverse side
     fn related(&mut self, folder: &str, name: &str) -> Result<Related, String> {
         let key = (folder.to_string(), name.to_string());
         if let Some(related) = self.related.get(&key) {
@@ -315,11 +317,7 @@ impl<'a> Engine<'a> {
             .map(|p| p.kind.clone());
         let table = self.table(folder)?;
         let related = match kind {
-            Some(Kind::Relation {
-                database,
-                match_date: None,
-                ..
-            }) => {
+            Some(Kind::Relation { database, .. }) => {
                 let target = self.table(&database)?;
                 let rows = table
                     .rows
@@ -334,37 +332,6 @@ impl<'a> Engine<'a> {
                             }
                         }
                         return out;
-                    })
-                    .collect();
-                Related {
-                    folder: database,
-                    rows: Rc::new(rows),
-                }
-            }
-            Some(Kind::Relation {
-                database,
-                match_date: Some(date_property),
-                ..
-            }) => {
-                let target = self.table(&database)?;
-                let periods = self.periods(&database, &target);
-                let rows = table
-                    .rows
-                    .iter()
-                    .map(|page| {
-                        let Some(date) = page
-                            .properties()
-                            .get(&date_property)
-                            .and_then(dates::from_json)
-                        else {
-                            return vec![];
-                        };
-                        let day = date.start.date();
-                        return periods
-                            .iter()
-                            .filter(|(start, end, _)| *start <= day && day <= *end)
-                            .map(|(_, _, j)| *j)
-                            .collect();
                     })
                     .collect();
                 Related {
@@ -403,30 +370,6 @@ impl<'a> Engine<'a> {
         return Ok(related);
     }
 
-    /// The days each row of a date-matched database covers: its period title, such as `2026-W48`,
-    /// or else its first date property
-    fn periods(&self, folder: &str, table: &Table) -> Vec<(NaiveDate, NaiveDate, usize)> {
-        let date_property = self.schemas.get(folder).and_then(|s| {
-            return s
-                .properties
-                .iter()
-                .find(|p| matches!(p.kind, Kind::Date))
-                .map(|p| p.name.clone());
-        });
-        return table
-            .rows
-            .iter()
-            .enumerate()
-            .filter_map(|(j, page)| {
-                let (start, end) = dates::period(&page.title).or_else(|| {
-                    let value = page.properties().get(date_property.as_ref()?)?;
-                    return Some(dates::from_json(value)?.days());
-                })?;
-                return Some((start, end, j));
-            })
-            .collect();
-    }
-
     fn git_times(&mut self, folder: &str) -> Result<Rc<GitTimes>, String> {
         if let Some(times) = self.git_times.get(folder) {
             return Ok(times.clone());
@@ -458,6 +401,49 @@ impl<'a> Engine<'a> {
                 insert
                     .execute(params![page.id, Value::Object(data).to_string()])
                     .map_err(sql)?;
+            }
+        }
+        return tx.commit().map_err(sql);
+    }
+
+    /// Each row's pages of the relations in `names`, their titles in order as one text, into `temp.titles`, so a sort
+    /// compares a relation's whole list as Notion does: a row linking only Craft before one linking Craft and Garden.
+    /// The titles are the ones its cell shows, a link naming no row by its text; the unit separator between them sorts
+    /// before any letter, and a row without pages has none.
+    pub fn materialize_titles(&mut self, folder: &str, names: &[String]) -> Result<(), String> {
+        let table = self.table(folder)?;
+        self.conn
+            .execute_batch(
+                "CREATE TEMP TABLE IF NOT EXISTS titles
+                     (id INTEGER NOT NULL, property TEXT NOT NULL, titles TEXT NOT NULL, PRIMARY KEY (id, property));
+                 DELETE FROM temp.titles;",
+            )
+            .map_err(sql)?;
+        let tx = self.conn.unchecked_transaction().map_err(sql)?;
+        {
+            let mut insert = tx
+                .prepare_cached(
+                    "INSERT INTO temp.titles (id, property, titles) VALUES (?1, ?2, ?3)",
+                )
+                .map_err(sql)?;
+            for (i, page) in table.rows.iter().enumerate() {
+                for name in names {
+                    let Val::List(items) = self.value(folder, i, name)? else {
+                        continue;
+                    };
+                    let titles: Vec<&str> = items
+                        .iter()
+                        .filter_map(|item| match item {
+                            Val::Page { title, .. } => Some(title.as_str()),
+                            _ => None,
+                        })
+                        .collect();
+                    if !titles.is_empty() {
+                        insert
+                            .execute(params![page.id, name, titles.join("\u{1f}")])
+                            .map_err(sql)?;
+                    }
+                }
             }
         }
         return tx.commit().map_err(sql);

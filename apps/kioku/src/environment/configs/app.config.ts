@@ -3,7 +3,7 @@
  * `src-tauri/src/environment/configs/app.rs` and in `src-tauri/tauri.conf.json`.
  */
 export const appConfig = {
-	/** The product's name: the welcome screen, About, the version line and the `/` menu's group of its own blocks */
+	/** The product's name: About, the version line and the `/` menu's group of its own blocks */
 	name: 'Kioku',
 	/**
 	 * Where About points: the source, its license, the third-party notices and where to report a problem. They point

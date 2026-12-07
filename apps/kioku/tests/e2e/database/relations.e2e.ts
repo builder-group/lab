@@ -1,0 +1,130 @@
+import type { RowPage, RowQuery } from '../../../src/environment';
+import { expect, invoke, openDatabase, openRow, sidebar, test, type TWorkspace } from '../test';
+
+/** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */
+function query(
+	workspace: TWorkspace,
+	query: Partial<RowQuery> & { folder: string }
+): Promise<RowPage> {
+	const full: RowQuery = {
+		filters: [],
+		sorts: [],
+		groupBy: null,
+		limit: 100,
+		this: null,
+		today: '2026-10-14',
+		...query
+	};
+	return invoke<RowPage>('query_rows', { rootPath: workspace.root, query: full });
+}
+
+function row(page: RowPage, title: string): Record<string, unknown> {
+	const found = page.rows.find((r) => r.title === title);
+	expect(found, title).toBeDefined();
+	return found?.properties ?? {};
+}
+
+test.describe('relations', () => {
+	test('should show rollups and relations in the table', async ({ page, playground }) => {
+		// The Recent view shows weeks of the past 30 days, so the browser's day is inside the fixture
+		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
+		await expect(page.getByRole('heading', { name: 'Weekly reviews' })).toBeVisible();
+		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
+		// A row named by its week shows its title as its page does
+		const week = page.getByRole('row').filter({ hasText: '2026-W40' });
+		// The week starting 28 September links its month
+		await expect(week).toContainText('2026-09');
+		const weeks = await query(playground, { folder: 'weekly-reviews' });
+		const steps = row(weeks, '2026-W40')['Average steps'] as number;
+		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
+	});
+
+	test('should show the rows related to a page in its linked view, and link a row added there back to it in one ⌘Z step', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		// A recipe from the default template, whose view shows the ingredients that list it. Recipes stores the
+		// relation, so on Ingredients the view filters by the reverse side, Recipes.
+		await openDatabase(page, 'Recipes');
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
+		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Shakshuka');
+		await page.keyboard.press('Enter');
+		const recipe = 'recipes/shakshuka.md';
+		await expect.poll(() => playground.read(recipe).catch(() => '')).toContain('contains: $this');
+		await openRow(page, 'Shakshuka');
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Shakshuka');
+		const view = page.getByRole('region', { name: 'Ingredients · All ingredients' });
+		// None of the 14 ingredients is in this recipe yet
+		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+
+		// The filter hides every ingredient, so the view offers New, as Notion's, which opens the new row in the peek
+		await view.getByRole('button', { name: 'New', exact: true }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type('Feta');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
+		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
+		await expect(view.getByLabel('1 page', { exact: true })).toHaveText('1 of 15');
+		// The recipe holds the link, as it stores the relation, and the ingredient none
+		await expect
+			.poll(() => playground.read(recipe))
+			.toContain('Ingredients:\n  - "[[ingredients/feta]]"');
+		expect(await playground.read('ingredients/feta.md')).not.toContain('Recipes');
+
+		// ⌘Z takes back the title typed, then the row and its link together, and ⌘⇧Z does them again
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(false);
+		await expect.poll(() => playground.read(recipe)).toContain('[[ingredients/untitled]]');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(false);
+		await expect.poll(() => playground.read(recipe)).not.toContain('Ingredients:');
+		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => playground.exists('ingredients/untitled.md')).toBe(true);
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
+		await expect
+			.poll(() => playground.read(recipe))
+			.toContain('Ingredients:\n  - "[[ingredients/feta]]"');
+		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
+	});
+
+	test('should show related pages as chips, a click in a table opening the picker and ⌘-click the page, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Life Hub', exact: true }).click();
+		// The pillar cards roll up their habits by name, as pages
+		const health = page.getByRole('link', { name: 'Health' });
+		await expect(health.getByRole('button', { name: 'Meditate' })).toBeVisible();
+		await health.getByRole('button', { name: 'Workout' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Workout');
+
+		// Matches Notion: in a table, a click on a relation's chip opens the picker, the table staying
+		await sidebar(page).getByRole('treeitem', { name: 'Goal Outcomes' }).click();
+		await page.getByRole('button', { name: 'Planning' }).click();
+		const squat = page.getByRole('row').filter({ hasText: 'Squat 100 kg' });
+		const chip = squat.locator('[data-slot="chip"]', { hasText: 'Health' });
+		await chip.click();
+		const open = page.getByRole('button', { name: 'Open Health' });
+		await expect(open).toBeVisible();
+		await expect(squat).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(open).toBeHidden();
+
+		// ⌘-click opens the page in a tab behind, and the picker's Open in place
+		await chip.click({ modifiers: ['Meta'] });
+		await expect(page.getByRole('tab', { name: 'Health' })).toBeVisible();
+		await expect(squat).toBeVisible();
+		await chip.click();
+		await page.getByRole('button', { name: 'Open Health' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Health');
+	});
+});

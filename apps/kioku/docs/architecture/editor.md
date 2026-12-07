@@ -11,6 +11,7 @@ Pages are edited by the editor kernel, `src/modules/editor`, Kioku's own layer s
 - `chrome/`: the block chrome, the `/` menu, the selection toolbar, link cards and page search
 - `clipboard/`: what a copy writes and how a paste reads other apps' HTML
 - `markdown/` and `markdown-text/`: the engine's shapes and calls, and a page's file as text for Markdown mode
+- `title/`: a page's title on the kernel's inline nodes
 
 ## The document
 
@@ -18,9 +19,13 @@ One `block` node serves every kind of block, holding its first line (`line`, ric
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes, Notion's colors and highlights are marks, and inline forms the kernel doesn't edit are atoms kept as written. A page link holds its target, heading and label, and a date mention its first and last day, as the engine read them, and the engine writes them back, so the window never splits or joins their text; `[[…]]` typed by hand becomes a link once the engine has read it. Blocks with React parts render them through `BlockPortals` once they come within a screen of the visible part of the page, see [parts](../blocks.md#parts).
 
+## The title
+
+A page's title is the same kernel on a schema of one line, `titleSchema`: text, date mentions and page links, the nodes the workspace format's [titles](../../crates/kioku-format/SPEC.md#4-titles) hold, with the text's node views, `@` and `[[` menu and typed links, and no marks. `title/TitleEditor` reads the title's inline nodes as Rust parsed them (`read_page_file`'s `title`), and a rename sends them back as the edit tree's, which Rust writes into `title:` and names the file by (`retitle_page`). Where a title shows as text, in the sidebar, tabs, search and links, the window shows its words as Rust gives them (`page_titles`), so it never reads a title's syntax.
+
 ## Reading and saving
 
-The kernel never parses or writes Markdown; `kioku-markdown` does both, through the `parse_page` and `serialize_page` commands, and the page saves through `save_page`, so every write keeps the merge and trust rules of [writing files](writing-files.md). Blocks the kernel makes, typed, pasted or moved, are new nodes the engine writes, and Move to adds the moved blocks' Markdown to the other page through Rust (`with_blocks_appended`).
+The kernel never parses or writes Markdown; `kioku-markdown` does both, through the `parse_page` and `serialize_page` commands, and the page saves through `save_page`, so every write keeps the merge and trust rules of [writing files](writing-files.md). Blocks the kernel makes, typed or pasted, are new nodes the engine writes. A change Rust writes in the page, such as Move to's or a synced block's, comes back as the page's new text, which the kernel takes as one step of its history (`receiveStep`).
 
 - **Reading** builds the document from the engine's tree. Every block and line keeps its byte span and the revision of the text it refers to, and every inline piece of a line an `origin` mark: where it stood and the form it was read as.
 - **Saving** builds the engine's edit tree once typing pauses. A block that is still the node read or saved last is sent as its span, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it. A changed block is written out naming its origin, with its untouched children kept; a changed table sends its untouched rows as spans, so an edited cell rewrites only its row. The engine runs its write guard before it answers, so a bug can't change a block the person didn't touch.
@@ -49,7 +54,7 @@ A page tab can show its whole file as text instead of its editor, in CodeMirror 
 
 ## Tables
 
-Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. A cell holds one line. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
+Tables are edited cell by cell, as Notion's simple tables, with a grip over the hovered column and row for their menus and `+` bars to add one. Shift+Enter breaks a cell's line, which the file writes as `<br>`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit. A table whose rows hold more than their cells, which writing its cells back would drop, is read as its source instead and edited as Markdown.
 
 ## Review
 
@@ -72,7 +77,7 @@ Which toggles are open is kept by key, per page, by workspace and path, on the d
 The chrome is the editor's own UI around blocks, each part a ProseMirror plugin with state its React popup reads:
 
 - **The `/` menu** and **the selection toolbar** list the block specs through one catalog, one entry per menu id, and run a picked entry through the spec it came from.
-- **Page search** is what `[[` and `@` open, listing pages and dates; **the link card** shows under a web link the pointer rests on; and **Paste as** offers a mention, the address, or a block whose spec reads a URL, such as a bookmark or an embed.
+- **Page search** is what `[[` and `@` open, listing pages and dates; **the link card** shows under a web link the pointer rests on; **the page preview** says which page link the pointer rests on, for the page module's card, which Rust's glimpse of the page fills; and **Paste as** offers a mention, the address, or a block whose spec reads a URL, such as a bookmark or an embed.
 - The popups place themselves inside the content area, so they never cover the blocks they act on, the title, the sidebar or the top bar. What they need from the page module, such as its page search and link picker, comes through `TBlockChromeHost`, so the editor imports no module.
 
 **The block chrome** in `chrome/block/` is put together by `BlockChromeCx`, which wires its parts, each with one job. Each takes the context they share, `TBlockContext`, with the editor and its frame, the blocks' specs, the selection, the history and the page around the editor, and besides it only the parts it hands work to:

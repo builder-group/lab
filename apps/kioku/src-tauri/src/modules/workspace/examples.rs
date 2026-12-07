@@ -1,5 +1,5 @@
 //! The example workspaces read as Kioku reads them: the tour in `seed/`, which a new workspace starts with, and the
-//! playground in `playground/workspace/`, the developers' workspace with one of everything. In each, every page
+//! playground in `tests/playground/workspace/`, the developers' workspace with one of everything. In each, every page
 //! parses and saves untouched byte for byte, its frontmatter reads, its ` ```kioku-view ` blocks name databases,
 //! views and properties that exist, and its page links name one page each; every `database.yaml` reads without a
 //! problem. The playground's edge cases that fail on purpose are listed in `PLAYGROUND_EXPECTED`.
@@ -165,8 +165,8 @@ fn the_tours_attachments_are_named_as_writers_name_them() {
 #[test]
 fn the_playground_reads_as_written_but_for_its_edge_cases() {
     let dir = tempfile::tempdir().unwrap();
-    let playground = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
-    // The big database's schema and its first rows: `playground/generate.ts` writes the 1,500 rows alike, and
+    let playground = Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/playground/workspace");
+    // The big database's schema and its first rows: `tests/playground/generate.ts` writes the 1,500 rows alike, and
     // `generate.test.ts` holds them as written
     let inventory = playground.join("inventory");
     let is_later_row = |path: &Path| {

@@ -14,7 +14,8 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 - A byte order mark, `\r\n` line endings and a lone `\r`, which ends a line as in CommonMark. A writer keeps them (body spec, section 2.1).
 - CommonMark's other forms: `*` and `+` bullets, `)` after numbers, `[X]`, setext headings, closing `#`s on a heading, `~~~` fences and indented code. Each reads as the item, heading or code block it is.
 - A link reference definition is a leaf a writer never changes.
-- **HTML.** An HTML block is kept byte for byte and shown as its source, and nothing in it is read. In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark. A writer writes no HTML but `<u>…</u>`.
+- **HTML.** An HTML block is kept byte for byte and shown as its source, and nothing in it is read. In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark. A writer writes no HTML but `<u>…</u>`, and `<br>` in a table cell (body spec, sections 7.3 and 7.4).
+- **Line breaks in table cells.** `<br/>` and `<br />`, and each of the three forms in any case, such as `<BR>`, read in a table cell as the line break `<br>` is. A writer keeps each as written while the edit doesn't touch it (body spec, section 2.3).
 
 <a id="read-html"></a>
 
@@ -23,6 +24,26 @@ This is what a reader also accepts in a page's body beyond the canonical forms o
 ```
 
 Tree: `paragraph [html, text, mention, html]`
+
+A cell's other forms of `<br>`:
+
+<a id="read-cell-break-forms"></a>
+
+```md
+| Plan |
+| --- |
+| Pack<BR/>Leave<br />Drive |
+```
+
+Tree: `table`. A writer writes it as:
+
+<a id="ex-cell-break-forms"></a>
+
+```md
+| Plan |
+| --- |
+| Pack<br>Leave<br>Drive |
+```
 
 A commented-out toggle stays a comment inside a toggle with more colons than its lines:
 
@@ -48,7 +69,7 @@ Tree: `toggle "Plan" [html, paragraph]`
 
 ## 3. GitHub
 
-- **Alerts** such as `> [!NOTE]`: a reader reads a callout's kind without case and keeps it as written.
+- **Alerts** such as `> [!NOTE]`: a reader reads a callout's kind without case and keeps it as written. An alert written with a blank line after `[!NOTE]`, which GitHub shows as the alert without it, reads as a callout whose own line is empty (body spec, section 5.1).
 - **Footnotes,** reserved: a reference, `[^1]`, and a definition, a line starting `[^1]: ` with the lines after it indented four spaces, as GFM reads them.
 - **`<details>` and `<summary>`,** reserved: the tags are HTML, and the Markdown between them is read (section 2).
 
@@ -56,9 +77,9 @@ Tree: `toggle "Plan" [html, paragraph]`
 
 - **Embedded files.** `![[photo.png|300]]`, whose target has an extension other than `.md`, reads as the media block of that file (body spec, section 4), with `|300` as `width=300`.
 - **Callouts.** A kind a reader doesn't know shows as `note`, kept as written. Metadata, `[!note|red]`, and a fold, `[!note]-`, are kept and mean nothing.
-- **Embedded pages,** reserved: `![[Page]]`.
+- **Embedded headings and embeds in a line of text,** reserved: `![[Page#Heading]]` on a line of its own, and `see ![[Page]] here`. An embed of a page or a block on a line of its own is canonical (body spec, section 6.3).
 - **Comments,** reserved, as Obsidian reads them: in a line, from `%%` to the next `%%` on it, and an unpaired `%%` is text. As a block, from a line starting with `%%` and holding no other `%`, to the next `%%` on a later line, wherever on it that stands; the rest of that line is read as usual. A block comment that is never closed runs to the end of its container or the page.
-- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it.
+- **Anchor lines,** reserved: a line holding only `^` and an anchor id after a blank line, which names the list, quote or table before it. A writer wraps such a block in a synced block to anchor it (body spec, sections 8.4 and 10.8).
 - **Tags,** reserved: `#` directly followed by a word of letters, digits, `_`, `-` and `/`, at least one of them not a digit, as Obsidian reads a tag. A `#` after a letter or digit, as in `C#`, isn't one, and neither is `#` before a space, which starts a heading at a line's start. A writer keeps a tag exactly as typed and never escapes it, so a later version can read it as a tag.
 
 An Obsidian comment holding a colon line stays a comment inside a toggle with more colons:

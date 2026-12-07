@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Chip,
 	CloudAlertIcon,
 	CloudCheckIcon,
 	CloudOffIcon,
@@ -19,8 +20,8 @@ import { useSyncView } from './use-sync-view';
 /**
  * How the backup stands, on the right of History's header: a cloud and how long ago the last version was backed up,
  * "2m", with the details on hover. Its icon changes while syncing and offline, and turns red when the backup needs
- * the person. A click opens Settings › Backup, where its action is. Without a backup there is no badge: the setup
- * card, the workspace menu and Settings › Backup offer one.
+ * the person. A click opens Settings › Versions and backup, where its action is. Without a backup there is no badge: the setup
+ * card, the workspace menu and Settings › Versions and backup offer one.
  */
 export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -53,7 +54,7 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					'text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
+					'text-subtle hover:text-base-content hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
 					className
 				)}
 			>
@@ -74,7 +75,7 @@ const LOOK: Record<TBadgeLook, { icon: TIcon; className?: string }> = {
 	needs: { icon: CloudAlertIcon, className: 'text-error-ink hover:text-error-ink' }
 };
 
-/** What a sync that needs the person asks of them, from Settings › Backup */
+/** What a sync that needs the person asks of them, from Settings › Versions and backup */
 export function actOnSyncNeed(workspace: WorkspaceCx, view: TSyncView): void {
 	switch (view.need) {
 		case 'conflict':
@@ -93,11 +94,8 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 	const { branch } = props;
 	return (
 		<Tooltip content="Versions are saved on this branch" side="top">
-			<span
-				aria-label={`Branch ${branch}`}
-				className="bg-base-content/7 text-muted border-base-content/13 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
-			>
-				{branch}
+			<span aria-label={`Branch ${branch}`} className="flex max-w-24">
+				<Chip title={branch} isMuted className="max-w-full" />
 			</span>
 		</Tooltip>
 	);

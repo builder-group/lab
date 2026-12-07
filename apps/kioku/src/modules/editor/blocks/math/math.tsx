@@ -54,7 +54,9 @@ const EQUATION_KIND: TMediaKind = {
 export const math = defineBlock({
 	id: 'math',
 	label: 'Block equation',
-	icon: SigmaIcon,
+	description: 'A block equation in LaTeX, rendered as math.',
+	examples: ['$$\nE = mc^2\n$$\n'],
+	icon: 'sigma',
 	markdown: { native: 'math' },
 	content: { code: true },
 	slash: [

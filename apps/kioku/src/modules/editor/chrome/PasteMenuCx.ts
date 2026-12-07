@@ -7,6 +7,7 @@ import { AtSignIcon, Link2Icon, tellError, type TIcon } from '@/components';
 import { markType, schema } from '../model/schema';
 import { blockAround, blockFromUrl, newBlock } from '../ops/blocks';
 import type { TBlockHost } from '../spec/host';
+import { blockIcon } from '../spec/icons';
 import type { BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { contentBounds, type TBox } from './placement';
@@ -25,7 +26,7 @@ export class PasteMenuCx {
 	constructor(
 		private readonly registry: BlockRegistry,
 		/** Writes a new block's settings */
-		private readonly host: Pick<TBlockHost, 'withBlockSettings'>,
+		private readonly settings: TBlockHost['settings'],
 		/** The page's title at `url`, `null` when it says none; left out, there is no Mention */
 		private readonly linkTitle?: (url: string) => Promise<string | null>
 	) {}
@@ -161,7 +162,7 @@ export class PasteMenuCx {
 	rows(url: string): TPasteRow[] {
 		const blocks = this.registry.specs.flatMap((spec): TPasteRow[] => {
 			const label = spec.fromUrl?.label(url) ?? null;
-			return label != null ? [{ id: spec.id, label, icon: spec.icon, spec }] : [];
+			return label != null ? [{ id: spec.id, label, icon: blockIcon(spec.icon), spec }] : [];
 		});
 		return [
 			...(this.linkTitle != null
@@ -240,7 +241,7 @@ export class PasteMenuCx {
 	private async makeBlock(spec: TBlockDefinition, url: string, id: number): Promise<void> {
 		let block: Node | null = null;
 		try {
-			block = await blockFromUrl(spec, url, this.host);
+			block = await blockFromUrl(spec, url, this.settings);
 		} catch (error) {
 			tellError("Couldn't make the block", error);
 		}
@@ -258,7 +259,7 @@ export class PasteMenuCx {
 		const after = line.pos + line.node.nodeSize;
 		// Its own step, so Undo gives the link back rather than the line before the paste
 		closeHistory(tr);
-		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.require('text'))]);
+		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.defaultBlock)]);
 		const caret = line.pos + block.nodeSize + 2;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 	}

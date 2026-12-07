@@ -4,8 +4,9 @@ import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { deviceRecord, isListOf, isString } from '@/environment';
+import { emptyBlock } from '../model/read';
 import { blockAttrs, linkTo, nodeType } from '../model/schema';
-import { blockAround, newBlock, turnInto } from '../ops/blocks';
+import { blockAround, newBlock, newHolding, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode, isTable } from '../spec/types';
@@ -27,8 +28,9 @@ const RECENT_BLOCKS = deviceRecord<string[]>({
 export const $recentBlocks = createState<string[]>(RECENT_BLOCKS.read().slice(0, RECENT_COUNT));
 
 /**
- * The / menu's Suggested blocks: those used last, newest first, then common blocks up to `SUGGESTED_COUNT` in the
- * menu's order, so the first screen of the menu holds Quote and Callout without scrolling
+ * The / menu's Suggested blocks: those used last, newest first, then the entries marked `suggested`, in that order,
+ * up to `SUGGESTED_COUNT` and shown in the menu's order, so the first screen of the menu holds Quote and Callout
+ * without scrolling
  */
 export function suggestedBlocks(
 	recent: readonly string[],
@@ -39,15 +41,13 @@ export function suggestedBlocks(
 		const entry = byId(id);
 		return entry != null ? [entry] : [];
 	});
-	const common = COMMON_BLOCKS.filter((id) => !recent.includes(id))
+	const common = entries
+		.filter((entry) => entry.suggested != null && !recent.includes(entry.id))
+		.sort((a, b) => (a.suggested ?? 0) - (b.suggested ?? 0))
 		.slice(0, Math.max(0, SUGGESTED_COUNT - used.length))
-		.flatMap((id) => byId(id) ?? [])
 		.sort((a, b) => entries.indexOf(a) - entries.indexOf(b));
 	return [...used, ...common];
 }
-
-// The blocks people reach for most after text, in the order they fill Suggested
-const COMMON_BLOCKS = ['quote', 'callout', 'h1', 'todo', 'bullet', 'h2'];
 // Suggested rows: six, so the menu's first screen also shows Basic blocks' first rows below them
 const SUGGESTED_COUNT = 6;
 
@@ -154,12 +154,25 @@ export class SlashMenuCx {
 			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
 		if (spec.traits?.layout === 'columns') {
 			// Columns take an empty line's place, else go below it, with the caret in the first column's line
-			const row = newColumns(Number(attrs['count'] ?? 2));
+			const row = newColumns(Number(attrs['count'] ?? 2), this.registry);
 			const after = line.pos + line.node.nodeSize;
 			const at = isEmptyLine ? line.pos : after;
 			tr.replaceWith(at, isEmptyLine ? after : at, row);
 			// Past the row's start, its line, its group's start, the column's start and line, its group, the text
 			const caret = at + 1 + 2 + 1 + 1 + 2 + 1 + 2;
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
+			view.focus();
+			return;
+		}
+		if (spec.traits?.synced === true) {
+			// A synced block takes an empty line's place, else goes below the line, holding an empty line with the caret;
+			// its part gives it its anchor once it is written
+			const made = newHolding(spec, [emptyBlock(this.registry.defaultBlock.id)]);
+			const after = line.pos + line.node.nodeSize;
+			const at = isEmptyLine ? line.pos : after;
+			tr.replaceWith(at, isEmptyLine ? after : at, made);
+			// Past its start, its empty line and its group's start, then the line's block and the line
+			const caret = at + 1 + 2 + 1 + 1 + 1;
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 			view.focus();
 			return;
@@ -184,7 +197,7 @@ export class SlashMenuCx {
 		const after = line.pos + line.node.nodeSize;
 		const at = isEmptyLine && !isText ? line.pos : after;
 		if (isEmptyLine && !isText) {
-			tr.replaceWith(line.pos, after, [made, newBlock(this.registry.require('text'))]);
+			tr.replaceWith(line.pos, after, [made, newBlock(this.registry.defaultBlock)]);
 		} else {
 			tr.insert(at, made);
 		}
@@ -194,7 +207,7 @@ export class SlashMenuCx {
 		// A table's caret goes into its first cell: inside the block, the table, the row and the cell
 		const caret = isTable(spec) ? at + 4 : isText ? at + 2 : at + made.nodeSize + 2;
 		if (!isText && !isEmptyLine) {
-			tr.insert(at + made.nodeSize, newBlock(this.registry.require('text')));
+			tr.insert(at + made.nodeSize, newBlock(this.registry.defaultBlock));
 		}
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 		view.focus();
@@ -223,7 +236,7 @@ export class SlashMenuCx {
 			}
 			const first = line.node.firstChild;
 			const isEmptyText =
-				blockAttrs(line.node).kind === 'text' &&
+				this.registry.isDefault(blockAttrs(line.node).kind) &&
 				first?.type.name === 'line' &&
 				first.content.size === 0;
 			if (isEmptyText) {
@@ -232,7 +245,7 @@ export class SlashMenuCx {
 			} else {
 				tr.insert(
 					line.pos + line.node.nodeSize,
-					newBlock(this.registry.require('text'), {}, Fragment.from(node))
+					newBlock(this.registry.defaultBlock, {}, Fragment.from(node))
 				);
 			}
 			view.dispatch(tr);

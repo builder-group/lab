@@ -33,6 +33,9 @@ export type TAvatarProps = VariantProps<typeof avatarVariants> & {
 	'className'?: string;
 };
 
+// The sizes, which Settings › Components shows each of
+export const AVATAR_SIZES = ['2xs', 'xs', 'sm', 'base', 'lg'] as const;
+
 const avatarVariants = cva(
 	'bg-neutral text-neutral-content relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
 	{
@@ -45,7 +48,7 @@ const avatarVariants = cva(
 				'sm': 'size-6 text-[10px]',
 				'base': 'size-8 text-xs',
 				'lg': 'size-16 rounded text-lg'
-			}
+			} satisfies Record<(typeof AVATAR_SIZES)[number], string>
 			/* eslint-enable design/no-raw-px */
 		},
 		defaultVariants: { size: 'base' }

@@ -1,9 +1,5 @@
 ---
-title: "@Today"
+title: "@{{date:iso}}"
 icon: ☀️
-Tracking:
-  - "[[{{day:title}}]]"
-Week:
-  - "[[{{week:title}}]]"
 ---
 - [ ] Plan the day

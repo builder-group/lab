@@ -53,6 +53,11 @@ const NOTES = testSchema(
 describe('databases', () => {
 	it('should read a relative day as the day it means', () => {
 		expect(relativeDay('yesterday', new Date(2026, 2, 1))).toBe('2026-02-28');
+		expect(relativeDay('one_week_ago', new Date(2026, 11, 2))).toBe('2026-11-25');
+		expect(relativeDay('one_month_ago', new Date(2026, 11, 2))).toBe('2026-11-02');
+		// A month without the day takes its last, as Rust's reader does
+		expect(relativeDay('one_month_ago', new Date(2026, 2, 31))).toBe('2026-02-28');
+		expect(relativeDay('one_month_from_now', new Date(2026, 11, 2))).toBe('2027-01-02');
 		expect(relativeDay('2026-02-28', new Date())).toBeNull();
 	});
 

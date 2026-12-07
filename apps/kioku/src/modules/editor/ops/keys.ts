@@ -54,6 +54,15 @@ import { cellAt } from './table';
  * at a line's start. Keys on selected blocks belong to the chrome.
  */
 
+/**
+ * The keys that open toggles and check to-dos, as Notion's, which the keymap below, the block chrome's keys on
+ * selected blocks and Settings › Shortcuts read
+ */
+export const TOGGLE_AND_CHECK_KEYS = {
+	check: { label: 'Check a to-do, open or close a toggle', keys: 'Mod-Enter' },
+	toggleAll: { label: 'Open or close all toggles', keys: 'Mod-Alt-t' }
+} as const;
+
 /** What the keys need of the page around the editor */
 export interface TKeysEnv {
 	/** Hands the caret to the page's title, at its end; `false` when the page has no title to take it */
@@ -83,17 +92,17 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 				newlineInCode,
 				deleteSelectionFirst(enter(registry))
 			),
-			'Shift-Enter': chainCommands(newlineInCode, hardBreak),
-			'Mod-Enter': modEnter(registry),
-			'Mod-Alt-t': toggleAll(registry),
+			'Shift-Enter': chainCommands(leaveCode(registry), newlineInCode, hardBreak),
+			[TOGGLE_AND_CHECK_KEYS.check.keys]: modEnter(registry),
+			[TOGGLE_AND_CHECK_KEYS.toggleAll.keys]: toggleAll(registry),
 			'Backspace': chainCommands(deleteSelection, backspace(registry, env)),
 			'Delete': chainCommands(deleteSelection, deleteForward(registry)),
 			'Tab': tab(registry, 1),
 			'Shift-Tab': tab(registry, -1),
 			'ArrowUp': leaveTop(env, 'up'),
 			'ArrowLeft': leaveTop(env, 'left'),
-			'ArrowDown': lineBelowEnd('down'),
-			'ArrowRight': lineBelowEnd('right'),
+			'ArrowDown': lineBelowEnd('down', registry),
+			'ArrowRight': lineBelowEnd('right', registry),
 			// Right after a typed shortcut, such as a curled quote or `**bold**`, it gives back what was typed
 			'Mod-z': chainCommands(undoInputRule, undo),
 			'Shift-Mod-z': redo,
@@ -108,6 +117,23 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 }
 
 // MARK: - Enter
+
+/** Shift+Enter in code leaves it for a text line below, as Notion's does, where Enter types the new line */
+function leaveCode(registry: BlockRegistry): Command {
+	return (state, dispatch) => {
+		const { $from } = state.selection;
+		if ($from.parent.type.name !== 'code_text' || $from.depth < 2) {
+			return false;
+		}
+		if (registry.get(blockAttrs($from.node(-1)).kind)?.view?.source === 'popover') {
+			return false;
+		}
+		const at = $from.after(-1);
+		const tr = state.tr.insert(at, emptyBlock(registry.defaultBlock.id));
+		dispatch?.(tr.setSelection(TextSelection.create(tr.doc, at + 2)).scrollIntoView());
+		return true;
+	};
+}
 
 /** Enter in a source edited in a popover, such as an equation's TeX, is Done: the block is selected, as in Notion */
 function sourceDone(registry: BlockRegistry): Command {
@@ -146,7 +172,14 @@ function enter(
 		const parentSpec = parent != null ? registry.get(blockAttrs(parent.node).kind) : null;
 		const $block = tr.doc.resolve(block.pos);
 		const isLastNested = parent != null && $block.index() === $block.parent.childCount - 1;
-		const text = { spec: registry.require('text'), attrs: {} as TBlockAttrs };
+		const text = { spec: registry.defaultBlock, attrs: {} as TBlockAttrs };
+		if (!isEmpty && $from.parentOffset === 0 && nativeOf(spec) === 'callout') {
+			// Like Notion, a callout's line moves into its first nested line, with the caret, leaving its own line empty
+			const made = newBlock(text.spec, text.attrs, tr.doc.slice($from.pos, end).content);
+			tr.delete($from.pos, end);
+			const range = insertInto(tr, block.pos, [made], true);
+			return tr.setSelection(TextSelection.create(tr.doc, range.from + 2)).scrollIntoView();
+		}
 		if (!isEmpty && $from.parentOffset === 0) {
 			// At the line's start the block moves down unchanged, below an empty block like it
 			const above =
@@ -169,13 +202,13 @@ function enter(
 				const moved = outdent(tr, blockRange(block), registry);
 				return moved != null ? tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)) : null;
 			}
-			turnInto(tr, block.pos, registry.require('text'), {}, registry);
+			turnInto(tr, block.pos, registry.defaultBlock, {}, registry);
 			return tr.setSelection(TextSelection.create(tr.doc, block.pos + 2));
 		}
 		// An empty last line in a toggle, callout or quote leaves it, so Enter twice gets out, as from a list
 		const isLeavingHolder =
 			isEmpty &&
-			spec.id === 'text' &&
+			registry.isDefault(spec.id) &&
 			block.node.childCount === 1 &&
 			isLastNested &&
 			parentSpec != null &&
@@ -304,22 +337,27 @@ function backspace(registry: BlockRegistry, env: TKeysEnv): Command {
 			if ($from.parent.content.size > 0) {
 				return true;
 			}
-			turnInto(tr, block.pos, registry.require('text'), {}, registry);
+			turnInto(tr, block.pos, registry.defaultBlock, {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
 		}
 		if ($from.parent.type.name !== 'line') {
 			return false;
 		}
-		if (kind !== 'text') {
-			turnInto(tr, block.pos, registry.require('text'), {}, registry);
+		// A callout holding nothing else joins the line above in one key, as Notion's does
+		const joinsAsText =
+			kind === 'callout' &&
+			groupOf(block) == null &&
+			lineAbove(state, block, registry)?.node.firstChild?.type.name === 'line';
+		if (!registry.isDefault(kind) && !joinsAsText) {
+			turnInto(tr, block.pos, registry.defaultBlock, {}, registry);
 			dispatch?.(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2)));
 			return true;
 		}
 		const parent = parentBlock(state.doc, block.pos);
 		const $block = state.doc.resolve(block.pos);
 		const isLastChild = $block.index() === $block.parent.childCount - 1;
-		if (parent != null && isLastChild && $block.index() > 0) {
+		if (!joinsAsText && parent != null && isLastChild && $block.index() > 0) {
 			const moved = outdent(tr, blockRange(block));
 			if (moved != null) {
 				dispatch?.(tr.setSelection(TextSelection.create(tr.doc, moved.from + 2)));
@@ -563,7 +601,7 @@ function leaveTop(env: TKeysEnv, key: 'up' | 'left'): Command {
  * leave otherwise: code, an equation, a table or a block nested in another. Notion relies on a click below the page
  * for this; it is Kioku's own keyboard form of that click.
  */
-function lineBelowEnd(key: 'down' | 'right'): Command {
+function lineBelowEnd(key: 'down' | 'right', registry: BlockRegistry): Command {
 	return (state, dispatch, view?: EditorView) => {
 		const { $from, empty } = state.selection;
 		const { doc } = state;
@@ -587,7 +625,7 @@ function lineBelowEnd(key: 'down' | 'right'): Command {
 		if (!isLastLine || isOwnLine) {
 			return false;
 		}
-		const tr = state.tr.insert(doc.content.size, emptyBlock());
+		const tr = state.tr.insert(doc.content.size, emptyBlock(registry.defaultBlock.id));
 		dispatch?.(
 			tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2)).scrollIntoView()
 		);
@@ -679,7 +717,7 @@ function shortcutTyped(
 			if (isAtom) {
 				const tr = state.tr;
 				const made = newBlock(spec, shortcut.attrs ?? {});
-				const line = newBlock(registry.require('text'), {});
+				const line = newBlock(registry.defaultBlock, {});
 				tr.replaceWith(block.pos, block.pos + block.node.nodeSize, [made, line]);
 				const linePos = block.pos + made.nodeSize;
 				dispatch(tr.setSelection(TextSelection.create(tr.doc, linePos + 2)).scrollIntoView());

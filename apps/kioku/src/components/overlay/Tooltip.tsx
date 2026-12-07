@@ -2,6 +2,7 @@ import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import React from 'react';
 import { cn } from '@/lib';
 import { Kbd } from '../display/Kbd';
+import { usePortalContainer } from './portal-container';
 
 /**
  * A short label, and optionally its shortcut, shown when hovering or focusing the child. A light popover
@@ -9,10 +10,27 @@ import { Kbd } from '../display/Kbd';
  */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {
 	const { content, shortcut, side = 'bottom', children, className } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const triggerRef = React.useRef<HTMLButtonElement>(null);
 	return (
-		<TooltipPrimitive.Root disableHoverablePopup>
-			<TooltipPrimitive.Trigger render={children} />
-			<TooltipPrimitive.Portal>
+		<TooltipPrimitive.Root
+			disableHoverablePopup
+			open={isOpen}
+			onOpenChange={(open, details) => {
+				// An Escape hides a tooltip shown by the pointer and still goes to where the keys are, such as a side
+				// panel that closes on it; one shown for its focused trigger keeps the key, as a tooltip does
+				const target = details.event.target;
+				const isKeysOnTrigger =
+					target instanceof Node && triggerRef.current?.contains(target) === true;
+				if (details.reason === 'escape-key' && !isKeysOnTrigger) {
+					details.cancel();
+					details.allowPropagation();
+				}
+				setIsOpen(open);
+			}}
+		>
+			<TooltipPrimitive.Trigger ref={triggerRef} render={children} />
+			<TooltipPrimitive.Portal container={usePortalContainer()}>
 				<TooltipPrimitive.Positioner
 					side={side}
 					sideOffset={4}
@@ -22,7 +40,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-overlay border-base-content/13 shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
+							'bg-overlay border-base-content/11 shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
 							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}

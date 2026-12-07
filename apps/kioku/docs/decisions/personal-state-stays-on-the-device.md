@@ -1,7 +1,7 @@
 # Personal State Stays on the Device
 
 Date: 2026-11-29
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-05
 Status: accepted
 
 ## Context
@@ -45,11 +45,12 @@ This is the current fit.
 ## Decision
 
 - Personal state never goes into the workspace. The person's view and settings are kept by the window on this device, per workspace where they belong to one.
-- Every value the window keeps is a device record, defined once by the code that owns it with a name, a version and a validator, and read and written only through that owner. Settings shows and changes the person's settings through their owners, never by key. A record is stored as `{"$schema": "<name>@<version>", "value": …}`, the tag of the `versjon` library without depending on it. Reading runs the migrations of an older version and validates; a value from a newer build, one that doesn't validate or storage that is blocked reads as the record's default, never a crash. A change of a value's shape raises its version, with a migration when the old value is worth keeping. Lint allows the browser's storage only in the module that defines records.
+- Every value the window keeps is a device record, defined once by the code that owns it with a name, a version and a validator, and read and written only through that owner. Settings shows and changes the person's settings through their owners, never by key. A record is stored as `{"$schema": "<name>@<version>", "value": …}`, the tag of the `versjon` library without depending on it. Reading validates a value of the current version; a value of another version, one that doesn't validate or storage that is blocked reads as the record's default, never a crash. A change of a value's shape raises its version, and the old value reads as the default: a device's view and settings are cheap to set again, so records keep no migrations. Lint allows the browser's storage only in the module that defines records.
 - Start week on Monday changes only what the person sees and picks: the calendar's first column and a new weekly repeat's day. What the workspace stores stays the same on every device: `2026-W49` pages and the "this week" filter are ISO weeks from Monday, since two devices with different settings must name a week alike.
 - The name versions are saved under is git's own `user.name` in the repository's settings, which git keeps on this device and uses itself.
 - What a device knows about the files, such as the repeats it made and what Delete forever took off Trash, lives in Kioku's local records, see [versions are git commits](versions-are-git-commits.md) and [Trash is read from history](trash-from-history.md).
 - Files in the workspace hold content and the workspace's own settings: pages, `database.yaml` with its saved views and templates, and `kioku.yaml`, whose keys, such as `name:`, are written through `pages::apply`.
+- The workspaces opened lately and the pages visited across them, which Home lists, are device records of the window, not of any one workspace: a page visited is kept with its workspace's folder and the time, see [Home is above workspaces](home.md).
 - The last workspace opened is remembered twice, for two readers. The window's record, beside the recent workspaces, decides what opens when the app starts. Rust also writes its path to a `last-workspace` file in the app's support folder, since `kioku mcp` runs without a window and can't read the window's storage: it is the workspace an agent works in unless `KIOKU_WORKSPACE` names another.
 
 ## Consequences

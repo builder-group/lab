@@ -1,0 +1,435 @@
+import React from 'react';
+import {
+	BAR_PRIORITY,
+	BoldIcon,
+	Button,
+	Card,
+	CARD_VARIANTS,
+	CloudCheckIcon,
+	CompassIcon,
+	EllipsisIcon,
+	FileTextIcon,
+	FloatingBar,
+	FloatingBarHost,
+	FloatingBarLead,
+	HistoryIcon,
+	IconButton,
+	ImageIcon,
+	ItalicIcon,
+	PAGE_FRAME_WIDTHS,
+	PageFrame,
+	PlusIcon,
+	ResizeRail,
+	SegmentedControl,
+	Select,
+	SettingRow,
+	SettingsGroup,
+	SettingsHeader,
+	SidebarRow,
+	SidebarSection,
+	Switch,
+	TextAlignCenterIcon,
+	Tile,
+	TILE_SIZES,
+	Toolbar,
+	ToolbarButton,
+	ToolbarMenuButton,
+	ToolbarSeparator,
+	Trash2Icon,
+	UnderlineIcon,
+	WindowHeader
+} from '@/components';
+import { cn } from '@/lib';
+import type { TCategoryContent } from '../categories';
+import { Row, Section } from '../kit/Section';
+
+const Layout: React.FC = () => (
+	<>
+		<Section
+			title="Card"
+			doc="A raised surface; its hairline shows in dark only, where a shadow can't"
+		>
+			{CARD_VARIANTS.map((variant) => (
+				<Row key={variant} label={variant} rule={CARD_RULES[variant]}>
+					<Card
+						variant={variant}
+						className={cn('w-40 justify-center px-3 text-sm', variant !== 'rows' && 'h-16')}
+					>
+						{variant === 'rows' ? (
+							<>
+								<span className="py-1">Row</span>
+								<span className="py-1">Row</span>
+							</>
+						) : (
+							variant
+						)}
+					</Card>
+				</Row>
+			))}
+		</Section>
+		<Section
+			title="Tile"
+			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
+		>
+			{TILE_SIZES.map((size) => (
+				<Row key={size} label={size} rule={TILE_SIZE_RULES[size]}>
+					<Tile
+						size={size}
+						className={size === 'base' ? 'w-(--w-card)' : 'w-(--w-card-sm)'}
+						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
+						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
+						title="Field notes"
+						meta={['Notes / Garden', 'Edited 5 min ago']}
+						actions={
+							<IconButton label="More actions" size="xs" variant="solid">
+								<EllipsisIcon />
+							</IconButton>
+						}
+					/>
+				</Row>
+			))}
+			<Row
+				label="dashed"
+				rule="Something not made yet, such as the tour to start; × on hover puts it away"
+			>
+				<Tile
+					variant="dashed"
+					className="w-(--w-card)"
+					preview={<CompassIcon className="size-(--icon-lg)" />}
+					title="Take the tour"
+					meta={['Sample workspace']}
+				/>
+			</Row>
+		</Section>
+		<Section
+			title="PageFrame"
+			doc="The centered column a page or database sits in, with 48px of padding"
+		>
+			{PAGE_FRAME_WIDTHS.map((width) => (
+				<Row key={width} label={width} rule={FRAME_RULES[width]} isWide>
+					<div className="bg-base-300 @container w-full overflow-hidden rounded">
+						<PageFrame width={width} className="py-2!">
+							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
+						</PageFrame>
+					</div>
+				</Row>
+			))}
+		</Section>
+		<Section
+			title="WindowHeader"
+			doc="The 44px row across the top of a tab's card: crumbs on the left, actions on the right"
+		>
+			<Row
+				label="Crumbs and actions"
+				rule="Leading for a toggle, children are the crumbs, trailing the page's actions"
+				isWide
+			>
+				<Card className="w-full">
+					<WindowHeader
+						className="pr-1.5 pl-4"
+						trailing={
+							<IconButton label="Page actions">
+								<EllipsisIcon />
+							</IconButton>
+						}
+					>
+						<span className="text-muted px-1 text-sm">Projects</span>
+						<span className="text-faint text-sm">/</span>
+						<span className="text-base-content px-1 text-sm">Field notes</span>
+					</WindowHeader>
+				</Card>
+			</Row>
+		</Section>
+		<Section
+			title="Sidebar"
+			doc="The window's left column: sections of 28px rows on the window background"
+		>
+			<Row
+				label="Rows"
+				rule="Hover a light fill; the open page a stronger one, which fades while the window is in the background"
+				isWide
+			>
+				<SidebarExample />
+			</Row>
+			<Row
+				label="ResizeRail"
+				rule="Unseen until hovered; drag or Tab and the arrow keys resize in 16px steps"
+			>
+				<RailExample />
+			</Row>
+		</Section>
+		<Section
+			title="Toolbar"
+			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
+		>
+			<Row
+				label="base"
+				rule="36px over selected text: a menu button for Turn into, then 28px marks, groups split by hairlines"
+			>
+				<Toolbar size="base" aria-label="Format text">
+					<ToolbarMenuButton>Text</ToolbarMenuButton>
+					<ToolbarSeparator />
+					<ToolbarButton
+						size="sm"
+						label="Bold"
+						shortcut="⌘B"
+						data-selected=""
+						className="text-base-content"
+					>
+						<BoldIcon />
+					</ToolbarButton>
+					<ToolbarButton size="sm" label="Italic" shortcut="⌘I" className="text-base-content">
+						<ItalicIcon />
+					</ToolbarButton>
+					<ToolbarButton size="sm" label="Underline" shortcut="⌘U" className="text-base-content">
+						<UnderlineIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="sm"
+				rule="28px in a block's top-right corner, 24px buttons, ⋯ for the block menu last"
+			>
+				<Toolbar aria-label="Block tools">
+					<ToolbarButton label="Align">
+						<TextAlignCenterIcon />
+					</ToolbarButton>
+					<ToolbarButton label="Replace image">
+						<ImageIcon />
+					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+		</Section>
+		<Section
+			title="FloatingBar"
+			doc="One bar for a mode or a selection, at the bottom center of the page; the most pressing shows"
+		>
+			<Row
+				label="Selection"
+				rule="What is going on, at most three ghost actions, the one filled action that finishes, then ×"
+				isWide
+			>
+				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+					<FloatingBar
+						label="Selected pages"
+						priority={BAR_PRIORITY.selection}
+						onClose={() => undefined}
+						closeLabel="Clear selection"
+					>
+						<FloatingBarLead>2 selected</FloatingBarLead>
+						<Button variant="ghost" size="xs">
+							Set property
+						</Button>
+						<Button variant="ghost" size="xs" intent="error">
+							<Trash2Icon />
+							Move to Trash
+						</Button>
+					</FloatingBar>
+				</FloatingBarHost>
+			</Row>
+			<Row label="Waiting for a choice" rule="No ×: it stays until the choice is made" isWide>
+				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
+						<FloatingBarLead>
+							<HistoryIcon className="text-faint size-(--icon-sm)" />
+							Version of 2 Dec
+						</FloatingBarLead>
+						<Button intent="primary" size="xs">
+							Restore version
+						</Button>
+					</FloatingBar>
+				</FloatingBarHost>
+			</Row>
+		</Section>
+		<Section
+			title="SettingsHeader and SettingsGroup"
+			doc="A Settings page: its title and one line, then its settings in groups, a noun over a card of rows"
+		>
+			<Row
+				label="SettingsHeader"
+				rule="A page's title and what it holds in one line; a control for the whole page sits on its right"
+				isWide
+			>
+				<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
+			</Row>
+			<Row
+				label="SettingsGroup"
+				rule="Its card reaches 16px past the column, so the rows' text lines up under the heading"
+				isWide
+			>
+				<div className="w-full px-4">
+					<SettingsGroup title="Appearance">
+						<SettingRow label="Wrap code" description="Long lines in code blocks wrap">
+							<Switch aria-label="Wrap code" />
+						</SettingRow>
+					</SettingsGroup>
+				</div>
+			</Row>
+		</Section>
+		<Section
+			title="SettingRow"
+			doc="A row of a card of rows: what it sets and when it matters, and its control"
+		>
+			<SettingRow label="Smart quotes" description="On or off is a Switch, which acts at once">
+				<Switch defaultChecked aria-label="Smart quotes" />
+			</SettingRow>
+			<SettingRow
+				label="Theme"
+				description="Two or three short words side by side, the one people flip"
+			>
+				<SegmentedControl<string>
+					value="system"
+					onValueChange={() => undefined}
+					options={[
+						{ value: 'light', label: 'Light' },
+						{ value: 'dark', label: 'Dark' },
+						{ value: 'system', label: 'System' }
+					]}
+				/>
+			</SettingRow>
+			<SettingRow
+				label="Open on start"
+				description="A longer choice of one value drops down under it"
+			>
+				<Select
+					label="Open on start"
+					value="last"
+					onValueChange={() => undefined}
+					options={[
+						{ value: 'last', label: 'Last workspace' },
+						{ value: 'choose', label: 'Choose a workspace' }
+					]}
+				/>
+			</SettingRow>
+			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
+				<Button variant="outline" size="sm">
+					Reveal in Finder
+				</Button>
+			</SettingRow>
+			<SettingRow
+				label="Stacked"
+				description="isStacked puts a control below its text, for a field that needs the width"
+				isStacked
+			>
+				<div className="bg-primary/20 h-(--h-control-base) max-w-80 rounded" />
+			</SettingRow>
+			<Row
+				label="Narrow"
+				rule="Where its card is too narrow for both, the control wraps under the text, never past the edge"
+				isWide
+			>
+				<div className="w-(--w-popover) px-4">
+					<SettingsGroup>
+						<SettingRow label="Theme" description="Light, dark, or as macOS is set">
+							<SegmentedControl<string>
+								value="system"
+								onValueChange={() => undefined}
+								options={[
+									{ value: 'light', label: 'Light' },
+									{ value: 'dark', label: 'Dark' },
+									{ value: 'system', label: 'System' }
+								]}
+							/>
+						</SettingRow>
+					</SettingsGroup>
+				</div>
+			</Row>
+		</Section>
+	</>
+);
+
+const SidebarExample: React.FC = () => {
+	const [isOpen, setIsOpen] = React.useState(true);
+	return (
+		<div className="bg-base-300 flex w-64 flex-col gap-px rounded p-2">
+			<SidebarSection
+				label="Private"
+				isOpen={isOpen}
+				onToggle={setIsOpen}
+				action={
+					<IconButton label="New page" size="2xs">
+						<PlusIcon />
+					</IconButton>
+				}
+			/>
+			{isOpen ? (
+				<>
+					<SidebarRow>
+						<FileTextIcon />
+						Reading list
+					</SidebarRow>
+					<SidebarRow isActive>
+						<span className="icon-glyph size-(--icon-row)">
+							<span>🌱</span>
+						</span>
+						Garden
+					</SidebarRow>
+					<SidebarRow className="pl-7">
+						<FileTextIcon />
+						Indented subpage
+					</SidebarRow>
+				</>
+			) : null}
+			<SidebarSection
+				label="Changes"
+				count={3}
+				badge={<CloudCheckIcon className="text-faint size-(--icon-sm)" />}
+			/>
+		</div>
+	);
+};
+
+const RailExample: React.FC = () => {
+	const [width, setWidth] = React.useState(160);
+	return (
+		<div className="bg-base-300 relative h-12 rounded" style={{ width }}>
+			<span className="text-subtle flex h-full items-center px-3 text-xs">{width}px</span>
+			<ResizeRail label="Resize example" size={width} min={120} max={280} onResize={setWidth} />
+		</div>
+	);
+};
+
+const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
+	default: 'A card on the page or in a panel',
+	panel: "The window's main panel, a step below cards, which holds a tab's page",
+	ghost: "A card's shape without a fill, for a group that only needs the corners",
+	rows: 'Rows divided by hairlines, as every group of settings'
+};
+
+const TILE_SIZE_RULES: Record<(typeof TILE_SIZES)[number], string> = {
+	base: "A workspace: one of its pages in small on the window's background",
+	sm: "A page: its icon over a short band, as Notion's Recently visited"
+};
+
+const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
+	page: "Notion's 708px of text, about 70 characters a line",
+	wide: 'A page that holds tables, and this page',
+	full: 'The whole panel with even padding, for a full-width database'
+};
+
+export const LAYOUT: TCategoryContent = {
+	Examples: Layout,
+	covers: [
+		Card,
+		Tile,
+		PageFrame,
+		WindowHeader,
+		SidebarRow,
+		SidebarSection,
+		ResizeRail,
+		FloatingBarHost,
+		FloatingBar,
+		FloatingBarLead,
+		SettingRow,
+		SettingsGroup,
+		SettingsHeader,
+		Toolbar,
+		ToolbarButton,
+		ToolbarMenuButton,
+		ToolbarSeparator
+	]
+};

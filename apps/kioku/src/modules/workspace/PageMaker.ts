@@ -3,7 +3,11 @@ import {
 	type Created,
 	type FromTemplate,
 	type ImportSummary,
-	type NotionApiOutcome
+	type Listed,
+	type Made,
+	type NotionApiOutcome,
+	type RowLink,
+	type TreeChange
 } from '@/environment';
 import { findHolder, findNode, orderName } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -15,25 +19,33 @@ import type { WriteGateway } from './WriteGateway';
  */
 export type TOpenMade = boolean | ((path: string) => void);
 
+/** A row to make in a database, see `PageMaker.createRow` */
+export interface TNewRow {
+	folder: string;
+	/** The template it starts from, by name, `null` for an empty row */
+	template: string | null;
+	/** `null` lets the template name it, as a repeat's or an @Today template's day, else "Untitled" */
+	title: string | null;
+	/** The day a template's `{{date:iso}}`, its @Today, means, `YYYY-MM-DD` */
+	at: string;
+	/** Its values, which win over the template's presets */
+	properties: Record<string, unknown>;
+	/** The links other rows get to it, written in those rows */
+	links: RowLink[];
+	/** The page showing the view it was added in, a place of its ⌘Z step */
+	showing: string | null;
+}
+
 /**
  * New pages and databases: made one at a time, from the sidebar, a link, a template or `/page`, or many at once by
- * an import. One made to open opens as soon as its file is written, with the keys typed since it was asked for held
- * for its title (`NewPageHold`), and counts as existing until the tree read after it lists it (`madeKind`).
+ * an import. One made to open opens as soon as its file is written and listed, from Rust's answer, with the keys
+ * typed since it was asked for held for its title (`NewPageHold`).
  */
 export class PageMaker {
-	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
-	// lists them
-	private readonly made = new Map<string, 'page' | 'database'>();
-
 	constructor(
 		private readonly workspace: WorkspaceCx,
 		private readonly writes: WriteGateway
 	) {}
-
-	/** What the page or database just made and opened at `path` is, until the tree lists it, `null` for none */
-	madeKind(path: string): 'page' | 'database' | null {
-		return this.made.get(path) ?? null;
-	}
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
@@ -62,17 +74,81 @@ export class PageMaker {
 	}
 
 	/**
-	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`, and
-	 * resolves to its path. See `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`.
+	 * Makes a row of the database at `row.folder`, from its template `row.template` or empty, with `row.properties`
+	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
+	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
+	 * written in and moves it to Trash, and the redo brings both back. Like Notion's New, it is always a new page,
+	 * also from a repeating template whose page for the day is there. `open` opens it, see `TOpenMade`.
 	 */
-	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
+	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
+		const { content, pages, paths, places } = this.workspace;
+		const run = this.makeRow(row, open);
+		let restore: (() => Promise<void>) | null = null;
+		const linkAll = async (path: string, linked: boolean): Promise<void> => {
+			for (const link of row.links) {
+				await content.linkRow(row.folder, path, link.property, link.target, linked);
+			}
+		};
+		this.writes.record(run, {
+			undo: async () => {
+				const made = await run;
+				if (!made.isNew) {
+					return;
+				}
+				const path = await paths.pathAfterMoves(made.path);
+				// While the row is there, so the links that name it are found
+				await linkAll(path, false);
+				restore = await pages.removeWhole(path);
+			},
+			redo: async () => {
+				const back = restore;
+				restore = null;
+				if (back == null) {
+					return;
+				}
+				await back();
+				await linkAll((await run).path, true);
+			},
+			places: [places.placeOf(row.folder), row.showing]
+		});
+		return run.then((made) => made.path);
+	}
+
+	private async makeRow(row: TNewRow, open: TOpenMade): Promise<Listed<Made>> {
+		const links = row.links.length > 0 ? row.links : null;
+		// The rows the links go in write their typing first
+		if (links != null) {
+			await this.writes.flush(links.map((link) => link.target));
+		}
+		// Rust makes every row the same way, from its template or empty, its values in the database's order
+		return this.makeFromTemplate(
+			{
+				database: row.folder,
+				...(row.template != null ? { template: row.template } : { empty: true }),
+				title: row.title ?? undefined,
+				properties: row.properties,
+				at: row.at,
+				// New always makes a page, as Notion's does, also once a repeat made the day's
+				alwaysNew: true,
+				...(links != null ? { links } : {})
+			},
+			open
+		);
+	}
+
+	/**
+	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`; see
+	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
+	 * unless the template names it, as by its day, when the title has nothing to type.
+	 */
+	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Listed<Made>> {
 		const { root, newPageHold } = this.workspace;
-		if (open !== false) {
+		if (open !== false && args.title != null) {
 			newPageHold.hold();
 		}
-		const { path } = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
-		await this.afterMade(path, 'page', open);
-		return path;
+		const made = await newPageHold.dropOnError(commands.createFromTemplate(root, args));
+		await this.afterMade(made, open, null, made.linked);
+		return made;
 	}
 
 	/**
@@ -129,7 +205,7 @@ export class PageMaker {
 	/** Imports a Notion export, saved as one version, and opens its report. See src-tauri/src/modules/import/mod.rs */
 	async importNotion(sourcePath: string): Promise<ImportSummary> {
 		const summary = await this.writes.run({
-			send: () => commands.importNotion(this.workspace.root, sourcePath),
+			send: () => commands.notionExportImport(this.workspace.root, sourcePath),
 			refresh: (done) => ({ paths: [done.report], isTreeChanged: true })
 		});
 		this.workspace.tabs.open(summary.report);
@@ -162,13 +238,12 @@ export class PageMaker {
 	 * typing is written first and it reloads after.
 	 */
 	private async makeIn(
-		kind: 'page' | 'database',
 		folder: string,
 		title: string,
 		open: TOpenMade,
-		make: (shown: string[]) => Promise<Created>,
+		make: (shown: string[]) => Promise<Listed<Created>>,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
+	): Promise<Listed<Created>> {
 		const { tree, newPageHold } = this.workspace;
 		if (open !== false) {
 			newPageHold.hold();
@@ -183,7 +258,7 @@ export class PageMaker {
 		const created = await newPageHold.dropOnError(make(shown));
 		tree.knowTitle(created.path, title);
 		onMade?.(created);
-		await this.afterMade(created.path, kind, open, holder);
+		await this.afterMade(created, open, holder, created.linked);
 		return created;
 	}
 
@@ -193,10 +268,10 @@ export class PageMaker {
 		content: string,
 		open: TOpenMade,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
-		const make = (shown: string[]): Promise<Created> =>
-			commands.createPage(this.workspace.root, folder, title, content, shown);
-		return this.makeIn('page', folder, title, open, make, onMade);
+	): Promise<Listed<Created>> {
+		const make = (shown: string[]): Promise<Listed<Created>> =>
+			commands.createPage(this.workspace.root, folder, title, content, shown, null);
+		return this.makeIn(folder, title, open, make, onMade);
 	}
 
 	private makeDatabase(
@@ -204,40 +279,39 @@ export class PageMaker {
 		title: string,
 		open: TOpenMade,
 		onMade?: (created: Created) => void
-	): Promise<Created> {
-		const make = (shown: string[]): Promise<Created> =>
+	): Promise<Listed<Created>> {
+		const make = (shown: string[]): Promise<Listed<Created>> =>
 			commands.createDatabase(this.workspace.root, folder, title, shown);
-		return this.makeIn('database', folder, title, open, make, onMade);
+		return this.makeIn(folder, title, open, make, onMade);
 	}
 
 	/*
-	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
-	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
-	 * `holder` is the parent page whose order Rust wrote, which reads its file again.
+	 * A page just written is listed from Rust's answer and opens at once, with the caret in its title taking the keys
+	 * held since it was asked for. The tree is read again meanwhile, for titles, icons and orders, which takes longest
+	 * in a big workspace. `holder` is the parent page whose order Rust wrote, and `linked` the rows a link to it was
+	 * written in, which read their files again.
 	 */
 	private async afterMade(
-		path: string,
-		kind: 'page' | 'database',
+		made: { path: string; tree: TreeChange },
 		open: TOpenMade,
-		holder: string | null = null
+		holder: string | null = null,
+		linked: readonly string[] = []
 	): Promise<void> {
-		const { paths, newPageHold, tabs } = this.workspace;
+		const { paths, newPageHold, tabs, tree } = this.workspace;
+		const { path } = made;
 		// A page made where another was moved from is a page of its own
 		paths.forget(path);
+		tree.take(made.tree);
 		if (open !== false) {
 			newPageHold.giveTo(path);
-			this.made.set(path, kind);
 			if (open === true) {
 				tabs.open(path);
 			} else {
 				open(path);
 			}
 		}
-		try {
-			// The new page reads its file as it opens
-			await this.writes.refresh([path], { reload: holder != null ? [holder] : [] });
-		} finally {
-			this.made.delete(path);
-		}
+		// The new page reads its file as it opens
+		const reload = [...(holder != null ? [holder] : []), ...linked];
+		await this.writes.refresh([path, ...linked], { reload, isTreeTaken: true });
 	}
 }

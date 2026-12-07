@@ -4,14 +4,14 @@ import { commands, type SettingsChange, type ViewBlock, type ViewPart } from '@/
 import { cn } from '@/lib';
 import {
 	allProperties,
-	describeEmbed,
 	describeProperty,
 	describeSchemaChange,
+	describeViewBlock,
 	useDatabaseFolders,
 	useDatabaseSchemas,
-	type TEmbedSpec,
 	type TSchemaChange,
-	type TViewBlock
+	type TViewBlock,
+	type TViewBlockSpec
 } from '../../database';
 import { parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
@@ -25,7 +25,7 @@ export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const words = useViewWords([view.before, view.after]);
 	const old = words(view.before);
 	const next = words(view.after);
-	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
+	const label = old == null ? 'Adds a view block' : next == null ? 'Removes a view block' : null;
 	return (
 		<Explained before={before} after={after}>
 			{label != null ? <p className="text-muted text-xs">{label}</p> : null}
@@ -48,7 +48,7 @@ interface TViewBlockChangeProps {
  */
 function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) => string | null {
 	const schemas = useDatabaseSchemas();
-	const tabsOf = (block: ViewBlock): { name: string | null; view: TEmbedSpec }[] =>
+	const tabsOf = (block: ViewBlock): { name: string | null; view: TViewBlockSpec }[] =>
 		(block as TViewBlock).tabs ?? [{ name: null, view: (block as TViewBlock).view }];
 	const named = useDatabaseFolders(
 		blocks.flatMap((block) => (block == null ? [] : tabsOf(block).map((t) => t.view.database))),
@@ -62,7 +62,7 @@ function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) =
 			.map(({ name, view }) => {
 				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
-				return describeEmbed(view, schema == null ? [] : allProperties(schema), name);
+				return describeViewBlock(view, schema == null ? [] : allProperties(schema), name);
 			})
 			.join('; ');
 	};
@@ -154,7 +154,9 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						<ArrowRightIcon aria-label="becomes" className="text-subtle size-3 self-center" />
 					) : null}
 					{detail.after != null ? (
-						<span className="bg-success/20 dark:bg-success/32 rounded-sm">{detail.after}</span>
+						<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+							{detail.after}
+						</span>
 					) : null}
 				</p>
 			))}
@@ -208,7 +210,10 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 					<p className="text-base-content text-sm font-medium">{change.label}</p>
 					{change.added?.map((title) => (
 						<p key={`added:${title}`} className="text-base-content pl-3 text-sm">
-							Added <span className="bg-success/20 dark:bg-success/32 rounded-sm">{title}</span>
+							Added{' '}
+							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+								{title}
+							</span>
 						</p>
 					))}
 					{change.removed?.map((title) => (
@@ -303,7 +308,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			{before != null ? (
 				<p
 					className={cn(
-						'w-fit rounded-sm',
+						'w-fit rounded-(--radius-inline)',
 						after == null
 							? 'text-error-ink decoration-error-ink/70 line-through'
 							: 'text-muted line-through'
@@ -317,7 +322,9 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-success/20 dark:bg-success/32 rounded-sm">{after}</span>
+					<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+						{after}
+					</span>
 				</p>
 			) : null}
 		</div>

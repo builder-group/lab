@@ -70,7 +70,7 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 					{shown.share != null || shown.detail != null ? (
 						<span className="flex min-w-0 items-center gap-2">
 							{shown.share != null ? (
-								<span className="bg-base-content/13 flex h-1 flex-1 overflow-hidden rounded-full">
+								<span className="bg-base-content/11 flex h-1 flex-1 overflow-hidden rounded-full">
 									<span
 										className="bg-primary duration-base h-full rounded-full transition-[width]"
 										style={{ width: `${Math.round(Math.min(1, shown.share) * 100)}%` }}

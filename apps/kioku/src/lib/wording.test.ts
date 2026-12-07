@@ -17,9 +17,7 @@ import {
 	relativeTime,
 	shortAge,
 	shortDay,
-	titleDay,
-	weekday,
-	weekTitle
+	weekday
 } from './wording';
 
 // A Saturday
@@ -34,10 +32,8 @@ describe('wording', () => {
 			expect(fullDay(at(2026, 12, 2))).toBe('2 Dec 2026');
 			expect(fullDay('2026-12-02T09:00')).toBe('2 Dec 2026');
 			expect(fullDay('2026-09-17')).toBe('17 Sep 2026');
-			expect(titleDay('2026-11-27')).toBe('Friday, 27 November 2026');
 			expect(weekday('2026-11-29')).toBe('Sunday');
 			expect(monthTitle('2026-12-02')).toBe('Dec 2026');
-			expect(weekTitle(2026, 49)).toBe('Week 49, 2026');
 		});
 
 		it('should name the year of a short day only in another year', () => {

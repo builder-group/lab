@@ -9,23 +9,32 @@
  *   with Notion's chroma, lowered only where sRGB can't show it
  * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark,
  *   except light yellow, which keeps Notion's own
- * - a callout without a color: gray, halfway between the page and the gray background
+ * - a gray callout, also one without a color: halfway between the page and the gray background
  *
  * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
  */
 
-:root {
+:root,
+[data-theme-preview] {
 	/* Body text and headings */
 	--content-text: var(--base-content);
-	/* Inline code's pill, and a code block's or table header's fill */
+	/* Inline code's pill, and a code block's fill */
 	--content-code-bg: color-mix(in oklab, var(--base-content) 7%, transparent);
 	--content-code-block-bg: var(--base-300);
-	--content-table-header-bg: var(--base-300);
+	/* A table's header row: a tint, so it reads the same on the page and on a callout's or a block's background */
+	--content-table-header-bg: color-mix(in oklab, var(--base-content) 4%, transparent);
 	/* A table's frame, and the rules between its cells */
 	--content-table-frame: color-mix(in oklab, var(--base-content) 13%, transparent);
 	--content-table-rule: color-mix(in oklab, var(--base-content) 9%, transparent);
 	/* A row page's property names */
 	--content-property-label: var(--subtle);
+	/*
+	 * An empty block's name and an empty caption, a tint of the text so it reads alike on any background: Notion's
+	 * rgba(55, 53, 47, 0.3) on the white page, and its 28% of white in dark
+	 */
+	--content-placeholder: color-mix(in srgb, var(--base-content) 27%, transparent);
+	/* The corners of a colored block's color, Notion's toggle's, see "Colored blocks" in block-view.css */
+	--content-block-color-radius: var(--radius-button);
 
 	--content-gray: oklch(54% 0.0084 80.7);
 	--content-gray-bg: oklch(95% 0.0013 84.6);
@@ -49,7 +58,8 @@
 	--content-red-bg: oklch(95% 0.0244 24.8);
 }
 
-:root.dark {
+:root.dark,
+[data-theme-preview='dark'] {
 	--content-gray: oklch(70% 0.0084 80.7);
 	--content-gray-bg: oklch(34% 0.003 106.6);
 	--content-gray-callout: oklch(27.75% 0.003 80.7);
@@ -69,4 +79,5 @@
 	--content-pink-bg: oklch(34% 0.0589 350);
 	--content-red: oklch(70% 0.1616 27.1);
 	--content-red-bg: oklch(34% 0.0582 25.4);
+	--content-placeholder: color-mix(in srgb, var(--base-content) 30%, transparent);
 }

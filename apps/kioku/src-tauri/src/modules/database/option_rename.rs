@@ -1,7 +1,7 @@
 //! An option's new name in its database's `database.yaml`, for `Op::RenameOption`: the option in its property's
 //! `options:`, where its `color:` and a status's `group:` stay with it, and in the database's views each filter
-//! value of that property naming it and each `group_by` `hidden:` group it is. A removed option leaves `options:`,
-//! and views stay as they are, as a filter on a value no row has any more matches nothing.
+//! value of that property naming it and each `group_by` or `sub_group` `hidden:` group it is. A removed option
+//! leaves `options:`, and views stay as they are, as a filter on a value no row has any more matches nothing.
 //!
 //! Like a property's rename (`property_rename`), a file changes only the lines of what it changes and must read as
 //! the file with only that change, or the rename is refused rather than written wrong.
@@ -65,10 +65,10 @@ fn names_option(doc: &Value, path: &[Seg], property: &str) -> bool {
 /// its grouping by it hides. A page's view block names options so too (`view_blocks`).
 pub fn names_view_option(view: &Value, path: &[Seg], property: &str) -> bool {
     return match path {
-        [Seg::Key(group_by), Seg::Key(hidden), Seg::Index(_)]
-            if group_by == "group_by" && hidden == "hidden" =>
+        [Seg::Key(group), Seg::Key(hidden), Seg::Index(_)]
+            if (group == "group_by" || group == "sub_group") && hidden == "hidden" =>
         {
-            view["group_by"]["property"] == property
+            view[group.as_str()]["property"] == property
         }
         [Seg::Key(filter), ..] if filter == "filter" => is_filter_value(view, path, property),
         _ => false,

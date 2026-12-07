@@ -43,7 +43,8 @@ export class BlockChromeCx {
 	readonly menu: BlockMenuCx;
 	readonly actions: BlockActions;
 	private readonly attached: TAttached = { view: null, frame: null };
-	private readonly history: BlockHistory;
+	/** The chrome's part of the editor's history, which takes a change Rust wrote in the page as one step (`take`) */
+	readonly history: BlockHistory;
 	private readonly keys: BlockKeys;
 
 	constructor(
@@ -54,7 +55,7 @@ export class BlockChromeCx {
 		env: TBlockChromeEnv
 	) {
 		this.selection = new BlockSelection(this.attached);
-		this.history = new BlockHistory(this.attached);
+		this.history = new BlockHistory(this.attached, env);
 		const context: TBlockContext = {
 			attached: this.attached,
 			registry,
@@ -76,8 +77,6 @@ export class BlockChromeCx {
 
 	mount(frame: HTMLElement): () => void {
 		this.attached.frame = frame;
-		const unmountGutter = this.gutter.mount();
-		const unmountPress = this.press.mount();
 		// A block's part asks for its menu, such as a toolbar's ⋯
 		const onOpenMenu = (event: Event): void => {
 			const { pos, anchor } = (event as CustomEvent<TOpenMenu>).detail;
@@ -89,12 +88,23 @@ export class BlockChromeCx {
 		};
 		frame.addEventListener(OPEN_MENU_EVENT, onOpenMenu);
 		return () => {
-			unmountGutter();
-			unmountPress();
 			frame.removeEventListener(OPEN_MENU_EVENT, onOpenMenu);
 			if (this.attached.frame === frame) {
 				this.attached.frame = null;
 			}
+		};
+	}
+
+	/**
+	 * Follows the pointer over the document, for the gutter and for presses that select blocks, while the page shows;
+	 * a page in a tab kept hidden doesn't
+	 */
+	follow(): () => void {
+		const unmountGutter = this.gutter.mount();
+		const unmountPress = this.press.mount();
+		return () => {
+			unmountGutter();
+			unmountPress();
 		};
 	}
 
@@ -167,7 +177,7 @@ export class BlockChromeCx {
 					blockSelection(state) != null ? { class: 'kioku-has-block-selection' } : {},
 				handleDOMEvents: {
 					keydown: (view, event) => {
-						const isHandled = this.keys.keyDown(view, event);
+						const isHandled = this.history.holdKey(event) || this.keys.keyDown(view, event);
 						if (isHandled) {
 							event.preventDefault();
 						}

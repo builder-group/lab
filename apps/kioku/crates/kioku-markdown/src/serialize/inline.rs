@@ -8,7 +8,7 @@ use super::index::Carried;
 use super::{
     attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
 };
-use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
+use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, CELL_BREAK, UNDERLINE};
 use crate::date;
 use crate::edit::{EditAttrs, EditInline, EditInlineKind, EditRow};
 use crate::layout::{self, Chain};
@@ -127,6 +127,9 @@ struct Ictx {
     cell: bool,
     bracket: bool,
     item_start: bool,
+    /// A paragraph four columns or more into its container, as a to-do's text after its box, where no line starts
+    /// a block
+    indented: bool,
     /// Inside `*…*`, where emphasis is written with `_` so it doesn't join the stars around it
     stars: bool,
     /// Text at a line's start whose source starts with colons is written again escaped, also where it stayed the
@@ -163,6 +166,7 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
         item_start: bool,
+        indented: bool,
     ) -> Result<()> {
         let (layout, tail) = match origin {
             Some(Block {
@@ -200,6 +204,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start,
+            indented,
             stars: false,
             colons: false,
         };
@@ -294,6 +299,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start: false,
+            indented: false,
             stars: false,
             colons: false,
         };
@@ -331,6 +337,7 @@ impl<'d> Writer<'d> {
             cell: false,
             bracket: false,
             item_start: false,
+            indented: false,
             stars: false,
             colons: false,
         };
@@ -350,9 +357,11 @@ impl<'d> Writer<'d> {
         starts_line: bool,
         orig_attrs: Option<&Attrs>,
     ) -> Result<()> {
+        // A break ends a line, except in a table cell, where it is `<br>` within the row's line
+        let ends_line = |piece: &Piece| !ictx.cell && piece.is_break();
         // Breaks at the end would end the block's line early
         let mut end = pieces.len();
-        while end > 0 && pieces[end - 1].is_break() {
+        while end > 0 && ends_line(&pieces[end - 1]) {
             end -= 1;
         }
         let pieces = &pieces[..end];
@@ -378,7 +387,7 @@ impl<'d> Writer<'d> {
         for i in (0..pieces.len().saturating_sub(1)).rev() {
             let next = &pieces[i + 1];
             dollar_after[i] =
-                !next.is_break() && (dollar_after[i + 1] || self.may_hold_dollar(next));
+                !ends_line(next) && (dollar_after[i + 1] || self.may_hold_dollar(next));
         }
         for (i, piece) in pieces.iter().enumerate() {
             if i > 0 {
@@ -401,13 +410,14 @@ impl<'d> Writer<'d> {
             let next = pieces.get(i + 1);
             let at = At {
                 line_start,
-                line_end: next.is_none_or(|n| n.is_break()),
+                line_end: next.is_none_or(ends_line),
                 block_end: next.is_none()
                     && starts_line
                     && ictx.lines
                     && open.is_empty()
                     && close.is_empty(),
                 after: match next {
+                    Some(next) if ictx.cell && next.is_break() => CELL_BREAK.chars().next(),
                     Some(next) => self.first_char(next),
                     None => close.chars().next(),
                 },
@@ -527,8 +537,8 @@ impl<'d> Writer<'d> {
                         && o.line_start == at.line_start
                         && !(at.line_start && ictx.colons && colon_start(o.node.span.of(text)))
                 }
-                (InlineKind::SoftBreak, EditInlineKind::SoftBreak)
-                | (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines,
+                (InlineKind::SoftBreak, EditInlineKind::SoftBreak) => ictx.lines,
+                (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines || ictx.cell,
                 (InlineKind::Code { text: a }, EditInlineKind::Code { text: b })
                 | (InlineKind::Html { text: a }, EditInlineKind::Html { text: b })
                 | (InlineKind::Comment { text: a }, EditInlineKind::Comment { text: b })
@@ -588,6 +598,8 @@ impl<'d> Writer<'d> {
                     let nl = self.nl();
                     self.push("\\");
                     self.push(nl);
+                } else if ictx.cell {
+                    self.push(CELL_BREAK);
                 } else {
                     self.push(" ");
                 }
@@ -754,6 +766,21 @@ impl<'d> Writer<'d> {
                     .into());
                 }
                 let delim = if *display { "$$" } else { "$" };
+                // Nothing in math is escaped, so a line of it that would start a block can't be written
+                let last = lines.len() - 1;
+                let starts_block = lines.iter().enumerate().any(|(j, line)| {
+                    let open = if j == 0 { delim } else { "" };
+                    let close = if j == last { delim } else { "" };
+                    (j > 0 || at.line_start)
+                        && !ictx.indented
+                        && escape::math_line_starts_block(&format!("{open}{line}{close}"))
+                });
+                if starts_block {
+                    return Err(Unwritable::MathLineStartsBlock {
+                        text: math.to_string(),
+                    }
+                    .into());
+                }
                 self.push(delim);
                 for (j, line) in lines.iter().enumerate() {
                     if j > 0 {
@@ -1061,6 +1088,7 @@ pub(super) fn table(
         cell: true,
         bracket: false,
         item_start: false,
+        indented: false,
         stars: false,
         colons: false,
     };

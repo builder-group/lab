@@ -1,7 +1,15 @@
 import React from 'react';
-import { CheckIcon, ChevronDownIcon, CopyIcon, copyText, Picker, WrapTextIcon } from '@/components';
+import {
+	CheckIcon,
+	ChevronDownIcon,
+	CopyIcon,
+	copyText,
+	Picker,
+	ToolbarButton,
+	WrapTextIcon
+} from '@/components';
 import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
-import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
+import { BlockToolbar } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
 
 /**
@@ -90,7 +98,10 @@ interface TCodeToolbarProps extends TPortalContext {
 
 function languageLabel(language: string): string | null {
 	const lower = language.toLowerCase();
-	return CODE_LANGUAGES.find((option) => option.id === lower)?.label ?? null;
+	return (
+		CODE_LANGUAGES.find((option) => option.id === lower || option.aliases?.includes(lower) === true)
+			?.label ?? null
+	);
 }
 
 function languageId(label: string): string {

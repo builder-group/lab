@@ -91,6 +91,21 @@ describe('KernelEditorCx class', () => {
 		expect(lines(view)).toEqual(['One', 'Two!']);
 	});
 
+	it('should take no outside text read before a save the editor reported before the text came', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n');
+		const written = editor.currentText();
+		type(view, 'Two', '!');
+		await editor.settle();
+
+		// Act: an agent's change, read before the typing reached the file and handed over once it was saved
+		const received = await editor.receive('One, by an agent\n\nTwo\n', written);
+
+		// Assert
+		expect(received).toBe('stale');
+		expect(lines(view)).toEqual(['One', 'Two!']);
+	});
+
 	it('should keep typing not saved yet past an outside change in another block, and undo only the typing', async () => {
 		// Prepare
 		const { editor, view } = await mount('One\n\nTwo\n\nThree\n');
@@ -148,7 +163,7 @@ describe('KernelEditorCx class', () => {
 		// Prepare: a new empty line, saved while it writes nothing
 		const { editor, view, changes } = await mount('One\n\nTwo\n');
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
@@ -163,7 +178,7 @@ describe('KernelEditorCx class', () => {
 		// Prepare
 		const { editor, view, changes } = await mount('One\n\nTwo\n');
 		const end = view.state.doc.child(0).nodeSize;
-		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		view.dispatch(view.state.tr.insert(end, emptyBlock('text')));
 		await editor.settle();
 
 		// Act
@@ -301,6 +316,30 @@ describe('KernelEditorCx class', () => {
 		expect(view.state.selection.from).toBe(caret);
 	});
 
+	it.each<[string, string]>([
+		['a simple table', '| Name | Qty |\n|---|---:|\n| Milk   |  2 |\n| Eggs | 12   |\n'],
+		['a list with odd markers', '* One\n*   Two\n'],
+		['an anchored line', 'Anchored ^a1b2\n']
+	])(
+		'should write %s back byte for byte when ⌘Z takes back a step Rust wrote',
+		async (_, block) => {
+			// Prepare
+			const before = `Intro\n\n${block}\nEnd\n`;
+			const after = `Intro\n\nEnd\n`;
+			const { editor, view } = await mount(before);
+			expect(await editor.receiveStep(after, (tr) => tr)).toBe(true);
+			await editor.settle();
+
+			// Act
+			undo(view.state, view.dispatch);
+			editor.tieTo(before);
+			await editor.settle();
+
+			// Assert
+			expect(editor.currentText()).toBe(before);
+		}
+	);
+
 	describe('a refused save', () => {
 		it('should save the typing then and after it, read again against the page on disk', async () => {
 			// Prepare: a bug ties a block to bytes that are no block of the page, which the engine refuses in every save
@@ -427,7 +466,7 @@ function heading(text: string, level: number): Node {
 	if (block == null) {
 		throw new Error('No heading block');
 	}
-	return newBlock(block, { level }, Fragment.from(emptyBlock().type.schema.text(text)));
+	return newBlock(block, { level }, Fragment.from(emptyBlock('text').type.schema.text(text)));
 }
 
 function lines(view: EditorView): string[] {
@@ -467,8 +506,8 @@ async function mount(
 	});
 	const root = document.createElement('div');
 	document.body.append(root);
-	const mounted = editor.mount(root, text);
-	await mounted.ready;
+	editor.mount(root, text);
+	await editor.ready();
 	const view = (editor as unknown as { view: EditorView }).view;
 	return { editor, view, changes };
 }

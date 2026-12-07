@@ -9,7 +9,15 @@ import type {
 	TMdRow,
 	TSpan
 } from '../markdown/ast';
-import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
+import { readIdentity } from '../spec/identity';
+import {
+	attrsSig,
+	entryAttrs,
+	isAnyDirective,
+	nativeOf,
+	withDefaults,
+	type BlockRegistry
+} from '../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
 import { lineStartAt, sliceBytes, spanText } from './bytes';
 import { readInlines } from './inline';
@@ -27,7 +35,10 @@ export function readDocument(
 	rev: number
 ): Node {
 	const blocks = document.blocks.map((block) => readBlock(block, text, registry, rev));
-	return nodeType('doc').create(null, blocks.length > 0 ? blocks : [emptyBlock()]);
+	return nodeType('doc').create(
+		null,
+		blocks.length > 0 ? blocks : [emptyBlock(registry.defaultBlock.id)]
+	);
 }
 
 /** A block of the tree of `text`, revision `rev` of the page's text, which its spans and its lines' refer to */
@@ -49,10 +60,17 @@ export function readBlock(
 		first: Node,
 		nested: readonly TMdBlock[]
 	): Node => {
-		const content =
-			nested.length > 0 ? [first, nodeType('group').create(null, children(nested))] : [first];
+		// A synced block's line never shows, so one holding nothing yet holds an empty line, which takes the caret and
+		// writes nothing
+		const held =
+			nested.length > 0
+				? children(nested)
+				: spec.traits?.synced === true
+					? [emptyBlock(registry.defaultBlock.id)]
+					: [];
+		const content = held.length > 0 ? [first, nodeType('group').create(null, held)] : [first];
 		return nodeType('block').create(
-			{ kind: spec.id, span: block.span, rev, read: spec.id, ...attrs },
+			{ kind: spec.id, span: block.span, rev, read: spec.id, anchor: anchorOf(block), ...attrs },
 			content
 		);
 	};
@@ -74,6 +92,15 @@ export function readBlock(
 			title: link?.type === 'link' ? (link.title ?? '') : ''
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
+	}
+	if (nativeOf(spec) === 'embed' && block.type === 'paragraph') {
+		const link = block.content.find((node) => node.type === 'wiki_link');
+		const heading = link?.type === 'wiki_link' ? (link.heading ?? '') : '';
+		const native = {
+			target: link?.type === 'wiki_link' ? link.target.trim() : '',
+			block: heading.startsWith('^') ? heading.slice(1) : ''
+		};
+		return make(attrsOf(spec, native, null), nodeType('atom').create(), []);
 	}
 	switch (block.type) {
 		case 'paragraph':
@@ -118,13 +145,23 @@ export function readBlock(
 		}
 		case 'container':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { closed: block.closed }, lineFrom: 'title' },
+				{
+					...attrsOf(spec, {}, block.attrs),
+					// A block claiming every directive keeps the name it was read with, to write it back
+					form: {
+						closed: block.closed,
+						name: isAnyDirective(spec) ? block.name : undefined,
+						version: readIdentity(block)?.version ?? undefined
+					},
+					lineFrom: 'title'
+				},
 				block.title != null ? titleLine(block.title) : emptyLine(),
 				block.children
 			);
 		case 'code':
 			return make(
-				{ data: withDefaults(spec, { info: block.info ?? '' }) },
+				// The info string as written, the attributes in it too, which the crate writes in place of those read
+				attrsOf(spec, { info: block.info ?? '' }, block.attrs),
 				nodeType('code_text').create(null, codeText(block.text)),
 				[]
 			);
@@ -151,7 +188,7 @@ export function readBlock(
 		}
 		case 'fenced_block':
 			return make(
-				{ ...attrsOf(spec, {}, block.attrs), form: { version: block.version } },
+				{ ...attrsOf(spec, {}, block.attrs), form: { version: readIdentity(block)?.version } },
 				nodeType('atom').create({ text: block.text }),
 				[]
 			);
@@ -160,6 +197,11 @@ export function readBlock(
 		default:
 			return sourceBlock(block, text);
 	}
+}
+
+/** The id of the anchor ending a block's lead line, `null` for a block without one or of a kind that takes none */
+function anchorOf(block: TMdBlock): string | null {
+	return 'anchor' in block ? (block.anchor?.id ?? null) : null;
 }
 
 /** A table's rows and cells, each with its span; rows shorter than the header get empty cells, which count as new */
@@ -319,7 +361,8 @@ export function emptyLine(): Node {
 	return nodeType('line').create({ span: null, key: newLineKey() });
 }
 
-export function emptyBlock(kind = 'text', data: TBlockAttrs = {}): Node {
+/** An empty block of `kind` with a line, the registry's default block for an empty line of text */
+export function emptyBlock(kind: string, data: TBlockAttrs = {}): Node {
 	return nodeType('block').create({ kind, data }, emptyLine());
 }
 

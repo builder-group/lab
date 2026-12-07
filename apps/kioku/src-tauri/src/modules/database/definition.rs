@@ -99,9 +99,6 @@ pub struct DatabaseProperty {
     /// Relation: the name of the side it adds to the target database
     #[specta(optional)]
     pub reverse: Option<String>,
-    /// Relation: the date property it matches by instead of storing links
-    #[specta(optional)]
-    pub match_date: Option<String>,
     /// Rollup: the relation, the property of the related rows and how they combine
     #[specta(optional)]
     pub relation: Option<String>,
@@ -131,7 +128,6 @@ impl DatabaseProperty {
             database: None,
             database_folder: None,
             reverse: None,
-            match_date: None,
             relation: None,
             property: None,
             function: None,
@@ -191,10 +187,14 @@ pub struct DatabaseView {
     pub sorts: Vec<ViewSort>,
     #[specta(optional)]
     pub group_by: Option<ViewGroupBy>,
+    /// Groups inside each group by a second property, Notion's Sub-group, `sub_group:`; read only with `group_by`
+    #[specta(optional)]
+    pub sub_group: Option<ViewGroupBy>,
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort
+    /// Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+    /// order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
     /// Properties whose cells wrap their text onto more lines, `wrap:`
@@ -229,6 +229,7 @@ impl DatabaseView {
             groups: None,
             sorts: Vec::new(),
             group_by: None,
+            sub_group: None,
             columns: None,
             order: None,
             wrap: None,
@@ -277,7 +278,11 @@ pub struct ViewSort {
 pub struct ViewGroupBy {
     /// A property name, or `Name` for the page title
     pub property: String,
-    pub hide_empty: bool,
+    /// `hide_empty:`, `None` where the view doesn't say, which the view's layout decides, see
+    /// `ViewType::hides_empty_groups`
+    #[serde(default)]
+    #[specta(optional)]
+    pub hide_empty: Option<bool>,
     /// Group values a board leaves out of its columns, `null` for rows without a value
     #[specta(optional, type = Option<Vec<specta_typescript::Unknown>>)]
     pub hidden: Option<Vec<Value>>,
@@ -287,10 +292,16 @@ pub struct ViewGroupBy {
     /// `colors: false` draws a board's columns without their options' colors
     #[specta(optional)]
     pub colors: Option<bool>,
-    /// `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
-    /// leaves out
-    #[specta(optional)]
-    pub show_no_value: Option<bool>,
+}
+
+impl ViewGroupBy {
+    /// Whether the grouping hides its empty groups in a view of layout `kind`: as `hide_empty:` says, else as the
+    /// layout does, see `ViewType::hides_empty_groups`
+    pub fn hides_empty(&self, kind: Option<ViewType>) -> bool {
+        return self
+            .hide_empty
+            .unwrap_or_else(|| kind.unwrap_or(ViewType::Table).hides_empty_groups());
+    }
 }
 
 /// A template that makes a page every period, from `templates: repeat:`
@@ -308,9 +319,6 @@ pub struct Repeat {
     /// `at:`, the time of day from which the page is due, `HH:MM`; from the day's start when left out
     #[specta(optional)]
     pub at: Option<String>,
-    /// `title:`, the new page's name with template variables, `{{date:iso}}` for a day when left out
-    #[specta(optional)]
-    pub title: Option<String>,
 }
 
 /// Something reading `database.yaml` found
@@ -666,7 +674,6 @@ fn read_property(
     property.currency = text("currency");
     property.database = text("database");
     property.reverse = text("reverse");
-    property.match_date = text("match_date");
     property.relation = text("relation");
     property.property = text("property");
     property.function = text("function");
@@ -716,37 +723,8 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             })
             .collect();
     }
-    // `group_by: Status` is short for `group_by: { property: Status }`, and `group_by: none` groups by nothing
-    let group_by = match item.get("group_by") {
-        Some(Value::String(property)) => Some(ViewGroupBy {
-            property: property.clone(),
-            hide_empty: false,
-            hidden: None,
-            sort: None,
-            colors: None,
-            show_no_value: None,
-        }),
-        Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
-            let hidden = match group.get("hidden") {
-                Some(Value::Array(values)) => Some(values.clone()),
-                _ => None,
-            };
-            return ViewGroupBy {
-                property: p.to_string(),
-                hide_empty: group.get("hide_empty") == Some(&Value::Bool(true)),
-                hidden,
-                sort: group
-                    .get("sort")
-                    .and_then(Value::as_str)
-                    .and_then(GroupSort::parse)
-                    .filter(|sort| *sort != GroupSort::Manual),
-                colors: group.get("colors").and_then(Value::as_bool),
-                show_no_value: group.get("show_no_value").and_then(Value::as_bool),
-            };
-        }),
-        _ => None,
-    };
-    view.group_by = group_by.filter(|g| g.property != "none");
+    view.group_by = read_group(item.get("group_by"));
+    view.sub_group = read_group(item.get("sub_group"));
     if let Some(Value::Array(titles)) = item.get("order") {
         view.order = Some(
             titles
@@ -801,6 +779,38 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     return view;
 }
 
+/// A view's `group_by:` or `sub_group:`: `Status` is short for `{ property: Status }`, and `none` groups by nothing
+fn read_group(value: Option<&Value>) -> Option<ViewGroupBy> {
+    let group = match value {
+        Some(Value::String(property)) => Some(ViewGroupBy {
+            property: property.clone(),
+            hide_empty: None,
+            hidden: None,
+            sort: None,
+            colors: None,
+        }),
+        Some(Value::Object(group)) => group.get("property").and_then(Value::as_str).map(|p| {
+            let hidden = match group.get("hidden") {
+                Some(Value::Array(values)) => Some(values.clone()),
+                _ => None,
+            };
+            return ViewGroupBy {
+                property: p.to_string(),
+                hide_empty: group.get("hide_empty").and_then(Value::as_bool),
+                hidden,
+                sort: group
+                    .get("sort")
+                    .and_then(Value::as_str)
+                    .and_then(GroupSort::parse)
+                    .filter(|sort| *sort != GroupSort::Manual),
+                colors: group.get("colors").and_then(Value::as_bool),
+            };
+        }),
+        _ => None,
+    };
+    return group.filter(|g| g.property != "none");
+}
+
 fn read_filter(value: &Value) -> Option<ViewFilterNode> {
     let item = value.as_object()?;
     if let Some(Value::Array(items)) = item.get("any") {
@@ -834,12 +844,9 @@ fn read_filter(value: &Value) -> Option<ViewFilterNode> {
 
 fn read_templates(doc: &Yaml, out: &mut Definition) {
     let section = &doc["templates"];
-    let name = |value: &Yaml| {
-        return scalar_text(value)
-            .map(|name| name.trim().to_string())
-            .filter(|name| !name.is_empty());
-    };
-    out.default_template = name(&section["default"]).or_else(|| name(&doc["default_template"]));
+    out.default_template = scalar_text(&section["default"])
+        .map(|name| name.trim().to_string())
+        .filter(|name| !name.is_empty());
     match section {
         Yaml::Hash(hash) => unknown_keys(hash, TEMPLATE_KEYS, "templates:", &mut out.diagnostics),
         Yaml::BadValue | Yaml::Null => return,
@@ -893,7 +900,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
         weekdays: None,
         day: None,
         at: None,
-        title: None,
     };
     let on = &item["on"];
     if every == Period::Week {
@@ -928,10 +934,6 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
             repeat.at = Some(format!("{at:0>5}"));
         }
     }
-    repeat.title = item["title"]
-        .as_str()
-        .filter(|t| !t.trim().is_empty())
-        .map(str::to_string);
     return Ok(repeat);
 }
 
@@ -994,7 +996,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
     return Database {
         folder: folder.to_string(),
         properties,
-        reverse: reverse_sides(&schema, schemas),
+        reverse: reverse_sides(&schema),
         views: definition.views.clone(),
         title: schema.title.clone(),
         default_template: definition.default_template.clone(),
@@ -1024,27 +1026,19 @@ fn check_views(folder: &str, definition: &Definition, schema: &Schema) -> Vec<Di
         .collect();
 }
 
-fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
+fn reverse_sides(schema: &Schema) -> Vec<DatabaseProperty> {
     use crate::modules::database::schema::Kind;
     return schema
         .properties
         .iter()
         .filter_map(|p| {
-            let Kind::Reverse { database, relation } = &p.kind else {
+            let Kind::Reverse { database, .. } = &p.kind else {
                 return None;
             };
             let mut side = DatabaseProperty::new(p.name.clone(), PropertyType::Relation);
             side.database = Some(database.clone());
             side.database_folder = Some(database.clone());
             side.is_reverse = Some(true);
-            // Date matches are worked out, so their reverse side can't be edited either
-            side.match_date = schemas
-                .get(database)
-                .and_then(|s| s.property(relation))
-                .and_then(|p| match &p.kind {
-                    Kind::Relation { match_date, .. } => match_date.clone(),
-                    _ => None,
-                });
             return Some(side);
         })
         .collect();
@@ -1111,6 +1105,15 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
                 .to_string(),
         );
     };
+    // Whether the database's name shows over the block, Notion's "Show data source titles"
+    match spec.get("show_title") {
+        None | Some(Value::Null | Value::Bool(_)) => {}
+        Some(other) => {
+            return Err(format!(
+                "`show_title` is false to hide the database's name over the block, not {other}"
+            ))
+        }
+    }
     let Some(tabs) = spec.get("tabs") else {
         return check_view_spec(schemas, &spec);
     };
@@ -1125,6 +1128,12 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
                 n + 1
             ));
         };
+        if tab.contains_key("show_title") {
+            return Err(format!(
+                "Tab {} of a ```kioku-view block takes no `show_title:`, which is the block's own",
+                n + 1
+            ));
+        }
         let mut view = tab.clone();
         if let Some(name) = view.remove("name") {
             if !name.is_string() {
@@ -1188,6 +1197,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
     view.remove("database");
     view.remove("view");
     view.remove("limit");
+    view.remove("show_title");
     return filter_input::view(&schema, &folder, &Value::Object(view))
         .map_err(|e| format!("In the ```kioku-view block for {folder}: {e}"));
 }
@@ -1262,11 +1272,10 @@ mod tests {
         assert!(watching.sorts[0].descending);
         let group_by = ViewGroupBy {
             property: "Tags".into(),
-            hide_empty: true,
+            hide_empty: Some(true),
             hidden: None,
             sort: None,
             colors: None,
-            show_no_value: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
         let released = films
@@ -1335,7 +1344,7 @@ mod tests {
             views[1].1
         );
         assert_eq!(views[2].0, Some("Bad period"));
-        assert!(views[2].1.contains("next_year"), "{}", views[2].1);
+        assert!(views[2].1.contains("next_decade"), "{}", views[2].1);
         // A condition without an operator Kioku knows is left out; one naming an unknown property is kept, so
         // saving the view from the app keeps it, and the index skips it
         let names: Vec<&str> = films.views.iter().map(|v| v.name.as_str()).collect();

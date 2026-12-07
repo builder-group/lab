@@ -1,0 +1,137 @@
+import { createState } from 'feature-state';
+import { Plugin, PluginKey } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
+import { linkValue } from '../view/inline-views';
+import { contentBounds, type TBox } from './placement';
+
+/**
+ * Notion's preview of a page while the pointer rests on a link to it: a page link in text, a mention, a link row or a
+ * link to a block. This says which link and where it is; the page module's card, `TPagePreviewProps`, shows the page.
+ * The card stays while the pointer moves from the link onto it, and a click or a key hides it.
+ */
+export class PagePreviewCx {
+	readonly $shown = createState<TPagePreviewAt | null>(null);
+	private editor: EditorView | null = null;
+	private timer = 0;
+
+	constructor(private readonly openPage: (link: string) => void) {}
+
+	/** Keeps the card while the pointer is on it */
+	hold(): void {
+		window.clearTimeout(this.timer);
+	}
+
+	/** Hides the card a moment after the pointer left it or its link */
+	release(): void {
+		window.clearTimeout(this.timer);
+		this.timer = window.setTimeout(() => this.$shown.set(null), HIDE_DELAY_MS);
+	}
+
+	/** Opens the page the card shows, as a click on its link does */
+	open(): void {
+		const shown = this.$shown.get();
+		this.hide();
+		if (shown != null) {
+			this.openPage(shown.link);
+		}
+	}
+
+	hide(): void {
+		window.clearTimeout(this.timer);
+		this.$shown.set(null);
+	}
+
+	plugin(): Plugin {
+		return new Plugin({
+			key: new PluginKey('kioku-page-preview'),
+			view: (view) => {
+				this.editor = view;
+				return {
+					destroy: () => {
+						if (this.editor === view) {
+							this.editor = null;
+							this.hide();
+						}
+					}
+				};
+			},
+			props: {
+				handleDOMEvents: {
+					mouseover: (view, event) => {
+						const link = pageLink(event.target);
+						if (link == null) {
+							return false;
+						}
+						window.clearTimeout(this.timer);
+						if (this.$shown.get()?.element !== link) {
+							this.timer = window.setTimeout(() => this.show(view, link), SHOW_DELAY_MS);
+						}
+						return false;
+					},
+					mouseout: (_view, event) => {
+						const from = pageLink(event.target);
+						if (from != null && pageLink(event.relatedTarget) !== from) {
+							this.release();
+						}
+						return false;
+					},
+					mousedown: () => {
+						this.hide();
+						return false;
+					},
+					keydown: () => {
+						this.hide();
+						return false;
+					}
+				}
+			}
+		});
+	}
+
+	private show(view: EditorView, element: HTMLElement): void {
+		if (!element.isConnected || this.editor !== view) {
+			return;
+		}
+		// Notion's card hangs under the link's text, also on a link row
+		const label = element.querySelector('.kioku-wikilink-label') ?? element;
+		const rect = label.getBoundingClientRect();
+		this.$shown.set({
+			link: linkValue(element),
+			element,
+			line: { left: rect.left, top: rect.top, bottom: rect.bottom },
+			bounds: contentBounds(view.dom)
+		});
+	}
+}
+
+/** The link a card previews */
+export interface TPagePreviewAt {
+	/** The link as `TLinksCapability.openPage` takes it, `page#^id` for a link to a block */
+	link: string;
+	element: HTMLElement;
+	/** The link's text box, in viewport coordinates */
+	line: { left: number; top: number; bottom: number };
+	bounds: TBox;
+}
+
+/** What the page module's card gets: the preview to show and hold, and the page it is shown from */
+export interface TPagePreviewProps {
+	preview: PagePreviewCx;
+	pagePath: string;
+}
+
+// A page link, also when the pointer is anywhere on a link row, as the row opens its page
+function pageLink(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
+	return (
+		target.closest<HTMLElement>('a[data-type="wikilink"]') ??
+		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		null
+	);
+}
+
+// As Notion's preview: shown once the pointer rests on the link, and kept for the move onto it
+const SHOW_DELAY_MS = 500;
+const HIDE_DELAY_MS = 200;

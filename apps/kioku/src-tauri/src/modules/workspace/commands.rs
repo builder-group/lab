@@ -2,6 +2,8 @@
 
 use crate::common::KiokuError;
 use crate::modules::agents;
+use crate::modules::workspace::glimpse::{self, WorkspaceGlimpse};
+use crate::modules::workspace::remembered;
 use crate::modules::workspace::{self, WorkspaceInfo, WorkspaceStart};
 
 /// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
@@ -13,8 +15,9 @@ pub fn open_workspace(
     start: Option<WorkspaceStart>,
 ) -> Result<WorkspaceInfo, KiokuError> {
     let info = workspace::open(path, start.unwrap_or_default())?;
-    // So `kioku mcp` finds the workspace while the app is closed
+    // So `kioku mcp` finds the workspace while the app is closed, and Home reads it while it isn't open
     agents::mcp::remember_workspace(&info.path);
+    remembered::remember(&agents::mcp::state_dir(), &info.path);
     return Ok(info);
 }
 
@@ -48,6 +51,28 @@ pub fn launch_workspace() -> Result<Option<String>, KiokuError> {
 pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
     let path = std::path::Path::new(&path);
     return Ok(path.is_absolute() && path.is_dir());
+}
+
+/// What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
+/// `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
+/// `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn workspace_glimpse(
+    folder: String,
+    pages: Vec<String>,
+    today: String,
+) -> Result<WorkspaceGlimpse, KiokuError> {
+    workspace::check_folder(std::path::Path::new(&folder))?;
+    if !remembered::is_remembered(&agents::mcp::state_dir(), &folder) {
+        return Err(KiokuError::invalid(format!(
+            "{folder} isn't a workspace opened on this device"
+        )));
+    }
+    let root = crate::environment::workspace::folder(&folder)?;
+    let today = chrono::NaiveDate::parse_from_str(&today, "%Y-%m-%d")
+        .map_err(|_| KiokuError::invalid(format!("{today} isn't a day, YYYY-MM-DD")))?;
+    return Ok(glimpse::glimpse(&root, &pages, today)?);
 }
 
 /// The binary's commands that run without a window, see `main.rs`. Their names are never a folder to open, so

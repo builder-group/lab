@@ -11,26 +11,27 @@
 //! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
-use super::blocks::{self, Cx};
+use super::blocks::{self, Cx, SyncedAs};
 use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
-use super::period_titles;
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
-use super::{Period, Rules};
+use super::Rules;
 use crate::notion::values::{yaml_date, DateValue};
 use crate::stage::{
     database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
     Names, Progress, Summary, REPORT_TITLE,
 };
 use crate::{ImportError, Phase};
-use kioku_format::database::{self, PropertyType};
+use kioku_format::anchors;
+use kioku_format::database;
 use kioku_format::frontmatter::{CREATED_KEY, LOCKED_KEY};
 use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::title;
 use kioku_format::versions::Family;
 use kioku_format::yaml::{self, Hash, Yaml};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
@@ -65,6 +66,18 @@ enum Child {
     Source(String),
 }
 
+/// How many of each kind the report lists before "and N more"
+const LISTED: usize = 30;
+
+/// A file Notion holds that the store lacks, as the report lists it
+struct MissingFile {
+    key: String,
+    /// The page's or database's path, without `.md`
+    place: String,
+    /// The file's name, or `icon` or `cover`
+    name: String,
+}
+
 pub struct Build<'a> {
     api: &'a Api,
     model: &'a Model,
@@ -96,14 +109,23 @@ pub struct Build<'a> {
     summary: Summary,
     left_out: BTreeMap<String, usize>,
     notes: Vec<String>,
-    /// The @Today templates the import set to repeat, for the report
-    repeats: Vec<String>,
-    /// Each data source's @Today template that repeats, see `today_repeat`
-    repeat_of: HashMap<String, TodayRepeat>,
+    /// Files Notion holds that the store lacks, for the report
+    missing_files: Vec<MissingFile>,
     /// The names of each page's subpages and databases in Notion's order, for its `order:`, see `place_children`
     orders: HashMap<String, Vec<String>>,
     /// Where each page's subpages and databases are in its content, by page, see `content_order`
     content: RefCell<HashMap<String, HashMap<String, usize>>>,
+    /// Each synced block's original by its Notion id: where it is written, see `place_synced`
+    synced: HashMap<String, SyncedPlace>,
+}
+
+/// Where a synced block's original is written: the page, its anchor there, and the copy that holds it when the
+/// original's own page isn't imported
+#[derive(Debug, Clone)]
+struct SyncedPlace {
+    page: String,
+    anchor: String,
+    host: Option<String>,
 }
 
 impl<'a> Build<'a> {
@@ -137,10 +159,10 @@ impl<'a> Build<'a> {
             summary: Summary::default(),
             left_out: BTreeMap::new(),
             notes: Vec::new(),
-            repeats: Vec::new(),
-            repeat_of: HashMap::new(),
+            missing_files: Vec::new(),
             orders: HashMap::new(),
             content: RefCell::new(HashMap::new()),
+            synced: HashMap::new(),
         }
     }
 
@@ -149,6 +171,7 @@ impl<'a> Build<'a> {
         self.layout();
         self.read_schemas();
         self.write_databases()?;
+        self.place_synced();
         let mut pages: Vec<String> = self.path.keys().cloned().collect();
         pages.sort_by(|a, b| self.path[a].cmp(&self.path[b]));
         let total = pages.len();
@@ -159,6 +182,165 @@ impl<'a> Build<'a> {
             self.write_page(page)?;
         }
         write_manifest(self.root, &mut self.files)
+    }
+
+    // MARK: - Synced blocks
+
+    /// Places every synced block's original before a page is written, so each copy knows the page and anchor it
+    /// embeds: an original stays in its page, a `:::synced` container with an anchor from its words, unique in
+    /// that page. An original whose page isn't imported but whose content a copy reads is kept in the first page
+    /// showing it, pages before templates, and the others embed it there. One nothing reads stays out, counted when
+    /// its copies are written.
+    fn place_synced(&mut self) {
+        let mut pages: Vec<String> = self.path.keys().cloned().collect();
+        pages.sort_by_key(|page| {
+            (
+                self.model.templates.contains_key(page),
+                self.path[page].clone(),
+            )
+        });
+        let mut found: Vec<(String, Value)> = Vec::new();
+        for page in &pages {
+            for block in self.synced_blocks(page) {
+                found.push((page.clone(), block));
+            }
+        }
+        let mut taken: HashMap<String, Vec<String>> = HashMap::new();
+        let mut place = |page: &str, words: &str| {
+            let ids = taken.entry(page.to_string()).or_default();
+            let anchor = anchors::new_id(words, blocks::SYNCED, ids);
+            ids.push(anchor.clone());
+            anchor
+        };
+        for (page, block) in &found {
+            let Some(block_id) = block["id"].as_str().map(id) else {
+                continue;
+            };
+            if !block["synced_block"]["synced_from"].is_null() {
+                continue;
+            }
+            let children = self.children_of(&block_id);
+            let words = self.first_words(&children);
+            let anchor = place(page, &words);
+            self.synced.insert(
+                block_id,
+                SyncedPlace {
+                    page: page.clone(),
+                    anchor,
+                    host: None,
+                },
+            );
+        }
+        for (page, block) in &found {
+            let (Some(block_id), Some(original)) = (
+                block["id"].as_str().map(id),
+                block["synced_block"]["synced_from"]["block_id"]
+                    .as_str()
+                    .map(id),
+            ) else {
+                continue;
+            };
+            if self.synced.contains_key(&original) {
+                continue;
+            }
+            let mut content = self.children_of(&block_id);
+            if content.is_empty() {
+                content = self.children_of(&original);
+            }
+            if content.is_empty() {
+                continue;
+            }
+            let words = self.first_words(&content);
+            let anchor = place(page, &words);
+            self.left_out_add("Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed");
+            self.synced.insert(
+                original,
+                SyncedPlace {
+                    page: page.clone(),
+                    anchor,
+                    host: Some(block_id),
+                },
+            );
+        }
+    }
+
+    /// The words of the first of `list` that has some, which a synced block's anchor is made from, by the body
+    /// spec's block anchors as `kioku_format::anchors::words_of` reads them in a page: a block's text, a linked
+    /// view's first view's name, or for a list item, quote, callout, toggle or column without them the words of the
+    /// first block inside it that has some
+    fn first_words(&mut self, list: &[Value]) -> String {
+        for block in list {
+            let kind = block["type"].as_str().unwrap_or_default();
+            let own = match kind {
+                "child_database" => block["id"]
+                    .as_str()
+                    .and_then(|database| self.model.views.get(&id(database))?.first())
+                    .and_then(|view| view["name"].as_str())
+                    .map(str::to_string),
+                _ => Some(blocks::plain(&block[kind]["rich_text"])),
+            };
+            if let Some(words) = own.filter(|w| !w.trim().is_empty()) {
+                return words;
+            }
+            let holds_blocks = matches!(
+                kind,
+                "bulleted_list_item"
+                    | "numbered_list_item"
+                    | "to_do"
+                    | "quote"
+                    | "callout"
+                    | "toggle"
+                    | "column_list"
+                    | "column"
+                    | "synced_block"
+            );
+            if holds_blocks && block["has_children"].as_bool() == Some(true) {
+                let Some(block_id) = block["id"].as_str().map(id) else {
+                    continue;
+                };
+                let children = self.children_of(&block_id);
+                let words = self.first_words(&children);
+                if !words.is_empty() {
+                    return words;
+                }
+            }
+        }
+        String::new()
+    }
+
+    /// The synced blocks of a page in page order, at any depth but in subpages and databases
+    fn synced_blocks(&mut self, block: &str) -> Vec<Value> {
+        let mut out = Vec::new();
+        for child in self.children_of(block) {
+            let kind = child["type"].as_str().unwrap_or_default();
+            if kind == "synced_block" {
+                out.push(child.clone());
+            }
+            let has_children = child["has_children"].as_bool() == Some(true);
+            if has_children && !matches!(kind, "child_page" | "child_database" | "synced_block") {
+                if let Some(child_id) = child["id"].as_str().map(id) {
+                    out.extend(self.synced_blocks(&child_id));
+                }
+            }
+        }
+        out
+    }
+
+    /// What the synced block `block` becomes in the page `page` is written as, by `place_synced`
+    fn synced_as(&self, block: &str, original: Option<&str>) -> SyncedAs {
+        let Some(place) = self.synced.get(original.unwrap_or(block)) else {
+            return SyncedAs::Content;
+        };
+        if original.is_none() || place.host.as_deref() == Some(block) {
+            return SyncedAs::Original(place.anchor.clone());
+        }
+        match self.link_to(&place.page) {
+            Some(target) => SyncedAs::Embed {
+                target,
+                anchor: place.anchor.clone(),
+            },
+            None => SyncedAs::Content,
+        }
     }
 
     // MARK: - Layout
@@ -182,49 +364,39 @@ impl<'a> Build<'a> {
         String::new()
     }
 
-    /// A page's title: its text, or a day for a page titled with only a mention of it
+    /// A page's title in words, which names its file: its text, with a mention of a day as the day as written,
+    /// `2026-12-03`, as Kioku names a page by its title's words (the format spec's "Titles")
     fn page_title(&self, page: &Value) -> String {
-        for property in page["properties"]
+        let words: String = Self::title_rich(page)
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|part| {
+                let date = &part["mention"]["date"];
+                let day = |key: &str| date[key].as_str().and_then(|d| d.get(..10));
+                match (day("start"), day("end")) {
+                    (Some(start), Some(end)) if end != start => format!("{start} → {end}"),
+                    (Some(start), _) => start.to_string(),
+                    _ => part["plain_text"].as_str().unwrap_or_default().to_string(),
+                }
+            })
+            .collect();
+        words.trim().to_string()
+    }
+
+    /// A page's or database's title as Notion's rich text
+    fn title_rich(object: &Value) -> Value {
+        if object["title"].is_array() {
+            return object["title"].clone();
+        }
+        object["properties"]
             .as_object()
             .into_iter()
             .flatten()
             .map(|(_, p)| p)
-        {
-            if property["type"] != "title" {
-                continue;
-            }
-            let parts: Vec<&Value> = property["title"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|r| {
-                    !r["plain_text"]
-                        .as_str()
-                        .unwrap_or_default()
-                        .trim()
-                        .is_empty()
-                })
-                .collect();
-            if let [only] = parts.as_slice() {
-                let date = &only["mention"]["date"];
-                if date["end"].is_null() {
-                    if let Some(day) = date["start"].as_str().filter(|d| d.len() == 10) {
-                        return day.to_string();
-                    }
-                }
-            }
-        }
-        Self::title(page)
-    }
-
-    /// A database's title, without the " (DB)" some end theirs with
-    fn database_title(title: &str) -> String {
-        let title = title.trim();
-        let title = title
-            .strip_suffix(" (DB)")
-            .filter(|t| !t.trim().is_empty())
-            .unwrap_or(title);
-        title.to_string()
+            .find(|p| p["type"] == "title")
+            .map(|p| p["title"].clone())
+            .unwrap_or(Value::Null)
     }
 
     /// A page's path and title, by its Notion id
@@ -429,16 +601,14 @@ impl<'a> Build<'a> {
                     }
                 }
                 Child::Database(database) => {
-                    let title =
-                        Self::database_title(&Self::title(&self.model.databases[&database]));
+                    let title = Self::title(&self.model.databases[&database]);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
                     self.place_database(children, &database, &join(folder, &name), &title);
                 }
                 Child::Source(source) => {
-                    let title =
-                        Self::database_title(&Self::title(&self.model.data_sources[&source]));
+                    let title = Self::title(&self.model.data_sources[&source]);
                     let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
                     titles.push(title.clone());
@@ -477,7 +647,7 @@ impl<'a> Build<'a> {
             self.place_source(children, only, folder, title);
         } else {
             for source in &sources {
-                let title = Self::database_title(&Self::title(&self.model.data_sources[source]));
+                let title = Self::title(&self.model.data_sources[source]);
                 let name = self.names.claim_folder(folder, &title);
                 self.place_source(children, source, &join(folder, &name), &title);
             }
@@ -581,20 +751,6 @@ impl<'a> Build<'a> {
     fn write_databases(&mut self) -> Result<(), ImportError> {
         let mut sources: Vec<String> = self.source_folder.keys().cloned().collect();
         sources.sort_by(|a, b| self.source_folder[a].cmp(&self.source_folder[b]));
-        // Every repeat first, since a template links to the pages of other databases' repeats
-        for source in &sources {
-            if let Some(repeat) = self.today_repeat(source) {
-                self.repeat_of.insert(source.clone(), repeat);
-            }
-        }
-        // Only from @Today repeats, so what repeats doesn't depend on the order databases are read in
-        let todays: Vec<String> = self.repeat_of.keys().cloned().collect();
-        for source in sources.iter().filter(|s| todays.contains(s)) {
-            self.linked_repeats(source);
-        }
-        for source in &sources {
-            self.name_like_rows(source);
-        }
         for source in sources {
             let text = self.database_yaml(&source)?;
             let folder = self.source_folder[&source].clone();
@@ -682,14 +838,17 @@ impl<'a> Build<'a> {
             }
             let row_ref = |page: &str| self.row_ref(page);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: None,
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(view, &scope) {
                 Ok(mut converted) => {
+                    self.count_view_notes(&converted);
                     let base = converted.name.clone();
                     let mut n = 1;
                     while names
@@ -722,20 +881,10 @@ impl<'a> Build<'a> {
             .find(|(_, is_default)| *is_default)
             .and_then(|(t, _)| self.path.get(t))
             .map(|p| names::name_of(p).to_string());
-        let repeat = self.repeat_of.get(source).cloned();
         let text = |value: &str| Yaml::String(value.to_string());
         let mut templates = Hash::new();
         if let Some(default) = default {
             templates.insert(text("default"), text(&default));
-        }
-        if let Some(repeat) = repeat {
-            let mut item = Hash::new();
-            item.insert(text("template"), text(&repeat.name));
-            item.insert(text("every"), text(repeat.every));
-            if let Some(title) = &repeat.title {
-                item.insert(text("title"), text(title));
-            }
-            templates.insert(text("repeat"), Yaml::Array(vec![Yaml::Hash(item)]));
         }
         if !templates.is_empty() {
             out.push('\n');
@@ -748,199 +897,21 @@ impl<'a> Build<'a> {
         Ok(out)
     }
 
-    /// Repeats for the databases a repeating one relates to whose name says a longer period, such as the weekly
-    /// reviews a daily links to, so each day's page can link to its week's. Their template is the default one, or
-    /// the only one, whatever its title. In Notion an automation or the person makes these pages.
-    fn linked_repeats(&mut self, source: &str) {
-        let Some(repeat) = self.repeat_of.get(source).cloned() else {
-            return;
-        };
-        for prop in self.schemas[source].props.clone() {
-            let Kind::Relation { target, .. } = &prop.kind else {
-                continue;
-            };
-            if target == source || self.repeat_of.contains_key(target) {
-                continue;
-            }
-            let Some(folder) = self.source_folder.get(target).cloned() else {
-                continue;
-            };
-            let database = &self.source_title[target];
-            let every = period_named(database).filter(|every| length(every) > length(repeat.every));
-            let has_date = self.schemas.get(target).is_some_and(|schema| {
-                schema
-                    .props
-                    .iter()
-                    .any(|p| p.kind == Kind::Value(PropertyType::Date))
-            });
-            let listed = self
-                .model
-                .templates_of
-                .get(target)
-                .cloned()
-                .unwrap_or_default();
-            let template = match listed.as_slice() {
-                [(only, _)] => Some(only.clone()),
-                many => many.iter().find(|(_, d)| *d).map(|(t, _)| t.clone()),
-            };
-            let (Some(every), Some(template), true) = (every, template, has_date) else {
-                continue;
-            };
-            let Some(path) = self.path.get(&template) else {
-                continue;
-            };
-            let name = names::name_of(path).to_string();
-            let label = self.titles[&template].clone();
-            let from = &self.source_folder[source];
-            self.repeats.push(format!(
-                "`{folder}`: {label} every {every}, for the pages of `{from}` to link to"
-            ));
-            let linked = TodayRepeat {
-                template,
-                name,
-                label,
-                every,
-                title: None,
-            };
-            self.repeat_of.insert(target.clone(), linked);
-        }
-    }
-
-    /// The repeat's `title:` that names new pages like the database's rows, when most of the latest share a shape
-    /// other than Kioku's own names, see `period_titles`
-    fn name_like_rows(&mut self, source: &str) {
-        let Some(repeat) = self.repeat_of.get(source) else {
-            return;
-        };
-        let every = Period::parse(repeat.every).unwrap_or(Period::Day);
-        let rules = self.rules;
-        let Some(date) = self.schemas[source]
-            .props
-            .iter()
-            .find(|p| p.kind == Kind::Value(PropertyType::Date))
-            .map(|p| p.source.clone())
-        else {
-            return;
-        };
-        let day = |value: &Value| {
-            let text = value.as_str()?.get(..10)?;
-            chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok()
-        };
-        let rows: Vec<period_titles::Row> = self
-            .model
-            .rows
-            .get(source)
-            .into_iter()
-            .flatten()
-            .filter_map(|row| {
-                let value = &self.model.pages.get(row)?["properties"][&date]["date"];
-                let start = day(&value["start"])?;
-                Some(period_titles::Row {
-                    title: self.titles.get(row)?.clone(),
-                    start,
-                    end: day(&value["end"]).unwrap_or(start),
-                })
+    /// The imported rows a view shows, in Notion's order, by the view's id
+    fn shown_rows(&self, view: &str) -> Option<Vec<views::Row<'_>>> {
+        let rows = self.model.view_rows.get(&id(view))?;
+        let shown = rows.iter().filter_map(|row| {
+            Some(views::Row {
+                title: self.titles.get(row)?,
+                path: self.path.get(row)?,
+                made: self
+                    .created(row)
+                    .and_then(|created| kioku_format::dates::parse_text(&created))
+                    .map(|made| made.start),
+                properties: &self.model.pages.get(row)?["properties"],
             })
-            .collect();
-        if rows.is_empty() {
-            return;
-        }
-        let folder = self.source_folder[source].clone();
-        match period_titles::pattern(&rows, every, rules) {
-            Some(title) => {
-                self.repeats.push(format!(
-                    "`{folder}`: new pages are named like its rows, `{title}`"
-                ));
-                if let Some(repeat) = self.repeat_of.get_mut(source) {
-                    repeat.title = Some(title);
-                }
-            }
-            None if every != Period::Day => {
-                let latest = rows.iter().map(|row| row.start).max().unwrap_or_default();
-                let example = rules.period_title(None, every, latest, latest);
-                self.repeats.push(format!(
-                    "`{folder}`: its rows' titles share no one shape, so new pages are named by the period, such as {example}"
-                ));
-            }
-            None => {}
-        }
-    }
-
-    /// The template that makes the database's daily, weekly or other period's page, and its period. Notion's API
-    /// doesn't say when templates repeat, so it is read from the setup most daily pages have: the default template,
-    /// or the only one, titled @Today, in a database with a date property, whose name says the period. Names that
-    /// say none get no repeat; New still names their pages by the day, see `templates::create_from_template`.
-    fn today_repeat(&mut self, source: &str) -> Option<TodayRepeat> {
-        let listed = self.model.templates_of.get(source)?;
-        let today = match listed.as_slice() {
-            [(only, _)] => Some(only),
-            many => many.iter().find(|(_, d)| *d).map(|(t, _)| t),
-        }
-        .filter(|t| self.model.pages.get(*t).is_some_and(is_titled_today))?
-        .clone();
-        let path = self.path.get(&today)?;
-        let name = names::name_of(path).to_string();
-        let label = self.titles.get(&today)?.clone();
-        let folder = self.source_folder.get(source)?.clone();
-        let has_date = self
-            .schemas
-            .get(source)?
-            .props
-            .iter()
-            .any(|p| p.kind == Kind::Value(PropertyType::Date));
-        let database = self.source_title.get(source)?;
-        let every = period_named(database).or_else(|| period_named(&label));
-        let Some(every) = every.filter(|_| has_date) else {
-            self.left_out_add("Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day");
-            return None;
-        };
-        self.repeats
-            .push(format!("`{folder}`: {label} every {every}"));
-        Some(TodayRepeat {
-            template: today,
-            name,
-            label,
-            every,
-            title: None,
-        })
-    }
-
-    /// Presets of a repeating @Today template that link its page to the page of the same or a longer period in
-    /// each database a relation names that repeats, such as a daily's tracking row or its week, found by its date,
-    /// `"[[{{week:title}}]]"`. Notion links them by an automation or by hand, which its API doesn't give. A
-    /// relation the template presets itself is left as it is.
-    fn period_links(&mut self, template: &str, source: &str, presets: &str) -> String {
-        let Some(repeat) = self.repeat_of.get(source).cloned() else {
-            return String::new();
-        };
-        if repeat.template != template {
-            return String::new();
-        }
-        let mut out = String::new();
-        for prop in self.schemas[source].props.clone() {
-            let Kind::Relation { target, .. } = &prop.kind else {
-                continue;
-            };
-            let every = self
-                .repeat_of
-                .get(target)
-                .filter(|other| length(other.every) >= length(repeat.every) && target != source)
-                .map(|other| other.every);
-            let key = yaml::string_scalar(&prop.name, false);
-            let is_preset = presets
-                .lines()
-                .any(|line| line.starts_with(&format!("{key}:")));
-            let Some(every) = every.filter(|_| !is_preset) else {
-                continue;
-            };
-            out.push_str(&format!("{key}:\n  - \"[[{{{{{every}:title}}}}]]\"\n"));
-            let folder = self.source_folder[source].clone();
-            self.repeats.push(format!(
-                "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
-                repeat.label, self.source_folder[target], prop.name
-            ));
-        }
-        out
+        });
+        Some(shown.collect())
     }
 
     /// A row as a view's filter names it: its full path, as a link to it names it
@@ -967,7 +938,24 @@ impl<'a> Build<'a> {
         let template_source = self.model.templates.get(page).cloned();
         let page_folder = parent(&path).to_string();
 
-        let mut frontmatter = title_line(&self.titles[page]);
+        // The title as Kioku writes it: its date mentions and links to pages as the text's, `@2026-12-03` and
+        // `[[garden-plan]]`, and Notion's @Today in a template as the day a page is made from it
+        let title = {
+            let rich = Self::title_rich(object);
+            let mut cx = PageCx {
+                build: self,
+                page: page.to_string(),
+                path: path.clone(),
+                is_template,
+                wrapped: wrapped.clone(),
+            };
+            let written = title::written_from(&blocks::rich_text(&mut cx, &rich));
+            match written.is_empty() {
+                true => title::escaped(&self.titles[page]),
+                false => written,
+            }
+        };
+        let mut frontmatter = title_line(&title);
         if wrapped.is_none() {
             for slot in ["icon", "cover"] {
                 if let Some(value) = self.icon_value(object, slot, &path, &page_folder) {
@@ -979,20 +967,7 @@ impl<'a> Build<'a> {
             let names: Vec<String> = order.iter().map(|n| yaml::string_scalar(n, true)).collect();
             frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
         }
-        // When the page was made in Notion, which the page's Info shows over the import's version. A template
-        // has none, since a page made from it would take it, and neither has a row of a database with a property
-        // of that name.
-        let created = object["created_time"]
-            .as_str()
-            .and_then(|t| local_date(t, self.zone))
-            .map(|created| yaml_date(&created));
-        let is_taken = row_source.as_ref().is_some_and(|source| {
-            self.schemas[source]
-                .props
-                .iter()
-                .any(|p| p.name.eq_ignore_ascii_case(CREATED_KEY))
-        });
-        if let Some(created) = created.filter(|_| !is_template && !is_taken) {
+        if let Some(created) = self.created(page) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
         }
         // Notion's Lock page, which the API answers as `is_locked`. Full width it doesn't answer, see
@@ -1008,9 +983,7 @@ impl<'a> Build<'a> {
         }
         if let Some(source) = row_source.clone().or(template_source) {
             let presets = self.properties(page, &source, &path)?;
-            let links = self.period_links(page, &source, &presets);
             frontmatter.push_str(&presets);
-            frontmatter.push_str(&links);
         }
 
         let list = self.children_of(page);
@@ -1047,6 +1020,30 @@ impl<'a> Build<'a> {
             self.summary.pages += 1;
         }
         Ok(())
+    }
+
+    /// The page's `created:`, when it was made in Notion, which Kioku takes over the import's version. A template has
+    /// none, since a page made from it would take it, and neither has a row of a database with a property of that
+    /// name.
+    fn created(&self, page: &str) -> Option<String> {
+        let object = self.model.pages.get(page)?;
+        if self.model.templates.contains_key(page) {
+            return None;
+        }
+        let is_taken = self
+            .row_source(object)
+            .and_then(|source| self.schemas.get(&source))
+            .is_some_and(|schema| {
+                schema
+                    .props
+                    .iter()
+                    .any(|p| p.name.eq_ignore_ascii_case(CREATED_KEY))
+            });
+        if is_taken {
+            return None;
+        }
+        let created = local_date(object["created_time"].as_str()?, self.zone)?;
+        Some(yaml_date(&created))
     }
 
     fn row_source(&self, page: &Value) -> Option<String> {
@@ -1108,6 +1105,7 @@ impl<'a> Build<'a> {
         })
     }
 
+    /// The page's properties as frontmatter lines, a template's as presets
     fn properties(&mut self, page: &str, source: &str, path: &str) -> Result<String, ImportError> {
         let model = self.model;
         let object = &model.pages[page];
@@ -1117,6 +1115,7 @@ impl<'a> Build<'a> {
         let date = move |text: &str| local_date(text, zone);
         let is_template = model.templates.contains_key(page);
         for prop in &schema.props {
+            let key = yaml::string_scalar(&prop.name, false);
             let value = &object["properties"][&prop.source];
             // A template presets what a new row starts with, never what Notion computed for the template itself
             let is_preset =
@@ -1124,7 +1123,6 @@ impl<'a> Build<'a> {
             if value.is_null() || (is_template && !is_preset) {
                 continue;
             }
-            let key = yaml::string_scalar(&prop.name, false);
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
                 Stored::Links(mut links) => {
@@ -1152,13 +1150,16 @@ impl<'a> Build<'a> {
                 Stored::Files(files) => {
                     let copied: Vec<String> = files
                         .iter()
-                        .filter_map(|(key, url, name)| {
-                            if self.api.store.has_file(key) {
+                        .filter_map(|(key, url, name)| match key {
+                            Some(key) if self.api.store.has_file(key) => {
                                 let target = self.copy_into(key, name, path)?;
                                 Some(relative_path(parent(path), &target))
-                            } else {
+                            }
+                            Some(key) => {
+                                self.missing_file(key, path, name);
                                 Some(url.clone())
                             }
+                            None => Some(url.clone()),
                         })
                         .collect();
                     // A list of paths and addresses, also with one, one per line as the app writes a list it makes
@@ -1192,7 +1193,7 @@ impl<'a> Build<'a> {
         let url = file_url(value)?;
         let key = file_key(object["id"].as_str()?, slot);
         if !self.api.store.has_file(&key) {
-            self.left_out_add("Icons and covers that couldn't be downloaded");
+            self.missing_file(&key, folder, slot);
             return None;
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
@@ -1243,46 +1244,32 @@ impl<'a> Build<'a> {
                         .as_str()
                         .map(id)
                 });
-            let Some((source, folder)) =
-                source.and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())))
-            else {
+            let Some(folder) = source.and_then(|s| self.source_folder.get(&s).cloned()) else {
                 self.left_out_add("Linked views of databases the integration can't read");
                 self.summary.missing_views += 1;
                 return None;
             };
-            if views_of.len() > 1 {
-                if let Some(yaml) = self.tabs_block(&views_of, page) {
-                    self.summary.views += 1;
-                    return Some(view_fence(yaml));
-                }
+            // Each of the linked view's views is a tab, also a single one, which so keeps its name and shows alone,
+            // as in Notion
+            if let Some(yaml) = self.tabs_block(&views_of, page) {
+                self.summary.views += 1;
+                return Some(view_fence(yaml));
             }
-            let schema = self.schemas.get(&source)?.clone();
-            let row_ref = |p: &str| self.row_ref(p);
-            let person_of = |user: &str| self.people.get(user).cloned();
-            let scope = Scope {
-                schema: &schema,
-                this: Some(page),
-                row_ref: &row_ref,
-                person_of: &person_of,
-            };
-            let view = views_of.first().map(|v| views::convert(v, &scope));
-            match view {
-                Some(Ok(view)) => views::block_yaml(&folder, None, Some(&view)),
-                Some(Err(what)) => {
-                    self.left_out_add(&format!("Linked views Kioku has no layout for: {what}"));
-                    views::block_yaml(&folder, None, None)
-                }
-                None => views::block_yaml(&folder, None, None),
-            }
+            views::block_yaml(&folder, None, None)
         };
         self.summary.views += 1;
         Some(view_fence(yaml))
     }
 
-    /// A linked view's tabs as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
+    /// A linked view's views as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
     /// database the integration can't read and tabs of a layout Kioku doesn't have are left out and counted;
     /// `None` when no tab is left.
     fn tabs_block(&mut self, views_of: &[Value], page: &str) -> Option<String> {
+        let what = if views_of.len() == 1 {
+            "Linked views"
+        } else {
+            "Linked views' tabs"
+        };
         let mut tabs = Vec::new();
         for notion_view in views_of {
             let folder = notion_view["data_source_id"]
@@ -1290,7 +1277,7 @@ impl<'a> Build<'a> {
                 .map(id)
                 .and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())));
             let Some((source, folder)) = folder else {
-                self.left_out_add("Linked views' tabs of databases the integration can't read");
+                self.left_out_add(&format!("{what} of databases the integration can't read"));
                 continue;
             };
             let Some(schema) = self.schemas.get(&source).cloned() else {
@@ -1298,28 +1285,41 @@ impl<'a> Build<'a> {
             };
             let row_ref = |p: &str| self.row_ref(p);
             let person_of = |user: &str| self.people.get(user).cloned();
+            let rows_of = |view: &str| self.shown_rows(view);
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
                 row_ref: &row_ref,
                 person_of: &person_of,
+                rows_of: &rows_of,
             };
             match views::convert(notion_view, &scope) {
-                Ok(view) => tabs.push((folder, view)),
-                Err(what) => self.left_out_add(&format!(
-                    "Linked views' tabs Kioku has no layout for: {what}"
-                )),
+                Ok(view) => {
+                    self.count_view_notes(&view);
+                    tabs.push((folder, view));
+                }
+                Err(layout) => {
+                    self.left_out_add(&format!("{what} Kioku has no layout for: {layout}"))
+                }
             }
         }
         (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs))
     }
 
-    /// A page's link target: its full path, as writers write links
+    /// The link target of a page or database by its Notion id, as writers write links: a page's full path, or a
+    /// database's folder, also for a page that became its database's folder without a page of its own
     fn link_to(&self, page: &str) -> Option<String> {
-        if self.bare_wrappers.contains(page) {
-            return None;
+        if let Some(path) = self.path.get(page) {
+            if !self.bare_wrappers.contains(page) {
+                return Some(target_for(path));
+            }
         }
-        Some(target_for(self.path.get(page)?))
+        let database = self.wrapper.get(page).map_or(page, String::as_str);
+        let source = self
+            .database_source
+            .get(database)
+            .map_or(database, String::as_str);
+        Some(target_for(self.source_folder.get(source)?))
     }
 
     // MARK: - Files
@@ -1337,18 +1337,41 @@ impl<'a> Build<'a> {
         *self.left_out.entry(what.to_string()).or_default() += 1;
     }
 
+    /// Keeps for the report a file Notion holds that the store lacks, with `place`, the page or database it belongs to
+    fn missing_file(&mut self, key: &str, place: &str, name: &str) {
+        self.missing_files.push(MissingFile {
+            key: key.to_string(),
+            place: place.to_string(),
+            name: name.to_string(),
+        });
+    }
+
+    /// Counts in the report what a view's notes say Kioku can't, such as a filter's condition, which the comment above
+    /// the view names
+    fn count_view_notes(&mut self, view: &views::View) {
+        for _ in &view.notes {
+            self.left_out_add(
+                "Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view",
+            );
+        }
+    }
+
     // MARK: - Report
 
     /// The report page: counts, what was left out and what the integration couldn't read
-    pub fn report(
-        &mut self,
-        missing: &BTreeMap<String, Missing>,
-        failed_files: usize,
-    ) -> Result<String, ImportError> {
+    pub fn report(&mut self, missing: &BTreeMap<String, Missing>) -> Result<String, ImportError> {
         // A replay can lack answers the recording never asked for, such as pages after `--max-pages`
         let (not_recorded, not_shared): (Vec<_>, Vec<_>) = missing
             .iter()
             .partition(|(_, m)| matches!(m.error, ApiError::NotRecorded(_)));
+        // A synced block's copies name the same file
+        let mut seen = HashSet::new();
+        let mut missing_files: Vec<&MissingFile> = self
+            .missing_files
+            .iter()
+            .filter(|f| seen.insert(&f.key))
+            .collect();
+        missing_files.sort_by(|a, b| (&a.place, &a.name).cmp(&(&b.place, &b.name)));
         let name = self.names.claim_page("", REPORT_TITLE);
         let mut out = String::new();
         let date = chrono::Local::now().format("%Y-%m-%d");
@@ -1367,17 +1390,17 @@ impl<'a> Build<'a> {
                 ),
             ),
             (
-                "Links between pages",
+                "Links to pages and databases",
                 format!(
-                    "{} resolved, {} to pages not imported",
+                    "{} resolved, {} to what wasn't imported, kept as links to Notion",
                     s.page_links, s.unresolved_page_links
                 ),
             ),
-            ("Embedded views", s.views.to_string()),
+            ("View blocks", s.views.to_string()),
             ("Files", s.attachments.to_string()),
             (
                 "Files that couldn't be downloaded",
-                failed_files.to_string(),
+                missing_files.len().to_string(),
             ),
             (
                 "Pages and databases the integration couldn't read",
@@ -1399,16 +1422,34 @@ impl<'a> Build<'a> {
                 out.push_str(&format!("- {what}: {count}\n"));
             }
         }
-        if !self.repeats.is_empty() {
-            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
-            for repeat in &self.repeats {
-                out.push_str(&format!("- {repeat}\n"));
-            }
+        // Notion's API answers a template's name and whether it is the default, never whether it repeats
+        if self
+            .model
+            .templates
+            .keys()
+            .any(|t| self.path.contains_key(t))
+        {
+            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say which templates repeat, so none of the imported ones does. To make one repeat, open the menu next to New in its database, then the template's ⋯ › Repeat.\n");
         }
         if !self.notes.is_empty() {
             out.push_str("\n## Properties\n\n");
             for note in &self.notes {
                 out.push_str(&format!("- {note}\n"));
+            }
+        }
+        if !missing_files.is_empty() {
+            out.push_str("\n## Files that couldn't be downloaded\n\nNotion still has these on its pages, and importing again into a new folder tries them again.\n\n");
+            for file in missing_files.iter().take(LISTED) {
+                // Recordings made before failures were kept, and replays of them, have no reason
+                let why = self
+                    .api
+                    .store
+                    .file_failure(&file.key)
+                    .unwrap_or_else(|| "not downloaded".to_string());
+                out.push_str(&format!("- {} in `{}`: {why}\n", file.name, file.place));
+            }
+            if missing_files.len() > LISTED {
+                out.push_str(&format!("- and {} more\n", missing_files.len() - LISTED));
             }
         }
         if !not_shared.is_empty() {
@@ -1428,7 +1469,7 @@ impl<'a> Build<'a> {
             }
             for (what, list) in by_kind {
                 out.push_str(&format!("\n### {what}: {}\n\n", list.len()));
-                for (object, missing) in list.iter().take(30) {
+                for (object, missing) in list.iter().take(LISTED) {
                     let on = missing
                         .on
                         .as_ref()
@@ -1439,8 +1480,8 @@ impl<'a> Build<'a> {
                         "- [{object}](https://www.notion.so/{object}){on}\n"
                     ));
                 }
-                if list.len() > 30 {
-                    out.push_str(&format!("- and {} more\n", list.len() - 30));
+                if list.len() > LISTED {
+                    out.push_str(&format!("- and {} more\n", list.len() - LISTED));
                 }
             }
         }
@@ -1504,66 +1545,6 @@ fn collect_text(value: &Value, out: &mut Vec<String>) {
         Value::Array(items) => items.iter().for_each(|i| collect_text(i, out)),
         _ => {}
     }
-}
-
-/// Whether a template's title is only @Today, which Notion fills in with the day a page is made from it
-fn is_titled_today(page: &Value) -> bool {
-    let title = page["properties"]
-        .as_object()
-        .into_iter()
-        .flat_map(|properties| properties.values())
-        .find(|property| property["type"] == "title");
-    let parts: Vec<&Value> = title
-        .and_then(|t| t["title"].as_array())
-        .into_iter()
-        .flatten()
-        .filter(|part| {
-            !part["plain_text"]
-                .as_str()
-                .unwrap_or_default()
-                .trim()
-                .is_empty()
-        })
-        .collect();
-    match parts.as_slice() {
-        [only] => only["mention"]["template_mention"]["template_mention_date"] == "today",
-        _ => false,
-    }
-}
-
-/// A database's @Today template that the import set to repeat
-#[derive(Debug, Clone)]
-struct TodayRepeat {
-    /// The template's Notion id
-    template: String,
-    /// Its name in its database's `_templates/`
-    name: String,
-    /// Its title, for the report
-    label: String,
-    every: &'static str,
-    /// `title:`, when new pages are named like the database's rows
-    title: Option<String>,
-}
-
-/// How a period word ranks by length, a day shortest
-fn length(every: &str) -> usize {
-    ["day", "week", "month", "quarter", "year"]
-        .iter()
-        .position(|p| *p == every)
-        .unwrap_or(0)
-}
-
-/// The period a name says, by its first word that names one: "Daily Tracking" is `day`, "Weekly Review" `week`
-fn period_named(name: &str) -> Option<&'static str> {
-    name.split(|c: char| !c.is_alphanumeric())
-        .find_map(|word| match word.to_lowercase().as_str() {
-            "daily" | "day" | "days" | "journal" | "diary" => Some("day"),
-            "weekly" | "week" | "weeks" => Some("week"),
-            "monthly" | "month" | "months" => Some("month"),
-            "quarter" | "quarterly" | "quarters" => Some("quarter"),
-            "annual" | "yearly" | "year" | "years" => Some("year"),
-            _ => None,
-        })
 }
 
 /// People's names by user id, as rows' people properties name them
@@ -1681,9 +1662,8 @@ impl Cx for PageCx<'_, '_> {
 
     fn page_link(&mut self, page: &str) -> Option<String> {
         let link = self.build.link_to(page);
-        match link {
-            Some(_) => self.build.summary.page_links += 1,
-            None => self.build.summary.unresolved_page_links += 1,
+        if link.is_some() {
+            self.build.summary.page_links += 1;
         }
         link
     }
@@ -1695,6 +1675,7 @@ impl Cx for PageCx<'_, '_> {
 
     fn file(&mut self, key: &str, _url: &str, name: &str) -> Option<String> {
         if !self.build.api.store.has_file(key) {
+            self.build.missing_file(key, &self.path.clone(), name);
             return None;
         }
         let target = self.build.copy_into(key, name, &self.path.clone())?;
@@ -1729,11 +1710,23 @@ impl Cx for PageCx<'_, '_> {
     }
 
     fn page_icon(&self, page: &str) -> Option<String> {
-        let icon = &self.build.model.pages.get(page)?["icon"];
-        icon["emoji"].as_str().map(str::to_string)
+        let model = self.build.model;
+        let object = model
+            .pages
+            .get(page)
+            .or_else(|| model.databases.get(page))?;
+        object["icon"]["emoji"].as_str().map(str::to_string)
+    }
+
+    fn link_kept(&mut self) {
+        self.build.summary.unresolved_page_links += 1;
     }
 
     fn page(&self) -> Option<String> {
         Some(self.page.clone())
+    }
+
+    fn synced(&mut self, block: &str, original: Option<&str>) -> SyncedAs {
+        self.build.synced_as(block, original)
     }
 }

@@ -1,4 +1,4 @@
-//! The app's commands that read the index: search, the pages put away and pages by their last edit.
+//! The app's commands that read the index: search and pages by their last edit.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
@@ -8,18 +8,8 @@ use crate::modules::index::{self, SearchHit};
 #[specta::specta]
 pub fn search(root_path: String, text: String, limit: u32) -> Result<Vec<SearchHit>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
-        index::search(conn, &root, &text, limit)
-    })?);
-}
-
-/// Pages and databases put away as archived or deprecated, see `index::retired`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn retired_pages(root_path: String) -> Result<Vec<String>, KiokuError> {
-    let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
-        index::retired(conn, &root)
+    return Ok(index::read(&root, index::Scope::All, |conn| {
+        index::search(conn, &text, limit)
     })?);
 }
 
@@ -28,7 +18,7 @@ pub fn retired_pages(root_path: String) -> Result<Vec<String>, KiokuError> {
 #[specta::specta]
 pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| {
+    return Ok(index::read(&root, index::Scope::All, |conn| {
         index::by_edit(conn, &root)
     })?);
 }

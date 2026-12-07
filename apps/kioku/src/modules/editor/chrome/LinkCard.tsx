@@ -1,9 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { createPortal } from 'react-dom';
-import { Button, CopyIcon, copyText, GlobeIcon, IconButton } from '@/components';
-import { OVERLAY_SURFACE } from '@/components/overlay';
-import { cn } from '@/lib';
+import { Button, CopyIcon, copyText, GlobeIcon, IconButton, PopupSurface } from '@/components';
 import type { LinkCardCx, TLinkCard } from './LinkCardCx';
 
 /**
@@ -16,14 +13,8 @@ export const LinkCard: React.FC<TLinkCardProps> = (props) => {
 	if (state == null) {
 		return null;
 	}
-	return createPortal(
-		<CardPopup
-			key={`${state.from}:${state.url}`}
-			card={card}
-			state={state}
-			onOpenUrl={onOpenUrl}
-		/>,
-		document.body
+	return (
+		<CardPopup key={`${state.from}:${state.url}`} card={card} state={state} onOpenUrl={onOpenUrl} />
 	);
 };
 
@@ -56,8 +47,10 @@ const CardPopup: React.FC<{
 	}, [state]);
 
 	return (
-		<div
+		<PopupSurface
 			ref={ref}
+			placement="fixed"
+			layer="overlay"
 			role="dialog"
 			aria-label="Link"
 			data-block-chrome=""
@@ -66,10 +59,7 @@ const CardPopup: React.FC<{
 			onPointerLeave={() => card.release()}
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
-			className={cn(
-				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-overlay-content) flex h-(--h-row-lg) max-w-(--w-popover) items-center gap-0.5 px-1'
-			)}
+			className="flex h-(--h-row-lg) max-w-(--w-popover) items-center gap-0.5 px-1"
 		>
 			<Button
 				variant="ghost"
@@ -94,7 +84,7 @@ const CardPopup: React.FC<{
 					Edit
 				</Button>
 			) : null}
-		</div>
+		</PopupSurface>
 	);
 };
 

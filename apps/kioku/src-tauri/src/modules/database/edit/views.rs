@@ -38,6 +38,9 @@ pub struct ViewPatch {
     #[specta(optional, type = Option<ViewGroupBy>)]
     pub group_by: Option<Option<ViewGroupBy>>,
     #[serde(default, deserialize_with = "some")]
+    #[specta(optional, type = Option<ViewGroupBy>)]
+    pub sub_group: Option<Option<ViewGroupBy>>,
+    #[serde(default, deserialize_with = "some")]
     #[specta(optional, type = Option<Vec<String>>)]
     pub columns: Option<Option<Vec<String>>>,
     #[serde(default, deserialize_with = "some")]
@@ -83,6 +86,7 @@ impl ViewPatch {
         take(&mut next.groups, &self.groups);
         take(&mut next.sorts, &self.sorts);
         take(&mut next.group_by, &self.group_by);
+        take(&mut next.sub_group, &self.sub_group);
         take(&mut next.columns, &self.columns);
         take(&mut next.order, &self.order);
         take(&mut next.wrap, &self.wrap);
@@ -102,6 +106,7 @@ const VIEW_ORDER: &[&str] = &[
     "filter",
     "sort",
     "group_by",
+    "sub_group",
     "columns",
     "order",
     "wrap",
@@ -141,7 +146,7 @@ pub fn add(
         name: name.to_string(),
         ..base
     };
-    write_patch(&mut item, &base, patch, folder, schemas);
+    write_patch(&mut item, &base, patch, folder, schemas, false);
     list_mut(doc, "views", TOP_ORDER).push(Yaml::Hash(item));
     return Ok(());
 }
@@ -165,7 +170,7 @@ pub fn set(
     let Yaml::Hash(item) = &mut items[at] else {
         unreachable!("`written_views` lists mappings");
     };
-    write_patch(item, view, patch, folder, schemas);
+    write_patch(item, view, patch, folder, schemas, false);
     return Ok(());
 }
 
@@ -231,15 +236,34 @@ fn check_free(
     return Ok(());
 }
 
-/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block
+/// Writes each setting `patch` changes from `view`, the view as the file has it, of `database.yaml` or a view block.
+/// A block's layout may be its saved view's, which `view` doesn't know, so with `is_block` its groupings write
+/// `hide_empty:` whenever it is set.
 pub(super) fn write_patch(
     item: &mut Hash,
     view: &DatabaseView,
     patch: &ViewPatch,
     folder: &str,
     schemas: &Schemas,
+    is_block: bool,
 ) {
-    let next = patch.applied(view);
+    let mut next = patch.applied(view);
+    // A grouping that leaves hiding empty groups to its layout keeps what it did in the old one, as Notion's view keeps
+    // its setting when its layout changes
+    if next.kind != view.kind {
+        for (group, before) in [
+            (&mut next.group_by, &view.group_by),
+            (&mut next.sub_group, &view.sub_group),
+        ] {
+            if let (Some(group), Some(before)) = (group.as_mut(), before) {
+                if group.hide_empty.is_none() && group.property == before.property {
+                    group.hide_empty = Some(before.hides_empty(view.kind));
+                }
+            }
+        }
+    }
+    let layout = (!is_block).then(|| next.kind.unwrap_or(ViewType::Table));
+    let grouping = |group: &ViewGroupBy| group_by_yaml(group, layout);
     let mut set = |key: &str, value: Option<Yaml>| {
         let value = value.map(|value| short_group_by(key, item.get(&string(key)), value));
         set_key(item, key, value, VIEW_ORDER);
@@ -277,7 +301,10 @@ pub(super) fn write_patch(
         set("sort", (!sorts.is_empty()).then_some(Yaml::Array(sorts)));
     }
     if next.group_by != view.group_by {
-        set("group_by", next.group_by.as_ref().map(group_by_yaml));
+        set("group_by", next.group_by.as_ref().map(grouping));
+    }
+    if next.sub_group != view.sub_group {
+        set("sub_group", next.sub_group.as_ref().map(grouping));
     }
     if next.columns != view.columns {
         set("columns", next.columns.as_deref().map(names));
@@ -339,9 +366,10 @@ pub(super) fn write_patch(
     }
 }
 
-/// `group_by: Status` stays the short form while the grouping is by a property alone
+/// `group_by: Status` and `sub_group: Area` stay the short form while the grouping is by a property alone
 fn short_group_by(key: &str, old: Option<&Yaml>, value: Yaml) -> Yaml {
-    if key != "group_by" || !matches!(old, Some(Yaml::String(_))) {
+    let is_group = key == "group_by" || key == "sub_group";
+    if !is_group || !matches!(old, Some(Yaml::String(_))) {
         return value;
     }
     return match &value {
@@ -407,20 +435,20 @@ fn sort_yaml(sort: &ViewSort) -> Yaml {
     return Yaml::Hash(out);
 }
 
-fn group_by_yaml(group_by: &ViewGroupBy) -> Yaml {
+/// A grouping as `group_by:` or `sub_group:` writes it in a view of `layout`, `hide_empty:` only where it differs from
+/// what the layout does without it; where the layout isn't known, whenever it is set
+fn group_by_yaml(group_by: &ViewGroupBy, layout: Option<ViewType>) -> Yaml {
     let mut out = Hash::new();
     out.insert(string("property"), string(&group_by.property));
-    if group_by.hide_empty {
-        out.insert(string("hide_empty"), Yaml::Boolean(true));
+    let default = layout.map(ViewType::hides_empty_groups);
+    if let Some(hide_empty) = group_by.hide_empty.filter(|hide| Some(*hide) != default) {
+        out.insert(string("hide_empty"), Yaml::Boolean(hide_empty));
     }
     if let Some(sort) = group_by.sort.filter(|s| *s != GroupSort::Manual) {
         out.insert(string("sort"), word(sort));
     }
     if group_by.colors == Some(false) {
         out.insert(string("colors"), Yaml::Boolean(false));
-    }
-    if group_by.show_no_value == Some(true) {
-        out.insert(string("show_no_value"), Yaml::Boolean(true));
     }
     if let Some(hidden) = group_by.hidden.as_ref().filter(|h| !h.is_empty()) {
         out.insert(
@@ -453,14 +481,15 @@ pub fn forget_property(view: &mut Hash, name: &str) {
             }
         }
     }
-    let group_by = view.get(&string("group_by"));
-    let is_grouped = match group_by {
-        Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
-        Some(other) => is_it(other),
-        None => false,
-    };
-    if is_grouped {
-        view.remove(&string("group_by"));
+    for key in ["group_by", "sub_group"] {
+        let is_grouped = match view.get(&string(key)) {
+            Some(Yaml::Hash(map)) => map.get(&string("property")).is_some_and(is_it),
+            Some(other) => is_it(other),
+            None => false,
+        };
+        if is_grouped {
+            view.remove(&string(key));
+        }
     }
     if view.get(&string("preview")).is_some_and(is_it) {
         view.remove(&string("preview"));

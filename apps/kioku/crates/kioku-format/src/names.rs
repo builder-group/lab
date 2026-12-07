@@ -20,6 +20,7 @@
 //! ```
 
 use crate::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
+use std::collections::HashSet;
 use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
 
@@ -189,6 +190,19 @@ fn simple_case_fold(c: char) -> char {
 #[must_use]
 pub fn name_key(name: &str) -> String {
     fold(strip_md(name))
+}
+
+/// The keys a folder's entries, `names`, take, which a new name in that folder must not have, see `free_name`
+#[must_use]
+pub fn taken<I>(names: I) -> HashSet<String>
+where
+    I: IntoIterator,
+    I::Item: AsRef<str>,
+{
+    names
+        .into_iter()
+        .map(|name| name_key(name.as_ref()))
+        .collect()
 }
 
 /// Whether a name is one of Windows' reserved device names, which no file there can have, with any extension:

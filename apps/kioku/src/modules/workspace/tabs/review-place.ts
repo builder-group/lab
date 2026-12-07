@@ -1,3 +1,4 @@
+import type { Version } from '@/environment';
 import { ownerPath } from '../page-file';
 
 /**
@@ -9,6 +10,11 @@ export type TReviewTarget =
 	| { kind: 'change'; path: string }
 	| { kind: 'version'; id: string; path: string | null; message: string }
 	| { kind: 'conflict'; path: string | null };
+
+/** The review of `version`, of its file at `path` or of all its files for `null` */
+export function versionTarget(version: Version, path: string | null): TReviewTarget {
+	return { kind: 'version', id: version.id, path, message: version.message };
+}
 
 /**
  * A tab shows a page or database by its path, or a review by this place. Paths are relative and never start with

@@ -8,7 +8,7 @@ import { syncLabel } from './sync-view';
 import { useSyncView } from './use-sync-view';
 
 /**
- * Backing up, the Sync section of Settings: a repository's address to connect while there
+ * Backing up, the Backup group of Settings › Versions and backup: a repository's address to connect while there
  * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
  * Signing in is the Mac's own git setup, so nothing here asks for a password.
@@ -137,7 +137,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	};
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="bg-base-content/7 flex items-center gap-2 rounded px-2.5 py-2">
+			<div className="bg-base-content/5 flex items-center gap-2 rounded px-2.5 py-2">
 				<CloudIcon className="text-subtle size-(--icon-sm) shrink-0" />
 				<span
 					className="text-base-content min-w-0 flex-1 truncate font-mono text-xs"
@@ -147,7 +147,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 				</span>
 			</div>
 			{view != null ? (
-				<div className="flex flex-col gap-1">
+				<div className="flex flex-col gap-0.5">
 					<p
 						className={cn('text-sm font-medium', isNeeded ? 'text-error-ink' : 'text-base-content')}
 					>

@@ -1,1 +1,2 @@
-export * from './DesignGallery';
+export * from './categories';
+export * from './ComponentsSection';

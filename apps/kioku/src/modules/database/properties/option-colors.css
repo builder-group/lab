@@ -1,6 +1,7 @@
 /* A database option's tag fill and text, by the color it stores, as Notion has them; see option-colors.ts */
 
-:root {
+:root,
+[data-theme-preview] {
 	--option-default-bg: oklch(0% 0 0 / 0.06);
 	--option-default-fg: #32302c;
 	--option-gray-bg: #e3e2e0;
@@ -26,9 +27,11 @@
 /*
  * Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow. Default
  * is a white wash instead, as in light a black one, so it stands out on a menu as on the page: Notion's #373737
- * disappeared on the lighter overlay.
+ * disappeared on the lighter overlay. Their text is white at 90%, a step over Notion's 81%, which read dimmer on
+ * Kioku's fills than Notion's chips do on its own.
  */
-:root.dark {
+:root.dark,
+[data-theme-preview='dark'] {
 	--option-default-bg: oklch(100% 0 0 / 0.12);
 	--option-gray-bg: #5a5a5a;
 	--option-brown-bg: #603b2c;
@@ -39,7 +42,7 @@
 	--option-purple-bg: #492f64;
 	--option-pink-bg: #69314c;
 	--option-red-bg: #6e3630;
-	--option-default-fg: oklch(100% 0 0 / 0.81);
+	--option-default-fg: oklch(100% 0 0 / 0.9);
 	--option-gray-fg: var(--option-default-fg);
 	--option-brown-fg: var(--option-default-fg);
 	--option-orange-fg: var(--option-default-fg);

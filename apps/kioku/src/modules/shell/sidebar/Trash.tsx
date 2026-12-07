@@ -19,7 +19,7 @@ import {
 import { commands, DATABASE_FILE, type TrashItem } from '@/environment';
 import { useNow } from '@/hooks';
 import { rankMatch, relativeTime } from '@/lib';
-import { parentPath, shownTitle, useWorkspace } from '../../workspace';
+import { pageAncestors, titleOrUntitled, useWorkspace, type TAncestorFiles } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
 /**
@@ -43,24 +43,29 @@ export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLEleme
 				aria-label="Trash"
 				className="flex h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
-				{isOpen ? <TrashList onClose={() => shell.$isTrashOpen.set(false)} /> : null}
+				{isOpen ? (
+					<TrashList
+						initialQuery={shell.$trashQuery.get()}
+						onClose={() => shell.$isTrashOpen.set(false)}
+					/>
+				) : null}
 			</PopoverContent>
 		</Popover>
 	);
 };
 
-const TrashList: React.FC<{ onClose: () => void }> = (props) => {
-	const { onClose } = props;
+const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (props) => {
+	const { initialQuery, onClose } = props;
 	const workspace = useWorkspace();
 	const [items, setItems] = React.useState<TrashItem[] | null>(null);
-	const [query, setQuery] = React.useState('');
+	const [query, setQuery] = React.useState(initialQuery);
 	// The row asking whether to delete forever, by its key
 	const [confirming, setConfirming] = React.useState<string | null>(null);
 	const now = useNow(30_000);
 
 	const load = React.useCallback(
 		() =>
-			commands.listTrash(workspace.root).then(setItems, (error: unknown) => {
+			commands.trashItems(workspace.root).then(setItems, (error: unknown) => {
 				setItems([]);
 				tellError("Couldn't read Trash", error);
 			}),
@@ -76,14 +81,16 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 		}
 		// Newest first, like Notion's results, with the title or where it was matching
 		return items.filter(
-			(item) => rankMatch(titleOf(item), query) != null || rankMatch(whereOf(item), query) != null
+			(item) =>
+				rankMatch(titleOf(item), query) != null ||
+				rankMatch(whereOf(item, workspace.tree), query) != null
 		);
-	}, [items, query]);
+	}, [items, query, workspace]);
 
 	const restore = async (item: TrashItem): Promise<void> => {
 		const ok = await tryOrTell(`Couldn't restore “${titleOf(item)}”`, async () => {
 			const restored = await workspace.pages.restoreFromTrash(item);
-			const where = whereOf(item);
+			const where = whereOf(item, workspace.tree);
 			toasts.add({
 				title: `Restored “${titleOf(item)}”`,
 				description: restored.isMoved
@@ -146,7 +153,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 				) : shown.length === 0 ? (
 					<EmptyState
 						variant="panel"
-						title={items.length === 0 ? 'Trash is empty' : 'No deleted pages match'}
+						title={items.length === 0 ? 'No deleted pages yet' : 'No results'}
 					/>
 				) : (
 					shown.map((item) => {
@@ -167,7 +174,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 					})
 				)}
 			</div>
-			<p className="border-base-content/9 text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
+			<p className="border-base-content/8 text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
 				Versions keep every page saved before it was deleted. Delete forever takes it off this list.
 			</p>
 		</>
@@ -176,6 +183,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
 	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
+	const workspace = useWorkspace();
 	const title = titleOf(item);
 	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
 	if (isConfirming) {
@@ -201,7 +209,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 		<div
 			role="listitem"
 			aria-label={title}
-			className="group/trash hover:bg-base-content/4 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+			className="group/trash hover:bg-base-content/5 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 		>
 			<button
 				type="button"
@@ -211,7 +219,9 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
 				<span className="flex min-w-0 flex-col">
 					<span className="text-base-content label-fade text-sm font-medium">{title}</span>
-					<span className="text-subtle truncate text-xs">{detailOf(item, now)}</span>
+					<span className="text-subtle truncate text-xs">
+						{detailOf(item, now, workspace.tree)}
+					</span>
 				</span>
 			</button>
 			<IconButton label="Restore" size="xs" onClick={onRestore}>
@@ -241,17 +251,21 @@ function keyOf(item: TrashItem): string {
 
 /** The title it had when it went, shown as a page's is */
 function titleOf(item: TrashItem): string {
-	return shownTitle(item.title);
+	return titleOrUntitled(item.title);
 }
 
-/** Where it was, like Notion's line under a deleted page: its folders, nothing at the top level */
-function whereOf(item: TrashItem): string {
-	const parent = parentPath(item.path);
-	return parent === '' ? '' : parent.split('/').join(' / ');
+/**
+ * Where it was, like Notion's line under a deleted page: the pages and databases above it by their titles, as a
+ * breadcrumb names them, such as a row's database, and a folder gone since by its name; nothing at the top level
+ */
+function whereOf(item: TrashItem, files: TAncestorFiles): string {
+	return pageAncestors(item.path, files)
+		.map((ancestor) => ancestor.title)
+		.join(' / ');
 }
 
 /** Where it was, then who deleted it and when */
-function detailOf(item: TrashItem, now: number): string {
+function detailOf(item: TrashItem, now: number, files: TAncestorFiles): string {
 	const when = item.deletedAt != null ? relativeTime(item.deletedAt * 1000, now) : null;
 	const by =
 		item.agent != null ? `by ${item.agent}` : item.isOutside ? 'Deleted outside Kioku' : null;
@@ -259,7 +273,7 @@ function detailOf(item: TrashItem, now: number): string {
 		item.pagesInside > 0
 			? `${item.pagesInside} ${item.pagesInside === 1 ? 'page' : 'pages'} inside`
 			: null;
-	return [whereOf(item) || null, [by, when].filter(Boolean).join(' '), inside]
+	return [whereOf(item, files) || null, [by, when].filter(Boolean).join(' '), inside]
 		.filter((part) => part != null && part !== '')
 		.join(' · ');
 }

@@ -3,10 +3,8 @@ import {
 	ArrowDownUpIcon,
 	Button,
 	buttonVariants,
-	CheckIcon,
 	ChevronDownIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
+	ChoiceTiles,
 	CopyIcon,
 	EyeIcon,
 	EyeOffIcon,
@@ -26,7 +24,10 @@ import {
 	PlusIcon,
 	Popover,
 	PopoverContent,
+	PopoverDrillItem,
+	PopoverHeader,
 	PopoverLabel,
+	PopoverSeparator,
 	PopoverTrigger,
 	Rows3Icon,
 	SearchIcon,
@@ -37,6 +38,7 @@ import {
 	Trash2Icon,
 	TriangleAlertIcon,
 	tryOrTell,
+	useDrillIn,
 	XIcon
 } from '@/components';
 import type { GroupSort } from '@/environment';
@@ -59,18 +61,21 @@ import {
 	RulePicker,
 	type TChipBar
 } from '../filters/FilterBar';
-import { countRules } from '../filters/filters';
+import { countRules, isActive } from '../filters/filters';
 import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
+import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
 
 /**
- * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion. A database's page and a view embedded in a page share it, the embed `compact`, under its database's
- * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
- * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
- * one View settings menu while the count and a lone view's tab go. Narrower still, `trailing` is asked for its
- * narrow form, and the shown view's tab names the view, as in Notion's linked views in a narrow column.
+ * View tabs on the left, and the shown view's controls on the right in Notion's order: Filter, Sort, Search, `open`
+ * (a view block's ↗), View settings, which holds every option of the view, and New. Notion shows no count either: the
+ * rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`,
+ * under its database's name, with its controls shown while the pointer is over the view. A bar never runs past its
+ * column: as it narrows, like Notion's, the tabs fold to the shown one, whose menu lists the others, Filter, Sort and
+ * Search go and a lone view's tab goes; narrower still,
+ * `trailing` is asked for its narrow form, and the shown view's tab names the view, as in Notion's linked views in a
+ * narrow column.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -81,67 +86,75 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		chips,
 		canEditViews = true,
 		isCompact = false,
+		title,
+		titleSwitch,
+		loadLimit,
+		open,
 		trailing,
 		search,
 		onSearch
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef);
-	// A database's own bar has its whole page: it drops the count first, then folds the controls in a narrow window,
-	// such as beside a side peek, so the tabs and New never run under them
+	// A database's own bar has its whole page: it drops Filter, Sort and Search only in a narrow window, such as
+	// beside a side peek, so the tabs and New never run under them
 	const isFolded = width != null && width < (isCompact ? FULL_BAR : PAGE_FOLDED_BAR);
-	const isCountShown = width == null || width >= FULL_BAR;
 	const isNarrow = isCompact && width != null && width < NARROW_BAR;
-	// A folded bar in a page drops what repeats: the count, and a lone view's tab, which names nothing the database's
-	// name above doesn't. A narrow one shows the view's tab, which is what names it there.
+	// A folded bar in a page drops what repeats: a lone view's tab, which names nothing the database's name above
+	// doesn't. A narrow one shows the view's tab, which is what names it there.
 	const hasTabs = isNarrow || !(isFolded && isCompact && views.views.length === 1);
+	// A view block whose database has one view puts its name on the bar's row, with no tabs row under it, as Notion's
+	// does, which saves a row per view on a dashboard. A folded one keeps the name above, where it has its whole
+	// width rather than ending in an ellipsis beside the controls, and a narrow one's tab names the view.
+	const isTitleRow = title != null && views.views.length === 1 && !isFolded;
 
 	return (
 		<>
+			{isTitleRow ? null : title}
 			<div
 				ref={barRef}
 				className={cn(
-					'border-base-content/13 flex min-w-0 items-center gap-1 border-b-[0.5px]',
-					isCompact ? 'h-9' : 'h-10',
+					'flex min-w-0 items-center gap-1',
+					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
+					!views.layout.hasTopLine && 'border-base-content/11 border-b-[0.5px]',
+					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
 				)}
 			>
-				{hasTabs ? (
+				{isTitleRow ? (
+					<div className="flex min-w-0 flex-1 items-center">{title}</div>
+				) : hasTabs ? (
 					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
 				) : (
 					<span className="flex-1" />
 				)}
-				{/*
-				 * Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm. The count
-				 * leads them, so it never floats alone in the middle of the bar while they're hidden.
-				 */}
+				{/* The rows shown, told to screen readers only: Notion's header has no count, and its place is a Count calculation */}
+				<span role="status" aria-label={countLabel} className="sr-only">
+					{count}
+				</span>
+				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
 				<div
 					className={cn(
 						'flex shrink-0 items-center gap-1',
 						isCompact &&
-							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
-					{!isCountShown ? null : (
-						<span
-							aria-label={countLabel}
-							className="text-subtle mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
-						>
-							{count}
-						</span>
+					{isFolded ? null : (
+						<FilterSortButtons views={views} properties={properties} chips={chips} />
 					)}
-					<ViewSearch search={search} onSearch={onSearch} />
-					{isFolded ? (
-						<ViewSettings views={views} properties={properties} chips={chips} />
-					) : (
-						<FullControls
-							views={views}
-							properties={properties}
-							chips={chips}
-							canEditViews={canEditViews}
-						/>
-					)}
+					{/* A search being typed stays, since its words still filter the rows */}
+					{isFolded && search === '' ? null : <ViewSearch search={search} onSearch={onSearch} />}
+					{open}
+					<ViewSettings
+						views={views}
+						properties={properties}
+						chips={chips}
+						canEditViews={canEditViews}
+						titleSwitch={titleSwitch}
+						loadLimit={loadLimit}
+					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
 					) : null}
@@ -171,7 +184,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-7 items-center gap-1 px-1">
+		<div className="flex h-(--h-row) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -198,9 +211,9 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	);
 };
 
-// Bar widths, in px, below which a compact bar folds its view controls into View settings, and then turns narrow
+// Bar widths, in px, below which a compact bar drops Filter, Sort and Search, and then turns narrow
 const FULL_BAR = 520;
-// A database page's bar keeps its controls as icons down to this, below its count
+// A database page's bar keeps them down to this
 const PAGE_FOLDED_BAR = 400;
 const NARROW_BAR = 320;
 
@@ -221,70 +234,37 @@ function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 	return width;
 }
 
-/** Filter, Sort, Group and Properties as icons, for a bar with room for them */
-const FullControls: React.FC<{
+type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'subgroup' | 'properties';
+
+/**
+ * Notion's View settings, the one place for a view's options, a panel: one icon whose root page holds Layout, Filter,
+ * Sort, Group, Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some,
+ * else pick a property as their icons do. Each row drills into its page in place, under the shared `← Title ×`
+ * header, as Notion's panel does.
+ */
+const ViewSettings: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
 	canEditViews: boolean;
+	titleSwitch: TTitleSwitch | undefined;
+	loadLimit: TLoadLimit | undefined;
 }> = (props) => {
-	const { views, properties, chips, canEditViews } = props;
-	const { view } = views;
-	return (
-		<>
-			<FilterSortButtons views={views} properties={properties} chips={chips} />
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-							intent={view.groupBy != null ? 'primary' : 'neutral'}
-						/>
-					}
-				>
-					<Rows3Icon />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-(--w-menu)">
-					<GroupEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-			<Popover>
-				<PopoverTrigger
-					render={
-						<IconButton
-							label="Properties"
-							intent={view.columns != null && !canEditViews ? 'primary' : 'neutral'}
-						/>
-					}
-				>
-					<Settings2Icon />
-				</PopoverTrigger>
-				<PopoverContent align="end" className="w-(--w-menu)">
-					<ColumnsEditor views={views} properties={properties} />
-				</PopoverContent>
-			</Popover>
-		</>
-	);
-};
-
-type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'properties';
-
-/**
- * Notion's View settings for a narrow view: one icon whose menu holds Layout, Filter, Sort, Group and Properties.
- * Filter and Sort show the chips once the view has some, else pick a property as their icons do; Layout, Group and
- * Properties open in place, with a way back.
- */
-const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TChipBar }> = (
-	props
-) => {
-	const { views, properties, chips } = props;
+	const { views, properties, chips, canEditViews, titleSwitch, loadLimit } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const [section, setSection] = React.useState<TSettingsSection>('menu');
+	const drill = useDrillIn<TSettingsSection>('menu');
+	const section = drill.page;
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
-	const isSet = filterCount > 0 || view.sorts.length > 0 || view.groupBy != null;
+	// A view block's own columns mark it too, as they differ from its database's view
+	const isSet =
+		view.filters.some(isActive) ||
+		countRules(view) > 0 ||
+		view.sorts.length > 0 ||
+		view.groupBy != null ||
+		(view.columns != null && !canEditViews);
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
 		if (hasRules(view, kind)) {
@@ -292,7 +272,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			chips.setOpen(null);
 			close();
 		} else {
-			setSection(kind);
+			drill.go(kind);
 		}
 	};
 	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
@@ -324,6 +304,17 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 				label: 'Group',
 				value: view.groupBy?.property ?? ''
 			},
+			// As Notion's, Sub-group shows once the view groups
+			...(view.groupBy == null || !layout.subGroups
+				? []
+				: [
+						{
+							section: 'subgroup' as const,
+							icon: <Rows3Icon />,
+							label: 'Sub-group',
+							value: view.subGroup?.property ?? ''
+						}
+					]),
 			{
 				section: 'properties',
 				icon: <Settings2Icon />,
@@ -332,13 +323,14 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			}
 		];
 
+	const page = rows.find((row) => row.section === section);
 	return (
 		<Popover
 			open={isOpen}
 			onOpenChange={(next) => {
 				setIsOpen(next);
 				if (next) {
-					setSection('menu');
+					drill.reset();
 				}
 			}}
 		>
@@ -347,76 +339,101 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
-			<PopoverContent align="end" className="flex w-(--w-menu) flex-col p-0">
+			<PopoverContent
+				align="end"
+				aria-label="View settings"
+				className="flex w-(--w-menu) flex-col p-0"
+			>
+				<PopoverHeader
+					title={page?.label ?? 'View settings'}
+					onBack={drill.isRoot ? undefined : drill.back}
+					onClose={close}
+				/>
 				{section === 'menu' ? (
-					<div role="menu" aria-label="View settings" className="flex flex-col p-1">
+					<div role="menu" aria-label="View settings" className="flex flex-col p-1 pt-0">
 						{rows.map((row) => (
-							<button
+							<PopoverDrillItem
 								key={row.section}
-								type="button"
 								role="menuitem"
+								value={row.value}
 								onClick={() =>
 									row.section === 'filter' || row.section === 'sort'
 										? pickRules(row.section)
-										: setSection(row.section)
+										: drill.go(row.section)
 								}
-								className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 							>
-								<span className="text-faint flex">{row.icon}</span>
-								<span className="flex-1 text-left">{row.label}</span>
-								<span className="text-subtle truncate text-xs">{row.value}</span>
-								<ChevronRightIcon className="text-faint" />
-							</button>
+								{row.icon}
+								<span className="flex-1">{row.label}</span>
+							</PopoverDrillItem>
 						))}
 					</div>
+				) : section === 'filter' || section === 'sort' ? (
+					<RulePicker
+						kind={section}
+						views={views}
+						properties={properties}
+						chips={chips}
+						onDone={close}
+					/>
+				) : section === 'layout' ? (
+					<div className="flex flex-col p-1 pt-0">
+						{/* Notion's grid of layout tiles; the panel stays open on the new layout, as Notion's does */}
+						<ChoiceTiles
+							label="Layout"
+							value={layout.type}
+							options={LAYOUTS.map((choice) => ({
+								value: choice.type,
+								label: choice.label,
+								icon: <choice.icon />
+							}))}
+							onValueChange={(type) => {
+								const choice = LAYOUTS.find((l) => l.type === type);
+								if (choice != null) {
+									switchLayout(views, choice);
+								}
+							}}
+							className="px-1 pb-1"
+						/>
+						{titleSwitch != null ? (
+							<>
+								<PopoverSeparator />
+								<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
+									<span className="flex-1">Show database title</span>
+									<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />
+								</label>
+							</>
+						) : null}
+						{loadLimit != null ? (
+							// Notion's Load limit: how many rows the view in a page shows before Load more
+							<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
+								<span className="flex-1">Load limit</span>
+								<Select
+									label="Load limit"
+									variant="ghost"
+									size="xs"
+									value={String(loadLimit.value)}
+									options={VIEW_BLOCK_LIMITS.map((n) => ({
+										value: String(n),
+										label: String(n)
+									}))}
+									onValueChange={(next) => loadLimit.onChange(Number(next))}
+									className="text-muted"
+								/>
+							</div>
+						) : null}
+					</div>
 				) : (
-					<>
-						<button
-							type="button"
-							onClick={() => setSection('menu')}
-							className="text-muted hover:text-base-content flex h-8 shrink-0 items-center gap-1 px-2 text-xs"
-						>
-							<ChevronLeftIcon className="size-(--icon-xs)" />
-							View settings
-						</button>
-						{section === 'filter' || section === 'sort' ? (
-							<RulePicker
-								kind={section}
+					<div className="p-2 pt-0">
+						{section === 'group' || section === 'subgroup' ? (
+							<GroupEditor
 								views={views}
 								properties={properties}
-								chips={chips}
-								onDone={close}
+								level={section === 'group' ? 'groupBy' : 'subGroup'}
 							/>
-						) : section === 'layout' ? (
-							<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
-								{LAYOUTS.map((choice) => (
-									<button
-										key={choice.type}
-										type="button"
-										role="menuitemradio"
-										aria-checked={choice === layout}
-										onClick={() => {
-											switchLayout(views, choice);
-											close();
-										}}
-										className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
-									>
-										<choice.icon className="text-faint" />
-										<span className="flex-1 text-left">{choice.label}</span>
-										{choice === layout ? <CheckIcon className="text-faint" /> : null}
-									</button>
-								))}
-							</div>
 						) : (
-							<div className="p-2 pt-0">
-								{section === 'group' ? (
-									<GroupEditor views={views} properties={properties} />
-								) : (
-									<ColumnsEditor views={views} properties={properties} />
-								)}
-							</div>
+							<ColumnsEditor views={views} properties={properties} />
 						)}
-					</>
+					</div>
 				)}
 			</PopoverContent>
 		</Popover>
@@ -433,15 +450,30 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
+	/** Whether views can be added, renamed and deleted here; a view block only picks one */
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
 	isCompact?: boolean;
-	/** After the view's settings, such as the New button, in its narrow form when the bar is narrow */
+	/**
+	 * A view block's database name, over the bar, or on its row in place of the tab while the database has one view
+	 */
+	title?: React.ReactNode;
+	/** View settings › Layout's switch for showing `title`, as Notion's "Show data source titles" */
+	titleSwitch?: TTitleSwitch;
+	/** View settings › Layout's Load limit, Notion's, for a view in a page */
+	loadLimit?: TLoadLimit;
+	/** Before View settings, such as a view block's way to open its database */
+	open?: React.ReactNode;
+	/** After View settings, such as the New button, in its narrow form when the bar is narrow */
 	trailing?: (isNarrow: boolean) => React.ReactNode;
 	/** The words typed in the view's search, which filters the rows shown and isn't saved */
 	search: string;
 	onSearch: (search: string) => void;
+}
+
+interface TTitleSwitch {
+	isShown: boolean;
+	onChange: (isShown: boolean) => void;
 }
 
 // Tabs as ghost buttons, the shown one marked `data-selected`
@@ -492,8 +524,7 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	return <Icon />;
 };
 
-// The "+N" button's width and the gap between tabs, for fitting them
-const MORE_WIDTH = 44;
+// The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
 const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: boolean }> = (
@@ -503,10 +534,11 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	const [renaming, setRenaming] = React.useState<number | null>(null);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
-	const [fitCount, setFitCount] = React.useState(views.views.length);
+	const [isFolded, setIsFolded] = React.useState(false);
 	const names = views.views.map((v) => v.name).join('\u0000');
 
-	// Fits as many tabs as the row has room for, measured from an unseen copy of them
+	// Shows every tab while the row has room for them all, measured from an unseen copy of them, else the shown one
+	// alone, its menu listing the others, as Notion's do
 	React.useLayoutEffect(() => {
 		const row = rowRef.current;
 		const measure = measureRef.current;
@@ -516,18 +548,8 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 		const update = (): void => {
 			const widths = Array.from(measure.children, (child) => (child as HTMLElement).offsetWidth);
 			const available = row.clientWidth - (canEdit ? 24 + TAB_GAP : 0);
-			let used = 0;
-			let count = 0;
-			for (const width of widths) {
-				const isLast = count === widths.length - 1;
-				if (used + width + (isLast ? 0 : MORE_WIDTH + TAB_GAP) > available) {
-					break;
-				}
-				used += width + TAB_GAP;
-				count++;
-			}
-			// Too narrow for a tab and "+N" beside it: the shown tab alone, its menu listing the others
-			setFitCount(count === 0 && widths.length > 1 ? 0 : Math.max(1, count));
+			const needed = widths.reduce((sum, width) => sum + width + TAB_GAP, -TAB_GAP);
+			setIsFolded(widths.length > 1 && needed > available);
 		};
 		update();
 		const observer = new ResizeObserver(update);
@@ -535,15 +557,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 		return () => observer.disconnect();
 	}, [names, canEdit]);
 
-	// The shown view always has a tab: it takes the last place that fits
-	const indexes = views.views.map((_view, i) => i);
-	const isFolded = fitCount === 0;
-	const shown = isFolded
-		? [views.activeIndex]
-		: views.activeIndex < fitCount
-			? indexes.slice(0, fitCount)
-			: [...indexes.slice(0, fitCount - 1), views.activeIndex];
-	const hidden = isFolded ? [] : indexes.filter((i) => !shown.includes(i));
+	const shown = isFolded ? [views.activeIndex] : views.views.map((_view, i) => i);
 	const otherViews = isFolded ? <OtherViews views={views} /> : null;
 
 	return (
@@ -596,7 +610,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					);
 				}
 				if (isActive && !canEdit) {
-					// An embedded view switches only its layout, which its block keeps
+					// A view block switches only its layout, which its block keeps
 					return (
 						<Menu key={view.name}>
 							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
@@ -679,31 +693,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					</Menu>
 				);
 			})}
-			{hidden.length > 0 ? (
-				<Menu>
-					<MenuTrigger
-						aria-label={`${hidden.length} more views`}
-						className={cn(TAB, 'text-subtle shrink-0')}
-					>
-						+{hidden.length}
-						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
-					</MenuTrigger>
-					<MenuContent>
-						{hidden.map((i) => {
-							const view = views.views[i];
-							if (view == null) {
-								return null;
-							}
-							return (
-								<MenuItem key={view.name} onClick={() => views.select(view.name)}>
-									<LayoutIcon view={view} />
-									{view.name}
-								</MenuItem>
-							);
-						})}
-					</MenuContent>
-				</Menu>
-			) : null}
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
@@ -738,7 +727,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 	);
 };
 
-/** The views without a tab of their own, first in the shown tab's menu while the row has room for that tab only */
+/** The other views, first in the shown tab's menu while the row has room for that tab only */
 const OtherViews: React.FC<{ views: TViews }> = (props) => {
 	const { views } = props;
 	return (
@@ -761,31 +750,57 @@ const OtherViews: React.FC<{ views: TViews }> = (props) => {
 
 const NO_GROUP = '\u0000none';
 
-/** Group rows by a select, status, multi-select, relation or checkbox, in option order */
-const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
-	const { groupBy } = views.view;
-	const options = properties.filter((p) => isGroupableType(p.type));
+/**
+ * Groups rows by a select, status, multi-select, relation or checkbox, in option order, or, as `subGroup`, the rows of
+ * each group by another, Notion's Sub-group. A view without groups has no sub-groups, so taking its grouping away
+ * takes them too.
+ */
+const GroupEditor: React.FC<{
+	views: TViews;
+	properties: TProperty[];
+	level: 'groupBy' | 'subGroup';
+}> = (props) => {
+	const { views, properties, level } = props;
+	const grouping = views.view[level];
+	const isSub = level === 'subGroup';
+	const options = properties.filter(
+		(p) => isGroupableType(p.type) && !(isSub && p.name === views.view.groupBy?.property)
+	);
 	const { groups, GroupSettings } = views.layout;
+	const update = (change: (g: TViewGrouping) => TViewGrouping): void =>
+		views.updateView((v) => {
+			const current = v[level];
+			return current == null ? v : { ...v, [level]: change(current) };
+		});
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
-				<span className="text-subtle w-20 shrink-0 px-1 text-xs">Group by</span>
+				<span className="text-subtle w-20 shrink-0 px-1 text-xs">
+					{isSub ? 'Sub-group' : 'Group by'}
+				</span>
 				<Select
-					value={groupBy?.property ?? NO_GROUP}
-					label="Group by"
+					value={grouping?.property ?? NO_GROUP}
+					label={isSub ? 'Sub-group by' : 'Group by'}
 					options={[
 						// A layout whose columns are its groups, as a board's, always groups by something
-						...(groups === 'columns' ? [] : [{ value: NO_GROUP, label: 'None' }]),
+						...(groups === 'columns' && !isSub ? [] : [{ value: NO_GROUP, label: 'None' }]),
 						...options.map((p) => ({ value: p.name, label: p.name }))
 					]}
 					onValueChange={(name) =>
 						views.updateView((v) => {
 							if (name === NO_GROUP) {
-								const { groupBy: _removed, ...rest } = v;
-								return rest;
+								const { [level]: _removed, ...rest } = v;
+								return isSub ? rest : { ...rest, subGroup: null };
 							}
-							return groupedBy(v, name, groups);
+							if (isSub) {
+								return {
+									...v,
+									subGroup: { property: name, hideEmpty: v.subGroup?.hideEmpty ?? true }
+								};
+							}
+							const next = groupedBy(v, name, groups);
+							// Grouped by the property it was sub-grouped by, it has no sub-groups left
+							return next.subGroup?.property === name ? { ...next, subGroup: null } : next;
 						})
 					}
 					className="min-w-0 flex-1"
@@ -794,39 +809,36 @@ const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 			<div className="flex items-center gap-2">
 				<span className="text-subtle w-20 shrink-0 px-1 text-xs">Sort</span>
 				<Select
-					value={groupBy?.sort ?? 'manual'}
-					label="Sort groups"
-					disabled={groupBy == null}
-					options={groupSorts(properties.find((p) => p.name === groupBy?.property)?.type)}
-					onValueChange={(sort) =>
-						views.updateView((v) =>
-							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, sort } }
-						)
-					}
+					value={grouping?.sort ?? 'manual'}
+					label={isSub ? 'Sort sub-groups' : 'Sort groups'}
+					disabled={grouping == null}
+					options={groupSorts(properties.find((p) => p.name === grouping?.property)?.type)}
+					onValueChange={(sort) => update((g) => ({ ...g, sort }))}
 					className="min-w-0 flex-1"
 				/>
 			</div>
 			<label
 				className={cn(
-					'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
-					groupBy == null && 'opacity-55'
+					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
+					grouping == null && 'opacity-55'
 				)}
 			>
 				<span className="flex-1">Hide empty groups</span>
 				<Switch
-					checked={groupBy?.hideEmpty ?? false}
-					disabled={groupBy == null}
-					onCheckedChange={(hideEmpty) =>
-						views.updateView((v) =>
-							v.groupBy == null ? v : { ...v, groupBy: { ...v.groupBy, hideEmpty } }
-						)
-					}
+					// Without a word of its own, as the layout does, see `TLayout.groups`
+					checked={grouping?.hideEmpty ?? (grouping != null && groups === 'optional')}
+					disabled={grouping == null}
+					onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
 				/>
 			</label>
-			{GroupSettings != null ? <GroupSettings views={views} properties={properties} /> : null}
+			{GroupSettings != null && !isSub ? (
+				<GroupSettings views={views} properties={properties} />
+			) : null}
 		</div>
 	);
 };
+
+type TViewGrouping = NonNullable<TView['groupBy']>;
 
 /** Notion's group sorts: option order by hand, or by name, worded for the property's type */
 function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label: string }[] {
@@ -850,7 +862,7 @@ function switchLayout(views: TViews, layout: TLayout): void {
 		views.updateView((v) => ({
 			...v,
 			type: next.type,
-			...(v.groupBy == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
+			...(v.groupBy?.hideEmpty == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
 		}));
 	});
 }
@@ -879,7 +891,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-7 items-center gap-2 rounded px-1 text-sm';
+	const row = 'text-base-content flex h-(--h-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (
@@ -904,7 +916,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			{ordered.map((property, i) => (
 				<div
 					key={property.name}
-					className={cn(row, drag?.to === i && 'bg-base-content/6')}
+					className={cn(row, drag?.to === i && 'bg-base-content/5')}
 					style={{ height: ROW_HEIGHT }}
 				>
 					<span

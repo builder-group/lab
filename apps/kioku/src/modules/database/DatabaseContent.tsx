@@ -1,35 +1,20 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
-import {
-	ArrowDownIcon,
-	Button,
-	EllipsisIcon,
-	EmptyState,
-	IconButton,
-	Menu,
-	MenuContent,
-	MenuGroup,
-	MenuLabel,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuTrigger,
-	TriangleAlertIcon,
-	tryOrTell
-} from '@/components';
+import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { openMode, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, viewProblems, type TDatabaseSchema } from './database';
 import { layoutOf } from './layouts';
 import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRow } from './rows/NewRow';
-import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
+import { NewRowButton } from './rows/NewRowButton';
+import { rowItems, withEdits, type TPendingEdit } from './rows/row-window';
 import { RowMenu, useRowMenu } from './rows/RowMenu';
-import { createRow, setRowValue } from './rows/rows';
+import { addRowIn, groupRun, isFilteredOut, setRowValue } from './rows/rows';
 import { useOpenRow } from './rows/use-open-row';
 import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
-import { EMBED_LIMITS } from './use-database';
 import type { TShownView } from './views/view-query';
 
 /**
@@ -47,7 +32,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		thisPath = null,
 		controls = null,
 		views = null,
-		loadLimit = null,
 		search = '',
 		onClearSearch,
 		isInPage = false
@@ -79,7 +63,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const openRow = useOpenRow(
 		view,
 		() => page?.rows.map((row) => row.path) ?? [],
-		// Only a database's own page keeps the view's setting; an embedded view's block has no place for it
+		// Only a database's own page keeps the view's setting; a view block's block has no place for it
 		controls == null || views == null
 			? undefined
 			: (open) => views.updateView((v) => ({ ...v, open }))
@@ -101,7 +85,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		}
 		rowMenu.open(event, selected.has(path) ? [...selected] : [path]);
 	};
-	const menu = <RowMenu target={rowMenu.target} onClose={rowMenu.close} onOpen={openRow} />;
+	const menu = (
+		<RowMenu
+			target={rowMenu.target}
+			onClose={rowMenu.close}
+			onOpen={openRow}
+			openAs={openMode(view.open)}
+		/>
+	);
 
 	// A refused write, such as a value another app changed meanwhile, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
@@ -148,43 +139,61 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
-	// board's column's New gives it
-	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
-		const place = {
-			view,
-			group: group == null ? null : { property: groupName, value: group.value },
-			thisPath
-		};
-		await tryOrTell("Couldn't add the page", () =>
-			createRow(workspace, folder, { ...schema, properties }, title, place)
+	const subGroupName = view.subGroup?.property ?? '';
+	const subGroupProperty = properties.find((p) => p.name === subGroupName);
+	// A new row where it was typed, in a group or at the foot, as every layout adds one (`addRowIn`)
+	const createIn = async (
+		group: RowGroup | null,
+		title: string,
+		sub: RowGroup | null = null
+	): Promise<void> => {
+		await addRowIn(
+			workspace,
+			{
+				folder,
+				schema: { ...schema, properties },
+				view,
+				views,
+				group: group == null ? null : { property: groupName, value: group.value },
+				subGroup: sub == null ? null : { property: subGroupName, value: sub.value },
+				run: groupRun(page, group, sub),
+				thisPath
+			},
+			title
 		);
 		reload();
 	};
+	const isHiddenByFilters = isFilteredOut(page, search);
 	const foot = (
 		<>
-			{page.matching === 0 && page.total > 0 ? (
-				<NoMatches
-					search={search}
-					onClearSearch={onClearSearch}
-					onClearFilters={
-						views != null && view.filters.length > 0
-							? () => views.updateView((v) => ({ ...v, filters: [] }))
-							: undefined
+			{isHiddenByFilters ? (
+				<FilteredOut
+					onEditFilters={controls?.editFilters}
+					newPage={
+						<NewRowButton
+							folder={folder}
+							schema={schema}
+							properties={properties}
+							view={view}
+							thisPath={thisPath}
+							variant="outline"
+							onCreated={reload}
+						/>
 					}
 				/>
+			) : page.matching === 0 && page.total > 0 ? (
+				<NoMatches search={search} onClearSearch={onClearSearch} />
 			) : null}
 			{page.matching > count ? (
-				<div className="flex h-8 items-center gap-0.5 px-1">
+				<div className="flex h-(--h-row-lg) items-center gap-0.5 px-1">
 					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
 						<ArrowDownIcon />
 						Load more
 					</Button>
-					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
 				</div>
 			) : null}
 			{/* A grouped view has a "New page" in each group instead, as Notion's */}
-			{groups == null && layout.newPage === 'foot' ? (
+			{groups == null && layout.newPage === 'foot' && !isHiddenByFilters ? (
 				<NewRow onCreate={(title) => createIn(null, title)} />
 			) : null}
 		</>
@@ -217,6 +226,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				revision={revision}
 				groupProperty={groupProperty}
 				groupName={groupName}
+				subGroupProperty={subGroupProperty}
+				subGroupName={subGroupName}
 				collapsed={collapsed}
 				thisPath={thisPath}
 				controls={controls}
@@ -228,8 +239,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				foot={foot}
 				reload={reload}
 				onOpenRow={openRow}
+				onRowMenu={rowMenu.openAt}
 				onShowRows={showRows}
 				onToggleGroup={onToggleGroup}
+				edits={edits}
 				onSetValue={onSetValue}
 				onRename={onRename}
 				onCreateIn={createIn}
@@ -253,80 +266,51 @@ interface TDatabaseContentProps {
 	controls?: TDatabaseControls | null;
 	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
 	views?: TViews | null;
-	/** The rows a view in a page shows before "Load more", which its menu beside "Load more" sets */
-	loadLimit?: TLoadLimit | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
-	/** Empties the view's search, which a view without matches offers */
+	/** Empties the view's search, which a search that finds nothing offers */
 	onClearSearch?: () => void;
-	/** A view embedded in a page, whose left is the page's block handles rather than room for row checkboxes */
+	/** A view block, whose left is the page's block handles rather than room for row checkboxes */
 	isInPage?: boolean;
 }
 
-/**
- * A view without matching rows says why, the search or the filters, with the way out, as Notion's "Clear search".
- * "New page" stays below it.
- */
-const NoMatches: React.FC<{
-	search: string;
-	onClearSearch?: () => void;
-	onClearFilters?: () => void;
-}> = (props) => {
-	const { search, onClearSearch, onClearFilters } = props;
-	const isSearch = search.trim() !== '';
-	const clear = isSearch ? onClearSearch : onClearFilters;
+/** A search that finds nothing says so in the rows' place, with Notion's Clear search beside it */
+const NoMatches: React.FC<{ search: string; onClearSearch?: () => void }> = (props) => {
+	const { search, onClearSearch } = props;
 	return (
-		<div className="flex flex-col items-center gap-2 px-2 py-6">
-			<EmptyState
-				variant="list"
-				className="py-0"
-				title={isSearch ? `No pages match “${search.trim()}”` : 'No pages match the filters'}
-			/>
-			{clear != null ? (
-				<Button size="sm" onClick={clear}>
-					{isSearch ? 'Clear search' : 'Clear filters'}
+		<div className="flex min-h-(--h-row-lg) flex-wrap items-center gap-x-1 py-1 pr-2 pl-2">
+			<span className="text-subtle text-sm">No pages match “{search.trim()}”</span>
+			{onClearSearch != null ? (
+				<Button variant="ghost" size="xs" onClick={onClearSearch} className="text-muted">
+					Clear search
 				</Button>
 			) : null}
 		</div>
 	);
 };
 
-interface TLoadLimit {
-	value: number;
-	onChange: (limit: number) => void;
-}
-
-/** Notion's "Show on first load" beside "Load more": how many rows a view in a page shows at first */
-const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
-	const { value, onChange } = props;
+/**
+ * Where a view's filters hide every row, Notion's two outlined buttons sit centered under the header instead of rows:
+ * Edit filters, which opens the filters' chips, and New, a page with the values the filters ask for
+ */
+const FilteredOut: React.FC<{ onEditFilters?: () => void; newPage: React.ReactNode }> = (props) => {
+	const { onEditFilters, newPage } = props;
 	return (
-		<Menu>
-			<MenuTrigger render={<IconButton label="Load limit" size="xs" />}>
-				<EllipsisIcon />
-			</MenuTrigger>
-			<MenuContent>
-				<MenuGroup>
-					<MenuLabel>Show on first load</MenuLabel>
-					<MenuRadioGroup
-						value={String(value)}
-						onValueChange={(next: string) => onChange(Number(next))}
-					>
-						{EMBED_LIMITS.map((limit) => (
-							<MenuRadioItem key={limit} value={String(limit)} closeOnClick>
-								{limit} pages
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuGroup>
-			</MenuContent>
-		</Menu>
+		<div className="flex flex-wrap items-center justify-center gap-2 pt-5 pb-3">
+			{onEditFilters != null ? (
+				<Button
+					variant="outline"
+					onClick={onEditFilters}
+					className="text-subtle text-(length:--content-table)"
+				>
+					<ListFilterIcon />
+					Edit filters
+				</Button>
+			) : null}
+			{newPage}
+		</div>
 	);
 };
-
-interface TPendingEdit extends TCellEdit {
-	/** The rows' revision from which on they show the write, infinite while it runs */
-	until: number;
-}
 
 /**
  * What Rust found wrong with the shown view, or with database.yaml as a whole, in the view's place like Notion's

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronDownIcon, ChevronUpIcon, IconButton, Input, SearchIcon, XIcon } from '@/components';
+import { useWhileShown } from '@/hooks';
 import { findRanges } from './find-ranges';
 
 /**
@@ -37,8 +38,9 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 		};
 	}, [root]);
 
-	// ⌘F while the bar is open, such as from the page's text, goes back to its field with what was typed selected
-	React.useEffect(() => {
+	// ⌘F while the bar is open, such as from the page's text, goes back to its field with what was typed selected; not
+	// in a tab kept hidden
+	useWhileShown(() => {
 		const onKeyDown = (e: KeyboardEvent): void => {
 			if (e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f') {
 				e.preventDefault();
@@ -85,7 +87,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 		<div
 			role="search"
 			aria-label="Find in page"
-			className="bg-base-100 shadow-overlay border-base-content/13 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
+			className="bg-base-100 shadow-overlay border-base-content/11 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
 		>
 			<SearchIcon className="text-faint ml-1.5 size-(--icon-sm) shrink-0" />
 			<Input
@@ -122,7 +124,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 				aria-live="polite"
 				className="text-subtle shrink-0 px-1 text-xs whitespace-nowrap tabular-nums"
 			>
-				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No matches'}
+				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No results'}
 			</span>
 			<IconButton
 				label="Previous match"

@@ -1,0 +1,378 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "align": [
+          "none",
+          "none"
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      2,
+                      6
+                    ],
+                    "text": "Item",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  2,
+                  6
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      9,
+                      14
+                    ],
+                    "text": "Notes",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  9,
+                  14
+                ]
+              }
+            ],
+            "header": true,
+            "span": [
+              0,
+              16
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      33,
+                      37
+                    ],
+                    "text": "Tent",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  33,
+                  37
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      40,
+                      49
+                    ],
+                    "text": "Two poles",
+                    "type": "text"
+                  },
+                  {
+                    "span": [
+                      49,
+                      53
+                    ],
+                    "type": "line_break"
+                  },
+                  {
+                    "span": [
+                      53,
+                      60
+                    ],
+                    "text": "One bag",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  40,
+                  60
+                ]
+              }
+            ],
+            "span": [
+              31,
+              62
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      65,
+                      70
+                    ],
+                    "text": "Stove",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  65,
+                  70
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      73,
+                      78
+                    ],
+                    "type": "line_break"
+                  },
+                  {
+                    "children": [
+                      {
+                        "span": [
+                          80,
+                          83
+                        ],
+                        "text": "gas",
+                        "type": "text"
+                      },
+                      {
+                        "span": [
+                          83,
+                          89
+                        ],
+                        "type": "line_break"
+                      },
+                      {
+                        "span": [
+                          89,
+                          93
+                        ],
+                        "text": "only",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      78,
+                      95
+                    ],
+                    "type": "strong"
+                  }
+                ],
+                "span": [
+                  73,
+                  95
+                ]
+              }
+            ],
+            "span": [
+              63,
+              97
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      100,
+                      103
+                    ],
+                    "text": "Map",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  100,
+                  103
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "children": [
+                      {
+                        "span": [
+                          107,
+                          112
+                        ],
+                        "text": "north",
+                        "type": "text"
+                      },
+                      {
+                        "span": [
+                          112,
+                          116
+                        ],
+                        "type": "line_break"
+                      },
+                      {
+                        "span": [
+                          116,
+                          121
+                        ],
+                        "text": "south",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      106,
+                      143
+                    ],
+                    "type": "link",
+                    "url": "https://example.com"
+                  },
+                  {
+                    "span": [
+                      143,
+                      144
+                    ],
+                    "text": " ",
+                    "type": "text"
+                  },
+                  {
+                    "children": [
+                      {
+                        "span": [
+                          146,
+                          147
+                        ],
+                        "text": "a",
+                        "type": "text"
+                      },
+                      {
+                        "span": [
+                          147,
+                          151
+                        ],
+                        "type": "line_break"
+                      },
+                      {
+                        "span": [
+                          151,
+                          152
+                        ],
+                        "text": "b",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      144,
+                      154
+                    ],
+                    "type": "highlight"
+                  }
+                ],
+                "span": [
+                  106,
+                  154
+                ]
+              }
+            ],
+            "span": [
+              98,
+              156
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      159,
+                      163
+                    ],
+                    "text": "Rope",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  159,
+                  163
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      166,
+                      183
+                    ],
+                    "text": "ends with a break",
+                    "type": "text"
+                  },
+                  {
+                    "span": [
+                      183,
+                      187
+                    ],
+                    "type": "line_break"
+                  }
+                ],
+                "span": [
+                  166,
+                  187
+                ]
+              }
+            ],
+            "span": [
+              157,
+              189
+            ]
+          }
+        ],
+        "span": [
+          0,
+          189
+        ],
+        "type": "table"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              191,
+              208
+            ],
+            "text": "Outside a table, ",
+            "type": "text"
+          },
+          {
+            "span": [
+              208,
+              212
+            ],
+            "text": "<br>",
+            "type": "html"
+          },
+          {
+            "span": [
+              212,
+              224
+            ],
+            "text": " stays HTML.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          191,
+          224
+        ],
+        "type": "paragraph"
+      }
+    ]
+  },
+  "extract": {
+    "containers": [],
+    "dates": [],
+    "fences": [],
+    "headings": [],
+    "links": []
+  }
+}

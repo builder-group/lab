@@ -137,7 +137,7 @@ pub struct BodyStats {
 pub struct Rewriter<'a> {
     /// What a link's target, still URL-encoded, is in the workspace
     pub resolve: &'a mut dyn FnMut(&str) -> Target,
-    /// The YAML lines of an embedded view of a database folder
+    /// The YAML lines of a view block of a database folder
     pub view: &'a mut dyn FnMut(&str, &ViewNote) -> Vec<String>,
     /// A database whose views are taken out of the text, for its own page: they become its saved views
     pub own_database: Option<String>,
@@ -268,7 +268,7 @@ impl Rewriter<'_> {
             Target::Page { target, title } if !link.is_image => {
                 self.stats.links += 1;
                 let label = clean_label(link.text);
-                // A link to a daily page shows its title, the mention of its day
+                // A link to a page titled with a mention of its day shows its title, that day
                 let is_title = label == title
                     || super::super::mentions::title_day(&label, self.today).as_ref()
                         == Some(&title);

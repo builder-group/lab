@@ -39,10 +39,25 @@ pub enum ApiError {
     },
     /// The request didn't reach Notion or its answer didn't read
     Network(String),
+    /// A download didn't reach the site holding the file
+    Unreached(Unreached),
     /// The import was stopped
     Stopped,
     /// Replaying recorded responses, and this request has none
     NotRecorded(String),
+}
+
+/// Why a download didn't reach the site holding the file
+#[derive(Debug, Clone, PartialEq)]
+pub enum Unreached {
+    /// The site refused the connection
+    Refused,
+    /// The site's name has no address
+    NotFound,
+    /// The site didn't answer in time
+    Timeout,
+    /// Anything else, such as a certificate that isn't valid, in the client's words
+    Other(String),
 }
 
 impl ApiError {
@@ -52,6 +67,49 @@ impl ApiError {
             ApiError::Status { status, .. } => matches!(status, 400 | 403 | 404),
             ApiError::NotRecorded(_) => true,
             _ => false,
+        }
+    }
+
+    /// Why a file on `host`, a site other than Notion's, couldn't be downloaded: `example.com answered 404`
+    pub fn at_site(&self, host: &str) -> String {
+        match self {
+            ApiError::Status { status, .. } => format!("{host} answered {status}"),
+            ApiError::Unreached(Unreached::Refused) => format!("{host} refused the connection"),
+            ApiError::Unreached(Unreached::NotFound) => format!("{host} wasn't found"),
+            ApiError::Unreached(Unreached::Timeout) => format!("{host} didn't answer in time"),
+            ApiError::Unreached(Unreached::Other(message)) | ApiError::Network(message) => {
+                format!("Couldn't download it from {host}: {message}")
+            }
+            ApiError::Stopped | ApiError::NotRecorded(_) => self.to_string(),
+        }
+    }
+}
+
+impl Unreached {
+    fn of(error: &ureq::Error) -> Unreached {
+        match error {
+            ureq::Error::HostNotFound => Unreached::NotFound,
+            // The system's lookup failing has no kind of its own, only std's words
+            ureq::Error::Io(e) if e.to_string().contains("failed to lookup address") => {
+                Unreached::NotFound
+            }
+            ureq::Error::Timeout(_) => Unreached::Timeout,
+            ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                Unreached::Refused
+            }
+            ureq::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut => Unreached::Timeout,
+            _ => Unreached::Other(error.to_string()),
+        }
+    }
+}
+
+impl std::fmt::Display for Unreached {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Unreached::Refused => f.write_str("the connection was refused"),
+            Unreached::NotFound => f.write_str("its address wasn't found"),
+            Unreached::Timeout => f.write_str("it didn't answer in time"),
+            Unreached::Other(message) => f.write_str(message),
         }
     }
 }
@@ -73,6 +131,7 @@ impl std::fmt::Display for ApiError {
                 message,
             } => write!(f, "Notion answered {status} {code}: {message}"),
             ApiError::Network(message) => write!(f, "Couldn't reach Notion: {message}"),
+            ApiError::Unreached(why) => write!(f, "Couldn't reach Notion: {why}"),
             ApiError::Stopped => write!(f, "The import was stopped"),
             ApiError::NotRecorded(key) => write!(f, "No recorded response for {key}"),
         }
@@ -297,7 +356,7 @@ impl Transport for Http {
             let mut response = match self.files.get(url).call() {
                 Ok(response) => response,
                 Err(e) => {
-                    last = ApiError::Network(e.to_string());
+                    last = ApiError::Unreached(Unreached::of(&e));
                     sleep_until(
                         Instant::now() + Duration::from_millis(500 << attempt),
                         &self.stop,

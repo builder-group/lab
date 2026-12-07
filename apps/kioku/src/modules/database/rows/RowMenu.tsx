@@ -1,28 +1,33 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
 import {
-	ArrowUpRightIcon,
 	CopyIcon,
+	EmojiPicker,
 	LinkIcon,
 	MenuItem,
 	MenuSeparator,
 	PanelTopOpenIcon,
+	PLACE_ICONS,
 	PointerMenu,
-	SidePeekIcon,
+	Popover,
+	PopoverContent,
+	SmileIcon,
 	StarIcon,
 	StarOffIcon,
 	Trash2Icon,
 	tryOrTell
 } from '@/components';
-import { moveToTrash, nodeOf, useWorkspace } from '../../workspace';
+import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } from '../../workspace';
 
 /**
- * A row's or a card's menu, opened by right-clicking it, as Notion's: open it as its view does, in the side peek or
- * in a new tab, add it to Favorites, copy its link, duplicate it and move it to Trash. On a row among selected rows it
- * acts on all of them, offering what fits several.
+ * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as
+ * its view does, with that place's icon as the row's Open shows it, in the side peek or in a new tab, add it to
+ * Favorites, edit its icon, copy its link, duplicate it and move it to Trash. On a row among selected rows it acts on
+ * all of them, offering what fits several. Notion's Edit property, Comment and Move to stay out: a row's values are
+ * edited in its cells, and one person has no comments.
  */
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
-	const { target, onClose, onOpen } = props;
+	const { target, onClose, onOpen, openAs } = props;
 	const workspace = useWorkspace();
 	const paths = target?.paths ?? [];
 	const [first] = paths;
@@ -32,60 +37,110 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 		(list) => first != null && list.includes(first),
 		[first]
 	);
+	// The row whose icon Edit icon picks, at the point the menu opened, as the menu closes
+	const [editingIcon, setEditingIcon] = React.useState<TRowMenuTarget | null>(null);
 	return (
-		<PointerMenu at={target} onClose={onClose} className="w-(--w-menu-sm)">
-			{isOne ? (
-				<>
-					<MenuItem onClick={() => onOpen(first)}>
-						<ArrowUpRightIcon />
-						Open
-					</MenuItem>
-					<MenuItem onClick={() => workspace.peekPage(first)}>
-						<SidePeekIcon />
-						Open in side peek
-					</MenuItem>
-					<MenuItem onClick={() => workspace.tabs.open(first, 'new-tab')}>
-						<PanelTopOpenIcon />
-						Open in new tab
-					</MenuItem>
-					<MenuSeparator />
-					<MenuItem
-						onClick={() =>
-							void tryOrTell("Couldn't change Favorites", () =>
-								workspace.settings.setFavorite(first, !isFavorite)
-							)
-						}
-					>
-						{isFavorite ? <StarOffIcon /> : <StarIcon />}
-						{isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
-					</MenuItem>
-					<MenuItem onClick={() => workspace.copyLink(first)}>
-						<LinkIcon />
-						Copy link
-					</MenuItem>
-				</>
-			) : null}
-			<MenuItem
-				onClick={() =>
-					void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
-						for (const path of paths) {
-							await workspace.pages.duplicate(path, false);
-						}
-					})
-				}
-			>
-				<CopyIcon />
-				Duplicate
-			</MenuItem>
-			<MenuSeparator />
-			<MenuItem
-				intent="error"
-				onClick={() => void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))}
-			>
-				<Trash2Icon />
-				Move to Trash
-			</MenuItem>
-		</PointerMenu>
+		<>
+			<RowIconPicker at={editingIcon} onClose={() => setEditingIcon(null)} />
+			<PointerMenu at={target} onClose={onClose} className="w-(--w-menu-sm)">
+				{isOne ? (
+					<>
+						<MenuItem onClick={() => onOpen(first)}>
+							<openAs.icon />
+							Open
+						</MenuItem>
+						<MenuItem onClick={() => workspace.peekPage(first)}>
+							<PLACE_ICONS.side_peek />
+							Open in side peek
+						</MenuItem>
+						<MenuItem onClick={() => workspace.tabs.open(first, 'new-tab')}>
+							<PanelTopOpenIcon />
+							Open in new tab
+						</MenuItem>
+						<MenuSeparator />
+						<MenuItem
+							onClick={() =>
+								void tryOrTell("Couldn't change Favorites", () =>
+									workspace.settings.setFavorite(first, !isFavorite)
+								)
+							}
+						>
+							{isFavorite ? <StarOffIcon /> : <StarIcon />}
+							{isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+						</MenuItem>
+						{/* The picker opens once the menu has closed and given focus back, which would close it at once */}
+						<MenuItem onClick={() => window.setTimeout(() => setEditingIcon(target), PICKER_DELAY)}>
+							<SmileIcon />
+							Edit icon
+						</MenuItem>
+						<MenuItem onClick={() => workspace.copyLink(first)}>
+							<LinkIcon />
+							Copy link
+						</MenuItem>
+					</>
+				) : null}
+				<MenuItem
+					onClick={() =>
+						void tryOrTell(`Couldn't duplicate ${isOne ? 'the page' : 'the pages'}`, async () => {
+							for (const path of paths) {
+								await workspace.pages.duplicate(path, false);
+							}
+						})
+					}
+				>
+					<CopyIcon />
+					Duplicate
+				</MenuItem>
+				<MenuSeparator />
+				<MenuItem
+					intent="error"
+					onClick={() =>
+						void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))
+					}
+				>
+					<Trash2Icon />
+					Move to Trash
+				</MenuItem>
+			</PointerMenu>
+		</>
+	);
+};
+
+// Longer than the menu's closing
+const PICKER_DELAY = 150;
+
+/** The emoji picker for a row's `icon:`, at the point its menu opened, as the page's own icon has it */
+const RowIconPicker: React.FC<{ at: TRowMenuTarget | null; onClose: () => void }> = (props) => {
+	const { at, onClose } = props;
+	const workspace = useWorkspace();
+	const path = at?.paths[0];
+	const anchor = React.useMemo(
+		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
+		[at]
+	);
+	const setIcon = (value: string | null): void => {
+		onClose();
+		if (path == null) {
+			return;
+		}
+		const shown = { icon: workspace.tree.$icons.get()[path]?.value ?? null };
+		void tryOrTell("Couldn't change the icon", () =>
+			workspace.content.setProperties(path, propertyChange('icon', value), shown)
+		);
+	};
+	return (
+		<Popover open={at != null} onOpenChange={(isOpen) => !isOpen && onClose()}>
+			<PopoverContent anchor={anchor} aria-label="Icon" className="p-0">
+				<EmojiPicker
+					onPick={setIcon}
+					onRemove={
+						path != null && workspace.tree.$icons.get()[path] != null
+							? () => setIcon(null)
+							: undefined
+					}
+				/>
+			</PopoverContent>
+		</Popover>
 	);
 };
 
@@ -94,6 +149,8 @@ interface TRowMenuProps {
 	onClose: () => void;
 	/** Opens a row as its view does */
 	onOpen: (path: string) => void;
+	/** Where `onOpen` opens it, whose icon Open shows */
+	openAs: TOpenMode;
 }
 
 /** The rows a menu acts on, and where it opens */
@@ -103,10 +160,14 @@ export interface TRowMenuTarget {
 	y: number;
 }
 
-/** The menu's target while it is open, and what opens it from a right-click on the rows given */
+/**
+ * The menu's target while it is open, and what opens it: from a right-click on the rows given, at the pointer, or at
+ * a point, such as below a row's handle
+ */
 export function useRowMenu(): {
 	target: TRowMenuTarget | null;
 	open: (event: React.MouseEvent, paths: string[]) => void;
+	openAt: (paths: string[], x: number, y: number) => void;
 	close: () => void;
 } {
 	const [target, setTarget] = React.useState<TRowMenuTarget | null>(null);
@@ -114,6 +175,10 @@ export function useRowMenu(): {
 		event.preventDefault();
 		setTarget({ paths, x: event.clientX, y: event.clientY });
 	}, []);
+	const openAt = React.useCallback(
+		(paths: string[], x: number, y: number): void => setTarget({ paths, x, y }),
+		[]
+	);
 	const close = React.useCallback(() => setTarget(null), []);
-	return { target, open, close };
+	return { target, open, openAt, close };
 }

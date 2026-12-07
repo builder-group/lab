@@ -4,7 +4,8 @@ import { cn } from '@/lib';
 
 /**
  * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step
- * below cards; `rows` divides its children with hairlines.
+ * below cards; `rows` divides its children with hairlines and draws its edge as a border, `--card-edge-line`, so
+ * a group of settings keeps all four sides on a 1x screen.
  */
 export const Card: React.FC<TCardProps> = (props) => {
 	const { variant, className, ...rest } = props;
@@ -13,6 +14,9 @@ export const Card: React.FC<TCardProps> = (props) => {
 
 export type TCardProps = React.ComponentProps<'div'> & VariantProps<typeof cardVariants>;
 
+// The looks, which Settings › Components shows each of
+export const CARD_VARIANTS = ['default', 'panel', 'ghost', 'rows'] as const;
+
 export const cardVariants = cva('flex flex-col overflow-clip', {
 	variants: {
 		variant: {
@@ -20,8 +24,8 @@ export const cardVariants = cva('flex flex-col overflow-clip', {
 				'bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge)',
 			panel: 'bg-base-200 shadow-card rounded-(--radius-panel) border-[0.5px] border-(--card-edge)',
 			ghost: 'rounded-(--radius-card) bg-transparent',
-			rows: 'bg-base-100 shadow-card divide-base-content/9 divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-edge)'
-		}
+			rows: 'bg-base-100 divide-base-content/8 divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-edge-line) shadow-(--card-edge-shadow)'
+		} satisfies Record<(typeof CARD_VARIANTS)[number], string>
 	},
 	defaultVariants: { variant: 'default' }
 });

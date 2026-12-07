@@ -1,6 +1,7 @@
-//! The Notion integration's secret: in the login Keychain once given in the import dialog, else
-//! `NOTION_INTEGRATION_TOKEN` from the environment. The window can store it and ask whether there is one, never
-//! read it back.
+//! The Notion integration's secret, from the first of: the one given in the import dialog in this run of the app,
+//! `NOTION_INTEGRATION_TOKEN` from the environment, the one the dialog saved in the login Keychain. The environment
+//! comes before the Keychain, so a terminal with the variable set never waits on a Keychain prompt. The window can
+//! store a secret and ask whether there is one, never read it back.
 
 use kioku_interop::notion::api::{Secret, API_URL};
 use std::sync::Mutex;
@@ -10,9 +11,11 @@ const SERVICE: &str = "Kioku Notion import";
 const ACCOUNT: &str = "integration secret";
 pub const ENV: &str = "NOTION_INTEGRATION_TOKEN";
 
-/// Tests, and a debug build talking to a local Notion, keep the secret in memory, away from the Keychain
-static MEMORY: Mutex<Option<String>> = Mutex::new(None);
+/// The secret given in the import dialog in this run, ahead of the environment, so "Use another secret" takes effect
+/// in an app started from a terminal with the variable set
+static GIVEN: Mutex<Option<String>> = Mutex::new(None);
 
+/// Tests, and a debug build talking to a local Notion, keep the secret in memory only, away from the Keychain
 fn uses_memory() -> bool {
     return cfg!(test) || super::api_url() != API_URL;
 }
@@ -22,24 +25,36 @@ pub fn save(secret: &str) -> Result<(), String> {
     if secret.is_empty() {
         return Err("The integration secret is empty".to_string());
     }
-    if uses_memory() {
-        *MEMORY.lock().unwrap_or_else(|e| e.into_inner()) = Some(secret.to_string());
-        return Ok(());
+    if !uses_memory() {
+        keychain::save(secret)?;
     }
-    return keychain::save(secret);
+    *GIVEN.lock().unwrap_or_else(|e| e.into_inner()) = Some(secret.to_string());
+    return Ok(());
 }
 
 pub fn load() -> Option<Secret> {
-    let stored = if uses_memory() {
-        MEMORY.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    } else {
-        keychain::load()
-    };
+    let given = GIVEN.lock().unwrap_or_else(|e| e.into_inner()).clone();
     // Tests never pick up a real secret from the shell they run in
-    let from_env = || (!cfg!(test)).then(|| std::env::var(ENV).ok()).flatten();
-    let secret = stored.or_else(from_env)?;
-    let secret = Secret::new(&secret);
-    return (!secret.expose().is_empty()).then_some(secret);
+    let env = (!cfg!(test)).then(|| std::env::var(ENV).ok()).flatten();
+    return first_of(given, env, || match uses_memory() {
+        true => None,
+        false => keychain::load(),
+    });
+}
+
+/// The first non-empty secret, reading the Keychain only when neither the dialog nor the environment gave one
+fn first_of(
+    given: Option<String>,
+    env: Option<String>,
+    keychain: impl FnOnce() -> Option<String>,
+) -> Option<Secret> {
+    let secret = |s: Option<String>| {
+        s.map(|s| Secret::new(&s))
+            .filter(|s| !s.expose().is_empty())
+    };
+    return secret(given)
+        .or_else(|| secret(env))
+        .or_else(|| secret(keychain()));
 }
 
 #[cfg(target_os = "macos")]
@@ -68,5 +83,35 @@ mod keychain {
 
     pub fn load() -> Option<String> {
         return None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::first_of;
+
+    fn untouched() -> Option<String> {
+        panic!("read the Keychain");
+    }
+
+    #[test]
+    fn should_take_the_environment_without_reading_the_keychain() {
+        let secret = first_of(None, Some("ntn_env".into()), untouched).unwrap();
+        assert_eq!(secret.expose(), "ntn_env");
+    }
+
+    #[test]
+    fn should_take_a_secret_given_in_the_dialog_before_the_environment() {
+        let secret = first_of(Some("ntn_given".into()), Some("ntn_env".into()), untouched).unwrap();
+        assert_eq!(secret.expose(), "ntn_given");
+    }
+
+    #[test]
+    fn should_fall_back_to_the_keychain() {
+        let secret = first_of(None, None, || Some("ntn_saved".into())).unwrap();
+        assert_eq!(secret.expose(), "ntn_saved");
+        let secret = first_of(None, Some("  ".into()), || Some("ntn_saved".into())).unwrap();
+        assert_eq!(secret.expose(), "ntn_saved");
+        assert!(first_of(None, None, || None).is_none());
     }
 }

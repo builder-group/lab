@@ -4,9 +4,9 @@
  * `deviceRecord`, and nothing else touches the storage, which lint holds.
  *
  * A record is stored under `kioku:<name>`, or `kioku:<name>:<scope>` for one workspace, page or database, as
- * `{"$schema": "<name>@<version>", "value": …}`. Reading checks the tag, runs the migrations of an older version and
- * validates the result. Anything else, such as a value from a newer build, one that doesn't validate or storage that
- * is blocked, reads as the record's fallback. Writing stores the current version's tag with the value.
+ * `{"$schema": "<name>@<version>", "value": …}`. Reading checks the tag and validates the value. Anything else, such
+ * as a value of another version, one that doesn't validate or storage that is blocked, reads as the record's
+ * fallback. Writing stores the current version's tag with the value.
  */
 
 /** A value kept on this device, read and written by the code that owns it */
@@ -23,17 +23,15 @@ export interface TDeviceRecord<T> {
 export interface TDeviceRecordDefinition<T> {
 	/** Names the key, `kioku:<name>`, and the tag, `<name>@<version>` */
 	name: string;
-	/** The current version, a positive integer, raised whenever the value's shape changes */
+	/**
+	 * The current version, a positive integer, raised whenever the value's shape changes, so a value of another
+	 * version reads as the fallback
+	 */
 	version: number;
-	/** Whether a stored value, after any migration, is a value of the current version */
+	/** Whether a stored value is a value of the current version */
 	is: (value: unknown) => value is T;
 	/** What reading gives when nothing valid is stored */
 	fallback: T;
-	/**
-	 * Migrations keyed by the version they read, each giving the value of the next version, so version 1's runs
-	 * first for a value stored at version 1. A version without a path to the current one reads as the fallback.
-	 */
-	migrations?: Readonly<Record<number, (value: unknown) => unknown>>;
 }
 
 export function deviceRecord<T>(definition: TDeviceRecordDefinition<T>): TDeviceRecord<T> {
@@ -47,7 +45,7 @@ function recordAt<T>(definition: TDeviceRecordDefinition<T>, key: string): TDevi
 			try {
 				return readValue(definition, localStorage.getItem(key)) ?? fallback;
 			} catch {
-				// Storage blocked, or a migration that failed
+				// Storage blocked
 				return fallback;
 			}
 		},
@@ -75,31 +73,16 @@ function readValue<T>(definition: TDeviceRecordDefinition<T>, text: string | nul
 		return undefined;
 	}
 	const stored: unknown = JSON.parse(text);
-	if (stored == null || typeof stored !== 'object' || !('$schema' in stored)) {
+	if (
+		stored == null ||
+		typeof stored !== 'object' ||
+		!('$schema' in stored) ||
+		stored.$schema !== `${definition.name}@${definition.version}` ||
+		!('value' in stored)
+	) {
 		return undefined;
 	}
-	const storedVersion = versionOf(stored.$schema, definition.name);
-	if (storedVersion == null || storedVersion > definition.version) {
-		return undefined;
-	}
-	let value = 'value' in stored ? stored.value : undefined;
-	for (let at = storedVersion; at < definition.version; at++) {
-		const migrate = definition.migrations?.[at];
-		if (migrate == null) {
-			return undefined;
-		}
-		value = migrate(value);
-	}
-	return definition.is(value) ? value : undefined;
-}
-
-/** The version of a `<name>@<version>` tag of the record `name`, `null` for another record's or none */
-function versionOf(tag: unknown, name: string): number | null {
-	if (typeof tag !== 'string' || !tag.startsWith(`${name}@`)) {
-		return null;
-	}
-	const version = tag.slice(name.length + 1);
-	return /^[1-9]\d*$/.test(version) ? Number(version) : null;
+	return definition.is(stored.value) ? stored.value : undefined;
 }
 
 // MARK: - Validators

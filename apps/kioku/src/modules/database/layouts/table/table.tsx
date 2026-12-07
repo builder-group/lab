@@ -1,60 +1,79 @@
 import React from 'react';
 import { Table2Icon } from '@/components';
+import { isFilteredOut } from '../../rows/rows';
+import { useRowOrder } from '../../rows/use-row-order';
 import type { TLayout, TLayoutProps } from '../types';
-import { TABLE_FRAME_END, TableView } from './TableView';
+import { TableView } from './TableView';
 
-/** A table from what every layout gets: its view's wraps and widths, and the foot inside its frame */
+/**
+ * A table from what every layout gets: its view's wraps and widths, where its rows are dragged to (`useRowOrder`), its
+ * own "New page", and the foot under its rows.
+ * "New page" fills an empty table's first row, is a button under the rows, and leaves where each group has its own or
+ * where the filters hide every row, as Notion's.
+ */
 const TableLayout: React.FC<TLayoutProps> = (props) => {
-	const { view, controls, views, isInPage, foot } = props;
+	const { view, page, controls, views, isInPage, foot } = props;
 	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
+	const rowOrder = useRowOrder(view, views);
 	return (
-		<>
-			<TableView
-				folder={props.folder}
-				page={props.page}
-				items={props.items}
-				columns={props.columns}
-				properties={props.properties}
-				schemas={props.schemas}
-				groupProperty={props.groupProperty}
-				groupName={props.groupName}
-				controls={controls}
-				wrapped={wrapped}
-				widths={view.widths}
-				// Only a database's own page keeps widths; an embedded view's block has no place for them yet
-				onResizeColumn={
-					controls == null || views == null
+		<TableView
+			folder={props.folder}
+			query={props.query}
+			rowOrder={rowOrder}
+			page={props.page}
+			items={props.items}
+			columns={props.columns}
+			properties={props.properties}
+			schemas={props.schemas}
+			groupProperty={props.groupProperty}
+			groupName={props.groupName}
+			subGroupProperty={props.subGroupProperty}
+			subGroupName={props.subGroupName}
+			controls={controls}
+			wrapped={wrapped}
+			widths={view.widths}
+			// Only a database's own page keeps widths; a view block's block has no place for them yet
+			onResizeColumn={
+				controls == null || views == null
+					? null
+					: (name, width) =>
+							views.updateView((v) => ({ ...v, widths: { ...v.widths, [name]: width } }))
+			}
+			openIn={view.open}
+			onOpenRow={props.onOpenRow}
+			onRowMenu={props.onRowMenu}
+			onShowRows={props.onShowRows}
+			onToggleGroup={props.onToggleGroup}
+			onSetValue={props.onSetValue}
+			onRename={props.onRename}
+			selected={props.selected}
+			onSelectRows={props.onSelectRows}
+			// Only a database's own page has room left of its table; a view block's is the page's block handles
+			hasRowBoxes={controls != null && !isInPage}
+			onCreateIn={props.onCreateIn}
+			newPage={
+				page.total === 0
+					? 'first-row'
+					: page.groups != null || isFilteredOut(page, props.search)
 						? null
-						: (name, width) =>
-								views.updateView((v) => ({ ...v, widths: { ...v.widths, [name]: width } }))
-				}
-				openIn={view.open}
-				onOpenRow={props.onOpenRow}
-				onShowRows={props.onShowRows}
-				onToggleGroup={props.onToggleGroup}
-				onSetValue={props.onSetValue}
-				onRename={props.onRename}
-				selected={props.selected}
-				onSelectRows={props.onSelectRows}
-				// Only a database's own page has room left of its table; an embedded view's is the page's block handles
-				hasRowBoxes={controls != null && !isInPage}
-				onCreateIn={props.onCreateIn}
-			/>
-			{/* A table's frame closes under "New page", its last row */}
-			<div className={TABLE_FRAME_END}>{foot}</div>
-		</>
+						: 'button'
+			}
+			foot={foot}
+		/>
 	);
 };
 
-/** Rows as a grid of cells to edit in place, with a foot of calculations, like Notion's table */
+/** Rows as a grid of cells to edit in place, with its own New page and a foot of calculations, like Notion's table */
 export const table: TLayout = {
 	type: 'table',
 	label: 'Table',
 	icon: Table2Icon,
 	View: TableLayout,
 	groups: 'optional',
-	newPage: 'foot',
+	subGroups: true,
+	newPage: 'groups',
 	rows: 'window',
 	calculates: true,
-	breaksOut: true
+	breaksOut: true,
+	hasTopLine: true
 };

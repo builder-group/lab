@@ -1,24 +1,25 @@
 import React from 'react';
 import {
-	ArrowUpRightIcon,
 	DatePicker,
 	EllipsisIcon,
 	IconButton,
+	PLACE_ICONS,
 	Popover,
 	PopoverContent,
+	PopoverItem,
+	PopoverSeparator,
+	PopoverSubContent,
+	PopoverSubmenu,
+	PopoverSubTrigger,
 	SearchList,
-	Select,
+	Settings2Icon,
 	tryOrTell,
-	XIcon,
 	type TSearchListItem
 } from '@/components';
-import { OVERLAY_ROW } from '@/components/overlay';
-import type { DatabaseEdited } from '@/environment';
 import { cn, rankMatch } from '@/lib';
-import { baseName, PageIcon, useWorkspace } from '../../workspace';
+import { baseName, openTargetOf, PageIcon, useWorkspace } from '../../workspace';
 import {
 	isComputedType,
-	isEditableRelation,
 	parseInput,
 	STATUS_GROUPS,
 	type TProperty,
@@ -26,8 +27,8 @@ import {
 } from '../database';
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
-import { DATE_FORMATS, readDate, readLinks, readList } from './format';
-import { OptionMenu, optionsOf } from './PropertyMenu';
+import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
+import { EditOptionsPopover, OptionPopover, optionsOf, tellingEdit } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -35,9 +36,7 @@ const TEXT_TYPES = new Set<TPropertyType>(['text', 'number', 'url', 'email', 'ph
 
 /** Whether a property can be changed from a cell or a page's properties */
 export function isEditable(property: TProperty): boolean {
-	return property.type === 'relation'
-		? isEditableRelation(property)
-		: !isComputedType(property.type);
+	return property.type === 'relation' || !isComputedType(property.type);
 }
 
 export function isTextType(type: TPropertyType): boolean {
@@ -46,7 +45,7 @@ export function isTextType(type: TPropertyType): boolean {
 
 /**
  * A property value that edits like Notion: text in place, options, dates and relations in a picker under it,
- * checkboxes in one click. The table and a page's properties decide when editing starts.
+ * checkboxes in one click. The table, a card and a page's properties decide when editing starts.
  */
 export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	const {
@@ -61,11 +60,12 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		isWrapped = false,
 		readOnly = false,
 		onCreateOption,
+		setup,
 		className
 	} = props;
 	const workspace = useWorkspace();
 	const anchorRef = React.useRef<HTMLDivElement>(null);
-	const canEdit = !readOnly && isEditable(property);
+	const canEdit = !readOnly && (isEditable(property) || setup != null);
 	const editing = isEditing && canEdit;
 	const close = (): void => onEditingChange(false);
 
@@ -74,26 +74,83 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			property={property}
 			value={value}
 			isWrapped={variant === 'property' || isWrapped}
-			isClipped={variant !== 'cell' ? false : !isWrapped}
+			// A card's values keep to its width, chips wrapping and text ending in an ellipsis
+			isClipped={variant === 'property' ? false : variant === 'card' || !isWrapped}
 			isFullLink={variant === 'property'}
-			onOpenRow={(path) => workspace.tabs.open(path)}
+			onOpenRow={(path, event) =>
+				workspace.tabs.open(path, event == null ? 'current-tab' : openTargetOf(event))
+			}
+			// A click on a relation's chip in a cell or on a card opens its picker, as Notion's does, and ⌘-click the page;
+			// a card's pages it can't change, such as a rollup's, open with a click
+			isChipOpenedByModifier={variant === 'cell' || (variant === 'card' && canEdit)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
 		/>
 	);
-	const isEmpty = readList(value).length === 0 && property.type !== 'checkbox';
+	const isEmpty = !hasValue(property, value);
 
 	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
+	const textEditor = (isWrapping: boolean): React.ReactNode => (
+		<TextEditor
+			property={property}
+			value={value}
+			initialText={initialText}
+			isWrapping={isWrapping}
+			onCommit={(next) => {
+				close();
+				if (next !== undefined) {
+					onChange(next);
+				}
+			}}
+		/>
+	);
 	let editor: React.ReactNode = null;
-	if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
+	if (editing && setup != null) {
+		// A worked-out value's setup under its cell, as Notion's rollup cell opens it
+		editor = (
+			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
+				<PopoverContent
+					anchor={anchorRef}
+					finalFocus={variant === 'cell' ? false : undefined}
+					sideOffset={4}
+					aria-label={`${property.name} setup`}
+					className="flex w-(--w-menu) flex-col gap-2 p-2"
+				>
+					{setup}
+				</PopoverContent>
+			</Popover>
+		);
+	} else if (editing && variant !== 'property' && isTextType(property.type)) {
+		// Notion's cell editor: a box over the cell, as wide as it, whose text wraps so a long value reads whole. On a
+		// card the box is over the value, at least a menu wide and at most as wide as the text, at the card's size.
+		editor = (
+			<Popover open>
+				<PopoverContent
+					anchor={anchorRef}
+					finalFocus={variant === 'cell' ? false : undefined}
+					sideOffset={({ anchor }) => -anchor.height}
+					className={cn(
+						'transition-none',
+						variant === 'cell'
+							? 'w-(--anchor-width) px-2 py-2 text-(length:--content-table)'
+							: 'w-max max-w-[min(32rem,var(--available-width))] min-w-(--w-menu-sm) px-2 py-1.5 text-(length:--content-card) [--value-line:var(--content-card-line)] [--value-text:var(--content-card)]'
+					)}
+				>
+					{textEditor(true)}
+				</PopoverContent>
+			</Popover>
+		);
+	} else if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
 		editor = (
 			<Popover open onOpenChange={(isOpen) => !isOpen && close()}>
 				<PopoverContent
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
-					// An option picker opens over its cell, its chips where the value was, as Notion's does
-					sideOffset={variant !== 'cell' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0}
+					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does
+					sideOffset={
+						variant === 'property' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0
+					}
 					className={cn(
 						'flex w-(--w-menu) flex-col overflow-hidden p-0',
 						// The date picker is as tall as Notion's; lists scroll inside their 22rem
@@ -147,20 +204,10 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			}}
 			className={cn('group/cell flex min-w-0 items-center', className)}
 		>
-			{editing && isTextType(property.type) ? (
-				<TextEditor
-					property={property}
-					value={value}
-					initialText={initialText}
-					onCommit={(next) => {
-						close();
-						if (next !== undefined) {
-							onChange(next);
-						}
-					}}
-				/>
+			{editing && variant === 'property' && isTextType(property.type) ? (
+				textEditor(false)
 			) : isEmpty && variant === 'property' ? (
-				// Like Notion, also for values worked out, such as rollups and date-matched relations
+				// Like Notion, also for values worked out, such as rollups
 				<span className="text-faint text-sm">Empty</span>
 			) : (
 				display
@@ -180,25 +227,38 @@ export interface TPropertyFieldProps {
 	/** A key typed on a selected cell, which replaces the text as editing starts */
 	initialText?: string | null;
 	onChange: (value: unknown) => void;
-	/** A one-line table cell, or a row of a page's properties where badges wrap and chips open pages */
-	variant: 'cell' | 'property';
+	/**
+	 * A one-line table cell; a value on a board's or gallery's card or a list's row, which edits as a cell does over
+	 * the value itself; or a row of a page's properties where badges wrap and chips open pages
+	 */
+	variant: 'cell' | 'card' | 'property';
 	/** A cell whose view wraps its column, so text and badges take more lines */
 	isWrapped?: boolean;
 	readOnly?: boolean;
 	/** Adds a new option where the row has no database to add it to, such as a page outside one */
 	onCreateOption?: (option: string) => Promise<void>;
+	/**
+	 * The setup of a value worked out, such as a rollup's Relation, Property and Calculate, which a click on it opens
+	 * as Notion's rollup cell does; left out, it opens nothing
+	 */
+	setup?: React.ReactNode;
 	className?: string;
 }
 
-/** Text, numbers and links typed in place. Enter, Escape and leaving the field save what was typed, as Notion's do. */
+/**
+ * Text, numbers and links typed in place, on one line or wrapping as a cell's box does. Enter, Escape and leaving
+ * the field save what was typed, as Notion's do.
+ */
 const TextEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
 	initialText: string | null;
+	/** Whether the text wraps and the field grows with it, one line of the value staying one line */
+	isWrapping: boolean;
 	/** The new value, or `undefined` when nothing changed */
 	onCommit: (value: unknown) => void;
 }> = (props) => {
-	const { property, value, initialText, onCommit } = props;
+	const { property, value, initialText, isWrapping, onCommit } = props;
 	const original = value == null ? '' : String(value);
 	const [draft, setDraft] = React.useState(initialText ?? original);
 	const doneRef = React.useRef(false);
@@ -209,33 +269,59 @@ const TextEditor: React.FC<{
 		doneRef.current = true;
 		onCommit(draft === original ? undefined : parseInput(property.type, draft));
 	};
+	const field = {
+		'autoFocus': true,
+		'value': draft,
+		'inputMode': property.type === 'number' ? ('decimal' as const) : undefined,
+		'aria-label': property.name,
+		// The caret after the text, as Notion's editors open, so a click and a key add to the value
+		'onFocus': (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+			const end = e.currentTarget.value.length;
+			e.currentTarget.setSelectionRange(end, end);
+		},
+		'onBlur': commit,
+		'onKeyDown': (e: React.KeyboardEvent) => {
+			e.stopPropagation();
+			if (e.key === 'Enter' || e.key === 'Escape') {
+				e.preventDefault();
+				commit();
+			}
+		}
+	};
+	if (!isWrapping) {
+		return (
+			<input
+				{...field}
+				onChange={(e) => setDraft(e.target.value)}
+				className="text-base-content text-value h-full w-full min-w-0 bg-transparent outline-none"
+			/>
+		);
+	}
+	const text = cn(
+		'col-start-1 row-start-1 leading-5 break-words whitespace-pre-wrap',
+		property.type === 'number' && 'text-right'
+	);
 	return (
-		<input
-			autoFocus
-			value={draft}
-			inputMode={property.type === 'number' ? 'decimal' : undefined}
-			aria-label={property.name}
-			onChange={(e) => setDraft(e.target.value)}
-			onFocus={(e) => {
-				if (initialText == null) {
-					e.currentTarget.select();
-				}
-			}}
-			onBlur={commit}
-			onKeyDown={(e) => {
-				e.stopPropagation();
-				if (e.key === 'Enter' || e.key === 'Escape') {
-					commit();
-				}
-			}}
-			className="text-base-content h-full w-full min-w-0 bg-transparent text-sm outline-none"
-		/>
+		// As tall as its text: an unseen copy of it sizes the field, and a line break pasted in becomes a space
+		<span className="grid">
+			<span aria-hidden className={cn(text, 'invisible')}>{`${draft} `}</span>
+			<textarea
+				{...field}
+				rows={1}
+				onChange={(e) => setDraft(e.target.value.replace(/\r?\n/g, ' '))}
+				className={cn(
+					text,
+					'text-base-content resize-none overflow-hidden bg-transparent outline-none'
+				)}
+			/>
+		</span>
 	);
 };
 
 /**
  * Select, status and multi-select options with search. Status options are grouped as To-do, In progress and
- * Complete; select and multi-select options can be created by typing a new name.
+ * Complete; select and multi-select options can be created by typing a new name. In a database its foot opens the
+ * property's Edit property beside the picker, as Notion's.
  */
 const OptionEditor: React.FC<{
 	property: TProperty;
@@ -264,8 +350,14 @@ const OptionEditor: React.FC<{
 					all.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
 				)
 			: all;
-	// The option whose ⋯ was clicked, shown in place of the list to rename, recolor or delete it, as Notion's
+	// The option whose ⋯ was clicked, its menu beside the picker to rename, recolor or delete it, as Notion's
 	const [editing, setEditing] = React.useState<string | null>(null);
+	const [isEditingProperty, setIsEditingProperty] = React.useState(false);
+	// A page outside a database adds its options itself and has no Edit property
+	const hasEditProperty = onCreate == null;
+	const listRef = React.useRef<HTMLDivElement>(null);
+	const rowOf = (option: string): Element | null =>
+		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
 	const isOption = (option: string): boolean => options.includes(option);
 	const items: TSearchListItem<string>[] = ordered.map((option) => ({
 		value: option,
@@ -324,70 +416,86 @@ const OptionEditor: React.FC<{
 		toggle(name);
 	};
 
-	if (editing != null) {
-		return (
-			<OptionMenu
-				key={editing}
-				folder={folder}
-				property={property}
-				option={editing}
-				editSchema={async (edit) => {
-					let edited: DatabaseEdited | null = null;
-					await tryOrTell(`Couldn't change ${property.name}`, async () => {
-						edited = await workspace.databases.edit(folder, edit);
-					});
-					return edited;
-				}}
-				// The database reads database.yaml again once it is written
-				reload={() => Promise.resolve()}
-				onBack={() => setEditing(null)}
-				onRenamed={(option) => setEditing(option)}
-			/>
-		);
-	}
-
 	return (
-		<SearchList
-			items={items}
-			query={query}
-			onQueryChange={setQuery}
-			onSelect={toggle}
-			onItemMenu={(option) => {
-				if (isOption(option)) {
-					setEditing(option);
+		<div ref={listRef} className="flex min-h-0 flex-col">
+			<SearchList
+				items={items}
+				query={query}
+				onQueryChange={setQuery}
+				onSelect={toggle}
+				onItemMenu={(option) => {
+					if (isOption(option)) {
+						setEditing(option);
+					}
+				}}
+				onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
+				onBackspace={
+					chosen.length > 0
+						? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
+						: undefined
 				}
-			}}
-			onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
-			onBackspace={
-				chosen.length > 0
-					? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
-					: undefined
-			}
-			// The chosen option is highlighted, like Notion's, so Enter keeps it
-			initialHighlight={Math.max(0, isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? ''))}
-			// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
-			renderCreate={(name) => <OptionBadge property={property} option={name} className="min-w-0" />}
-			hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
-			placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
-			emptyText="No options"
-			header={
-				chosen.length > 0
-					? chosen.map((option) => (
-							<span key={option} className="inline-flex items-center">
-								<OptionBadge property={property} option={option} />
-								<button
-									type="button"
-									aria-label={`Remove ${option}`}
-									onClick={() => remove(option)}
-									className="text-faint hover:text-base-content flex size-4 items-center justify-center"
-								>
-									<XIcon className="size-(--icon-xs)" />
-								</button>
-							</span>
-						))
-					: null
-			}
-		/>
+				// The chosen option is highlighted, like Notion's, so Enter keeps it
+				initialHighlight={Math.max(
+					0,
+					isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? '')
+				)}
+				// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
+				renderCreate={(name) => (
+					<OptionBadge property={property} option={name} className="min-w-0" />
+				)}
+				hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
+				placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
+				emptyText="No options"
+				header={
+					chosen.length > 0
+						? chosen.map((option) => (
+								<OptionBadge
+									key={option}
+									property={property}
+									option={option}
+									onRemove={() => remove(option)}
+								/>
+							))
+						: null
+				}
+			/>
+			{editing != null ? (
+				<OptionPopover
+					key={editing}
+					place="beside"
+					anchor={() => rowOf(editing)}
+					isOpen
+					onOpenChange={(isOpen) => !isOpen && setEditing(null)}
+					// The keys go back to the picker's search
+					finalFocus={() => listRef.current?.querySelector('input') ?? null}
+					folder={folder}
+					property={property}
+					option={editing}
+					{...tellingEdit(workspace, folder, property.name)}
+					onRenamed={setEditing}
+				/>
+			) : null}
+			{hasEditProperty ? (
+				<div className="p-1 pt-0">
+					<PopoverSeparator className="mt-0" />
+					<PopoverItem
+						data-popup-open={isEditingProperty ? '' : undefined}
+						onClick={() => setIsEditingProperty(true)}
+					>
+						<Settings2Icon />
+						Edit property
+					</PopoverItem>
+					<EditOptionsPopover
+						folder={folder}
+						property={property}
+						anchor={listRef}
+						isOpen={isEditingProperty}
+						onOpenChange={setIsEditingProperty}
+						finalFocus={() => listRef.current?.querySelector('input') ?? null}
+					/>
+				</div>
+			) : null}
+		</div>
 	);
 };
 
@@ -405,11 +513,12 @@ const DateEditor: React.FC<{
 }> = (props) => {
 	const { property, value, folder, onChange, onDone } = props;
 	const workspace = useWorkspace();
-	const setFormat = (format: string): void => {
+	const format = property.dateFormat ?? 'default';
+	const setFormat = (next: string): void => {
 		if (folder == null) {
 			return;
 		}
-		const settings = { format: format === 'default' ? null : format };
+		const settings = { format: next === 'default' ? null : next };
 		void tryOrTell(`Couldn't change ${property.name}`, () =>
 			workspace.databases.edit(folder, { kind: 'setProperty', name: property.name, settings })
 		);
@@ -421,19 +530,24 @@ const DateEditor: React.FC<{
 			onChange={onChange}
 			onDone={onDone}
 			settings={
+				// Notion's Date format ›, its formats beside the picker
 				folder != null ? (
-					<div className={cn(OVERLAY_ROW, 'pr-1')}>
-						<span className="flex-1">Date format</span>
-						<Select
-							value={property.dateFormat ?? 'default'}
-							options={DATE_FORMATS}
-							onValueChange={setFormat}
-							variant="ghost"
-							size="xs"
-							label="Date format"
-							className="text-muted"
-						/>
-					</div>
+					<PopoverSubmenu>
+						<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
+							Date format
+						</PopoverSubTrigger>
+						<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+							{DATE_FORMATS.map((f) => (
+								<PopoverItem
+									key={f.value}
+									isChecked={f.value === format}
+									onClick={() => setFormat(f.value)}
+								>
+									{f.label}
+								</PopoverItem>
+							))}
+						</PopoverSubContent>
+					</PopoverSubmenu>
 				) : null
 			}
 		/>
@@ -473,18 +587,18 @@ const RelationEditor: React.FC<{
 				<PageIcon path={link.path} />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
-					<button
-						type="button"
-						aria-label={`Open ${link.title}`}
+					<IconButton
+						label={`Open ${link.title}`}
+						size="2xs"
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
 							e.stopPropagation();
 							workspace.tabs.open(link.path);
 						}}
-						className="text-faint hover:text-base-content ml-auto flex size-5 shrink-0 items-center justify-center rounded"
+						className="text-faint ml-auto"
 					>
-						<ArrowUpRightIcon className="size-(--icon-sm)" />
-					</button>
+						<PLACE_ICONS.full_page />
+					</IconButton>
 				) : null}
 			</>
 		)

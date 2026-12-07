@@ -1,5 +1,4 @@
 import React from 'react';
-import { TableOfContentsIcon } from '@/components';
 import { defineBlock, type TBlockPartProps, type TOutlineHeading } from '../../spec';
 
 /**
@@ -52,7 +51,10 @@ function isSameOutline(a: TOutlineHeading[], b: TOutlineHeading[]): boolean {
 export const contents = defineBlock({
 	id: 'contents',
 	label: 'Table of contents',
-	icon: TableOfContentsIcon,
+	description:
+		"The page's headings and toggle headings as links, kept up to date as the page changes.",
+	examples: ['```kioku-contents@1\n```\n'],
+	icon: 'table-of-contents',
 	markdown: { fence: 'contents' },
 	content: 'none',
 	slash: [

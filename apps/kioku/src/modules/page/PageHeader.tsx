@@ -26,10 +26,10 @@ import { useImageUpload } from './image-upload';
 /**
  * The top of a page as in Notion: an icon, and on hover "Add icon" and "Add cover". Both are frontmatter keys,
  * `icon:` and `cover:`, so they travel with the file. The cover itself is `PageCover`, placed above the page's
- * column since it spans the whole width. A page's 56px icon sits above its title and a database's 32px icon
- * beside it, so a page's text and a database's table start high, as in Notion. Without an icon the hover actions
- * take a line above the title, and beside an icon otherwise, so they never push the title down. Add icon opens the
- * picker on the emoji it picked.
+ * column since it spans the whole width. A page's icon, Notion's 78px, sits above its title and a database's 32px
+ * icon beside it, so a database's table starts high, as in Notion. On a page the hover actions take a line of their
+ * own above the title, under the icon when there is one, as tall whether shown or not, so they never push the title
+ * down and leave Notion's room between the icon and the title. Add icon opens the picker on the emoji it picked.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const {
@@ -74,8 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				disabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
-					'hover:bg-base-content/7 flex shrink-0 items-center justify-center rounded-lg transition-colors duration-100 disabled:hover:bg-transparent',
-					isInline ? '-ml-1 size-10' : '-ml-1 size-16'
+					'hover:bg-base-content/5 -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
 				)}
 			>
 				<IconGlyph icon={icon} owner={owner} size={isInline ? 'title' : 'header'} />
@@ -109,7 +108,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 
 	const actions =
 		readOnly || (hasIcon && hasCover) ? null : (
-			<div className="flex h-7 items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
+			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
 					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
 						<SmileIcon />
@@ -135,13 +134,6 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	return (
 		<div className="group/header">
 			{upload.input}
-			{/* Without an icon, Add icon and Add cover take a line above the title, as tall whether shown or not, on a
-			    page and in the peek alike, as Notion's */}
-			{!hasIcon ? (
-				<div className={cn('-ml-2', hasCover ? 'pt-3' : top)}>
-					{actions ?? <div className="h-7" />}
-				</div>
-			) : null}
 			{hasIcon && isInline ? (
 				<div className={cn('flex items-center gap-2', top)}>
 					{iconPicker}
@@ -152,12 +144,14 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				<>
 					{hasIcon ? (
 						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
-						<div className={cn('flex items-end gap-2', hasCover ? 'relative z-[1] -mt-8' : top)}>
-							{iconPicker}
-							{actions}
-						</div>
+						<div className={cn('flex', hasCover ? 'relative z-[1] -mt-8' : top)}>{iconPicker}</div>
 					) : null}
-					<div className={cn(hasIcon && 'mt-1')}>{children}</div>
+					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
+					    on a page and in the peek alike, as Notion's */}
+					<div className={cn('-ml-2', hasIcon ? 'pt-2' : hasCover ? 'pt-3' : top)}>
+						{actions ?? <div className="h-(--h-row)" />}
+					</div>
+					{children}
 				</>
 			)}
 		</div>
@@ -172,7 +166,7 @@ interface TPageHeaderProps {
 	readOnly: boolean;
 	/** `inline` puts the icon beside the title, as on a database's page */
 	layout?: 'stacked' | 'inline';
-	/** Less room above, as in the peek, whose title sits close under its bar as in Notion's */
+	/** Less room above, as in the peek and on a database's page, whose titles sit close under their bar as in Notion's */
 	isTight?: boolean;
 	/** Sets the cover or where it is cut */
 	onSet: (name: THeaderKey, value: string | number | null) => void;
@@ -190,7 +184,7 @@ interface TPageHeaderProps {
  * policy. In dark mode the cover is dimmed, so a bright image doesn't glare above the dark page.
  */
 export const PageCover: React.FC<TPageCoverProps> = (props) => {
-	const { path, cover, position = null, readOnly, onSet } = props;
+	const { path, cover, position = null, readOnly, isInPeek = false, onSet } = props;
 	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(false);
 	// While repositioning, the position shown, which Save position keeps
@@ -223,8 +217,15 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 	};
 
 	return (
-		// eslint-disable-next-line design/no-raw-px -- Notion's cover: 30% of the window, between 160 and 280px
-		<div className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full">
+		// Notion's cover: 30% of the window, between 160 and 280px, and 190px in a peek, so its properties stay in view
+		<div
+			data-page-cover=""
+			className={cn(
+				'group/cover relative w-full',
+				// eslint-disable-next-line design/no-raw-px -- Notion's sizes, above
+				isInPeek ? 'h-[190px]' : 'h-[30vh] max-h-[280px] min-h-[160px]'
+			)}
+		>
 			{upload.input}
 			<div
 				className={cn(
@@ -323,7 +324,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_13%,transparent)] transition-transform duration-100 active:scale-97',
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_11%,transparent)] transition-transform duration-100 active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}
@@ -369,6 +370,8 @@ interface TPageCoverProps {
 	/** `cover_position`, from 0 for the image's top to 1 for its bottom; the middle without one */
 	position?: number | null;
 	readOnly: boolean;
+	/** In a peek, where it is Notion's 190px so the row's properties show under it */
+	isInPeek?: boolean;
 	onSet: TPageHeaderProps['onSet'];
 }
 

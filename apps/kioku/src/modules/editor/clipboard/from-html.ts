@@ -98,7 +98,7 @@ class HtmlBlocks {
 			const spec = this.registry.claimWith(this.registry.require('image'), attrs);
 			return newBlock(spec, attrs);
 		}
-		return newBlock(this.registry.require('text'), {}, line.content);
+		return newBlock(this.registry.defaultBlock, {}, line.content);
 	}
 
 	// Inline nodes as a line, read by ProseMirror's parser with the marks below
@@ -135,7 +135,7 @@ class HtmlBlocks {
 	private withChildren(kind: string, attrs: TBlockAttrs, blocks: readonly Node[]): Node {
 		const spec = this.registry.require(kind);
 		const [first, ...rest] = blocks;
-		const isLine = first?.attrs['kind'] === 'text' && first.childCount === 1;
+		const isLine = this.registry.isDefault(first?.attrs['kind']) && first?.childCount === 1;
 		const line = isLine ? first.child(0) : nodeType('line').create({ key: newLineKey() });
 		const nested = isLine ? rest : blocks;
 		const content =

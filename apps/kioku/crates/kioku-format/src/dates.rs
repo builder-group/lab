@@ -3,6 +3,9 @@
 //! importer, writes it through [`DateValue::to_json`], or [`written`] for a value handed to it, and every reader reads
 //! it through [`from_json`].
 //!
+//! Also the words a date filter takes for a day or a period relative to the reader's day, by the spec's section 7.6:
+//! [`RELATIVE_DAYS`], read with [`relative_day`], and [`WINDOWS`], read with [`window`].
+//!
 //! ```
 //! use kioku_format::dates::{self, DateValue};
 //! use serde_json::json;
@@ -14,7 +17,7 @@
 //! assert_eq!(dates::written(&json!({ "start": "2026-11-30", "end": null })), Some(json!("2026-11-30")));
 //! ```
 
-use chrono::{NaiveDate, NaiveDateTime, NaiveTime};
+use chrono::{Datelike, Duration, Months, NaiveDate, NaiveDateTime, NaiveTime};
 use serde_json::Value;
 
 /// A date value: a day, a day and a time, or a range of either
@@ -124,10 +127,244 @@ pub fn from_json(value: &Value) -> Option<DateValue> {
     }
 }
 
+/// Periods `within` takes, relative to the reader's day, in the order a filter offers them. "past" and "next" periods
+/// include the day; weeks start on Monday and quarters in January, April, July and October.
+pub const WINDOWS: &[&str] = &[
+    "today",
+    "yesterday",
+    "tomorrow",
+    "this_week",
+    "last_week",
+    "next_week",
+    "this_month",
+    "last_month",
+    "this_quarter",
+    "last_quarter",
+    "past_7_days",
+    "past_30_days",
+    "past_90_days",
+    "next_7_days",
+    "next_30_days",
+    "this_year",
+    "past_year",
+    "next_year",
+];
+
+/// A day a date filter's `is`, `after`, `before`, `on_or_after` and `on_or_before` take besides a date, as Notion's
+/// relative dates: its word, and how many months and then days it is from the reader's day
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "specta", derive(serde::Serialize, specta::Type))]
+pub struct RelativeDay {
+    /// Its word, such as `one_week_ago`
+    pub name: &'static str,
+    /// Months from the reader's day, a shorter month's last day for a day it doesn't have
+    pub months: i32,
+    /// Days from the reader's day, after the months
+    pub days: i32,
+}
+
+/// The relative days a date filter takes, in the order a filter offers them
+pub const RELATIVE_DAYS: &[RelativeDay] = &[
+    RelativeDay {
+        name: "today",
+        months: 0,
+        days: 0,
+    },
+    RelativeDay {
+        name: "yesterday",
+        months: 0,
+        days: -1,
+    },
+    RelativeDay {
+        name: "tomorrow",
+        months: 0,
+        days: 1,
+    },
+    RelativeDay {
+        name: "one_week_ago",
+        months: 0,
+        days: -7,
+    },
+    RelativeDay {
+        name: "one_week_from_now",
+        months: 0,
+        days: 7,
+    },
+    RelativeDay {
+        name: "one_month_ago",
+        months: -1,
+        days: 0,
+    },
+    RelativeDay {
+        name: "one_month_from_now",
+        months: 1,
+        days: 0,
+    },
+];
+
+/// The day a relative day's word names from `today`, see [`RELATIVE_DAYS`]; `None` for another word or a date
+///
+/// ```
+/// use chrono::NaiveDate;
+/// use kioku_format::dates::relative_day;
+///
+/// let day = |text| NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();
+/// assert_eq!(relative_day("one_month_ago", day("2026-12-02")), Some(day("2026-11-02")));
+/// assert_eq!(relative_day("one_month_ago", day("2026-03-31")), Some(day("2026-02-28")));
+/// assert_eq!(relative_day("2026-12-02", day("2026-12-02")), None);
+/// ```
+#[must_use]
+pub fn relative_day(name: &str, today: NaiveDate) -> Option<NaiveDate> {
+    let relative = RELATIVE_DAYS.iter().find(|day| day.name == name)?;
+    let months = Months::new(relative.months.unsigned_abs());
+    let moved = if relative.months < 0 {
+        today.checked_sub_months(months)?
+    } else {
+        today.checked_add_months(months)?
+    };
+    moved.checked_add_signed(Duration::days(i64::from(relative.days)))
+}
+
+/// The days a period of [`WINDOWS`] covers from `today`, both ends included; `None` for another word
+#[must_use]
+pub fn window(name: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
+    let monday = today - Duration::days(i64::from(today.weekday().num_days_from_monday()));
+    let month = today.with_day(1)?;
+    let quarter = NaiveDate::from_ymd_opt(today.year(), (today.month0() / 3) * 3 + 1, 1)?;
+    let days =
+        |back: i64, ahead: i64| (today - Duration::days(back), today + Duration::days(ahead));
+    let months = |n: u32| Months::new(n);
+    Some(match name {
+        "today" | "yesterday" | "tomorrow" => {
+            let day = relative_day(name, today)?;
+            (day, day)
+        }
+        "this_week" => (monday, monday + Duration::days(6)),
+        "last_week" => (monday - Duration::days(7), monday - Duration::days(1)),
+        "next_week" => (monday + Duration::days(7), monday + Duration::days(13)),
+        "this_month" => (
+            month,
+            month.checked_add_months(months(1))? - Duration::days(1),
+        ),
+        "last_month" => (
+            month.checked_sub_months(months(1))?,
+            month - Duration::days(1),
+        ),
+        "this_quarter" => (
+            quarter,
+            quarter.checked_add_months(months(3))? - Duration::days(1),
+        ),
+        "last_quarter" => (
+            quarter.checked_sub_months(months(3))?,
+            quarter - Duration::days(1),
+        ),
+        "past_7_days" => days(6, 0),
+        "past_30_days" => days(29, 0),
+        "past_90_days" => days(89, 0),
+        "next_7_days" => days(0, 6),
+        "next_30_days" => days(0, 29),
+        "this_year" => (
+            today.with_ordinal(1)?,
+            NaiveDate::from_ymd_opt(today.year(), 12, 31)?,
+        ),
+        // From the day after the same day a year ago, and to the day before it a year on, so each covers 365 or 366
+        // days like the other periods
+        "past_year" => (
+            today.checked_sub_months(months(12))? + Duration::days(1),
+            today,
+        ),
+        "next_year" => (
+            today,
+            today.checked_add_months(months(12))? - Duration::days(1),
+        ),
+        _ => return None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    fn day(text: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap()
+    }
+
+    #[test]
+    fn weeks_start_on_monday() {
+        // 27 Nov 2026 is a Friday
+        let today = day("2026-11-27");
+        assert_eq!(
+            window("this_week", today),
+            Some((day("2026-11-23"), day("2026-11-29")))
+        );
+        assert_eq!(
+            window("last_week", today),
+            Some((day("2026-11-16"), day("2026-11-22")))
+        );
+        assert_eq!(
+            window("past_7_days", today),
+            Some((day("2026-11-21"), today))
+        );
+    }
+
+    #[test]
+    fn quarters_and_longer_windows_cover_their_days() {
+        let today = day("2026-11-27");
+        assert_eq!(
+            window("this_quarter", today),
+            Some((day("2026-10-01"), day("2026-12-31")))
+        );
+        assert_eq!(
+            window("last_quarter", day("2026-02-10")),
+            Some((day("2025-10-01"), day("2025-12-31")))
+        );
+        assert_eq!(
+            window("next_30_days", today),
+            Some((today, day("2026-12-26")))
+        );
+        assert_eq!(
+            window("past_90_days", today),
+            Some((day("2026-08-30"), today))
+        );
+        assert_eq!(window("past_year", today), Some((day("2025-11-28"), today)));
+        assert_eq!(window("next_year", today), Some((today, day("2027-11-26"))));
+        for name in WINDOWS {
+            assert!(window(name, today).is_some(), "{name}");
+        }
+        assert_eq!(relative_day("tomorrow", today), Some(day("2026-11-28")));
+        assert_eq!(relative_day("2026-11-27", today), None);
+    }
+
+    #[test]
+    fn relative_days_count_months_then_days_from_the_readers_day() {
+        let today = day("2026-12-02");
+        assert_eq!(relative_day("one_week_ago", today), Some(day("2026-11-25")));
+        assert_eq!(
+            relative_day("one_week_from_now", today),
+            Some(day("2026-12-09"))
+        );
+        assert_eq!(
+            relative_day("one_month_ago", today),
+            Some(day("2026-11-02"))
+        );
+        assert_eq!(
+            relative_day("one_month_from_now", today),
+            Some(day("2027-01-02"))
+        );
+        // A month without the day takes its last
+        assert_eq!(
+            relative_day("one_month_from_now", day("2027-01-31")),
+            Some(day("2027-02-28"))
+        );
+        for relative in RELATIVE_DAYS {
+            assert!(
+                relative_day(relative.name, today).is_some(),
+                "{}",
+                relative.name
+            );
+        }
+    }
 
     #[test]
     fn a_stored_value_reads_back_as_written() {

@@ -6,36 +6,30 @@ Imported from Notion's API on DATE.
 | | |
 | --- | --- |
 | Pages | 4 |
-| Databases | 6 |
-| Rows | 10 |
-| Relation links | 3 resolved, 0 to pages not imported |
-| Links between pages | 7 resolved, 2 to pages not imported |
-| Embedded views | 4 |
+| Databases | 8 |
+| Rows | 12 |
+| Relation links | 5 resolved, 0 to pages not imported |
+| Links to pages and databases | 10 resolved, 1 to what wasn't imported, kept as links to Notion |
+| View blocks | 5 |
 | Files | 7 |
-| Files that couldn't be downloaded | 0 |
-| Pages and databases the integration couldn't read | 1 |
+| Files that couldn't be downloaded | 2 |
+| Pages and databases the integration couldn't read | 2 |
 
 ## Left out or changed
 
-- Blocks the API doesn't read: button: 1
-- Files that couldn't be downloaded: 1
+- Buttons, whose label and actions Notion's API doesn't give: 1
+- Google Drive files, whose name and link Notion's API doesn't give, to add again as bookmarks: 1
 - Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
+- Synced blocks whose original's page wasn't imported, kept in the first page showing them, which the other copies embed: 1
 - Tabs, imported as a toggle for each tab: 1
-- Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day: 1
 - Views Kioku has no layout for: form views: 1
+- Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view: 5
 
 ## Repeating templates
 
-Notion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.
-
-- `life-hub/daily-tracking`: @Today every day
-- `life-hub/journal`: @Today every day
-- `life-hub/weekly-reviews`: New week every week, for the pages of `life-hub/journal` to link to
-- `life-hub/weekly-reviews`: new pages are named like its rows, `{{start:DD.MM}} - {{end:DD.MM}}`
-- `life-hub/journal`: @Today links each page to the day's page in `life-hub/daily-tracking` through Tracking
-- `life-hub/journal`: @Today links each page to the week's page in `life-hub/weekly-reviews` through Week
+Notion's API doesn't say which templates repeat, so none of the imported ones does. To make one repeat, open the menu next to New in its database, then the template's ⋯ › Repeat.
 
 ## Properties
 
@@ -43,10 +37,21 @@ Notion's API doesn't say when templates repeat. These are templates titled @Toda
 - `life-hub/tasks`: Click is left out, since buttons have no value
 - `life-hub/tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
 
+## Files that couldn't be downloaded
+
+Notion still has these on its pages, and importing again into a new folder tries them again.
+
+- lost.png in `life-hub`: Notion answered 403 download_failed: the file answered 403
+- cover in `life-hub/weekly-review`: images.example.com refused the connection
+
 ## Not shared with the integration
 
-Share these with the integration in Notion, then import again into a new folder.
+Share these with the integration in Notion, then import again into a new folder. A synced block's original is on another page, which is the one to share.
 
 ### Page: 1
 
 - [90000000000000000000000000000001](https://www.notion.so/90000000000000000000000000000001) in `life-hub/weekly-review`
+
+### Synced block's original: 1
+
+- [72000000000000000000000000000001](https://www.notion.so/72000000000000000000000000000001) in `life-hub/weekly-review`

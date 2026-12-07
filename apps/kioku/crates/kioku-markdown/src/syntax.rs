@@ -74,8 +74,8 @@ pub(crate) fn trailing_anchor(text: &str) -> Option<(usize, usize, usize)> {
     Some((caret, trimmed.len(), text_end))
 }
 
-/// `( letter | digit ) , { letter | digit | "-" }`
-pub(crate) fn is_anchor_id(id: &str) -> bool {
+/// Whether `id` is a block anchor's id, `( letter | digit ) , { letter | digit | "-" }` (the spec's section 8.4)
+pub fn is_anchor_id(id: &str) -> bool {
     id.as_bytes().first().is_some_and(u8::is_ascii_alphanumeric)
         && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
