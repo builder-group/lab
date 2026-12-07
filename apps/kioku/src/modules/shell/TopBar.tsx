@@ -132,7 +132,8 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
 							className={cn(
-								'gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100',
+								// A crumb with nowhere to go (the page itself) keeps its text: it is a place, not an unavailable action
+								'gap-1.5 text-sm disabled:text-[var(--intent-text,var(--muted))] data-disabled:text-[var(--intent-text,var(--muted))]',
 								isLast && '[--intent-text:var(--base-content)]',
 								// Only once every parent is folded may the page's title give way
 								isPage && isAllFolded ? 'min-w-0 shrink' : 'shrink-0',

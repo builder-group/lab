@@ -70,7 +70,8 @@
 	--gray-200: oklch(93.2% 0.0028 290);
 	/* macOS's label in dark, white at 84.7% over the window */
 	--gray-250: oklch(88.6% 0 0);
-	--gray-700: oklch(32.93% 0.0017 286.3);
+	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the #333333 sidebar */
+	--gray-650: oklch(40% 0.0015 286.3);
 	--gray-750: oklch(28.5% 0.0019 286.3);
 	/*
 	 * macOS's dark sidebar and toolbar as they draw on a dark desktop, #333333: System Settings', Finder's and Notes'
@@ -230,7 +231,7 @@
 	--base-300: var(--gray-775);
 	--base-content: var(--gray-250);
 	--overlay: var(--gray-750);
-	--neutral: var(--gray-700);
+	--neutral: var(--gray-650);
 	--neutral-content: var(--gray-150);
 	--control: oklch(100% 0 0 / 0.247);
 	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
