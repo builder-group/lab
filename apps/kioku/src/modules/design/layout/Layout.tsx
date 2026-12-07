@@ -169,6 +169,27 @@ const Layout: React.FC = () => (
 					</WindowHeader>
 				</Card>
 			</Row>
+			<Row
+				label="States"
+				rule="A bar's icon buttons and labeled buttons alike, as macOS's toolbar items: the hover fill, pressed, the ring on keyboard focus, selected for the open panel's button, disabled"
+				isWide
+			>
+				<States>
+					{(pin) => (
+						<Card>
+							<WindowHeader isDragRegion={false} className="gap-0.5 px-2">
+								<IconButton label="Close" size="large" {...pin}>
+									<ChevronsRightIcon />
+								</IconButton>
+								<Button variant="ghost" size="large" className="gap-1.5" {...pin}>
+									<HistoryIcon />
+									History
+								</Button>
+							</WindowHeader>
+						</Card>
+					)}
+				</States>
+			</Row>
 		</Section>
 		<Section
 			title="Sidebar"
