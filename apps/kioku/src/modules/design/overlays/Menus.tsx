@@ -94,7 +94,7 @@ export const Menus: React.FC = () => (
 		</Row>
 		<Row label="ContextMenu" rule="The same rows at the pointer on right click, for one object">
 			<ContextMenu>
-				<ContextMenuTrigger className="border-base-content/15 text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm">
+				<ContextMenuTrigger className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm">
 					Right-click here
 				</ContextMenuTrigger>
 				<ContextMenuContent className="w-(--w-menu)">
@@ -180,7 +180,7 @@ const PointerMenuExample: React.FC = () => {
 					event.preventDefault();
 					setAt({ x: event.clientX, y: event.clientY });
 				}}
-				className="border-base-content/15 text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
+				className="border-separator-strong text-subtle flex h-16 w-56 items-center justify-center rounded border border-dashed text-sm"
 			>
 				Right-click a row here
 			</div>

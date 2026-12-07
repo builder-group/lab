@@ -61,7 +61,7 @@ export const buttonVariants = cva(
 		'focus-visible:outline-ring',
 		'disabled:pointer-events-none disabled:opacity-55 data-disabled:pointer-events-none data-disabled:opacity-55',
 		'[&_svg]:pointer-events-none [&_svg]:shrink-0',
-		'data-selected:bg-base-content/5 data-selected:text-base-content',
+		'data-selected:bg-fill-selected data-selected:text-base-content',
 		'group/button'
 	],
 	{
@@ -72,7 +72,7 @@ export const buttonVariants = cva(
 					'disabled:bg-base-content/5 data-disabled:bg-base-content/5 disabled:text-subtle data-disabled:text-subtle border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_11%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)] hover:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))]',
 				soft: 'bg-[color:var(--intent-bg-soft,color-mix(in_oklab,var(--base-content)_5%,transparent))] text-[var(--intent-text,var(--base-content))] hover:bg-[color:var(--intent-bg-soft-hover,color-mix(in_oklab,var(--base-content)_8%,transparent))] active:brightness-97',
 				ghost:
-					'inactive:data-selected:bg-base-content/4 inactive:data-selected:text-muted bg-transparent text-[var(--intent-text,var(--muted))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_5%,transparent))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 data-popup-open:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_5%,transparent))] data-popup-open:text-[var(--intent-text-hover,var(--base-content))]',
+					'inactive:data-selected:text-muted bg-transparent text-[var(--intent-text,var(--muted))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_5%,transparent))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 data-popup-open:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_5%,transparent))] data-popup-open:text-[var(--intent-text-hover,var(--base-content))]',
 				outline:
 					'border-[color:var(--intent-border,color-mix(in_oklab,var(--base-content)_11%,transparent))] bg-transparent text-[var(--intent-text,var(--base-content))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_5%,transparent))] active:brightness-97',
 				link: 'bg-transparent text-[var(--intent-text,var(--link))] underline-offset-2 hover:underline disabled:opacity-40',
@@ -92,17 +92,18 @@ export const buttonVariants = cva(
 				'auto': 'h-auto gap-1',
 				'auto-sm': 'h-auto gap-1 text-sm',
 				'auto-xs': 'h-auto gap-1 text-xs',
-				'xs': "h-(--h-control-xs) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'sm': "h-(--h-control-sm) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				'xs': "h-(--h-control-regular) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				'sm': "h-(--h-control-large) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'base':
-					"h-(--h-control-base) gap-2 px-2.5 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
-				'lg': "h-(--h-control-lg) gap-2 px-4 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
+					"h-(--h-control-large) gap-2 px-2.5 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
+				'lg': "h-(--h-control-xl) gap-2 px-4 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				// Kioku's in-row action, such as New page inside on a sidebar row
 				'icon-2xs': "size-5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-xs': "size-(--h-control-xs) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-sm': "size-(--h-control-sm) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-sm-narrow': "h-(--h-control-sm) px-1 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-base': "size-(--h-control-base) [&_svg:not([class*='size-'])]:size-(--icon-base)",
+				'icon-xs': "size-(--h-control-regular) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				'icon-sm': "size-(--h-control-large) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				'icon-sm-narrow':
+					"h-(--h-control-large) px-1 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
+				'icon-base': "size-(--h-control-large) [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				// The window's top bars, one size in all of them
 				'icon-bar': "size-(--h-bar-button) [&_svg:not([class*='size-'])]:size-(--icon-bar)"
 			} satisfies Record<TButtonSize, string>,

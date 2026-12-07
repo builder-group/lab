@@ -135,7 +135,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-base-content/5 data-popup-open:bg-base-content/5 rounded text-left transition-colors duration-100',
+					'hover:bg-fill-hover data-popup-open:bg-fill-pressed rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
@@ -207,7 +207,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 						onPointerDown={drag?.start}
 						className={cn(
 							trigger,
-							'hover:bg-base-content/5 data-popup-open:bg-base-content/5',
+							'hover:bg-fill-hover data-popup-open:bg-fill-pressed',
 							drag?.carried != null && 'opacity-40'
 						)}
 					>
@@ -934,8 +934,8 @@ const OptionRows: React.FC<{
 						key={option.name}
 						style={{ height: OPTION_ROW }}
 						className={cn(
-							'hover:bg-base-content/4 has-data-popup-open:bg-base-content/4 flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/5'
+							'hover:bg-fill-hover has-data-popup-open:bg-fill-pressed flex items-center gap-1 rounded px-1',
+							reorder.target === at && 'bg-fill-hover'
 						)}
 					>
 						<span
@@ -1162,7 +1162,7 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-base-content/11 size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
+						className="border-separator size-4 shrink-0 rounded-(--radius-inline) border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}

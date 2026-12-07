@@ -75,9 +75,9 @@ const tileVariants = cva(
 	{
 		variants: {
 			variant: {
-				card: 'bg-base-100 shadow-card hover:shadow-plate border-[0.5px] border-(--card-edge) hover:bg-[color:color-mix(in_oklab,var(--base-content)_2%,var(--base-100))]',
+				card: 'bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover border-[0.5px] border-(--card-edge)',
 				dashed:
-					'border-base-content/15 hover:border-base-content/25 hover:bg-base-content/3 border border-dashed bg-transparent'
+					'border-separator-strong hover:border-separator-strong hover:bg-fill-hover border border-dashed bg-transparent'
 			} satisfies Record<(typeof TILE_VARIANTS)[number], string>
 		},
 		defaultVariants: { variant: 'card' }
@@ -87,7 +87,7 @@ const tileVariants = cva(
 const previewVariants = cva('relative flex w-full shrink-0 overflow-hidden', {
 	variants: {
 		variant: {
-			card: 'bg-base-300 border-base-content/8 border-b-[0.5px]',
+			card: 'bg-base-300 border-separator border-b-[0.5px]',
 			dashed: 'text-faint items-center justify-center'
 		} satisfies Record<(typeof TILE_VARIANTS)[number], string>,
 		size: {

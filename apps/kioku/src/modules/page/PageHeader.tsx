@@ -74,7 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				disabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
-					'hover:bg-base-content/5 -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
+					'hover:bg-fill-hover -ml-1 flex shrink-0 items-center justify-center rounded p-1 transition-colors duration-100 disabled:hover:bg-transparent'
 				)}
 			>
 				<IconGlyph icon={icon} owner={owner} size={isInline ? 'title' : 'header'} />
@@ -324,7 +324,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_11%,transparent)] transition-transform duration-100 active:scale-97',
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform duration-100 active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}

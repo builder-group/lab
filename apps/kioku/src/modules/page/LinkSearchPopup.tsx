@@ -272,7 +272,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
 					// The menu row's highlight, so every list of the editor highlights alike
-					className="flex size-8 items-center justify-center rounded text-xl leading-none data-highlighted:bg-(color:--menu-row-highlight)"
+					className="list-row flex size-8 items-center justify-center rounded text-xl leading-none"
 				>
 					{item.emoji}
 				</div>

@@ -65,7 +65,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 		<Tile
 			key="tour"
 			variant="dashed"
-			preview={<CompassIcon className="size-(--icon-lg)" />}
+			preview={<CompassIcon className="size-(--icon-xl)" />}
 			title="Take the tour"
 			meta={['Sample workspace']}
 			onClick={home.onTour}
@@ -286,7 +286,7 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 	if (state.status === 'gone') {
 		return (
 			<span className="text-faint flex flex-1 items-center justify-center">
-				<FolderXIcon className="size-(--icon-lg)" />
+				<FolderXIcon className="size-(--icon-xl)" />
 			</span>
 		);
 	}
@@ -319,7 +319,7 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 		<Tile
 			size="sm"
 			aria-label={title}
-			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-lg)" />}
+			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-xl)" />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),
@@ -347,7 +347,7 @@ const CardIcon: React.FC<{ card: PageCard; className?: string }> = (props) => {
 	const Glyph = card.isDatabase ? Table2Icon : FileTextIcon;
 	return (
 		<span aria-hidden className={cn('icon-glyph text-faint', className)}>
-			<Glyph className="size-full" strokeWidth={1.5} />
+			<Glyph className="size-full [--icon-stroke:var(--icon-stroke-large)]" />
 		</span>
 	);
 };

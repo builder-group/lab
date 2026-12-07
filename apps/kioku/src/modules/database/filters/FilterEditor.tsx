@@ -562,7 +562,7 @@ const RuleList: React.FC<{
 					{isCondition(node) ? (
 						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
-						<div className="bg-base-content/4 border-base-content/8 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
+						<div className="bg-fill-subtle border-separator flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}

@@ -102,7 +102,7 @@ const PickerRow: React.FC<{
 			type="button"
 			onClick={onClick}
 			className={cn(
-				'hover:bg-base-content/5 focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
+				'hover:bg-fill-hover focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
 				isMuted ? 'text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>

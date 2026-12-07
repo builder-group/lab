@@ -51,7 +51,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}
 						onChange={(value) => onSet(rows, setting.name, value)}
-						className="h-(--h-control-sm) min-w-24 flex-1"
+						className="h-(--h-control-large) min-w-24 flex-1"
 					/>
 				</div>
 			) : (

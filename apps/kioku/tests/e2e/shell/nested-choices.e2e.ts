@@ -111,7 +111,7 @@ test.describe('nested choices', () => {
 		await expect(turn).toBeVisible();
 	});
 
-	test('should walk a floating menu’s rows with ↑ and ↓ from its name field, ringing only the row the keys reached', async ({
+	test('should walk a floating menu’s rows with ↑ and ↓ from its name field, highlighting the row the keys reached as the pointer does', async ({
 		page,
 		playground
 	}) => {
@@ -128,18 +128,18 @@ test.describe('nested choices', () => {
 		await page.keyboard.press('ArrowDown');
 		await expect(changeType).toBeFocused();
 		await expect(page.getByRole('dialog', { name: 'Change type' })).toBeHidden();
-		await expect.poll(() => ring(changeType)).not.toBe('none');
+		await expect.poll(() => highlight(changeType)).not.toBe(NONE);
 		await page.keyboard.press('ArrowUp');
 		await page.keyboard.press('ArrowUp');
 		await expect(name).toBeFocused();
 
-		// The pointer's highlight is the fill alone
+		// The pointer highlights a row as the keys do, one look for both, as macOS's menus
 		await page.keyboard.press('ArrowDown');
-		await expect.poll(() => ring(edit)).not.toBe('none');
+		const keyed = await highlight(edit);
+		expect(keyed).not.toBe(NONE);
 		const hide = page.getByRole('button', { name: 'Hide', exact: true });
 		await hide.hover();
-		await expect.poll(() => ring(edit)).toBe('none');
-		expect(await ring(hide)).toBe('none');
+		await expect.poll(() => highlight(hide)).toBe(keyed);
 	});
 
 	test('should drill into a panel’s page under its ← Title × header, go back with ←, and close with Escape or ×', async ({
@@ -295,9 +295,11 @@ function header(page: Page, name: string): Locator {
 	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
 }
 
-// Notion's keyboard ring is the row's shadow
-function ring(row: Locator): Promise<string> {
-	return row.evaluate((el) => getComputedStyle(el).boxShadow);
+// A row's highlight is its fill
+const NONE = 'rgba(0, 0, 0, 0)';
+
+function highlight(row: Locator): Promise<string> {
+	return row.evaluate((el) => getComputedStyle(el).backgroundColor);
 }
 
 function right(of: { x: number; width: number }): number {

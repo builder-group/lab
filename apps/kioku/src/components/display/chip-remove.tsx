@@ -16,7 +16,7 @@ export const ChipRemove: React.FC<{ label: string; onRemove: () => void }> = (pr
 				event.stopPropagation();
 				onRemove();
 			}}
-			className="hover:bg-base-content/8 focus-visible:outline-ring flex size-4 shrink-0 items-center justify-center rounded-(--radius-inline) text-current opacity-55 outline-none hover:opacity-100"
+			className="hover:bg-fill-hover focus-visible:outline-ring flex size-4 shrink-0 items-center justify-center rounded-(--radius-inline) text-current opacity-55 outline-none hover:opacity-100"
 		>
 			<XIcon className="size-(--icon-xs)" />
 		</button>

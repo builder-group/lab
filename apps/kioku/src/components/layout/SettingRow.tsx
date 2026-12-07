@@ -27,7 +27,7 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-slot="setting-row"
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'flex gap-x-6 gap-y-3 p-4 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'data-highlighted:bg-surface-hover flex gap-x-6 gap-y-3 p-4 transition-colors duration-300',
 				isStacked ? 'flex-col' : 'items-center justify-between',
 				isBeside && 'flex-wrap',
 				isAligned && !isStacked && '@max-xl:flex-col @max-xl:items-start @xl:justify-start',

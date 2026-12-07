@@ -36,7 +36,7 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'border-base-content/11 bg-base-content/5 relative flex w-fit items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-0.5',
+				'border-separator bg-fill-subtle relative flex w-fit items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-0.5',
 				size === 'xs' && 'rounded p-[1.5px]',
 				className
 			)}

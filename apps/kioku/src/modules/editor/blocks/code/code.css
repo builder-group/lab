@@ -24,7 +24,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 2px;
-	height: var(--h-control-xs);
+	height: var(--h-control-regular);
 	padding: 0 4px 0 6px;
 	border-radius: var(--radius-handle);
 	font-family: var(--font-sans);

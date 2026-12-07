@@ -112,7 +112,7 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 					keepMounted
 					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
 				>
-					<CheckIcon className="size-(--icon-xs)" strokeWidth={2.5} />
+					<CheckIcon className="size-(--icon-xs) [--icon-stroke:var(--icon-stroke-check)]" />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
@@ -151,7 +151,7 @@ export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) =>
 			{children}
 			<MenuTrailing>
 				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
-					<CheckIcon className="text-base-content" strokeWidth={2.25} />
+					<CheckIcon className="text-base-content" />
 				</MenuPrimitive.RadioItemIndicator>
 			</MenuTrailing>
 		</MenuPrimitive.RadioItem>

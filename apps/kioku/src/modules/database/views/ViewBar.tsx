@@ -115,7 +115,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				className={cn(
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
-					!views.layout.hasTopLine && 'border-base-content/11 border-b-[0.5px]',
+					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
 					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
@@ -908,7 +908,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			{ordered.map((property, i) => (
 				<div
 					key={property.name}
-					className={cn(row, drag?.to === i && 'bg-base-content/5')}
+					className={cn(row, drag?.to === i && 'bg-fill-hover')}
 					style={{ height: ROW_HEIGHT }}
 				>
 					<span

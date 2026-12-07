@@ -148,7 +148,7 @@ const HasPagesNote: React.FC<{ count: number }> = (props) => {
 	const { count } = props;
 	const pages = counted(count, 'page', 'pages');
 	return (
-		<p role="note" className="bg-base-content/4 text-muted rounded px-2.5 py-2 text-xs">
+		<p role="note" className="bg-fill-subtle text-muted rounded px-2.5 py-2 text-xs">
 			This workspace already has {pages}, and Notion's pages go in beside them. To keep them apart,
 			import into a new workspace.
 		</p>
@@ -183,7 +183,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 					<p className="text-base-content text-sm tabular-nums">
 						{state.isStopping ? 'Stopping…' : `${state.phase}${progress}${requests}`}
 					</p>
-					<div className="bg-base-content/5 h-1 overflow-hidden rounded-full">
+					<div className="bg-fill-selected h-1 overflow-hidden rounded-full">
 						<div
 							className="bg-primary duration-base h-full transition-[width]"
 							style={{ width: `${Math.round(share * 100)}%` }}

@@ -92,7 +92,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 				type="button"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset flex h-9 w-full items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-3 text-left text-sm transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
+				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover flex h-9 w-full items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-3 text-left text-sm transition-colors duration-100 outline-none select-none"
 			>
 				<ChevronRightIcon
 					className={cn(

@@ -249,7 +249,7 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
-	<div className="border-base-content/8 border-t-[0.5px] p-1">
+	<div className="border-separator border-t-[0.5px] p-1">
 		<Button variant="ghost" size="xs" className="w-full justify-start" onClick={props.onClick}>
 			<PlusIcon />
 			Add advanced filter
@@ -305,13 +305,13 @@ export const PropertyPicker: React.FC<{
 
 // A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-base-content/11 bg-base-100 shadow-plate flex h-(--h-control-xs) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-separator bg-base-100 shadow-plate flex h-(--h-control-regular) max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
-	'border-base-content/11 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
+	'border-separator flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
 const SEGMENT_BUTTON =
-	'outline-none transition-colors duration-100 hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/5';
+	'outline-none transition-colors duration-100 hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-fill-pressed';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -356,7 +356,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 				</RuleChip>
 			) : null}
 			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
-				<span aria-hidden className="bg-base-content/11 mx-0.5 h-4 w-px" />
+				<span aria-hidden className="bg-separator mx-0.5 h-4 w-px" />
 			) : null}
 			{rules > 0 ? (
 				<RuleChip
@@ -412,7 +412,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-subtle hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-xs) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset inline-flex h-(--h-control-regular) shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -663,7 +663,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						style={{ height: SORT_ROW }}
 						className={cn(
 							'flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-base-content/5'
+							reorder.target === at && 'bg-fill-hover'
 						)}
 					>
 						<span

@@ -47,7 +47,7 @@ export const SwitchMark: React.FC<{ isOn?: boolean }> = (props) => {
 
 // The thumb is 12px in a 28 × 16px track, 1.5px from its edge
 const SWITCH_TRACK =
-	'border-base-content/11 bg-neutral data-checked:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent';
+	'border-separator bg-neutral data-checked:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent';
 
 const SWITCH_THUMB =
 	'bg-primary-content shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform data-checked:translate-x-3 motion-reduce:transition-none';

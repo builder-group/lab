@@ -92,7 +92,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 									{/* The check at the row's end, as in every menu and picker */}
 									<span className={OVERLAY_ICON_SLOT}>
 										<SelectPrimitive.ItemIndicator className="text-base-content flex">
-											<CheckIcon strokeWidth={2.25} />
+											<CheckIcon />
 										</SelectPrimitive.ItemIndicator>
 									</span>
 								</SelectPrimitive.Item>

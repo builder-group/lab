@@ -478,9 +478,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 														onToggle={() => onToggleGroup(item.key)}
 														className={cn(
 															'mb-0.5 w-full rounded-(--radius-card)',
-															isSub
-																? 'hover:bg-base-content/5'
-																: 'bg-base-content/4 hover:bg-base-content/8'
+															isSub ? 'hover:bg-fill-hover' : 'bg-fill-subtle hover:bg-fill-hover'
 														)}
 													/>
 												</th>

@@ -32,16 +32,16 @@ export const inputVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: 'bg-base-100 border-base-content/11 focus:outline-field border-[0.5px]',
+				default: 'bg-base-100 border-separator focus:outline-field border-[0.5px]',
 				blank: 'border-0 bg-transparent',
 				ghost:
-					'duration-fast hover:border-base-content/11 hover:bg-base-100 focus:border-base-content/11 focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border-[0.5px] border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
-				cell: 'hover:bg-base-content/5 focus:bg-base-content/5 bg-transparent transition-colors'
+					'duration-fast hover:border-separator hover:bg-base-100 focus:border-separator focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border-[0.5px] border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
+				cell: 'hover:bg-fill-hover focus:bg-fill-hover bg-transparent transition-colors'
 			} satisfies Record<TInputVariant, string>,
 			size: {
-				xs: 'h-(--h-control-xs) px-1.5 text-xs',
-				sm: 'h-(--h-control-sm) px-2',
-				base: 'h-(--h-control-base) px-2.5'
+				xs: 'h-(--h-control-regular) px-1.5 text-xs',
+				sm: 'h-(--h-control-large) px-2',
+				base: 'h-(--h-control-large) px-2.5'
 			} satisfies Record<(typeof INPUT_SIZES)[number], string>,
 			font: {
 				sans: '',
@@ -77,7 +77,7 @@ export const Textarea: React.FC<TTextareaProps> = (props) => {
 			className={cn(
 				'text-base-content selection:bg-primary/20 placeholder:text-faint aria-invalid:border-error w-full min-w-0 resize-none outline-none disabled:cursor-not-allowed disabled:opacity-55',
 				variant === 'default'
-					? 'bg-base-100 border-base-content/11 focus:outline-field [field-sizing:content] min-h-(--h-control-base) rounded border-[0.5px] px-2.5 py-1.5 text-sm font-normal'
+					? 'bg-base-100 border-separator focus:outline-field [field-sizing:content] min-h-(--h-control-large) rounded border-[0.5px] px-2.5 py-1.5 text-sm font-normal'
 					: '[field-sizing:content] border-0 bg-transparent p-0 text-sm font-normal',
 				className
 			)}

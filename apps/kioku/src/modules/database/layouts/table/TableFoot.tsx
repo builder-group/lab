@@ -51,7 +51,7 @@ export const TableFoot: React.FC<{
 		const shown =
 			total != null && calculation != null ? (
 				<>
-					<span className="text-faint text-2xs font-medium tracking-wider uppercase">
+					<span className="text-faint text-xs font-medium tracking-wider uppercase">
 						{calculation.short}
 					</span>
 					<span className="text-muted tabular-nums">
@@ -69,7 +69,7 @@ export const TableFoot: React.FC<{
 					aria-label={shown == null ? `Calculate ${name}` : undefined}
 					className={cn(
 						box,
-						'hover:bg-base-content/5 data-popup-open:bg-base-content/5 transition-colors duration-100',
+						'hover:bg-fill-hover data-popup-open:bg-fill-pressed transition-colors duration-100',
 						shown == null &&
 							'text-subtle opacity-0 hover:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
 					)}

@@ -323,7 +323,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 					<header
 						className={cn(
 							'flex h-9 items-center gap-1',
-							!layoutOf(view).hasTopLine && 'border-base-content/11 border-b-[0.5px]'
+							!layoutOf(view).hasTopLine && 'border-separator border-b-[0.5px]'
 						)}
 					>
 						<span className="text-muted truncate text-xs">{viewLabel}</span>
@@ -589,7 +589,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 		<section
 			aria-label="View block"
 			className={cn(
-				'border-base-content/11 bg-base-content/4 rounded-(--radius-card) border-[0.5px] p-1',
+				'border-separator bg-fill-subtle rounded-(--radius-card) border-[0.5px] p-1',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>

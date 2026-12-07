@@ -29,7 +29,7 @@ export const ShapeFoundations: React.FC = () => {
 						{radii.map((token) => (
 							<Labeled key={token.name} token={token} prefix="--radius-">
 								<span
-									className="border-base-content/15 bg-base-content/5 size-12 border-t border-l"
+									className="border-separator-strong bg-fill-subtle size-12 border-t border-l"
 									style={{ borderTopLeftRadius: `var(${token.name})` }}
 								/>
 							</Labeled>
@@ -115,7 +115,7 @@ export const ShapeFoundations: React.FC = () => {
 						{animations.map((token) => (
 							<Replay key={token.name} label={shortName(token, '--animate-')}>
 								<span
-									className="bg-overlay border-base-content/11 shadow-overlay block h-8 w-16 rounded border-[0.5px]"
+									className="bg-overlay border-separator shadow-overlay block h-8 w-16 rounded border-[0.5px]"
 									style={{ animation: `var(${token.name})` }}
 								/>
 							</Replay>
@@ -136,7 +136,7 @@ export const ShapeFoundations: React.FC = () => {
 						{layers.map((token, index) => (
 							<li key={token.name} className="flex items-center gap-3">
 								<span
-									className="bg-base-content/5 border-base-content/11 h-5 rounded-(--radius-inner) border-[0.5px]"
+									className="bg-fill-subtle border-separator h-5 rounded-(--radius-inner) border-[0.5px]"
 									style={{ width: `${String(16 + index * 20)}px` }}
 								/>
 								<span className="text-base-content text-xs">{shortName(token, '--z-')}</span>
@@ -153,7 +153,7 @@ export const ShapeFoundations: React.FC = () => {
 						<span
 							key={ring.label}
 							className={cn(
-								'bg-base-100 border-base-content/11 flex h-(--h-control-sm) items-center rounded border-[0.5px] px-2.5 text-xs',
+								'bg-base-100 border-separator flex h-(--h-control-large) items-center rounded border-[0.5px] px-2.5 text-xs',
 								ring.className
 							)}
 						>

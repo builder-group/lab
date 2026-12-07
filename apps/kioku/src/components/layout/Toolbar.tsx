@@ -17,7 +17,7 @@ export const Toolbar: React.FC<TToolbarProps> = (props) => {
 			data-slot="toolbar"
 			className={cn(
 				'flex items-center',
-				size === 'sm' ? 'h-(--h-control-sm) gap-px p-0.5' : 'h-9 gap-0.5 px-1',
+				size === 'sm' ? 'h-(--h-control-large) gap-px p-0.5' : 'h-9 gap-0.5 px-1',
 				className
 			)}
 			{...rest}
@@ -62,5 +62,5 @@ export const ToolbarMenuButton: React.FC<TButtonProps> = (props) => {
 
 /** A hairline between a toolbar's groups */
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden className="bg-base-content/11 mx-1 h-4 w-px shrink-0" />
+	<span aria-hidden className="bg-separator mx-1 h-4 w-px shrink-0" />
 );

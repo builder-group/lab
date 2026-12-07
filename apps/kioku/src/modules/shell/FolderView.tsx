@@ -16,7 +16,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 		<PageFrame className="pt-10">
 			<div className="flex items-center gap-2">
 				<span className="text-faint flex size-10 items-center justify-center">
-					<FolderIcon className="size-(--icon-title)" strokeWidth={1.5} />
+					<FolderIcon className="size-(--icon-title) [--icon-stroke:var(--icon-stroke-large)]" />
 				</span>
 				<h1 className={PAGE_TITLE}>{workspace.tree.pageTitle(folder)}</h1>
 			</div>
@@ -29,7 +29,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 							<button
 								type="button"
 								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
-								className="hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row-lg) w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
+								className="hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-lg) w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
 								<span className="text-base-content label-fade flex-1 text-sm font-medium">

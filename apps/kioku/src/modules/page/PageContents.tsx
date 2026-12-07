@@ -64,8 +64,8 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						className={cn(
 							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
 							heading.pos === current
-								? 'bg-base-content/5 text-base-content'
-								: 'text-muted hover:bg-base-content/5 hover:text-base-content'
+								? 'bg-fill-selected text-base-content'
+								: 'text-muted hover:bg-fill-hover hover:text-base-content'
 						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>

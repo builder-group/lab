@@ -73,7 +73,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					openLink('url', url);
 				}
 			}}
-			className="bg-base-content/5 hover:bg-base-content/8 text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
+			className="bg-fill-subtle hover:bg-fill-hover text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
 		>
 			{url != null && isImageFile(file) ? (
 				<img
@@ -156,7 +156,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				}}
 				placeholder="Paste a link…"
 				aria-label="Paste a link"
-				className="text-base-content placeholder:text-faint h-(--h-control-sm) bg-transparent px-1.5 text-sm outline-none"
+				className="text-base-content placeholder:text-faint h-(--h-control-large) bg-transparent px-1.5 text-sm outline-none"
 			/>
 			{isNative ? null : (
 				<input

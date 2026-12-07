@@ -22,7 +22,7 @@ const kbdVariants = cva(
 		variants: {
 			variant: {
 				default: '',
-				chip: 'bg-base-content/5 h-4 min-w-4 rounded-(--radius-inline) px-1',
+				chip: 'bg-fill-subtle h-4 min-w-4 rounded-(--radius-inline) px-1',
 				onFill: 'h-4 min-w-4 rounded-(--radius-inline) bg-current/15 px-1 text-current/80'
 			} satisfies Record<(typeof KBD_VARIANTS)[number], string>
 		},

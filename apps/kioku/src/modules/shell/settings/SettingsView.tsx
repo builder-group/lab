@@ -636,10 +636,7 @@ const SettingTarget: React.FC<{ id: string; className?: string; children: React.
 		<div
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
-			className={cn(
-				'transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
-				className
-			)}
+			className={cn('data-highlighted:bg-surface-hover transition-colors duration-300', className)}
 		>
 			{children}
 		</div>

@@ -95,7 +95,7 @@ const Layout: React.FC = () => (
 				<Tile
 					variant="dashed"
 					className="w-(--w-card)"
-					preview={<CompassIcon className="size-(--icon-lg)" />}
+					preview={<CompassIcon className="size-(--icon-xl)" />}
 					title="Take the tour"
 					meta={['Sample workspace']}
 				/>
@@ -213,7 +213,7 @@ const Layout: React.FC = () => (
 				rule="What is going on, at most three ghost actions, the one filled action that finishes, then ×"
 				isWide
 			>
-				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar
 						label="Selected pages"
 						priority={BAR_PRIORITY.selection}
@@ -232,7 +232,7 @@ const Layout: React.FC = () => (
 				</FloatingBarHost>
 			</Row>
 			<Row label="Waiting for a choice" rule="No ×: it stays until the choice is made" isWide>
-				<FloatingBarHost className="bg-base-100 border-base-content/8 h-24 w-full rounded-(--radius-card) border-[0.5px]">
+				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
 						<FloatingBarLead>
 							<HistoryIcon className="text-faint size-(--icon-sm)" />
@@ -315,7 +315,7 @@ const Layout: React.FC = () => (
 				description="isStacked puts a control below its text, for a field that needs the width"
 				isStacked
 			>
-				<div className="bg-primary/20 h-(--h-control-base) max-w-80 rounded" />
+				<div className="bg-primary/20 h-(--h-control-large) max-w-80 rounded" />
 			</SettingRow>
 			<Row
 				label="Narrow"

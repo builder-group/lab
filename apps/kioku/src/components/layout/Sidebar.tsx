@@ -20,9 +20,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-active': isActive ? '' : undefined,
 				'className': cn(
-					'group/row text-muted not-data-active:hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
+					'group/row text-muted not-data-active:hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
 					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row)",
-					'data-active:bg-base-content/8 data-active:text-base-content inactive:data-active:bg-base-content/4 inactive:data-active:text-muted',
+					'data-active:bg-fill-selected data-active:text-base-content inactive:data-active:text-muted',
 					className
 				)
 			} as React.ComponentProps<'button'>,

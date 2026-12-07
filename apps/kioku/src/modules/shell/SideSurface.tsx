@@ -94,7 +94,7 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 					}
 				}}
 				className={cn(
-					'bg-base-200 border-base-content/8 relative flex shrink-0 flex-col overflow-hidden border-l',
+					'bg-base-200 border-separator relative flex shrink-0 flex-col overflow-hidden border-l',
 					isResizing
 						? 'transition-none'
 						: 'ease-out-quint transition-[width] motion-reduce:transition-none',

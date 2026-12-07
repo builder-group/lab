@@ -55,7 +55,7 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 						<DialogTitle>Diagram</DialogTitle>
 					</DialogHeader>
 					<DialogBody className="min-h-0 flex-1 pt-0">
-						<div className="kioku-mermaid-stage bg-base-200 border-base-content/9 min-h-0 flex-1 rounded-(--radius-card) border-[0.5px] p-4">
+						<div className="kioku-mermaid-stage bg-base-200 border-separator min-h-0 flex-1 rounded-(--radius-card) border-[0.5px] p-4">
 							<MermaidDiagram source={source} />
 						</div>
 					</DialogBody>

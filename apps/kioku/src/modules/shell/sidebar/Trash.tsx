@@ -174,7 +174,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 					})
 				)}
 			</div>
-			<p className="border-base-content/8 text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
+			<p className="border-separator text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
 				Versions keep every page saved before it was deleted. Delete forever takes it off this list.
 			</p>
 		</>
@@ -191,7 +191,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			<div
 				role="listitem"
 				aria-label={title}
-				className="bg-base-content/4 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+				className="bg-fill-subtle flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 			>
 				<span className="min-w-0 flex-1 text-sm">
 					Delete <span className="font-medium">{title}</span> forever?
@@ -209,7 +209,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 		<div
 			role="listitem"
 			aria-label={title}
-			className="group/trash hover:bg-base-content/5 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+			className="group/trash hover:bg-fill-hover flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 		>
 			<button
 				type="button"

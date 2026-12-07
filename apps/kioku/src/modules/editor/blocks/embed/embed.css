@@ -45,8 +45,8 @@
 }
 
 .kioku-kernel .kioku-embed-card > svg {
-	width: var(--icon-lg);
-	height: var(--icon-lg);
+	width: var(--icon-xl);
+	height: var(--icon-xl);
 	color: var(--faint);
 	stroke-width: 1.5;
 }

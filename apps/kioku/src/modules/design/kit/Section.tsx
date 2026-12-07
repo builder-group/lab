@@ -113,10 +113,10 @@ export const SurfaceStrip: React.FC<{ children: React.ReactNode }> = (props) => 
 };
 
 const SURFACES = [
-	{ label: 'Card', className: 'bg-base-100 border-base-content/8' },
-	{ label: 'Panel', className: 'bg-base-200 border-base-content/8' },
-	{ label: 'Window', className: 'bg-base-300 border-base-content/8' },
-	{ label: 'Overlay', className: 'bg-overlay border-base-content/11 shadow-overlay' }
+	{ label: 'Card', className: 'bg-base-100 border-separator' },
+	{ label: 'Panel', className: 'bg-base-200 border-separator' },
+	{ label: 'Window', className: 'bg-base-300 border-separator' },
+	{ label: 'Overlay', className: 'bg-overlay border-separator shadow-overlay' }
 ] as const;
 
 /**
@@ -167,7 +167,7 @@ const ThemeIsland: React.FC<{ theme: 'light' | 'dark'; children: React.ReactNode
 			data-theme-preview={theme}
 			aria-label={theme === 'light' ? 'Light' : 'Dark'}
 			role="region"
-			className="bg-base-200 text-base-content border-base-content/8 flex min-w-0 flex-col gap-10 rounded-(--radius-panel) border-[0.5px] p-6"
+			className="bg-base-200 text-base-content border-separator flex min-w-0 flex-col gap-10 rounded-(--radius-panel) border-[0.5px] p-6"
 		>
 			<PortalContainerContext value={element}>{children}</PortalContainerContext>
 		</div>

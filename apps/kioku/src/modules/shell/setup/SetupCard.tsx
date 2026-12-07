@@ -78,14 +78,14 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 						aria-valuemin={0}
 						aria-valuemax={total}
 						aria-valuenow={state.done}
-						className="bg-base-content/11 flex h-1 flex-1 overflow-hidden rounded-full"
+						className="bg-fill-selected flex h-1 flex-1 overflow-hidden rounded-full"
 					>
 						<span
 							className="bg-primary duration-base h-full rounded-full transition-[width]"
 							style={{ width: `${(state.done / total) * 100}%` }}
 						/>
 					</span>
-					<span className="text-subtle text-2xs shrink-0 tabular-nums">
+					<span className="text-subtle shrink-0 text-xs tabular-nums">
 						{state.done} of {total}
 					</span>
 				</div>
@@ -95,7 +95,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 							<button
 								type="button"
 								onClick={() => run(step)}
-								className="group/step hover:bg-base-content/5 focus-visible:outline-ring-inset flex h-(--h-row-sm) w-full min-w-0 items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
+								className="group/step hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) w-full min-w-0 items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
 							>
 								<CircleDashedIcon
 									aria-label="To do"

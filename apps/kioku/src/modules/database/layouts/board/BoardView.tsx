@@ -527,7 +527,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				{hiddenGroups.map((group) => (
 					<div
 						key={group.key}
-						className="group/hidden hover:bg-base-content/5 flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
+						className="group/hidden hover:bg-fill-hover flex h-(--h-row-lg) items-center gap-1.5 rounded px-1"
 					>
 						<GroupLabel group={group} property={groupProperty} name={groupName} />
 						<span className="text-subtle text-xs tabular-nums">{group.count}</span>
@@ -910,7 +910,7 @@ const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
 		aria-hidden
 		data-drop-slot=""
 		style={{ height: props.height }}
-		className="bg-base-content/5 shrink-0 rounded-(--radius-card)"
+		className="bg-fill-subtle shrink-0 rounded-(--radius-card)"
 	/>
 );
 
@@ -963,7 +963,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/card bg-base-100 shadow-card relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'group/card bg-base-100 shadow-card hover:bg-surface-hover relative flex cursor-default flex-col items-start gap-2.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
 				isCarried && 'opacity-40',
 				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',

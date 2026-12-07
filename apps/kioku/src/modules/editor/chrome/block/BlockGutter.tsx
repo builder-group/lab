@@ -45,7 +45,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
-							<PlusIcon className="size-(--icon-base)" strokeWidth={1.75} />
+							<PlusIcon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
 						</button>
 					</Tooltip>
 					<DragHandle

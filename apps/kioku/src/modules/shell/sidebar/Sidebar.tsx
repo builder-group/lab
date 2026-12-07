@@ -289,7 +289,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
-					className="border-base-content/8 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+					className="border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
 					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -332,7 +332,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			type="button"
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-base-100 text-subtle hover:text-base-content border-base-content/11 focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			className="bg-base-100 text-subtle hover:text-base-content border-separator focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
@@ -412,7 +412,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-base-content/5' : 'ring-base-300',
+											isSelected ? 'ring-fill-selected' : 'ring-base-300',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -488,7 +488,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/5 data-popup-open:bg-base-content/5 focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
+					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
 				</MenuTrigger>
@@ -973,7 +973,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 								e.stopPropagation();
 								setIsExpanded(!isExpanded);
 							}}
-							className="hover:bg-base-content/8 absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
+							className="hover:bg-fill-hover absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
 						>
 							<ChevronRightIcon
 								className={cn(
@@ -1243,7 +1243,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-xs) min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-regular) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };
