@@ -197,7 +197,11 @@
 	 * Depth: the shadows of a card's edge, a raised plate such as a button, floating surfaces, then a button's top
 	 * highlight and a card's hairline, which only dark shows
 	 */
-	--sh-card: 0 0 0 0.5px var(--separator);
+	/*
+	 * A card's edge is a whole pixel: a 0.5px ring falls between pixels on a 1x screen, where WebKit drops whole sides
+	 * of it, as on a board's or a gallery's cards, a tile and the setup card
+	 */
+	--sh-card: 0 0 0 1px var(--separator);
 	--sh-plate: 0 0.5px 1px oklch(0% 0 0 / 0.12);
 	--sh-overlay:
 		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
