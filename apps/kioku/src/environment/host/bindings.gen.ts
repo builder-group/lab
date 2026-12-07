@@ -1479,6 +1479,15 @@ export type Moved = {
 	to: string,
 };
 
+/**
+ *  The titles and icons of some pages and databases, as `PageTitles` and `icons` give them, such as those a write
+ *  made or moved, which the window lists from its answer
+ */
+export type Names = {
+	titles: PageTitles,
+	icons: { [key in string]: Icon },
+};
+
 /**  A group of a grouped view, as the query answered it */
 export type NewRowGroup = {
 	/**  The property the view groups by */
@@ -2091,8 +2100,8 @@ export type TrashItem = {
 };
 
 /**
- *  How a write changed the file list, for the window to list at once. The window still reads the list after it, for
- *  titles, icons and orders that changed beside it, such as a parent's `order:`.
+ *  How a write changed the file list, for the window to list at once, with the titles and icons of what it lists, so
+ *  the window needn't read the whole list again
  */
 export type TreeChange = {
 	/**  Paths no longer there, each with everything below it */
@@ -2102,6 +2111,8 @@ export type TreeChange = {
 	 *  below such a folder, and the folders they are in, which the window keeps where it lists them
 	 */
 	entries: PlacedEntry[],
+	/**  The titles and icons of the pages and databases among `entries`, as `page_titles` and `page_icons` give them */
+	names: Names,
 };
 
 /**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */

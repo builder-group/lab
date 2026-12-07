@@ -312,6 +312,6 @@ export class PageMaker {
 		}
 		// The new page reads its file as it opens
 		const reload = [...(holder != null ? [holder] : []), ...linked];
-		await this.writes.refresh([path, ...linked], { reload, isTreeChanged: true });
+		await this.writes.refresh([path, ...linked], { reload, isTreeTaken: true });
 	}
 }

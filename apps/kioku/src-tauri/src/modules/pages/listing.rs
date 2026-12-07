@@ -7,6 +7,7 @@ use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::Moved;
 use crate::modules::pages::{order, shown};
+use chrono::Local;
 use kioku_format::names::{join, name_of, parent, strip_md};
 use kioku_format::order::Child;
 use serde::Serialize;
@@ -100,8 +101,8 @@ fn titles_in(root: &Path, folders: &[&str]) -> HashMap<String, String> {
     .unwrap_or_default();
 }
 
-/// How a write changed the file list, for the window to list at once. The window still reads the list after it, for
-/// titles, icons and orders that changed beside it, such as a parent's `order:`.
+/// How a write changed the file list, for the window to list at once, with the titles and icons of what it lists, so
+/// the window needn't read the whole list again
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct TreeChange {
@@ -110,6 +111,8 @@ pub struct TreeChange {
     /// Files and folders there, in the order the sidebar lists them: those the write made or moved there, everything
     /// below such a folder, and the folders they are in, which the window keeps where it lists them
     pub entries: Vec<PlacedEntry>,
+    /// The titles and icons of the pages and databases among `entries`, as `page_titles` and `page_icons` give them
+    pub names: shown::Names,
 }
 
 /// A file or folder, and where the sidebar's order puts it in its folder
@@ -191,7 +194,7 @@ pub fn change(root: &Path, paths: &[String]) -> TreeChange {
     if there.is_empty() {
         return TreeChange {
             gone,
-            entries: Vec::new(),
+            ..TreeChange::default()
         };
     }
     // Each folder holding an entry, with all it holds in the sidebar's order, which places the entry among them
@@ -208,7 +211,18 @@ pub fn change(root: &Path, paths: &[String]) -> TreeChange {
     }
     let mut entries = Vec::new();
     push_placed(&mut entries, &sorted, &there, "");
-    return TreeChange { gone, entries };
+    let naming = lap("file list change: names");
+    let paths: Vec<&str> = entries.iter().map(|e| e.entry.path.as_str()).collect();
+    let names = index::read(root, index::Scope::All, |conn| {
+        return shown::names_of(conn, root, &paths, Local::now().date_naive());
+    })
+    .unwrap_or_default();
+    drop(naming);
+    return TreeChange {
+        gone,
+        entries,
+        names,
+    };
 }
 
 // Every entry of `there` in `folder` and below it, in the sidebar's order, each with the one before it
@@ -341,6 +355,53 @@ mod tests {
                 .cloned();
             assert_eq!(entry.after, before, "{}", entry.entry.path);
         }
+    }
+
+    // The window lists a write's change from its answer alone, so the answer names what it lists as a read would
+    #[test]
+    fn names_what_it_lists_as_the_titles_and_icons_read_name_it() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::modules::testing::opened(dir.path());
+        write(dir.path(), "Trips.md", "---\ntitle: Trips\nicon: 🧭\n---\n");
+        write(
+            dir.path(),
+            "Trips/Lisbon.md",
+            "---\ntitle: Lisbon in @2026-12-05\n---\n",
+        );
+        write(
+            dir.path(),
+            "Trips/Books/database.yaml",
+            "title: Reading\nicon: 📚\n",
+        );
+
+        let change = change(
+            dir.path(),
+            &["Trips/Lisbon.md".to_string(), "Trips/Books".to_string()],
+        );
+
+        let today = Local::now().date_naive();
+        let all = index::read(dir.path(), index::Scope::All, |conn| {
+            return Ok((
+                shown::page_titles(conn, dir.path(), today)?,
+                shown::icons(conn, dir.path())?,
+            ));
+        })
+        .unwrap();
+        for path in ["Trips", "Trips/Lisbon.md", "Trips/Books"] {
+            assert_eq!(
+                change.names.titles.shown.get(path),
+                all.0.shown.get(path),
+                "{path}"
+            );
+            assert_eq!(
+                change.names.titles.written.get(path),
+                all.0.written.get(path),
+                "{path}"
+            );
+            assert_eq!(change.names.icons.get(path), all.1.get(path), "{path}");
+        }
+        assert!(change.names.titles.written.contains_key("Trips/Lisbon.md"));
+        assert!(change.names.icons.contains_key("Trips/Books"));
     }
 
     #[test]

@@ -41,13 +41,16 @@ export class WriteGateway {
 	}
 
 	/**
-	 * Every write ends here, and only here is the change list asked for again after one. The edit moves the next version's break, and open pages the write changed read their file again,
-	 * but the one whose own write it was. The tree is read again before the write resolves when a path is new to it or
-	 * `isTreeChanged`, such as after a delete or a revert, and after it otherwise, for icons, orders and kioku.yaml. A
-	 * write whose answer says how the files changed has the tree take that first (`FileTree.take`), so what it made,
-	 * moved or deleted is listed while that read is on its way. The
-	 * change list is read without waiting: Changes, the sidebar's marks and the views follow `versions.$changes`, and a
-	 * write that waited for git's status would show its own result later, such as a property just set.
+	 * Every write ends here, and only here is the change list asked for again after one. The edit moves the next
+	 * version's break, and open pages the write changed read their file again, but the one whose own write it was.
+	 *
+	 * The tree reads what the write's answer doesn't say. A write whose answer says how the files changed has the tree
+	 * take that (`FileTree.take`), with the titles and icons of what it lists, and says `isTreeTaken`, so nothing is read
+	 * again. Otherwise the whole list is read again before the write resolves when a path is new to it or
+	 * `isTreeChanged`, such as after a revert, and a write that changed only what is in files, such as a property or
+	 * database.yaml, reads its titles, icons and kioku.yaml again after it (`FileTree.refreshNamesSoon`). The change
+	 * list is read without waiting: Changes, the sidebar's marks and the views follow `versions.$changes`, and a write
+	 * that waited for git's status would show its own result later, such as a property just set.
 	 *
 	 * A typing save reads neither: it adds no file, and leaves the change list to its `FilesChanged`, which
 	 * `VersionsCx` follows
@@ -55,6 +58,7 @@ export class WriteGateway {
 	async refresh(paths: readonly string[], options: TRefreshOptions = {}): Promise<void> {
 		const { tree, versions, openPages } = this.workspace;
 		const {
+			isTreeTaken = false,
 			isTreeChanged = paths.some((path) => !tree.has(path)),
 			isTyping = false,
 			by = null,
@@ -63,10 +67,12 @@ export class WriteGateway {
 		versions.noteEdit();
 		openPages.reload(reload, by);
 		openPages.wrote(paths);
-		if (isTreeChanged) {
+		if (isTreeTaken) {
+			// Nothing to read: the answer said it all
+		} else if (isTreeChanged) {
 			await tree.refresh();
 		} else if (!isTyping) {
-			tree.refreshSoon();
+			tree.refreshNamesSoon();
 		}
 		if (!isTyping) {
 			versions.refreshSoon();
@@ -123,6 +129,8 @@ export interface TRefresh extends TRefreshOptions {
 }
 
 export interface TRefreshOptions {
+	/** The write's answer said how the files changed, which the tree took, see `FileTree.take` */
+	isTreeTaken?: boolean;
 	/** Reads the tree again before the write resolves, by default when a written path is new to it */
 	isTreeChanged?: boolean;
 	/** A typing save, which leaves the tree and the change list to its `FilesChanged` */

@@ -51,6 +51,50 @@ pub struct PageTitles {
     pub written: HashMap<String, String>,
 }
 
+/// The titles and icons of some pages and databases, as `PageTitles` and `icons` give them, such as those a write
+/// made or moved, which the window lists from its answer
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Names {
+    pub titles: PageTitles,
+    pub icons: HashMap<String, Icon>,
+}
+
+/// The titles and icons of the pages and databases at `paths`, for `today`; other paths are left out
+pub fn names_of(
+    conn: &Connection,
+    root: &Path,
+    paths: &[&str],
+    today: NaiveDate,
+) -> Result<Names, String> {
+    let schemas = Schemas::load(root)?;
+    let mut names = Names::default();
+    for &path in paths {
+        if let Some(schema) = schemas.get(path) {
+            names
+                .titles
+                .shown
+                .insert(path.to_string(), schema.title.clone());
+            if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
+                names.icons.insert(path.to_string(), icon);
+            }
+            continue;
+        }
+        let Some((written, icon)) = index::name_of(conn, path)? else {
+            continue;
+        };
+        let shown = words(conn, &schemas, path, &written, Days::Shown { today });
+        if shown != written {
+            names.titles.written.insert(path.to_string(), written);
+        }
+        names.titles.shown.insert(path.to_string(), shown);
+        if let Some(icon) = icon.as_deref().and_then(Icon::read) {
+            names.icons.insert(path.to_string(), icon);
+        }
+    }
+    return Ok(names);
+}
+
 /// Every page's and database's title, see `PageTitles`
 pub fn page_titles(conn: &Connection, root: &Path, today: NaiveDate) -> Result<PageTitles, String> {
     let mut shown = titles(conn, root)?;

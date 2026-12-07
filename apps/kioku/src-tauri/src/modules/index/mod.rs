@@ -1267,6 +1267,21 @@ pub fn written_title(conn: &Connection, path: &str) -> Result<Option<String>, St
         .map_err(sql);
 }
 
+/// A page's title as `title:` holds it and its `icon:`, `None` for a path the index has no page at. Run `refresh` first.
+pub fn name_of(conn: &Connection, path: &str) -> Result<Option<(String, Option<String>)>, String> {
+    return conn
+        .prepare_cached(
+            "SELECT written, CASE WHEN json_type(properties, '$.icon') = 'text'
+                 THEN json_extract(properties, '$.icon') END
+             FROM pages WHERE path = ?1",
+        )
+        .and_then(|mut s| {
+            s.query_row(params![path], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()
+        })
+        .map_err(sql);
+}
+
 /// The titles, as `title:` holds them, of the pages whose words differ from them: those with a date mention, a page
 /// link or an escape, by path. Run `refresh` first.
 pub fn written_titles(conn: &Connection) -> Result<Vec<(String, String)>, String> {

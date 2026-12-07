@@ -232,14 +232,20 @@ export class PageFiles {
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
 		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
 		let below: string[];
+		let isTaken = false;
 		try {
 			const removed = await commands.removePath(root, path);
 			this.workspace.tree.take(removed.tree);
+			isTaken = true;
 			below = removed.files;
 		} finally {
 			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
-			// halfway, whose files gone are in Changes
-			await this.writes.refresh([path], { isTreeChanged: true, reload: [] });
+			// halfway, whose files gone are in Changes and which the list is read again for
+			await this.writes.refresh([path], {
+				isTreeTaken: isTaken,
+				isTreeChanged: true,
+				reload: []
+			});
 		}
 
 		const restore = async (): Promise<void> => {
@@ -347,10 +353,16 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
+		// A place within its folder moves nothing and changes the folder's order, which only a read of the list shows
+		const isMoved = relocated.moves.length > 0;
 		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
-			{ isTreeChanged: true, reload: relocated.rewritten }
+			{ isTreeTaken: isMoved, isTreeChanged: true, reload: relocated.rewritten }
 		);
+		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites
+		if (isMoved) {
+			tree.refreshNamesSoon();
+		}
 		if (wasTemplate || relocated.moves.some(({ to }) => isTemplate(to))) {
 			await repeats.run();
 		}

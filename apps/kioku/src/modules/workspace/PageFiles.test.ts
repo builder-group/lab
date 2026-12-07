@@ -13,6 +13,9 @@ vi.mock('@/environment', async (importOriginal) => {
 vi.mock('@/components', () => ({ tellError: vi.fn() }));
 
 /** A stand-in for the workspace, with the real `PathFollower`, which follows the renames */
+// A write's answer without titles or icons
+const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
+
 function workspace() {
 	const paths = new PathFollower(
 		() => false,
@@ -26,6 +29,7 @@ function workspace() {
 			writtenTitleOf: () => null,
 			knowTitle: vi.fn(),
 			take: vi.fn(),
+			refreshNamesSoon: vi.fn(),
 			entry: () => undefined,
 			lastAsked: 1
 		},
@@ -42,13 +46,18 @@ function writes(): WriteGateway {
 	const fake = {
 		record: vi.fn(),
 		flush: () => Promise.resolve(),
-		refresh: () => Promise.resolve()
+		refresh: vi.fn(() => Promise.resolve())
 	};
 	return fake as typeof fake & WriteGateway;
 }
 
 function renamed(from: string, to: string): Listed<Relocated> {
-	return { path: to, moves: [{ from, to }], rewritten: [], tree: { gone: [from], entries: [] } };
+	return {
+		path: to,
+		moves: [{ from, to }],
+		rewritten: [],
+		tree: { gone: [from], entries: [], names: NO_NAMES }
+	};
 }
 
 async function settled(): Promise<void> {
@@ -76,5 +85,24 @@ describe('PageFiles class', () => {
 		await expect(first).resolves.toBe('garden.md');
 		await expect(second).resolves.toBe('untitled.md');
 		expect(retitle.mock.calls.map(([, path]) => path)).toEqual(['ideas.md', 'garden.md']);
+	});
+
+	it('should list a move from its answer and read no file list after it, only the names it may change', async () => {
+		// Prepare
+		vi.mocked(commands.retitlePage).mockResolvedValueOnce(renamed('ideas.md', 'garden.md'));
+		const parts = workspace();
+		const gateway = writes();
+		const files = new PageFiles(parts, gateway);
+
+		// Act
+		await files.rename('ideas.md', 'Garden');
+
+		// Assert
+		expect(parts.tree.take).toHaveBeenCalledOnce();
+		expect(gateway.refresh).toHaveBeenCalledExactlyOnceWith(
+			['garden.md'],
+			expect.objectContaining({ isTreeTaken: true })
+		);
+		expect(parts.tree.refreshNamesSoon).toHaveBeenCalledOnce();
 	});
 });
