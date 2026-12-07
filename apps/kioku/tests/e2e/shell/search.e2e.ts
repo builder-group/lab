@@ -43,6 +43,38 @@ test.describe('command palette', () => {
 		await expect(title).toHaveText('Welcome');
 	});
 
+	test('should preview the highlighted page beside the results, as Notion’s search does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.keyboard.press('Meta+k');
+		await palette
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('marmalade');
+		const preview = palette.getByRole('region', { name: 'Page preview' });
+		await expect(preview).toContainText('Welcome');
+		await expect(preview).toContainText('marmalade');
+	});
+
+	test('should offer Search deleted pages for a query without results, opening Trash searching for it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('zzqxv');
+		await expect(palette.getByText('No results')).toBeVisible();
+		await palette.getByRole('button', { name: 'Search deleted pages' }).click();
+		await expect(palette).toBeHidden();
+		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
+		await expect(trash.getByRole('textbox', { name: 'Search pages in Trash' })).toHaveValue(
+			'zzqxv'
+		);
+	});
+
 	test('should list a page once and leave out pages only their parent matches', async ({
 		page,
 		playground

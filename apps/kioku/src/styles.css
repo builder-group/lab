@@ -377,8 +377,8 @@
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
 	--h-picker: 380px;
-	/* ⌘K and Move to */
-	--w-dialog: 720px;
+	/* ⌘K, as wide as Notion's for its list and the preview beside it */
+	--w-dialog: 1000px;
 	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */

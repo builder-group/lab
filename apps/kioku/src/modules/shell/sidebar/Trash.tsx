@@ -43,17 +43,22 @@ export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLEleme
 				aria-label="Trash"
 				className="flex h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
-				{isOpen ? <TrashList onClose={() => shell.$isTrashOpen.set(false)} /> : null}
+				{isOpen ? (
+					<TrashList
+						initialQuery={shell.$trashQuery.get()}
+						onClose={() => shell.$isTrashOpen.set(false)}
+					/>
+				) : null}
 			</PopoverContent>
 		</Popover>
 	);
 };
 
-const TrashList: React.FC<{ onClose: () => void }> = (props) => {
-	const { onClose } = props;
+const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (props) => {
+	const { initialQuery, onClose } = props;
 	const workspace = useWorkspace();
 	const [items, setItems] = React.useState<TrashItem[] | null>(null);
-	const [query, setQuery] = React.useState('');
+	const [query, setQuery] = React.useState(initialQuery);
 	// The row asking whether to delete forever, by its key
 	const [confirming, setConfirming] = React.useState<string | null>(null);
 	const now = useNow(30_000);

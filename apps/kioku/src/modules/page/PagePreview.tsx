@@ -2,8 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PopupSurface } from '@/components';
 import { commands, type PageGlimpse } from '@/environment';
+import { cn } from '@/lib';
 import type { TPagePreviewAt, TPagePreviewProps } from '../editor';
 import { pageAncestors, PageIcon, useShownTitle, useWorkspace } from '../workspace';
+import { linkOf } from './page-search';
 
 /**
  * Notion's preview of a page, under a link to it while the pointer rests there: the page's icon, where it is, its
@@ -28,25 +30,9 @@ export const PagePreview: React.FC<TPagePreviewProps> = (props) => {
 
 const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (props) => {
 	const { preview, pagePath, shown } = props;
-	const workspace = useWorkspace();
-	const [glimpse, setGlimpse] = React.useState<PageGlimpse | null>(null);
+	const glimpse = useGlimpse(pagePath, shown.link);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
-
-	React.useEffect(() => {
-		let isCurrent = true;
-		void commands
-			.pageGlimpse(workspace.root, pagePath, shown.link)
-			.then((found) => {
-				if (isCurrent) {
-					setGlimpse(found);
-				}
-			})
-			.catch(() => undefined);
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace.root, pagePath, shown.link]);
 
 	// Under the link, inside the content area sideways, and above it only without room below
 	React.useLayoutEffect(() => {
@@ -90,9 +76,55 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 	);
 };
 
+/**
+ * The page or database at `path` as the hover card shows it, larger, for ⌘K's preview of its highlighted result, as
+ * Notion's search shows one beside its list: the icon, where it is, the title and its first lines
+ */
+export const PageGlimpsePane: React.FC<{ path: string; className?: string }> = (props) => {
+	const { path, className } = props;
+	const workspace = useWorkspace();
+	const glimpse = useGlimpse(path, linkOf(workspace.tree, path));
+	if (glimpse == null) {
+		return null;
+	}
+	return (
+		<div
+			role="region"
+			aria-label="Page preview"
+			className={cn('flex min-h-0 flex-col gap-1 overflow-hidden', className)}
+		>
+			<PreviewHead path={glimpse.path} isLarge />
+			<p className="text-muted mt-2 min-h-0 overflow-hidden text-sm leading-relaxed whitespace-pre-line">
+				{glimpse.lines.join('\n')}
+			</p>
+		</div>
+	);
+};
+
+/** What Rust reads of the page a link names, from the page `host`, or `null` until it answers or while it names none */
+function useGlimpse(host: string, link: string): PageGlimpse | null {
+	const workspace = useWorkspace();
+	const [glimpse, setGlimpse] = React.useState<PageGlimpse | null>(null);
+	React.useEffect(() => {
+		let isCurrent = true;
+		void commands
+			.pageGlimpse(workspace.root, host, link)
+			.then((found) => {
+				if (isCurrent) {
+					setGlimpse(found);
+				}
+			})
+			.catch(() => undefined);
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace.root, host, link]);
+	return glimpse;
+}
+
 /** The page's icon, the pages and folders it is in, first and last with "…" between, as Notion's, and its title */
-const PreviewHead: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
+const PreviewHead: React.FC<{ path: string; isLarge?: boolean }> = (props) => {
+	const { path, isLarge = false } = props;
 	const workspace = useWorkspace();
 	const title = useShownTitle(path, workspace.tree.pageTitle(path));
 	const isDatabase = !workspace.tree.isPage(path);
@@ -104,12 +136,15 @@ const PreviewHead: React.FC<{ path: string }> = (props) => {
 			<PageIcon
 				path={path}
 				kind={isDatabase ? 'database' : 'page'}
-				className="size-(--icon-lg) shrink-0"
+				size={isLarge ? 'title' : 'row'}
+				className={cn('shrink-0', !isLarge && 'size-(--icon-lg)')}
 			/>
 			{where.length > 0 ? (
 				<p className="text-subtle mt-1 truncate text-xs">{where.join(' / ')}</p>
 			) : null}
-			<p className="truncate text-sm font-semibold">{title}</p>
+			<p className={cn('font-semibold', isLarge ? 'text-xl leading-tight' : 'truncate text-sm')}>
+				{title}
+			</p>
 		</>
 	);
 };
