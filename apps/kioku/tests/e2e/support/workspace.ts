@@ -81,8 +81,16 @@ export async function createWorkspace(
 		root,
 		opened,
 		open: async (page) => {
+			// The window hears Rust's events, such as an outside write's, on the bridge's `/events` stream, which can
+			// connect after the sidebar shows on a loaded machine, and an event sent before then is lost. The app in
+			// Tauri has no such gap, since its events stay in the process. The bridge has the stream once it sent its
+			// headers.
+			const events = page.waitForResponse(
+				(response) => new URL(response.url()).pathname === '/events'
+			);
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
+			await events;
 		},
 		read: (file) => fs.readFile(resolve(file), 'utf8'),
 		write: async (file, content) => {

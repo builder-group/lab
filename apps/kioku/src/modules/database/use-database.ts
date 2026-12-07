@@ -211,11 +211,15 @@ function useChangesTo(
 	const workspace = useWorkspace();
 	const [token, setToken] = React.useState<unknown>(null);
 	const touchedRef = React.useRef(isTouched);
+	const followsVersionsRef = React.useRef(followsVersions);
 	const timerRef = React.useRef<number | undefined>(undefined);
 	const shown = usePaneShown();
 	React.useEffect(() => {
 		touchedRef.current = isTouched;
+		followsVersionsRef.current = followsVersions;
 	});
+	// Subscribed for the hook's life, so an answer that changes what it follows, such as a view's first, which says
+	// whether it reads versions, keeps a change told while it was on its way
 	React.useEffect(() => {
 		// The last change told while the pane is hidden, read once it shows
 		let waiting: { change: unknown } | null = null;
@@ -232,9 +236,11 @@ function useChangesTo(
 				tell(change);
 			}
 		});
-		const stopVersions = followsVersions
-			? workspace.versions.$history.listen(({ value }) => tell(`version ${String(value)}`))
-			: undefined;
+		const stopVersions = workspace.versions.$history.listen(({ value }) => {
+			if (followsVersionsRef.current) {
+				tell(`version ${String(value)}`);
+			}
+		});
 		const stopShown = shown.listen(({ value }) => {
 			if (value && waiting != null) {
 				setToken(waiting.change);
@@ -244,10 +250,10 @@ function useChangesTo(
 		return () => {
 			window.clearTimeout(timerRef.current);
 			stopFiles();
-			stopVersions?.();
+			stopVersions();
 			stopShown();
 		};
-	}, [workspace, followsVersions, shown]);
+	}, [workspace, shown]);
 	const settle = React.useCallback(() => window.clearTimeout(timerRef.current), []);
 	return { token, settle };
 }
