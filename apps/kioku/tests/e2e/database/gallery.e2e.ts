@@ -89,4 +89,33 @@ test.describe('gallery', () => {
 		await expect.poll(() => workspace.exists('reading-list/middlemarch.md')).toBe(true);
 		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
 	});
+
+	test('should open a new card from New where the gallery opens its cards, the center peek as Notion’s gallery', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			schema.replace(
+				'views:\n',
+				'views:\n  - name: Cards\n    type: gallery\n    preview: none\n    open: center_peek\n'
+			)
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await expect(page.getByRole('link', { name: 'Piranesi', exact: true })).toBeVisible();
+
+		// Matches Notion as inferred from its view settings: New opens the page as the view's Open pages in says
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		await page.keyboard.type('Kindred');
+		const center = page.getByRole('dialog', { name: 'Center peek' });
+		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveText('Kindred');
+		await expect(page.getByRole('complementary', { name: 'Side peek' })).toHaveCount(0);
+		// Card preview None: no card has the band, so a card is its title and properties, as Notion's
+		await expect(
+			page.getByRole('link', { name: 'Piranesi', exact: true }).locator(':scope > [aria-hidden]')
+		).toHaveCount(0);
+	});
 });

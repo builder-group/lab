@@ -4,7 +4,8 @@ import { DESIGN_CATEGORIES } from './categories';
 
 /**
  * What the library exports that has no examples of its own: the providers and contexts the app mounts once, which
- * every example already sits in, and a focus helper the overlays use inside
+ * every example already sits in, a focus helper the overlays use inside, and the error boundary, whose fallback is its
+ * user's
  */
 const NOT_SHOWN = new Set<unknown>([
 	library.AppProvider,
@@ -12,7 +13,8 @@ const NOT_SHOWN = new Set<unknown>([
 	library.ToastProvider,
 	library.TooltipProvider,
 	library.PortalContainerContext,
-	library.RememberFocus
+	library.RememberFocus,
+	library.ErrorBoundary
 ]);
 
 describe('Settings › Components', () => {

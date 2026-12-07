@@ -38,13 +38,17 @@
 	padding-left: 0;
 }
 
-/* The label sits over the frame's top-right corner, outside the blocks, as Notion's */
+/*
+ * The label sits over the frame's top-right corner, outside the blocks, as Notion's. Its box reaches down to the frame,
+ * so the pointer moving up to it never leaves the frame's hover on the way and the label stays to be clicked.
+ */
 .kioku-kernel .kioku-synced > .kk-header,
 .kioku-kernel .kioku-embedded .kioku-synced-label {
 	position: absolute;
 	z-index: 2;
 	right: 0;
-	bottom: calc(100% + 4px);
+	bottom: 100%;
+	padding-bottom: 4px;
 	opacity: 0;
 	pointer-events: none;
 	transition: opacity var(--duration-base) ease-out;

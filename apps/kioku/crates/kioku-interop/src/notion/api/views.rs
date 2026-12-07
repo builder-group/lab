@@ -356,13 +356,19 @@ fn table_settings(columns: &[Column], config: &Value, out: &mut View) {
     }
 }
 
-/// A gallery's `preview`, the picture on each card, and its `card_size`, Notion's Card preview and Card size
+/// A gallery's `preview`, the picture on each card, and its `card_size`, Notion's Card preview and Card size, and
+/// where its cards open
 fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
+    // Notion's API doesn't answer a view's Open pages in, and a gallery opens its pages in the center peek unless it
+    // was changed, where a table, board or list opens them in the side peek, Kioku's default
+    out.entries.push(("open".to_string(), text("center_peek")));
     let cover = &config["cover"];
+    // Notion's API leaves `cover` out of a gallery whose Card preview is None
     let preview = match cover["type"].as_str() {
         Some("page_cover") => Some("cover".to_string()),
         Some("page_content") => Some("content".to_string()),
         Some("none") => Some("none".to_string()),
+        None if cover.is_null() => Some("none".to_string()),
         Some("property") => {
             let key = cover["property_id"].as_str().unwrap_or_default();
             match scope.schema.find(key).map(|p| &p.kind) {
@@ -374,8 +380,7 @@ fn gallery_settings(config: &Value, scope: &Scope, out: &mut View) {
     };
     match preview {
         Some(preview) => out.entries.push(("preview".to_string(), text(&preview))),
-        None if !cover.is_null() => out.notes.push(format!("card preview {}", describe(cover))),
-        None => {}
+        None => out.notes.push(format!("card preview {}", describe(cover))),
     }
     // Medium is a gallery's size without `card_size`
     if let Some(size @ ("small" | "large")) = config["cover_size"].as_str() {
@@ -1034,6 +1039,45 @@ mod tests {
             view.notes,
             ["sub-grouped in Notion, which a gallery here doesn't show"]
         );
+    }
+
+    #[test]
+    fn a_gallery_opens_its_cards_in_the_center_peek_and_without_a_cover_has_no_card_preview() {
+        let schema = days();
+        let row_ref = |_: &str| None;
+        let person_of = |_: &str| None;
+        let rows_of = |_: &str| None;
+        let scope = Scope {
+            schema: &schema,
+            this: None,
+            row_ref: &row_ref,
+            person_of: &person_of,
+            rows_of: &rows_of,
+        };
+        let entry = |view: Value, key: &str| {
+            let view = convert(&view, &scope).unwrap();
+            view.entries
+                .iter()
+                .find(|(k, _)| k == key)
+                .map(|(_, v)| v.clone())
+        };
+        let gallery = |configuration: Value| json!({ "name": "Cards", "type": "gallery", "configuration": configuration });
+        // Notion's API leaves `cover` out where Card preview is None, and Notion's gallery then shows no band
+        assert_eq!(
+            entry(gallery(json!({ "cover_size": "large" })), "preview"),
+            Some(text("none"))
+        );
+        assert_eq!(
+            entry(
+                gallery(json!({ "cover": { "type": "page_content" } })),
+                "preview"
+            ),
+            Some(text("content"))
+        );
+        // The API doesn't say where a view opens its pages, and a gallery's open in Notion's center peek
+        assert_eq!(entry(gallery(json!({})), "open"), Some(text("center_peek")));
+        let table = json!({ "name": "All", "type": "table", "configuration": {} });
+        assert_eq!(entry(table, "open"), None);
     }
 
     #[test]

@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { ErrorBoundary } from '@/components';
 import { scrollParent } from '@/lib';
 import type { TBlockHost } from '../spec/host';
 
@@ -178,11 +179,22 @@ interface TBlockPortalOutletProps extends TPortalContext {
 const PortalItem = React.memo<{ item: TBlockPortal } & TPortalContext>((props) => {
 	const { item, ...context } = props;
 	const { View } = item;
-	// A part may load lazily, such as a renderer it only needs once shown
+	// A part may load lazily, such as a renderer it only needs once shown. One that fails says so in its place, and the
+	// page and the window go on; new props from its node view try it again.
 	return createPortal(
-		<React.Suspense fallback={null}>
-			<View {...item.props} {...context} />
-		</React.Suspense>,
+		<ErrorBoundary retryKey={item.props} fallback={partFailed}>
+			<React.Suspense fallback={null}>
+				<View {...item.props} {...context} />
+			</React.Suspense>
+		</ErrorBoundary>,
 		item.dom
 	);
 });
+
+function partFailed(message: string): React.ReactNode {
+	return (
+		<span role="alert" className="text-subtle text-sm">
+			Couldn't show this block: {message}
+		</span>
+	);
+}

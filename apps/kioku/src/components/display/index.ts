@@ -2,6 +2,7 @@ export * from './Avatar';
 export * from './Badge';
 export * from './Chip';
 export * from './EmptyState';
+export * from './ErrorBoundary';
 export * from './icons';
 export * from './Kbd';
 export * from './Spinner';

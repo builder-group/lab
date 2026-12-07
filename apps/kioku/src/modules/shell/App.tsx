@@ -1,6 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { tellError, toasts } from '@/components';
+import { ErrorBoundary, tellError, toasts } from '@/components';
 import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
@@ -14,6 +14,7 @@ import {
 	rememberFolder,
 	startFolder
 } from './start/start-folders';
+import { WindowFailed } from './start/WindowFailed';
 import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {
@@ -190,15 +191,17 @@ export const App: React.FC = () => {
 	const isSwitching = workspace != null && opening != null && opening.path != null;
 	if (workspace != null && !isSwitching) {
 		return (
-			<WorkspaceProvider key={workspace.root} workspace={workspace}>
-				<Workbench
-					isImportPending={isImportPending}
-					onImportShown={() => setIsImportPending(false)}
-					onImportNew={() => void importNew()}
-					home={home}
-					onClose={closeWorkspace}
-				/>
-			</WorkspaceProvider>
+			<ErrorBoundary fallback={windowFailed}>
+				<WorkspaceProvider key={workspace.root} workspace={workspace}>
+					<Workbench
+						isImportPending={isImportPending}
+						onImportShown={() => setIsImportPending(false)}
+						onImportNew={() => void importNew()}
+						home={home}
+						onClose={closeWorkspace}
+					/>
+				</WorkspaceProvider>
+			</ErrorBoundary>
 		);
 	}
 	if (opening != null) {
@@ -217,6 +220,10 @@ export const App: React.FC = () => {
 	}
 	return <HomeWindow home={home} />;
 };
+
+function windowFailed(message: string): React.ReactNode {
+	return <WindowFailed message={message} />;
+}
 
 interface TOpeningState {
 	path: string | null;

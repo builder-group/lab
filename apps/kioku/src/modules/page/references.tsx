@@ -6,6 +6,7 @@ import {
 	copyText,
 	Menu,
 	MenuContent,
+	MenuGroup,
 	MenuItem,
 	MenuLabel,
 	MenuTrigger,
@@ -128,24 +129,28 @@ const PagesMenu: React.FC<{
 			</MenuTrigger>
 			<MenuContent align="end">
 				{original != null ? (
-					<>
+					<MenuGroup>
 						<MenuLabel>Original</MenuLabel>
 						<PageRow
 							workspace={workspace}
 							path={original.path}
 							onOpen={() => openAt(workspace, original.path, original.anchor)}
 						/>
-					</>
+					</MenuGroup>
 				) : null}
-				{pages.length > 0 ? <MenuLabel>{heading}</MenuLabel> : null}
-				{pages.map((page) => (
-					<PageRow
-						key={page}
-						workspace={workspace}
-						path={page}
-						onOpen={() => workspace.tabs.open(page)}
-					/>
-				))}
+				{pages.length > 0 ? (
+					<MenuGroup>
+						<MenuLabel>{heading}</MenuLabel>
+						{pages.map((page) => (
+							<PageRow
+								key={page}
+								workspace={workspace}
+								path={page}
+								onOpen={() => workspace.tabs.open(page)}
+							/>
+						))}
+					</MenuGroup>
+				) : null}
 			</MenuContent>
 		</Menu>
 	);
