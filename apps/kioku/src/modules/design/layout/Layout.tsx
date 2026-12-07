@@ -5,6 +5,7 @@ import {
 	Button,
 	Card,
 	CARD_VARIANTS,
+	Checkbox,
 	ChevronsRightIcon,
 	CloudCheckIcon,
 	CompassIcon,
@@ -302,24 +303,40 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="SettingsHeader and SettingsGroup"
-			doc="A Settings page: its title and one line, then its settings in groups, a noun over a card of rows"
+			doc="A Settings pane, System Settings': the pane's title in its bar, then its settings in groups, a noun over a borderless card of rows in a 640px column"
+			props="SettingsGroup title, description · SettingsHeader title, description, children"
 		>
 			<Row
 				label="SettingsHeader"
-				rule="A page's title and what it holds in one line; a control for the whole page sits on its right"
+				rule="A documentation page's title and one line, such as this page's categories; a settings pane has none, its title is the bar's"
 				isWide
 			>
 				<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
 			</Row>
 			<Row
 				label="SettingsGroup"
-				rule="Its card reaches 16px past the column, so the rows' text lines up under the heading"
+				rule="Its heading 13/16 bold 8px above the card; the card on the group fill, radius 10, no border; rows at least 38px, hairlines inset 10px; groups 24px apart"
 				isWide
 			>
-				<div className="w-full px-4">
+				<div className="flex w-full flex-col gap-6">
 					<SettingsGroup title="Appearance">
 						<SettingRow label="Wrap code" description="Long lines in code blocks wrap">
 							<Switch aria-label="Wrap code" />
+						</SettingRow>
+						<SettingRow label="Load embeds">
+							<Select<'auto' | 'click'>
+								variant="ghost"
+								label="Load embeds"
+								value="auto"
+								onValueChange={() => undefined}
+								options={[
+									{ value: 'auto', label: 'Automatically' },
+									{ value: 'click', label: 'On click' }
+								]}
+							/>
+						</SettingRow>
+						<SettingRow label="Show the page panel">
+							<Checkbox size="small" defaultChecked aria-label="Show the page panel" />
 						</SettingRow>
 					</SettingsGroup>
 				</div>

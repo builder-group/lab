@@ -281,6 +281,11 @@
 	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
 	/* A control's own fill where it must read on any surface, such as an off switch's track */
 	--fill-strong: color-mix(in oklab, var(--fill-ink) 16%, transparent);
+	/* A Settings group's card, System Settings': black 4% on the page in light, white 5% in dark */
+	--fill-group: light-dark(
+		color-mix(in oklab, var(--fill-ink) 4%, transparent),
+		color-mix(in oklab, var(--fill-ink) 5%, transparent)
+	);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
 	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
@@ -330,6 +335,7 @@
 	--color-fill-pressed: var(--fill-pressed);
 	--color-fill-selected: var(--fill-selected);
 	--color-fill-strong: var(--fill-strong);
+	--color-fill-group: var(--fill-group);
 	--color-surface-hover: var(--surface-hover);
 	--color-surface-pressed: var(--surface-pressed);
 	--color-control: var(--control);
@@ -444,8 +450,8 @@
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
 	--h-picker: 380px;
-	/* Settings' column, 720px of text inside 40px of padding on each side */
-	--w-settings-column: 800px;
+	/* Settings' column, System Settings': 640px inside 20px margins */
+	--w-settings-column: 680px;
 	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
 	--w-setting-label: 240px;
 	/* The shortest a setting's text gets beside its control before the control wraps under it */

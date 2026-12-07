@@ -2,8 +2,9 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * A row of a card of rows, `Card variant="rows"` in a `SettingsGroup`: a name and one line on what it does on the
- * left, its control on the right. Where the card is too narrow for both, the control wraps under the text rather than
+ * A row of a `SettingsGroup`, System Settings': at least 38px, a name at 13/16 and one line on what it does at 11/14
+ * in the secondary tone on the left, its control on the right, 10px in from the card's edges, a hairline inset 10px
+ * above every row but the first. A regular control sits 7px from the row's top and bottom, text 10px. Where the card is too narrow for both, the control wraps under the text rather than
  * running past the card's edge. `isStacked` puts the control below the text, for a field or examples that need the
  * width. With `isAligned`, the text keeps a fixed column, so the controls of every row start in one line, as on
  * Settings › Components; a row narrower than the column and its control stacks. `isHighlighted` washes it for a
@@ -27,7 +28,8 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-slot="setting-row"
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'data-highlighted:bg-surface-hover flex gap-x-6 gap-y-3 p-4 transition-colors duration-300',
+				'data-highlighted:bg-fill-hover relative flex min-h-(--h-setting-row) gap-x-6 gap-y-2 px-2.5 py-1.75 transition-colors duration-300 first:rounded-t-(--radius-group) last:rounded-b-(--radius-group)',
+				"not-first:before:bg-separator not-first:before:absolute not-first:before:inset-x-2.5 not-first:before:top-0 not-first:before:h-px not-first:before:content-['']",
 				isStacked ? 'flex-col' : 'items-center justify-between',
 				isBeside && 'flex-wrap',
 				isAligned && !isStacked && '@max-xl:flex-col @max-xl:items-start @xl:justify-start',
@@ -37,17 +39,17 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 		>
 			<div
 				className={cn(
-					'flex min-w-0 flex-col gap-0.5',
+					'flex min-w-0 flex-col gap-0.5 py-0.75',
 					// The text takes what the control leaves, down to a short line, then the control wraps under it
 					isBeside && 'flex-[1_1_var(--w-setting-text)]',
 					isAligned && !isStacked && '@xl:w-(--w-setting-label) @xl:shrink-0'
 				)}
 			>
-				<span className="text-base-content text-sm font-medium">{label}</span>
+				<span className="text-base-content text-sm">{label}</span>
 				{description != null ? (
 					<span
 						className={cn(
-							'text-subtle text-sm text-pretty',
+							'text-subtle text-xs text-pretty',
 							isPath && 'font-mono break-all select-text'
 						)}
 					>

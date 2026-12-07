@@ -14,7 +14,6 @@ import {
 	Select,
 	SettingRow,
 	SettingsGroup,
-	SettingsHeader,
 	SidebarRow,
 	SidebarSection,
 	SlidersHorizontalIcon,
@@ -102,18 +101,19 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 	return (
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-h-0 min-w-0 flex-1 flex-col">
+				{/* The pane's title in its bar, as System Settings' toolbar shows it */}
 				<WindowHeader className="pr-1.5 pl-4">
-					<span className="text-muted truncate px-1 text-sm">Settings</span>
-					<span className="text-faint text-sm">/</span>
-					<span className="text-base-content truncate px-1 text-sm">{label}</span>
+					<h1 className="text-base-content truncate px-1 text-base font-semibold">{label}</h1>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					<main
 						aria-label={`Settings: ${label}`}
 						className={cn(
-							'mx-auto flex w-full flex-col gap-10 px-10 pt-8 pb-12',
+							'mx-auto flex w-full flex-col pb-12',
 							// Components shows its examples side by side in both themes, which needs a page's width
-							section === 'components' ? 'max-w-(--w-page-wide)' : 'max-w-(--w-settings-column)'
+							section === 'components'
+								? 'max-w-(--w-page-wide) gap-10 px-10 pt-8'
+								: 'max-w-(--w-settings-column) gap-6 px-5 pt-5'
 						)}
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
@@ -197,7 +197,6 @@ const PreferencesSection: React.FC = () => {
 	const developerTools = useDeveloperTools();
 	return (
 		<>
-			<SettingsHeader title="Preferences" description="How Kioku looks and behaves on this Mac" />
 			<SettingsGroup title="Appearance">
 				<Setting id="theme" label="Theme" description="Light, dark, or as macOS is set">
 					<SegmentedControl<TTheme>
@@ -251,6 +250,7 @@ const PreferencesSection: React.FC = () => {
 					description="Videos, maps, playlists and other pages load as they come into view, or each on a click"
 				>
 					<Select<TFrameLoading>
+						variant="ghost"
 						label="Load embeds"
 						value={embedLoading}
 						onValueChange={setEmbedLoading}
@@ -265,6 +265,7 @@ const PreferencesSection: React.FC = () => {
 					description="What opens when you start Kioku"
 				>
 					<Select<TOpenOnStart>
+						variant="ghost"
 						label="Open on start"
 						value={openOnStart.value}
 						onValueChange={openOnStart.set}
@@ -304,10 +305,6 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	const name = useFeatureState(workspace.tree.$name);
 	return (
 		<>
-			<SettingsHeader
-				title="Workspace"
-				description="This folder of pages, and the apps that work with it"
-			/>
 			<SettingsGroup title="General">
 				<Setting
 					id="workspace-name"
@@ -375,10 +372,6 @@ const VersionsSection: React.FC = () => {
 	const [user, setUser] = React.useState(workspace.info.user);
 	return (
 		<>
-			<SettingsHeader
-				title="Versions and backup"
-				description="Versions of this workspace, and a copy of them on your other devices"
-			/>
 			<SettingsGroup title="Backup">
 				<SettingTarget id="backup">
 					<SyncSettings />
@@ -402,6 +395,7 @@ const VersionsSection: React.FC = () => {
 					description="Also when you close Kioku, and at midnight. Your edits are saved on disk either way."
 				>
 					<Select
+						variant="ghost"
 						label="Make versions"
 						value={settings.isAutomatic ? String(settings.idleMinutes) : MANUAL}
 						onValueChange={(value) =>
@@ -454,20 +448,12 @@ const ShortcutsSection: React.FC = () => {
 	const groups = React.useMemo(() => [...shellShortcuts(), ...editorShortcuts()], []);
 	return (
 		<>
-			<SettingsHeader
-				title="Shortcuts"
-				description="Keys for what you do most, as the menus and tooltips show them"
-			/>
-			<SettingTarget id="shortcuts" className="-mx-4 rounded-(--radius-card) px-4">
-				<div className="flex flex-col gap-10">
+			<SettingTarget id="shortcuts" className="rounded-(--radius-group)">
+				<div className="flex flex-col gap-6">
 					{groups.map((group) => (
 						<SettingsGroup key={group.title} title={group.title}>
 							{group.rows.map((row) => (
-								<div
-									key={row.label}
-									className="flex min-h-9 items-center justify-between gap-x-6 px-4 py-1.5"
-								>
-									<span className="text-base-content text-sm">{row.label}</span>
+								<SettingRow key={row.label} label={row.label}>
 									<span className="flex shrink-0 items-center gap-1.5">
 										{[...row.keys, ...(row.typed != null ? [row.typed] : [])].map((keys, index) => (
 											<React.Fragment key={keys}>
@@ -478,7 +464,7 @@ const ShortcutsSection: React.FC = () => {
 											</React.Fragment>
 										))}
 									</span>
-								</div>
+								</SettingRow>
 							))}
 						</SettingsGroup>
 					))}
@@ -491,10 +477,6 @@ const ShortcutsSection: React.FC = () => {
 const AboutSection: React.FC = () => {
 	return (
 		<>
-			<SettingsHeader
-				title="About"
-				description="Notes in plain files you own, with every version kept"
-			/>
 			<SettingsGroup>
 				<Setting id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
@@ -630,7 +612,7 @@ const HIGHLIGHT_MS = 1600;
 const SettingTarget: React.FC<{ id: string; className?: string; children: React.ReactNode }> = (
 	props
 ) => {
-	const { id, className = 'p-4', children } = props;
+	const { id, className = 'px-2.5 py-1.75', children } = props;
 	const isHighlighted = useSettingFocus(id);
 	return (
 		<div
