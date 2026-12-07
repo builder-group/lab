@@ -36,9 +36,29 @@ test.describe('right-click menus', () => {
 			.filter({ hasText: 'Bo Sample' })
 			.getByText('Bo Sample')
 			.click({ button: 'right' });
-		for (const name of ['Open', 'Open in side peek', 'Open in new tab', 'Copy link', 'Duplicate']) {
+		for (const name of [
+			'Open',
+			'Open in side peek',
+			'Open in new tab',
+			'Edit icon',
+			'Copy link',
+			'Duplicate'
+		]) {
 			await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
 		}
+		// Edit icon opens the emoji picker where the menu was, and a pick is the row's icon
+		await page.getByRole('menuitem', { name: 'Edit icon' }).click();
+		const picker = page.getByRole('dialog', { name: 'Icon' });
+		await picker.getByRole('searchbox', { name: 'Filter emoji' }).fill('cactus');
+		await picker.locator('button', { hasText: '🌵' }).first().click();
+		await expect(picker).toBeHidden();
+		await expect.poll(() => playground.read('people/bo-sample.md')).toContain('icon: 🌵');
+
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Bo Sample' })
+			.getByText('Bo Sample')
+			.click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
 		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(true);
 		await page
