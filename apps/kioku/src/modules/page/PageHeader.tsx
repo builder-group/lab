@@ -143,8 +143,9 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 			) : (
 				<>
 					{hasIcon ? (
-						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
-						<div className={cn('flex', hasCover ? 'relative z-[1] -mt-8' : top)}>{iconPicker}</div>
+						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top, and as
+						// wide as the icon only, so the cover's controls beside it stay in reach
+						<div className={cn('flex w-fit', hasCover ? 'relative z-[1] -mt-8' : top)}>{iconPicker}</div>
 					) : null}
 					{/* Add icon and Add cover take a line above the title, under the icon, as tall whether shown or not,
 					    on a page and in the peek alike, as Notion's */}

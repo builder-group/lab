@@ -143,7 +143,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 	const groups = [...new Set(sections.map((item) => item.group))];
 	const category = section === 'components' ? designCategory(part).id : null;
 	return (
-		<nav aria-label="Settings sections" className="flex flex-col gap-px px-2 pt-1">
+		<nav aria-label="Settings sections" className="flex flex-col px-2.5 pt-1">
 			{groups.map((group) => (
 				<React.Fragment key={group}>
 					<SidebarSection label={group} className="not-first:mt-(--sidebar-section-gap)" />
@@ -157,7 +157,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 									aria-current={item.id === section ? 'page' : undefined}
 									onClick={() => shell.openSettings(item.id)}
 								>
-									<item.icon className="size-(--icon-sm)" />
+									<item.icon />
 									{item.label}
 								</SidebarRow>
 								{item.id === 'components' && category != null
@@ -170,7 +170,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 												onClick={() => shell.openSettings('components', { part: entry.id })}
 												className="pl-7"
 											>
-												<entry.icon className="size-(--icon-sm)" />
+												<entry.icon />
 												{entry.label}
 											</SidebarRow>
 										))

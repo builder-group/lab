@@ -42,11 +42,12 @@ interface TPageIconProps {
  * Where an icon sits, each with its own `--icon-*` size: in running text, a 28px row such as the sidebar, menus,
  * search and tabs, a breadcrumb, a page link chip, a database's title or a page's header
  */
-export type TIconSize = 'inline' | 'row' | 'crumb' | 'link' | 'title' | 'header';
+export type TIconSize = 'inline' | 'row' | 'sidebar' | 'crumb' | 'link' | 'title' | 'header';
 
 export const ICON_SIZES: Record<TIconSize, string> = {
 	inline: 'size-(--icon-inline)',
 	row: 'size-(--icon-row)',
+	sidebar: 'size-(--icon-sidebar)',
 	crumb: 'size-(--icon-crumb)',
 	link: 'size-(--icon-link)',
 	title: 'size-(--icon-title)',

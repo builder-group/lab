@@ -437,6 +437,8 @@
 	--w-setting-text: 192px;
 	--sidebar-section-gap: 12px;
 	--sidebar-section-header: 28px;
+	/* How far a tree's row sits in from its parent's */
+	--tree-indent: 12px;
 	/*
 	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
 	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as

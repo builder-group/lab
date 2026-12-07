@@ -36,12 +36,13 @@ import {
 	ToolbarMenuButton,
 	ToolbarSeparator,
 	Trash2Icon,
+	TreeRow,
 	UnderlineIcon,
 	WindowHeader
 } from '@/components';
 import { cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
-import { Row, Section } from '../kit/Section';
+import { Row, Section, States } from '../kit/Section';
 
 const Layout: React.FC = () => (
 	<>
@@ -142,14 +143,40 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="Sidebar"
-			doc="The window's left column: sections of 28px rows on the window background"
+			doc="The window's left column, macOS's source list: sections of 32px rows on the window background, 10px in from its edges"
+			props="SidebarRow isActive, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
-				rule="Hover a light fill; the open page a stronger one, which fades while the window is in the background"
+				rule="32px, 13/400 in the label color, 18px icons; a section's heading 11/14 semibold on a 28px band; a tree's rows indent 12px a level and show their triangle and actions under the pointer"
 				isWide
 			>
 				<SidebarExample />
+			</Row>
+			<Row
+				label="States"
+				rule="The hover fill under the pointer, the selected fill for the open page, the same while the window is in the background, and the inner ring on keyboard focus"
+			>
+				<div className="bg-base-300 rounded p-2.5">
+					<States states={['rest', 'hover', 'focus']}>
+						{(pin) => (
+							<SidebarRow {...pin} className="w-44">
+								<FileTextIcon />
+								Reading list
+							</SidebarRow>
+						)}
+					</States>
+				</div>
+				<div className="bg-base-300 rounded p-2.5">
+					<States states={['selected']}>
+						{() => (
+							<SidebarRow isActive className="w-44">
+								<FileTextIcon />
+								Reading list
+							</SidebarRow>
+						)}
+					</States>
+				</div>
 			</Row>
 			<Row
 				label="ResizeRail"
@@ -344,8 +371,9 @@ const Layout: React.FC = () => (
 
 const SidebarExample: React.FC = () => {
 	const [isOpen, setIsOpen] = React.useState(true);
+	const [isExpanded, setIsExpanded] = React.useState(true);
 	return (
-		<div className="bg-base-300 flex w-64 flex-col gap-px rounded p-2">
+		<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
 			<SidebarSection
 				label="Private"
 				isOpen={isOpen}
@@ -358,20 +386,38 @@ const SidebarExample: React.FC = () => {
 			/>
 			{isOpen ? (
 				<>
-					<SidebarRow>
-						<FileTextIcon />
-						Reading list
-					</SidebarRow>
-					<SidebarRow isActive>
-						<span className="icon-glyph size-(--icon-row)">
-							<span>🌱</span>
-						</span>
-						Garden
-					</SidebarRow>
-					<SidebarRow className="pl-7">
-						<FileTextIcon />
-						Indented subpage
-					</SidebarRow>
+					<TreeRow
+						icon={<FileTextIcon />}
+						isExpanded={isExpanded}
+						onExpandedChange={setIsExpanded}
+						expandLabel="Show pages inside"
+						actions={
+							<IconButton label="New page inside" size="small">
+								<PlusIcon />
+							</IconButton>
+						}
+					>
+						<span className="label-fade flex-1">Reading list</span>
+					</TreeRow>
+					{isExpanded ? (
+						<TreeRow
+							depth={1}
+							icon={<FileTextIcon />}
+							status={<span className="bg-accent mr-1 size-1.5 rounded-full" />}
+						>
+							<span className="label-fade flex-1">A subpage, with a dot</span>
+						</TreeRow>
+					) : null}
+					<TreeRow
+						isActive
+						icon={
+							<span className="icon-glyph size-(--icon-sidebar)">
+								<span>🌱</span>
+							</span>
+						}
+					>
+						<span className="label-fade flex-1">Garden</span>
+					</TreeRow>
 				</>
 			) : null}
 			<SidebarSection
@@ -420,6 +466,7 @@ export const LAYOUT: TCategoryContent = {
 		WindowHeader,
 		SidebarRow,
 		SidebarSection,
+		TreeRow,
 		ResizeRail,
 		FloatingBarHost,
 		FloatingBar,
