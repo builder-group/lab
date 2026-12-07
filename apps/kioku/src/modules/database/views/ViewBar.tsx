@@ -4,6 +4,7 @@ import {
 	Button,
 	buttonVariants,
 	ChevronDownIcon,
+	ChoiceTiles,
 	CopyIcon,
 	EyeIcon,
 	EyeOffIcon,
@@ -25,7 +26,6 @@ import {
 	PopoverContent,
 	PopoverDrillItem,
 	PopoverHeader,
-	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
 	PopoverTrigger,
@@ -376,22 +376,24 @@ const ViewSettings: React.FC<{
 						onDone={close}
 					/>
 				) : section === 'layout' ? (
-					<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
-						{LAYOUTS.map((choice) => (
-							<PopoverItem
-								key={choice.type}
-								role="menuitemradio"
-								aria-checked={choice === layout}
-								isChecked={choice === layout}
-								onClick={() => {
+					<div className="flex flex-col p-1 pt-0">
+						{/* Notion's grid of layout tiles; the panel stays open on the new layout, as Notion's does */}
+						<ChoiceTiles
+							label="Layout"
+							value={layout.type}
+							options={LAYOUTS.map((choice) => ({
+								value: choice.type,
+								label: choice.label,
+								icon: <choice.icon />
+							}))}
+							onValueChange={(type) => {
+								const choice = LAYOUTS.find((l) => l.type === type);
+								if (choice != null) {
 									switchLayout(views, choice);
-									close();
-								}}
-							>
-								<choice.icon className="text-faint" />
-								<span className="flex-1">{choice.label}</span>
-							</PopoverItem>
-						))}
+								}
+							}}
+							className="px-1 pb-1"
+						/>
 						{titleSwitch != null ? (
 							<>
 								<PopoverSeparator />

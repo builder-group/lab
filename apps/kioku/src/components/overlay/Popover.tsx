@@ -32,7 +32,8 @@ export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
 /**
  * A popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
- * menu, passes `p-1`. Closing gives focus back to what had it, see `useFocusReturn`.
+ * menu, passes `p-1`; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
+ * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -48,6 +49,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		finalFocus,
 		className,
 		children,
+		onKeyDown,
 		...rest
 	} = props;
 	const focusReturn = useFocusReturn();
@@ -74,6 +76,10 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						className
 					)}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
+					onKeyDown={(event) => {
+						onKeyDown?.(event);
+						moveAmongRows(event);
+					}}
 					{...rest}
 				>
 					<RememberFocus onOpen={focusReturn.remember} />
@@ -109,6 +115,38 @@ export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
 
 // Slides along its side and flips to the other, but never to another axis
 const AVOID_COLLISIONS = { fallbackAxisSide: 'none' } as const;
+
+const STOP_SELECTOR =
+	'[data-slot="popover-item"]:not(:disabled), [data-slot="popover-sub-trigger"]:not(:disabled), input:is([type="text"], [type="search"], :not([type])):not(:disabled)';
+
+/**
+ * ↑ and ↓ move focus through a popover's rows and its text fields in their order, round from the last to the first,
+ * as a menu's keys do, so Notion's column menu goes from its name into its rows and back. A key a field or a list
+ * inside already used, such as a picker's search, is left alone, and so are the rows of a submenu, which is a popover
+ * of its own. A popover without rows keeps its keys.
+ */
+function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
+	if ((event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || event.defaultPrevented) {
+		return;
+	}
+	const popup = event.currentTarget;
+	const target = event.target;
+	if (!(target instanceof HTMLElement) || !popup.contains(target)) {
+		return;
+	}
+	const stops = [...popup.querySelectorAll<HTMLElement>(STOP_SELECTOR)].filter(
+		(stop) => stop.closest('[data-slot="popover"]') === popup
+	);
+	const at = stops.indexOf(target);
+	if (at === -1 || !stops.some((stop) => !(stop instanceof HTMLInputElement))) {
+		return;
+	}
+	const next = stops[(at + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length];
+	if (next != null && next !== target) {
+		event.preventDefault();
+		next.focus();
+	}
+}
 
 /**
  * A 28px row in a popover that acts like a menu item, such as Sort or Hide in a column's popover: a plain button,

@@ -525,8 +525,13 @@ test.describe('blocks', () => {
 		// The layout the tab switched is in View settings, as in Notion's
 		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
-		await page.getByRole('menuitemradio', { name: 'List' }).click();
+		// Notion's grid of layout tiles, which keeps the panel open on the new layout
+		await page
+			.getByRole('radiogroup', { name: 'Layout' })
+			.getByRole('radio', { name: 'List' })
+			.click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+		await expect(page.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
 	});
 
 	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
@@ -1065,6 +1070,27 @@ test.describe('block chrome', () => {
 		await expect(page.getByRole('textbox', { name: 'Search actions' })).toHaveValue('quote');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\n> Two\n');
+	});
+
+	test('should list Color’s every color under its sections when the block menu’s search names Color, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Blocks', 'One\n');
+		await clickOnHover(editor(page).getByText('One'), handle(page));
+		await page.keyboard.type('co');
+		const list = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(list.getByText('Text color', { exact: true })).toBeVisible();
+		await expect(list.getByText('Background color', { exact: true })).toBeVisible();
+		await expect(list.getByRole('option', { name: 'Color', exact: true })).toHaveCount(0);
+		await list.getByRole('option', { name: 'Red background' }).click();
+		await expect.poll(() => workspace.read('Blocks.md')).toContain('red');
+
+		// A section's name finds that section alone
+		await clickOnHover(editor(page).getByText('One'), handle(page));
+		await page.keyboard.type('backgr');
+		await expect(list.getByRole('option', { name: 'Blue background' })).toBeVisible();
+		await expect(list.getByRole('option', { name: 'Blue text' })).toHaveCount(0);
 	});
 
 	test('should show each heading level with its own icon in Turn into', async ({

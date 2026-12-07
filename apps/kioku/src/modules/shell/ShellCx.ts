@@ -108,6 +108,8 @@ export class ShellCx {
 	readonly $isImportOpen = createState(false);
 	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);
+	/** What Trash's search starts with as it opens, such as ⌘K's query from its "Search deleted pages" */
+	readonly $trashQuery = createState('');
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
 	/**
@@ -528,9 +530,10 @@ export class ShellCx {
 		}
 	}
 
-	/** Opens Trash beside the sidebar's foot, which shows in every mode */
-	openTrash(): void {
+	/** Opens Trash beside the sidebar's foot, which shows in every mode, searching for `query` */
+	openTrash(query = ''): void {
 		this.openSidebar();
+		this.$trashQuery.set(query);
 		this.$isTrashOpen.set(true);
 	}
 

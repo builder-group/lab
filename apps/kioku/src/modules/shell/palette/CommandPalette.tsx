@@ -1,6 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Button,
 	Dialog,
 	DialogContent,
 	FileTextIcon,
@@ -20,6 +21,7 @@ import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
 import { DESIGN_CATEGORIES } from '../../design';
+import { PageGlimpsePane } from '../../page';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
@@ -59,7 +61,12 @@ export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 	return (
 		<Dialog open={isOpen} onOpenChange={(open) => shell.$isPaletteOpen.set(open)}>
-			<DialogContent size="palette" aria-label="Search" finalFocus={focusReturn.finalFocus}>
+			<DialogContent
+				size="palette"
+				aria-label="Search"
+				finalFocus={focusReturn.finalFocus}
+				className="@container max-w-(--w-palette)"
+			>
 				{/* Mounted while open, so every opening starts with an empty query */}
 				{mode === 'versions' ? (
 					<VersionsFeed>
@@ -348,6 +355,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		listRef
 	});
 	const index = navigation.active;
+	const highlighted = items[index];
 
 	// MARK: - Actions
 
@@ -396,40 +404,69 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			<div
-				ref={listRef}
-				className="max-h-[min(400px,60vh)] min-h-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
-			>
-				{!items.length ? (
-					<p className="text-subtle px-2 py-10 text-center text-sm">
-						{isSearching ? 'Searching…' : 'No results'}
-					</p>
-				) : null}
-				{groups.map((group, g) => (
-					<div
-						key={group.label}
-						role="group"
-						aria-label={group.label}
-						className="flex flex-col gap-px"
-					>
-						<p className="text-subtle flex min-h-(--h-row) items-center px-2.5 text-xs font-medium">
-							{group.label}
-						</p>
-						{group.items.map((item, i) => {
-							const itemIndex = (starts[g] ?? 0) + i;
-							return (
-								<PaletteRow
-									key={item.id}
-									item={item}
-									index={itemIndex}
-									isActive={itemIndex === index}
-									onHover={(next) => navigation.setActive(next)}
-									onRun={run}
-								/>
-							);
-						})}
+			<div className="flex min-h-0 flex-1">
+				<div
+					ref={listRef}
+					className="h-[min(440px,60vh)] min-w-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
+				>
+					{!items.length ? (
+						isSearching || shownQuery.trim() === '' ? (
+							<p className="text-subtle px-2 py-10 text-center text-sm">
+								{isSearching ? 'Searching…' : 'No results'}
+							</p>
+						) : (
+							// As Notion's: a page that isn't found may be in Trash, which opens searching for the same words
+							<div className="flex flex-col items-center gap-0.5 px-2 py-10 text-center text-sm">
+								<p className="text-subtle">No results</p>
+								<p className="text-subtle">Some results may be in your deleted pages.</p>
+								<Button
+									variant="link"
+									size="xs"
+									className="h-auto px-0"
+									onClick={() => {
+										onOpenPage();
+										shell.$isPaletteOpen.set(false);
+										shell.openTrash(shownQuery.trim());
+									}}
+								>
+									Search deleted pages
+								</Button>
+							</div>
+						)
+					) : null}
+					{groups.map((group, g) => (
+						<div key={group.label} role="group" aria-label={group.label} className="flex flex-col">
+							<p className="text-subtle flex min-h-(--h-row) items-center px-2.5 text-xs font-medium">
+								{group.label}
+							</p>
+							{group.items.map((item, i) => {
+								const itemIndex = (starts[g] ?? 0) + i;
+								return (
+									<PaletteRow
+										key={item.id}
+										item={item}
+										index={itemIndex}
+										isActive={itemIndex === index}
+										onHover={(next) => navigation.setActive(next)}
+										onRun={run}
+									/>
+								);
+							})}
+						</div>
+					))}
+				</div>
+				{/* Notion's preview of the highlighted page, a card of the page beside the list where the window has room */}
+				{items.length > 0 ? (
+					<div className="hidden w-(--w-popover) shrink-0 py-3 pr-3 @3xl:block">
+						{highlighted?.path != null ? (
+							<PageGlimpsePane
+								key={highlighted.path}
+								path={highlighted.path}
+								className="bg-base-200 border-base-content/11 h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8"
+							/>
+						) : null}
 					</div>
-				))}
+				) : null}
 			</div>
 			<div className="border-base-content/8 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
@@ -463,7 +500,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
-				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
+				'list-row flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)',
 				'data-highlighted:bg-(color:--menu-row-highlight)'
 			)}

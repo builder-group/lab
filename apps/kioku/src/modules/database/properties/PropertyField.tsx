@@ -7,10 +7,12 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverItem,
+	PopoverSeparator,
 	PopoverSubContent,
 	PopoverSubmenu,
 	PopoverSubTrigger,
 	SearchList,
+	Settings2Icon,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
@@ -26,7 +28,7 @@ import {
 import { useRowSearch, type TFoundRow } from '../use-database';
 import { FilesEditor } from './FilesField';
 import { DATE_FORMATS, hasValue, readDate, readLinks, readList } from './format';
-import { OptionPopover, optionsOf, tellingEdit } from './PropertyMenu';
+import { EditOptionsPopover, OptionPopover, optionsOf, tellingEdit } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 
 /** Types edited as text in place; the others open a picker */
@@ -318,7 +320,8 @@ const TextEditor: React.FC<{
 
 /**
  * Select, status and multi-select options with search. Status options are grouped as To-do, In progress and
- * Complete; select and multi-select options can be created by typing a new name.
+ * Complete; select and multi-select options can be created by typing a new name. In a database its foot opens the
+ * property's Edit property beside the picker, as Notion's.
  */
 const OptionEditor: React.FC<{
 	property: TProperty;
@@ -349,6 +352,9 @@ const OptionEditor: React.FC<{
 			: all;
 	// The option whose ⋯ was clicked, its menu beside the picker to rename, recolor or delete it, as Notion's
 	const [editing, setEditing] = React.useState<string | null>(null);
+	const [isEditingProperty, setIsEditingProperty] = React.useState(false);
+	// A page outside a database adds its options itself and has no Edit property
+	const hasEditProperty = onCreate == null;
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const rowOf = (option: string): Element | null =>
 		listRef.current?.querySelector(`[role="option"][aria-label="${CSS.escape(option)}"]`) ?? null;
@@ -468,6 +474,26 @@ const OptionEditor: React.FC<{
 					{...tellingEdit(workspace, folder, property.name)}
 					onRenamed={setEditing}
 				/>
+			) : null}
+			{hasEditProperty ? (
+				<div className="p-1 pt-0">
+					<PopoverSeparator className="mt-0" />
+					<PopoverItem
+						data-popup-open={isEditingProperty ? '' : undefined}
+						onClick={() => setIsEditingProperty(true)}
+					>
+						<Settings2Icon />
+						Edit property
+					</PopoverItem>
+					<EditOptionsPopover
+						folder={folder}
+						property={property}
+						anchor={listRef}
+						isOpen={isEditingProperty}
+						onOpenChange={setIsEditingProperty}
+						finalFocus={() => listRef.current?.querySelector('input') ?? null}
+					/>
+				</div>
 			) : null}
 		</div>
 	);

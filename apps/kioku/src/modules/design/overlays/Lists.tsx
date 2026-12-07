@@ -68,6 +68,25 @@ export const Lists: React.FC = () => (
 			</PopupSurface>
 		</Row>
 		<Row
+			label="Keyboard highlight"
+			rule="A highlight the arrows or Tab moved adds a 2px ring 2px off the row, as Notion's; the pointer's is the fill alone"
+		>
+			<PopupSurface data-keyboard-nav="" className="w-(--w-menu-sm) p-1">
+				<ListRow>
+					<FilePlusIcon />
+					Duplicate
+				</ListRow>
+				<ListRow data-highlighted="">
+					<PencilIcon />
+					Rename
+				</ListRow>
+				<ListRow>
+					<LinkIcon />
+					Copy link
+				</ListRow>
+			</PopupSurface>
+		</Row>
+		<Row
 			label="ListSubmenu"
 			rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit"
 			isWide

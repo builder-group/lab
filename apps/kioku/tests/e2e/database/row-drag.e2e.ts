@@ -96,6 +96,7 @@ test.describe('row drag', () => {
 			'Open in side peek',
 			'Open in new tab',
 			'Add to Favorites',
+			'Edit icon',
 			'Copy link',
 			'Duplicate',
 			'Move to Trash'

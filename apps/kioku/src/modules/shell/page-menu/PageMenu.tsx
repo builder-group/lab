@@ -200,8 +200,8 @@ const RowSwitch: React.FC<{ isOn: boolean }> = (props) => {
 	);
 };
 
-/** Notion's foot of the page menu: who edited the page last, and when in full */
-const LastEditedFooter: React.FC<{ path: string }> = (props) => {
+/** Notion's foot of a page's menus, the page menu's and its sidebar row's: who edited the page last, and when in full */
+export const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
 	const edit = useLastEdit(path);

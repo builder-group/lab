@@ -170,16 +170,26 @@ const HIDE_MS = 250;
 /**
  * The top row of a side surface, 44px as a pane's header and in line with it, its empty space dragging the window as
  * the header's does: Close on its left, as Notion's panels and peek have it, then the surface's
- * own controls
+ * own controls. `hasLargeIcons` gives its icon buttons Notion's peek bar size, 24px with 20px icons, for a bar of
+ * icons alone; a panel's bar beside its labeled tabs keeps the usual size.
  */
-export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) => {
-	const { children } = props;
+export const SideSurfaceBar: React.FC<{ hasLargeIcons?: boolean; children?: React.ReactNode }> = (
+	props
+) => {
+	const { hasLargeIcons = false, children } = props;
 	const surface = React.use(SideSurfaceContext);
 	if (surface == null) {
 		throw new Error('SideSurfaceBar is only inside a SideSurface');
 	}
 	return (
-		<header data-tauri-drag-region className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2">
+		<header
+			data-tauri-drag-region
+			className={cn(
+				'flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2',
+				hasLargeIcons &&
+					'[&_[data-slot=icon-button]]:size-6 [&_[data-slot=icon-button]_svg]:size-(--icon-lg)!'
+			)}
+		>
 			<IconButton
 				label={surface.closeLabel}
 				shortcut={surface.closeShortcut}
