@@ -341,7 +341,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 				pane="peek"
 				header={
 					isSide ? (
-						<SideSurfaceBar>{controls}</SideSurfaceBar>
+						<SideSurfaceBar hasLargeIcons>{controls}</SideSurfaceBar>
 					) : (
 						<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">{controls}</div>
 					)
