@@ -289,6 +289,8 @@
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
 	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
+	/* The hover fill on the window's own gray, opaque, for a part that masks what it covers, such as a tab */
+	--chrome-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-300));
 }
 
 /*

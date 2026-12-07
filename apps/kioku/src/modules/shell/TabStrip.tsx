@@ -254,15 +254,16 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		</span>
 	);
 
-	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
-	// It grows in from nothing when it opens, and shrinks away when it closes.
+	// A chip: the current tab is a card on the overlay surface in medium weight, the others sit on the window's band,
+	// as a Mac's tabs do, filled under the pointer. It grows in from nothing when it opens, and shrinks away when it
+	// closes.
 	const chip = cn(
-		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-normal select-none',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent
-			? 'text-base-content shadow-card border-(--card-edge) [--tab-surface:var(--overlay)]'
-			: 'text-muted hover:text-base-content/80 border-transparent [--tab-surface:var(--base-200)] hover:[--tab-surface:var(--base-100)]'
+			? 'text-base-content shadow-card border-(--card-edge) font-medium [--tab-surface:var(--overlay)]'
+			: 'text-muted hover:text-base-content border-transparent [--tab-surface:var(--base-300)] hover:[--tab-surface:var(--chrome-hover)]'
 	);
 
 	if (isLeaving) {
