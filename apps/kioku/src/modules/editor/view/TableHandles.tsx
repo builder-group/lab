@@ -4,6 +4,7 @@ import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
 	ArrowUpIcon,
+	Button,
 	CircleXIcon,
 	CopyIcon,
 	GripHorizontalIcon,
@@ -177,26 +178,29 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 					</Menu>
 				</>
 			) : null}
-			<button
-				type="button"
-				className="kk-table-add"
+			{/* table.css places and draws the two bars, the row's as wide as the table */}
+			<Button
+				variant="bare"
+				size="auto"
+				className="kk-table-add w-auto border-0"
 				data-axis="row"
 				aria-label="Add a row"
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={() => run({ type: 'addRow', at: Number.POSITIVE_INFINITY })}
 			>
 				<PlusIcon size={14} />
-			</button>
-			<button
-				type="button"
-				className="kk-table-add"
+			</Button>
+			<Button
+				variant="bare"
+				size="auto"
+				className="kk-table-add w-auto border-0"
 				data-axis="column"
 				aria-label="Add a column"
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={() => run({ type: 'addColumn', at: Number.POSITIVE_INFINITY })}
 			>
 				<PlusIcon size={14} />
-			</button>
+			</Button>
 		</>
 	);
 };

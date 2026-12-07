@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tooltip } from '@/components';
+import { Button, Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, parentPath, useWorkspace } from '../../workspace';
@@ -22,15 +22,17 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			? 'favorites and sidebar'
 			: (parentPath(path).split('/').pop() ?? '');
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			data-active={isActive ? '' : undefined}
 			data-tree-row={level != null ? '' : undefined}
 			data-level={level}
 			onClick={onClick}
 			title={path}
 			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
-			className="hover:bg-fill-hover data-active:bg-fill-selected focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+			// As wide as the list
+			className="hover:bg-fill-hover data-active:bg-fill-selected focus-visible:outline-ring-inset flex h-(--h-row-sm) w-auto min-w-0 justify-start gap-1.5 px-2 text-left text-sm"
 		>
 			<PageIcon path={path} className="size-(--icon-sm)" />
 			<span
@@ -43,7 +45,7 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			</span>
 			<span className="text-subtle min-w-0 flex-1 truncate text-xs">{folder}</span>
 			<StatusBadge status={status} />
-		</button>
+		</Button>
 	);
 };
 
@@ -70,17 +72,18 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 		<>
 			{files.slice(0, shown).map(renderFile)}
 			{more > 0 ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					data-tree-row
 					data-level={level}
 					disabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
-					className="text-subtle hover:text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) w-auto justify-start px-2 text-left text-xs"
 				>
 					Show {Math.min(more, FILES_MORE)} more
-				</button>
+				</Button>
 			) : null}
 		</>
 	);

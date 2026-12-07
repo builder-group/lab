@@ -52,11 +52,13 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 						{pages.map((path) => {
 							const ancestors = pageAncestors(path, workspace.tree);
 							return (
-								<button
+								<Button
 									key={path}
-									type="button"
+									variant="bare"
+									size="auto"
 									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-									className="hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
+									// As wide as the list
+									className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-2.5 rounded-(--radius-card) px-2 text-left"
 								>
 									<PageIcon
 										path={path}
@@ -71,7 +73,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 											{ancestors.map((a) => a.title).join(' / ')}
 										</span>
 									) : null}
-								</button>
+								</Button>
 							);
 						})}
 					</div>

@@ -211,10 +211,11 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			aria-label={title}
 			className="group/trash hover:bg-fill-hover flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 		>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				onClick={onOpen}
-				className="focus-visible:outline-ring-inset flex min-w-0 flex-1 items-start gap-2 rounded text-left outline-none"
+				className="focus-visible:outline-ring-inset flex min-w-0 flex-1 items-start justify-start gap-2 text-left"
 			>
 				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
 				<span className="flex min-w-0 flex-col">
@@ -223,7 +224,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 						{detailOf(item, now, workspace.tree)}
 					</span>
 				</span>
-			</button>
+			</Button>
 			<IconButton label="Restore" size="regular" onClick={onRestore}>
 				<Undo2Icon />
 			</IconButton>

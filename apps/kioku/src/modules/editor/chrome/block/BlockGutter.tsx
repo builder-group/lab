@@ -1,7 +1,15 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { DragHandle, DROP_LINE, GUTTER_BUTTON, GutterHint, PlusIcon, Tooltip } from '@/components';
+import {
+	Button,
+	DragHandle,
+	DROP_LINE,
+	GUTTER_BUTTON,
+	GutterHint,
+	PlusIcon,
+	Tooltip
+} from '@/components';
 import { cn, keysLabel } from '@/lib';
 import { GUTTER_HEIGHT } from './block-layout';
 import type { BlockChromeCx } from './BlockChromeCx';
@@ -38,15 +46,16 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							/>
 						}
 					>
-						<button
-							type="button"
+						<Button
+							variant="bare"
+							size="auto"
 							aria-label="Add a block below"
 							className={cn(GUTTER_BUTTON, 'w-6')}
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
 							<PlusIcon className="size-(--icon-base) [--icon-stroke:var(--icon-stroke-row)]" />
-						</button>
+						</Button>
 					</Tooltip>
 					<DragHandle
 						label="Drag to move, click for block actions"

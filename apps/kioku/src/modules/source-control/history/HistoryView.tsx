@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { ChevronRightIcon, EmptyState } from '@/components';
+import { Button, ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
@@ -91,15 +91,16 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 				))}
 			</div>
 			{hidden > 0 ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className={cn(ROW, 'text-subtle hover:text-base-content h-(--h-row) text-xs')}
+					className={cn(ROW, 'text-subtle h-(--h-row) text-xs')}
 				>
 					Show {hidden} more
-				</button>
+				</Button>
 			) : null}
 		</section>
 	);
@@ -137,8 +138,9 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={0}
 				aria-expanded={isOpen}
@@ -157,7 +159,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 						</span>
 					) : null}
 				</span>
-			</button>
+			</Button>
 			{isOpen ? (
 				<div role="list" aria-label={label}>
 					{versions.map((version) => (
@@ -185,8 +187,9 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { who, did } = versionActivity(version, user);
 	return (
 		<div role="listitem" aria-label={version.message} className="list-row">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={level}
 				aria-expanded={isOpen}
@@ -219,7 +222,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 					<span className="text-faint shrink-0 tabular-nums">{clock(version.time * 1000)}</span>
 					<FileCounts version={version} />
 				</span>
-			</button>
+			</Button>
 			{isOpen ? <VersionFiles version={version} level={level + 1} /> : null}
 		</div>
 	);
@@ -349,7 +352,8 @@ interface TLoadMoreProps {
 	onVisible: () => void;
 }
 
+// A `Button`'s row: the body's text color, its content from the start
 const ROW =
-	'hover:bg-fill-hover focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
+	'hover:bg-fill-hover focus-visible:outline-ring-inset text-base-content flex w-full min-w-0 shrink-0 items-center justify-start rounded px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';

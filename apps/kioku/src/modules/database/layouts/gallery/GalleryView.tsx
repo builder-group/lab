@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { PlusIcon } from '@/components';
+import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
@@ -149,14 +149,16 @@ const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (p
 		);
 	}
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			onClick={() => setIsAdding(true)}
-			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+			// As wide as its cell of the grid, as the cards beside it
+			className="text-subtle hover:bg-fill-hover hover:text-muted border-separator flex min-h-20 w-auto gap-1.5 rounded-(--radius-card) text-sm"
 		>
 			<PlusIcon className="size-(--icon-sm)" />
 			New page
-		</button>
+		</Button>
 	);
 };
 

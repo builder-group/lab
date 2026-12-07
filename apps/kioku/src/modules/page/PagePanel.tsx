@@ -1,5 +1,5 @@
 import React from 'react';
-import { CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
+import { Button, CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
 import {
 	commands,
 	isNative,
@@ -289,13 +289,14 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						/>
 					))}
 					{!isShowingAll && backlinks.length > FIRST_LINKS ? (
-						<button
-							type="button"
+						<Button
+							variant="bare"
+							size="auto"
 							onClick={() => setIsShowingAll(true)}
-							className="text-subtle hover:text-base-content flex h-(--h-row) w-fit items-center px-2 text-xs font-medium transition-colors duration-100"
+							className="text-subtle flex h-(--h-row) px-2 text-xs font-medium"
 						>
 							Show all {backlinks.length}
-						</button>
+						</Button>
 					) : null}
 				</div>
 			)}
@@ -309,11 +310,12 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 	const folder = parentPath(link.path);
 	return (
 		<div role="listitem" aria-label={workspace.tree.pageTitle(link.path)} className="list-row">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start gap-1.5 px-2 text-left text-sm"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
@@ -323,7 +325,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
 					{folder.split('/').pop()}
 				</span>
-			</button>
+			</Button>
 		</div>
 	);
 };

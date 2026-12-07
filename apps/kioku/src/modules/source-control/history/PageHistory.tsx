@@ -1,5 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { Button } from '@/components';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
@@ -122,13 +123,14 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				))}
 			</div>
 			{hasMore ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					onClick={showAll}
-					className="text-subtle hover:text-base-content flex h-(--h-row) w-fit items-center px-2 text-xs font-medium transition-colors duration-100"
+					className="text-subtle flex h-(--h-row) px-2 text-xs font-medium"
 				>
 					Show all
-				</button>
+				</Button>
 			) : null}
 		</>
 	);
@@ -178,8 +180,9 @@ const HistoryRow: React.FC<{
 			: label;
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={0}
 				aria-current={isSelected ? 'true' : undefined}
@@ -187,7 +190,7 @@ const HistoryRow: React.FC<{
 				title={title}
 				onClick={onOpen}
 				className={cn(
-					'focus-visible:outline-ring-inset flex w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
+					'focus-visible:outline-ring-inset flex w-full min-w-0 justify-start gap-2 pr-2 pl-1 text-left text-sm',
 					version != null ? 'h-10' : 'h-(--h-row)',
 					isSelected
 						? 'bg-fill-selected text-base-content'
@@ -215,7 +218,7 @@ const HistoryRow: React.FC<{
 				) : (
 					<span className="min-w-0 flex-1 truncate">{label}</span>
 				)}
-			</button>
+			</Button>
 		</div>
 	);
 };

@@ -633,9 +633,10 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				}
 				if (!isActive) {
 					return (
-						<button
+						<Button
 							key={view.name}
-							type="button"
+							variant="ghost"
+							size="large"
 							data-selected={isActive ? '' : undefined}
 							aria-pressed={isActive}
 							onClick={() => views.select(view.name)}
@@ -643,7 +644,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-						</button>
+						</Button>
 					);
 				}
 				// The shown view opens its menu, like Notion

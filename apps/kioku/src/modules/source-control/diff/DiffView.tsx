@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronsUpDownIcon } from '@/components';
+import { Button, ChevronsUpDownIcon } from '@/components';
 import { cn } from '@/lib';
 import { useSplitTexts } from '../use-review-data';
 import { rowsOf, type TDiffRow } from './diff-rows';
@@ -114,15 +114,16 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 	}
 	const count = lines.length;
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			onClick={() => setIsOpen(true)}
-			className="group/fold text-subtle hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-(--h-row-sm) w-full items-center gap-2 rounded px-2 font-sans text-xs transition-colors duration-100 outline-none select-none"
+			className="group/fold text-subtle hover:bg-fill-hover focus-visible:outline-ring-inset my-1 flex h-(--h-row-sm) w-full gap-2 px-2 font-sans text-xs"
 		>
 			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />
 			<span className="bg-separator h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
 			<span className="bg-separator h-px flex-1" />
-		</button>
+		</Button>
 	);
 };

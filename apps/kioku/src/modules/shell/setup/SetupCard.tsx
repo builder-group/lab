@@ -92,10 +92,11 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 				<ul className="-mx-1 mt-1.5 flex flex-col">
 					{state.open.slice(0, MAX_ROWS).map((step) => (
 						<li key={step}>
-							<button
-								type="button"
+							<Button
+								variant="bare"
+								size="auto"
 								onClick={() => run(step)}
-								className="group/step hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) w-full min-w-0 items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
+								className="group/step hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) w-full min-w-0 justify-start gap-2 px-1 text-left text-xs"
 							>
 								<CircleDashedIcon
 									aria-label="To do"
@@ -105,7 +106,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 									{SETUP_LABELS[step]}
 								</span>
 								<ChevronRightIcon className="text-faint group-hover/step:text-muted size-(--icon-xs) shrink-0 transition-colors duration-100" />
-							</button>
+							</Button>
 						</li>
 					))}
 				</ul>

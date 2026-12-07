@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
+	Button,
 	Chip,
 	CloudAlertIcon,
 	CloudCheckIcon,
@@ -48,19 +49,20 @@ export const BackupBadge: React.FC<{ shell: ShellCx }> = (props) => {
 				</span>
 			}
 		>
-			<button
-				type="button"
+			<Button
+				variant="ghost"
+				size="auto"
 				aria-label={`Backup: ${syncLabel(view)}`}
 				data-state={view.tone}
 				onClick={() => shell.openSettings('sync')}
 				className={cn(
-					'text-subtle hover:text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-control-regular) shrink-0 items-center gap-1 rounded px-1 text-xs tabular-nums transition-colors duration-100 outline-none select-none',
+					'text-subtle focus-visible:outline-ring-inset flex h-(--h-control-regular) gap-1 px-1 text-xs tabular-nums',
 					className
 				)}
 			>
 				<Icon className="size-(--icon-sm)" />
 				{age != null ? <span>{age}</span> : null}
-			</button>
+			</Button>
 		</Tooltip>
 	);
 };

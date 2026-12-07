@@ -98,16 +98,17 @@ const PickerRow: React.FC<{
 }> = (props) => {
 	const { icon, label, isMuted = false, onClick } = props;
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			onClick={onClick}
 			className={cn(
-				'hover:bg-fill-hover focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
-				isMuted ? 'text-subtle' : 'text-base-content [&>svg]:text-faint'
+				'hover:bg-fill-hover focus-visible:outline-ring-inset -mx-1.5 flex h-(--h-row-lg) min-w-60 justify-start gap-2 px-1.5 text-left [&>svg]:size-(--icon-row)',
+				isMuted ? 'text-subtle hover:text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>
 			{icon}
 			<span className="truncate">{label}</span>
-		</button>
+		</Button>
 	);
 };

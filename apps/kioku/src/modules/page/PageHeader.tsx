@@ -321,13 +321,15 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 							</div>
 							<div className="grid grid-cols-4 gap-1.5 p-1">
 								{COVERS.map((c) => (
-									<button
+									<Button
 										key={c.name}
-										type="button"
+										variant="bare"
+										size="auto"
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
+										// As wide as its cell of the grid
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform duration-100 active:scale-97',
+											'h-12 w-auto shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}

@@ -22,7 +22,6 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
-	Tooltip,
 	XIcon
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
@@ -308,17 +307,17 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				{face}
 				{digit == null ? (
 					<span className="mask-fade-l pointer-events-none absolute inset-y-0 right-1 flex items-center bg-(--tab-surface) pl-4 opacity-0 transition-[opacity,background-color] duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
-						<Tooltip content="Close tab" shortcut={isCurrent ? '⌘W' : undefined}>
-							<button
-								type="button"
-								aria-label="Close tab"
-								onPointerDown={(e) => e.stopPropagation()}
-								onClick={() => tabs.close(tab.id)}
-								className="text-subtle hover:text-base-content focus-visible:outline-ring-inset flex size-5 items-center justify-center rounded outline-none"
-							>
-								<XIcon className="size-(--icon-sm)" />
-							</button>
-						</Tooltip>
+						<IconButton
+							label="Close tab"
+							shortcut={isCurrent ? '⌘W' : undefined}
+							variant="bare"
+							size="small"
+							onPointerDown={(e) => e.stopPropagation()}
+							onClick={() => tabs.close(tab.id)}
+							className="text-subtle focus-visible:outline-ring-inset"
+						>
+							<XIcon className="size-(--icon-sm)" />
+						</IconButton>
 					</span>
 				) : null}
 			</ContextMenuTrigger>

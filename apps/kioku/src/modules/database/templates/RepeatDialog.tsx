@@ -105,21 +105,22 @@ const RepeatForm: React.FC<
 							{weekOrder.map((weekday) => {
 								const isOn = weekdays.includes(weekday);
 								return (
-									<button
+									<Button
 										key={weekday}
-										type="button"
+										variant="bare"
+										size="auto"
 										aria-pressed={isOn}
 										aria-label={weekday[0]?.toUpperCase() + weekday.slice(1)}
 										onClick={() => toggleDay(weekday)}
 										className={cn(
-											'flex size-7 items-center justify-center rounded-full text-xs font-medium transition-colors',
+											'size-7 rounded-full text-xs font-medium',
 											isOn
-												? 'bg-primary text-primary-content'
-												: 'bg-fill-subtle text-muted hover:bg-fill-hover'
+												? 'bg-primary text-primary-content hover:text-primary-content'
+												: 'bg-fill-subtle text-muted hover:bg-fill-hover hover:text-muted'
 										)}
 									>
 										{weekday[0]?.toUpperCase()}
-									</button>
+									</Button>
 								);
 							})}
 						</div>

@@ -312,8 +312,9 @@ const SEGMENT =
 	'border-separator flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
+// A segment's control, square and without a frame of its own, so only the line between segments shows
 const SEGMENT_BUTTON =
-	'outline-none transition-colors duration-100 hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-fill-pressed';
+	'justify-start rounded-none border-0 outline-none transition-colors duration-100 hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-fill-pressed';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -495,8 +496,9 @@ interface TRuleChipProps {
 }
 
 const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props) => (
-	<button
-		type="button"
+	<Button
+		variant="bare"
+		size="auto"
 		aria-label={props.label}
 		// Keeps focus where it was, as chips do
 		onMouseDown={(e) => e.preventDefault()}
@@ -504,7 +506,7 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle px-1')}
 	>
 		<XIcon className="size-(--icon-xs)" />
-	</button>
+	</Button>
 );
 
 /**
@@ -524,8 +526,9 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 
 	return (
 		<div ref={chipRef} role="group" aria-label={label} className={CHIP}>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				aria-haspopup="dialog"
 				onClick={() => onOpenChange(true)}
 				className={cn(
@@ -536,7 +539,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			>
 				<PropertyIcon property={property ?? null} />
 				<span className={CHIP_TEXT}>{filter.property}</span>
-			</button>
+			</Button>
 			{type === 'checkbox' ? (
 				<span className={cn(SEGMENT, 'text-subtle')}>{words.operator}</span>
 			) : (
@@ -568,18 +571,19 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 				</Menu>
 			)}
 			{hasValueSegment ? (
-				<button
-					type="button"
+				<Button
+					variant="bare"
+					size="auto"
 					aria-haspopup="dialog"
 					onClick={() => onOpenChange(true)}
-					className={cn(SEGMENT, SEGMENT_BUTTON, 'min-w-0 shrink')}
+					className={cn(SEGMENT, SEGMENT_BUTTON, 'text-base-content min-w-0 shrink')}
 				>
 					{words.value != null ? (
 						<span className={cn(CHIP_TEXT, 'text-base-content font-medium')}>{words.value}</span>
 					) : (
 						<span className="text-faint">Select…</span>
 					)}
-				</button>
+				</Button>
 			) : null}
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>

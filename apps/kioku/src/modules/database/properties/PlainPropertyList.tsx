@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Button,
 	CheckIcon,
 	FileTextIcon,
 	Input,
@@ -105,13 +106,14 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 						.filter(([name]) => !names.includes(name))
 						.map(([name, typed]) => ({ name, type: typed.type }))}
 					trigger={
-						<button
-							type="button"
-							className="text-subtle hover:bg-fill-hover hover:text-base-content data-popup-open:bg-fill-pressed flex h-(--h-row) w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
+						<Button
+							variant="ghost"
+							size="auto"
+							className="text-subtle flex h-(--h-row) gap-1.5 px-2 text-xs"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
-						</button>
+						</Button>
 					}
 					onAdd={add}
 				/>
@@ -323,20 +325,21 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 		>
 			{plain.kind === 'links'
 				? plain.links.map((link, i) => (
-						<button
+						<Button
 							// Two links can name the same page
 							// eslint-disable-next-line @eslint-react/no-array-index-key
 							key={`${link.text}:${i}`}
-							type="button"
+							variant="bare"
+							size="auto"
 							onClick={(e) => {
 								e.stopPropagation();
 								onOpenLink(link.text, e);
 							}}
-							className="text-base-content hover:bg-fill-hover inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
+							className="text-base-content hover:bg-fill-hover max-w-full gap-1 px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
 						>
 							<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />
 							<span className="truncate">{link.name}</span>
-						</button>
+						</Button>
 					))
 				: plain.items.map((item) => (
 						<OptionBadge key={item} property={{ name, type: 'multi_select' }} option={item} />

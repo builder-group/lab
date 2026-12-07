@@ -1,5 +1,5 @@
 import React from 'react';
-import { PlusIcon, TriangleAlertIcon } from '@/components';
+import { Button, PlusIcon, TriangleAlertIcon } from '@/components';
 import type { PropertyLink } from '@/environment';
 import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../../workspace';
@@ -123,13 +123,14 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					schemas={schemas}
 					editSchema={controls.editSchema}
 					trigger={
-						<button
-							type="button"
-							className="text-subtle hover:bg-fill-hover data-popup-open:bg-fill-pressed -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
+						<Button
+							variant="ghost"
+							size="auto"
+							className="text-subtle -mx-1.5 flex h-(--content-property-row) gap-1.5 px-1.5"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
-						</button>
+						</Button>
 					}
 				/>
 			) : null}

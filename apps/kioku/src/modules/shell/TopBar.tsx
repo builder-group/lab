@@ -274,19 +274,20 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		<Tooltip
 			content={`${fullTime(edit.time * 1000)}${notInVersion != null ? `, ${notInVersion}` : ''}`}
 		>
-			<button
-				type="button"
+			<Button
+				variant="ghost"
+				size="auto"
 				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle hover:text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset mr-1 flex h-(--h-control-large) items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+				className="text-subtle focus-visible:outline-ring-inset mr-1 flex h-(--h-control-large) gap-1 px-2 text-xs @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (
 					<span className="text-faint">· {notInVersion}</span>
 				) : null}
-			</button>
+			</Button>
 		</Tooltip>
 	);
 };

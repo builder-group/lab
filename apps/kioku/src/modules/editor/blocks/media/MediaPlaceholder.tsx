@@ -62,10 +62,12 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					}
 				}}
 			>
-				<button
+				<Button
 					ref={barRef}
-					type="button"
-					className="kioku-media-bar"
+					variant="bare"
+					size="auto"
+					// media.css draws the bar
+					className="kioku-media-bar justify-start border-0"
 					disabled={readOnly}
 					data-popup-open={isOpen ? '' : undefined}
 					onClick={() => (onOpen != null ? onOpen() : setIsOpen(true))}
@@ -85,7 +87,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 				>
 					<kind.icon aria-hidden className="kioku-media-bar-icon" />
 					<span>{isBusy ? 'Uploading…' : kind.label}</span>
-				</button>
+				</Button>
 				<PopoverContent
 					anchor={barRef}
 					align="center"
@@ -99,16 +101,18 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					{tabs.length > 1 ? (
 						<div role="tablist" className="kioku-media-tabs">
 							{tabs.map((value) => (
-								<button
+								<Button
 									key={value}
-									type="button"
+									variant="bare"
+									size="auto"
 									role="tab"
 									aria-selected={tab === value}
-									className="kioku-media-tab"
+									// media.css draws the tab
+									className="kioku-media-tab border-0"
 									onClick={() => setTab(value)}
 								>
 									{value === 'upload' ? 'Upload' : 'Link'}
-								</button>
+								</Button>
 							))}
 						</div>
 					) : null}

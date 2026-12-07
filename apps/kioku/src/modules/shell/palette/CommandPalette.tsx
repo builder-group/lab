@@ -493,14 +493,15 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const Icon = item.icon;
 	const hasSnippet = item.snippet != null;
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			data-index={index}
 			data-highlighted={isActive ? '' : undefined}
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
-				'list-row flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
+				'list-row text-base-content flex w-full justify-start gap-2.5 rounded-(--radius-overlay) px-2.5 text-left',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)'
 			)}
 		>
@@ -537,7 +538,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			</span>
 			{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
-		</button>
+		</Button>
 	);
 };
 

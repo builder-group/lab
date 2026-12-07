@@ -159,14 +159,18 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 	}
 	return (
 		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={depth}
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
 				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(ROW, 'text-muted focus-visible:outline-ring-inset w-full outline-none')}
+				className={cn(
+					ROW,
+					'text-muted hover:text-muted focus-visible:outline-ring-inset w-full justify-start'
+				)}
 			>
 				{isOpen ? (
 					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
@@ -174,7 +178,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
 				)}
 				<span className="label-fade">{node.name}</span>
-			</button>
+			</Button>
 			{isOpen ? (
 				<div role="group">
 					{node.children.map((child) => (
@@ -216,14 +220,15 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				'group/file hover:bg-fill-hover data-active:bg-fill-selected relative pr-1.5'
 			)}
 		>
-			<button
-				type="button"
+			<Button
+				variant="bare"
+				size="auto"
 				data-tree-row
 				data-level={depth}
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={() => workspace.tabs.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
-				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
+				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-1.5 text-left"
 			>
 				<PageIcon path={item.path} className="size-(--icon-sm)" />
 				{item.from != null ? (
@@ -240,7 +245,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 							: fileTitle(workspace, item.path)}
 					</span>
 				)}
-			</button>
+			</Button>
 			<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
 				<ActorStack authors={item.authors} />
 			</span>

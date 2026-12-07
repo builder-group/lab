@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRightIcon } from '@/components';
+import { Button, ChevronRightIcon } from '@/components';
 import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from '../database';
@@ -10,12 +10,13 @@ import { OptionBadge } from '../properties/PropertyValue';
 export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 	const { group, property, name, isCollapsed, onToggle, className } = props;
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			aria-expanded={!isCollapsed}
 			onClick={onToggle}
 			className={cn(
-				'hover:bg-fill-hover flex h-(--h-row-lg) max-w-full items-center gap-1.5 rounded pr-2 pl-1 text-sm transition-colors duration-100',
+				'hover:bg-fill-hover flex h-(--h-row-lg) w-auto max-w-full shrink justify-start gap-1.5 rounded pr-2 pl-1 text-sm',
 				className
 			)}
 		>
@@ -27,7 +28,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			/>
 			<GroupLabel group={group} property={property} name={name} />
 			<span className="text-subtle text-xs tabular-nums">{group.count}</span>
-		</button>
+		</Button>
 	);
 };
 

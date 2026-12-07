@@ -63,8 +63,9 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 	const { file, url } = props;
 	const name = fileName(file);
 	return (
-		<button
-			type="button"
+		<Button
+			variant="bare"
+			size="auto"
 			title={file}
 			aria-label={`Open ${name}`}
 			onClick={(e) => {
@@ -73,7 +74,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					openLink('url', url);
 				}
 			}}
-			className="bg-fill-subtle hover:bg-fill-hover text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
+			className="bg-fill-subtle hover:bg-fill-hover text-base-content flex h-5 max-w-40 gap-1 px-1 text-xs"
 		>
 			{url != null && isImageFile(file) ? (
 				<img
@@ -85,7 +86,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 				<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
 			)}
 			<span className="truncate">{name}</span>
-		</button>
+		</Button>
 	);
 };
 
