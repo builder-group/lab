@@ -15,6 +15,7 @@ import {
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
+import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 import { SubmenuTrailing } from './submenu-trailing';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
@@ -216,8 +217,8 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 export const SUBMENU_OFFSET = { side: 8, align: -5 } as const;
 
 /**
- * How long the pointer rests on a row before its submenu opens, and on another row before an open one closes, long
- * enough to cross a row on the way to the submenu
+ * How long the pointer rests on a row before its submenu opens, and on another row before an open one closes; a
+ * pointer still heading for the open submenu waits longer, see `useSubmenuAim`
  */
 const SUBMENU_DELAY = { open: 120, close: 250 } as const;
 
@@ -232,37 +233,37 @@ interface TSubmenuGroup {
 	leave: () => void;
 	/** The pointer reached the open submenu, which stays */
 	stay: () => void;
+	/** The safe triangle to the open submenu, which holds what the pointer crosses on its way there */
+	aim: TSubmenuAim;
 }
 
 const SubmenuGroupContext = React.createContext<TSubmenuGroup | null>(null);
 
 function useSubmenuGroup(): TSubmenuGroup {
 	const [open, setOpen] = React.useState<TSubmenuGroup['open']>(null);
-	const timerRef = React.useRef<number | undefined>(undefined);
-	React.useEffect(() => () => window.clearTimeout(timerRef.current), []);
-	return React.useMemo(() => {
-		const later = (delay: number, run: () => void): void => {
-			window.clearTimeout(timerRef.current);
-			timerRef.current = window.setTimeout(run, delay);
-		};
-		return {
+	const aim = useSubmenuAim();
+	return React.useMemo(
+		() => ({
 			open,
+			aim,
 			show: (id, reason) => {
-				window.clearTimeout(timerRef.current);
+				aim.cancel();
 				setOpen({ id, reason });
 			},
 			hide: (id) => {
-				window.clearTimeout(timerRef.current);
+				aim.cancel();
 				setOpen((current) => (current?.id === id ? null : current));
 			},
 			enter: (id) =>
-				later(SUBMENU_DELAY.open, () =>
-					setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' }))
+				aim.settle(
+					() => setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' })),
+					SUBMENU_DELAY.open
 				),
-			leave: () => later(SUBMENU_DELAY.close, () => setOpen(null)),
-			stay: () => window.clearTimeout(timerRef.current)
-		};
-	}, [open]);
+			leave: () => aim.settle(() => setOpen(null), SUBMENU_DELAY.close),
+			stay: () => aim.cancel()
+		}),
+		[open, aim]
+	);
 }
 
 interface TSubmenu {
@@ -287,7 +288,7 @@ function useSubmenu(): TSubmenu {
  * holds fields, such as a column's menu. It opens on a short hover without taking the keys, or on a click, Enter or →
  * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay
  * in the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover
- * stays. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
+ * stays; a row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
  * <PopoverSubContent>…</PopoverSubContent></PopoverSubmenu>` inside a `PopoverContent`.
  */
 export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) => {
@@ -356,6 +357,7 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 	const { reason, group, id, triggerRef } = useSubmenu();
 	return (
 		<PopoverContent
+			ref={(element) => group.aim.bind(element)}
 			onClick={(event) => {
 				onClick?.(event);
 				if (

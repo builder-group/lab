@@ -1,5 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
-import { box, clickOnHover, expect, sidebar, tableRow, test, type TWorkspace } from '../test';
+import {
+	box,
+	clickOnHover,
+	editor,
+	expect,
+	openPage,
+	sidebar,
+	tableRow,
+	test,
+	type TWorkspace
+} from '../test';
 
 /**
  * The one rule for choices that lead to more choices, see docs/components.md's nested choices: a floating menu's
@@ -61,6 +71,44 @@ test.describe('nested choices', () => {
 		await page.getByRole('button', { name: 'Edit property' }).click();
 		await expect(edit).toBeVisible();
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
+	});
+
+	test('should keep a submenu open while the pointer crosses another row on its short diagonal there, as Notion’s', async ({
+		page,
+		playground
+	}) => {
+		// A popover's: Edit property's submenu stays while the pointer crosses Change type below it
+		await openFiltered(page, playground);
+		await header(page, 'Tags').click();
+		const editRow = page.getByRole('button', { name: 'Edit property' });
+		const edit = page.getByRole('dialog', { name: 'Edit property' });
+		await editRow.hover();
+		await expect(edit).toBeVisible();
+		await aimAcross(page, editRow, page.getByRole('button', { name: /^Change type/ }), edit);
+		await expect(page.getByRole('dialog', { name: 'Change type' })).toBeHidden();
+		await expect(edit).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+
+		// A list's: Turn into's blocks stay while the pointer crosses Color below it
+		await openPage(page, playground, 'Aim', 'One\n');
+		await clickOnHover(
+			editor(page).getByText('One'),
+			page.getByRole('button', { name: 'Drag to move, click for block actions' })
+		);
+		const actions = page.getByRole('listbox', { name: 'Block actions' });
+		const turnRow = actions.getByRole('option', { name: 'Turn into' });
+		const turn = page.getByRole('listbox', { name: 'Turn into' });
+		await turnRow.hover();
+		await expect(turn).toBeVisible();
+		await aimAcross(
+			page,
+			turnRow,
+			actions.getByRole('option', { name: 'Color', exact: true }),
+			turn
+		);
+		await expect(page.getByRole('listbox', { name: 'Color' })).toBeHidden();
+		await expect(turn).toBeVisible();
 	});
 
 	test('should walk a floating menu’s rows with ↑ and ↓ from its name field, ringing only the row the keys reached', async ({
@@ -254,4 +302,33 @@ function ring(row: Locator): Promise<string> {
 
 function right(of: { x: number; width: number }): number {
 	return of.x + of.width;
+}
+
+/**
+ * Moves the pointer from the middle of `row` in a straight line through `crossed`, the row below it, on into
+ * `submenu`, at a person's pace, a move a frame, so the crossed row has the time its own submenu takes to open
+ */
+async function aimAcross(
+	page: Page,
+	row: Locator,
+	crossed: Locator,
+	submenu: Locator
+): Promise<void> {
+	const start = await box(row);
+	const over = await box(crossed);
+	const into = await box(submenu);
+	const from = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
+	const via = { x: over.x + over.width * 0.75, y: over.y + over.height / 2 };
+	const x = into.x + 16;
+	const to = { x, y: from.y + ((via.y - from.y) / (via.x - from.x)) * (x - from.x) };
+	expect(to.y).toBeLessThan(into.y + into.height);
+	const steps = 24;
+	for (let step = 1; step <= steps; step++) {
+		await page.mouse.move(
+			from.x + ((to.x - from.x) * step) / steps,
+			from.y + ((to.y - from.y) * step) / steps
+		);
+		// The gesture's pace, not a wait for something to happen
+		await page.waitForTimeout(16);
+	}
 }

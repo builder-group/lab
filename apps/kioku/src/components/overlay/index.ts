@@ -7,4 +7,5 @@ export * from './Popover';
 export * from './Tooltip';
 export * from './portal-container';
 export * from './List';
+export * from './submenu-aim';
 export * from './PopupSurface';

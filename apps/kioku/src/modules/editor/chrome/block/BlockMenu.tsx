@@ -21,7 +21,9 @@ import {
 	Repeat2Icon,
 	TrashIcon,
 	useListNavigation,
-	type TIcon
+	useSubmenuAim,
+	type TIcon,
+	type TSubmenuAim
 } from '@/components';
 import { focusOnMount, keysLabel, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
@@ -80,6 +82,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	const { range, anchor, query } = menu;
 	// Turn into's, Color's or an option's submenu while it shows
 	const [submenu, setSubmenu] = React.useState<TSubmenu | null>(null);
+	const aim = useSubmenuAim();
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 	const lastColor = useLastColorRow();
@@ -489,14 +492,17 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									aria-label={row.label}
 									aria-haspopup={row.submenu != null ? 'listbox' : undefined}
 									{...navigation.row(index)}
-									onPointerMove={() => {
-										navigation.setActive(index);
-										if (row.submenu == null) {
-											setSubmenu(null);
-										} else if (submenu !== row.submenu) {
-											openSubmenu(row.submenu);
-										}
-									}}
+									// Not while the pointer crosses the row on its way to the open submenu
+									onPointerMove={() =>
+										aim.settle(() => {
+											navigation.setActive(index);
+											if (row.submenu == null) {
+												setSubmenu(null);
+											} else if (submenu !== row.submenu) {
+												openSubmenu(row.submenu);
+											}
+										})
+									}
 									onClick={row.run}
 									intent={row.isDanger === true ? 'error' : 'neutral'}
 								>
@@ -530,6 +536,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 										: (optionOf(openKind)?.label ?? '')
 							}
 							top={subTop}
+							aim={aim}
 							rows={sub}
 							highlight={subNavigation.active}
 							onHighlight={(index) => subNavigation.setActive(index)}
@@ -592,13 +599,14 @@ const Submenu: React.FC<{
 	label: string;
 	/** From the menu's top */
 	top: number;
+	aim: TSubmenuAim;
 	rows: TSubRow[];
 	highlight: number;
 	onHighlight: (index: number) => void;
 }> = (props) => {
-	const { label, top, rows, highlight, onHighlight } = props;
+	const { label, top, aim, rows, highlight, onHighlight } = props;
 	return (
-		<ListSubmenu label={label} top={top}>
+		<ListSubmenu label={label} top={top} aim={aim}>
 			{rows.map((row, index) => (
 				<React.Fragment key={row.id}>
 					{row.section != null ? <PopoverLabel>{row.section}</PopoverLabel> : null}
