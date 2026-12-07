@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	DatabaseIcon,
+	ErrorBoundary,
 	IconButton,
 	PLACE_ICONS,
 	PlusIcon,
@@ -18,7 +19,7 @@ import {
 	type ViewSource
 } from '@/environment';
 import { useWhileShown } from '@/hooks';
-import { cn, errorMessage, foldText, rankMatch } from '@/lib';
+import { cn, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
@@ -51,9 +52,10 @@ import { ViewBar } from './ViewBar';
  * that fails to show says why in its place, and the rest of the page stays.
  */
 export const ViewBlockView: React.FC<TViewBlockViewProps> = (props) => (
-	<ViewBlockErrorBoundary source={props.source}>
+	// An edit to the block tries again
+	<ErrorBoundary retryKey={props.source} fallback={viewFailed}>
 		<ViewBlockContent {...props} />
-	</ViewBlockErrorBoundary>
+	</ErrorBoundary>
 );
 
 // What a block shows before Rust first reads it
@@ -525,50 +527,13 @@ const SHOWN_TAB = deviceRecord({
 	fallback: 0
 });
 
-// Note: React catches render errors only in class components
-class ViewBlockErrorBoundary extends React.Component<
-	TViewBlockErrorBoundaryProps,
-	TViewBlockErrorBoundaryState
-> {
-	override state: TViewBlockErrorBoundaryState = { error: null, source: this.props.source };
-
-	static getDerivedStateFromError(error: unknown): Partial<TViewBlockErrorBoundaryState> {
-		return { error: errorMessage(error) };
-	}
-
-	static getDerivedStateFromProps(
-		props: TViewBlockErrorBoundaryProps,
-		state: TViewBlockErrorBoundaryState
-	): TViewBlockErrorBoundaryState | null {
-		// An edit to the block tries again
-		return props.source === state.source ? null : { error: null, source: props.source };
-	}
-
-	override componentDidCatch(error: unknown): void {
-		console.error(error);
-	}
-
-	override render(): React.ReactNode {
-		if (this.state.error != null) {
-			return (
-				<p role="alert" className="text-muted flex h-9 items-center gap-1.5 text-sm">
-					<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
-					Couldn't show this view: {this.state.error}
-				</p>
-			);
-		}
-		return this.props.children;
-	}
-}
-
-interface TViewBlockErrorBoundaryProps {
-	source: string;
-	children: React.ReactNode;
-}
-
-interface TViewBlockErrorBoundaryState {
-	error: string | null;
-	source: string;
+function viewFailed(message: string): React.ReactNode {
+	return (
+		<p role="alert" className="text-muted flex h-9 items-center gap-1.5 text-sm">
+			<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
+			Couldn't show this view: {message}
+		</p>
+	);
 }
 
 /**

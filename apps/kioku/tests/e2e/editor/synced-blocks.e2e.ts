@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { block, clickOnHover, editor, expect, openPage, paste, sidebar, test } from '../test';
+import { block, box, clickOnHover, editor, expect, openPage, paste, sidebar, test } from '../test';
 
 // A synced block in its own page, as Notion's import and Turn into write one
 const ORIGINAL = ':::synced ^read-my-commitment\n\n> [!tip] Read my commitment\n\n:::\n';
@@ -209,6 +209,46 @@ test.describe('synced blocks', () => {
 		await expect(copies.nth(0)).toHaveText("A synced block can't show itself");
 		await expect(copies.nth(1)).toHaveText('The original block was deleted');
 		await expect(copies.nth(2)).toHaveText("There's no page “Nowhere”");
+	});
+
+	test('should list the pages a synced block shows in from its label, reached from its frame, and open them', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Commitment.md', `Kept here.\n\n${ORIGINAL}`);
+		await workspace.write('Weekly.md', `${COPY}\n`);
+		await openPage(page, workspace, 'Daily', `## Morning\n\n${COPY}\n`);
+		const copy = block(page, 'embedded');
+		await expect(copy).toContainText('Read my commitment');
+
+		// The pointer goes up from the frame to its label over its corner, which stays shown on the way, as Notion's
+		const label = copy.getByRole('button', { name: 'Synced to 2 other pages' });
+		const frame = await box(copy);
+		await page.mouse.move(frame.x + frame.width - 8, frame.y + frame.height / 2);
+		await expect(label).toBeVisible();
+		const target = await box(label);
+		await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 8 });
+		await page.mouse.down();
+		await page.mouse.up();
+		const menu = page.getByRole('menu');
+		// Matches Notion: the original first, then the other pages showing it, each opening as a whole row
+		await expect(menu.getByRole('group', { name: 'Original' })).toContainText('Commitment');
+		await menu
+			.getByRole('group', { name: 'Shown in 1 page' })
+			.getByRole('menuitem', { name: 'Weekly' })
+			.click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Weekly');
+
+		// The original's label lists the pages showing it the same way
+		await sidebar(page).getByRole('treeitem', { name: 'Commitment', exact: true }).click();
+		const original = block(page, 'synced');
+		await clickOnHover(original, original.getByRole('button', { name: 'Editing original' }));
+		await page
+			.getByRole('menu')
+			.getByRole('group', { name: 'Shown in 2 pages' })
+			.getByRole('menuitem', { name: 'Daily' })
+			.click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Daily');
 	});
 });
 
