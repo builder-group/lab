@@ -66,7 +66,7 @@ What it holds, left to right: what is going on, a mark and a short line or "N se
 
 ## Color
 
-Color comes in two layers, in `src/styles.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
+Color comes in two layers, in the UI library's `src/components/tokens/tokens.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
 
 | Role                             | For                                                                                                                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
