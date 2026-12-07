@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button } from '@/components';
+import { Button, Row } from '@/components';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
@@ -180,17 +180,21 @@ const HistoryRow: React.FC<{
 			: label;
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
-				data-tree-row
-				data-level={0}
-				aria-current={isSelected ? 'true' : undefined}
-				aria-label={row.author != null ? `${label}, ${authorWords(row.author)}` : label}
-				title={title}
-				onClick={onOpen}
+			{/* A plain button, as WebKit doesn't focus one on a click, so Escape leaves the version and keeps the panel */}
+			<Row
+				render={
+					<button
+						type="button"
+						data-tree-row
+						data-level={0}
+						aria-current={isSelected ? 'true' : undefined}
+						aria-label={row.author != null ? `${label}, ${authorWords(row.author)}` : label}
+						title={title}
+						onClick={onOpen}
+					/>
+				}
 				className={cn(
-					'focus-visible:outline-ring-inset flex w-full min-w-0 justify-start gap-2 pr-2 pl-1 text-left text-sm',
+					'focus-visible:outline-ring-inset gap-2 rounded pr-2 pl-1',
 					version != null ? 'h-10' : 'h-(--h-row)',
 					isSelected
 						? 'bg-fill-selected text-base-content'
@@ -218,7 +222,7 @@ const HistoryRow: React.FC<{
 				) : (
 					<span className="min-w-0 flex-1 truncate">{label}</span>
 				)}
-			</Button>
+			</Row>
 		</div>
 	);
 };

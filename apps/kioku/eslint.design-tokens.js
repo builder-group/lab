@@ -206,7 +206,7 @@ const noRawButton = {
 		docs: { description: 'Use the buttons of the library in modules instead of a raw <button>' },
 		messages: {
 			rawButton:
-				'Use `Button` (`variant="bare"` or `"ghost"`), `IconButton`, `ListRow`, `PopoverItem` or `Chip` from @/components instead of a raw <button>, see docs/components.md.'
+				'Use `Button` (`variant="bare"` or `"ghost"`), `IconButton`, a `Row`, `ListRow`, `PopoverItem` or `Chip` from @/components instead of a raw <button>, see docs/components.md.'
 		},
 		schema: []
 	},
@@ -217,7 +217,13 @@ const noRawButton = {
 		}
 		return {
 			JSXOpeningElement(node) {
-				if (node.name.type === 'JSXIdentifier' && node.name.name === 'button') {
+				// A library part's `render={<button … />}`, such as a `Row` on a plain button, is the part's, not raw
+				const container = node.parent.parent;
+				const isRendered =
+					container?.type === 'JSXExpressionContainer' &&
+					container.parent?.type === 'JSXAttribute' &&
+					container.parent.name.name === 'render';
+				if (node.name.type === 'JSXIdentifier' && node.name.name === 'button' && !isRendered) {
 					context.report({ node, messageId: 'rawButton' });
 				}
 			}
