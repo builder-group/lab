@@ -190,6 +190,35 @@ test.describe('table cells', () => {
 		await expect(bar).toBeHidden();
 	});
 
+	test('should keep the keys in the table when a group is folded, so the arrows go on from the selected cell', async ({
+		page,
+		workspace
+	}) => {
+		const definition = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			definition.replace('  - name: All books\n', '  - name: All books\n    group_by: Status\n')
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await selectCell(page, 'Piranesi', 'Author');
+
+		// A click on a group's header leaves focus with the table, as any button's click does
+		const toRead = page.getByRole('button', { name: /^To read\s*\d/ });
+		await toRead.click();
+		await expect(toRead).toHaveAttribute('aria-expanded', 'false');
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+
+		// ↑ moves to the row above Piranesi, in the group before, and Backspace clears its cell
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('Backspace');
+		await expect
+			.poll(() => workspace.read('reading-list/the-dispossessed.md'))
+			.not.toContain('Author');
+		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toContain('Author');
+	});
+
 	test('should tick a row from the checkbox left of it once hovered, as Notion does, and span cells with Shift-click', async ({
 		page,
 		playground

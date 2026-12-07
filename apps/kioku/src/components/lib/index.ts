@@ -2,6 +2,7 @@ export * from './blur-active';
 export * from './cn';
 export * from './dates';
 export * from './error-message';
+export * from './plain-button';
 export * from './popup-scroll';
 export * from './rank-match';
 export * from './text';

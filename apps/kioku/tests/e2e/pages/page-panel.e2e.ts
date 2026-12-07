@@ -301,9 +301,10 @@ test.describe('page panel', () => {
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(sidebarTab(page, 'Pages')).toHaveAttribute('aria-selected', 'true');
 
-		// Escape, the current version or the bar's close goes back to the page
+		// Escape, the current version or the bar's close goes back to the page, and Escape leaves the panel open
 		await page.keyboard.press('Escape');
 		await expect(version).toBeHidden();
+		await expect(history).toBeVisible();
 		await expect(editor(page)).toContainText('Tomatoes by the wall.');
 		await older.click();
 		await history.getByRole('button', { name: /^Edited · Move the tomatoes/ }).click();

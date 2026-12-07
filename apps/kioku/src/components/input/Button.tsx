@@ -1,20 +1,21 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '../lib';
+import { cn, renderPlainButton } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**
  * A button, macOS's push button and its relatives: a variant for the look, an intent for the color role and a size
  * from AppKit's control sizes. `solid` is the push button and the default, `ghost` a borderless toolbar or row action,
  * `solid` with `intent="primary"` the one default action of a surface. `data-selected` marks the current one of a
- * group, such as an open panel's button.
+ * group, such as an open panel's button. A click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
 	const { variant, intent, size, shape, className, ...rest } = props;
 	return (
 		<ButtonPrimitive
 			data-slot="button"
+			render={renderPlainButton}
 			className={cn(buttonVariants({ variant, intent, size, shape }), className)}
 			{...rest}
 		/>
@@ -119,6 +120,7 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 		<Tooltip content={label} shortcut={shortcut}>
 			<ButtonPrimitive
 				data-slot="icon-button"
+				render={renderPlainButton}
 				aria-label={label}
 				className={cn(
 					buttonVariants({ variant, intent, size: 'auto' }),

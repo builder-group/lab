@@ -4,10 +4,10 @@
  * have the same specificity the later file's wins: the base and the block row first, then the blocks, then the inline
  * nodes and the chrome drawn over them. Media comes before the file block, which shares `.kk-media` and pads less.
  *
- * Type, radii, icons, controls and layers come from the tokens in src/styles.css, and `pnpm lint` holds type sizes,
- * radii and layers to them. A block's spacing and drawing, such as the room above a heading or a bookmark card's
- * height, are Notion's own measurements in pixels, since they have no scale; a value from elsewhere, such as YouTube's
- * play button, says so where it is.
+ * Radii, icons, controls and layers come from the UI library's tokens, and type from page content's scale in
+ * src/styles.css, and `pnpm lint` holds type sizes, radii and layers to them. A block's spacing and drawing, such as
+ * the room above a heading or a bookmark card's height, are Notion's own measurements in pixels, since they have no
+ * scale; a value from elsewhere, such as YouTube's play button, says so where it is.
  */
 @import 'prosemirror-view/style/prosemirror.css' layer(editor);
 @import './view/content-colors.css';

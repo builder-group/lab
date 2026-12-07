@@ -333,7 +333,7 @@ comrak 1.2.0 is built from the git repository https://github.com/bennobuilder/co
 
 ## JavaScript packages
 
-The packages in the window's bundle, with the Inter and Geist Mono fonts, and what they depend on.
+The packages in the window's bundle and what they depend on.
 
 | Name | Version | License | Text |
 | --- | --- | --- | --- |
@@ -360,214 +360,212 @@ The packages in the window's bundle, with the Inter and Geist Mono fonts, and wh
 | @floating-ui/dom | 1.8.0 | MIT | [196](#text-196) |
 | @floating-ui/react-dom | 2.1.9 | MIT | [196](#text-196) |
 | @floating-ui/utils | 0.2.12 | MIT | [196](#text-196) |
-| @fontsource-variable/geist-mono | 5.3.0 | OFL-1.1 | [197](#text-197) |
-| @fontsource-variable/inter | 5.3.0 | OFL-1.1 | [198](#text-198) |
-| @iconify/types | 2.0.0 | MIT | [199](#text-199) |
-| @iconify/utils | 3.1.7 | MIT | [200](#text-200) |
-| @lezer/common | 1.5.7 | MIT | [201](#text-201) |
-| @lezer/css | 1.3.9 | MIT | [201](#text-201) |
-| @lezer/highlight | 1.2.5 | MIT | [201](#text-201) |
-| @lezer/html | 1.3.13 | MIT | [201](#text-201) |
-| @lezer/javascript | 1.5.7 | MIT | [201](#text-201) |
-| @lezer/lr | 1.4.13 | MIT | [201](#text-201) |
-| @lezer/markdown | 1.8.2 | MIT | [202](#text-202) |
-| @lezer/yaml | 1.0.4 | MIT | [203](#text-203) |
-| @marijn/find-cluster-break | 1.0.4 | MIT | [204](#text-204) |
-| @mermaid-js/parser | 1.2.1 | MIT | [205](#text-205) |
-| @pierre/diffs | 1.6.4 | apache-2.0 | [206](#text-206) |
-| @pierre/highlights | 0.4.0 | apache-2.0 | [206](#text-206), [207](#text-207) |
-| @pierre/theme | 2.0.0 | apache-2.0 | [206](#text-206), [208](#text-208) |
-| @pierre/theming | 1.0.2 | apache-2.0 | [206](#text-206) |
-| @shikijs/core | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/engine-javascript | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/engine-oniguruma | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/langs | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/primitive | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/themes | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/types | 4.6.0 | MIT | [209](#text-209) |
-| @shikijs/vscode-textmate | 10.1.0 | MIT | [210](#text-210) |
-| @tanstack/react-virtual | 3.14.26 | MIT | [211](#text-211) |
-| @tanstack/virtual-core | 3.19.11 | MIT | [211](#text-211) |
+| @iconify/types | 2.0.0 | MIT | [197](#text-197) |
+| @iconify/utils | 3.1.7 | MIT | [198](#text-198) |
+| @lezer/common | 1.5.7 | MIT | [199](#text-199) |
+| @lezer/css | 1.3.9 | MIT | [199](#text-199) |
+| @lezer/highlight | 1.2.5 | MIT | [199](#text-199) |
+| @lezer/html | 1.3.13 | MIT | [199](#text-199) |
+| @lezer/javascript | 1.5.7 | MIT | [199](#text-199) |
+| @lezer/lr | 1.4.13 | MIT | [199](#text-199) |
+| @lezer/markdown | 1.8.2 | MIT | [200](#text-200) |
+| @lezer/yaml | 1.0.4 | MIT | [201](#text-201) |
+| @marijn/find-cluster-break | 1.0.4 | MIT | [202](#text-202) |
+| @mermaid-js/parser | 1.2.1 | MIT | [203](#text-203) |
+| @pierre/diffs | 1.6.4 | apache-2.0 | [204](#text-204) |
+| @pierre/highlights | 0.4.0 | apache-2.0 | [204](#text-204), [205](#text-205) |
+| @pierre/theme | 2.0.0 | apache-2.0 | [204](#text-204), [206](#text-206) |
+| @pierre/theming | 1.0.2 | apache-2.0 | [204](#text-204) |
+| @shikijs/core | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/engine-javascript | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/engine-oniguruma | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/langs | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/primitive | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/themes | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/types | 4.6.0 | MIT | [207](#text-207) |
+| @shikijs/vscode-textmate | 10.1.0 | MIT | [208](#text-208) |
+| @tanstack/react-virtual | 3.14.26 | MIT | [209](#text-209) |
+| @tanstack/virtual-core | 3.19.11 | MIT | [209](#text-209) |
 | @tauri-apps/api | 2.12.5 | Apache-2.0 OR MIT | [8](#text-8), [157](#text-157) |
 | @tauri-apps/plugin-dialog | 2.8.4 | MIT OR Apache-2.0 | [158](#text-158) |
-| @types/d3 | 7.4.3 | MIT | [212](#text-212) |
-| @types/d3-array | 3.2.2 | MIT | [212](#text-212) |
-| @types/d3-axis | 3.0.6 | MIT | [212](#text-212) |
-| @types/d3-brush | 3.0.6 | MIT | [212](#text-212) |
-| @types/d3-chord | 3.0.6 | MIT | [212](#text-212) |
-| @types/d3-color | 3.1.3 | MIT | [212](#text-212) |
-| @types/d3-contour | 3.0.6 | MIT | [212](#text-212) |
-| @types/d3-delaunay | 6.0.4 | MIT | [212](#text-212) |
-| @types/d3-dispatch | 3.0.7 | MIT | [212](#text-212) |
-| @types/d3-drag | 3.0.7 | MIT | [212](#text-212) |
-| @types/d3-dsv | 3.0.7 | MIT | [212](#text-212) |
-| @types/d3-ease | 3.0.2 | MIT | [212](#text-212) |
-| @types/d3-fetch | 3.0.7 | MIT | [212](#text-212) |
-| @types/d3-force | 3.0.10 | MIT | [212](#text-212) |
-| @types/d3-format | 3.0.4 | MIT | [212](#text-212) |
-| @types/d3-geo | 3.1.1 | MIT | [212](#text-212) |
-| @types/d3-hierarchy | 3.1.7 | MIT | [212](#text-212) |
-| @types/d3-interpolate | 3.0.4 | MIT | [212](#text-212) |
-| @types/d3-path | 3.1.1 | MIT | [212](#text-212) |
-| @types/d3-polygon | 3.0.2 | MIT | [212](#text-212) |
-| @types/d3-quadtree | 3.0.6 | MIT | [212](#text-212) |
-| @types/d3-random | 3.0.4 | MIT | [212](#text-212) |
-| @types/d3-scale | 4.0.9 | MIT | [212](#text-212) |
-| @types/d3-scale-chromatic | 3.1.0 | MIT | [212](#text-212) |
-| @types/d3-selection | 3.0.13 | MIT | [212](#text-212) |
-| @types/d3-shape | 3.2.0 | MIT | [212](#text-212) |
-| @types/d3-time | 3.0.4 | MIT | [212](#text-212) |
-| @types/d3-time-format | 4.0.3 | MIT | [212](#text-212) |
-| @types/d3-timer | 3.0.2 | MIT | [212](#text-212) |
-| @types/d3-transition | 3.0.9 | MIT | [212](#text-212) |
-| @types/d3-zoom | 3.0.9 | MIT | [212](#text-212) |
-| @types/geojson | 7946.0.16 | MIT | [212](#text-212) |
-| @types/hast | 3.0.5 | MIT | [212](#text-212) |
-| @types/mdast | 4.0.4 | MIT | [212](#text-212) |
-| @types/trusted-types | 2.0.7 | MIT | [212](#text-212) |
-| @types/unist | 3.0.3 | MIT | [212](#text-212) |
-| @ungap/structured-clone | 1.4.0 | ISC | [213](#text-213) |
-| @upsetjs/venn.js | 2.0.0 | MIT | [214](#text-214) |
-| ccount | 2.0.1 | MIT | [215](#text-215) |
-| character-entities-html4 | 2.1.0 | MIT | [215](#text-215) |
-| character-entities-legacy | 3.0.0 | MIT | [215](#text-215) |
-| class-variance-authority | 0.7.1 | Apache-2.0 | [216](#text-216) |
-| clsx | 2.1.1 | MIT | [217](#text-217) |
-| comma-separated-tokens | 2.0.3 | MIT | [218](#text-218) |
-| commander | 15.1.0 | MIT | [219](#text-219) |
-| commander | 7.2.0 | MIT | [219](#text-219) |
-| commander | 8.3.0 | MIT | [219](#text-219) |
-| cose-base | 1.0.3 | MIT | [220](#text-220) |
-| cose-base | 2.2.0 | MIT | [220](#text-220) |
-| crelt | 1.0.7 | MIT | [221](#text-221) |
-| cytoscape | 3.35.0 | MIT | [222](#text-222), [223](#text-223) |
-| cytoscape-cose-bilkent | 4.1.0 | MIT | [224](#text-224) |
-| cytoscape-fcose | 2.2.0 | MIT | [225](#text-225) |
-| d3 | 7.9.2 | ISC | [226](#text-226) |
-| d3-array | 2.12.1 | BSD-3-Clause | [227](#text-227) |
-| d3-array | 3.2.5 | ISC | [226](#text-226) |
-| d3-axis | 3.0.1 | ISC | [226](#text-226) |
-| d3-brush | 3.0.1 | ISC | [226](#text-226) |
-| d3-chord | 3.0.2 | ISC | [226](#text-226) |
-| d3-color | 3.1.1 | ISC | [226](#text-226) |
-| d3-contour | 4.0.3 | ISC | [228](#text-228) |
-| d3-delaunay | 6.0.6 | ISC | [229](#text-229) |
-| d3-dispatch | 3.0.2 | ISC | [226](#text-226) |
-| d3-drag | 3.0.1 | ISC | [226](#text-226) |
-| d3-dsv | 3.0.2 | ISC | [230](#text-230) |
-| d3-ease | 3.0.2 | BSD-3-Clause | [231](#text-231) |
-| d3-fetch | 3.0.2 | ISC | [232](#text-232) |
-| d3-force | 3.0.1 | ISC | [226](#text-226) |
-| d3-format | 3.1.3 | ISC | [226](#text-226) |
-| d3-geo | 3.1.2 | ISC | [233](#text-233) |
-| d3-hierarchy | 3.1.3 | ISC | [226](#text-226) |
-| d3-interpolate | 3.0.2 | ISC | [226](#text-226) |
-| d3-path | 1.0.9 | BSD-3-Clause | [234](#text-234) |
-| d3-path | 3.1.1 | ISC | [235](#text-235) |
-| d3-polygon | 3.0.2 | ISC | [226](#text-226) |
-| d3-quadtree | 3.0.2 | ISC | [226](#text-226) |
-| d3-random | 3.0.2 | ISC | [226](#text-226) |
-| d3-sankey | 0.12.3 | BSD-3-Clause | [236](#text-236) |
-| d3-scale | 4.0.3 | ISC | [226](#text-226) |
-| d3-scale-chromatic | 3.1.1 | ISC | [237](#text-237) |
-| d3-selection | 3.0.1 | ISC | [226](#text-226) |
-| d3-shape | 1.3.7 | BSD-3-Clause | [238](#text-238) |
-| d3-shape | 3.2.1 | ISC | [226](#text-226) |
-| d3-time | 3.1.1 | ISC | [226](#text-226) |
-| d3-time-format | 4.1.1 | ISC | [226](#text-226) |
-| d3-timer | 3.0.2 | ISC | [226](#text-226) |
-| d3-transition | 3.0.2 | ISC | [226](#text-226) |
-| d3-zoom | 3.0.1 | ISC | [226](#text-226) |
-| dagre-d3-es | 7.0.14 | MIT | [239](#text-239) |
-| dayjs | 1.11.23 | MIT | [240](#text-240) |
-| delaunator | 5.1.0 | ISC | [241](#text-241) |
-| dequal | 2.0.3 | MIT | [242](#text-242) |
-| devlop | 1.1.0 | MIT | [243](#text-243) |
-| diff | 9.0.0 | BSD-3-Clause | [244](#text-244) |
+| @types/d3 | 7.4.3 | MIT | [210](#text-210) |
+| @types/d3-array | 3.2.2 | MIT | [210](#text-210) |
+| @types/d3-axis | 3.0.6 | MIT | [210](#text-210) |
+| @types/d3-brush | 3.0.6 | MIT | [210](#text-210) |
+| @types/d3-chord | 3.0.6 | MIT | [210](#text-210) |
+| @types/d3-color | 3.1.3 | MIT | [210](#text-210) |
+| @types/d3-contour | 3.0.6 | MIT | [210](#text-210) |
+| @types/d3-delaunay | 6.0.4 | MIT | [210](#text-210) |
+| @types/d3-dispatch | 3.0.7 | MIT | [210](#text-210) |
+| @types/d3-drag | 3.0.7 | MIT | [210](#text-210) |
+| @types/d3-dsv | 3.0.7 | MIT | [210](#text-210) |
+| @types/d3-ease | 3.0.2 | MIT | [210](#text-210) |
+| @types/d3-fetch | 3.0.7 | MIT | [210](#text-210) |
+| @types/d3-force | 3.0.10 | MIT | [210](#text-210) |
+| @types/d3-format | 3.0.4 | MIT | [210](#text-210) |
+| @types/d3-geo | 3.1.1 | MIT | [210](#text-210) |
+| @types/d3-hierarchy | 3.1.7 | MIT | [210](#text-210) |
+| @types/d3-interpolate | 3.0.4 | MIT | [210](#text-210) |
+| @types/d3-path | 3.1.1 | MIT | [210](#text-210) |
+| @types/d3-polygon | 3.0.2 | MIT | [210](#text-210) |
+| @types/d3-quadtree | 3.0.6 | MIT | [210](#text-210) |
+| @types/d3-random | 3.0.4 | MIT | [210](#text-210) |
+| @types/d3-scale | 4.0.9 | MIT | [210](#text-210) |
+| @types/d3-scale-chromatic | 3.1.0 | MIT | [210](#text-210) |
+| @types/d3-selection | 3.0.13 | MIT | [210](#text-210) |
+| @types/d3-shape | 3.2.0 | MIT | [210](#text-210) |
+| @types/d3-time | 3.0.4 | MIT | [210](#text-210) |
+| @types/d3-time-format | 4.0.3 | MIT | [210](#text-210) |
+| @types/d3-timer | 3.0.2 | MIT | [210](#text-210) |
+| @types/d3-transition | 3.0.9 | MIT | [210](#text-210) |
+| @types/d3-zoom | 3.0.9 | MIT | [210](#text-210) |
+| @types/geojson | 7946.0.16 | MIT | [210](#text-210) |
+| @types/hast | 3.0.5 | MIT | [210](#text-210) |
+| @types/mdast | 4.0.4 | MIT | [210](#text-210) |
+| @types/trusted-types | 2.0.7 | MIT | [210](#text-210) |
+| @types/unist | 3.0.3 | MIT | [210](#text-210) |
+| @ungap/structured-clone | 1.4.0 | ISC | [211](#text-211) |
+| @upsetjs/venn.js | 2.0.0 | MIT | [212](#text-212) |
+| ccount | 2.0.1 | MIT | [213](#text-213) |
+| character-entities-html4 | 2.1.0 | MIT | [213](#text-213) |
+| character-entities-legacy | 3.0.0 | MIT | [213](#text-213) |
+| class-variance-authority | 0.7.1 | Apache-2.0 | [214](#text-214) |
+| clsx | 2.1.1 | MIT | [215](#text-215) |
+| comma-separated-tokens | 2.0.3 | MIT | [216](#text-216) |
+| commander | 15.1.0 | MIT | [217](#text-217) |
+| commander | 7.2.0 | MIT | [217](#text-217) |
+| commander | 8.3.0 | MIT | [217](#text-217) |
+| cose-base | 1.0.3 | MIT | [218](#text-218) |
+| cose-base | 2.2.0 | MIT | [218](#text-218) |
+| crelt | 1.0.7 | MIT | [219](#text-219) |
+| cytoscape | 3.35.0 | MIT | [220](#text-220), [221](#text-221) |
+| cytoscape-cose-bilkent | 4.1.0 | MIT | [222](#text-222) |
+| cytoscape-fcose | 2.2.0 | MIT | [223](#text-223) |
+| d3 | 7.9.2 | ISC | [224](#text-224) |
+| d3-array | 2.12.1 | BSD-3-Clause | [225](#text-225) |
+| d3-array | 3.2.5 | ISC | [224](#text-224) |
+| d3-axis | 3.0.1 | ISC | [224](#text-224) |
+| d3-brush | 3.0.1 | ISC | [224](#text-224) |
+| d3-chord | 3.0.2 | ISC | [224](#text-224) |
+| d3-color | 3.1.1 | ISC | [224](#text-224) |
+| d3-contour | 4.0.3 | ISC | [226](#text-226) |
+| d3-delaunay | 6.0.6 | ISC | [227](#text-227) |
+| d3-dispatch | 3.0.2 | ISC | [224](#text-224) |
+| d3-drag | 3.0.1 | ISC | [224](#text-224) |
+| d3-dsv | 3.0.2 | ISC | [228](#text-228) |
+| d3-ease | 3.0.2 | BSD-3-Clause | [229](#text-229) |
+| d3-fetch | 3.0.2 | ISC | [230](#text-230) |
+| d3-force | 3.0.1 | ISC | [224](#text-224) |
+| d3-format | 3.1.3 | ISC | [224](#text-224) |
+| d3-geo | 3.1.2 | ISC | [231](#text-231) |
+| d3-hierarchy | 3.1.3 | ISC | [224](#text-224) |
+| d3-interpolate | 3.0.2 | ISC | [224](#text-224) |
+| d3-path | 1.0.9 | BSD-3-Clause | [232](#text-232) |
+| d3-path | 3.1.1 | ISC | [233](#text-233) |
+| d3-polygon | 3.0.2 | ISC | [224](#text-224) |
+| d3-quadtree | 3.0.2 | ISC | [224](#text-224) |
+| d3-random | 3.0.2 | ISC | [224](#text-224) |
+| d3-sankey | 0.12.3 | BSD-3-Clause | [234](#text-234) |
+| d3-scale | 4.0.3 | ISC | [224](#text-224) |
+| d3-scale-chromatic | 3.1.1 | ISC | [235](#text-235) |
+| d3-selection | 3.0.1 | ISC | [224](#text-224) |
+| d3-shape | 1.3.7 | BSD-3-Clause | [236](#text-236) |
+| d3-shape | 3.2.1 | ISC | [224](#text-224) |
+| d3-time | 3.1.1 | ISC | [224](#text-224) |
+| d3-time-format | 4.1.1 | ISC | [224](#text-224) |
+| d3-timer | 3.0.2 | ISC | [224](#text-224) |
+| d3-transition | 3.0.2 | ISC | [224](#text-224) |
+| d3-zoom | 3.0.1 | ISC | [224](#text-224) |
+| dagre-d3-es | 7.0.14 | MIT | [237](#text-237) |
+| dayjs | 1.11.23 | MIT | [238](#text-238) |
+| delaunator | 5.1.0 | ISC | [239](#text-239) |
+| dequal | 2.0.3 | MIT | [240](#text-240) |
+| devlop | 1.1.0 | MIT | [241](#text-241) |
+| diff | 9.0.0 | BSD-3-Clause | [242](#text-242) |
 | dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) | [12](#text-12), [41](#text-41) |
-| emojibase | 18.0.0 | MIT | [245](#text-245) |
-| emojibase-data | 18.0.0 | MIT | [245](#text-245) |
-| es-toolkit | 1.53.2 | MIT | [246](#text-246), [247](#text-247) |
+| emojibase | 18.0.0 | MIT | [243](#text-243) |
+| emojibase-data | 18.0.0 | MIT | [243](#text-243) |
+| es-toolkit | 1.53.2 | MIT | [244](#text-244), [245](#text-245) |
 | fastdom | 1.0.12 | MIT | not in its release, see [its source](https://github.com/wilsonpage/fastdom) |
-| feature-core | 0.0.2 | MIT | [248](#text-248) |
-| feature-react | 0.1.1 | MIT | [248](#text-248) |
-| feature-state | 0.1.1 | MIT | [248](#text-248) |
-| frimousse | 0.4.0 | MIT | [249](#text-249) |
-| hachure-fill | 0.5.2 | MIT | [250](#text-250) |
-| hast-util-to-html | 9.0.5 | MIT | [251](#text-251) |
-| hast-util-to-html | 9.0.7 | MIT | [251](#text-251) |
-| hast-util-whitespace | 3.0.0 | MIT | [218](#text-218) |
-| html-void-elements | 3.0.0 | MIT | [218](#text-218) |
-| iconv-lite | 0.6.3 | MIT | [252](#text-252) |
-| import-meta-resolve | 4.2.0 | MIT | [253](#text-253) |
-| internmap | 1.0.1 | ISC | [254](#text-254) |
-| internmap | 2.0.3 | ISC | [254](#text-254) |
-| katex | 0.16.47 | MIT | [255](#text-255) |
-| katex | 0.19.1 | MIT | [255](#text-255) |
-| khroma | 2.1.0 | MIT | [256](#text-256) |
-| layout-base | 1.0.2 | MIT | [257](#text-257) |
-| layout-base | 2.0.1 | MIT | [257](#text-257) |
-| lodash-es | 4.18.1 | MIT | [258](#text-258) |
+| feature-core | 0.0.2 | MIT | [246](#text-246) |
+| feature-react | 0.1.1 | MIT | [246](#text-246) |
+| feature-state | 0.1.1 | MIT | [246](#text-246) |
+| frimousse | 0.4.0 | MIT | [247](#text-247) |
+| hachure-fill | 0.5.2 | MIT | [248](#text-248) |
+| hast-util-to-html | 9.0.5 | MIT | [249](#text-249) |
+| hast-util-to-html | 9.0.7 | MIT | [249](#text-249) |
+| hast-util-whitespace | 3.0.0 | MIT | [216](#text-216) |
+| html-void-elements | 3.0.0 | MIT | [216](#text-216) |
+| iconv-lite | 0.6.3 | MIT | [250](#text-250) |
+| import-meta-resolve | 4.2.0 | MIT | [251](#text-251) |
+| internmap | 1.0.1 | ISC | [252](#text-252) |
+| internmap | 2.0.3 | ISC | [252](#text-252) |
+| katex | 0.16.47 | MIT | [253](#text-253) |
+| katex | 0.19.1 | MIT | [253](#text-253) |
+| khroma | 2.1.0 | MIT | [254](#text-254) |
+| layout-base | 1.0.2 | MIT | [255](#text-255) |
+| layout-base | 2.0.1 | MIT | [255](#text-255) |
+| lodash-es | 4.18.1 | MIT | [256](#text-256) |
 | lru_map | 0.4.1 | MIT | not in its release, see [its source](https://github.com/rsms/js-lru#readme) |
-| lucide-react | 1.62.0 | ISC | [259](#text-259) |
-| marked | 16.4.2 | MIT | [260](#text-260) |
-| mdast-util-to-hast | 13.2.1 | MIT | [218](#text-218) |
-| mermaid | 11.17.2 | MIT | [261](#text-261) |
-| micromark-util-character | 2.1.1 | MIT | [251](#text-251) |
-| micromark-util-encode | 2.0.1 | MIT | [251](#text-251) |
-| micromark-util-sanitize-uri | 2.0.1 | MIT | [251](#text-251) |
-| micromark-util-symbol | 2.0.1 | MIT | [251](#text-251) |
-| micromark-util-types | 2.0.3 | MIT | [251](#text-251) |
-| oniguruma-parser | 0.12.2 | MIT | [262](#text-262) |
-| oniguruma-to-es | 4.3.6 | MIT | [263](#text-263) |
-| orderedmap | 2.1.1 | MIT | [264](#text-264) |
-| package-manager-detector | 1.9.0 | MIT | [265](#text-265) |
-| path-data-parser | 0.1.0 | MIT | [266](#text-266) |
-| points-on-curve | 0.2.0 | MIT | [266](#text-266) |
-| points-on-path | 0.2.1 | MIT | [267](#text-267) |
-| property-information | 7.2.0 | MIT | [268](#text-268) |
-| prosemirror-commands | 1.7.2 | MIT | [269](#text-269) |
-| prosemirror-dropcursor | 1.8.4 | MIT | [269](#text-269) |
-| prosemirror-history | 1.5.2 | MIT | [269](#text-269) |
-| prosemirror-inputrules | 1.7.0 | MIT | [269](#text-269) |
-| prosemirror-keymap | 1.2.3 | MIT | [269](#text-269) |
-| prosemirror-model | 1.25.13 | MIT | [269](#text-269) |
-| prosemirror-state | 1.4.4 | MIT | [269](#text-269) |
-| prosemirror-transform | 1.12.7 | MIT | [269](#text-269) |
-| prosemirror-view | 1.44.0 | MIT | [269](#text-269) |
-| react | 19.3.1 | MIT | [270](#text-270) |
-| react-dom | 19.3.1 | MIT | [270](#text-270) |
-| regex | 6.1.0 | MIT | [271](#text-271) |
-| regex-recursion | 6.0.2 | MIT | [271](#text-271) |
-| regex-utilities | 2.3.0 | MIT | [272](#text-272) |
-| reselect | 5.3.0 | MIT | [273](#text-273) |
-| robust-predicates | 3.0.3 | Unlicense | [274](#text-274) |
-| rope-sequence | 1.3.4 | MIT | [275](#text-275) |
-| roughjs | 4.6.6 | MIT | [276](#text-276) |
-| rw | 1.3.3 | BSD-3-Clause | [277](#text-277) |
-| safer-buffer | 2.1.2 | MIT | [278](#text-278) |
-| scheduler | 0.28.0 | MIT | [270](#text-270) |
-| shiki | 4.6.0 | MIT | [209](#text-209) |
-| space-separated-tokens | 2.0.2 | MIT | [218](#text-218) |
+| lucide-react | 1.62.0 | ISC | [257](#text-257) |
+| marked | 16.4.2 | MIT | [258](#text-258) |
+| mdast-util-to-hast | 13.2.1 | MIT | [216](#text-216) |
+| mermaid | 11.17.2 | MIT | [259](#text-259) |
+| micromark-util-character | 2.1.1 | MIT | [249](#text-249) |
+| micromark-util-encode | 2.0.1 | MIT | [249](#text-249) |
+| micromark-util-sanitize-uri | 2.0.1 | MIT | [249](#text-249) |
+| micromark-util-symbol | 2.0.1 | MIT | [249](#text-249) |
+| micromark-util-types | 2.0.3 | MIT | [249](#text-249) |
+| oniguruma-parser | 0.12.2 | MIT | [260](#text-260) |
+| oniguruma-to-es | 4.3.6 | MIT | [261](#text-261) |
+| orderedmap | 2.1.1 | MIT | [262](#text-262) |
+| package-manager-detector | 1.9.0 | MIT | [263](#text-263) |
+| path-data-parser | 0.1.0 | MIT | [264](#text-264) |
+| points-on-curve | 0.2.0 | MIT | [264](#text-264) |
+| points-on-path | 0.2.1 | MIT | [265](#text-265) |
+| property-information | 7.2.0 | MIT | [266](#text-266) |
+| prosemirror-commands | 1.7.2 | MIT | [267](#text-267) |
+| prosemirror-dropcursor | 1.8.4 | MIT | [267](#text-267) |
+| prosemirror-history | 1.5.2 | MIT | [267](#text-267) |
+| prosemirror-inputrules | 1.7.0 | MIT | [267](#text-267) |
+| prosemirror-keymap | 1.2.3 | MIT | [267](#text-267) |
+| prosemirror-model | 1.25.13 | MIT | [267](#text-267) |
+| prosemirror-state | 1.4.4 | MIT | [267](#text-267) |
+| prosemirror-transform | 1.12.7 | MIT | [267](#text-267) |
+| prosemirror-view | 1.44.0 | MIT | [267](#text-267) |
+| react | 19.3.1 | MIT | [268](#text-268) |
+| react-dom | 19.3.1 | MIT | [268](#text-268) |
+| regex | 6.1.0 | MIT | [269](#text-269) |
+| regex-recursion | 6.0.2 | MIT | [269](#text-269) |
+| regex-utilities | 2.3.0 | MIT | [270](#text-270) |
+| reselect | 5.3.0 | MIT | [271](#text-271) |
+| robust-predicates | 3.0.3 | Unlicense | [272](#text-272) |
+| rope-sequence | 1.3.4 | MIT | [273](#text-273) |
+| roughjs | 4.6.6 | MIT | [274](#text-274) |
+| rw | 1.3.3 | BSD-3-Clause | [275](#text-275) |
+| safer-buffer | 2.1.2 | MIT | [276](#text-276) |
+| scheduler | 0.28.0 | MIT | [268](#text-268) |
+| shiki | 4.6.0 | MIT | [207](#text-207) |
+| space-separated-tokens | 2.0.2 | MIT | [216](#text-216) |
 | strictdom | 1.0.1 | MIT | not in its release, see [its source](https://github.com/wilsonpage/strictdom) |
-| stringify-entities | 4.0.4 | MIT | [279](#text-279) |
-| style-mod | 4.1.5 | MIT | [280](#text-280) |
-| stylis | 4.4.0 | MIT | [281](#text-281) |
-| tailwind-merge | 3.7.0 | MIT | [282](#text-282) |
-| tinyexec | 1.3.1 | MIT | [283](#text-283) |
-| trim-lines | 3.0.1 | MIT | [279](#text-279) |
-| ts-dedent | 2.3.0 | MIT | [284](#text-284) |
-| unist-util-is | 6.0.1 | MIT | [285](#text-285) |
-| unist-util-position | 5.0.0 | MIT | [215](#text-215) |
-| unist-util-stringify-position | 4.0.0 | MIT | [218](#text-218) |
-| unist-util-visit | 5.2.0 | MIT | [251](#text-251) |
-| unist-util-visit-parents | 6.1.0 | MIT | [251](#text-251) |
-| use-sync-external-store | 1.7.0 | MIT | [270](#text-270) |
-| uuid | 14.0.3 | MIT | [286](#text-286) |
-| vfile | 6.0.3 | MIT | [287](#text-287) |
-| vfile-message | 4.0.3 | MIT | [251](#text-251) |
-| w3c-keyname | 2.2.8 | MIT | [264](#text-264) |
-| zwitch | 2.0.4 | MIT | [218](#text-218) |
+| stringify-entities | 4.0.4 | MIT | [277](#text-277) |
+| style-mod | 4.1.5 | MIT | [278](#text-278) |
+| stylis | 4.4.0 | MIT | [279](#text-279) |
+| tailwind-merge | 3.7.0 | MIT | [280](#text-280) |
+| tinyexec | 1.3.1 | MIT | [281](#text-281) |
+| trim-lines | 3.0.1 | MIT | [277](#text-277) |
+| ts-dedent | 2.3.0 | MIT | [282](#text-282) |
+| unist-util-is | 6.0.1 | MIT | [283](#text-283) |
+| unist-util-position | 5.0.0 | MIT | [213](#text-213) |
+| unist-util-stringify-position | 4.0.0 | MIT | [216](#text-216) |
+| unist-util-visit | 5.2.0 | MIT | [249](#text-249) |
+| unist-util-visit-parents | 6.1.0 | MIT | [249](#text-249) |
+| use-sync-external-store | 1.7.0 | MIT | [268](#text-268) |
+| uuid | 14.0.3 | MIT | [284](#text-284) |
+| vfile | 6.0.3 | MIT | [285](#text-285) |
+| vfile-message | 4.0.3 | MIT | [249](#text-249) |
+| w3c-keyname | 2.2.8 | MIT | [262](#text-262) |
+| zwitch | 2.0.4 | MIT | [216](#text-216) |
 
 ## License texts
 
@@ -12610,206 +12608,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ### <a id="text-197"></a>Text 197
 
-Used by @fontsource-variable/geist-mono 5.3.0.
-
-```
-Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
-
-
------------------------------------------------------------
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font creation
-efforts of academic and linguistic communities, and to provide a free and
-open framework in which fonts may be shared and improved in partnership
-with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded,
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply
-to any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software components as
-distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting -- in part or in whole -- any of the components of the
-Original Version, by changing formats or by porting the Font Software to a
-new environment.
-
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
-
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components,
-in Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the corresponding
-Copyright Holder. This restriction only applies to the primary font name as
-presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
-
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created
-using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
-```
-
-### <a id="text-198"></a>Text 198
-
-Used by @fontsource-variable/inter 5.3.0.
-
-```
-Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
-
-
------------------------------------------------------------
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font creation
-efforts of academic and linguistic communities, and to provide a free and
-open framework in which fonts may be shared and improved in partnership
-with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded,
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply
-to any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software components as
-distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting -- in part or in whole -- any of the components of the
-Original Version, by changing formats or by porting the Font Software to a
-new environment.
-
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
-
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components,
-in Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the corresponding
-Copyright Holder. This restriction only applies to the primary font name as
-presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
-
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created
-using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
-```
-
-### <a id="text-199"></a>Text 199
-
 Used by @iconify/types 2.0.0.
 
 ```
@@ -12836,7 +12634,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-200"></a>Text 200
+### <a id="text-198"></a>Text 198
 
 Used by @iconify/utils 3.1.7.
 
@@ -12864,7 +12662,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-201"></a>Text 201
+### <a id="text-199"></a>Text 199
 
 Used by @lezer/common 1.5.7, @lezer/css 1.3.9, @lezer/highlight 1.2.5, @lezer/html 1.3.13, @lezer/javascript 1.5.7, @lezer/lr 1.4.13.
 
@@ -12892,7 +12690,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-202"></a>Text 202
+### <a id="text-200"></a>Text 200
 
 Used by @lezer/markdown 1.8.2.
 
@@ -12920,7 +12718,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-203"></a>Text 203
+### <a id="text-201"></a>Text 201
 
 Used by @lezer/yaml 1.0.4.
 
@@ -12948,7 +12746,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-204"></a>Text 204
+### <a id="text-202"></a>Text 202
 
 Used by @marijn/find-cluster-break 1.0.4.
 
@@ -12976,7 +12774,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-205"></a>Text 205
+### <a id="text-203"></a>Text 203
 
 Used by @mermaid-js/parser 1.2.1.
 
@@ -13004,7 +12802,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-206"></a>Text 206
+### <a id="text-204"></a>Text 204
 
 Used by @pierre/diffs 1.6.4, @pierre/highlights 0.4.0, @pierre/theme 2.0.0, @pierre/theming 1.0.2.
 
@@ -13200,7 +12998,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ```
 
-### <a id="text-207"></a>Text 207
+### <a id="text-205"></a>Text 205
 
 Used by @pierre/highlights 0.4.0.
 
@@ -13364,7 +13162,7 @@ individual themes and prunes unused Zed style properties. The full Apache-2.0
 text is included in the package's [`LICENSE.md`](./LICENSE.md).
 ````
 
-### <a id="text-208"></a>Text 208
+### <a id="text-206"></a>Text 206
 
 Used by @pierre/theme 2.0.0.
 
@@ -13403,7 +13201,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 ````
 
-### <a id="text-209"></a>Text 209
+### <a id="text-207"></a>Text 207
 
 Used by @shikijs/core 4.6.0, @shikijs/engine-javascript 4.6.0, @shikijs/engine-oniguruma 4.6.0, @shikijs/langs 4.6.0, @shikijs/primitive 4.6.0, @shikijs/themes 4.6.0, @shikijs/types 4.6.0, shiki 4.6.0.
 
@@ -13432,7 +13230,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-210"></a>Text 210
+### <a id="text-208"></a>Text 208
 
 Used by @shikijs/vscode-textmate 10.1.0.
 
@@ -13460,7 +13258,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-211"></a>Text 211
+### <a id="text-209"></a>Text 209
 
 Used by @tanstack/react-virtual 3.14.26, @tanstack/virtual-core 3.19.11.
 
@@ -13488,7 +13286,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-212"></a>Text 212
+### <a id="text-210"></a>Text 210
 
 Used by @types/d3 7.4.3, @types/d3-array 3.2.2, @types/d3-axis 3.0.6, @types/d3-brush 3.0.6, @types/d3-chord 3.0.6, @types/d3-color 3.1.3, @types/d3-contour 3.0.6, @types/d3-delaunay 6.0.4, @types/d3-dispatch 3.0.7, @types/d3-drag 3.0.7, @types/d3-dsv 3.0.7, @types/d3-ease 3.0.2, @types/d3-fetch 3.0.7, @types/d3-force 3.0.10, @types/d3-format 3.0.4, @types/d3-geo 3.1.1, @types/d3-hierarchy 3.1.7, @types/d3-interpolate 3.0.4, @types/d3-path 3.1.1, @types/d3-polygon 3.0.2, @types/d3-quadtree 3.0.6, @types/d3-random 3.0.4, @types/d3-scale 4.0.9, @types/d3-scale-chromatic 3.1.0, @types/d3-selection 3.0.13, @types/d3-shape 3.2.0, @types/d3-time 3.0.4, @types/d3-time-format 4.0.3, @types/d3-timer 3.0.2, @types/d3-transition 3.0.9, @types/d3-zoom 3.0.9, @types/geojson 7946.0.16, @types/hast 3.0.5, @types/mdast 4.0.4, @types/trusted-types 2.0.7, @types/unist 3.0.3.
 
@@ -13516,7 +13314,7 @@ Used by @types/d3 7.4.3, @types/d3-array 3.2.2, @types/d3-axis 3.0.6, @types/d3-
     SOFTWARE
 ```
 
-### <a id="text-213"></a>Text 213
+### <a id="text-211"></a>Text 211
 
 Used by @ungap/structured-clone 1.4.0.
 
@@ -13538,7 +13336,7 @@ OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ```
 
-### <a id="text-214"></a>Text 214
+### <a id="text-212"></a>Text 212
 
 Used by @upsetjs/venn.js 2.0.0.
 
@@ -13567,7 +13365,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-215"></a>Text 215
+### <a id="text-213"></a>Text 213
 
 Used by ccount 2.0.1, character-entities-html4 2.1.0, character-entities-legacy 3.0.0, unist-util-position 5.0.0.
 
@@ -13596,7 +13394,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-216"></a>Text 216
+### <a id="text-214"></a>Text 214
 
 Used by class-variance-authority 0.7.1.
 
@@ -13793,7 +13591,7 @@ Used by class-variance-authority 0.7.1.
    limitations under the License.
 ```
 
-### <a id="text-217"></a>Text 217
+### <a id="text-215"></a>Text 215
 
 Used by clsx 2.1.1.
 
@@ -13809,7 +13607,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-218"></a>Text 218
+### <a id="text-216"></a>Text 216
 
 Used by comma-separated-tokens 2.0.3, hast-util-whitespace 3.0.0, html-void-elements 3.0.0, mdast-util-to-hast 13.2.1, space-separated-tokens 2.0.2, unist-util-stringify-position 4.0.0, zwitch 2.0.4.
 
@@ -13838,7 +13636,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-219"></a>Text 219
+### <a id="text-217"></a>Text 217
 
 Used by commander 15.1.0, commander 7.2.0, commander 8.3.0.
 
@@ -13867,7 +13665,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-220"></a>Text 220
+### <a id="text-218"></a>Text 218
 
 Used by cose-base 1.0.3, cose-base 2.2.0.
 
@@ -13895,7 +13693,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-221"></a>Text 221
+### <a id="text-219"></a>Text 219
 
 Used by crelt 1.0.7.
 
@@ -13921,7 +13719,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-222"></a>Text 222
+### <a id="text-220"></a>Text 220
 
 Used by cytoscape 3.35.0.
 
@@ -13947,7 +13745,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-223"></a>Text 223
+### <a id="text-221"></a>Text 221
 
 Used by cytoscape 3.35.0.
 
@@ -13986,7 +13784,7 @@ SOFTWARE.`;
 fs.writeFileSync(path.join(__dirname, 'LICENSE'), license);
 ```
 
-### <a id="text-224"></a>Text 224
+### <a id="text-222"></a>Text 222
 
 Used by cytoscape-cose-bilkent 4.1.0.
 
@@ -14014,7 +13812,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-225"></a>Text 225
+### <a id="text-223"></a>Text 223
 
 Used by cytoscape-fcose 2.2.0.
 
@@ -14040,7 +13838,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-226"></a>Text 226
+### <a id="text-224"></a>Text 224
 
 Used by d3 7.9.2, d3-array 3.2.5, d3-axis 3.0.1, d3-brush 3.0.1, d3-chord 3.0.2, d3-color 3.1.1, d3-dispatch 3.0.2, d3-drag 3.0.1, d3-force 3.0.1, d3-format 3.1.3, d3-hierarchy 3.1.3, d3-interpolate 3.0.2, d3-polygon 3.0.2, d3-quadtree 3.0.2, d3-random 3.0.2, d3-scale 4.0.3, d3-selection 3.0.1, d3-shape 3.2.1, d3-time 3.1.1, d3-time-format 4.1.1, d3-timer 3.0.2, d3-transition 3.0.2, d3-zoom 3.0.1.
 
@@ -14060,7 +13858,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-227"></a>Text 227
+### <a id="text-225"></a>Text 225
 
 Used by d3-array 2.12.1.
 
@@ -14094,7 +13892,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-228"></a>Text 228
+### <a id="text-226"></a>Text 226
 
 Used by d3-contour 4.0.3.
 
@@ -14114,7 +13912,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-229"></a>Text 229
+### <a id="text-227"></a>Text 227
 
 Used by d3-delaunay 6.0.6.
 
@@ -14135,7 +13933,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-230"></a>Text 230
+### <a id="text-228"></a>Text 228
 
 Used by d3-dsv 3.0.2.
 
@@ -14155,7 +13953,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-231"></a>Text 231
+### <a id="text-229"></a>Text 229
 
 Used by d3-ease 3.0.2.
 
@@ -14190,7 +13988,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-232"></a>Text 232
+### <a id="text-230"></a>Text 230
 
 Used by d3-fetch 3.0.2.
 
@@ -14210,7 +14008,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-233"></a>Text 233
+### <a id="text-231"></a>Text 231
 
 Used by d3-geo 3.1.2.
 
@@ -14251,7 +14049,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-234"></a>Text 234
+### <a id="text-232"></a>Text 232
 
 Used by d3-path 1.0.9.
 
@@ -14285,7 +14083,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-235"></a>Text 235
+### <a id="text-233"></a>Text 233
 
 Used by d3-path 3.1.1.
 
@@ -14305,7 +14103,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-236"></a>Text 236
+### <a id="text-234"></a>Text 234
 
 Used by d3-sankey 0.12.3.
 
@@ -14339,7 +14137,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-237"></a>Text 237
+### <a id="text-235"></a>Text 235
 
 Used by d3-scale-chromatic 3.1.1.
 
@@ -14374,7 +14172,7 @@ CONDITIONS OF ANY KIND, either express or implied. See the License for the
 specific language governing permissions and limitations under the License.
 ```
 
-### <a id="text-238"></a>Text 238
+### <a id="text-236"></a>Text 236
 
 Used by d3-shape 1.3.7.
 
@@ -14408,7 +14206,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-239"></a>Text 239
+### <a id="text-237"></a>Text 237
 
 Used by dagre-d3-es 7.0.14.
 
@@ -14438,7 +14236,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-240"></a>Text 240
+### <a id="text-238"></a>Text 238
 
 Used by dayjs 1.11.23.
 
@@ -14466,7 +14264,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-241"></a>Text 241
+### <a id="text-239"></a>Text 239
 
 Used by delaunator 5.1.0.
 
@@ -14488,7 +14286,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-242"></a>Text 242
+### <a id="text-240"></a>Text 240
 
 Used by dequal 2.0.3.
 
@@ -14516,7 +14314,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-243"></a>Text 243
+### <a id="text-241"></a>Text 241
 
 Used by devlop 1.1.0.
 
@@ -14545,7 +14343,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-244"></a>Text 244
+### <a id="text-242"></a>Text 242
 
 Used by diff 9.0.0.
 
@@ -14581,7 +14379,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-245"></a>Text 245
+### <a id="text-243"></a>Text 243
 
 Used by emojibase 18.0.0, emojibase-data 18.0.0.
 
@@ -14609,7 +14407,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-246"></a>Text 246
+### <a id="text-244"></a>Text 244
 
 Used by es-toolkit 1.53.2.
 
@@ -14637,7 +14435,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-247"></a>Text 247
+### <a id="text-245"></a>Text 245
 
 Used by es-toolkit 1.53.2.
 
@@ -14683,7 +14481,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-248"></a>Text 248
+### <a id="text-246"></a>Text 246
 
 Used by feature-core 0.0.2, feature-react 0.1.1, feature-state 0.1.1.
 
@@ -14711,7 +14509,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-249"></a>Text 249
+### <a id="text-247"></a>Text 247
 
 Used by frimousse 0.4.0.
 
@@ -14739,7 +14537,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-250"></a>Text 250
+### <a id="text-248"></a>Text 248
 
 Used by hachure-fill 0.5.2.
 
@@ -14767,7 +14565,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-251"></a>Text 251
+### <a id="text-249"></a>Text 249
 
 Used by hast-util-to-html 9.0.5, hast-util-to-html 9.0.7, micromark-util-character 2.1.1, micromark-util-encode 2.0.1, micromark-util-sanitize-uri 2.0.1, micromark-util-symbol 2.0.1, micromark-util-types 2.0.3, unist-util-visit 5.2.0, unist-util-visit-parents 6.1.0, vfile-message 4.0.3.
 
@@ -14796,7 +14594,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-252"></a>Text 252
+### <a id="text-250"></a>Text 250
 
 Used by iconv-lite 0.6.3.
 
@@ -14823,7 +14621,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-253"></a>Text 253
+### <a id="text-251"></a>Text 251
 
 Used by import-meta-resolve 4.2.0.
 
@@ -14904,7 +14702,7 @@ IN THE SOFTWARE.
 """
 ```
 
-### <a id="text-254"></a>Text 254
+### <a id="text-252"></a>Text 252
 
 Used by internmap 1.0.1, internmap 2.0.3.
 
@@ -14924,7 +14722,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### <a id="text-255"></a>Text 255
+### <a id="text-253"></a>Text 253
 
 Used by katex 0.16.47, katex 0.19.1.
 
@@ -14952,7 +14750,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-256"></a>Text 256
+### <a id="text-254"></a>Text 254
 
 Used by khroma 2.1.0.
 
@@ -14980,7 +14778,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-257"></a>Text 257
+### <a id="text-255"></a>Text 255
 
 Used by layout-base 1.0.2, layout-base 2.0.1.
 
@@ -15008,7 +14806,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-258"></a>Text 258
+### <a id="text-256"></a>Text 256
 
 Used by lodash-es 4.18.1.
 
@@ -15062,7 +14860,7 @@ licenses; we recommend you read them, as their terms may differ from the
 terms above.
 ```
 
-### <a id="text-259"></a>Text 259
+### <a id="text-257"></a>Text 257
 
 Used by lucide-react 1.62.0.
 
@@ -15112,7 +14910,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-260"></a>Text 260
+### <a id="text-258"></a>Text 258
 
 Used by marked 16.4.2.
 
@@ -15163,7 +14961,7 @@ Redistribution and use in source and binary forms, with or without modification,
 This software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.
 ```
 
-### <a id="text-261"></a>Text 261
+### <a id="text-259"></a>Text 259
 
 Used by mermaid 11.17.2.
 
@@ -15191,7 +14989,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-262"></a>Text 262
+### <a id="text-260"></a>Text 260
 
 Used by oniguruma-parser 0.12.2.
 
@@ -15219,7 +15017,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-263"></a>Text 263
+### <a id="text-261"></a>Text 261
 
 Used by oniguruma-to-es 4.3.6.
 
@@ -15247,7 +15045,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-264"></a>Text 264
+### <a id="text-262"></a>Text 262
 
 Used by orderedmap 2.1.1, w3c-keyname 2.2.8.
 
@@ -15273,7 +15071,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-265"></a>Text 265
+### <a id="text-263"></a>Text 263
 
 Used by package-manager-detector 1.9.0.
 
@@ -15301,7 +15099,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-266"></a>Text 266
+### <a id="text-264"></a>Text 264
 
 Used by path-data-parser 0.1.0, points-on-curve 0.2.0.
 
@@ -15329,7 +15127,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-267"></a>Text 267
+### <a id="text-265"></a>Text 265
 
 Used by points-on-path 0.2.1.
 
@@ -15357,7 +15155,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-268"></a>Text 268
+### <a id="text-266"></a>Text 266
 
 Used by property-information 7.2.0.
 
@@ -15386,7 +15184,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-269"></a>Text 269
+### <a id="text-267"></a>Text 267
 
 Used by prosemirror-commands 1.7.2, prosemirror-dropcursor 1.8.4, prosemirror-history 1.5.2, prosemirror-inputrules 1.7.0, prosemirror-keymap 1.2.3, prosemirror-model 1.25.13, prosemirror-state 1.4.4, prosemirror-transform 1.12.7, prosemirror-view 1.44.0.
 
@@ -15412,7 +15210,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-270"></a>Text 270
+### <a id="text-268"></a>Text 268
 
 Used by react 19.3.1, react-dom 19.3.1, scheduler 0.28.0, use-sync-external-store 1.7.0.
 
@@ -15440,7 +15238,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-271"></a>Text 271
+### <a id="text-269"></a>Text 269
 
 Used by regex 6.1.0, regex-recursion 6.0.2.
 
@@ -15468,7 +15266,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-272"></a>Text 272
+### <a id="text-270"></a>Text 270
 
 Used by regex-utilities 2.3.0.
 
@@ -15496,7 +15294,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-273"></a>Text 273
+### <a id="text-271"></a>Text 271
 
 Used by reselect 5.3.0.
 
@@ -15524,7 +15322,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-274"></a>Text 274
+### <a id="text-272"></a>Text 272
 
 Used by robust-predicates 3.0.3.
 
@@ -15555,7 +15353,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org>
 ```
 
-### <a id="text-275"></a>Text 275
+### <a id="text-273"></a>Text 273
 
 Used by rope-sequence 1.3.4.
 
@@ -15581,7 +15379,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-276"></a>Text 276
+### <a id="text-274"></a>Text 274
 
 Used by roughjs 4.6.6.
 
@@ -15609,7 +15407,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-277"></a>Text 277
+### <a id="text-275"></a>Text 275
 
 Used by rw 1.3.3.
 
@@ -15642,7 +15440,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
-### <a id="text-278"></a>Text 278
+### <a id="text-276"></a>Text 276
 
 Used by safer-buffer 2.1.2.
 
@@ -15670,7 +15468,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-279"></a>Text 279
+### <a id="text-277"></a>Text 277
 
 Used by stringify-entities 4.0.4, trim-lines 3.0.1.
 
@@ -15699,7 +15497,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-280"></a>Text 280
+### <a id="text-278"></a>Text 278
 
 Used by style-mod 4.1.5.
 
@@ -15725,7 +15523,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### <a id="text-281"></a>Text 281
+### <a id="text-279"></a>Text 279
 
 Used by stylis 4.4.0.
 
@@ -15753,7 +15551,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-282"></a>Text 282
+### <a id="text-280"></a>Text 280
 
 Used by tailwind-merge 3.7.0.
 
@@ -15781,7 +15579,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-283"></a>Text 283
+### <a id="text-281"></a>Text 281
 
 Used by tinyexec 1.3.1.
 
@@ -15809,7 +15607,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-284"></a>Text 284
+### <a id="text-282"></a>Text 282
 
 Used by ts-dedent 2.3.0.
 
@@ -15837,7 +15635,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### <a id="text-285"></a>Text 285
+### <a id="text-283"></a>Text 283
 
 Used by unist-util-is 6.0.1.
 
@@ -15866,7 +15664,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-286"></a>Text 286
+### <a id="text-284"></a>Text 284
 
 Used by uuid 14.0.3.
 
@@ -15882,7 +15680,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### <a id="text-287"></a>Text 287
+### <a id="text-285"></a>Text 285
 
 Used by vfile 6.0.3.
 

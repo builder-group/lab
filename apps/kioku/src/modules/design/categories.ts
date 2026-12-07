@@ -19,7 +19,7 @@ export const DESIGN_CATEGORIES = [
 		id: 'foundations',
 		label: 'Foundations',
 		icon: SwatchBookIcon,
-		description: 'The tokens everything is drawn from, read from styles.css as it is',
+		description: 'The tokens everything is drawn from, read from the stylesheets as they are',
 		load: () => import('./foundations/Foundations').then((m) => m.FOUNDATIONS)
 	},
 	{
