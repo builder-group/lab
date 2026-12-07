@@ -97,7 +97,7 @@ export const DialogTitle: React.FC<DialogPrimitive.Title.Props> = (props) => {
 	return (
 		<DialogPrimitive.Title
 			className={cn(
-				'text-base-content col-start-1 row-start-1 self-center font-medium text-balance',
+				'text-base-content col-start-1 row-start-1 self-center text-sm font-semibold text-balance',
 				className
 			)}
 			{...rest}

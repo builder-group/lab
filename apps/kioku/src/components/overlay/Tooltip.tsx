@@ -5,8 +5,8 @@ import { Kbd } from '../display/Kbd';
 import { usePortalContainer } from './portal-container';
 
 /**
- * A short label, and optionally its shortcut, shown when hovering or focusing the child. A light popover
- * surface with a hairline, fading in over 140ms.
+ * A short label, and optionally its shortcut, shown when hovering or focusing the child: macOS's tooltip, 11/14
+ * regular on the popup surface with a hairline, fading in over 140ms
  */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {
 	const { content, shortcut, side = 'bottom', children, className } = props;
@@ -40,7 +40,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-overlay border-separator shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
+							'bg-overlay border-separator shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded-(--radius-row) border-[0.5px] px-1.5 py-0.75 text-xs font-normal text-balance data-instant:animate-none',
 							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}
