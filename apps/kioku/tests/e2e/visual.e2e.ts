@@ -114,7 +114,9 @@ test.describe('visual', { tag: '@visual' }, () => {
 			await expect(workspaces.getByRole('button', { name: 'Field journal' })).toContainText(
 				'Field notes'
 			);
-			await expect(page.getByRole('region', { name: 'Recent' }).getByRole('button')).toHaveCount(2);
+			await expect(
+				page.getByRole('region', { name: 'Recently visited' }).getByRole('button')
+			).toHaveCount(2);
 			// The folder's path, which differs from run to run
 			await expect(page).toHaveScreenshot(`home-${scheme}.png`, {
 				...WINDOW,

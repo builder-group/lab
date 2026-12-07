@@ -1,6 +1,15 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { clickOnHover, createWorkspace, editor, expect, sidebar, test, windowTab } from '../test';
+import {
+	box,
+	clickOnHover,
+	createWorkspace,
+	editor,
+	expect,
+	sidebar,
+	test,
+	windowTab
+} from '../test';
 
 /*
  * Home, the place above workspaces, as Figma's file browser is above files: the house at the tab strip's start, the
@@ -15,7 +24,7 @@ function home(page: Page) {
 		tabs: page.getByRole('tablist', { name: 'Tabs', exact: true }),
 		back: page.getByRole('button', { name: 'Back', exact: true }),
 		workspaces: page.getByRole('region', { name: 'Workspaces' }),
-		recent: page.getByRole('region', { name: 'Recent' })
+		recent: page.getByRole('region', { name: 'Recently visited' })
 	};
 }
 
@@ -40,13 +49,15 @@ test.describe('home', () => {
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 
 		// The house at the tab strip's start shows Home in place of the sidebar and the page, and its band holds no tabs
-		// and no house, only Back
+		// and no house, nor a Back or a title: its top is clean, and Recently visited comes before Workspaces
 		const { chip, tabs, back, workspaces, recent } = home(page);
 		await chip.click();
 		await expect(sidebar(page)).toBeHidden();
 		await expect(tabs).toHaveCount(0);
 		await expect(chip).toHaveCount(0);
-		await expect(back).toBeVisible();
+		await expect(back).toHaveCount(0);
+		await expect(page.getByRole('heading', { name: 'Home' })).toHaveCount(0);
+		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
 		const name = path.basename(workspace.root);
 		const card = workspaces.getByRole('button', { name, exact: true });
 		await expect(card).toHaveAttribute('aria-current', 'page');
@@ -54,8 +65,8 @@ test.describe('home', () => {
 		await expect(card).toContainText('Welcome');
 		await expect(recent.getByRole('button')).toHaveText([/^Welcome/, /^Garden plan/]);
 
-		// Back goes back to the pages as they were
-		await back.click();
+		// The open workspace's card goes back to the pages as they were
+		await card.click();
 		await expect(windowTab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('a plain file in a folder you own');
 		await expect(tabs).toBeVisible();
