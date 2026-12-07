@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	Checkbox,
+	CHECKBOX_SIZES,
 	ChoiceTiles,
 	Input,
 	INPUT_FONTS,
@@ -142,22 +143,31 @@ export const Fields: React.FC = () => (
 			<TilesRow />
 			<Row
 				label="Switch"
-				rule="A setting that applies at once; it says what is on, never what will happen"
+				rule="macOS's mini switch, 36 × 16 with a 20 × 12 pill: the accent when on, a strong fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, disabled"
 			>
-				<Switch defaultChecked aria-label="On" />
-				<Switch aria-label="Off" />
-				<Switch disabled aria-label="Disabled" />
+				<States states={['rest', 'focus', 'disabled']}>
+					{(pin) => <Switch defaultChecked aria-label="On" {...pin} />}
+				</States>
+				<States states={['rest', 'disabled']}>
+					{(pin) => <Switch aria-label="Off" {...pin} />}
+				</States>
 				<span className="text-subtle text-xs">SwitchMark, as a menu row draws it</span>
 				<SwitchMark isOn />
 			</Row>
 			<Row
 				label="Checkbox"
-				rule="1px at /72 on any surface; mixed for a group partly ticked; one of many choices"
+				rule="macOS's: regular 16, small 14 in a Settings row or a menu, radius 4, the strong separator's edge, the accent when checked; mixed for a group partly ticked. Props: size: small | regular, checked, indeterminate, disabled"
 			>
-				<Checkbox aria-label="Off" />
-				<Checkbox defaultChecked aria-label="On" />
-				<Checkbox indeterminate aria-label="Mixed" />
-				<Checkbox disabled aria-label="Disabled" />
+				{CHECKBOX_SIZES.map((size) => (
+					<span key={size} className="flex items-center gap-2">
+						<Checkbox size={size} aria-label="Off" />
+						<Checkbox size={size} defaultChecked aria-label="On" />
+						<Checkbox size={size} indeterminate aria-label="Mixed" />
+						<Checkbox size={size} disabled aria-label="Disabled" />
+						<Checkbox size={size} data-pin="focus" defaultChecked aria-label="Focused" />
+						<span className="text-subtle text-xs">{size}</span>
+					</span>
+				))}
 			</Row>
 		</Section>
 	</>
@@ -169,7 +179,7 @@ const SelectRows: React.FC = () => {
 		<>
 			<Row
 				label="Select"
-				rule="solid as a form field; ghost inside a line of text, such as a filter's condition; xs to base"
+				rule="macOS's pop-up button with its ⌃⌄ glyph: solid as a form field, ghost without a bezel in a Settings row or a line of text, such as a filter's condition"
 			>
 				<Select
 					label="Make versions"
@@ -234,7 +244,7 @@ const SegmentedRows: React.FC = () => {
 	return (
 		<Row
 			label="SegmentedControl"
-			rule="sm beside buttons, xs in a header's row of controls; the card slides to the choice"
+			rule="macOS's, 24 in all: options 20 on a 2px inset, the chosen one's plate sliding to the next; for two to four values, never for views. Props: value, onValueChange, options, label"
 		>
 			<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
 		</Row>

@@ -35,6 +35,9 @@ export const OVERLAY_FOOT =
 export const OVERLAY_SEPARATOR =
 	'bg-separator -mx-(--menu-inset) my-1.25 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';
 
-/** The 16px checkbox, also drawn inside menu rows */
+/**
+ * The check box, macOS's: 16px, 14 in a menu's row or a Settings row, radius 4, its edge at the strong separator, the
+ * accent when checked
+ */
 export const CHECKBOX_BOX =
-	'border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-inline) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';
+	'border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';

@@ -279,6 +279,8 @@
 	--fill-hover: color-mix(in oklab, var(--fill-ink) 4.7%, transparent);
 	--fill-pressed: color-mix(in oklab, var(--fill-ink) 7.8%, transparent);
 	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
+	/* A control's own fill where it must read on any surface, such as an off switch's track */
+	--fill-strong: color-mix(in oklab, var(--fill-ink) 16%, transparent);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
 	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
@@ -327,6 +329,7 @@
 	--color-fill-hover: var(--fill-hover);
 	--color-fill-pressed: var(--fill-pressed);
 	--color-fill-selected: var(--fill-selected);
+	--color-fill-strong: var(--fill-strong);
 	--color-surface-hover: var(--surface-hover);
 	--color-surface-pressed: var(--surface-pressed);
 	--color-control: var(--control);

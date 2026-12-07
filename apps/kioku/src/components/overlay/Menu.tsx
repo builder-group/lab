@@ -128,9 +128,9 @@ export const MenuCheckboxItem: React.FC<TMenuCheckableProps> = (props) => {
 			<span className={OVERLAY_ICON_SLOT}>
 				<MenuPrimitive.CheckboxItemIndicator
 					keepMounted
-					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
+					className={cn(CHECKBOX_BOX, 'size-3.5 [&>*]:hidden data-checked:[&>*]:block')}
 				>
-					<CheckIcon className="size-(--icon-xs) [--icon-stroke:var(--icon-stroke-check)]" />
+					<CheckIcon className="size-2.5 [--icon-stroke:var(--icon-stroke-check)]" />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
