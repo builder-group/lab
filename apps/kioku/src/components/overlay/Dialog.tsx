@@ -1,9 +1,10 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 
@@ -68,6 +69,7 @@ const dialogVariants = cva(
 /** The title, an optional description below it, and a close button in the corner */
 export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 	const { hasClose = true, className, children, ...rest } = props;
+	const { labels } = useLibrary();
 	return (
 		<div
 			className={cn('grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 px-5 pt-4', className)}
@@ -78,7 +80,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 				<DialogPrimitive.Close
 					render={
 						<IconButton
-							label="Close"
+							label={labels.close}
 							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>
 					}

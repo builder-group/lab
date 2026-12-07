@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import React from 'react';
 import { WindowHeader } from '@/components';
-import { PaneShownContext, usePaneShown } from '@/hooks';
+import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn } from '@/lib';
 import { DatabasePage, PageView } from '../page';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
@@ -200,7 +200,7 @@ const ReturnScroll: React.FC<{
 	shown: string | null;
 }> = (props) => {
 	const workspace = useWorkspace();
-	const isShown = useFeatureState(usePaneShown());
+	const isShown = useIsPaneShown();
 	useReturnScroll(props.scrollRef, workspace.tabs, props.shown, isShown);
 	return null;
 };

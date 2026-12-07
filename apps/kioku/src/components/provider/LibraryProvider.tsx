@@ -1,0 +1,136 @@
+import React from 'react';
+import { ToastProvider } from '../display/Toast';
+import { TooltipProvider } from '../overlay/Tooltip';
+import { ThemeProvider, type TTheme } from './ThemeProvider';
+
+/**
+ * What the library takes from the app that uses it, so no part of it reaches into the app: the words its parts say,
+ * where it keeps what a person chose on this device, how the app writes a day, the day its weeks start on, and what
+ * follows the theme outside the page, such as a native window's. The library's own parts read it with `useLibrary`.
+ * It also provides the theme, the tooltips' shared delay and the toasts to everything below.
+ */
+export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
+	const { labels, storage, dates, weekStartsOn, onThemeChange, children } = props;
+	const library = React.useMemo(
+		() => ({ labels, storage, dates, weekStartsOn, onThemeChange }),
+		[labels, storage, dates, weekStartsOn, onThemeChange]
+	);
+	return (
+		<LibraryContext value={library}>
+			<ThemeProvider>
+				<TooltipProvider>
+					<ToastProvider>{children}</ToastProvider>
+				</TooltipProvider>
+			</ThemeProvider>
+		</LibraryContext>
+	);
+};
+
+export type TLibraryProviderProps = TLibrary & { children: React.ReactNode };
+
+export interface TLibrary {
+	labels: TLibraryLabels;
+	storage: TLibraryStorage;
+	dates: TLibraryDates;
+	/** The first day of a calendar's weeks */
+	weekStartsOn: 'monday' | 'sunday';
+	/** Called as the theme applies, such as to set a native window's theme and background to match */
+	onThemeChange?: (theme: TTheme, isDark: boolean) => void;
+}
+
+/** The words the library's parts say: names for screen readers, tooltips, placeholders and empty lists */
+export interface TLibraryLabels {
+	back: string;
+	close: string;
+	clear: string;
+	dismiss: string;
+	loading: string;
+	remove: string;
+	search: string;
+	create: string;
+	noResults: string;
+	noOptions: string;
+	today: string;
+	previousMonth: string;
+	nextMonth: string;
+	date: string;
+	startDate: string;
+	endDate: string;
+	time: string;
+	endTime: string;
+	typeDate: string;
+	includeTime: string;
+	/** A calendar's columns from Monday to Sunday, such as "Mo" */
+	weekdays: readonly [string, string, string, string, string, string, string];
+	emoji: TEmojiLabels;
+}
+
+export interface TEmojiLabels {
+	filter: string;
+	filterPlaceholder: string;
+	skinTone: string;
+	random: string;
+	randomLabel: string;
+	recent: string;
+	categories: string;
+	noResults: string;
+	emojiTab: string;
+	uploadTab: string;
+	/** The emoji categories in the picker's order: people, nature, food, activities, travel, objects, symbols, flags */
+	groups: readonly [string, string, string, string, string, string, string, string];
+}
+
+/** Where the library keeps a value a person chose on this device, such as the theme or the emoji picked last */
+export interface TLibraryStorage {
+	record: <GValue>(spec: TStoredSpec<GValue>) => TStoredValue<GValue>;
+}
+
+export interface TStoredSpec<GValue> {
+	/** Names the value, unique among the library's */
+	name: string;
+	/** Goes up when the value's shape changes, so an older one reads as `fallback` */
+	version: number;
+	is: (value: unknown) => value is GValue;
+	fallback: GValue;
+}
+
+export interface TStoredValue<GValue> {
+	read: () => GValue;
+	write: (value: GValue) => void;
+}
+
+/** How the app writes a day, `YYYY-MM-DD`: in full, as a date picker's field shows it, and a calendar's month */
+export interface TLibraryDates {
+	day: (day: string) => string;
+	month: (day: string) => string;
+}
+
+const LibraryContext = React.createContext<TLibrary | null>(null);
+
+/** What the app gave the library, for the library's own parts */
+export function useLibrary(): TLibrary {
+	const library = React.use(LibraryContext);
+	if (library == null) {
+		throw new Error('The UI library is used inside a LibraryProvider');
+	}
+	return library;
+}
+
+/** A value kept on this device through the library's storage, as React state */
+export function useStoredState<GValue>(
+	spec: TStoredSpec<GValue>
+): [GValue, (value: GValue) => void] {
+	const { storage } = useLibrary();
+	// The spec is a constant of the part that keeps it
+	// eslint-disable-next-line react-hooks/exhaustive-deps
+	const record = React.useMemo(() => storage.record(spec), [storage]);
+	const [value, setValue] = React.useState(record.read);
+	const set = React.useCallback(
+		(next: GValue) => {
+			record.write(next);
+			setValue(() => next);
+		},
+		[record]
+	);
+	return [value, set];
+}

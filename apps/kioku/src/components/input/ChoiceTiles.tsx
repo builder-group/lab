@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * Picks one of a few options that read best by their icon, as tiles three to a row, as Notion's View settings › Layout

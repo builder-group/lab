@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * A key or shortcut, such as ⌘K: plain muted text in menus and the palette, a `chip` in tooltips and

@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step

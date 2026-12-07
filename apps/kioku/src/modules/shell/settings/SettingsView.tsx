@@ -20,13 +20,13 @@ import {
 	Switch,
 	tryOrTell,
 	useTheme,
-	useWeekStart,
 	WindowHeader,
 	type TIcon,
 	type TSettingRowProps,
 	type TTheme
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
+import { useWeekStart } from '@/hooks';
 import { BUILD, cn } from '@/lib';
 import { ComponentsSection, DESIGN_CATEGORIES, designCategory } from '../../design';
 import {

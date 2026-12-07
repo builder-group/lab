@@ -1,2 +1,2 @@
-export * from './AppProvider';
+export * from './LibraryProvider';
 export * from './ThemeProvider';

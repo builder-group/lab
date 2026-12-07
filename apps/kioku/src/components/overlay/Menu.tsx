@@ -1,10 +1,10 @@
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
-import { cn } from '@/lib';
 import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
+import { cn } from '../lib';
 import {
 	CHECKBOX_BOX,
 	OVERLAY_FOOT,

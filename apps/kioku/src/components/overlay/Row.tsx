@@ -2,8 +2,8 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import { cva } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
 import { CheckIcon, ChevronRightIcon } from '../display/icons';
+import { cn } from '../lib';
 
 /**
  * The one row of every floating list: a menu's, a context menu's, a popover's, a picker's, a select's and a list whose

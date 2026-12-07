@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib';
 import { FIELD_FRAME } from '../input/Input';
+import { cn } from '../lib';
 
 /**
  * The search field at the top of a searchable menu or picker, Notion's bordered field, one for every list with a

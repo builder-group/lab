@@ -1,4 +1,3 @@
-import { createState, type TState } from 'feature-state';
 import React from 'react';
 
 /**
@@ -10,13 +9,29 @@ import React from 'react';
  * It is a state each pane keeps for as long as it lives, rather than a value, so showing or hiding a pane renders
  * nothing of its page: what follows it listens, see `useWhileShown`.
  */
-export const PaneShownContext = React.createContext<TPaneShown>(createState(true));
+export const PaneShownContext = React.createContext<TPaneShown>({
+	get: () => true,
+	listen: () => () => {}
+});
 
-export type TPaneShown = TState<boolean>;
+/** Whether a pane shows, as a state its owner keeps, such as a `feature-state` state */
+export interface TPaneShown {
+	get: () => boolean;
+	listen: (listener: (event: { value: boolean }) => void) => () => void;
+}
 
 /** The pane's state of whether it shows, the same for as long as the pane lives */
 export function usePaneShown(): TPaneShown {
 	return React.use(PaneShownContext);
+}
+
+/** Whether the pane around shows now, for a part that renders differently as it shows or hides */
+export function useIsPaneShown(): boolean {
+	const shown = usePaneShown();
+	return React.useSyncExternalStore(
+		React.useCallback((onChange: () => void) => shown.listen(onChange), [shown]),
+		() => shown.get()
+	);
 }
 
 /**

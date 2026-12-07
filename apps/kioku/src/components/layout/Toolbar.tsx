@@ -1,7 +1,7 @@
 import React from 'react';
-import { cn } from '@/lib';
 import { ChevronDownIcon } from '../display/icons';
 import { Button, IconButton, type TButtonProps, type TIconButtonProps } from '../input/Button';
+import { cn } from '../lib';
 import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 
 /**

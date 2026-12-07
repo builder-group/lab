@@ -8,10 +8,10 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	firstWeekday,
 	Input,
 	Select
 } from '@/components';
+import { firstWeekday } from '@/hooks';
 import { cn } from '@/lib';
 import type { TPeriod } from '../../workspace';
 import { describeRepeat } from './repeat';

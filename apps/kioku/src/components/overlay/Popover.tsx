@@ -2,9 +2,10 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn } from '@/lib';
 import { ArrowLeftIcon, XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
@@ -473,6 +474,7 @@ export interface TDrillIn<GPage extends string> {
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
+	const { labels } = useLibrary();
 	return (
 		<div
 			data-slot="popover-header"
@@ -492,7 +494,7 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 					// around it takes the highlight, so the arrow and the title follow it
 					<button
 						type="button"
-						aria-label="Back"
+						aria-label={labels.back}
 						onClick={onBack}
 						className="list-row-proxy absolute inset-0 rounded-(--radius-row) outline-none"
 					/>
@@ -507,7 +509,7 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 				>
 					{title}
 				</span>
-				<IconButton label="Close" size="small" onClick={onClose} className="relative -mr-1">
+				<IconButton label={labels.close} size="small" onClick={onClose} className="relative -mr-1">
 					<XIcon />
 				</IconButton>
 			</div>

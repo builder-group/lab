@@ -1,9 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { useWhileShown } from '@/hooks';
-import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { cn, useWhileShown } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 
 /**
  * Where floating bars show: bottom-center of a page's card, or of the peek's. It shows one bar at a time, the one with
@@ -63,7 +63,9 @@ interface TFloatingBarHostProps {
  * a host it renders nothing.
  */
 export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
-	const { label, priority, onClose, closeLabel = 'Close', className, children } = props;
+	const { label, priority, onClose, closeLabel: closeLabelProp, className, children } = props;
+	const { labels } = useLibrary();
+	const closeLabel = closeLabelProp ?? labels.close;
 	const host = React.use(FloatingBarContext);
 	const id = React.useId();
 	const register = host?.register;

@@ -1,7 +1,8 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
-import { cn } from '@/lib';
 import { XIcon } from '../display/icons';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { MENU_SEARCH_FIELD, MENU_SEARCH_INPUT } from './MenuSearch';
 import { usePortalContainer } from './portal-container';
@@ -12,7 +13,8 @@ import { Row, RowCheck } from './Row';
  * option picker. Typing filters the options; Enter picks the highlighted one.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
-	const { trigger, options, placeholder = 'Search options…', disabled, className } = props;
+	const { trigger, options, placeholder, disabled, className } = props;
+	const { labels } = useLibrary();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
 
@@ -58,10 +60,13 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 						)}
 					>
 						<div className={cn(MENU_SEARCH_FIELD, 'mx-(--menu-inset) mt-(--menu-inset)')}>
-							<ComboboxPrimitive.Input placeholder={placeholder} className={MENU_SEARCH_INPUT} />
+							<ComboboxPrimitive.Input
+								placeholder={placeholder ?? labels.search}
+								className={MENU_SEARCH_INPUT}
+							/>
 						</div>
 						<ComboboxPrimitive.Empty className="text-subtle px-2 py-6 text-center text-sm empty:hidden">
-							No options
+							{labels.noOptions}
 						</ComboboxPrimitive.Empty>
 						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset) empty:hidden">
 							{(option: string) => (
@@ -87,7 +92,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 									render={<button type="button" onClick={clear} />}
 								>
 									<XIcon />
-									Clear
+									{labels.clear}
 								</Row>
 							</div>
 						) : null}

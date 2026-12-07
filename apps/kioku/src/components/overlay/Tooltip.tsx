@@ -1,7 +1,7 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import React from 'react';
-import { cn } from '@/lib';
 import { Kbd } from '../display/Kbd';
+import { cn } from '../lib';
 import { usePortalContainer } from './portal-container';
 
 /**

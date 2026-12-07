@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 import { OVERLAY_SURFACE } from './classes';
 import { usePortalContainer } from './portal-container';
 

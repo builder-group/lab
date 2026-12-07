@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /** A Settings page's title and the one line under it, Capy's and Notion's */
 export const SettingsHeader: React.FC<TSettingsHeaderProps> = (props) => {

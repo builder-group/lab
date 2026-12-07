@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import { ChipRemove } from './chip-remove';
 
 /**
@@ -10,6 +11,7 @@ import { ChipRemove } from './chip-remove';
  */
 export const Badge: React.FC<TBadgeProps> = (props) => {
 	const { variant, size, color, onRemove, removeLabel, className, children, ...rest } = props;
+	const { labels } = useLibrary();
 	return (
 		<span
 			data-slot="badge"
@@ -21,7 +23,9 @@ export const Badge: React.FC<TBadgeProps> = (props) => {
 			{...rest}
 		>
 			{children}
-			{onRemove != null ? <ChipRemove label={removeLabel ?? 'Remove'} onRemove={onRemove} /> : null}
+			{onRemove != null ? (
+				<ChipRemove label={removeLabel ?? labels.remove} onRemove={onRemove} />
+			) : null}
 		</span>
 	);
 };

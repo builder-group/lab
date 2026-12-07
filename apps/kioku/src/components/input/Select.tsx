@@ -1,7 +1,7 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
-import { cn } from '@/lib';
 import { ChevronsUpDownIcon } from '../display/icons';
+import { cn } from '../lib';
 import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';

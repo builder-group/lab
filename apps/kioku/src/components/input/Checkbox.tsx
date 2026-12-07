@@ -1,7 +1,7 @@
 import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox';
 import React from 'react';
-import { cn } from '@/lib';
 import { CheckIcon, MinusIcon } from '../display/icons';
+import { cn } from '../lib';
 import { CHECKBOX_BOX } from '../overlay/classes';
 
 /**

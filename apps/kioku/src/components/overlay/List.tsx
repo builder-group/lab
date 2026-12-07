@@ -1,6 +1,6 @@
 import type { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn, scrollIntoList } from '@/lib';
+import { cn, scrollIntoList } from '../lib';
 import { OVERLAY_SURFACE } from './classes';
 import { Row, SUBMENU_GAP, type TRowIntent, type TRowSize } from './Row';
 import type { TSubmenuAim } from './submenu-aim';

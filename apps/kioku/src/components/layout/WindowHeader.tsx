@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * The bar at the top of a pane, one for every pane: a tab's page, Settings, a review, the side peek, the center peek

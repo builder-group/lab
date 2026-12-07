@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * A row of a `SettingsGroup`, System Settings': at least 38px, a name at 13/16 and one line on what it does at 11/14

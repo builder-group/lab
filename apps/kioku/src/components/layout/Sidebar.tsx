@@ -1,8 +1,8 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { cn } from '@/lib';
 import { ChevronRightIcon } from '../display/icons';
+import { cn } from '../lib';
 
 /**
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon

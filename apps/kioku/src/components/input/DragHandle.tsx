@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '@/lib';
 import { GripVerticalIcon } from '../display/icons';
+import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**

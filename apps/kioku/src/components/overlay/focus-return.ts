@@ -1,5 +1,5 @@
 import React from 'react';
-import { blurActive } from '@/lib';
+import { blurActive } from '../lib';
 
 /**
  * Where focus goes as a popover, menu or dialog closes, the default of `PopoverContent`, `MenuContent` and

@@ -1,5 +1,3 @@
-import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
 import {
 	EmojiPicker as Picker,
 	type EmojiData,
@@ -8,8 +6,6 @@ import {
 	type SkinTone
 } from 'frimousse';
 import React from 'react';
-import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
-import { capitalize, cn, focusOnMount } from '@/lib';
 import {
 	CarrotIcon,
 	FlagIcon,
@@ -22,7 +18,11 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
+import { cn } from '../lib/cn';
+import { focusOnMount } from '../lib/popup-scroll';
+import { capitalize } from '../lib/text';
 import { Tooltip } from '../overlay';
+import { useLibrary, useStoredState, type TStoredSpec } from '../provider/LibraryProvider';
 import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
@@ -34,20 +34,21 @@ import { inputVariants } from './Input';
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
+	const { labels } = useLibrary();
 	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
 	const [query, setQuery] = React.useState('');
-	// Live, so a picker reopened before it finished closing shows the emoji just picked
-	const recent = useFeatureState($recentEmoji);
-	const [skinTone] = React.useState(SKIN_TONE.read);
+	const [recentStored, setRecent] = useStoredState(RECENT_EMOJI);
+	const recent = recentStored.slice(0, COLUMNS);
+	const [skinTone, setSkinTone] = useStoredState(SKIN_TONE);
 	const viewportRef = React.useRef<HTMLDivElement>(null);
 	const onPick = (emoji: string): void => {
-		rememberEmoji(emoji);
+		setRecent([emoji, ...recent.filter((item) => item !== emoji)].slice(0, COLUMNS));
 		onPickProp(emoji);
 	};
 	const remove =
 		onRemove != null ? (
 			<Button size="regular" variant="ghost" className="shrink-0" onClick={onRemove}>
-				Remove
+				{labels.remove}
 			</Button>
 		) : null;
 	const picker = (
@@ -58,31 +59,33 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			resolveEmojiData={resolveEmojiData}
 			onEmojiSelect={({ emoji }) => onPick(emoji)}
 		>
-			<Picker.SkinTone>{({ skinTone: tone }) => <RememberSkinTone tone={tone} />}</Picker.SkinTone>
+			<Picker.SkinTone>
+				{({ skinTone: tone }) => <RememberSkinTone tone={tone} onChange={setSkinTone} />}
+			</Picker.SkinTone>
 			<div className="flex items-center gap-1 p-1.5 pb-1">
 				<Picker.Search
 					// Focused without scrolling, so a picker drawn in a page, as on Settings › Components, doesn't move it
 					ref={focusOnMount}
-					placeholder="Filter…"
-					aria-label="Filter emoji"
+					placeholder={labels.emoji.filterPlaceholder}
+					aria-label={labels.emoji.filter}
 					onInput={(event) => setQuery(event.currentTarget.value)}
 					className={cn(
 						inputVariants({ size: 'large' }),
 						'[&::-webkit-search-cancel-button]:hidden'
 					)}
 				/>
-				<Tooltip content="Skin tone">
+				<Tooltip content={labels.emoji.skinTone}>
 					<Picker.SkinToneSelector
-						aria-label="Skin tone"
+						aria-label={labels.emoji.skinTone}
 						className="hover:bg-fill-hover flex size-7 shrink-0 items-center justify-center rounded text-base leading-none"
 					/>
 				</Tooltip>
-				<Tooltip content="Random">
+				<Tooltip content={labels.emoji.random}>
 					<Button
 						size="regular"
 						variant="ghost"
 						className="size-7 shrink-0 px-0"
-						aria-label="Random emoji"
+						aria-label={labels.emoji.randomLabel}
 						onClick={() => void randomEmoji().then(onPick)}
 					>
 						<ShuffleIcon />
@@ -91,9 +94,9 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				{upload == null ? remove : null}
 			</div>
 			{query === '' && recent.length > 0 ? (
-				<div role="group" aria-label="Recent" className="shrink-0">
-					<div className="text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-medium">
-						Recent
+				<div role="group" aria-label={labels.emoji.recent} className="shrink-0">
+					<div className="text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-semibold">
+						{labels.emoji.recent}
 					</div>
 					<div className="flex px-1.5">
 						{recent.map((emoji) => (
@@ -112,10 +115,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			) : null}
 			<Picker.Viewport ref={viewportRef} className="relative min-h-0 flex-1 outline-none">
 				<Picker.Loading className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
-					Loading…
+					{labels.loading}…
 				</Picker.Loading>
 				<Picker.Empty className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
-					No emoji found
+					{labels.emoji.noResults}
 				</Picker.Empty>
 				<Picker.List className="pb-1.5 select-none" components={LIST_COMPONENTS} />
 			</Picker.Viewport>
@@ -134,7 +137,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				role="tablist"
 				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
 			>
-				{TABS.map(({ value, label }) => (
+				{TABS.map((value) => (
 					<Button
 						key={value}
 						role="tab"
@@ -144,7 +147,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 						data-selected={tab === value ? '' : undefined}
 						onClick={() => setTab(value)}
 					>
-						{label}
+						{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
 					</Button>
 				))}
 				<span className="flex-1" />
@@ -170,39 +173,39 @@ export interface TEmojiPickerProps {
 	className?: string;
 }
 
-const TABS = [
-	{ value: 'emoji', label: 'Emoji' },
-	{ value: 'upload', label: 'Upload' }
-] as const;
+const TABS = ['emoji', 'upload'] as const;
 
 const COLUMNS = 10;
 
-// The emoji picked last on this device and the skin tone chosen, never written to a workspace
-const RECENT_EMOJI = deviceRecord<string[]>({
+// The emoji picked last on this device and the skin tone chosen, kept through the library's storage
+const RECENT_EMOJI: TStoredSpec<string[]> = {
 	name: 'recent-emoji',
 	version: 1,
-	is: isListOf(isString),
+	is: (value): value is string[] =>
+		Array.isArray(value) && value.every((item) => typeof item === 'string'),
 	fallback: []
-});
-const SKIN_TONE = deviceRecord<SkinTone>({
+};
+const SKIN_TONES: readonly SkinTone[] = [
+	'none',
+	'light',
+	'medium-light',
+	'medium',
+	'medium-dark',
+	'dark'
+];
+const SKIN_TONE: TStoredSpec<SkinTone> = {
 	name: 'emoji-skin-tone',
 	version: 1,
-	is: isOneOf(['none', 'light', 'medium-light', 'medium', 'medium-dark', 'dark']),
+	is: (value): value is SkinTone => SKIN_TONES.includes(value as SkinTone),
 	fallback: 'none'
-});
-
-const $recentEmoji = createState<readonly string[]>(RECENT_EMOJI.read().slice(0, COLUMNS));
-
-function rememberEmoji(emoji: string): void {
-	const next = [emoji, ...$recentEmoji.get().filter((item) => item !== emoji)].slice(0, COLUMNS);
-	$recentEmoji.set(next);
-	RECENT_EMOJI.write(next);
-}
+};
 
 /** Keeps the skin tone the selector cycles to, for the next time the picker opens */
-const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
-	const { tone } = props;
-	React.useEffect(() => SKIN_TONE.write(tone), [tone]);
+const RememberSkinTone: React.FC<{ tone: SkinTone; onChange: (tone: SkinTone) => void }> = (
+	props
+) => {
+	const { tone, onChange } = props;
+	React.useEffect(() => onChange(tone), [tone, onChange]);
 	return null;
 };
 
@@ -210,15 +213,15 @@ const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
  * The list's categories in Notion's order and words, each from emojibase's groups: People holds the smileys too, as
  * Notion's does, and the skin tone components show in no category
  */
-const CATEGORIES: readonly { label: string; icon: TIcon; groups: readonly number[] }[] = [
-	{ label: 'People', icon: SmileIcon, groups: [0, 1] },
-	{ label: 'Animals & nature', icon: LeafIcon, groups: [3] },
-	{ label: 'Food & drink', icon: CarrotIcon, groups: [4] },
-	{ label: 'Activities', icon: VolleyballIcon, groups: [6] },
-	{ label: 'Travel & places', icon: PlaneIcon, groups: [5] },
-	{ label: 'Objects', icon: LightbulbIcon, groups: [7] },
-	{ label: 'Symbols', icon: HeartIcon, groups: [8] },
-	{ label: 'Flags', icon: FlagIcon, groups: [9] }
+const CATEGORIES: readonly { id: string; icon: TIcon; groups: readonly number[] }[] = [
+	{ id: 'people', icon: SmileIcon, groups: [0, 1] },
+	{ id: 'nature', icon: LeafIcon, groups: [3] },
+	{ id: 'food', icon: CarrotIcon, groups: [4] },
+	{ id: 'activities', icon: VolleyballIcon, groups: [6] },
+	{ id: 'travel', icon: PlaneIcon, groups: [5] },
+	{ id: 'objects', icon: LightbulbIcon, groups: [7] },
+	{ id: 'symbols', icon: HeartIcon, groups: [8] },
+	{ id: 'flags', icon: FlagIcon, groups: [9] }
 ];
 
 /**
@@ -228,6 +231,7 @@ const CATEGORIES: readonly { label: string; icon: TIcon; groups: readonly number
  */
 const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null> }> = (props) => {
 	const { viewportRef } = props;
+	const { labels } = useLibrary();
 	const [current, setCurrent] = React.useState(0);
 	const buttonsRef = React.useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -282,17 +286,17 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 	return (
 		<div
 			role="toolbar"
-			aria-label="Emoji categories"
+			aria-label={labels.emoji.categories}
 			onKeyDown={onKeyDown}
 			className="border-separator flex shrink-0 items-center justify-between border-t-[0.5px] px-1.5 py-1"
 		>
 			{CATEGORIES.map((category, index) => (
 				<IconButton
-					key={category.label}
+					key={category.id}
 					ref={(button) => {
 						buttonsRef.current[index] = button;
 					}}
-					label={category.label}
+					label={labels.emoji.groups[index] ?? category.id}
 					size="regular"
 					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
@@ -309,21 +313,28 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 /** The list's part of each category, by its place in `CATEGORIES`, from the labels its headers carry */
 function categoryParts(viewport: HTMLElement): { index: number; element: HTMLElement }[] {
 	return [...viewport.querySelectorAll<HTMLElement>('[data-emoji-category]')].flatMap((header) => {
-		const index = CATEGORIES.findIndex((c) => c.label === header.dataset['emojiCategory']);
+		const index = CATEGORIES.findIndex((c) => c.id === header.dataset['emojiCategory']);
 		// The header is sticky inside its category's part, which keeps its place in the list
 		const element = header.closest<HTMLElement>('[frimousse-category]');
 		return index >= 0 && element != null ? [{ index, element }] : [];
 	});
 }
 
+/** A category's name from the library's labels, by its id */
+const CategoryName: React.FC<{ id: string }> = (props) => {
+	const { labels } = useLibrary();
+	const index = CATEGORIES.findIndex((category) => category.id === props.id);
+	return labels.emoji.groups[index] ?? props.id;
+};
+
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
 			data-emoji-category={category.label}
-			className="bg-overlay text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-medium"
+			className="bg-overlay text-subtle flex h-(--h-row) items-center px-2.5 text-xs font-semibold"
 			{...rest}
 		>
-			{category.label}
+			<CategoryName id={category.label} />
 		</div>
 	),
 	Row: ({ children, ...rest }) => (
@@ -357,7 +368,8 @@ const resolveEmojiData: EmojiDataResolver = () => {
 		const toneNames = ['light', 'medium-light', 'medium', 'medium-dark', 'dark'] as const;
 		return {
 			locale: 'en',
-			categories: CATEGORIES.map((category, index) => ({ index, label: category.label })),
+			// Each category by its id, which the list's header names from the labels
+			categories: CATEGORIES.map((category, index) => ({ index, label: category.id })),
 			skinTones: Object.fromEntries(
 				messages.skinTones.map((tone) => [tone.key, capitalize(tone.message)])
 			) as EmojiData['skinTones'],

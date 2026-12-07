@@ -6,9 +6,10 @@ use tauri::{AppHandle, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
 
-// The page's window background, `--base-300` in src/styles.css, so the window never flashes white before it paints
-const BACKGROUND_LIGHT: Color = Color(0xF2, 0xF2, 0xF4, 0xFF);
-const BACKGROUND_DARK: Color = Color(0x09, 0x09, 0x0A, 0xFF);
+// The window's background, the chrome's `--base-300` in the UI library's tokens, so the window never flashes before it
+// paints
+const BACKGROUND_LIGHT: Color = Color(0xF6, 0xF6, 0xF6, 0xFF);
+const BACKGROUND_DARK: Color = Color(0x33, 0x33, 0x33, 0xFF);
 
 /// The origins the window's page runs on: `tauri://localhost`, and in a debug build the dev server's, as `tauri dev`
 /// shows it. Only these may frame the YouTube player page and read `kioku-file:` answers.

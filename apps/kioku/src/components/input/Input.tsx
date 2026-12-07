@@ -1,8 +1,8 @@
 import { Input as InputPrimitive } from '@base-ui/react/input';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '@/lib';
 import { SearchIcon } from '../display/icons';
+import { cn } from '../lib';
 
 /**
  * A text field, macOS's: a 1px edge at the strong separator on the field's fill, with macOS's focus ring around it

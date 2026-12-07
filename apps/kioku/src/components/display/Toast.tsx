@@ -1,7 +1,8 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
 import React from 'react';
-import { cn } from '@/lib';
 import { buttonVariants } from '../input/Button';
+import { cn } from '../lib';
+import { useLibrary } from '../provider/LibraryProvider';
 import {
 	CircleAlertIcon,
 	CircleCheckIcon,
@@ -45,6 +46,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 
 const ToastList: React.FC = () => {
 	const { toasts: list } = ToastPrimitive.useToastManager();
+	const { labels } = useLibrary();
 	return list.map((toast) => (
 		<ToastPrimitive.Root
 			key={toast.id}
@@ -87,7 +89,7 @@ const ToastList: React.FC = () => {
 					</div>
 				</div>
 				<ToastPrimitive.Close
-					aria-label="Dismiss"
+					aria-label={labels.dismiss}
 					className="text-faint hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
 				>
 					<XIcon className="size-(--icon-sm)" />

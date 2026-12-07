@@ -4,6 +4,17 @@ import { globalIgnores } from 'eslint/config';
 import { designPlugin } from './eslint.design-tokens.js';
 import { kiokuPlugin } from './eslint.module-boundaries.js';
 
+// What the UI library may import besides its own files, see its boundary below
+const LIBRARY_IMPORTS =
+	'^(?!(react|react-dom|react-dom/client|@base-ui/react/[a-z-]+|class-variance-authority|clsx|tailwind-merge|lucide-react|frimousse|\\.{1,2}/.*)$)';
+const LIBRARY_IMPORTS_MESSAGE =
+	"The UI library imports only React, Base UI, cva, clsx, tailwind-merge, Lucide, frimousse and its own files, see docs/components.md's boundary.";
+// The props whose text a person reads, which a library part takes from its labels or its caller
+const WORDED_PROPS =
+	'aria-label|label|placeholder|title|content|removeLabel|closeLabel|emptyText|createLabel';
+const LIBRARY_WORDS_MESSAGE =
+	"A library part says no words of its own: take them from `useLibrary().labels` or a prop, see docs/components.md's boundary.";
+
 // The shared config is written for scripts, and its entries without `files` would run JavaScript rules on the CSS files
 const SCRIPTS = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'];
 const forScripts = (config) =>
@@ -44,6 +55,49 @@ export default [
 						}
 					]
 				}
+			]
+		}
+	},
+	{
+		/*
+		 * The UI library's boundary, so it can move out of the app as it is, see docs/components.md: it imports only
+		 * React, Base UI, cva, clsx and tailwind-merge, Lucide, frimousse for the emoji picker and its own files, never
+		 * the app's code, state or host; and its parts say no words of their own, which come from `LibraryProvider`'s
+		 * labels or their props
+		 */
+		files: ['src/components/**/*.{ts,tsx}'],
+		ignores: ['**/*.test.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'lucide-react',
+							allowImportNames: ['createLucideIcon', 'LucideIconNode'],
+							message: "Import icons from the library's icon module, as `…Icon`."
+						}
+					],
+					patterns: [{ regex: LIBRARY_IMPORTS, message: LIBRARY_IMPORTS_MESSAGE }]
+				}
+			],
+			'no-restricted-syntax': [
+				'error',
+				{ selector: 'JSXText[value=/[A-Za-z]{2,}/]', message: LIBRARY_WORDS_MESSAGE },
+				{
+					selector: `JSXAttribute[name.name=/^(${WORDED_PROPS})$/] > Literal[value=/[A-Za-z]{2,}/]`,
+					message: LIBRARY_WORDS_MESSAGE
+				}
+			]
+		}
+	},
+	{
+		// The icon module draws with Lucide's icons themselves
+		files: ['src/components/display/icons/**/*.{ts,tsx}'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ regex: LIBRARY_IMPORTS, message: LIBRARY_IMPORTS_MESSAGE }] }
 			]
 		}
 	},

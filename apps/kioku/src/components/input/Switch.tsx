@@ -1,6 +1,6 @@
 import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn } from '../lib';
 
 /**
  * A switch, macOS's mini switch, the size System Settings' rows use: a 36 × 16 track, the accent when on and a strong

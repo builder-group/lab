@@ -1,8 +1,8 @@
-import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { addDays, addMonths, cn, fullDay, monthTitle, weekdayIndex } from '@/lib';
 import { ChevronLeftIcon, ChevronRightIcon } from '../display/icons';
-import { $weekStartsOnMonday } from './week-start';
+import { cn } from '../lib/cn';
+import { addDays, addMonths, weekdayIndex } from '../lib/dates';
+import { useLibrary } from '../provider/LibraryProvider';
 
 /**
  * Six weeks of days to pick from, Monday or Sunday first as the person set their week, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
@@ -12,7 +12,8 @@ import { $weekStartsOnMonday } from './week-start';
  */
 export const Calendar: React.FC<TCalendarProps> = (props) => {
 	const { start, end, previewFrom = null, today, onPick, className } = props;
-	const isMonday = useFeatureState($weekStartsOnMonday);
+	const { labels, dates, weekStartsOn } = useLibrary();
+	const isMonday = weekStartsOn === 'monday';
 	// A day's column, 0 for the week's first day
 	const column = (day: string): number =>
 		isMonday ? weekdayIndex(day) : (weekdayIndex(day) + 1) % 7;
@@ -86,44 +87,51 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	return (
 		<div className={cn('select-none', className)}>
 			<div className="flex h-(--h-row-lg) items-center gap-0.5 pl-2">
-				<span className="text-base-content flex-1 text-sm font-medium">{monthTitle(first)}</span>
+				<span className="text-base-content flex-1 text-sm font-medium">{dates.month(first)}</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
 				<button
 					type="button"
 					onClick={() => moveFocus(today)}
 					className={cn(NAV, 'w-auto px-1.5 text-xs font-medium')}
 				>
-					Today
+					{labels.today}
 				</button>
 				<button
 					type="button"
-					aria-label="Previous month"
+					aria-label={labels.previousMonth}
 					onClick={() => showMonth(-1)}
 					className={NAV}
 				>
 					<ChevronLeftIcon className="size-(--icon-sm)" />
 				</button>
-				<button type="button" aria-label="Next month" onClick={() => showMonth(1)} className={NAV}>
+				<button
+					type="button"
+					aria-label={labels.nextMonth}
+					onClick={() => showMonth(1)}
+					className={NAV}
+				>
 					<ChevronRightIcon className="size-(--icon-sm)" />
 				</button>
 			</div>
 			<div
 				ref={gridRef}
 				role="grid"
-				aria-label={monthTitle(first)}
+				aria-label={dates.month(first)}
 				onKeyDown={onKeyDown}
 				onPointerLeave={() => setHovered(null)}
 				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
 			>
-				{(isMonday ? WEEKDAYS : SUNDAY_FIRST).map((day) => (
-					<span
-						key={day}
-						role="columnheader"
-						className="text-faint flex h-(--h-row) items-center justify-center text-xs"
-					>
-						{day}
-					</span>
-				))}
+				{(isMonday ? labels.weekdays : [labels.weekdays[6], ...labels.weekdays.slice(0, 6)]).map(
+					(day) => (
+						<span
+							key={day}
+							role="columnheader"
+							className="text-faint flex h-(--h-row) items-center justify-center text-xs"
+						>
+							{day}
+						</span>
+					)
+				)}
 				{cells.map((day) => {
 					const isEdge = preview != null ? day === previewFrom : day === low || day === high;
 					// One band from the range's start to its end, rounded only there, as in Notion
@@ -137,7 +145,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 							type="button"
 							role="gridcell"
 							data-day={day}
-							aria-label={fullDay(day)}
+							aria-label={dates.day(day)}
 							aria-selected={isEdge}
 							data-in-band={isInBand ? '' : undefined}
 							tabIndex={day === focusInMonth ? 0 : -1}
@@ -194,9 +202,6 @@ export interface TCalendarProps {
 
 const NAV =
 	'text-faint hover:bg-fill-hover hover:text-base-content flex h-(--h-control-regular) min-w-6 items-center justify-center rounded transition-colors duration-100';
-
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
-const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];
 
 // Days for arrows, months for Page Up and Down, the week's ends for Home and End
 const KEY_STEPS: Record<string, number> = {
