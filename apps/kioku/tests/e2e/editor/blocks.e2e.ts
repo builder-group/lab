@@ -1067,6 +1067,27 @@ test.describe('block chrome', () => {
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('# One\n\n> Two\n');
 	});
 
+	test('should list Color’s every color under its sections when the block menu’s search names Color, as Notion’s', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Blocks', 'One\n');
+		await clickOnHover(editor(page).getByText('One'), handle(page));
+		await page.keyboard.type('co');
+		const list = page.getByRole('listbox', { name: 'Block actions' });
+		await expect(list.getByText('Text color', { exact: true })).toBeVisible();
+		await expect(list.getByText('Background color', { exact: true })).toBeVisible();
+		await expect(list.getByRole('option', { name: 'Color', exact: true })).toHaveCount(0);
+		await list.getByRole('option', { name: 'Red background' }).click();
+		await expect.poll(() => workspace.read('Blocks.md')).toContain('red');
+
+		// A section's name finds that section alone
+		await clickOnHover(editor(page).getByText('One'), handle(page));
+		await page.keyboard.type('backgr');
+		await expect(list.getByRole('option', { name: 'Blue background' })).toBeVisible();
+		await expect(list.getByRole('option', { name: 'Blue text' })).toHaveCount(0);
+	});
+
 	test('should show each heading level with its own icon in Turn into', async ({
 		page,
 		workspace

@@ -176,6 +176,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									name: `Last used: ${lastColor.label}`,
 									icon: <ColorSwatch row={lastColor} />,
 									section: 'Last used',
+									group: 'Last used',
 									shortcut: keysLabel(LAST_COLOR_KEYS),
 									isCurrent: false,
 									run: () =>
@@ -188,6 +189,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						label: row.label,
 						icon: <ColorSwatch row={row} />,
 						section: COLOR_ROWS[index - 1]?.key !== row.key ? COLOR_SECTIONS[row.key] : undefined,
+						group: COLOR_SECTIONS[row.key],
 						isCurrent: isCurrentColor(row, info.color),
 						run: () => run(() => chrome.actions.setColor(range, row.key, row.color))
 					}))
@@ -321,11 +323,35 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// As Notion's, a line parts the block's kind and look from what is done with it, Copy link to block first
 	const separatedAt = info.canCopyLink ? 'copy-link' : 'copy';
 	const needle = query.trim().toLowerCase();
+	// As Notion's, a query in Color's name, such as "co", shows its every color under its sections, and one in a
+	// section's name, such as "background", that section; otherwise the colors whose name has it
+	const isColorNamed = 'color'.includes(needle);
+	const colorRows: TAction[] =
+		info.color == null || needle === ''
+			? []
+			: colorOrTurnRows('color')
+					.filter(
+						(row) =>
+							isColorNamed ||
+							row.label.toLowerCase().includes(needle) ||
+							(row.group ?? '').toLowerCase().includes(needle)
+					)
+					.map((row) => ({
+						id: row.id,
+						label: row.label,
+						section: row.group,
+						icon: () => row.icon,
+						shortcut: row.shortcut,
+						run: row.run
+					}));
 	const rows: TAction[] =
 		needle === ''
 			? actions
 			: [
-					...actions.filter((a) => a.label.toLowerCase().includes(needle)),
+					...actions.filter(
+						(a) =>
+							a.label.toLowerCase().includes(needle) && !(a.submenu === 'color' && isColorNamed)
+					),
 					...info.targets
 						.filter((spec) => spec.label.toLowerCase().includes(needle))
 						.map((spec) => ({
@@ -335,15 +361,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							icon: spec.icon,
 							run: () => turnInto(spec)
 						})),
-					...(info.color != null ? COLOR_ROWS : [])
-						.filter((row) => row.label.toLowerCase().includes(needle))
-						.map((row) => ({
-							id: `${row.key}-${row.color}`,
-							label: row.label,
-							detail: 'Color',
-							icon: () => <ColorSwatch row={row} className="-mx-0.5" />,
-							run: () => run(() => chrome.actions.setColor(range, row.key, row.color))
-						}))
+					...colorRows
 				];
 	// No row is highlighted until an arrow key, the pointer or typing picks one; typing highlights the best match, as
 	// the / menu does
@@ -458,6 +476,9 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						{rows.map((row, index) => (
 							<React.Fragment key={row.id}>
 								{needle === '' && row.id === separatedAt && index > 0 ? <PopoverSeparator /> : null}
+								{row.section != null && row.section !== rows[index - 1]?.section ? (
+									<PopoverLabel>{row.section}</PopoverLabel>
+								) : null}
 								<ListRow
 									ref={(element: HTMLDivElement | null) => {
 										if (row.submenu != null && element != null) {
@@ -637,6 +658,8 @@ interface TSubRow {
 	icon: React.ReactNode;
 	/** A heading above the row, such as Color's "Background color" */
 	section?: string;
+	/** The section the row is in, which a search finds it by */
+	group?: string;
 	/** Its accessible name when it differs from the label, as Last used's */
 	name?: string;
 	shortcut?: string;
@@ -651,6 +674,8 @@ interface TAction {
 	run: () => void;
 	shortcut?: string;
 	detail?: string;
+	/** The heading it shows under in a search, such as Color's "Text color" */
+	section?: string;
 	submenu?: TSubmenu;
 	/** A switch that is on, shown with a check */
 	isOn?: boolean;
