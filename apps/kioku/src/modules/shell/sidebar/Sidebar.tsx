@@ -26,7 +26,7 @@ import {
 	PlusIcon,
 	PointerMenu,
 	ResizeRail,
-	SearchIcon,
+	SearchFieldButton,
 	SettingsIcon,
 	SidebarSection,
 	Spinner,
@@ -328,16 +328,13 @@ interface TSidebarProps {
 const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) => {
 	const { mode, onClick } = props;
 	return (
-		<button
-			type="button"
+		<SearchFieldButton
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-base-100 text-subtle hover:text-base-content border-separator focus-visible:outline-ring-inset flex h-(--h-row) w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			trailing={<Kbd variant="chip">⌘K</Kbd>}
 		>
-			<SearchIcon className="size-(--icon-row) shrink-0" />
-			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
-			<Kbd variant="chip">⌘K</Kbd>
-		</button>
+			{SEARCH_PLACEHOLDERS[mode]}
+		</SearchFieldButton>
 	);
 };
 

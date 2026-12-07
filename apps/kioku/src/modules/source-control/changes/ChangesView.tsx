@@ -121,7 +121,7 @@ const SaveVersion: React.FC = () => {
 					>
 						<Input
 							autoFocus
-							size="sm"
+							size="large"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={message ?? 'Version name'}

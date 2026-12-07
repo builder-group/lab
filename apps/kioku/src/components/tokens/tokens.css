@@ -40,6 +40,16 @@
 	}
 }
 
+@custom-variant focus {
+	&:focus {
+		@slot;
+	}
+
+	&:where([data-pin~='focus']) {
+		@slot;
+	}
+}
+
 @custom-variant focus-visible {
 	&:focus-visible {
 		@slot;

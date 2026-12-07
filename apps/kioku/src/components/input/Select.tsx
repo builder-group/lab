@@ -1,15 +1,17 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { cn } from '@/lib';
-import { ChevronDownIcon } from '../display/icons';
+import { ChevronsUpDownIcon } from '../display/icons';
 import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, Notion's `⌄` choice: a button with the value and `⌄`, whose list drops down under it,
- * over what is below, with a check at the chosen row's end. Every choice of one value in a row, a panel or a form is a
+ * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list drops down
+ * under it, over what is below, with a check at the chosen row's end. `solid` is the push button's plate, for a form;
+ * `ghost` has no bezel, its glyph on a small round fill, for a Settings row or a line of text such as a filter's
+ * condition. Every choice of one value in a row, a panel or a form is a
  * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
@@ -39,8 +41,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				aria-label={label}
 				className={cn(
 					buttonVariants({ variant, size }),
-					'min-w-0 justify-between pr-1.5 font-normal',
-					variant === 'ghost' && '[--intent-text:var(--base-content)]',
+					'group/select min-w-0 justify-between gap-1 pr-1 font-normal',
+					variant === 'ghost' &&
+						'[--intent-text:var(--base-content)] hover:bg-transparent active:bg-transparent data-popup-open:bg-transparent',
 					className
 				)}
 			>
@@ -48,8 +51,14 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					placeholder={placeholder}
 					className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
 				/>
-				<SelectPrimitive.Icon className="text-faint flex">
-					<ChevronDownIcon className="size-(--icon-sm)" />
+				<SelectPrimitive.Icon
+					className={cn(
+						'text-muted flex size-4 shrink-0 items-center justify-center rounded-full [--icon-stroke:var(--icon-stroke-control)]',
+						variant === 'ghost' &&
+							'bg-fill-hover group-hover/select:bg-fill-pressed group-data-popup-open/select:bg-fill-pressed'
+					)}
+				>
+					<ChevronsUpDownIcon className="size-(--icon-xs)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>

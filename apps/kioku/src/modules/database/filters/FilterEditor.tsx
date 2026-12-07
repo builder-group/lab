@@ -161,7 +161,7 @@ const TextValue: React.FC<{
 	const [text, setText] = React.useState(value == null ? '' : String(value));
 	return (
 		<Input
-			size="sm"
+			size="large"
 			autoFocus={autoFocus}
 			inputMode={isNumber ? 'decimal' : undefined}
 			value={text}
@@ -281,7 +281,7 @@ const OptionsValue: React.FC<{
 		<div className="flex min-h-0 flex-col">
 			<div className="flex flex-wrap items-center gap-1 p-1">
 				<Input
-					size="sm"
+					size="large"
 					autoFocus
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}

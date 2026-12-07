@@ -65,7 +65,6 @@ const ConnectForm: React.FC = () => {
 			</p>
 			<Input
 				autoFocus
-				size="base"
 				value={url}
 				disabled={isBusy}
 				onChange={(e) => setUrl(e.target.value)}

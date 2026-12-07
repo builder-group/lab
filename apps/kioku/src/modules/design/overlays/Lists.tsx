@@ -88,7 +88,7 @@ const LiveList: React.FC = () => {
 	return (
 		<PopupSurface className="flex w-(--w-menu) flex-col p-(--menu-inset)">
 			<Input
-				size="sm"
+				size="large"
 				value={query}
 				placeholder="Search actions…"
 				aria-label="Search actions"

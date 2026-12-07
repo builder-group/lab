@@ -52,7 +52,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 				>
 					<Input
 						ref={focusOnMount}
-						size="sm"
+						size="large"
 						font="mono"
 						aria-label="Equation"
 						placeholder="E = mc^2"

@@ -66,7 +66,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 					placeholder="Filter…"
 					aria-label="Filter emoji"
 					onInput={(event) => setQuery(event.currentTarget.value)}
-					className={cn(inputVariants({ size: 'sm' }), '[&::-webkit-search-cancel-button]:hidden')}
+					className={cn(
+						inputVariants({ size: 'large' }),
+						'[&::-webkit-search-cancel-button]:hidden'
+					)}
 				/>
 				<Tooltip content="Skin tone">
 					<Picker.SkinToneSelector

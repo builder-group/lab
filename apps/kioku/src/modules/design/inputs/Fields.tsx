@@ -7,8 +7,11 @@ import {
 	INPUT_SIZES,
 	INPUT_VARIANTS,
 	InputGroup,
+	Kbd,
 	LayoutGridIcon,
 	ListIcon,
+	SearchField,
+	SearchFieldButton,
 	SearchIcon,
 	SegmentedControl,
 	Select,
@@ -19,18 +22,19 @@ import {
 	Textarea,
 	type TInputVariant
 } from '@/components';
-import { Matrix, Row, Section, SurfaceStrip } from '../kit/Section';
+import { Matrix, Row, Section, States, SurfaceStrip } from '../kit/Section';
 
 /** Text fields and the controls that set a value in place */
 export const Fields: React.FC = () => (
 	<>
 		<Section
 			title="Input"
-			doc="A text field: a hairline on the input fill, 1px of primary inside it while it has the caret"
+			doc="A text field, macOS's: a 1px edge at the strong separator on the field's fill, macOS's focus ring around it while it has the caret"
+			props="variant: default | blank | ghost | cell · size: regular | large · font: sans | mono | numeric · and an input's"
 		>
 			<Row
 				label="Variants by size"
-				rule="xs 24 in rows and chips, sm 28 in menus and popovers, base 32 in dialogs and Settings"
+				rule="regular, AppKit's 24, in forms, panels, popovers and dialogs; large, 28, where it heads a list"
 				isWide
 			>
 				<Matrix
@@ -50,7 +54,7 @@ export const Fields: React.FC = () => (
 				<Row key={variant} label={variant} rule={INPUT_RULES[variant]}>
 					<Input
 						variant={variant}
-						size="sm"
+						size="large"
 						defaultValue={INPUT_PLACEHOLDERS[variant]}
 						className="w-48"
 					/>
@@ -63,7 +67,7 @@ export const Fields: React.FC = () => (
 				{INPUT_FONTS.map((font) => (
 					<Input
 						key={font}
-						size="sm"
+						size="large"
 						font={font}
 						defaultValue={FONT_EXAMPLES[font]}
 						className="w-36"
@@ -72,10 +76,15 @@ export const Fields: React.FC = () => (
 			</Row>
 			<Row
 				label="States"
-				rule="aria-invalid turns the edge red until the text is valid; disabled at 55%"
+				rule="Rest; with the caret, macOS's 3px ring at half the accent, by click or keys alike; invalid, a red edge until the text is valid; disabled, its text at the disabled color"
 			>
-				<Input size="sm" aria-invalid defaultValue="not a date" className="w-36" />
-				<Input size="sm" disabled defaultValue="Disabled" className="w-36" />
+				<States states={['rest', 'focus']}>
+					{(pin) => (
+						<Input data-pin={pin['data-pin']} defaultValue="Field notes" className="w-32" />
+					)}
+				</States>
+				<Input aria-invalid defaultValue="not a date" className="w-32" />
+				<Input disabled defaultValue="Disabled" className="w-32" />
 			</Row>
 			<Row
 				label="On every surface"
@@ -83,20 +92,35 @@ export const Fields: React.FC = () => (
 				isWide
 			>
 				<SurfaceStrip>
-					<Input size="sm" placeholder="Search" className="w-40" />
+					<Input size="large" placeholder="Search" className="w-40" />
 					<Checkbox defaultChecked aria-label="Checked" />
 					<Switch defaultChecked aria-label="On" />
 				</SurfaceStrip>
 			</Row>
 		</Section>
 		<Section
-			title="InputGroup and Textarea"
-			doc="A field with an icon at its start, and one that grows with its text"
+			title="SearchField, InputGroup and Textarea"
+			doc="A search field, a field with an icon at its start, and one that grows with its text"
+			props="SearchField and InputGroup take an input's props; SearchFieldButton children, trailing; Textarea variant: default | blank"
 		>
-			<Row label="InputGroup" rule="The icon is faint and 14px, the text starts after it">
+			<Row
+				label="SearchField"
+				rule="macOS's search field: a 28px capsule, the magnifying glass 8px in, the placeholder secondary"
+			>
+				<SearchField placeholder="Search" aria-label="Search" className="w-56" />
+			</Row>
+			<Row
+				label="SearchFieldButton"
+				rule="The field's shape for a button that opens a search elsewhere, such as the sidebar's ⌘K"
+			>
+				<SearchFieldButton trailing={<Kbd variant="chip">⌘K</Kbd>} className="w-56">
+					Search
+				</SearchFieldButton>
+			</Row>
+			<Row label="InputGroup" rule="Any icon, faint and 14px, the text starting after it">
 				<InputGroup
 					icon={<SearchIcon />}
-					size="sm"
+					size="large"
 					placeholder="Search pages in Trash"
 					className="w-56"
 				/>

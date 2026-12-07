@@ -134,7 +134,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 			<div className="shrink-0 p-2">
 				<Input
 					autoFocus
-					size="sm"
+					size="large"
 					placeholder="Search pages in Trash"
 					aria-label="Search pages in Trash"
 					value={query}

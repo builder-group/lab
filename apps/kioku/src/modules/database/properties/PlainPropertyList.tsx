@@ -203,7 +203,7 @@ const PlainPropertyMenu: React.FC<{
 				<div className="flex items-center gap-1 p-1">
 					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
 					<Input
-						size="sm"
+						size="large"
 						autoFocus
 						defaultValue={name}
 						aria-label="Property name"

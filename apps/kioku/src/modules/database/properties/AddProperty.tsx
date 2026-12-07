@@ -79,7 +79,7 @@ export const AddPropertyPopover: React.FC<TAddPropertyPopoverProps> = (props) =>
 					) : null}
 					<Input
 						ref={inputRef}
-						size="sm"
+						size="large"
 						autoFocus
 						value={name}
 						placeholder="Property name"

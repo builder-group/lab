@@ -404,7 +404,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 			<PopoverLabel className="px-0">Link</PopoverLabel>
 			<div className="flex gap-1.5">
 				<Input
-					size="sm"
+					size="large"
 					value={text}
 					placeholder="Paste an image link…"
 					aria-label="Image link"

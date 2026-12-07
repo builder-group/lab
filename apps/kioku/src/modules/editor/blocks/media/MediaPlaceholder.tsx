@@ -127,7 +127,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 							<>
 								<Input
 									ref={focusOnMount}
-									size="sm"
+									size="large"
 									value={link}
 									placeholder={kind.link.placeholder}
 									aria-label={kind.link.placeholder}

@@ -377,7 +377,7 @@ const PropertyMenu: React.FC<
 				</span>
 				{isOwn ? (
 					<Input
-						size="sm"
+						size="large"
 						autoFocus
 						defaultValue={name}
 						aria-label="Property name"
@@ -646,7 +646,7 @@ const PropertySettings: React.FC<{
 				<div className={row}>
 					<span className={fieldLabel}>Shown as</span>
 					<Input
-						size="sm"
+						size="large"
 						defaultValue={property.reverse ?? ''}
 						placeholder={`Not on ${target != null ? workspace.tree.titleOf(target) : 'the other side'}`}
 						aria-label="Name on the related database"
@@ -661,7 +661,7 @@ const PropertySettings: React.FC<{
 		return (
 			<>
 				<Input
-					size="sm"
+					size="large"
 					defaultValue={property.formula ?? ''}
 					placeholder='prop("Done") / prop("Goal")'
 					aria-label="Formula"
@@ -897,7 +897,7 @@ const OptionsEditor: React.FC<{
 				: rows(options)}
 			<div className="p-1">
 				<Input
-					size="sm"
+					size="large"
 					value={draft}
 					placeholder="Add an option"
 					aria-label="Add an option"
@@ -1109,7 +1109,7 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 		<div className="flex flex-col">
 			<div className="p-1">
 				<Input
-					size="sm"
+					size="large"
 					autoFocus={asColumn == null}
 					defaultValue={option}
 					aria-label="Option name"
