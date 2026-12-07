@@ -65,7 +65,7 @@ export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 				size="palette"
 				aria-label="Search"
 				finalFocus={focusReturn.finalFocus}
-				className="@container"
+				className="@container max-w-(--w-palette)"
 			>
 				{/* Mounted while open, so every opening starts with an empty query */}
 				{mode === 'versions' ? (
