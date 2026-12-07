@@ -16,6 +16,9 @@ vi.mock('@/environment', async (importOriginal) => {
 });
 
 const fileEntries = vi.mocked(commands.fileEntries);
+// A write's answer without titles or icons
+const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
+
 const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
 
 function page(path: string): FileEntry {
@@ -122,7 +125,8 @@ describe('FileTree class', () => {
 				entries: [
 					{ ...page('Ideas'), isDir: true, kind: 'folder', after: null },
 					{ ...page('Ideas/garden.md'), after: null }
-				]
+				],
+				names: NO_NAMES
 			},
 			[{ from: 'garden.md', to: 'Ideas/garden.md' }]
 		);

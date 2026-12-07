@@ -6,7 +6,9 @@ import {
 	type FileEntry,
 	type Icon,
 	type Moved,
-	type TreeChange
+	type PageTitles,
+	type TreeChange,
+	type WorkspaceSettings
 } from '@/environment';
 import { isoDay } from '@/lib';
 import { titleOrUntitled } from './page-file';
@@ -19,10 +21,11 @@ import { buildTree, withChange, withMoves, type TShownMove } from './tree';
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
  *
- * A write that makes, moves or deletes pages and folders answers how it changed the list, which is taken at once
- * (`take`), so the list is the one answer to what is there and what it is, also before the read after the write. A
- * move the window asks for shows in the tree where it goes before that answer (`showMove`), as Notion shows a move at
- * once; the list itself changes only with Rust's answer.
+ * A write that makes, moves or deletes pages and folders answers how it changed the list, with the titles and icons
+ * of what it lists, which is taken at once (`take`) and needs no read of the whole list after it. A write that changes
+ * no files but what is in them reads only the titles, icons and kioku.yaml again (`refreshNamesSoon`). A move the
+ * window asks for shows in the tree where it goes before that answer (`showMove`), as Notion shows a move at once;
+ * the list itself changes only with Rust's answer.
  *
  * The window's titles are the ones read here: every page and database has one from Rust, a plain folder is called by
  * its name, and a path gone since keeps the title it had, see `titleOf`.
@@ -73,9 +76,14 @@ export class FileTree {
 	private readonly formerTitles = new Map<string, string>();
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
+	private namesRefreshing: Promise<void> | null = null;
+	private isNamesRefreshQueued = false;
 	// Reads asked for and the latest applied, so an answer older than one applied is dropped
 	private asked = 0;
 	private applied = 0;
+	// The same for the titles, icons and kioku.yaml, which every read and `take` brings
+	private namesAsked = 0;
+	private namesApplied = 0;
 
 	/**
 	 * `onListed` runs once a read's file list is applied, before its icons, titles and settings, with the read's
@@ -137,12 +145,7 @@ export class FileTree {
 	/** Reads the files and what goes with them again, see the class */
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
-		const [files, icons, titles, settings] = await Promise.all([
-			commands.fileEntries(this.root),
-			commands.pageIcons(this.root).catch(logged(null)),
-			commands.pageTitles(this.root, isoDay(new Date())).catch(logged(null)),
-			commands.readSettings(this.root).catch(logged(null))
-		]);
+		const [files, names] = await Promise.all([commands.fileEntries(this.root), this.readNames()]);
 		if (asked < this.applied) {
 			return;
 		}
@@ -151,6 +154,54 @@ export class FileTree {
 			this.$files.set(files);
 		}
 		this.onListed(asked);
+		names();
+	}
+
+	/**
+	 * Reads the titles, icons and kioku.yaml again, but not the list, after a write that changed what is in files but
+	 * no file's place, such as a property, an icon or a database.yaml. Once more after a read in progress, as
+	 * `refreshSoon`.
+	 */
+	refreshNamesSoon(): void {
+		if (this.namesRefreshing != null) {
+			this.isNamesRefreshQueued = true;
+			return;
+		}
+		this.namesRefreshing = this.readNames()
+			.then((names) => names())
+			.catch((error: unknown) => console.error(error))
+			.finally(() => {
+				this.namesRefreshing = null;
+				if (this.isNamesRefreshQueued) {
+					this.isNamesRefreshQueued = false;
+					this.refreshNamesSoon();
+				}
+			});
+	}
+
+	// Reads the titles, icons and kioku.yaml, answering how to apply them, which does nothing once a later read or
+	// `take` was applied
+	private async readNames(): Promise<() => void> {
+		const asked = ++this.namesAsked;
+		const [icons, titles, settings] = await Promise.all([
+			commands.pageIcons(this.root).catch(logged(null)),
+			commands.pageTitles(this.root, isoDay(new Date())).catch(logged(null)),
+			commands.readSettings(this.root).catch(logged(null))
+		]);
+		return () => {
+			if (asked < this.namesApplied) {
+				return;
+			}
+			this.namesApplied = asked;
+			this.applyNames(icons, titles, settings);
+		};
+	}
+
+	private applyNames(
+		icons: Record<string, Icon> | null,
+		titles: PageTitles | null,
+		settings: WorkspaceSettings | null
+	): void {
 		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
@@ -175,18 +226,24 @@ export class FileTree {
 	}
 
 	/**
-	 * Takes how a write changed the files, from its answer, at once: a read asked before it is dropped, as an older
-	 * answer, and the read after the write brings titles, icons and orders. `moves` are what the write moved, whose
-	 * titles and icons go with them until then, unless a title is known at the new path already, such as a retitle's.
+	 * Takes how a write changed the files, from its answer, at once, with the titles and icons of what it lists: a read
+	 * asked before it is dropped, as an older answer. `moves` are what the write moved, whose titles and icons go with
+	 * them, unless the answer names them at the new path.
 	 */
 	take(change: TreeChange, moves: readonly Moved[] = []): void {
 		const read = ++this.asked;
 		this.applied = read;
-		if (moves.length > 0) {
-			this.written = followed(this.written, moves);
-			this.$icons.set(followed(this.$icons.get(), moves));
-			this.takeTitles(followed(this.$fileTitles.get(), moves));
-		}
+		this.namesApplied = ++this.namesAsked;
+		const { titles, icons } = change.names;
+		// Gone with the paths they were at, a moved path's following it, and what the answer names replacing them
+		const isGone = (path: string): boolean =>
+			change.gone.some((gone) => path === gone || path.startsWith(`${gone}/`));
+		const kept = <T>(byPath: Readonly<Record<string, T>>): Record<string, T> =>
+			Object.fromEntries(Object.entries(followed(byPath, moves)).filter(([path]) => !isGone(path)));
+		this.written = { ...kept(this.written), ...titles.written };
+		this.$icons.set({ ...kept(this.$icons.get()), ...icons });
+		// A path gone keeps its title as a former one, see `takeTitles`
+		this.takeTitles({ ...kept(this.$fileTitles.get()), ...titles.shown });
 		const files = withChange(this.$files.get(), change);
 		if (!isSameList(files, this.$files.get())) {
 			this.$files.set(files);

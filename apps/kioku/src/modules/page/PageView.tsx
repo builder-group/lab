@@ -3,6 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
 import { commands, isNative, refusesFrames, videoPlayerOrigin, webPdf } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn, errorMessage, isoDay } from '@/lib';
 import {
 	PropertyList,
@@ -144,10 +145,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const [content, setContent] = React.useState<HTMLElement | null>(null);
 	const canFind = !isMarkdownMode && markdown == null;
 
-	// ⌘F finds in the tab's page, as in Notion; Markdown mode's text has its own
-	React.useEffect(() => {
+	// ⌘F finds in the tab's page, as in Notion, while its tab shows; Markdown mode's text has its own
+	useWhileShown(() => {
 		if (!canEditAsMarkdown || !canFind) {
-			return;
+			return undefined;
 		}
 		const onKeyDown = (e: KeyboardEvent): void => {
 			const isFind = e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f';

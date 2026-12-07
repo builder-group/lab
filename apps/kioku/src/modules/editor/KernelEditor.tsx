@@ -4,6 +4,7 @@ import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { toasts } from '@/components';
 import { commands, openLink, type PreviewFor } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn, errorMessage } from '@/lib';
 import { BUILT_IN_REGISTRY } from './built-in';
 import { BlockChromeCx } from './chrome/block/BlockChromeCx';
@@ -280,6 +281,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			unmount();
 		};
 	}, [chrome, link]);
+
+	useWhileShown(() => chrome.follow(), [chrome]);
 
 	// The editor is made once per page from `initial`; new text reaches it through the handle's `receive`
 	React.useEffect(() => {

@@ -15,7 +15,7 @@ import {
 	tryOrTell
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { useScrollEdges } from '@/hooks';
+import { useScrollEdges, useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
@@ -35,7 +35,9 @@ import { RowProperties } from '../parts/RowProperties';
 
 /**
  * Rows as cards in a column per group, like Notion's board: each column has its option's color and count, the
- * first `BOARD_ROWS` cards with "Load more" below, and "New" at its foot. Dragging a card to another column sets
+ * first `BOARD_ROWS` cards with "Load more" below, and "New" at its foot. A column draws its first `FIRST_DRAWN`
+ * cards and more as the page scrolls near its last one drawn, see `DrawMore`, so a big board shows as fast as the
+ * screen holds. Dragging a card to another column sets
  * the grouping property, and within a column it saves the view's `order`, asking first to remove a sort, see
  * `useRowOrder`. Hidden
  * groups sit in a drawer at the end. Each column fetches its own window of the rows, which the index sends in
@@ -66,6 +68,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const [moves, setMoves] = React.useState<TMove[]>([]);
 	const [target, setTarget] = React.useState<{ key: string; index: number } | null>(null);
 	const [adding, setAdding] = React.useState<string | null>(null);
+	// How many cards each cell draws of those fetched, by its key, `FIRST_DRAWN` until the page scrolls near its end
+	const [drawn, setDrawn] = React.useState<ReadonlyMap<string, number>>(() => new Map());
 	// Counts the cards added with a column's New, for the keys of those not written yet
 	const newCardsRef = React.useRef(0);
 
@@ -423,10 +427,14 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// A cell's cards, "Load more" while its column holds more than it fetched, and New at its foot
 	const cellBody = (cell: TBoardCell): React.ReactNode => {
 		const { group, lane } = cell;
-		const rows = cards.get(cell.key) ?? [];
+		const fetchedRows = cards.get(cell.key) ?? [];
+		// A cell being added to draws all it holds, so the card typed at its end shows
+		const limit = adding === cell.key ? fetchedRows.length : (drawn.get(cell.key) ?? FIRST_DRAWN);
+		const rows = fetchedRows.slice(0, limit);
+		const isUndrawn = fetchedRows.length > limit;
 		const total = counts.get(group.key) ?? group.count;
 		const loaded = Math.min(total, caps.get(group.key) ?? BOARD_ROWS);
-		const isCut = total > loaded && (lane == null || rows.length < cell.count);
+		const isCut = !isUndrawn && total > loaded && (lane == null || fetchedRows.length < cell.count);
 		const color = colorOf(group);
 		const label =
 			lane == null
@@ -462,6 +470,13 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						<DropSlot height={carried?.height} />
 					) : null}
 				</div>
+				{isUndrawn ? (
+					<DrawMore
+						// Watched anew for each step, so a sentinel still near after one draws the next
+						key={limit}
+						onNear={() => setDrawn((current) => new Map(current).set(cell.key, limit + DRAW_STEP))}
+					/>
+				) : null}
 				{isCut ? (
 					<Button
 						variant="ghost"
@@ -669,6 +684,9 @@ interface TBoardViewProps {
 
 // Cards a column shows before "Load more", like Notion's load limit
 const BOARD_ROWS = 50;
+// Cards a cell draws at first, more than a tall window shows, and how many more each time the page nears its end
+const FIRST_DRAWN = 15;
+const DRAW_STEP = 25;
 
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
@@ -853,6 +871,34 @@ const ColumnMenu: React.FC<{
 			</PopoverContent>
 		</Popover>
 	);
+};
+
+/**
+ * Draws more of a cell's fetched cards once the page's scroll area, or the window, comes within a screen of the cell's
+ * last card drawn. A column scrolled out of the board's sides is clipped, so it draws more only once it shows, and a
+ * board in a tab kept hidden draws none.
+ */
+const DrawMore: React.FC<{ onNear: () => void }> = (props) => {
+	const { onNear } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	useWhileShown(() => {
+		const element = ref.current;
+		if (element == null) {
+			return undefined;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					observer.disconnect();
+					onNear();
+				}
+			},
+			{ root: element.closest('[data-page-scroll]'), rootMargin: '100% 0px' }
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [onNear]);
+	return <div ref={ref} aria-hidden className="h-px shrink-0" />;
 };
 
 /**

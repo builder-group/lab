@@ -4,6 +4,9 @@ import { parentPath } from './page-file';
 import { buildTree, withChange, withMoves, type TShownMove } from './tree';
 
 // Paths as Rust lists them, in the sidebar's order (`file_entries`): a name without a dot is a folder, a database when it holds a database.yaml
+// A write's answer without titles or icons
+const NO_NAMES = { titles: { shown: {}, written: {} }, icons: {} };
+
 const entries = (paths: string[]): FileEntry[] =>
 	paths.map((path) => {
 		const isDir = !path.includes('.');
@@ -60,6 +63,7 @@ describe('withChange', () => {
 		]);
 
 		const next = withChange(files, {
+			names: NO_NAMES,
 			gone: ['Trips/Old'],
 			entries: placed({
 				'Trips': null,
@@ -114,6 +118,7 @@ describe('withChange', () => {
 
 		// Act
 		const next = withChange(files, {
+			names: NO_NAMES,
 			gone: ['Life/Tasks'],
 			entries: placed(after)
 		});

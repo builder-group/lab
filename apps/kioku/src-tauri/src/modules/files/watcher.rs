@@ -644,11 +644,13 @@ mod tests {
         let (dir, root, receiver) = watched();
         let root_path = Path::new(&root);
         let titles = |text: &str| {
-            return index::with_index(root_path, |conn| index::search(conn, root_path, text, 10))
-                .unwrap()
-                .into_iter()
-                .map(|hit| hit.path)
-                .collect::<Vec<_>>();
+            return index::read(root_path, index::Scope::All, |conn| {
+                index::search(conn, text, 10)
+            })
+            .unwrap()
+            .into_iter()
+            .map(|hit| hit.path)
+            .collect::<Vec<_>>();
         };
         assert!(titles("zucchini").is_empty());
         fs::create_dir_all(dir.path().join("Garden")).unwrap();

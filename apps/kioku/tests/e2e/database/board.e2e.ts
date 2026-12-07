@@ -131,6 +131,51 @@ test.describe('board', () => {
 		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
 	});
 
+	test('should draw a long column’s cards as the page scrolls to them, and move one of them to another column', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\n```kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status\n```\n'
+		);
+		for (let i = 1; i <= 80; i++) {
+			const number = String(i).padStart(2, '0');
+			await workspace.write(
+				`reading-list/book-${number}.md`,
+				`---\ntitle: Book ${number}\nStatus: To read\n---\n`
+			);
+		}
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
+		const toRead = column(page, 'To read');
+		const cards = toRead.locator('[data-board-card]');
+		const loadMore = toRead.getByRole('button', { name: /^Load \d+ more$/ });
+		await expect(cards.first()).toBeVisible();
+
+		// Of the 50 cards fetched, only those near the screen are drawn, and Load more waits until all are
+		await expect.poll(() => cards.count()).toBeLessThan(50);
+		await expect(loadMore).toBeHidden();
+
+		// Scrolling down draws the rest, then Notion's Load more follows them
+		const scroller = page.locator('[data-page-scroll]:visible');
+		await expect
+			.poll(async () => {
+				await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+				return cards.count();
+			})
+			.toBe(50);
+		await expect(loadMore).toBeVisible();
+
+		// A card drawn on the way still drags to another column
+		const card = page.getByRole('link', { name: 'Book 45' });
+		await card.scrollIntoViewIfNeeded();
+		await drag(page, card, column(page, 'Reading'));
+		await expect.poll(() => workspace.read('reading-list/book-45.md')).toContain('Status: Reading');
+		await expect(column(page, 'Reading').getByRole('link', { name: 'Book 45' })).toBeVisible();
+	});
+
 	test('should add a board and move a card to another column @smoke', async ({
 		page,
 		playground

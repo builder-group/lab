@@ -11,6 +11,7 @@ import {
 	type RowPage,
 	type RowQuery
 } from '@/environment';
+import { usePaneShown } from '@/hooks';
 import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
 import { baseName, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
@@ -200,7 +201,8 @@ export function useDatabaseFolders(
  * and those Rust's watcher saw, or the polled change list without a watcher, see `WorkspaceCx.onFilesChanged`. With
  * `followsVersions`, a version counts too. A change counts a moment after it is told, so `settle` right after, such as
  * a view's reload after the write it waited for, reads it once rather than twice. `token` is the same for hooks told
- * of the same change, so reads they share, such as every database's schema, run once.
+ * of the same change, so reads they share, such as every database's schema, run once. In a tab kept hidden, the last
+ * change counts once the tab shows again, so a hidden view reads nothing for the screen.
  */
 function useChangesTo(
 	isTouched: (path: string) => boolean,
@@ -210,12 +212,19 @@ function useChangesTo(
 	const [token, setToken] = React.useState<unknown>(null);
 	const touchedRef = React.useRef(isTouched);
 	const timerRef = React.useRef<number | undefined>(undefined);
+	const shown = usePaneShown();
 	React.useEffect(() => {
 		touchedRef.current = isTouched;
 	});
 	React.useEffect(() => {
+		// The last change told while the pane is hidden, read once it shows
+		let waiting: { change: unknown } | null = null;
 		const tell = (change: unknown): void => {
 			window.clearTimeout(timerRef.current);
+			if (!shown.get()) {
+				waiting = { change };
+				return;
+			}
 			timerRef.current = window.setTimeout(() => setToken(change), SETTLE_MS);
 		};
 		const stopFiles = workspace.onFilesChanged((change) => {
@@ -226,12 +235,19 @@ function useChangesTo(
 		const stopVersions = followsVersions
 			? workspace.versions.$history.listen(({ value }) => tell(`version ${String(value)}`))
 			: undefined;
+		const stopShown = shown.listen(({ value }) => {
+			if (value && waiting != null) {
+				setToken(waiting.change);
+				waiting = null;
+			}
+		});
 		return () => {
 			window.clearTimeout(timerRef.current);
 			stopFiles();
 			stopVersions?.();
+			stopShown();
 		};
-	}, [workspace, followsVersions]);
+	}, [workspace, followsVersions, shown]);
 	const settle = React.useCallback(() => window.clearTimeout(timerRef.current), []);
 	return { token, settle };
 }

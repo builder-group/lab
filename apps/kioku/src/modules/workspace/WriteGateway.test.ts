@@ -28,7 +28,7 @@ function gateway(onDisk: string[] = []) {
 				log.push('read tree');
 				return Promise.resolve();
 			}),
-			refreshSoon: vi.fn()
+			refreshNamesSoon: vi.fn()
 		},
 		versions: { noteEdit: vi.fn(), refreshSoon: vi.fn() },
 		history,
@@ -59,6 +59,31 @@ describe('WriteGateway class', () => {
 			expect(fake.openPages.reload).toHaveBeenCalledExactlyOnceWith(['Trip.md'], null);
 			expect(fake.versions.noteEdit).toHaveBeenCalledOnce();
 			expect(fake.versions.refreshSoon).toHaveBeenCalledOnce();
+		});
+
+		it('should read no file list after a write whose answer the tree took, such as a new page or a move', async () => {
+			// Prepare: a page new to the tree, which would read the list
+			const { writes, fake } = gateway([]);
+
+			// Act
+			await writes.run({
+				send: () => Promise.resolve(),
+				refresh: { paths: ['Trip.md'], isTreeTaken: true }
+			});
+
+			// Assert
+			expect(fake.tree.refresh).not.toHaveBeenCalled();
+			expect(fake.tree.refreshNamesSoon).not.toHaveBeenCalled();
+			expect(fake.versions.refreshSoon).toHaveBeenCalledOnce();
+		});
+
+		it('should read only titles, icons and settings after a write that changed what is in files', async () => {
+			const { writes, fake } = gateway(['Trip.md']);
+
+			await writes.run({ send: () => Promise.resolve(), refresh: { paths: ['Trip.md'] } });
+
+			expect(fake.tree.refresh).not.toHaveBeenCalled();
+			expect(fake.tree.refreshNamesSoon).toHaveBeenCalledOnce();
 		});
 
 		it('should send an op with nothing to write first at once, in the order it was asked', () => {

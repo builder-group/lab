@@ -77,8 +77,6 @@ export class BlockChromeCx {
 
 	mount(frame: HTMLElement): () => void {
 		this.attached.frame = frame;
-		const unmountGutter = this.gutter.mount();
-		const unmountPress = this.press.mount();
 		// A block's part asks for its menu, such as a toolbar's ⋯
 		const onOpenMenu = (event: Event): void => {
 			const { pos, anchor } = (event as CustomEvent<TOpenMenu>).detail;
@@ -90,12 +88,23 @@ export class BlockChromeCx {
 		};
 		frame.addEventListener(OPEN_MENU_EVENT, onOpenMenu);
 		return () => {
-			unmountGutter();
-			unmountPress();
 			frame.removeEventListener(OPEN_MENU_EVENT, onOpenMenu);
 			if (this.attached.frame === frame) {
 				this.attached.frame = null;
 			}
+		};
+	}
+
+	/**
+	 * Follows the pointer over the document, for the gutter and for presses that select blocks, while the page shows;
+	 * a page in a tab kept hidden doesn't
+	 */
+	follow(): () => void {
+		const unmountGutter = this.gutter.mount();
+		const unmountPress = this.press.mount();
+		return () => {
+			unmountGutter();
+			unmountPress();
 		};
 	}
 

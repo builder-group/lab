@@ -151,7 +151,7 @@ const ACTIONS: Record<string, TAction> = {
 					database,
 					edit: { kind: 'setView', name: view.name, patch: { sorts: flipped } }
 				});
-				await windowReads(call, root);
+				await windowReads(call, root, 'names');
 			}
 		}
 	},
@@ -217,31 +217,42 @@ const ACTIONS: Record<string, TAction> = {
 					lastAmong: null,
 					links: null
 				})) as TPage;
-				await windowReads(call, root);
+				await windowReads(call, root, 'taken');
 				await openPage(call, root, made.path);
 				await call('remove_path', { rootPath: root, path: made.path });
-				await windowReads(call, root);
+				await windowReads(call, root, 'taken');
 			}
 		}
 	},
 	'new-row': {
 		usage:
-			"new-row <folder>: New in a database's first view, from its default template, then its delete",
+			"new-row <folder>: New in a database's first view, from its default template, while the view queries its rows again, then its delete",
 		run: async ({ call, root, args: [folder], rounds }) => {
 			const database = need(folder, 'new-row needs a folder');
+			const read = (await call('read_database', { rootPath: root, database })) as TDatabase;
+			const query = await viewQuery(call, read, {
+				kind: 'saved',
+				name: read.views[0]?.name ?? null
+			});
 			for (let round = 1; round <= rounds; round++) {
 				await call('new_row_values', {
 					rootPath: root,
 					place: { database, filters: [], today: TODAY }
 				});
+				// As in the window, where the last write's change has the view query its rows again meanwhile
+				const requery = call('query_rows', {
+					rootPath: root,
+					query: { ...query, offset: 0, limit: TABLE_ROWS }
+				});
 				const made = (await call('create_from_template', {
 					rootPath: root,
 					args: { database, alwaysNew: true, at: TODAY }
 				})) as TPage;
-				await windowReads(call, root);
+				await requery;
+				await windowReads(call, root, 'taken');
 				await openPage(call, root, made.path);
 				await call('remove_path', { rootPath: root, path: made.path });
-				await windowReads(call, root);
+				await windowReads(call, root, 'taken');
 			}
 		}
 	},
@@ -264,7 +275,7 @@ const ACTIONS: Record<string, TAction> = {
 						title: next
 					})) as TPage;
 					at = moved.path;
-					await windowReads(call, root);
+					await windowReads(call, root, 'moved');
 				}
 			}
 		}
@@ -279,12 +290,12 @@ const ACTIONS: Record<string, TAction> = {
 				const removed = (await call('remove_path', { rootPath: root, path: file })) as {
 					files: string[];
 				};
-				await windowReads(call, root);
+				await windowReads(call, root, 'taken');
 				await call('bring_back', { rootPath: root, paths: removed.files });
-				await windowReads(call, root);
+				await windowReads(call, root, 'list');
 				console.log('Delete, then restore from Trash:');
 				await call('remove_path', { rootPath: root, path: file });
-				await windowReads(call, root);
+				await windowReads(call, root, 'taken');
 				const items = (await call('trash_items', { rootPath: root })) as {
 					path: string;
 					version: string | null;
@@ -295,7 +306,7 @@ const ACTIONS: Record<string, TAction> = {
 					path: file,
 					version: item?.version ?? null
 				});
-				await windowReads(call, root);
+				await windowReads(call, root, 'list');
 			}
 		}
 	},
@@ -337,9 +348,9 @@ const ACTIONS: Record<string, TAction> = {
 			}
 			for (let round = 1; round <= rounds; round++) {
 				const moved = (await call('move_path', { rootPath: root, path: page, folder })) as TPage;
-				await windowReads(call, root);
+				await windowReads(call, root, 'moved');
 				await call('rename_path', { rootPath: root, from: moved.path, to: page });
-				await windowReads(call, root);
+				await windowReads(call, root, 'moved');
 			}
 		}
 	}
@@ -364,10 +375,30 @@ async function launch(call: TCall, root: string): Promise<void> {
 	]);
 }
 
-// What the window reads after a write: the file tree with its titles, icons and settings, then the change list
-async function windowReads(call: TCall, root: string): Promise<void> {
-	await treeReads(call, root);
+/**
+ * What the window reads after a write, then the change list: nothing more of the tree after a write whose answer says
+ * how the list changed (`taken`), the titles, icons and settings after a move or rename (`moved`) and after a write of
+ * what is in files (`names`), and the whole list after a write that doesn't say (`list`), see `WriteGateway.refresh`
+ */
+async function windowReads(
+	call: TCall,
+	root: string,
+	answered: 'taken' | 'moved' | 'names' | 'list'
+): Promise<void> {
+	if (answered === 'list') {
+		await treeReads(call, root);
+	} else if (answered !== 'taken') {
+		await nameReads(call, root);
+	}
 	await call('changes', { rootPath: root });
+}
+
+async function nameReads(call: TCall, root: string): Promise<void> {
+	await Promise.all([
+		call('page_icons', { rootPath: root }),
+		call('page_titles', { rootPath: root, today: TODAY }),
+		call('read_settings', { rootPath: root })
+	]);
 }
 
 async function treeReads(call: TCall, root: string): Promise<void> {

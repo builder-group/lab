@@ -58,6 +58,9 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
     }
     workspace::opened(&root, &path);
     files::remove_stale_writes(&root);
+    if events::is_connected() {
+        refresh_git_index(&root);
+    }
     let user = history::git::user_name(&root);
     // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
     // doesn't report its files.
@@ -68,6 +71,21 @@ pub fn open(path: String, start: WorkspaceStart) -> Result<WorkspaceInfo, KiokuE
         name,
         user,
         is_watched,
+    });
+}
+
+/// Brings git's index up to the files' times once, on another thread. A workspace cloned or copied, such as from a
+/// backup on a new device, has an index whose files were written in the same second as it, so every `git status`, which
+/// Kioku runs without refreshing it, reads those files again until the first version. It holds the workspace's lock,
+/// as a version's own refresh of the index does, so the two never meet; on a workspace whose index is current it only
+/// checks the files' times.
+fn refresh_git_index(root: &Path) {
+    let root = root.to_path_buf();
+    std::thread::spawn(move || {
+        let _ = workspace::locked(&root, || -> Result<(), String> {
+            git::run(&root, &["update-index", "-q", "--refresh"])?;
+            return Ok(());
+        });
     });
 }
 

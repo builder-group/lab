@@ -139,12 +139,12 @@ pub fn put_back(root: &Path, reader: Reader, pending: Pending) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::index::{folders, search, with_index};
+    use crate::modules::index::{folders, read, search, Scope};
     use crate::modules::testing::workspace;
     use std::fs;
 
     fn found(root: &Path, text: &str) -> Vec<String> {
-        return with_index(root, |conn| search(conn, root, text, 10))
+        return read(root, Scope::All, |conn| search(conn, text, 10))
             .unwrap()
             .into_iter()
             .map(|hit| hit.path)

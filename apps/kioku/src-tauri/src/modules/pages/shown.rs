@@ -17,8 +17,8 @@ use std::path::Path;
 
 /// Titles by path, in words with their days as written, as the sidebar orders them: every page's, and every
 /// database's keyed by its folder
-pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
-    let mut titles = index::titles(conn, root)?;
+pub fn titles(conn: &Connection, root: &Path) -> Result<HashMap<String, String>, String> {
+    let mut titles = index::titles(conn)?;
     for (folder, schema) in Schemas::load(root)?.databases {
         titles.insert(folder, schema.title);
     }
@@ -27,11 +27,11 @@ pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Stri
 
 /// `titles` of the pages and databases right in `folders`, for a list of a few folders
 pub fn titles_in(
-    conn: &mut Connection,
+    conn: &Connection,
     root: &Path,
     folders: &[&str],
 ) -> Result<HashMap<String, String>, String> {
-    let mut titles = index::titles_in(conn, root, folders)?;
+    let mut titles = index::titles_in(conn, folders)?;
     for (folder, schema) in Schemas::load(root)?.databases {
         if folders.contains(&kioku_format::names::parent(&folder)) {
             titles.insert(folder, schema.title);
@@ -51,12 +51,52 @@ pub struct PageTitles {
     pub written: HashMap<String, String>,
 }
 
-/// Every page's and database's title, see `PageTitles`
-pub fn page_titles(
-    conn: &mut Connection,
+/// The titles and icons of some pages and databases, as `PageTitles` and `icons` give them, such as those a write
+/// made or moved, which the window lists from its answer
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Names {
+    pub titles: PageTitles,
+    pub icons: HashMap<String, Icon>,
+}
+
+/// The titles and icons of the pages and databases at `paths`, for `today`; other paths are left out
+pub fn names_of(
+    conn: &Connection,
     root: &Path,
+    paths: &[&str],
     today: NaiveDate,
-) -> Result<PageTitles, String> {
+) -> Result<Names, String> {
+    let schemas = Schemas::load(root)?;
+    let mut names = Names::default();
+    for &path in paths {
+        if let Some(schema) = schemas.get(path) {
+            names
+                .titles
+                .shown
+                .insert(path.to_string(), schema.title.clone());
+            if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
+                names.icons.insert(path.to_string(), icon);
+            }
+            continue;
+        }
+        let Some((written, icon)) = index::name_of(conn, path)? else {
+            continue;
+        };
+        let shown = words(conn, &schemas, path, &written, Days::Shown { today });
+        if shown != written {
+            names.titles.written.insert(path.to_string(), written);
+        }
+        names.titles.shown.insert(path.to_string(), shown);
+        if let Some(icon) = icon.as_deref().and_then(Icon::read) {
+            names.icons.insert(path.to_string(), icon);
+        }
+    }
+    return Ok(names);
+}
+
+/// Every page's and database's title, see `PageTitles`
+pub fn page_titles(conn: &Connection, root: &Path, today: NaiveDate) -> Result<PageTitles, String> {
     let mut shown = titles(conn, root)?;
     let schemas = Schemas::load(root)?;
     let mut written = HashMap::new();
@@ -103,8 +143,7 @@ pub fn words_in(root: &Path, from: &str, written: &str, days: Days) -> Result<St
         return Ok(title::words_alone(written, days));
     }
     let schemas = Schemas::load(root)?;
-    return index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
+    return index::read(root, index::Scope::All, |conn| {
         return Ok(words(conn, &schemas, from, written, days));
     });
 }
@@ -117,8 +156,8 @@ pub fn today() -> Days {
 }
 
 /// Icons by path: every page's, and every database's keyed by its folder, each an emoji or a file
-pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
-    let mut icons = index::icons(conn, root)?;
+pub fn icons(conn: &Connection, root: &Path) -> Result<HashMap<String, Icon>, String> {
+    let mut icons = index::icons(conn)?;
     for (folder, schema) in Schemas::load(root)?.databases {
         if let Some(icon) = schema.icon.as_deref().and_then(Icon::read) {
             icons.insert(folder, icon);
@@ -153,8 +192,10 @@ mod tests {
         write(dir.path(), "Books/Piranesi.md", "---\nStatus: Done\n---\n");
         let mut conn = index::open(dir.path()).unwrap();
 
-        let icons = icons(&mut conn, dir.path()).unwrap();
-        let titles = titles(&mut conn, dir.path()).unwrap();
+        index::refresh(&mut conn, dir.path(), None).unwrap();
+
+        let icons = icons(&conn, dir.path()).unwrap();
+        let titles = titles(&conn, dir.path()).unwrap();
 
         assert_eq!(icons.get("Trips.md"), Icon::read("🧭").as_ref());
         assert_eq!(icons.get("Books"), Icon::read("📚").as_ref());

@@ -40,7 +40,7 @@ pub fn file_entries(root_path: String) -> Result<Vec<FileEntry>, KiokuError> {
 pub fn page_titles(root_path: String, today: String) -> Result<shown::PageTitles, KiokuError> {
     let root = root(&root_path)?;
     let today = day_of(&today)?;
-    return Ok(index::with_index(&root, |conn| {
+    return Ok(index::read(&root, index::Scope::All, |conn| {
         shown::page_titles(conn, &root, today)
     })?);
 }
@@ -112,7 +112,9 @@ fn day_of(today: &str) -> Result<chrono::NaiveDate, KiokuError> {
 #[specta::specta]
 pub fn page_icons(root_path: String) -> Result<HashMap<String, Icon>, KiokuError> {
     let root = root(&root_path)?;
-    return Ok(index::with_index(&root, |conn| shown::icons(conn, &root))?);
+    return Ok(index::read(&root, index::Scope::All, |conn| {
+        shown::icons(conn, &root)
+    })?);
 }
 
 /// Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
@@ -1246,8 +1248,9 @@ mod tests {
         );
 
         // The window shows the date in words for the day, and keeps each title as written for Undo
-        let titles = index::with_index(
+        let titles = index::read(
             &crate::environment::workspace::root(&root).unwrap(),
+            index::Scope::All,
             |conn| {
                 shown::page_titles(
                     conn,

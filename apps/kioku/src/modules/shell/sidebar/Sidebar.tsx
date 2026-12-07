@@ -97,18 +97,21 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const isHistoryOpen = useFeatureState(shell.$isHistoryOpen);
 	const isPagesOpen = useFeatureState(shell.$isPagesOpen);
 	const changesHeight = useFeatureState(shell.$changesHeight);
-	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
 
-	// Opening a page, from a tab, a link or ⌘K, scrolls its row under Pages into view once its parents expand
-	React.useEffect(() => {
+	// Opening a page, from a tab, a link or ⌘K, scrolls its row under Pages into view once its parents expand. Listened
+	// to rather than read, so a switch of tabs renders only the rows it marks, not the whole sidebar.
+	const revealOpen = (): (() => void) => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current
 				?.querySelector('[role="tree"][aria-label="Pages"] [data-active]')
 				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 		});
 		return () => cancelAnimationFrame(frame);
-	}, [openPath, tree]);
+	};
+	useListener(workspace.tabs.$path, revealOpen);
+	// And once the tree is read, such as at launch
+	React.useEffect(revealOpen, [tree]);
 	useFeatureState(workspace.versions.$unversionedSince);
 	const isVersionOverdue = workspace.versions.isOverdue(useNow(30_000));
 

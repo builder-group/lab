@@ -17,6 +17,7 @@ import {
 	type ViewBlockChange,
 	type ViewSource
 } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
 import { databaseChoices, DEFAULT_VIEW, type TDatabaseChoice, type TView } from '../database';
@@ -179,8 +180,8 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	// A database made here takes the caret in its name, to be named as Notion's new one is
 	const [isNaming, setIsNaming] = React.useState(false);
 	const stopNaming = React.useCallback(() => setIsNaming(false), []);
-	// Its database is on screen while it shows, so ⌘Z here takes back changes made to it
-	React.useEffect(
+	// Its database is on screen while it shows, so ⌘Z here takes back changes made to it; not in a tab kept hidden
+	useWhileShown(
 		() => (folder != null ? workspace.places.showDatabase(folder) : undefined),
 		[workspace, folder]
 	);

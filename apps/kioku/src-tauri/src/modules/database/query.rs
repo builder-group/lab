@@ -7,7 +7,7 @@ use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
-use crate::modules::index::{self, created, refresh, sql};
+use crate::modules::index::{self, created, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::views::THIS_PAGE;
 use kioku_format::{links, names};
@@ -209,21 +209,64 @@ fn unsorted_order() -> [String; 3] {
     ];
 }
 
-/// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
-pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
-    let window = Window {
-        offset: query.offset,
-        limit: query.limit,
-    };
-    let mut pages = query_windows(conn, root, query, &[window])?;
+/// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index, read through one of
+/// the index's read connections, see `index::read`
+pub fn rows(root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let mut pages = rows_many(root, std::slice::from_ref(query))?;
     return Ok(pages.remove(0));
 }
 
-/// The pages of several queries at once, each as `query_rows` answers it. Queries that differ only in their window of
-/// rows, such as a board's columns, run once, so their rows are sorted once.
+/// The pages of several queries at once, each as `rows` answers it, see `windows_of`
+pub fn rows_many(root: &Path, queries: &[RowQuery]) -> Result<Vec<RowPage>, String> {
+    let loading = lap("query: schemas");
+    let schemas = Schemas::load(root)?;
+    let reads = read_folders(&schemas, queries);
+    drop(loading);
+    return index::read(root, index::Scope::Folders(&reads), |conn| {
+        return windows_of(conn, root, &schemas, queries);
+    });
+}
+
+/// `rows` on `conn`, which the query brings up to date first, for tests that hold a connection of their own
+#[cfg(test)]
+pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
+    let mut pages = query_rows_many(conn, root, std::slice::from_ref(query))?;
+    return Ok(pages.remove(0));
+}
+
+/// `rows_many` on `conn`, see `query_rows`
+#[cfg(test)]
 pub fn query_rows_many(
     conn: &mut Connection,
     root: &Path,
+    queries: &[RowQuery],
+) -> Result<Vec<RowPage>, String> {
+    let schemas = Schemas::load(root)?;
+    for folder in read_folders(&schemas, queries) {
+        index::refresh(conn, root, Some(&folder))?;
+    }
+    return windows_of(conn, root, &schemas, queries);
+}
+
+// The databases `queries` read, each with the databases its relations name, which the index brings up to date first
+fn read_folders(schemas: &Schemas, queries: &[RowQuery]) -> Vec<String> {
+    let mut reads: Vec<String> = Vec::new();
+    for query in queries {
+        for folder in related_folders(schemas, &query.folder) {
+            if !reads.contains(&folder) {
+                reads.push(folder);
+            }
+        }
+    }
+    return reads;
+}
+
+/// The pages of `queries`, on an index that is current. Queries that differ only in their window of rows, such as a
+/// board's columns, run once, so their rows are sorted once.
+fn windows_of(
+    conn: &Connection,
+    root: &Path,
+    schemas: &Schemas,
     queries: &[RowQuery],
 ) -> Result<Vec<RowPage>, String> {
     // The queries without their windows, each with the windows asked of it, and where each query's answer is
@@ -253,7 +296,7 @@ pub fn query_rows_many(
     }
     let mut answers = Vec::with_capacity(kinds.len());
     for (_, query, windows) in &kinds {
-        answers.push(query_windows(conn, root, query, windows)?);
+        answers.push(query_windows(conn, root, schemas, query, windows)?);
     }
     return Ok(places
         .into_iter()
@@ -271,17 +314,13 @@ struct Window {
 /// `query`'s page for each of `windows`, its own window left aside: the matching rows are counted, grouped and
 /// ordered once
 fn query_windows(
-    conn: &mut Connection,
+    conn: &Connection,
     root: &Path,
+    schemas: &Schemas,
     query: &RowQuery,
     windows: &[Window],
 ) -> Result<Vec<RowPage>, String> {
-    let loading = lap("query: schemas and refresh");
-    let schemas = Schemas::load(root)?;
-    let reads = related_folders(&schemas, &query.folder);
-    for folder in &reads {
-        refresh(conn, root, Some(folder))?;
-    }
+    let reads = related_folders(schemas, &query.folder);
     let reads_versions = reads.iter().any(|folder| {
         return schemas.get(folder).is_some_and(|schema| {
             return schema
@@ -290,8 +329,6 @@ fn query_windows(
                 .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
         });
     });
-    drop(loading);
-    let conn: &Connection = conn;
     let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
     let now = Local::now().naive_local();
     let today = query
@@ -299,12 +336,12 @@ fn query_windows(
         .as_deref()
         .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
         .unwrap_or(now.date());
-    let mut engine = Engine::new(conn, root, &schemas, now);
+    let mut engine = Engine::new(conn, root, schemas, now);
     let mut plan = Plan {
         conn,
         engine: &mut engine,
         schema: &schema,
-        schemas: &schemas,
+        schemas,
         query,
         today,
         args: vec![Box::new(query.folder.clone())],
@@ -1323,7 +1360,7 @@ mod tests {
         static SHARED: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
         let dir = SHARED.get_or_init(|| {
             let (dir, mut conn) = playground();
-            refresh(&mut conn, dir.path(), None).unwrap();
+            index::refresh(&mut conn, dir.path(), None).unwrap();
             return dir;
         });
         return (dir, open(dir.path()).unwrap());
