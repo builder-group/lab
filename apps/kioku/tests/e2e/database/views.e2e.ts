@@ -411,10 +411,11 @@ test.describe('database views', () => {
 		const search = page.getByRole('textbox', { name: 'Search or create' });
 		await expect(search).toBeFocused();
 
-		// Tab never lands on an option's ⋯, which is for the pointer
+		// Tab never lands on an option's ⋯, which is for the pointer; the picker's foot is Edit property
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(3);
-		for (const button of await page.getByRole('button', { name: /^Edit / }).all()) {
+		const optionMenus = page.getByRole('button', { name: /^Edit (?!property$)/ });
+		await expect(optionMenus).toHaveCount(3);
+		for (const button of await optionMenus.all()) {
 			await expect(button).not.toBeFocused();
 		}
 
