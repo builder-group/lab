@@ -272,9 +272,15 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 			{isRow ? (
 				<Menu>
 					<MenuTrigger
-						render={<ToolbarMenuButton aria-label="Switch peek mode" className="px-1.5" />}
+						// As tall as the bar's buttons, its ⌄ lighter than the mode it switches
+						render={
+							<ToolbarMenuButton
+								aria-label="Switch peek mode"
+								className="h-6 gap-0.5 px-1 [&>svg:last-child]:opacity-60"
+							/>
+						}
 					>
-						<ModeIcon className="text-muted size-(--icon-base)" />
+						<ModeIcon className="text-muted size-(--icon-lg)" />
 					</MenuTrigger>
 					<MenuContent>
 						<MenuGroup>

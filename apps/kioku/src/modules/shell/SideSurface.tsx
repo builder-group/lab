@@ -179,7 +179,11 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 		throw new Error('SideSurfaceBar is only inside a SideSurface');
 	}
 	return (
-		<header data-tauri-drag-region className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2">
+		// Notion's peek bar: 24px buttons with 20px icons, the page's ⋯ among them
+		<header
+			data-tauri-drag-region
+			className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2 [&_[data-slot=icon-button]]:size-6 [&_[data-slot=icon-button]_svg]:size-(--icon-lg)!"
+		>
 			<IconButton
 				label={surface.closeLabel}
 				shortcut={surface.closeShortcut}
