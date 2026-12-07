@@ -73,7 +73,7 @@ test.describe('nested choices', () => {
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
 	});
 
-	test('should keep a submenu open while the pointer crosses another row on its short diagonal there, as Notion’s', async ({
+	test('should keep a submenu open while the pointer crosses other rows on its diagonal there, as Notion’s', async ({
 		page,
 		playground
 	}) => {
@@ -90,7 +90,7 @@ test.describe('nested choices', () => {
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('Escape');
 
-		// A list's: Turn into's blocks stay while the pointer crosses Color below it
+		// A list's: Turn into's blocks stay while the pointer crosses the two rows below it, Color and Copy link to block
 		await openPage(page, playground, 'Aim', 'One\n');
 		await clickOnHover(
 			editor(page).getByText('One'),
@@ -104,7 +104,7 @@ test.describe('nested choices', () => {
 		await aimAcross(
 			page,
 			turnRow,
-			actions.getByRole('option', { name: 'Color', exact: true }),
+			actions.getByRole('option', { name: 'Copy link to block' }),
 			turn
 		);
 		await expect(page.getByRole('listbox', { name: 'Color' })).toBeHidden();
@@ -307,8 +307,9 @@ function right(of: { x: number; width: number }): number {
 }
 
 /**
- * Moves the pointer from the middle of `row` in a straight line through `crossed`, the row below it, on into
- * `submenu`, at a person's pace, a move a frame, so the crossed row has the time its own submenu takes to open
+ * Moves the pointer from the middle of `row` in a straight line through `crossed`, a row below it, on into `submenu`,
+ * over every row between, at a person's pace, a move a frame, so a crossed row has the time its own submenu takes to
+ * open
  */
 async function aimAcross(
 	page: Page,
@@ -324,6 +325,11 @@ async function aimAcross(
 	const x = into.x + 16;
 	const to = { x, y: from.y + ((via.y - from.y) / (via.x - from.x)) * (x - from.x) };
 	expect(to.y).toBeLessThan(into.y + into.height);
+	// First a glide along the row to its middle, as a hand arrives, so the jump of a hover before isn't in the path
+	for (let back = 3; back >= 0; back--) {
+		await page.mouse.move(from.x - back * 8, from.y);
+		await page.waitForTimeout(16);
+	}
 	const steps = 24;
 	for (let step = 1; step <= steps; step++) {
 		await page.mouse.move(
