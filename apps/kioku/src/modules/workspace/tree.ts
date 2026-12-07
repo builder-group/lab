@@ -176,9 +176,9 @@ function byTitle(a: string, b: string): number {
 
 /**
  * The file list `files`, in the sidebar's order (`file_entries`), with what a write's answer says changed
- * (`TreeChange`): the paths gone leave with everything below them, an entry listed already takes the answer's fields
- * in its place, and a new one goes where Rust placed it, right after the entry before it in its folder and what is
- * below that, or first in its folder. It takes time in proportion to the list and the change, also for a folder of
+ * (`TreeChange`): the paths gone leave with everything below them, and each entry of the answer takes its fields and
+ * goes where Rust placed it, right after the entry before it in its folder and what is below that, or first in its
+ * folder, also one listed already elsewhere in its folder, such as a page placed among its siblings. It takes time in proportion to the list and the change, also for a folder of
  * thousands of rows moved: the list is split by folder once, each entry goes into its folder's list, and the folders
  * are put together again in the list's order.
  */
@@ -204,10 +204,14 @@ export function withChange(files: readonly FileEntry[], change: TreeChange): Fil
 	for (const { after, ...entry } of change.entries) {
 		const isListed = byPath.has(entry.path);
 		byPath.set(entry.path, entry);
-		if (isListed) {
-			continue;
-		}
 		const paths = folderOf(parentPath(entry.path));
+		if (isListed) {
+			const at = paths.indexOf(entry.path);
+			if ((at > 0 ? paths[at - 1] : null) === after) {
+				continue;
+			}
+			paths.splice(at, 1);
+		}
 		// Rust answers a folder's new entries in order, so most go last, after the one placed just before
 		if (after != null && paths[paths.length - 1] === after) {
 			paths.push(entry.path);
