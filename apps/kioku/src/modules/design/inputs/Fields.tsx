@@ -1,14 +1,18 @@
 import React from 'react';
 import {
 	Checkbox,
+	ChoiceTiles,
 	Input,
 	INPUT_FONTS,
 	INPUT_SIZES,
 	INPUT_VARIANTS,
 	InputGroup,
+	LayoutGridIcon,
+	ListIcon,
 	SearchIcon,
 	SegmentedControl,
 	Select,
+	SquareKanbanIcon,
 	Switch,
 	SwitchMark,
 	Table2Icon,
@@ -107,10 +111,11 @@ export const Fields: React.FC = () => (
 		</Section>
 		<Section
 			title="Choosing a value"
-			doc="Select for a list of values, SegmentedControl for two to four, Switch and Checkbox for on and off"
+			doc="Select for a list of values, SegmentedControl for two to four, ChoiceTiles for a few that read by their icon, Switch and Checkbox for on and off"
 		>
 			<SelectRows />
 			<SegmentedRows />
+			<TilesRow />
 			<Row
 				label="Switch"
 				rule="A setting that applies at once; it says what is on, never what will happen"
@@ -209,6 +214,29 @@ const SegmentedRows: React.FC = () => {
 		>
 			<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
 			<SegmentedControl size="xs" value={value} onValueChange={setValue} options={THEME_OPTIONS} />
+		</Row>
+	);
+};
+
+const TilesRow: React.FC = () => {
+	const [value, setValue] = React.useState<'table' | 'board' | 'list' | 'gallery'>('table');
+	return (
+		<Row
+			label="ChoiceTiles"
+			rule="Three to a row, an icon above the label; the choice is edged in primary and the arrows move it"
+		>
+			<ChoiceTiles
+				label="Layout"
+				value={value}
+				onValueChange={setValue}
+				options={[
+					{ value: 'table', label: 'Table', icon: <Table2Icon /> },
+					{ value: 'board', label: 'Board', icon: <SquareKanbanIcon /> },
+					{ value: 'list', label: 'List', icon: <ListIcon /> },
+					{ value: 'gallery', label: 'Gallery', icon: <LayoutGridIcon /> }
+				]}
+				className="w-(--w-menu)"
+			/>
 		</Row>
 	);
 };

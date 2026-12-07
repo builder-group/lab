@@ -525,8 +525,13 @@ test.describe('blocks', () => {
 		// The layout the tab switched is in View settings, as in Notion's
 		await clickOnHover(embed, embed.getByRole('button', { name: 'View settings' }));
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
-		await page.getByRole('menuitemradio', { name: 'List' }).click();
+		// Notion's grid of layout tiles, which keeps the panel open on the new layout
+		await page
+			.getByRole('radiogroup', { name: 'Layout' })
+			.getByRole('radio', { name: 'List' })
+			.click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+		await expect(page.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
 	});
 
 	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({
