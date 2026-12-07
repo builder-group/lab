@@ -65,7 +65,7 @@ export const Floating: React.FC = () => (
 			>
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Column</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PopoverLabel>Status</PopoverLabel>
 						<PopoverItem>
 							<ListFilterIcon />
@@ -93,7 +93,7 @@ export const Floating: React.FC = () => (
 			>
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Column</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PopoverSubmenu>
 							<PopoverSubTrigger value="Select">
 								<RefreshCwIcon />

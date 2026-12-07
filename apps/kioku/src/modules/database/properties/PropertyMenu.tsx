@@ -141,7 +141,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			>
 				{children}
 			</PopoverTrigger>
-			<PopoverContent className="w-(--w-menu) p-1">
+			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<PropertyMenu
 					folder={folder}
 					property={property}
@@ -213,7 +213,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 					>
 						{label}
 					</PopoverTrigger>
-					<PopoverContent className="w-(--w-menu) p-1">
+					<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 						<PropertyMenu
 							folder={folder}
 							property={property}
@@ -981,7 +981,7 @@ export const EditOptionsPopover: React.FC<TEditOptionsPopoverProps> = (props) =>
 				sideOffset={SUBMENU_OFFSET.side}
 				finalFocus={finalFocus}
 				aria-label="Edit property"
-				className="w-(--w-menu-lg) p-1"
+				className="w-(--w-menu-lg) p-(--menu-inset)"
 			>
 				<OptionsEditor
 					folder={folder}

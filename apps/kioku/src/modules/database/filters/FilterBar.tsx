@@ -583,7 +583,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			) : null}
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
-				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
+				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-(--menu-inset)">
 					<div className="flex h-(--h-row) items-center gap-1 pl-2">
 						<span className="text-subtle truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (

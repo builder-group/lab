@@ -4,9 +4,13 @@ import { flushSync } from 'react-dom';
 import {
 	ArrowLeftIcon,
 	ArrowRightIcon,
+	ArrowRightToLineIcon,
+	CircleXIcon,
+	ClipboardCopyIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
+	CopyIcon,
 	copyText,
 	GitCompareArrowsIcon,
 	HistoryIcon,
@@ -319,21 +323,26 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			</ContextMenuTrigger>
 			<ContextMenuContent className="w-(--w-menu-sm)">
 				<MenuItem onClick={() => tabs.close(tab.id)}>
+					<XIcon />
 					Close
 					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}
 				</MenuItem>
 				<MenuItem disabled={!hasOthers} onClick={() => tabs.closeOthers(tab.id)}>
+					<CircleXIcon />
 					Close others
 				</MenuItem>
 				<MenuItem disabled={isLast} onClick={() => tabs.closeToRight(tab.id)}>
+					<ArrowRightToLineIcon />
 					Close to the right
 				</MenuItem>
 				<MenuSeparator />
 				{/* Versions and Settings have one tab each */}
 				<MenuItem disabled={mode !== 'pages'} onClick={() => tabs.duplicate(tab.id)}>
+					<CopyIcon />
 					Duplicate
 				</MenuItem>
 				<MenuItem disabled={tab.path == null || mode !== 'pages'} onClick={copyPath}>
+					<ClipboardCopyIcon />
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>

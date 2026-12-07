@@ -35,10 +35,11 @@ import {
 	Table2Icon,
 	toasts,
 	Tooltip,
-	tryOrTell
+	tryOrTell,
+	useScrollEdges
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
-import { useNow, useScrollEdges } from '@/hooks';
+import { useNow } from '@/hooks';
 import { cn, VERSION } from '@/lib';
 import {
 	$shownViews,
@@ -510,7 +511,6 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					);
 				})}
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
-				<MenuSeparator />
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem

@@ -283,7 +283,7 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 			role="listbox"
 			aria-label={label}
 			className={cn(
-				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-1',
+				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>

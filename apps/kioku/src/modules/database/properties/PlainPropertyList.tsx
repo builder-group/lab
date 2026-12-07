@@ -199,7 +199,7 @@ const PlainPropertyMenu: React.FC<{
 			>
 				{label}
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-(--w-menu) p-1">
+			<PopoverContent align="start" className="w-(--w-menu) p-(--menu-inset)">
 				<div className="flex items-center gap-1 p-1">
 					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
 					<Input

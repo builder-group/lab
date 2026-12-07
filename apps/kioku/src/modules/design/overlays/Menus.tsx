@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	Badge,
 	Button,
 	ChevronDownIcon,
 	ContextMenu,
@@ -18,6 +19,7 @@ import {
 	MenuLabel,
 	MenuRadioGroup,
 	MenuRadioItem,
+	MenuSearch,
 	MenuSeparator,
 	MenuShortcut,
 	MenuSubContent,
@@ -38,7 +40,8 @@ import { Pinned, Row, Section } from '../kit/Section';
 export const Menus: React.FC = () => (
 	<Section
 		title="Menu"
-		doc="A list of actions from a trigger: 28px rows, muted 14px icons, shortcuts and values at the end"
+		doc="A list of actions from a trigger, AppKit's: 5px of inset, 24px rows with muted 16px icons, 11px separator bands, 24px group labels in 11/14 semibold, shortcuts and values at the end; it fits its rows, at least 160px wide"
+		props="side, align, sideOffset, collisionAvoidance · rows: MenuItem, MenuCheckboxItem, MenuSwitchItem, MenuRadioItem, MenuSubTrigger · MenuLabel, MenuSeparator, MenuFoot"
 	>
 		<Row
 			label="Pinned open"
@@ -91,6 +94,22 @@ export const Menus: React.FC = () => (
 					</MenuFoot>
 				</MenuContent>
 			</Menu>
+		</Row>
+		<Row
+			label="Search"
+			rule="A searchable menu or picker heads its list with one bordered field, 28px, its chips inside it where it has them"
+		>
+			<MenuSearch placeholder="Search actions…" aria-label="Search actions" className="w-64" />
+			<MenuSearch
+				placeholder="Search or create"
+				aria-label="Search or create"
+				leading={
+					<Badge variant="tint" color="primary">
+						Alpha
+					</Badge>
+				}
+				className="w-64"
+			/>
 		</Row>
 		<Row label="ContextMenu" rule="The same rows at the pointer on right click, for one object">
 			<ContextMenu>

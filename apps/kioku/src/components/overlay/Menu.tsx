@@ -90,7 +90,13 @@ export type TMenuContentProps = MenuPrimitive.Popup.Props &
 		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'
 	>;
 
-const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
+// A menu fits its rows, at least 160px wide, as AppKit's do
+const MENU_POPUP = cn(
+	OVERLAY_SURFACE,
+	OVERLAY_MOTION,
+	OVERLAY_FRAME,
+	'min-w-(--w-menu-min) p-(--menu-inset)'
+);
 
 /** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes it red, with a red highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {

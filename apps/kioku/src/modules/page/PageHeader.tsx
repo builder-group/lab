@@ -308,7 +308,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						>
 							Change cover
 						</PopoverTrigger>
-						<PopoverContent align="end" className="w-(--w-picker) p-2">
+						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
 								<Button variant="ghost" size="regular" onClick={upload.pick}>

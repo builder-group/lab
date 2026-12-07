@@ -125,7 +125,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1"
+			className="w-(--w-menu-xl) overflow-y-auto overscroll-contain p-(--menu-inset)"
 		>
 			{options.map((option, index) => (
 				<React.Fragment key={`${option.kind}:${option.value}`}>

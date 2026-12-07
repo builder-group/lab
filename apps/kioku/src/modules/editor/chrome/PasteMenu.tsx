@@ -46,7 +46,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			isKeepingFocus
 			data-block-chrome=""
 			data-paste-menu=""
-			className="flex flex-col p-1"
+			className="flex flex-col p-(--menu-inset)"
 			style={{ ...position, width: WIDTH }}
 		>
 			<PopoverLabel className="h-(--h-row-sm)">Paste as</PopoverLabel>

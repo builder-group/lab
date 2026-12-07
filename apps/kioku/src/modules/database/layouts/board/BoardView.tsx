@@ -12,10 +12,11 @@ import {
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
-	tryOrTell
+	tryOrTell,
+	useScrollEdges
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { useScrollEdges, useWhileShown } from '@/hooks';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { useShownTitle, useWorkspace } from '../../../workspace';
 import type { TDatabaseSchema, TProperty, TView } from '../../database';
@@ -866,7 +867,7 @@ const ColumnMenu: React.FC<{
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger render={trigger} />
-			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-1">
+			<PopoverContent align="start" className="flex w-(--w-menu-sm) flex-col p-(--menu-inset)">
 				{hide}
 			</PopoverContent>
 		</Popover>

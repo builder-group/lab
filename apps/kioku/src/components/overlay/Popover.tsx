@@ -32,8 +32,8 @@ export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
 export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
 /**
- * A popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
- * menu, passes `p-1`; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
+ * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
+ * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
  * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
@@ -73,7 +73,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 					className={cn(
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,
-						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-2',
+						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-(--popover-inset)',
 						className
 					)}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
@@ -420,7 +420,7 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 				}
 				onKeyDown?.(event);
 			}}
-			className={cn('p-1', className)}
+			className={cn('p-(--menu-inset)', className)}
 			{...rest}
 		/>
 	);
@@ -477,7 +477,7 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 		<div
 			data-slot="popover-header"
 			className={cn(
-				'border-separator mb-1 flex shrink-0 items-center border-b-[0.5px] p-1',
+				'border-separator mb-(--menu-inset) flex shrink-0 items-center border-b-[0.5px] p-(--menu-inset)',
 				className
 			)}
 		>

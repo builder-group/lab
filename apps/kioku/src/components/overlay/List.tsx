@@ -230,7 +230,7 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 			}}
 			className={cn(
 				OVERLAY_SURFACE,
-				'absolute w-(--w-menu-sm) overflow-y-auto p-1',
+				'absolute w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
 				place.side === 'right' ? 'left-full' : 'right-full',
 				className
 			)}

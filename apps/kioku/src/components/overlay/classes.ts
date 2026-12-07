@@ -12,32 +12,28 @@ export const OVERLAY_MOTION =
 export const OVERLAY_FRAME =
 	'flex max-h-[min(60dvh,var(--available-height))] flex-col overflow-hidden';
 
-/** The scrolling list inside a menu, bleeding into the popup's padding so rows keep their 4px inset */
-export const OVERLAY_LIST = '-m-1 min-h-0 overflow-x-hidden overflow-y-auto p-1';
+/** The scrolling list inside a menu, bleeding into the popup's padding so its rows keep the menu's inset */
+export const OVERLAY_LIST =
+	'-m-(--menu-inset) min-h-0 overflow-x-hidden overflow-y-auto p-(--menu-inset)';
 
 /** The leading 14px slot of a row, for a check or a checkbox, so labels line up */
 export const OVERLAY_ICON_SLOT =
 	'text-faint flex size-(--icon-sm) shrink-0 items-center justify-center';
 
-/** A small heading above a group of rows */
+/** A small heading above a group of rows, AppKit's section header: a row's height, 11/14 semibold, secondary */
 export const OVERLAY_LABEL =
-	'text-subtle mt-1 flex min-h-(--h-row-sm) items-center px-2 text-xs font-medium first:mt-0';
+	'text-subtle flex min-h-(--h-menu-row) items-center px-2 text-xs font-semibold select-none';
 
-/** A menu's last line, `MenuFoot`: small and muted, its parts apart by a middle dot */
+/** A menu's last line, `MenuFoot`: a row's height, 11/14 and secondary, its parts apart by a middle dot */
 export const OVERLAY_FOOT =
-	'text-subtle flex min-h-(--h-row-sm) items-center gap-1.5 px-2 text-xs select-none';
+	'text-subtle flex min-h-(--h-menu-row) items-center gap-1.5 px-2 text-xs select-none';
 
-/** A rule between groups, hidden at the start and end of a list and after another rule */
+/**
+ * A rule between groups, AppKit's separator item: an 11px band with a line in its middle, across the menu's width.
+ * Hidden at the start and end of a list and after another rule.
+ */
 export const OVERLAY_SEPARATOR =
-	'bg-separator -mx-1 my-1 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';
-
-/** The search strip at the top of a searchable list, such as a picker's, with chips before the field where it has them */
-export const OVERLAY_SEARCH_BAR =
-	'border-separator flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b-[0.5px] px-2 py-1.5';
-
-/** The field in `OVERLAY_SEARCH_BAR` */
-export const OVERLAY_SEARCH_INPUT =
-	'text-base-content placeholder:text-faint h-(--h-control-regular) min-w-16 flex-1 bg-transparent text-sm outline-none';
+	'bg-separator -mx-(--menu-inset) my-1.25 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';
 
 /** The 16px checkbox, also drawn inside menu rows */
 export const CHECKBOX_BOX =

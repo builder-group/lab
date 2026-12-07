@@ -31,7 +31,7 @@ export const Lists: React.FC = () => {
 				rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit; a row crossed on the way to it leaves it open"
 				isWide
 			>
-				<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-1">
+				<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-(--menu-inset)">
 					<ListRow>
 						<FilePlusIcon />
 						Duplicate
@@ -60,7 +60,7 @@ export const Lists: React.FC = () => {
 				label="PopoverItem"
 				rule="A row of actions that takes focus itself, highlighted on hover and by Tab, for popovers without a field"
 			>
-				<PopupSurface className="w-(--w-menu-sm) p-1">
+				<PopupSurface className="w-(--w-menu-sm) p-(--menu-inset)">
 					<PopoverItem>
 						<CopyIcon />
 						Duplicate
@@ -86,7 +86,7 @@ const LiveList: React.FC = () => {
 		listRef
 	});
 	return (
-		<PopupSurface className="flex w-(--w-menu) flex-col p-1">
+		<PopupSurface className="flex w-(--w-menu) flex-col p-(--menu-inset)">
 			<Input
 				size="sm"
 				value={query}

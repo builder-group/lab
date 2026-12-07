@@ -1,8 +1,9 @@
 import React from 'react';
 import { cn, focusOnMount, foldText, rankMatch } from '@/lib';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import { OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } from '../overlay/classes';
+import { useScrollEdges } from '../lib/use-scroll-edges';
 import { ListRow, useListNavigation } from '../overlay/List';
+import { MenuSearch } from '../overlay/MenuSearch';
 import { PopoverLabel } from '../overlay/Popover';
 
 /**
@@ -35,6 +36,7 @@ export const SearchList = <GValue extends string>(
 		className
 	} = props;
 	const listRef = React.useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(listRef, 'y');
 	const needle = foldText(query.trim());
 	// Matches keep the list's order, which is the options' own order and keeps groups together
 	const shown =
@@ -84,23 +86,23 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<div className={OVERLAY_SEARCH_BAR}>
-				{header}
-				<input
-					ref={focusOnMount}
-					value={query}
-					onChange={(e) => onQueryChange(e.target.value)}
-					onKeyDown={onKeyDown}
-					placeholder={placeholder}
-					aria-label={placeholder}
-					className={OVERLAY_SEARCH_INPUT}
-				/>
-			</div>
+			<MenuSearch
+				ref={focusOnMount}
+				leading={header}
+				value={query}
+				onChange={(e) => onQueryChange(e.target.value)}
+				onKeyDown={onKeyDown}
+				placeholder={placeholder}
+				aria-label={placeholder}
+				className="mx-(--menu-inset) mt-(--menu-inset)"
+			/>
 			{below}
 			<div
 				ref={listRef}
 				role="listbox"
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
+				// A list that scrolls fades at an edge with more beyond it, so one cut by the popover's foot reads as more
+				{...edges}
+				className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset)"
 			>
 				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
 				{shown.map((item, index) => {

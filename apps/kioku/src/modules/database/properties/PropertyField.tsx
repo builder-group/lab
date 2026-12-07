@@ -114,7 +114,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					finalFocus={variant === 'cell' ? false : undefined}
 					sideOffset={4}
 					aria-label={`${property.name} setup`}
-					className="flex w-(--w-menu) flex-col gap-2 p-2"
+					className="flex w-(--w-menu) flex-col gap-2 p-(--popover-inset)"
 				>
 					{setup}
 				</PopoverContent>

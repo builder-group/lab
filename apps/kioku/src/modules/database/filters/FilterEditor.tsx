@@ -766,7 +766,7 @@ const ValueButton: React.FC<{
 					<span className="truncate">{text}</span>
 				)}
 			</PopoverTrigger>
-			<PopoverContent className="w-(--w-menu) p-1">
+			<PopoverContent className="w-(--w-menu) p-(--menu-inset)">
 				<FilterValueEditor
 					filter={filter}
 					property={property}

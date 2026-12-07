@@ -64,7 +64,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,
-							'max-h-[min(60dvh,var(--available-height))] min-w-(--anchor-width) overflow-y-auto p-1'
+							'max-h-[min(60dvh,var(--available-height))] min-w-(--anchor-width) overflow-y-auto p-(--menu-inset)'
 						)}
 					>
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
