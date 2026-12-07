@@ -98,8 +98,10 @@ const TabPane = React.memo<{
 				elementRef.current = node;
 				register(tab.id, node);
 			}}
-			// Out of the keys' and the screen reader's way while hidden
+			// Out of reach and out of the accessibility tree while hidden: no pointer, keys or focus, and nothing a screen
+			// reader or a search of the page by role meets. `display: none` would also lose its layout, see `useHiddenPlace`.
 			inert={!isShown}
+			aria-hidden={isShown ? undefined : true}
 			className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col', !isShown && HIDDEN_PANE)}
 		>
 			<PaneShownContext value={shown}>

@@ -80,14 +80,19 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 					{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
 					<Card ref={setCard} variant="panel" className="relative min-w-0 flex-1 flex-row">
 						<div data-tab-pane className="@container relative flex min-w-0 flex-1 flex-col">
-							{review != null ? (
-								// A review draws its own header, with its actions on the right
-								<PageRenderContext value={PAGE_RENDER}>
-									<ReviewView key={reviewPlace(review)} target={review} />
-								</PageRenderContext>
-							) : (
-								modeView
-							)}
+							{/* What shows over the Pages tabs, in an element of its own, which lays out as its children */}
+							{review != null || modeView != null ? (
+								<div className="contents">
+									{review != null ? (
+										// A review draws its own header, with its actions on the right
+										<PageRenderContext value={PAGE_RENDER}>
+											<ReviewView key={reviewPlace(review)} target={review} />
+										</PageRenderContext>
+									) : (
+										modeView
+									)}
+								</div>
+							) : null}
 							{/* The Pages tabs stay mounted under Versions, Settings and a review too */}
 							<TabPanes shell={shell} isShown={!isReview && modeView == null} />
 						</div>
