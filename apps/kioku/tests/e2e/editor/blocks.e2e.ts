@@ -270,6 +270,9 @@ test.describe('blocks', () => {
 		await expect(contents.getByRole('button')).toHaveText(['Plan', 'Beds', 'Water', 'Paths']);
 		await contents.getByRole('button', { name: 'Paths' }).click();
 		await expect(editor(page).locator('[data-kind="toggle"]')).toBeInViewport();
+		// The caret stays where it was, as in Notion, so typing goes on in the heading
+		await page.keyboard.type(' tank');
+		await expect.poll(() => workspace.read('Allotment.md')).toContain('### Water tank\n');
 
 		// The / menu makes one
 		await editor(page).locator('[data-kind="heading"]', { hasText: 'Water' }).click();
@@ -279,7 +282,7 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('Allotment.md'))
-			.toContain('### Water\n\n```kioku-contents@1\n```\n');
+			.toContain('### Water tank\n\n```kioku-contents@1\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
 	});
 

@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
-import { cn } from '../lib';
+import { cn, renderPlainButton } from '../lib';
 
 /**
  * A thing to open, shown as a card in a grid, as Figma's file browser and Notion's Recently visited show theirs: a
@@ -24,7 +24,7 @@ export const Tile: React.FC<TTileProps> = (props) => {
 	} = props;
 	return (
 		<div data-slot="tile" className={cn('group/tile relative h-full min-w-0', className)}>
-			<ButtonPrimitive className={tileVariants({ variant })} {...rest}>
+			<ButtonPrimitive render={renderPlainButton} className={tileVariants({ variant })} {...rest}>
 				<span aria-hidden className={cn(previewVariants({ variant, size }))}>
 					{preview}
 				</span>
