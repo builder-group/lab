@@ -13,6 +13,43 @@
  */
 @custom-variant dark (&:where(.dark, .dark *, [data-theme-preview='dark'], [data-theme-preview='dark'] *):not(:where([data-theme-preview='light'], [data-theme-preview='light'] *)));
 
+/*
+ * Pinned states: a part shows hover, pressed or keyboard focus without the pointer or the keys where `data-pin` names
+ * the state, `hover`, `active` or `focus`, so Settings › Components shows the real part in each of its states.
+ * Tailwind's own variants match the pins, so every part draws a pinned state with the classes of the live one.
+ */
+@custom-variant hover {
+	@media (hover: hover) {
+		&:hover {
+			@slot;
+		}
+	}
+
+	&:where([data-pin~='hover']) {
+		@slot;
+	}
+}
+
+@custom-variant active {
+	&:active {
+		@slot;
+	}
+
+	&:where([data-pin~='active']) {
+		@slot;
+	}
+}
+
+@custom-variant focus-visible {
+	&:focus-visible {
+		@slot;
+	}
+
+	&:where([data-pin~='focus']) {
+		@slot;
+	}
+}
+
 /* MARK: - Palette */
 
 :root {
@@ -90,6 +127,11 @@
 	/* A quiet solid fill that isn't a surface: avatars, a chip in running text */
 	--neutral: var(--gray-200);
 	--neutral-content: var(--gray-850);
+	/*
+	 * A control's own plate, AppKit's control color: a push button, a segmented control's chosen option, a switch's
+	 * thumb. White in light; in dark white at a quarter over what is below, as macOS's dark buttons
+	 */
+	--control: var(--gray-0);
 	/* Actions, selection and focus: the system's accent */
 	--primary: var(--system-accent);
 	--primary-content: var(--gray-0);
@@ -176,6 +218,7 @@
 	--overlay: var(--gray-750);
 	--neutral: var(--gray-700);
 	--neutral-content: var(--gray-150);
+	--control: oklch(100% 0 0 / 0.247);
 	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
 	--link: var(--blue-300);
 	--warning-ink: var(--yellow-200);
@@ -190,7 +233,8 @@
 	--selection: color-mix(in srgb, var(--primary) 82%, black);
 	--selection-unfocused: oklch(39.5% 0 0);
 	--text-selection: #3f638b;
-	--focus-ring: color-mix(in srgb, var(--primary) 55%, transparent);
+	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
+	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
 
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
@@ -227,6 +271,7 @@
 	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
+	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
 }
 
 /*
@@ -273,6 +318,8 @@
 	--color-fill-pressed: var(--fill-pressed);
 	--color-fill-selected: var(--fill-selected);
 	--color-surface-hover: var(--surface-hover);
+	--color-surface-pressed: var(--surface-pressed);
+	--color-control: var(--control);
 	--color-separator: var(--separator);
 	--color-separator-strong: var(--separator-strong);
 	--color-selection: var(--selection);
@@ -484,14 +531,15 @@
 /*
  * A row of a list, such as a menu's, a picker's or Contents': rows abut, as AppKit's, and the highlighted one, by the
  * pointer or the keys alike, takes `--menu-highlight`'s look. In `accent` the row's text roles turn white, so its
- * label, icons, shortcut and chevron follow, while badges and emoji keep their colors.
+ * label, icons, shortcut and chevron follow, while badges and emoji keep their colors. A row that is a plain button,
+ * `list-row-hover`, highlights under the pointer and with keyboard focus; `data-pin="hover"` pins the highlight.
  */
 @utility list-row {
 	&:is(
 		[data-highlighted],
 		[data-popup-open],
-		.list-row-hover:hover,
-		.list-row-hover:focus-visible
+		[data-pin~='hover'],
+		.list-row-hover:is(:hover, :focus-visible)
 	) {
 		background-color: var(--row-highlight, var(--fill-hover));
 	}
@@ -504,8 +552,8 @@
 		&:is(
 			[data-highlighted],
 			[data-popup-open],
-			.list-row-hover:hover,
-			.list-row-hover:focus-visible
+			[data-pin~='hover'],
+			.list-row-hover:is(:hover, :focus-visible)
 		) {
 			--row-highlight: var(--selection);
 			--base-content: var(--selection-content);
@@ -514,15 +562,10 @@
 			--faint: var(--selection-content);
 			--error-ink: var(--selection-content);
 			color: var(--selection-content);
-		}
 
-		&:is(
-				[data-highlighted],
-				[data-popup-open],
-				.list-row-hover:hover,
-				.list-row-hover:focus-visible
-			)[data-intent='error'] {
-			--row-highlight: var(--error);
+			&[data-intent='error'] {
+				--row-highlight: var(--error);
+			}
 		}
 	}
 }
@@ -774,7 +817,8 @@
 	}
 
 	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */
-	:focus-visible {
+	:focus-visible,
+	[data-pin~='focus'] {
 		outline: 3px solid var(--focus-ring);
 		outline-offset: 0;
 	}

@@ -1217,7 +1217,7 @@ export const AddPropertyButton: React.FC<{
 			align={trigger != null ? 'start' : 'end'}
 			trigger={
 				trigger ?? (
-					<IconButton label="Add a property" size="xs" className="mx-1">
+					<IconButton label="Add a property" size="regular" className="mx-1">
 						<PlusIcon />
 					</IconButton>
 				)

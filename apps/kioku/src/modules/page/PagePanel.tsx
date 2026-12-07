@@ -191,7 +191,7 @@ const InfoSection: React.FC<{
 				{isNative ? (
 					<IconButton
 						label="Reveal in Finder"
-						size="xs"
+						size="regular"
 						onClick={() => void commands.revealInFinder(workspace.root, path)}
 					>
 						<FolderOpenIcon />
@@ -199,7 +199,7 @@ const InfoSection: React.FC<{
 				) : null}
 				<IconButton
 					label="Copy path"
-					size="xs"
+					size="regular"
 					onClick={() => void copyText(`${workspace.root}/${path}`, 'path')}
 				>
 					<CopyIcon />

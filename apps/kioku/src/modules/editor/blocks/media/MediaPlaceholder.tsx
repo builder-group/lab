@@ -116,7 +116,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 						{tab === 'upload' && kind.upload != null ? (
 							<Button
 								variant="solid"
-								size="base"
+								size="large"
 								className="w-full"
 								disabled={isBusy}
 								onClick={() => inputRef.current?.click()}
@@ -142,7 +142,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 								<Button
 									variant="solid"
 									intent="primary"
-									size="sm"
+									size="regular"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
 									disabled={link.trim() === ''}
 									onClick={embed}

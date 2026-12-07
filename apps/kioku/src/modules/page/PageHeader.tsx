@@ -92,7 +92,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" size="base" onClick={upload.pick}>
+							<Button variant="solid" size="large" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>
@@ -110,7 +110,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 		readOnly || (hasIcon && hasCover) ? null : (
 			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
-					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
+					<Button variant="ghost" size="large" className="text-subtle text-sm" onClick={addIcon}>
 						<SmileIcon />
 						Add icon
 					</Button>
@@ -118,7 +118,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				{!hasCover ? (
 					<Button
 						variant="ghost"
-						size="sm"
+						size="large"
 						className="text-subtle text-sm"
 						onClick={() =>
 							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
@@ -273,7 +273,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 			{readOnly ? null : isRepositioning ? (
 				<div className="absolute right-12 bottom-3 flex gap-px">
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-r-none"
 						autoFocus
@@ -292,7 +292,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						Save position
 					</Button>
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-l-none"
 						onClick={() => setDraft(null)}
@@ -304,14 +304,14 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
 					<Popover open={isOpen} onOpenChange={setIsOpen}>
 						<PopoverTrigger
-							render={<Button size="xs" variant="solid" className="rounded-r-none" />}
+							render={<Button size="regular" variant="solid" className="rounded-r-none" />}
 						>
 							Change cover
 						</PopoverTrigger>
 						<PopoverContent align="end" className="w-(--w-picker) p-2">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
-								<Button variant="ghost" size="xs" onClick={upload.pick}>
+								<Button variant="ghost" size="regular" onClick={upload.pick}>
 									<UploadIcon />
 									Upload…
 								</Button>
@@ -341,7 +341,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					</Popover>
 					{src != null ? (
 						<Button
-							size="xs"
+							size="regular"
 							variant="solid"
 							className="rounded-none"
 							onClick={() => setDraft(shown)}
@@ -350,7 +350,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						</Button>
 					) : null}
 					<Button
-						size="xs"
+						size="regular"
 						variant="solid"
 						className="rounded-l-none"
 						onClick={() => onSet('cover', null)}
@@ -411,7 +411,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 						setIsRefused(false);
 					}}
 				/>
-				<Button type="submit" size="sm" disabled={text.trim() === ''}>
+				<Button type="submit" size="regular" disabled={text.trim() === ''}>
 					Add
 				</Button>
 			</div>

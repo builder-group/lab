@@ -115,7 +115,7 @@ const ToolbarPopup: React.FC<{
 			ref={ref}
 			placement="fixed"
 			layer="overlay"
-			size="base"
+			size="large"
 			role="toolbar"
 			aria-label="Format text"
 			data-selection-toolbar=""
@@ -157,7 +157,7 @@ const ToolbarPopup: React.FC<{
 					{MARK_BUTTONS.map((button) => (
 						<ToolbarButton
 							key={button.mark}
-							size="sm"
+							size="large"
 							label={button.label}
 							shortcut={button.shortcut}
 							aria-pressed={state.marks[button.mark]}
@@ -169,7 +169,7 @@ const ToolbarPopup: React.FC<{
 						</ToolbarButton>
 					))}
 					<ToolbarButton
-						size="sm"
+						size="large"
 						label={state.link !== '' ? 'Edit link' : 'Link'}
 						shortcut={keysLabel(LINK_KEYS)}
 						data-selected={state.link !== '' ? '' : undefined}
@@ -179,7 +179,7 @@ const ToolbarPopup: React.FC<{
 						<LinkIcon />
 					</ToolbarButton>
 					<ToolbarButton
-						size="sm"
+						size="large"
 						label="Clear formatting"
 						onClick={() => toolbar.clearFormatting()}
 						className="text-base-content"

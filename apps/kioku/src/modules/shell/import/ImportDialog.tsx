@@ -126,7 +126,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 			{source === 'export' && !isBusy ? (
 				<DialogFooter>
 					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
-					<Button variant="solid" intent="primary" size="base" onClick={fromExport}>
+					<Button variant="solid" intent="primary" size="regular" onClick={fromExport}>
 						Choose the export…
 					</Button>
 				</DialogFooter>
@@ -158,7 +158,7 @@ const HasPagesNote: React.FC<{ count: number }> = (props) => {
 const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<Button variant="ghost" size="base" className="mr-auto" onClick={onClick}>
+		<Button variant="ghost" size="regular" className="mr-auto" onClick={onClick}>
 			New workspace…
 		</Button>
 	);
@@ -218,7 +218,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 							/>
 							<Button
 								variant="link"
-								size="xs"
+								size="regular"
 								className="self-start px-0"
 								onClick={() => openLink('url', INTEGRATIONS_URL)}
 							>
@@ -230,7 +230,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 							{state.stoppedAt != null
 								? `Stopped after ${state.stoppedAt} pages.`
 								: 'Imports every page shared with your integration.'}{' '}
-							<Button variant="link" size="xs" className="h-auto px-0" onClick={onReplace}>
+							<Button variant="link" size="regular" className="h-auto px-0" onClick={onReplace}>
 								Use another secret
 							</Button>
 						</p>
@@ -265,13 +265,13 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 				<DialogFooter>
 					<Button
 						variant="ghost"
-						size="base"
+						size="regular"
 						disabled={state.isStopping}
 						onClick={() => void cx.stop()}
 					>
 						Stop
 					</Button>
-					<Button variant="solid" size="base" onClick={onClose}>
+					<Button variant="solid" size="regular" onClick={onClose}>
 						Continue in background
 					</Button>
 				</DialogFooter>
@@ -279,7 +279,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'done':
 			return (
 				<DialogFooter>
-					<Button variant="solid" intent="primary" size="base" onClick={onClose}>
+					<Button variant="solid" intent="primary" size="regular" onClick={onClose}>
 						Done
 					</Button>
 				</DialogFooter>
@@ -290,11 +290,11 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 				<DialogFooter>
 					{onImportNew != null ? <NewWorkspaceButton onClick={onImportNew} /> : null}
 					{state.stoppedAt != null ? (
-						<Button variant="ghost" size="base" onClick={() => void cx.startOver()}>
+						<Button variant="ghost" size="regular" onClick={() => void cx.startOver()}>
 							Start over
 						</Button>
 					) : null}
-					<Button variant="solid" intent="primary" size="base" onClick={onStart}>
+					<Button variant="solid" intent="primary" size="regular" onClick={onStart}>
 						{state.stoppedAt != null ? 'Resume' : 'Import'}
 					</Button>
 				</DialogFooter>

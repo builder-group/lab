@@ -265,7 +265,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	// rather than as a second button of the same window glyph.
 	const controls = (
 		<>
-			<IconButton label="Open as full page" size="bar" onClick={openFull}>
+			<IconButton label="Open as full page" size="large" onClick={openFull}>
 				<PLACE_ICONS.full_page />
 			</IconButton>
 			{isRow ? <ToolbarSeparator /> : null}
@@ -312,13 +312,18 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					<ToolbarSeparator />
 					<IconButton
 						label="Previous page"
-						size="bar"
+						size="large"
 						disabled={previous == null}
 						onClick={() => go(previous)}
 					>
 						<ChevronUpIcon />
 					</IconButton>
-					<IconButton label="Next page" size="bar" disabled={next == null} onClick={() => go(next)}>
+					<IconButton
+						label="Next page"
+						size="large"
+						disabled={next == null}
+						onClick={() => go(next)}
+					>
 						<ChevronDownIcon />
 					</IconButton>
 				</>

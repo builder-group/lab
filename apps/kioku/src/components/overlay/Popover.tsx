@@ -472,7 +472,7 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 				>
 					{title}
 				</span>
-				<IconButton label="Close" size="2xs" onClick={onClose} className="relative -mr-1">
+				<IconButton label="Close" size="small" onClick={onClose} className="relative -mr-1">
 					<XIcon />
 				</IconButton>
 			</div>

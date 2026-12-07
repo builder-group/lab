@@ -21,7 +21,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 				You're editing a template in{' '}
 				<span className="font-medium">{workspace.tree.titleOf(database)}</span>
 			</p>
-			<Button variant="ghost" size="sm" onClick={() => workspace.tabs.open(database)}>
+			<Button variant="ghost" size="large" onClick={() => workspace.tabs.open(database)}>
 				<ArrowLeftIcon />
 				Back
 			</Button>

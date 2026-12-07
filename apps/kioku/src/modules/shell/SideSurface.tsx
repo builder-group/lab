@@ -181,7 +181,7 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 	return (
 		<header data-tauri-drag-region className="flex h-11 min-w-0 shrink-0 items-center gap-0.5 px-2">
 			<IconButton
-				size="bar"
+				size="large"
 				label={surface.closeLabel}
 				shortcut={surface.closeShortcut}
 				onClick={surface.close}

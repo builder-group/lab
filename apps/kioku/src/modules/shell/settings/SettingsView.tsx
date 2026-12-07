@@ -328,7 +328,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 				<Setting id="folder" label="Folder" description={workspace.root} isPath>
 					<Button
 						variant="outline"
-						size="sm"
+						size="regular"
 						onClick={() =>
 							void tryOrTell("Couldn't show the folder", () =>
 								commands.revealInFinder(workspace.root, '')
@@ -345,7 +345,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Agents"
 					description="Let Claude Code or another app read and edit this workspace, with every change credited"
 				>
-					<Button variant="outline" size="sm" onClick={() => shell.$isConnectOpen.set(true)}>
+					<Button variant="outline" size="regular" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…
 					</Button>
 				</Setting>
@@ -354,7 +354,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Import from Notion"
 					description="Bring pages and databases over from Notion, from its export or its API"
 				>
-					<Button variant="outline" size="sm" onClick={() => shell.$isImportOpen.set(true)}>
+					<Button variant="outline" size="regular" onClick={() => shell.$isImportOpen.set(true)}>
 						Import…
 					</Button>
 				</Setting>
@@ -499,7 +499,7 @@ const AboutSection: React.FC = () => {
 				<Setting id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
 						variant="outline"
-						size="sm"
+						size="regular"
 						onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 					>
 						Copy
@@ -533,7 +533,7 @@ const AboutSection: React.FC = () => {
 const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 	const { url, children } = props;
 	return (
-		<Button variant="outline" size="sm" onClick={() => openLink('url', url)}>
+		<Button variant="outline" size="regular" onClick={() => openLink('url', url)}>
 			{children}
 		</Button>
 	);

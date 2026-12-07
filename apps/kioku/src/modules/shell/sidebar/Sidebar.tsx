@@ -211,7 +211,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 									<IconButton
 										label="New page"
 										shortcut="⌘N"
-										size="2xs"
+										size="small"
 										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
@@ -393,7 +393,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 					>
 						<Button
 							variant="ghost"
-							size="sm"
+							size="large"
 							role="tab"
 							id={`${id}-${item.mode}-tab`}
 							aria-label={item.label}
@@ -1020,14 +1020,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				>
 					<TreeItemMenu actions={actions} foot={lastEdited} />
 					{canHoldPages ? (
-						<IconButton label="New page inside" size="2xs" tabIndex={-1} onClick={newPageInside}>
+						<IconButton label="New page inside" size="small" tabIndex={-1} onClick={newPageInside}>
 							<PlusIcon />
 						</IconButton>
 					) : (
 						// A database's +, as its New: a row from its default template, opened here
 						<IconButton
 							label="New page inside"
-							size="2xs"
+							size="small"
 							tabIndex={-1}
 							onClick={() =>
 								void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
@@ -1191,7 +1191,7 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }
 			<MenuTrigger
 				render={
 					// Out of the Tab order, so the tree is one stop; Shift+F10 opens the same menu
-					<IconButton label="More" size="2xs" tabIndex={-1}>
+					<IconButton label="More" size="small" tabIndex={-1}>
 						<EllipsisIcon />
 					</IconButton>
 				}

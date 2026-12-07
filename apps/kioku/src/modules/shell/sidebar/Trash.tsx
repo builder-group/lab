@@ -196,10 +196,10 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				<span className="min-w-0 flex-1 text-sm">
 					Delete <span className="font-medium">{title}</span> forever?
 				</span>
-				<Button variant="ghost" size="xs" onClick={onCancel}>
+				<Button variant="ghost" size="regular" onClick={onCancel}>
 					Cancel
 				</Button>
-				<Button variant="solid" intent="error" size="xs" autoFocus onClick={onConfirm}>
+				<Button variant="solid" intent="error" size="regular" autoFocus onClick={onConfirm}>
 					Delete forever
 				</Button>
 			</div>
@@ -224,10 +224,10 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 					</span>
 				</span>
 			</button>
-			<IconButton label="Restore" size="xs" onClick={onRestore}>
+			<IconButton label="Restore" size="regular" onClick={onRestore}>
 				<Undo2Icon />
 			</IconButton>
-			<IconButton label="Delete forever" size="xs" onClick={onDelete}>
+			<IconButton label="Delete forever" size="regular" onClick={onDelete}>
 				<Trash2Icon />
 			</IconButton>
 		</div>

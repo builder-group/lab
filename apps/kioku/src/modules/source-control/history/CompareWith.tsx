@@ -26,7 +26,7 @@ export const CompareWith: React.FC<TCompareWithProps> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button variant="ghost" size="xs" className="shrink-0 gap-1 font-normal">
+					<Button variant="ghost" size="regular" className="shrink-0 gap-1 font-normal">
 						<span className="text-subtle">Compared with:</span>
 						<span className="text-base-content font-medium">{OPTIONS[value].label}</span>
 						<ChevronDownIcon className="text-faint" />

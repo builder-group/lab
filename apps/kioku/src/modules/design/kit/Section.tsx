@@ -8,9 +8,12 @@ import { cn } from '@/lib';
  * own to drift.
  */
 export const Section: React.FC<TSectionProps> = (props) => {
-	const { title, doc, children } = props;
+	const { title, doc, props: signature, children } = props;
 	return (
 		<SettingsGroup title={title} description={doc}>
+			{signature != null ? (
+				<SettingRow label="Props" description={signature} isAligned isPath />
+			) : null}
 			{children}
 		</SettingsGroup>
 	);
@@ -20,8 +23,65 @@ interface TSectionProps {
 	title: string;
 	/** What the component is for, in one line */
 	doc?: string;
+	/** The component's props in one line, its closed axes with their values, such as `size: small | regular` */
+	props?: string;
 	children: React.ReactNode;
 }
+
+/** A closed axis as it reads in a props line: its name and its values, `size: small | regular | large` */
+export function axis(name: string, values: readonly string[]): string {
+	return `${name}: ${values.join(' | ')}`;
+}
+
+/**
+ * The same part in each of its states, side by side and named: at rest, under the pointer, pressed, with keyboard
+ * focus, selected and disabled. Hover, press and focus are pinned with `data-pin`, which the library's variants match,
+ * so each is the real part drawn with the classes of the live state; the live part beside them answers the pointer
+ * and Tab.
+ */
+export const States: React.FC<TStatesProps> = (props) => {
+	const { states = STATES, children } = props;
+	return (
+		<div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+			{states.map((state) => (
+				<span key={state} className="flex flex-col items-start gap-1.5">
+					{children(STATE_PROPS[state])}
+					<span className="text-subtle text-xs">{state}</span>
+				</span>
+			))}
+		</div>
+	);
+};
+
+export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'selected' | 'disabled';
+
+export interface TStateProps {
+	'data-pin'?: 'hover' | 'active' | 'focus';
+	'data-selected'?: '';
+	'disabled'?: boolean;
+}
+
+interface TStatesProps {
+	/** The states the part has, every one by default */
+	states?: readonly TState[];
+	children: (state: TStateProps) => React.ReactNode;
+}
+
+/** The props that pin a part in `state` */
+export function pinned(state: TState): TStateProps {
+	return STATE_PROPS[state];
+}
+
+const STATES = ['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled'] as const;
+
+const STATE_PROPS: Record<TState, TStateProps> = {
+	rest: {},
+	hover: { 'data-pin': 'hover' },
+	pressed: { 'data-pin': 'active' },
+	focus: { 'data-pin': 'focus' },
+	selected: { 'data-selected': '' },
+	disabled: { disabled: true }
+};
 
 /**
  * A row of examples: a label, the rule they follow in one line, which is what makes the page the rulebook, and the
@@ -55,7 +115,7 @@ export const Matrix = <GRow extends string, GColumn extends string>(
 	return (
 		<div
 			role="table"
-			className="grid max-w-full items-center gap-x-3 gap-y-2 overflow-x-auto"
+			className="-m-1 grid max-w-full items-center gap-x-3 gap-y-2 overflow-x-auto p-1"
 			style={{ gridTemplateColumns: `auto repeat(${columns.length}, max-content)` }}
 		>
 			<span role="row" className="contents">

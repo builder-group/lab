@@ -80,7 +80,7 @@ const SaveVersion: React.FC = () => {
 			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
 				<Button
 					shape="segment-start"
-					size="sm"
+					size="large"
 					className="min-w-0 flex-1"
 					onClick={() => void versions.save()}
 				>
@@ -90,7 +90,12 @@ const SaveVersion: React.FC = () => {
 			<Menu>
 				<MenuTrigger
 					render={
-						<Button shape="segment-end" size="sm" className="px-1" aria-label="More ways to save" />
+						<Button
+							shape="segment-end"
+							size="large"
+							className="px-1"
+							aria-label="More ways to save"
+						/>
 					}
 				>
 					<ChevronDownIcon />
@@ -123,7 +128,7 @@ const SaveVersion: React.FC = () => {
 							aria-label="Version name"
 							className="min-w-0 flex-1"
 						/>
-						<Button type="submit" variant="solid" intent="primary" size="sm">
+						<Button type="submit" variant="solid" intent="primary" size="regular">
 							Save
 						</Button>
 					</form>
@@ -241,11 +246,11 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" size="2xs" onClick={() => workspace.tabs.open(item.path)}>
+					<IconButton label="Open page" size="small" onClick={() => workspace.tabs.open(item.path)}>
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label="Discard changes" size="2xs" onClick={discard}>
+				<IconButton label="Discard changes" size="small" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			</span>

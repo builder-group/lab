@@ -170,7 +170,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	};
 	if (!isOpen) {
 		return (
-			<IconButton label="Search in view" onClick={() => setIsOpen(true)}>
+			<IconButton size="large" label="Search in view" onClick={() => setIsOpen(true)}>
 				<SearchIcon />
 			</IconButton>
 		);
@@ -195,7 +195,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 				className="text-base-content placeholder:text-faint w-36 min-w-0 bg-transparent text-sm outline-none"
 			/>
 			{search !== '' ? (
-				<IconButton label="Clear search" size="2xs" onClick={close}>
+				<IconButton label="Clear search" size="small" onClick={close}>
 					<XIcon />
 				</IconButton>
 			) : null}
@@ -327,7 +327,9 @@ const ViewSettings: React.FC<{
 			}}
 		>
 			<PopoverTrigger
-				render={<IconButton label="View settings" intent={isSet ? 'primary' : 'neutral'} />}
+				render={
+					<IconButton size="large" label="View settings" intent={isSet ? 'primary' : 'neutral'} />
+				}
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
@@ -402,7 +404,7 @@ const ViewSettings: React.FC<{
 								<Select
 									label="Load limit"
 									variant="ghost"
-									size="xs"
+									size="regular"
 									value={String(loadLimit.value)}
 									options={VIEW_BLOCK_LIMITS.map((n) => ({
 										value: String(n),
@@ -469,7 +471,7 @@ interface TTitleSwitch {
 }
 
 // Tabs as ghost buttons, the shown one marked `data-selected`
-const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
+const TAB = buttonVariants({ variant: 'ghost', size: 'large' });
 
 /**
  * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
@@ -688,7 +690,9 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
-					<MenuTrigger render={<IconButton label="Add a view" size="xs" className="shrink-0" />}>
+					<MenuTrigger
+						render={<IconButton label="Add a view" size="regular" className="shrink-0" />}
+					>
 						<PlusIcon />
 					</MenuTrigger>
 					<MenuContent>
@@ -901,7 +905,12 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button variant="ghost" size="xs" disabled={!shown.length} onClick={() => setColumns([])}>
+				<Button
+					variant="ghost"
+					size="regular"
+					disabled={!shown.length}
+					onClick={() => setColumns([])}
+				>
 					Hide all
 				</Button>
 			</div>
@@ -941,7 +950,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 					<span className="flex-1 truncate">{property.name}</span>
 					<IconButton
 						label={`Hide ${property.name}`}
-						size="2xs"
+						size="small"
 						onClick={() => setColumns(names.filter((n) => n !== property.name))}
 					>
 						<EyeIcon />
@@ -954,7 +963,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
 						<Button
 							variant="ghost"
-							size="xs"
+							size="regular"
 							onClick={() => setColumns(properties.map((p) => p.name))}
 						>
 							Show all
@@ -967,7 +976,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 							<span className="text-muted flex-1 truncate">{property.name}</span>
 							<IconButton
 								label={`Show ${property.name}`}
-								size="2xs"
+								size="small"
 								onClick={() => setColumns([...names, property.name])}
 							>
 								<EyeOffIcon />

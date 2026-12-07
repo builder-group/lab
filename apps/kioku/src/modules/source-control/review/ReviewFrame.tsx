@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-	Button,
 	EllipsisIcon,
+	IconButton,
 	Menu,
 	MenuContent,
 	MenuItem,
@@ -65,7 +65,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 						{controls}
 						{hasModes ? (
 							<SegmentedControl
-								size="xs"
 								value={settings.mode}
 								onValueChange={settings.setMode}
 								options={MODES}
@@ -76,9 +75,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							<Menu>
 								<MenuTrigger
 									render={
-										<Button variant="ghost" size="icon-xs" aria-label="Review actions">
+										<IconButton label="Review actions">
 											<EllipsisIcon />
-										</Button>
+										</IconButton>
 									}
 								/>
 								<MenuContent align="end" className="min-w-(--w-menu-sm)">

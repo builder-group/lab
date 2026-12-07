@@ -24,7 +24,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		options,
 		placeholder,
 		variant = 'solid',
-		size = 'sm',
+		size = 'regular',
 		disabled,
 		label,
 		className
@@ -46,7 +46,6 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					buttonVariants({ variant, size }),
 					'min-w-0 justify-between pr-1.5 font-normal',
 					variant === 'ghost' && '[--intent-text:var(--base-content)]',
-					size === 'xs' ? 'text-xs' : 'text-sm',
 					className
 				)}
 			>
@@ -112,7 +111,7 @@ export interface TSelectProps<GValue extends string> {
 	placeholder?: string;
 	/** `solid` as a form field, `ghost` inside a row of text such as a filter */
 	variant?: 'solid' | 'ghost';
-	size?: 'xs' | 'sm' | 'base';
+	size?: 'small' | 'regular' | 'large';
 	disabled?: boolean;
 	/** Names the field for screen readers when no visible label does */
 	label?: string;

@@ -64,7 +64,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 					</h2>
 					<IconButton
 						label="Dismiss setup"
-						size="xs"
+						size="regular"
 						onClick={() => setup.dismiss()}
 						className="-mr-1"
 					>

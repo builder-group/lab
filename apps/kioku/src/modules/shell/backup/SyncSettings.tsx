@@ -94,7 +94,7 @@ const ConnectForm: React.FC = () => {
 						<p role="status" className="text-muted flex-1 text-sm tabular-nums">
 							{isStopping ? 'Stopping…' : uploadWords(upload)}
 						</p>
-						<Button variant="ghost" size="base" disabled={isStopping} onClick={stop}>
+						<Button variant="ghost" size="regular" disabled={isStopping} onClick={stop}>
 							Stop
 						</Button>
 					</>
@@ -102,7 +102,7 @@ const ConnectForm: React.FC = () => {
 				<Button
 					variant="solid"
 					intent="primary"
-					size="base"
+					size="regular"
 					disabled={url.trim() === '' || isBusy}
 					onClick={() => void connect()}
 				>
@@ -159,7 +159,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 				</div>
 			) : null}
 			<div className="flex justify-between gap-2">
-				<Button variant="ghost" size="base" onClick={stop}>
+				<Button variant="ghost" size="regular" onClick={stop}>
 					Stop backing up
 				</Button>
 				{/* What the person has to do, such as Choose for a conflict, else syncing again */}
@@ -167,13 +167,13 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 				view.need !== 'signIn' &&
 				view.need !== 'failed' &&
 				view.action != null ? (
-					<Button variant="solid" size="base" onClick={() => actOnSyncNeed(workspace, view)}>
+					<Button variant="solid" size="regular" onClick={() => actOnSyncNeed(workspace, view)}>
 						{view.action}
 					</Button>
 				) : (
 					<Button
 						variant="solid"
-						size="base"
+						size="regular"
 						disabled={view?.tone === 'syncing'}
 						onClick={() => void workspace.sync.sync()}
 					>

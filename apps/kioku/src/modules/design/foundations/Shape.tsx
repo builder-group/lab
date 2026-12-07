@@ -187,7 +187,7 @@ const Replay: React.FC<{ label: string; children: React.ReactNode }> = (props) =
 			<span key={round} className="flex h-8 w-20 items-center">
 				{children}
 			</span>
-			<Button variant="ghost" size="xs" onClick={() => setRound((n) => n + 1)}>
+			<Button variant="ghost" size="regular" onClick={() => setRound((n) => n + 1)}>
 				<RotateCcwIcon />
 				{label}
 			</Button>

@@ -363,7 +363,11 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+						<IconButton
+							size="large"
+							label={`Open ${title}`}
+							onClick={() => workspace.tabs.open(folder)}
+						>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}
@@ -599,7 +603,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (
-					<IconButton label="Delete" size="xs" onClick={onRemove}>
+					<IconButton label="Delete" size="regular" onClick={onRemove}>
 						<Trash2Icon />
 					</IconButton>
 				)}

@@ -2,29 +2,31 @@ import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
 import { ToggleGroup as ToggleGroupPrimitive } from '@base-ui/react/toggle-group';
 import React from 'react';
 import { cn } from '@/lib';
-import { buttonVariants } from './Button';
 
 /**
- * Picks one of two to four options shown side by side, such as Light, Dark and System. A segmented control: a
- * card under the chosen option slides to the next one.
+ * Picks one of two to four options shown side by side, such as Light, Dark and System: macOS's segmented control, a
+ * regular control 24px tall, its options 20px on a 2px inset, with a plate under the chosen one that slides to the
+ * next. For a choice of values only, never for switching views, which are tabs.
  */
 export const SegmentedControl = <GValue extends string>(
 	props: TSegmentedControlProps<GValue>
 ): React.ReactElement => {
-	const { value, onValueChange, options, size = 'sm', className } = props;
+	const { value, onValueChange, options, label, className } = props;
 	const groupRef = React.useRef<HTMLDivElement>(null);
-	const [indicator, setIndicator] = React.useState<{ left: number; width: number } | null>(null);
+	const [plate, setPlate] = React.useState<{ left: number; width: number } | null>(null);
 
 	React.useLayoutEffect(() => {
 		const selected = groupRef.current?.querySelector<HTMLElement>('[data-selected]');
 		if (selected != null) {
-			setIndicator({ left: selected.offsetLeft, width: selected.offsetWidth });
+			setPlate({ left: selected.offsetLeft, width: selected.offsetWidth });
 		}
 	}, [value, options]);
 
 	return (
 		<ToggleGroupPrimitive
 			ref={groupRef}
+			aria-label={label}
+			data-slot="segmented-control"
 			value={[value]}
 			onValueChange={(next, details) => {
 				const selected = next[next.length - 1] as GValue | undefined;
@@ -36,19 +38,15 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'border-separator bg-fill-subtle relative flex w-fit items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-0.5',
-				size === 'xs' && 'rounded p-[1.5px]',
+				'bg-fill-hover relative flex h-(--h-control-regular) w-fit items-center rounded p-0.5',
 				className
 			)}
 		>
-			{indicator != null ? (
+			{plate != null ? (
 				<span
 					aria-hidden
-					style={{ left: indicator.left, width: indicator.width }}
-					className={cn(
-						'bg-base-100 shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]',
-						size === 'xs' && 'inset-y-[1.5px]'
-					)}
+					style={{ left: plate.left, width: plate.width }}
+					className="bg-control shadow-plate duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded-(--radius-row) transition-[left,width] dark:shadow-none"
 				/>
 			) : null}
 			{options.map((option) => (
@@ -57,12 +55,9 @@ export const SegmentedControl = <GValue extends string>(
 					value={option.value}
 					data-selected={option.value === value ? '' : undefined}
 					className={cn(
-						buttonVariants({ variant: 'segmented', size: 'xs' }),
-						// 24px in all, as a header's other xs controls, rather than 28px
-						size === 'xs' && 'h-5 px-1.5',
-						// The sliding card draws the chosen one
-						'relative data-selected:bg-transparent data-selected:shadow-none',
-						indicator == null && 'data-selected:bg-base-100 data-selected:shadow-card'
+						'text-muted hover:text-base-content data-selected:text-base-content focus-visible:outline-ring relative flex h-full items-center justify-center rounded-(--radius-row) px-2.5 text-sm whitespace-nowrap transition-colors duration-100 outline-none select-none',
+						// The sliding plate draws the chosen one; before it is measured, the option draws its own
+						plate == null && 'data-selected:bg-control data-selected:shadow-plate'
 					)}
 				>
 					{option.label}
@@ -76,7 +71,7 @@ export interface TSegmentedControlProps<GValue extends string> {
 	value: GValue;
 	onValueChange: (value: GValue) => void;
 	options: readonly { value: GValue; label: string }[];
-	/** `sm` is 28px tall, beside buttons; `xs` 24px, for a header's row of controls */
-	size?: 'xs' | 'sm';
+	/** Names the choice for screen readers when no visible label does */
+	label?: string;
 	className?: string;
 }

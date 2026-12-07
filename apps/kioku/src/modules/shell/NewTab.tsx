@@ -34,7 +34,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 		<PageFrame className="pt-20">
 			<div role="group" aria-label="Quick actions" className="flex flex-wrap gap-2">
 				{actions.map((action) => (
-					<Button key={action.label} variant="solid" size="base" onClick={action.run}>
+					<Button key={action.label} variant="solid" size="large" onClick={action.run}>
 						<action.icon />
 						{action.label}
 						<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>

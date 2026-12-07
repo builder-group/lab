@@ -17,7 +17,8 @@ import {
 	Select,
 	Switch,
 	SwitchMark,
-	Textarea
+	Textarea,
+	ToolbarCapsule
 } from '@/components';
 import type { TCategoryContent } from '../categories';
 import { Buttons } from './Buttons';
@@ -37,6 +38,7 @@ export const INPUTS: TCategoryContent = {
 	covers: [
 		Button,
 		IconButton,
+		ToolbarCapsule,
 		Input,
 		InputGroup,
 		Textarea,

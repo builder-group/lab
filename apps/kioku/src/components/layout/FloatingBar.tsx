@@ -109,7 +109,7 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 				<IconButton
 					label={closeLabel}
 					shortcut="Esc"
-					size="xs"
+					size="regular"
 					onClick={onClose}
 					className="ml-0.5"
 				>

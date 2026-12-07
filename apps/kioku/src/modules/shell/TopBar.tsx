@@ -127,7 +127,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 						{fold}
 						<Button
 							variant="ghost"
-							size="xs"
+							size="regular"
 							disabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
@@ -186,7 +186,12 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button variant="ghost" size="xs" aria-label="Show hidden parents" className="shrink-0">
+					<Button
+						variant="ghost"
+						size="regular"
+						aria-label="Show hidden parents"
+						className="shrink-0"
+					>
 						…
 					</Button>
 				}
@@ -234,7 +239,7 @@ export const PageActions: React.FC<{
 			{panel.isOffered ? (
 				<IconButton
 					label="Page info"
-					size="bar"
+					size="large"
 					shortcut="⇧⌘I"
 					data-selected={panel.isShown ? '' : undefined}
 					aria-pressed={panel.isShown}
@@ -293,7 +298,7 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	return (
 		<IconButton
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
-			size="bar"
+			size="large"
 			aria-pressed={isFavorite}
 			onClick={() =>
 				void tryOrTell("Couldn't change Favorites", () =>
@@ -321,7 +326,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 		<Tooltip content="Unlock page">
 			<Button
 				variant="ghost"
-				size="xs"
+				size="regular"
 				onClick={() => page.setLocked(false)}
 				className="text-subtle shrink-0 gap-1 text-sm"
 			>

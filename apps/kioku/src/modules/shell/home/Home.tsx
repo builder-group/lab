@@ -72,7 +72,7 @@ export const Home: React.FC<THomeProps> = (props) => {
 			actions={
 				<IconButton
 					label="Dismiss tour"
-					size="xs"
+					size="regular"
 					onClick={() => {
 						TOUR_DISMISSED.write(true);
 						setIsTourDismissed(true);
@@ -123,15 +123,15 @@ export const Home: React.FC<THomeProps> = (props) => {
 						grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
 						actions={
 							<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-1">
-								<Button variant="ghost" size="sm" onClick={home.onNewWorkspace}>
+								<Button variant="ghost" size="large" onClick={home.onNewWorkspace}>
 									<PlusIcon />
 									New workspace…
 								</Button>
-								<Button variant="ghost" size="sm" onClick={home.onOpenFolder}>
+								<Button variant="ghost" size="large" onClick={home.onOpenFolder}>
 									<FolderOpenIcon />
 									Open folder…
 								</Button>
-								<Button variant="ghost" size="sm" onClick={home.onImport}>
+								<Button variant="ghost" size="large" onClick={home.onImport}>
 									<FileInputIcon />
 									Import from Notion…
 								</Button>
@@ -250,7 +250,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					actions={
 						<Menu>
 							<MenuTrigger
-								render={<IconButton label="Workspace actions" size="xs" variant="solid" />}
+								render={<IconButton label="Workspace actions" size="regular" variant="solid" />}
 							>
 								<EllipsisIcon />
 							</MenuTrigger>

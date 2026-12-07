@@ -130,14 +130,14 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 					</span>
 					<IconButton
 						label={`Remove ${fileName(file)}`}
-						size="2xs"
+						size="small"
 						onClick={() => set(files.filter((f) => f !== file))}
 					>
 						<XIcon />
 					</IconButton>
 				</div>
 			))}
-			<Button variant="ghost" size="sm" onClick={pick} className="justify-start">
+			<Button variant="ghost" size="regular" onClick={pick} className="justify-start">
 				<PlusIcon />
 				Add a file or image
 			</Button>

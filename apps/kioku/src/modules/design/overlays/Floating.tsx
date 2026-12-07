@@ -155,7 +155,7 @@ export const Floating: React.FC = () => (
 					<Button
 						key={type}
 						variant="outline"
-						size="xs"
+						size="regular"
 						onClick={() =>
 							toasts.add({ type, title: TOAST_TITLES[type], description: 'Field notes' })
 						}
@@ -170,7 +170,7 @@ export const Floating: React.FC = () => (
 			>
 				<Button
 					variant="outline"
-					size="xs"
+					size="regular"
 					onClick={() =>
 						toastWithUndo({
 							title: 'Moved to Trash',
@@ -186,7 +186,7 @@ export const Floating: React.FC = () => (
 			<Row label="tellError" rule="A failure says what didn't happen, then why">
 				<Button
 					variant="outline"
-					size="xs"
+					size="regular"
 					intent="error"
 					onClick={() => tellError("Couldn't move the page", new Error('The folder is read-only'))}
 				>

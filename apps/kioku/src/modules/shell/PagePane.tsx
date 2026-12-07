@@ -104,7 +104,7 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 							<Tooltip key={v.view} content={v.hint}>
 								<Button
 									variant="ghost"
-									size="sm"
+									size="large"
 									data-selected={v.view === view ? '' : undefined}
 									aria-pressed={v.view === view}
 									onClick={() => shell.showPagePanel(v.view, pane)}

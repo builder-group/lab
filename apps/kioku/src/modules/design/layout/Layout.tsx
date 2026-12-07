@@ -81,7 +81,7 @@ const Layout: React.FC = () => (
 						title="Field notes"
 						meta={['Notes / Garden', 'Edited 5 min ago']}
 						actions={
-							<IconButton label="More actions" size="xs" variant="solid">
+							<IconButton label="More actions" size="regular" variant="solid">
 								<EllipsisIcon />
 							</IconButton>
 						}
@@ -163,14 +163,14 @@ const Layout: React.FC = () => (
 			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
 		>
 			<Row
-				label="base"
-				rule="36px over selected text: a menu button for Turn into, then 28px marks, groups split by hairlines"
+				label="large"
+				rule="36px over selected text: a menu button for Turn into, then large buttons with page content's 16px icons, groups split by hairlines"
 			>
-				<Toolbar size="base" aria-label="Format text">
+				<Toolbar size="large" aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
 					<ToolbarSeparator />
 					<ToolbarButton
-						size="sm"
+						size="large"
 						label="Bold"
 						shortcut="⌘B"
 						data-selected=""
@@ -178,17 +178,17 @@ const Layout: React.FC = () => (
 					>
 						<BoldIcon />
 					</ToolbarButton>
-					<ToolbarButton size="sm" label="Italic" shortcut="⌘I" className="text-base-content">
+					<ToolbarButton size="large" label="Italic" shortcut="⌘I" className="text-base-content">
 						<ItalicIcon />
 					</ToolbarButton>
-					<ToolbarButton size="sm" label="Underline" shortcut="⌘U" className="text-base-content">
+					<ToolbarButton size="large" label="Underline" shortcut="⌘U" className="text-base-content">
 						<UnderlineIcon />
 					</ToolbarButton>
 				</Toolbar>
 			</Row>
 			<Row
-				label="sm"
-				rule="28px in a block's top-right corner, 24px buttons, ⋯ for the block menu last"
+				label="regular"
+				rule="28px in a block's top-right corner, regular buttons, ⋯ for the block menu last"
 			>
 				<Toolbar aria-label="Block tools">
 					<ToolbarButton label="Align">
@@ -221,10 +221,10 @@ const Layout: React.FC = () => (
 						closeLabel="Clear selection"
 					>
 						<FloatingBarLead>2 selected</FloatingBarLead>
-						<Button variant="ghost" size="xs">
+						<Button variant="ghost" size="regular">
 							Set property
 						</Button>
-						<Button variant="ghost" size="xs" intent="error">
+						<Button variant="ghost" size="regular" intent="error">
 							<Trash2Icon />
 							Move to Trash
 						</Button>
@@ -238,7 +238,7 @@ const Layout: React.FC = () => (
 							<HistoryIcon className="text-faint size-(--icon-sm)" />
 							Version of 2 Dec
 						</FloatingBarLead>
-						<Button intent="primary" size="xs">
+						<Button intent="primary" size="regular">
 							Restore version
 						</Button>
 					</FloatingBar>
@@ -306,7 +306,7 @@ const Layout: React.FC = () => (
 				/>
 			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
-				<Button variant="outline" size="sm">
+				<Button variant="outline" size="regular">
 					Reveal in Finder
 				</Button>
 			</SettingRow>
@@ -351,7 +351,7 @@ const SidebarExample: React.FC = () => {
 				isOpen={isOpen}
 				onToggle={setIsOpen}
 				action={
-					<IconButton label="New page" size="2xs">
+					<IconButton label="New page" size="small">
 						<PlusIcon />
 					</IconButton>
 				}

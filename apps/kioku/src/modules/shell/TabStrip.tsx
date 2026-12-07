@@ -93,7 +93,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			</div>
 			<IconButton
 				label="New tab"
-				size="bar"
+				size="large"
 				shortcut="⌘T"
 				className="mx-1 shrink-0"
 				onClick={() => shell.run('new_tab')}
@@ -170,7 +170,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-					size="bar"
+					size="large"
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
@@ -178,7 +178,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				</IconButton>
 				<IconButton
 					label="Back"
-					size="bar"
+					size="large"
 					shortcut="⌘["
 					disabled={!canGoBack}
 					onClick={() => tabs.back()}
@@ -187,7 +187,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				</IconButton>
 				<IconButton
 					label="Forward"
-					size="bar"
+					size="large"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}

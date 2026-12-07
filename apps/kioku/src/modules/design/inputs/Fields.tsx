@@ -156,7 +156,7 @@ const SelectRows: React.FC = () => {
 				<Select
 					label="Make versions"
 					variant="ghost"
-					size="xs"
+					size="regular"
 					value={value}
 					onValueChange={setValue}
 					options={VERSION_OPTIONS}
@@ -213,7 +213,6 @@ const SegmentedRows: React.FC = () => {
 			rule="sm beside buttons, xs in a header's row of controls; the card slides to the choice"
 		>
 			<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
-			<SegmentedControl size="xs" value={value} onValueChange={setValue} options={THEME_OPTIONS} />
 		</Row>
 	);
 };

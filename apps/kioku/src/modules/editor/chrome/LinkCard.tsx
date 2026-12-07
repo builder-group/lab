@@ -63,7 +63,7 @@ const CardPopup: React.FC<{
 		>
 			<Button
 				variant="ghost"
-				size="xs"
+				size="regular"
 				title={state.url}
 				onClick={() => onOpenUrl(state.url)}
 				className="text-muted min-w-0"
@@ -73,14 +73,14 @@ const CardPopup: React.FC<{
 			</Button>
 			<IconButton
 				label="Copy link"
-				size="xs"
+				size="regular"
 				onClick={() => void copyText(state.url, 'link')}
 				className="text-faint shrink-0"
 			>
 				<CopyIcon />
 			</IconButton>
 			{state.isEditable ? (
-				<Button variant="ghost" size="xs" onClick={() => card.edit()} className="shrink-0">
+				<Button variant="ghost" size="regular" onClick={() => card.edit()} className="shrink-0">
 					Edit
 				</Button>
 			) : null}
