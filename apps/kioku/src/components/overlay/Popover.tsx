@@ -433,30 +433,47 @@ export interface TDrillIn<GPage extends string> {
 
 /**
  * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
- * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it.
+ * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it. It
+ * sits apart from the page's rows as a header, over a line, and on a page below the root the whole row is Back,
+ * highlighted as one, as a menu row is; × keeps its own button at its end.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
 	return (
 		<div
 			data-slot="popover-header"
-			className={cn('flex h-(--h-row-lg) shrink-0 items-center gap-1 px-1', className)}
+			className={cn(
+				'border-base-content/8 mb-1 flex shrink-0 items-center border-b-[0.5px] p-1',
+				className
+			)}
 		>
-			{onBack != null ? (
-				<IconButton label="Back" size="2xs" onClick={onBack}>
-					<ArrowLeftIcon />
+			<div className="relative flex h-(--h-row) min-w-0 flex-1 items-center gap-2 px-2">
+				{onBack != null ? (
+					// Under the arrow and the title, so the pointer anywhere on the row highlights and presses it
+					<button
+						type="button"
+						aria-label="Back"
+						onClick={onBack}
+						className={cn(
+							OVERLAY_BUTTON_ROW,
+							'focus-visible:outline-ring-inset absolute inset-0 rounded outline-none'
+						)}
+					/>
+				) : null}
+				{onBack != null ? (
+					<ArrowLeftIcon className="text-muted pointer-events-none relative size-(--icon-sm) shrink-0" />
+				) : null}
+				<span
+					role="heading"
+					aria-level={2}
+					className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-medium"
+				>
+					{title}
+				</span>
+				<IconButton label="Close" size="2xs" onClick={onClose} className="relative -mr-1">
+					<XIcon />
 				</IconButton>
-			) : null}
-			<span
-				role="heading"
-				aria-level={2}
-				className={cn('min-w-0 flex-1 truncate text-sm font-medium', onBack == null && 'pl-1')}
-			>
-				{title}
-			</span>
-			<IconButton label="Close" size="2xs" onClick={onClose}>
-				<XIcon />
-			</IconButton>
+			</div>
 		</div>
 	);
 };
