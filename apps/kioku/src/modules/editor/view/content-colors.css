@@ -1,5 +1,5 @@
 /*
- * The page's colors, apart from the app shell's roles in src/styles.css. Pages store Notion's names, `{color=red}` and
+ * The page's colors, apart from the app shell's roles in the UI library's tokens.css. Pages store Notion's names, `{color=red}` and
  * `{background=red}` in Markdown (see crates/kioku-markdown/SPEC.md), and the Notion import maps onto them: default, gray,
  * brown, orange, yellow, green, blue, purple, pink and red, each a text color and a background.
  *

@@ -1,8 +1,8 @@
 import path from 'node:path';
 
 /**
- * The design rules: sizes, radii and layers come from the scales in `src/styles.css`, so surfaces built by different
- * hands keep to one set of values.
+ * The design rules: sizes, radii and layers come from the scales of the UI library's `src/components/tokens/tokens.css`
+ * and, for page content, `src/styles.css`, so surfaces built by different hands keep to one set of values.
  *
  * - `design/no-raw-px`: a Tailwind class with a size in pixels, such as `w-[256px]` or `text-[13px]`, in a string of
  *   the window's code. Sizes come from the scales, `w-(--w-menu)` or `text-sm`. Hairlines and insets under 2px, such
@@ -19,8 +19,8 @@ import path from 'node:path';
  * - `design/no-pointer-cursor`: the hand, `cursor-pointer` or `cursor: pointer`, anywhere in the window's code or CSS
  *   but the one rule in `src/styles.css`, which keeps the arrow on the chrome and the hand on page content's links,
  *   see docs/components.md.
- * - `design/no-raw-button`: a raw `<button>` in a module. Buttons are the library's `Button`, `IconButton`, `ListRow`,
- *   `PopoverItem` or `Chip`, see docs/components.md.
+ * - `design/no-raw-button`: a raw `<button>` in a module. Buttons are the library's `Button`, `IconButton`, a `Row`,
+ *   `ListRow`, `PopoverItem` or `Chip`, see docs/components.md.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -28,7 +28,7 @@ import path from 'node:path';
 const RAW_PX =
 	/(?:^|[\s:'"`!(-])-?(?:w|h|size|min-w|max-w|min-h|max-h|text|leading|rounded(?:-[a-z]+)?|p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|top|right|bottom|left|inset(?:-[xy])?)-\[-?(?:[2-9]|\d{2,})(?:\.\d+)?px\]/;
 
-// The highest step a part may use for its own stacking, see `--z-*` in src/styles.css
+// The highest step a part may use for its own stacking, see `--z-*` in src/components/tokens/tokens.css
 const LOCAL_Z_MAX = 5;
 const RAW_Z = /(?:^|[\s:'"`!(])z-\[(\d+)\]/;
 
@@ -37,11 +37,11 @@ const noRawPx = {
 		type: 'suggestion',
 		docs: {
 			description:
-				'Use a size from the design scales in styles.css instead of a Tailwind class in pixels'
+				'Use a size from the design scales in tokens.css instead of a Tailwind class in pixels'
 		},
 		messages: {
 			rawPx:
-				'Use a token from src/styles.css, such as `w-(--w-menu)` or `text-sm`, instead of `{{ match }}`.'
+				'Use a token from src/components/tokens/tokens.css, such as `w-(--w-menu)` or `text-sm`, instead of `{{ match }}`.'
 		},
 		schema: []
 	},
@@ -68,9 +68,9 @@ const noRawPx = {
 const noRawZIndex = {
 	meta: {
 		type: 'suggestion',
-		docs: { description: 'Use a layer from the `--z-*` scale in styles.css instead of a number' },
+		docs: { description: 'Use a layer from the `--z-*` scale in tokens.css instead of a number' },
 		messages: {
-			rawZ: 'Use a layer from src/styles.css, such as `z-(--z-popup)`, instead of `{{ match }}`.'
+			rawZ: 'Use a layer from src/components/tokens/tokens.css, such as `z-(--z-popup)`, instead of `{{ match }}`.'
 		},
 		schema: []
 	},
@@ -167,15 +167,15 @@ const cssTokens = {
 		type: 'suggestion',
 		docs: {
 			description:
-				'Use the type scale, radii and layers of styles.css in CSS instead of pixels and numbers'
+				'Use the type scales, radii and layers of tokens.css and styles.css in CSS instead of pixels and numbers'
 		},
 		messages: {
 			fontSize:
-				'Use a type size from src/styles.css, such as `var(--text-sm)` or `var(--content-meta)`, instead of `{{ value }}`.',
+				'Use a type size from tokens.css or src/styles.css, such as `var(--text-sm)` or `var(--content-meta)`, instead of `{{ value }}`.',
 			radius:
-				'Use a radius from src/styles.css, such as `var(--radius-card)`, instead of `{{ value }}`.',
+				'Use a radius from src/components/tokens/tokens.css, such as `var(--radius-card)`, instead of `{{ value }}`.',
 			zIndex:
-				'Use a layer from src/styles.css, such as `var(--z-popup)`, instead of `{{ value }}`, or a step up to 5 inside one part.'
+				'Use a layer from src/components/tokens/tokens.css, such as `var(--z-popup)`, instead of `{{ value }}`, or a step up to 5 inside one part.'
 		},
 		schema: []
 	},

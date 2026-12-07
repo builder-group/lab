@@ -11,7 +11,7 @@ export function optionColor(property: TProperty, option: string): OptionColor {
 	return property.optionColors?.[option] ?? 'default';
 }
 
-/** The color as CSS variables for `OPTION_PILL`, a fill and a text color per theme, see styles.css */
+/** The color as CSS variables for `OPTION_PILL`, a fill and a text color per theme, see option-colors.css */
 export function optionStyle(color: OptionColor): React.CSSProperties {
 	return {
 		'--option-bg': `var(--option-${color}-bg)`,

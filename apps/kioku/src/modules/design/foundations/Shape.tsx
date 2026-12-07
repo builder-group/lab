@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { Row, Section } from '../kit/Section';
 import { shortName, useTokens, type TToken } from '../kit/tokens';
 
-/** Radii, heights, widths and shadows, then motion, layers and focus, each read from styles.css */
+/** Radii, heights, widths and shadows, then motion, layers and focus, each read from the stylesheets */
 export const ShapeFoundations: React.FC = () => {
 	const [element, setElement] = React.useState<HTMLDivElement | null>(null);
 	const radii = useTokens(element, '--radius-');

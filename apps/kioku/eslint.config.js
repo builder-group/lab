@@ -148,7 +148,7 @@ export default [
 		}
 	},
 	{
-		// Sizes come from the scales in src/styles.css, see eslint.design-tokens.js
+		// Sizes come from the scales in the library's tokens.css and src/styles.css, see eslint.design-tokens.js
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },

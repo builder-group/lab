@@ -64,7 +64,7 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 
 A fork renames or rehomes Kioku in three places: `src/environment/configs/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/environment/configs/app.rs` for Rust's, the name, the bundle identifiers and the Application Support folder; and `src-tauri/tauri.conf.json` for the bundle. A setting only one module uses lives in that module, with a note where it repeats the name: the author of versions saved without a git name in `modules/history/git.rs`, and the Notion import's user agent and Keychain entry in `modules/import/notion_api/`. Renaming the Keychain entry loses an import secret saved under the old one. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `$kioku: database@1`, so a fork reads the same workspaces.
 
-A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the color roles their colors, see [writing the UI](docs/writing-ui.md#color).
+A fork rethemes Kioku in the light and dark blocks of the UI library's `src/components/tokens/tokens.css`, which give the color roles their colors, see [writing the UI](docs/writing-ui.md#color).
 
 ## Docs
 

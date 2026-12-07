@@ -2,7 +2,7 @@ import React from 'react';
 
 /*
  * The design tokens as the stylesheets have them, read live rather than retyped, so a token added to or changed in
- * styles.css shows on Settings › Components without a page edit: names from the stylesheets' rules, values computed
+ * the stylesheets shows on Settings › Components without a page edit: names from the stylesheets' rules, values computed
  * inside the theme preview they show in.
  */
 

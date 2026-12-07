@@ -86,7 +86,7 @@
 	text-decoration: var(--shiki-light-text-decoration);
 }
 
-/* Dark's colors in a dark window and in a dark theme preview, see `data-theme-preview` in styles.css */
+/* Dark's colors in a dark window and in a dark theme preview, see `data-theme-preview` in the library's tokens.css */
 :where(.dark, [data-theme-preview='dark'])
 	.kioku-kernel:not(:where([data-theme-preview='light'] *))
 	.ProseMirror
