@@ -310,10 +310,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 	return (
 		<section
 			aria-label={`${title} · ${viewLabel}`}
-			className={cn(
-				'group/view-block rounded transition-shadow',
-				isSelected && 'ring-primary/40 ring-2'
-			)}
+			className={cn('rounded transition-shadow', isSelected && 'ring-primary/40 ring-2')}
 		>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (

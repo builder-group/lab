@@ -71,11 +71,10 @@ import { VIEW_BLOCK_LIMITS, type TLoadLimit } from '../use-database';
  * View tabs on the left, and the shown view's controls on the right in Notion's order: Filter, Sort, Search, `open`
  * (a view block's ↗), View settings, which holds every option of the view, and New. Notion shows no count either: the
  * rows shown are told to screen readers only. A database's page and a view block share it, the view block `compact`,
- * under its database's name, with its controls shown while the pointer is over the view. A bar never runs past its
- * column: as it narrows, like Notion's, the tabs fold to the shown one, whose menu lists the others, Filter, Sort and
- * Search go and a lone view's tab goes; narrower still,
- * `trailing` is asked for its narrow form, and the shown view's tab names the view, as in Notion's linked views in a
- * narrow column.
+ * under its database's name, with its controls always shown, as Notion's are in a page, so the room they take is the
+ * room the tabs see. A bar never runs past its column: as it narrows, like Notion's, the tabs fold to the shown one,
+ * whose menu lists the others, Filter, Sort and Search go and a lone view's tab goes; narrower still, `trailing` is
+ * asked for its narrow form, and the shown view's tab names the view, as in Notion's linked views in a narrow column.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -133,14 +132,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				<span role="status" aria-label={countLabel} className="sr-only">
 					{count}
 				</span>
-				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
-				<div
-					className={cn(
-						'flex shrink-0 items-center gap-1',
-						isCompact &&
-							'opacity-0 transition-opacity duration-150 group-hover/view-block:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
-					)}
-				>
+				<div className="flex shrink-0 items-center gap-1">
 					{isFolded ? null : (
 						<FilterSortButtons views={views} properties={properties} chips={chips} />
 					)}

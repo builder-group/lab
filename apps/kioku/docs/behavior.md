@@ -234,6 +234,7 @@ At the start of a line, then a space.
 ## Database views
 
 - A view block shows the database page's toolbar and switches its view: [blocks › should show an embed with the database page’s toolbar and switch its view](../tests/e2e/editor/blocks.e2e.ts)
+- A view block's toolbar shows at all times, as Notion's does in a page, never only under the pointer, so the room its controls take is the room the tabs see and a tab's name is never cut beside an empty space: **untested**, the screenshots of a page with views hold it
 - View settings › Layout shows the layouts as Notion's grid of tiles, an icon above each name, the view's own edged; picking one switches the view and keeps the panel open, as Notion's: [blocks › should give a view’s name its room in a narrow column, a lone tab going first](../tests/e2e/editor/blocks.e2e.ts)
 - View settings › Layout's "Show database title" hides a view block's database name, as Notion's "Show data source titles" does, kept in its block as `show_title: false`; its tabs and toolbar stay: [blocks › should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does](../tests/e2e/editor/blocks.e2e.ts)
 - An embed's view and filter are written back into its block: [blocks › should write an embed’s view and filter back into its block](../tests/e2e/editor/blocks.e2e.ts)
