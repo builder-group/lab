@@ -11,6 +11,7 @@ use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
 use crate::modules::pages::blocks::{self, BlockRun, BlockSpan, EmbedTarget, Shown};
 use crate::modules::pages::listing::{self, Listed};
+use crate::modules::pages::order;
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::settings;
 use crate::modules::pages::settings::{SettingsChange, TypeChange, WorkspaceSettings};
@@ -374,7 +375,7 @@ pub fn retitle_page(
         from: path,
         title: title.written()?,
     };
-    return relocated(&root(&root_path)?, op);
+    return relocated(&root(&root_path)?, op, &[]);
 }
 
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
@@ -388,7 +389,7 @@ pub fn rename_path(
     to: String,
 ) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Rename { from, to };
-    return relocated(&root(&root_path)?, op);
+    return relocated(&root(&root_path)?, op, &[]);
 }
 
 /// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
@@ -401,7 +402,7 @@ pub fn move_path(
     folder: String,
 ) -> Result<Listed<Relocated>, KiokuError> {
     let op = Op::Move { from: path, folder };
-    return relocated(&root(&root_path)?, op);
+    return relocated(&root(&root_path)?, op, &[]);
 }
 
 /// Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
@@ -417,20 +418,30 @@ pub fn place_path(
     others: Vec<String>,
     index: Option<u32>,
 ) -> Result<Listed<Relocated>, KiokuError> {
+    let root = root(&root_path)?;
+    // The file that keeps the folder's order, which the place may have made, such as the first `kioku.yaml`, and
+    // which the page is placed after when it is the one before it
+    let holder = order::holder(&root, &folder);
     let op = Op::Place {
         from: path,
         folder,
         others,
         index: index.map(|index| index as usize),
     };
-    return relocated(&root(&root_path)?, op);
+    return relocated(&root, op, holder.as_slice());
 }
 
-// Applies a rename or move, and answers what moved, with how the file list is now where it was and went
-fn relocated(root: &Path, op: Op) -> Result<Listed<Relocated>, KiokuError> {
+// Applies a rename, move or place, and answers what moved, with how the file list is now where it was and went,
+// where the page or folder is placed, also when it stayed in its folder, and at `also`, files the op may have made
+fn relocated(root: &Path, op: Op, also: &[String]) -> Result<Listed<Relocated>, KiokuError> {
     return match apply::apply_one(root, &Author::You, op)? {
         Done::Moved(relocated) => {
-            let paths = listing::moved(&relocated.moves);
+            let mut paths = listing::moved(&relocated.moves);
+            for path in std::iter::once(&relocated.path).chain(also) {
+                if !paths.contains(path) {
+                    paths.push(path.clone());
+                }
+            }
             let _listing = lap("move: file list change");
             Ok(Listed::at(root, relocated, &paths))
         }
@@ -1747,5 +1758,62 @@ mod tests {
             ]
         );
         assert!(!page.links.contains_key("Tags") && !page.links.contains_key("Note"));
+    }
+
+    // Placed among its siblings, a page moves nothing, so the answer places it, as the whole list would
+    #[test]
+    fn a_place_within_the_folder_answers_where_the_page_goes() {
+        let (_dir, root) = crate::modules::testing::workspace();
+        for (path, text) in [
+            ("garden-plan.md", "---\ntitle: Garden plan\n---\n"),
+            ("notes.md", "---\ntitle: Notes\n---\n"),
+            ("trips.md", "---\ntitle: Trips\n---\n"),
+        ] {
+            write_text(root.clone(), path.into(), text.into()).unwrap();
+        }
+        let whole = |root: &str| -> Vec<String> {
+            return listing::entries(Path::new(root))
+                .unwrap()
+                .into_iter()
+                .filter(|e| !e.path.contains('/'))
+                .map(|e| e.path)
+                .collect();
+        };
+        let before = whole(&root);
+        let others: Vec<String> = before
+            .iter()
+            .filter(|p| p.as_str() != "notes.md" && !p.ends_with(".yaml"))
+            .map(|p| p.trim_end_matches(".md").to_string())
+            .collect();
+
+        let placed = place_path(
+            root.clone(),
+            "notes.md".into(),
+            "".into(),
+            others.clone(),
+            Some(others.len() as u32),
+        )
+        .unwrap();
+
+        // As the whole list places it, after an entry the answer lists too, such as the `kioku.yaml` the place made,
+        // which a window that never listed it couldn't place it after
+        let after = whole(&root);
+        let at = after.iter().position(|p| p == "notes.md").unwrap();
+        let before_it = at.checked_sub(1).map(|i| after[i].clone());
+        let answered: Vec<(&str, Option<&str>)> = placed
+            .tree
+            .entries
+            .iter()
+            .map(|e| (e.entry.path.as_str(), e.after.as_deref()))
+            .collect();
+        assert!(!before.contains(&"kioku.yaml".to_string()));
+        assert_eq!(before_it.as_deref(), Some("kioku.yaml"));
+        assert_eq!(
+            answered,
+            [
+                ("kioku.yaml", Some("trips.md")),
+                ("notes.md", Some("kioku.yaml"))
+            ]
+        );
     }
 }

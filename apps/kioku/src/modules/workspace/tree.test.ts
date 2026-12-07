@@ -52,6 +52,25 @@ describe('withChange', () => {
 	const placed = (paths: Record<string, string | null>) =>
 		entries(Object.keys(paths)).map((entry) => ({ ...entry, after: paths[entry.path] ?? null }));
 
+	// A page placed among its siblings moves nothing, so only its answer says its place, before the list is read again
+	it('should move an entry listed already to where Rust placed it, with what is below it', () => {
+		const files = entries(['Garden.md', 'Notes.md', 'Notes', 'Notes/Ideas.md', 'Trips.md']);
+
+		const next = withChange(files, {
+			names: NO_NAMES,
+			gone: [],
+			entries: placed({ 'Notes.md': 'Trips.md', 'Notes': 'Notes.md', 'Notes/Ideas.md': null })
+		});
+
+		expect(next.map((entry) => entry.path)).toEqual([
+			'Garden.md',
+			'Trips.md',
+			'Notes.md',
+			'Notes',
+			'Notes/Ideas.md'
+		]);
+	});
+
 	it("should put a write's new entries where Rust placed them and drop what is gone with what is below it", () => {
 		const files = entries([
 			'Trips',

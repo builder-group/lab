@@ -353,14 +353,13 @@ export class PageFiles {
 			tree.lastAsked
 		);
 		stopMoving();
-		// A place within its folder moves nothing and changes the folder's order, which only a read of the list shows
-		const isMoved = relocated.moves.length > 0;
 		await this.writes.refresh(
 			relocated.moves.map((move) => move.to),
-			{ isTreeTaken: isMoved, isTreeChanged: true, reload: relocated.rewritten }
+			{ isTreeTaken: true, reload: relocated.rewritten }
 		);
-		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites
-		if (isMoved) {
+		// A rename changes more names than the pages moved: titles that link a renamed page, and favorites. A place
+		// within its folder moves nothing, and its answer places it.
+		if (relocated.moves.length > 0) {
 			tree.refreshNamesSoon();
 		}
 		if (wasTemplate || relocated.moves.some(({ to }) => isTemplate(to))) {
