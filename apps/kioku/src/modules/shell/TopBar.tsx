@@ -234,6 +234,7 @@ export const PageActions: React.FC<{
 			{panel.isOffered ? (
 				<IconButton
 					label="Page info"
+					size="bar"
 					shortcut="⇧⌘I"
 					data-selected={panel.isShown ? '' : undefined}
 					aria-pressed={panel.isShown}
@@ -292,6 +293,7 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	return (
 		<IconButton
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+			size="bar"
 			aria-pressed={isFavorite}
 			onClick={() =>
 				void tryOrTell("Couldn't change Favorites", () =>

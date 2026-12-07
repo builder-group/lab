@@ -8,7 +8,7 @@ import { Home, type THomeActions } from './Home';
 export const HomeButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<IconButton label="Home" className="mr-1.5 shrink-0" onClick={onClick}>
+		<IconButton label="Home" size="bar" className="mr-1.5 shrink-0" onClick={onClick}>
 			<HouseIcon />
 		</IconButton>
 	);

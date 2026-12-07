@@ -45,7 +45,8 @@ export const BUTTON_SIZES = [
 	'icon-xs',
 	'icon-sm',
 	'icon-sm-narrow',
-	'icon-base'
+	'icon-base',
+	'icon-bar'
 ] as const;
 export const BUTTON_SHAPES = ['default', 'segment-start', 'segment-end'] as const;
 export type TButtonVariant = (typeof BUTTON_VARIANTS)[number];
@@ -101,7 +102,9 @@ export const buttonVariants = cva(
 				'icon-xs': "size-(--h-control-xs) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'icon-sm': "size-(--h-control-sm) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'icon-sm-narrow': "h-(--h-control-sm) px-1 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-base': "size-(--h-control-base) [&_svg:not([class*='size-'])]:size-(--icon-base)"
+				'icon-base': "size-(--h-control-base) [&_svg:not([class*='size-'])]:size-(--icon-base)",
+				// The window's top bars, one size in all of them
+				'icon-bar': "size-(--h-bar-button) [&_svg:not([class*='size-'])]:size-(--icon-bar)"
 			} satisfies Record<TButtonSize, string>,
 			shape: {
 				'default': '',
@@ -138,16 +141,17 @@ export type TIconButtonProps = Omit<ButtonPrimitive.Props, 'aria-label'> &
 	Pick<VariantProps<typeof buttonVariants>, 'variant' | 'intent'> & {
 		label: string;
 		shortcut?: string;
-		/** 20px with a 14px icon for actions inside rows, then 24, 28 and 32px */
+		/** 20px with a 14px icon for actions inside rows, then 24, 28 and 32px; `bar` in the window's top bars */
 		size?: TIconButtonSize;
 	};
 
-export const ICON_BUTTON_SIZES = ['2xs', 'xs', 'sm', 'base'] as const;
+export const ICON_BUTTON_SIZES = ['2xs', 'xs', 'sm', 'base', 'bar'] as const;
 export type TIconButtonSize = (typeof ICON_BUTTON_SIZES)[number];
 
 const ICON_SIZES = {
 	'2xs': 'icon-2xs',
 	'xs': 'icon-xs',
 	'sm': 'icon-sm',
-	'base': 'icon-base'
+	'base': 'icon-base',
+	'bar': 'icon-bar'
 } as const satisfies Record<TIconButtonSize, TButtonSize>;

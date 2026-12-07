@@ -57,7 +57,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx; isPeek?: boolean
 		>
 			<PopoverTrigger
 				render={
-					<IconButton label="Page actions">
+					<IconButton label="Page actions" size="bar">
 						<EllipsisIcon />
 					</IconButton>
 				}
