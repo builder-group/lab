@@ -161,7 +161,8 @@ const SlashMenuList: React.FC<{
 				ref={listRef}
 				role="listbox"
 				aria-label="Blocks"
-				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden"
+				// Notion's block rows are taller than a menu's, 32px at 14px
+				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 [--h-menu-row:var(--h-row-lg)] empty:hidden"
 			>
 				{groups.map((group, groupIndex) => (
 					<div key={group.label} role="group" aria-label={group.label}>
@@ -177,6 +178,7 @@ const SlashMenuList: React.FC<{
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
+									className="text-base"
 								>
 									<item.icon className="size-(--icon-base)" strokeWidth={1.75} />
 									<span className="min-w-0 flex-1 truncate">

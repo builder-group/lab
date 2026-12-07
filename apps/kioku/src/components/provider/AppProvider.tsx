@@ -24,12 +24,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 
 	// `data-keyboard-nav` is set while the arrows or Tab move through the window and cleared by the pointer, so a
 	// menu's highlighted row shows its keyboard ring only when the keys put the highlight there, see `list-row`.
-	// Typing alone doesn't set it, so the `/` menu under the caret keeps a plain highlight, as Notion's
+	// Typing in the page clears it too, so the `/` menu under the caret keeps a plain highlight, as Notion's, while a
+	// picker's search keeps the ring its arrows gave
 	React.useEffect(() => {
 		const root = document.documentElement;
 		const onKeyDown = (event: KeyboardEvent): void => {
 			if (NAVIGATION_KEYS.has(event.key)) {
 				root.toggleAttribute('data-keyboard-nav', true);
+			} else if (
+				event.key.length === 1 &&
+				event.target instanceof HTMLElement &&
+				event.target.isContentEditable
+			) {
+				root.toggleAttribute('data-keyboard-nav', false);
 			}
 		};
 		// Only a pointer that moved clears it: WebKit sends a move in place when a list scrolls under a resting pointer
