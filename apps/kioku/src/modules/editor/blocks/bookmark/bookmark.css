@@ -15,7 +15,6 @@
 	border-radius: var(--radius-card);
 	color: var(--base-content);
 	text-decoration: none;
-	cursor: pointer;
 	user-select: none;
 	transition: background-color 100ms;
 }

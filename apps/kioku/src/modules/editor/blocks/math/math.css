@@ -44,7 +44,6 @@
 	> .kioku-source-preview:not(:has(> .kioku-media-empty)) {
 	padding: 4px 8px;
 	border-radius: var(--radius-card);
-	cursor: pointer;
 }
 
 .kioku-kernel .kioku-source[data-source='popover'] .kioku-math-display {

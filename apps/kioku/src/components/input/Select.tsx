@@ -14,7 +14,7 @@ import { buttonVariants } from './Button';
 
 /**
  * Picks one of a few options, Notion's `⌄` choice: a button with the value and `⌄`, whose list drops down under it,
- * over what is below, with a check before the chosen row. Every choice of one value in a row, a panel or a form is a
+ * over what is below, with a check at the chosen row's end. Every choice of one value in a row, a panel or a form is a
  * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
@@ -80,20 +80,21 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 									value={option.value}
 									className={OVERLAY_ROW}
 								>
+									{option.icon}
+									<SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">
+										{option.label}
+									</SelectPrimitive.ItemText>
+									{option.detail != null ? (
+										<span className="text-subtle max-w-[50%] shrink-0 truncate pl-2 text-xs">
+											{option.detail}
+										</span>
+									) : null}
+									{/* The check at the row's end, as in every menu and picker */}
 									<span className={OVERLAY_ICON_SLOT}>
 										<SelectPrimitive.ItemIndicator className="text-base-content flex">
 											<CheckIcon strokeWidth={2.25} />
 										</SelectPrimitive.ItemIndicator>
 									</span>
-									{option.icon}
-									<SelectPrimitive.ItemText className="truncate">
-										{option.label}
-									</SelectPrimitive.ItemText>
-									{option.detail != null ? (
-										<span className="text-subtle ml-auto max-w-[50%] shrink-0 truncate pl-2 text-xs">
-											{option.detail}
-										</span>
-									) : null}
 								</SelectPrimitive.Item>
 							))}
 						</SelectPrimitive.List>

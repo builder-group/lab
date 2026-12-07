@@ -49,7 +49,6 @@
 	border-radius: var(--radius-handle);
 	font-size: var(--icon-lg);
 	line-height: 1;
-	cursor: pointer;
 }
 
 /* Without an emoji, as Notion's after Remove: the text moves into its place, the gap kept */
@@ -61,8 +60,4 @@
 
 .kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
 	background: color-mix(in oklab, var(--base-content) 10%, transparent);
-}
-
-.kioku-kernel .ProseMirror .kioku-callout-emoji:disabled {
-	cursor: default;
 }

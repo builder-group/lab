@@ -14,7 +14,8 @@ import {
 	PopoverSeparator,
 	PopupSurface,
 	Trash2Icon,
-	useListNavigation
+	useListNavigation,
+	useSubmenuAim
 } from '@/components';
 import { foldText } from '@/lib';
 import { Row, Section } from '../kit/Section';
@@ -23,113 +24,116 @@ import { Row, Section } from '../kit/Section';
  * The lists whose focus stays elsewhere, in a search field or the editor: their row in every state, pinned, and one
  * live, which every such list shares the keys of
  */
-export const Lists: React.FC = () => (
-	<Section
-		title="ListRow and PopupSurface"
-		doc="A list whose keys come from a field or the editor, which keeps focus: the / menu, the block menu, a page's ⋯, ⌘K and the pickers"
-	>
-		<Row
-			label="Row states"
-			rule="Default, highlighted, disabled, checked, danger, danger highlighted, a shortcut and an open submenu; one highlight everywhere, /4 doubled in dark"
-			isWide
+export const Lists: React.FC = () => {
+	const aim = useSubmenuAim();
+	return (
+		<Section
+			title="ListRow and PopupSurface"
+			doc="A list whose keys come from a field or the editor, which keeps focus: the / menu, the block menu, a page's ⋯, ⌘K and the pickers"
 		>
-			<PopupSurface className="w-(--w-menu) p-1">
-				<PopoverLabel>Page</PopoverLabel>
-				<ListRow>
-					<FilePlusIcon />
-					Default row
-				</ListRow>
-				<ListRow data-highlighted="">
-					<PencilIcon />
-					Highlighted row
-					<MenuTrailing>⌘E</MenuTrailing>
-				</ListRow>
-				<ListRow isDisabled>
-					<LinkIcon />
-					Disabled row
-				</ListRow>
-				<ListRow isChecked>Checked row</ListRow>
-				<ListRow data-popup-open="">
-					Submenu open
-					<MenuTrailing>
-						Table
-						<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-					</MenuTrailing>
-				</ListRow>
-				<PopoverSeparator />
-				<ListRow intent="error">
-					<Trash2Icon />
-					Danger row
-				</ListRow>
-				<ListRow intent="error" data-highlighted="">
-					<Trash2Icon />
-					Danger row, highlighted
-				</ListRow>
-			</PopupSurface>
-		</Row>
-		<Row
-			label="Keyboard highlight"
-			rule="A highlight the arrows or Tab moved adds a 2px ring 2px off the row, as Notion's; the pointer's is the fill alone"
-		>
-			<PopupSurface data-keyboard-nav="" className="w-(--w-menu-sm) p-1">
-				<ListRow>
-					<FilePlusIcon />
-					Duplicate
-				</ListRow>
-				<ListRow data-highlighted="">
-					<PencilIcon />
-					Rename
-				</ListRow>
-				<ListRow>
-					<LinkIcon />
-					Copy link
-				</ListRow>
-			</PopupSurface>
-		</Row>
-		<Row
-			label="ListSubmenu"
-			rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit"
-			isWide
-		>
-			<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-1">
-				<ListRow>
-					<FilePlusIcon />
-					Duplicate
-				</ListRow>
-				<ListRow data-popup-open="">
-					Turn into
-					<MenuTrailing>
-						<ChevronRightIcon className="text-faint size-(--icon-sm)" />
-					</MenuTrailing>
-				</ListRow>
-				<ListSubmenu label="Turn into" top={32}>
-					<ListRow isChecked>Text</ListRow>
-					<ListRow data-highlighted="">Heading 1</ListRow>
-					<ListRow>To-do list</ListRow>
-				</ListSubmenu>
-			</PopupSurface>
-		</Row>
-		<Row
-			label="Live"
-			rule="Type to narrow, ↑ and ↓ move past disabled rows and round, the pointer highlights, Enter picks; the field keeps focus"
-			isWide
-		>
-			<LiveList />
-		</Row>
-		<Row
-			label="PopoverItem"
-			rule="A row of actions that takes focus itself, highlighted on hover and by Tab, for popovers without a field"
-		>
-			<PopupSurface className="w-(--w-menu-sm) p-1">
-				<PopoverItem>
-					<CopyIcon />
-					Duplicate
-				</PopoverItem>
-				<PopoverItem isChecked>Checked</PopoverItem>
-			</PopupSurface>
-		</Row>
-	</Section>
-);
+			<Row
+				label="Row states"
+				rule="Default, highlighted, disabled, checked, danger, danger highlighted, a shortcut and an open submenu; one highlight everywhere, /4 doubled in dark"
+				isWide
+			>
+				<PopupSurface className="w-(--w-menu) p-1">
+					<PopoverLabel>Page</PopoverLabel>
+					<ListRow>
+						<FilePlusIcon />
+						Default row
+					</ListRow>
+					<ListRow data-highlighted="">
+						<PencilIcon />
+						Highlighted row
+						<MenuTrailing>⌘E</MenuTrailing>
+					</ListRow>
+					<ListRow isDisabled>
+						<LinkIcon />
+						Disabled row
+					</ListRow>
+					<ListRow isChecked>Checked row</ListRow>
+					<ListRow data-popup-open="">
+						Submenu open
+						<MenuTrailing>
+							Table
+							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
+						</MenuTrailing>
+					</ListRow>
+					<PopoverSeparator />
+					<ListRow intent="error">
+						<Trash2Icon />
+						Danger row
+					</ListRow>
+					<ListRow intent="error" data-highlighted="">
+						<Trash2Icon />
+						Danger row, highlighted
+					</ListRow>
+				</PopupSurface>
+			</Row>
+			<Row
+				label="Keyboard highlight"
+				rule="A highlight the arrows or Tab moved adds a 2px ring 2px off the row, as Notion's; the pointer's is the fill alone"
+			>
+				<PopupSurface data-keyboard-nav="" className="w-(--w-menu-sm) p-1">
+					<ListRow>
+						<FilePlusIcon />
+						Duplicate
+					</ListRow>
+					<ListRow data-highlighted="">
+						<PencilIcon />
+						Rename
+					</ListRow>
+					<ListRow>
+						<LinkIcon />
+						Copy link
+					</ListRow>
+				</PopupSurface>
+			</Row>
+			<Row
+				label="ListSubmenu"
+				rule="Beside its row, outside the menu's edge, on the left where the window has no room, moved up to fit; a row crossed on the way to it leaves it open"
+				isWide
+			>
+				<PopupSurface className="relative mb-16 w-(--w-menu-sm) p-1">
+					<ListRow>
+						<FilePlusIcon />
+						Duplicate
+					</ListRow>
+					<ListRow data-popup-open="">
+						Turn into
+						<MenuTrailing>
+							<ChevronRightIcon className="text-faint size-(--icon-sm)" />
+						</MenuTrailing>
+					</ListRow>
+					<ListSubmenu label="Turn into" top={32} aim={aim}>
+						<ListRow isChecked>Text</ListRow>
+						<ListRow data-highlighted="">Heading 1</ListRow>
+						<ListRow>To-do list</ListRow>
+					</ListSubmenu>
+				</PopupSurface>
+			</Row>
+			<Row
+				label="Live"
+				rule="Type to narrow, ↑ and ↓ move past disabled rows and round, the pointer highlights, Enter picks; the field keeps focus"
+				isWide
+			>
+				<LiveList />
+			</Row>
+			<Row
+				label="PopoverItem"
+				rule="A row of actions that takes focus itself, highlighted on hover and by Tab, for popovers without a field"
+			>
+				<PopupSurface className="w-(--w-menu-sm) p-1">
+					<PopoverItem>
+						<CopyIcon />
+						Duplicate
+					</PopoverItem>
+					<PopoverItem isChecked>Checked</PopoverItem>
+				</PopupSurface>
+			</Row>
+		</Section>
+	);
+};
 
 const LiveList: React.FC = () => {
 	const [query, setQuery] = React.useState('');

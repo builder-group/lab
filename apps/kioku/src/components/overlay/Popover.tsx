@@ -15,6 +15,7 @@ import {
 } from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
+import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 import { SubmenuTrailing } from './submenu-trailing';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
@@ -216,8 +217,8 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 export const SUBMENU_OFFSET = { side: 8, align: -5 } as const;
 
 /**
- * How long the pointer rests on a row before its submenu opens, and on another row before an open one closes, long
- * enough to cross a row on the way to the submenu
+ * How long the pointer rests on a row before its submenu opens, and on another row before an open one closes; a
+ * pointer still heading for the open submenu waits longer, see `useSubmenuAim`
  */
 const SUBMENU_DELAY = { open: 120, close: 250 } as const;
 
@@ -232,37 +233,37 @@ interface TSubmenuGroup {
 	leave: () => void;
 	/** The pointer reached the open submenu, which stays */
 	stay: () => void;
+	/** The safe triangle to the open submenu, which holds what the pointer crosses on its way there */
+	aim: TSubmenuAim;
 }
 
 const SubmenuGroupContext = React.createContext<TSubmenuGroup | null>(null);
 
 function useSubmenuGroup(): TSubmenuGroup {
 	const [open, setOpen] = React.useState<TSubmenuGroup['open']>(null);
-	const timerRef = React.useRef<number | undefined>(undefined);
-	React.useEffect(() => () => window.clearTimeout(timerRef.current), []);
-	return React.useMemo(() => {
-		const later = (delay: number, run: () => void): void => {
-			window.clearTimeout(timerRef.current);
-			timerRef.current = window.setTimeout(run, delay);
-		};
-		return {
+	const aim = useSubmenuAim();
+	return React.useMemo(
+		() => ({
 			open,
+			aim,
 			show: (id, reason) => {
-				window.clearTimeout(timerRef.current);
+				aim.cancel();
 				setOpen({ id, reason });
 			},
 			hide: (id) => {
-				window.clearTimeout(timerRef.current);
+				aim.cancel();
 				setOpen((current) => (current?.id === id ? null : current));
 			},
 			enter: (id) =>
-				later(SUBMENU_DELAY.open, () =>
-					setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' }))
+				aim.settle(
+					() => setOpen((current) => (current?.id === id ? current : { id, reason: 'hover' })),
+					SUBMENU_DELAY.open
 				),
-			leave: () => later(SUBMENU_DELAY.close, () => setOpen(null)),
-			stay: () => window.clearTimeout(timerRef.current)
-		};
-	}, [open]);
+			leave: () => aim.settle(() => setOpen(null), SUBMENU_DELAY.close),
+			stay: () => aim.cancel()
+		}),
+		[open, aim]
+	);
 }
 
 interface TSubmenu {
@@ -287,7 +288,7 @@ function useSubmenu(): TSubmenu {
  * holds fields, such as a column's menu. It opens on a short hover without taking the keys, or on a click, Enter or →
  * with the keys in it; it sits beside the popover, flips to its other side where there is no room and slides to stay
  * in the window. ←, Escape, a click elsewhere in the popover or resting on another row close it, and the popover
- * stays. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
+ * stays; a row crossed on the way to the submenu leaves it open, see `useSubmenuAim`. Compose it as `<PopoverSubmenu><PopoverSubTrigger value="Table">Layout</PopoverSubTrigger>
  * <PopoverSubContent>…</PopoverSubContent></PopoverSubmenu>` inside a `PopoverContent`.
  */
 export const PopoverSubmenu: React.FC<{ children: React.ReactNode }> = (props) => {
@@ -356,6 +357,7 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 	const { reason, group, id, triggerRef } = useSubmenu();
 	return (
 		<PopoverContent
+			ref={(element) => group.aim.bind(element)}
 			onClick={(event) => {
 				onClick?.(event);
 				if (
@@ -433,30 +435,47 @@ export interface TDrillIn<GPage extends string> {
 
 /**
  * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
- * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it.
+ * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it. It
+ * sits apart from the page's rows as a header, over a line, and on a page below the root the whole row is Back,
+ * highlighted as one, as a menu row is; × keeps its own button at its end.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
 	return (
 		<div
 			data-slot="popover-header"
-			className={cn('flex h-(--h-row-lg) shrink-0 items-center gap-1 px-1', className)}
+			className={cn(
+				'border-base-content/8 mb-1 flex shrink-0 items-center border-b-[0.5px] p-1',
+				className
+			)}
 		>
-			{onBack != null ? (
-				<IconButton label="Back" size="2xs" onClick={onBack}>
-					<ArrowLeftIcon />
+			<div className="relative flex h-(--h-row) min-w-0 flex-1 items-center gap-2 px-2">
+				{onBack != null ? (
+					// Under the arrow and the title, so the pointer anywhere on the row highlights and presses it
+					<button
+						type="button"
+						aria-label="Back"
+						onClick={onBack}
+						className={cn(
+							OVERLAY_BUTTON_ROW,
+							'focus-visible:outline-ring-inset absolute inset-0 rounded outline-none'
+						)}
+					/>
+				) : null}
+				{onBack != null ? (
+					<ArrowLeftIcon className="text-muted pointer-events-none relative size-(--icon-sm) shrink-0" />
+				) : null}
+				<span
+					role="heading"
+					aria-level={2}
+					className="pointer-events-none relative min-w-0 flex-1 truncate text-sm font-medium"
+				>
+					{title}
+				</span>
+				<IconButton label="Close" size="2xs" onClick={onClose} className="relative -mr-1">
+					<XIcon />
 				</IconButton>
-			) : null}
-			<span
-				role="heading"
-				aria-level={2}
-				className={cn('min-w-0 flex-1 truncate text-sm font-medium', onBack == null && 'pl-1')}
-			>
-				{title}
-			</span>
-			<IconButton label="Close" size="2xs" onClick={onClose}>
-				<XIcon />
-			</IconButton>
+			</div>
 		</div>
 	);
 };

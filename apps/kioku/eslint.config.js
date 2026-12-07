@@ -99,6 +99,7 @@ export default [
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
 		rules: {
+			'design/no-pointer-cursor': 'error',
 			'design/no-raw-button': 'error',
 			'design/no-raw-px': 'error',
 			'design/no-raw-z-index': 'error',
@@ -111,7 +112,7 @@ export default [
 		plugins: { css, design: designPlugin },
 		language: 'css/css',
 		languageOptions: { tolerant: true },
-		rules: { 'design/css-tokens': 'error' }
+		rules: { 'design/css-tokens': 'error', 'design/no-pointer-cursor': 'error' }
 	},
 	{
 		// A control shown on hover hides again when a redraw moves it under the pointer, see docs/testing.md

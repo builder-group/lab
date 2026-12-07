@@ -50,7 +50,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			{/* Home is a place of the whole window, so its band takes the tab strip's place */}
-			{isHomeShown ? <HomeBand onBack={() => shell.hideHome()} /> : <TabStrip shell={shell} />}
+			{isHomeShown ? <HomeBand /> : <TabStrip shell={shell} />}
 
 			{isHomeShown ? (
 				<main className="flex min-h-0 flex-1 px-2 pb-2">

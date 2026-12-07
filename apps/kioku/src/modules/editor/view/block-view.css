@@ -102,7 +102,6 @@
 
 .kioku-kernel button.kk-lead {
 	border-radius: var(--radius-handle);
-	cursor: pointer;
 }
 
 .kioku-kernel button.kk-lead:hover {

@@ -25,7 +25,6 @@ import {
 	Table2Icon,
 	Tile,
 	tryOrTell,
-	WindowHeader,
 	XIcon
 } from '@/components';
 import { commands, deviceRecord, isBoolean, type Icon, type PageCard } from '@/environment';
@@ -35,10 +34,11 @@ import { homeRecents, previewPage, shortPath, type TGlimpseState } from './home-
 import { useGlimpses } from './use-glimpses';
 
 /**
- * Home, the place above workspaces, as Figma's file browser is above files: starting a workspace, the workspaces this
- * device remembers as cards with one of their pages in small, the tour as a card to put away, and the pages visited
- * last across them. Everything shows from the workspaces' files and this device's records, so it is as fresh as
- * the folders, and nothing of it is written to a workspace. See docs/decisions/home.md.
+ * Home, the place above workspaces, as Figma's file browser is above files: the pages visited last across them first,
+ * since getting back to one is what Home is mostly for, then the workspaces this device remembers as cards with one of
+ * their pages in small, starting one beside them, and the tour as a card to put away. Its top is clean, no title bar.
+ * Everything shows from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing
+ * of it is written to a workspace. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
@@ -101,37 +101,11 @@ export const Home: React.FC<THomeProps> = (props) => {
 
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
-			<WindowHeader className="pr-1.5 pl-4">
-				<span className="text-base-content truncate px-1 text-sm">Home</span>
-			</WindowHeader>
 			<div className="min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width="wide" className="pt-8">
-					<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-2">
-						<Button variant="solid" size="base" onClick={home.onNewWorkspace}>
-							<PlusIcon />
-							New workspace…
-						</Button>
-						<Button variant="solid" size="base" onClick={home.onOpenFolder}>
-							<FolderOpenIcon />
-							Open folder…
-						</Button>
-						<Button variant="solid" size="base" onClick={home.onImport}>
-							<FileInputIcon />
-							Import from Notion…
-						</Button>
-					</div>
-					{workspaces.length > 0 || tour != null ? (
-						<HomeSection
-							label="Workspaces"
-							grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
-						>
-							{/* The tour leads on a first start, when there is no workspace yet */}
-							{isFirstStart ? [tour, ...workspaces] : [...workspaces, tour]}
-						</HomeSection>
-					) : null}
+				<PageFrame width="wide" className="pt-2">
 					{recents.length > 0 ? (
 						<HomeSection
-							label="Recent"
+							label="Recently visited"
 							grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]"
 						>
 							{recents.map(({ workspace, card }) => (
@@ -144,6 +118,29 @@ export const Home: React.FC<THomeProps> = (props) => {
 							))}
 						</HomeSection>
 					) : null}
+					<HomeSection
+						label="Workspaces"
+						grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
+						actions={
+							<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-1">
+								<Button variant="ghost" size="sm" onClick={home.onNewWorkspace}>
+									<PlusIcon />
+									New workspace…
+								</Button>
+								<Button variant="ghost" size="sm" onClick={home.onOpenFolder}>
+									<FolderOpenIcon />
+									Open folder…
+								</Button>
+								<Button variant="ghost" size="sm" onClick={home.onImport}>
+									<FileInputIcon />
+									Import from Notion…
+								</Button>
+							</div>
+						}
+					>
+						{/* The tour leads on a first start, when there is no workspace yet */}
+						{isFirstStart ? [tour, ...workspaces] : [...workspaces, tour]}
+					</HomeSection>
 				</PageFrame>
 			</div>
 		</Card>
@@ -181,14 +178,20 @@ export interface THomeHere {
 	onOpenPage: (page: string) => void;
 }
 
-/** A section of Home, its label over a grid of cards */
-const HomeSection: React.FC<{ label: string; grid: string; children: React.ReactNode }> = (
-	props
-) => {
-	const { label, grid, children } = props;
+/** A section of Home, its label, with its actions at the end of its line, over a grid of cards */
+const HomeSection: React.FC<{
+	label: string;
+	grid: string;
+	actions?: React.ReactNode;
+	children: React.ReactNode;
+}> = (props) => {
+	const { label, grid, actions, children } = props;
 	return (
 		<section aria-label={label} className="mt-10">
-			<h2 className="text-subtle flex h-(--h-row) items-center text-xs font-medium">{label}</h2>
+			<div className="flex min-h-(--h-row) flex-wrap items-center justify-between gap-2">
+				<h2 className="text-subtle text-xs font-medium">{label}</h2>
+				{actions}
+			</div>
 			<div className={cn('mt-1 grid gap-3', grid)}>{children}</div>
 		</section>
 	);

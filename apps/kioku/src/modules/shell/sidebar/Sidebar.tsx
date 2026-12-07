@@ -488,7 +488,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-base-content/5 data-popup-open:bg-base-content/5 focus-visible:outline-ring-inset flex size-7 shrink-0 cursor-pointer items-center justify-center rounded transition-colors duration-100 outline-none select-none"
+					className="hover:bg-base-content/5 data-popup-open:bg-base-content/5 focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
 				</MenuTrigger>

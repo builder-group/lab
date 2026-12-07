@@ -156,7 +156,7 @@ const UNSAFE_CSS = `
 [data-separator-content] { color: var(--subtle); justify-content: center; background: linear-gradient(color-mix(in oklab, var(--base-content) 8%, transparent), color-mix(in oklab, var(--base-content) 8%, transparent)) center / 100% 1px no-repeat; }
 [data-expand-index] [data-separator-content]:hover { text-decoration: none; }
 [data-unmodified-lines] { background-color: var(--diffs-bg); padding-inline: 8px; transition: color 100ms, background-color 100ms; }
-[data-expand-index] [data-separator-wrapper] { cursor: pointer; border-radius: var(--radius-button, 6px); transition: background-color 100ms; }
+[data-expand-index] [data-separator-wrapper] { border-radius: var(--radius-button, 6px); transition: background-color 100ms; }
 [data-expand-index] [data-unmodified-lines]::after { content: ""; position: absolute; inset: 0; }
 [data-expand-index] [data-separator-wrapper]:hover { background-color: color-mix(in oklab, var(--base-content) 5%, transparent); }
 [data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: color-mix(in oklab, var(--base-content) 5%, transparent); color: var(--base-content); }

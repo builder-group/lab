@@ -16,13 +16,14 @@ export const OVERLAY_FRAME =
 export const OVERLAY_LIST = '-m-1 min-h-0 overflow-x-hidden overflow-y-auto p-1';
 
 /**
- * A 28px row, highlighted by pointer or keyboard, 1px from the next (`list-row`), which adds the keyboard ring to a
+ * A 28px row, highlighted by pointer or keyboard, 1px from the next (`list-row`), the 1px above it its own to hit
+ * (`before:`), so the pointer is always on a row, never between two; `list-row` adds the keyboard ring to a
  * highlight the arrows moved. Its own icons are 14px, whatever size they bring from elsewhere, such as a property
  * type's icon, and a page's icon inside it stays 16px. A leading icon is muted; a danger row is red, its icon too, and
  * highlights red. Hover and focus highlight it too, for rows that are plain buttons.
  */
 export const OVERLAY_ROW =
-	"list-row text-base-content relative flex h-(--h-menu-row) w-full min-w-0 items-center gap-2 rounded px-2 text-left text-sm font-normal outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&>svg]:size-(--icon-sm) [&_svg:not([class*='size-'])]:size-(--icon-row) [&>svg:not([class*='text-'])]:text-faint data-highlighted:bg-(color:--menu-row-highlight) data-popup-open:bg-(color:--menu-row-highlight) data-[intent=error]:text-error-ink data-[intent=error]:[--menu-row-highlight:color-mix(in_oklab,var(--error)_20%,transparent)] data-[intent=error]:[&_svg]:text-error-ink!";
+	"list-row before:absolute before:inset-x-0 before:-top-px before:h-px before:content-[''] text-base-content relative flex h-(--h-menu-row) w-full min-w-0 items-center gap-2 rounded px-2 text-left text-sm font-normal outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&>svg]:size-(--icon-sm) [&_svg:not([class*='size-'])]:size-(--icon-row) [&>svg:not([class*='text-'])]:text-faint data-highlighted:bg-(color:--menu-row-highlight) data-popup-open:bg-(color:--menu-row-highlight) data-[intent=error]:text-error-ink data-[intent=error]:[--menu-row-highlight:color-mix(in_oklab,var(--error)_20%,transparent)] data-[intent=error]:[&_svg]:text-error-ink!";
 
 /** Highlights for rows that are plain buttons rather than Base UI items */
 export const OVERLAY_BUTTON_ROW =

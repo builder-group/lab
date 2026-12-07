@@ -4,6 +4,7 @@ import React from 'react';
 import { cn, scrollIntoList } from '@/lib';
 import { CheckIcon } from '../display/icons';
 import { OVERLAY_ROW, OVERLAY_SURFACE } from './classes';
+import type { TSubmenuAim } from './submenu-aim';
 
 /**
  * The highlight of a list whose keys come from somewhere that keeps focus: a search field above it, or the editor,
@@ -194,10 +195,11 @@ export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeav
  * A submenu of a list whose focus stays elsewhere, such as the block menu's Turn into: beside the menu at its row's
  * height, `top` from the menu's top, just outside the menu's right edge, or its left one where the window has no room
  * on the right. It moves up as far as it needs to end inside the window, as Notion's do, and only what is taller than
- * the window scrolls. The menu's popup is its positioned parent; the menu's keys and pointer highlight its rows.
+ * the window scrolls. The menu's popup is its positioned parent; the menu's keys and pointer highlight its rows. The
+ * menu's rows change what is highlighted and open through `aim.settle`, so a row crossed on the way here leaves it open.
  */
 export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
-	const { label, top, className, children } = props;
+	const { label, top, aim, className, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<TSubmenuPlace>({ top, side: 'right' });
 	// Measured again as its rows or its row change, since they change where it fits
@@ -224,9 +226,17 @@ export const ListSubmenu: React.FC<TListSubmenuProps> = (props) => {
 	}, [top, children]);
 	return (
 		<div
-			ref={ref}
+			ref={(element) => {
+				ref.current = element;
+				const unbind = aim.bind(element);
+				return () => {
+					ref.current = null;
+					unbind();
+				};
+			}}
 			role="listbox"
 			aria-label={label}
+			onPointerEnter={aim.cancel}
 			data-side={place.side}
 			style={{ top: place.top, maxHeight: place.maxHeight }}
 			className={cn(
@@ -245,6 +255,8 @@ export interface TListSubmenuProps {
 	label: string;
 	/** Its row's top, from the menu's top */
 	top: number;
+	/** The menu's `useSubmenuAim`, which its rows' changes go through */
+	aim: TSubmenuAim;
 	className?: string;
 	children: React.ReactNode;
 }

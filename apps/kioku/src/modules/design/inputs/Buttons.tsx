@@ -134,7 +134,7 @@ export const Buttons: React.FC = () => (
 		>
 			<Row
 				label="Sizes"
-				rule={`${ICON_BUTTON_SIZES.join(', ')}: 20px inside rows, then 24, 28 and 32px with a 14 or 16px icon`}
+				rule={`${ICON_BUTTON_SIZES.join(', ')}: 20px inside rows, then 24, 28 and 32px with a 14 or 16px icon, and bar, 28px with a 16px icon, in every top bar of the window`}
 			>
 				{ICON_BUTTON_SIZES.map((size) => (
 					<IconButton key={size} label={`Size ${size}`} size={size satisfies TIconButtonSize}>

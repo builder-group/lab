@@ -8,7 +8,6 @@
 	text-decoration-color: color-mix(in oklab, var(--base-content) 17%, transparent);
 	text-decoration-thickness: 0.8px;
 	text-underline-offset: 3px;
-	cursor: pointer;
 }
 
 .kioku-kernel .ProseMirror a.kioku-wikilink:hover {
@@ -43,7 +42,6 @@
 	margin: 0 -4px 2px;
 	padding: 3px 4px;
 	border-radius: var(--radius-button);
-	cursor: pointer;
 	transition: background-color 100ms;
 }
 
@@ -121,7 +119,6 @@
 	padding: 0 1px;
 	border-radius: var(--radius-inline);
 	color: var(--muted);
-	cursor: pointer;
 	transition: background-color 100ms;
 }
 

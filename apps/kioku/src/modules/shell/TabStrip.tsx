@@ -93,6 +93,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			</div>
 			<IconButton
 				label="New tab"
+				size="bar"
 				shortcut="⌘T"
 				className="mx-1 shrink-0"
 				onClick={() => shell.run('new_tab')}
@@ -169,16 +170,24 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
+					size="bar"
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
 					<PanelLeftIcon />
 				</IconButton>
-				<IconButton label="Back" shortcut="⌘[" disabled={!canGoBack} onClick={() => tabs.back()}>
+				<IconButton
+					label="Back"
+					size="bar"
+					shortcut="⌘["
+					disabled={!canGoBack}
+					onClick={() => tabs.back()}
+				>
 					<ArrowLeftIcon />
 				</IconButton>
 				<IconButton
 					label="Forward"
+					size="bar"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}
@@ -244,7 +253,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
 	// It grows in from nothing when it opens, and shrinks away when it closes.
 	const chip = cn(
-		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
+		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent
@@ -300,7 +309,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								aria-label="Close tab"
 								onPointerDown={(e) => e.stopPropagation()}
 								onClick={() => tabs.close(tab.id)}
-								className="text-subtle hover:text-base-content focus-visible:outline-ring-inset flex size-5 cursor-pointer items-center justify-center rounded outline-none"
+								className="text-subtle hover:text-base-content focus-visible:outline-ring-inset flex size-5 items-center justify-center rounded outline-none"
 							>
 								<XIcon className="size-(--icon-sm)" />
 							</button>

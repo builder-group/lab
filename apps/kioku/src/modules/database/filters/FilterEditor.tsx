@@ -268,7 +268,6 @@ const OptionsValue: React.FC<{
 			render={<label />}
 			role={undefined}
 			{...navigation.row(shown.indexOf(option))}
-			className="cursor-pointer"
 		>
 			<Checkbox
 				checked={ticked.includes(option)}
@@ -298,7 +297,7 @@ const OptionsValue: React.FC<{
 							const some = g.options.some((o) => ticked.includes(o));
 							return (
 								<React.Fragment key={g.group}>
-									<PopoverLabel render={<label />} className="cursor-pointer gap-2 px-2">
+									<PopoverLabel render={<label />} className="gap-2 px-2">
 										<Checkbox
 											checked={all}
 											indeterminate={some && !all}

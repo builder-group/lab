@@ -354,6 +354,12 @@
 	--icon-base: 16px;
 	--icon-lg: 20px;
 	/*
+	 * The icon buttons of the window's top bars, the tab band, a tab's header, the peek's bar and the page panel's,
+	 * one size in all of them: Notion's top bars, 28px buttons whose 16px icons draw about as large as its glyphs
+	 */
+	--h-bar-button: var(--h-control-sm);
+	--icon-bar: var(--icon-base);
+	/*
 	 * Widths of floating surfaces: a short list of choices (Notion's column menu, Turn into and an option's menu), the
 	 * usual menu (Notion's page menu), a menu that edits a rule or shows values beside names (Notion's filter menu and
 	 * Edit property), the `/` menu and other lists of blocks, and a popover that holds a panel's worth, such as Trash or
@@ -803,9 +809,29 @@
 		user-select: text;
 	}
 
+	/*
+	 * The cursor, one rule for the window, as a desktop app's: the arrow on every control of the chrome, buttons, rows,
+	 * tabs and menus alike, which the body gives everything and this keeps on buttons and links; the text cursor in text,
+	 * the browser's own in fields and the editor's text, where the body's arrow would otherwise reach, but not in the
+	 * editor's parts that aren't text; and the hand only on a link inside page content, as Notion's: a link, a page link
+	 * and its line, a bookmark and a table of contents' entry. Nothing else sets a pointer, see docs/components.md.
+	 */
 	button,
 	a {
 		cursor: default;
+	}
+
+	[contenteditable='true'] {
+		cursor: text;
+	}
+
+	[contenteditable='false'] {
+		cursor: default;
+	}
+
+	.kioku-kernel
+		:is(a.kk-link, a.kioku-wikilink, a.kioku-bookmark, .kioku-link-row, .kioku-contents-row) {
+		cursor: pointer;
 	}
 
 	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */

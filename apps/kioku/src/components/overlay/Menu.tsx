@@ -210,7 +210,7 @@ export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
 	return (
 		<MenuPrimitive.Item
 			className={cn(
-				'hover:text-base-content data-highlighted:text-base-content cursor-pointer rounded-(--radius-inline) outline-none data-highlighted:underline',
+				'hover:text-base-content data-highlighted:text-base-content rounded-(--radius-inline) outline-none data-highlighted:underline',
 				className
 			)}
 			{...rest}
