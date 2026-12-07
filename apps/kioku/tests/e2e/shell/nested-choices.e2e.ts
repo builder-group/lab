@@ -63,6 +63,37 @@ test.describe('nested choices', () => {
 		expect(right(await box(edit))).toBeLessThanOrEqual(narrow.x + 1);
 	});
 
+	test('should walk a floating menu’s rows with ↑ and ↓ from its name field, ringing only the row the keys reached', async ({
+		page,
+		playground
+	}) => {
+		await openFiltered(page, playground);
+		await header(page, 'Tags').click();
+		const name = page.getByRole('textbox', { name: 'Property name' });
+		const edit = page.getByRole('button', { name: 'Edit property' });
+		const changeType = page.getByRole('button', { name: /^Change type/ });
+		await expect(name).toBeFocused();
+
+		// ↓ leaves the name for the rows, as Notion's, and ↑ comes back
+		await page.keyboard.press('ArrowDown');
+		await expect(edit).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(changeType).toBeFocused();
+		await expect(page.getByRole('dialog', { name: 'Change type' })).toBeHidden();
+		await expect.poll(() => ring(changeType)).not.toBe('none');
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('ArrowUp');
+		await expect(name).toBeFocused();
+
+		// The pointer's highlight is the fill alone
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(() => ring(edit)).not.toBe('none');
+		const hide = page.getByRole('button', { name: 'Hide', exact: true });
+		await hide.hover();
+		await expect.poll(() => ring(edit)).toBe('none');
+		expect(await ring(hide)).toBe('none');
+	});
+
 	test('should drill into a panel’s page under its ← Title × header, go back with ←, and close with Escape or ×', async ({
 		page,
 		playground
@@ -150,6 +181,37 @@ test.describe('nested choices', () => {
 		await expect(page.getByRole('dialog', { name: 'Edit property' })).toBeVisible();
 	});
 
+	test('should open Edit property from an option picker’s foot beside the picker, which stays open, and point an option’s chevron down while its menu is open', async ({
+		page,
+		playground
+	}) => {
+		await openFiltered(page, playground);
+		await tableRow(page, 'Everything filled').locator('[data-property="Tags"]').click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeVisible();
+		const picker = await box(page.getByRole('listbox'));
+
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		const edit = page.getByRole('dialog', { name: 'Edit property' });
+		await expect(edit).toBeVisible();
+		const beside = await box(edit);
+		expect(beside.x >= right(picker) || right(beside) <= picker.x).toBe(true);
+		await expect(search).toBeVisible();
+
+		// The option's row marks its open menu, which turns its › to ⌄
+		const beta = edit.getByRole('button', { name: 'Edit Beta' });
+		await beta.click();
+		await expect(page.getByRole('dialog', { name: 'Beta option' })).toBeVisible();
+		await expect(beta).toHaveAttribute('data-popup-open', '');
+
+		// Escape closes one at a time, and the keys go back to the picker's search
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Beta option' })).toBeHidden();
+		await page.keyboard.press('Escape');
+		await expect(edit).toBeHidden();
+		await expect(search).toBeFocused();
+	});
+
 	test('should keep a chosen option’s × inside its chip, as Notion’s, and remove the value with it', async ({
 		page,
 		playground
@@ -183,6 +245,11 @@ async function openFiltered(page: Page, playground: TWorkspace): Promise<void> {
 
 function header(page: Page, name: string): Locator {
 	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
+}
+
+// Notion's keyboard ring is the row's shadow
+function ring(row: Locator): Promise<string> {
+	return row.evaluate((el) => getComputedStyle(el).boxShadow);
 }
 
 function right(of: { x: number; width: number }): number {

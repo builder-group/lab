@@ -400,7 +400,7 @@ const PropertyMenu: React.FC<
 							<Settings2Icon />
 							Edit property
 						</PopoverSubTrigger>
-						<PopoverSubContent aria-label="Edit property" className="w-(--w-menu-xl)">
+						<PopoverSubContent aria-label="Edit property" className="w-(--w-menu-lg)">
 							<div className="flex flex-col gap-1 p-1 empty:hidden">
 								<PropertySettings
 									property={property}
@@ -951,10 +951,11 @@ const OptionRows: React.FC<{
 								variant="bare"
 								size="auto"
 								aria-label={`Edit ${option.name}`}
-								className="h-full min-w-0 flex-1 justify-start gap-1 font-normal"
+								className="group/option h-full min-w-0 flex-1 justify-start gap-1 font-normal"
 							>
 								<OptionBadge property={property} option={option.name} className="min-w-0" />
-								<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0" />
+								{/* `›` turns to `⌄` while the option's menu is open below it, as Notion's */}
+								<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0 transition-transform duration-100 group-data-popup-open/option:rotate-90" />
 							</Button>
 						)}
 					</div>
@@ -963,6 +964,44 @@ const OptionRows: React.FC<{
 		</div>
 	);
 };
+
+/**
+ * Notion's Edit property of a select, multi-select or status property, opened from its picker's foot as a popover
+ * beside the picker, which stays open behind it: the options, as the column menu's Edit property has them
+ */
+export const EditOptionsPopover: React.FC<TEditOptionsPopoverProps> = (props) => {
+	const { folder, property, anchor, isOpen, onOpenChange, finalFocus } = props;
+	const workspace = useWorkspace();
+	return (
+		<Popover open={isOpen} onOpenChange={onOpenChange}>
+			<PopoverContent
+				anchor={anchor}
+				side="right"
+				align="start"
+				sideOffset={SUBMENU_OFFSET.side}
+				finalFocus={finalFocus}
+				aria-label="Edit property"
+				className="w-(--w-menu-lg) p-1"
+			>
+				<OptionsEditor
+					folder={folder}
+					property={property}
+					{...tellingEdit(workspace, folder, property.name)}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+interface TEditOptionsPopoverProps {
+	folder: string;
+	property: TProperty;
+	/** The picker, whose top it lines up with */
+	anchor: TPopoverContentProps['anchor'];
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+	finalFocus?: TPopoverContentProps['finalFocus'];
+}
 
 /**
  * An option's menu as a popover at the option, as Notion's: below its row in Edit property and on a board's column,

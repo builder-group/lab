@@ -354,13 +354,14 @@
 	--icon-base: 16px;
 	--icon-lg: 20px;
 	/*
-	 * Widths of floating surfaces: a short list of choices, the usual menu (Notion's page menu), a menu that edits a
-	 * rule or shows values beside names (Notion's filter menu), the `/` menu and other lists of blocks, and a popover
-	 * that holds a panel's worth, such as Trash or a grid of property types
+	 * Widths of floating surfaces: a short list of choices (Notion's column menu, Turn into and an option's menu), the
+	 * usual menu (Notion's page menu), a menu that edits a rule or shows values beside names (Notion's filter menu and
+	 * Edit property), the `/` menu and other lists of blocks, and a popover that holds a panel's worth, such as Trash or
+	 * a grid of property types
 	 */
-	--w-menu-sm: 200px;
+	--w-menu-sm: 220px;
 	--w-menu: 256px;
-	--w-menu-lg: 288px;
+	--w-menu-lg: 300px;
 	--w-menu-xl: 320px;
 	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */
 	--h-menu-blocks: 448px;
@@ -521,11 +522,19 @@
 
 /*
  * A row of a list, such as a menu's, a picker's or Contents': rows that follow each other keep 1px between them, so a
- * selected row and a hovered one never touch, as in Notion's menus and the sidebar
+ * selected row and a hovered one never touch, as in Notion's menus and the sidebar. A row the keys highlighted, while
+ * `data-keyboard-nav` is set (see AppProvider), adds Notion's keyboard ring to its fill: 2px of primary 2px off its
+ * edge, the gap in the popup's own color, which the list's 4px inset holds. The pointer's highlight is the fill alone.
  */
 @utility list-row {
 	& + & {
 		margin-top: 1px;
+	}
+
+	:where([data-keyboard-nav]) &:is([data-highlighted], :focus-visible) {
+		box-shadow:
+			0 0 0 2px var(--overlay),
+			0 0 0 4px var(--primary);
 	}
 }
 
