@@ -10,6 +10,7 @@ import {
 	historyList,
 	showChanges,
 	showHistory,
+	shownPane,
 	sidebar,
 	sidebarTab,
 	test,
@@ -117,7 +118,7 @@ test.describe('page history', () => {
 		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
 		// One row says who did what and when, compared with the version before, and Restore version as the action
-		const main = page.getByRole('main');
+		const main = shownPane(page);
 		const header = main.locator('header');
 		await expect(header).toContainText('You edited Garden plan');
 		await expect(header).toContainText(/Today at \d\d:\d\d/);
@@ -327,7 +328,7 @@ test.describe('history', () => {
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('tab', { name: 'History: Welcome' })).toBeVisible();
 		// The header names the agent by its mark and says what it did
-		const header = page.getByRole('main').locator('header');
+		const header = shownPane(page).locator('header');
 		await expect(header.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(header).toContainText('Claude Code edited Welcome');
 		await expect(header.getByRole('button', { name: 'Restore version' })).toBeVisible();

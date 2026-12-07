@@ -9,6 +9,14 @@ export function tabPane(page: Page): Locator {
 	return page.getByRole('main').locator('[data-tab-pane]');
 }
 
+/**
+ * What the tab's pane shows: the current tab's page, database or folder, or Versions, Settings or a review, without
+ * the tabs kept mounted and hidden under it, whose text and headers a search of the whole pane would find too
+ */
+export function shownPane(page: Page): Locator {
+	return tabPane(page).locator(':scope > :not([aria-hidden="true"])');
+}
+
 /** The tab's card, which holds the tab's pane and the side peek */
 export function tabCard(page: Page): Locator {
 	return page.getByRole('main').locator('[data-slot="card"]').first();

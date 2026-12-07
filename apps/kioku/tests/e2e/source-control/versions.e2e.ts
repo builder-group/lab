@@ -11,6 +11,7 @@ import {
 	settled,
 	showChanges,
 	showHistory,
+	shownPane,
 	sidebar,
 	sidebarTab,
 	test,
@@ -462,7 +463,7 @@ test.describe('versions', () => {
 
 		// The review shows the old title struck through before the new one, and the text unchanged
 		await rename.click();
-		const review = page.getByRole('main');
+		const review = shownPane(page);
 		await expect(review.locator('h1 del')).toHaveText('Garden plan');
 		await expect(review.locator('h1 ins')).toHaveText('Garden notes');
 		await expect(review.getByText('Tomatoes along the fence.')).toBeVisible();

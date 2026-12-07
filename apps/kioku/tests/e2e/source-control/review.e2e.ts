@@ -6,6 +6,7 @@ import {
 	expect,
 	expectPage,
 	showChanges,
+	shownPane,
 	sidebar,
 	sidebarTab,
 	test
@@ -113,7 +114,7 @@ test.describe('review in the page', () => {
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 
-		const main = page.getByRole('main');
+		const main = shownPane(page);
 		const changes = main.getByRole('group', { name: 'Change' });
 		await expect(changes).toHaveCount(2);
 		const changed = changes.first().getByRole('textbox', { name: 'Changed text' });

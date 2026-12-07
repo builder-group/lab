@@ -158,6 +158,11 @@ test.describe('board', () => {
 		await expect.poll(() => cards.count()).toBeLessThan(50);
 		await expect(loadMore).toBeHidden();
 
+		// A card drags to another column while its own still has cards to draw
+		await drag(page, page.getByRole('link', { name: 'Book 01' }), column(page, 'Reading'));
+		await expect.poll(() => workspace.read('reading-list/book-01.md')).toContain('Status: Reading');
+		await expect(column(page, 'Reading').getByRole('link', { name: 'Book 01' })).toBeVisible();
+
 		// Scrolling down draws the rest, then Notion's Load more follows them
 		const scroller = page.locator('[data-page-scroll]:visible');
 		await expect
@@ -167,13 +172,6 @@ test.describe('board', () => {
 			})
 			.toBe(50);
 		await expect(loadMore).toBeVisible();
-
-		// A card drawn on the way still drags to another column
-		const card = page.getByRole('link', { name: 'Book 45' });
-		await card.scrollIntoViewIfNeeded();
-		await drag(page, card, column(page, 'Reading'));
-		await expect.poll(() => workspace.read('reading-list/book-45.md')).toContain('Status: Reading');
-		await expect(column(page, 'Reading').getByRole('link', { name: 'Book 45' })).toBeVisible();
 	});
 
 	test('should add a board and move a card to another column @smoke', async ({

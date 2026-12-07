@@ -7,6 +7,7 @@ import {
 	expect,
 	expectPage,
 	showChanges,
+	shownPane,
 	sidebar,
 	sidebarTab,
 	test,
@@ -109,7 +110,7 @@ test.describe('agent edits', () => {
 		// In a review tab of its own, after the page it was opened from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
 		await expect(windowTabs(page)).toHaveCount(2);
-		const main = page.getByRole('main');
+		const main = shownPane(page);
 		await expect(main.locator('header')).toContainText('Claude Code edited Garden plan');
 		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
 		await expect(main.getByRole('group', { name: 'Change' })).toContainText('Peppers by the shed.');
