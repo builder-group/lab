@@ -66,7 +66,7 @@ const PreviewCard: React.FC<TPagePreviewProps & { shown: TPagePreviewAt }> = (pr
 			// The editor keeps its focus and selection
 			onMouseDown={(event) => event.preventDefault()}
 			onClick={() => preview.open()}
-			className="flex h-(--h-card-preview-lg) w-(--w-card) cursor-pointer flex-col gap-1 overflow-hidden px-4 pt-4"
+			className="flex h-(--h-card-preview-lg) w-(--w-card) flex-col gap-1 overflow-hidden px-4 pt-4"
 		>
 			<PreviewHead path={glimpse.path} />
 			<p className="text-subtle text-2xs mt-1 min-h-0 overflow-hidden leading-relaxed whitespace-pre-line">

@@ -122,7 +122,7 @@ const PagesMenu: React.FC<{
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger className={cn(LABEL, 'hover:bg-base-content/5 cursor-pointer')}>
+			<MenuTrigger className={cn(LABEL, 'hover:bg-base-content/5')}>
 				{label}
 				<ChevronDownIcon className="size-3" />
 			</MenuTrigger>

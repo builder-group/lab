@@ -16,6 +16,9 @@ import path from 'node:path';
  *   5. A token's own definition, `--text-base: 14px`, is where the value belongs. Spacing and the geometry of one
  *   block, such as Notion's room above a heading, have no scale and stay in pixels.
  *
+ * - `design/no-pointer-cursor`: the hand, `cursor-pointer` or `cursor: pointer`, anywhere in the window's code or CSS
+ *   but the one rule in `src/styles.css`, which keeps the arrow on the chrome and the hand on page content's links,
+ *   see docs/components.md.
  * - `design/no-raw-button`: a raw `<button>` in a module. Buttons are the library's `Button`, `IconButton`, `ListRow`,
  *   `PopoverItem` or `Chip`, see docs/components.md. `RAW_BUTTONS_TO_MOVE` lists the modules that still draw their own.
  *
@@ -270,8 +273,52 @@ const noRawButton = {
 	}
 };
 
+// The hand as a Tailwind class or a declaration in a string of CSS
+const POINTER = /(?:^|[\s:'"`!])cursor-pointer\b|cursor:\s*pointer/;
+
+const noPointerCursor = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Keep the cursor to its one rule in styles.css' },
+		messages: {
+			pointer:
+				'The chrome keeps the arrow and only page content’s links show the hand, by the rule in src/styles.css, see docs/components.md.'
+		},
+		schema: []
+	},
+	create(context) {
+		if (context.filename.endsWith(`src${path.sep}styles.css`)) {
+			return {};
+		}
+		const check = (node, text) => {
+			if (POINTER.test(text)) {
+				context.report({ node, messageId: 'pointer' });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			},
+			Declaration(node) {
+				if (
+					node.property.toLowerCase() === 'cursor' &&
+					/\bpointer\b/.test(context.sourceCode.getText(node.value))
+				) {
+					context.report({ node, messageId: 'pointer' });
+				}
+			}
+		};
+	}
+};
+
 export const designPlugin = {
 	rules: {
+		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,
 		'no-raw-px': noRawPx,
 		'no-raw-z-index': noRawZIndex,

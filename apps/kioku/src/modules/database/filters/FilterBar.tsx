@@ -311,7 +311,7 @@ const SEGMENT =
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
 const SEGMENT_BUTTON =
-	'cursor-pointer outline-none transition-colors duration-100 hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/5';
+	'outline-none transition-colors duration-100 hover:bg-base-content/5 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/5';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and

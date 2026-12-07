@@ -71,7 +71,7 @@ export const TILE_VARIANTS = ['card', 'dashed'] as const;
 export const TILE_SIZES = ['base', 'sm'] as const;
 
 const tileVariants = cva(
-	'focus-visible:outline-ring flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-(--radius-card) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none',
+	'focus-visible:outline-ring flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none',
 	{
 		variants: {
 			variant: {
