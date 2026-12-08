@@ -71,7 +71,7 @@ export const buttonVariants = cva(
 					'disabled:bg-fill-subtle data-disabled:bg-fill-subtle'
 				],
 				// A filled button without a plate, such as a chip that adds
-				soft: 'bg-[var(--intent-soft,var(--fill-hover))] text-[var(--intent-text,var(--base-content))] hover:bg-[var(--intent-soft-hover,var(--fill-pressed))] active:bg-[var(--intent-soft-hover,var(--fill-selected))]',
+				soft: 'bg-[var(--intent-soft,var(--fill-hover))] text-[var(--intent-text,var(--base-content))] hover:bg-[var(--intent-soft-hover,var(--fill-pressed))] active:bg-[var(--intent-soft-hover,var(--fill-selected))] data-popup-open:bg-[var(--intent-soft-hover,var(--fill-selected))]',
 				// macOS's toolbar item: no bezel, a fill only under the pointer, while pressed and when selected
 				ghost:
 					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed data-selected:bg-fill-selected bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text,var(--base-content))] data-popup-open:text-[var(--intent-text,var(--base-content))] data-selected:text-[var(--intent-text,var(--base-content))]',

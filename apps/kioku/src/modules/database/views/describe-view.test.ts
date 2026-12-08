@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TProperty, TView } from '../database';
-import { chipWords } from '../filters/filter-words';
+import { chipWords, pillText } from '../filters/filter-words';
 import { testSchema } from '../test-schema';
 import {
 	describeFilter,
@@ -180,5 +180,20 @@ describe('chipWords function', () => {
 			operator: 'is empty',
 			value: null
 		});
+	});
+
+	it('should read a pill as its value where the condition is “is”, else with the condition first', () => {
+		expect(pillText({ property: 'Sleep', op: 'is', value: ['GREAT', 'OKAY'] }, sleep)).toBe(
+			'GREAT, OKAY'
+		);
+		expect(pillText({ property: 'Sleep', op: 'is_not', value: 'BAD' }, sleep)).toBe('Is not BAD');
+		expect(pillText({ property: 'Rating', op: 'on_or_after', value: 5 }, PROPERTIES[2])).toBe(
+			'≥ 5'
+		);
+		expect(pillText({ property: 'Date', op: 'within', value: 'this_week' }, PROPERTIES[1])).toBe(
+			'This week'
+		);
+		expect(pillText({ property: 'Sleep', op: 'is_empty', value: null }, sleep)).toBe('Is empty');
+		expect(pillText({ property: 'Sleep', op: 'is', value: null }, sleep)).toBeNull();
 	});
 });
