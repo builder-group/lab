@@ -626,9 +626,10 @@ mod tests {
             let journal = dir.path().join("Journal.md");
             let text = fs::read_to_string(&journal).unwrap();
             fs::write(&journal, format!("{text}Theirs\n")).unwrap();
-            let seen = notices(&receiver);
-            assert_eq!(seen.len(), 1, "one notice for the burst: {seen:?}");
-            assert_eq!(files_in(&seen), vec!["Journal.md", "Outside.md"]);
+            // One burst or more, as FSEvents delivers it; batching is the `Batcher`'s, tested above
+            let mut seen = files_in(&notices(&receiver));
+            seen.sort();
+            assert_eq!(seen, vec!["Journal.md", "Outside.md"]);
 
             // Written again as it is, it is no change
             fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
