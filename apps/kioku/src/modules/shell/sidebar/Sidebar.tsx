@@ -915,6 +915,8 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					/>
 				}
 				isActive={isActive}
+				// An expanded database whose view is the open one draws no fill, so the set shows one current row
+				isCurrentWithin={isShown && !isActive}
 				onFocus={(e: React.FocusEvent<HTMLElement>) => {
 					if (e.target === e.currentTarget) {
 						setStop(key);
