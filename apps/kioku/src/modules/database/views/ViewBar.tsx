@@ -176,7 +176,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-(--h-row) items-center gap-1 px-1">
+		<div className="flex h-(--h-control-regular) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -863,7 +863,7 @@ const GroupEditor: React.FC<{
 			</div>
 			<label
 				className={cn(
-					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
+					'text-base-content flex h-(--h-menu-row) items-center gap-2 px-1 text-sm',
 					grouping == null && 'opacity-55'
 				)}
 			>
@@ -897,7 +897,8 @@ function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label:
 	];
 }
 
-const ROW_HEIGHT = 28;
+// A Properties row's height, the panel's menu row, which a drag moves by
+const ROW_HEIGHT = 24;
 
 /** Shows the view in `layout`, with what that layout fills in written, see `TViews.inLayout` */
 function switchLayout(views: TViews, layout: TLayout): void {
@@ -935,7 +936,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-(--h-row) items-center gap-2 rounded px-1 text-sm';
+	const row = 'text-base-content flex h-(--h-menu-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (
