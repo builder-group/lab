@@ -50,12 +50,11 @@ export const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				// macOS's push button: a plate on a hairline with a soft shadow, the label's color on it
+				// macOS 27's push button without glass: a flat fill, no border or shadow, the label's color on it
 				solid: [
-					'bg-[var(--intent-bg,var(--control))] text-[var(--intent-text-on-bg,var(--base-content))]',
-					'border-[color:var(--intent-border,var(--separator))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)]',
-					'hover:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))] active:bg-[image:linear-gradient(var(--fill-pressed),var(--fill-pressed))] data-popup-open:bg-[image:linear-gradient(var(--fill-pressed),var(--fill-pressed))]',
-					'disabled:shadow-none data-disabled:shadow-none'
+					'bg-[var(--intent-bg,var(--fill-control))] text-[var(--intent-text-on-bg,var(--base-content))]',
+					'hover:bg-[image:linear-gradient(var(--fill-subtle),var(--fill-subtle))] active:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))] data-popup-open:bg-[image:linear-gradient(var(--fill-hover),var(--fill-hover))]',
+					'disabled:bg-fill-subtle data-disabled:bg-fill-subtle'
 				],
 				// A filled button without a plate, such as a chip that adds
 				soft: 'bg-[var(--intent-soft,var(--fill-hover))] text-[var(--intent-text,var(--base-content))] hover:bg-[var(--intent-soft-hover,var(--fill-pressed))] active:bg-[var(--intent-soft-hover,var(--fill-selected))]',
@@ -72,10 +71,10 @@ export const buttonVariants = cva(
 				neutral: '',
 				// The accent: a filled default button, and as text on a ghost, soft or link one
 				primary:
-					'[--intent-bg:var(--primary)] [--intent-border:transparent] [--intent-highlight:oklch(1_0_0_/_0.16)] [--intent-soft-hover:color-mix(in_oklab,var(--primary)_18%,transparent)] [--intent-soft:color-mix(in_oklab,var(--primary)_12%,transparent)] [--intent-text-on-bg:var(--primary-content)] [--intent-text:var(--primary-ink)] disabled:[--intent-bg:var(--fill-pressed)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-pressed)] data-disabled:[--intent-text-on-bg:var(--disabled)]',
+					'[--intent-bg:var(--primary)] [--intent-soft-hover:color-mix(in_oklab,var(--primary)_18%,transparent)] [--intent-soft:color-mix(in_oklab,var(--primary)_12%,transparent)] [--intent-text-on-bg:var(--primary-content)] [--intent-text:var(--primary-ink)] disabled:[--intent-bg:var(--fill-subtle)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-subtle)] data-disabled:[--intent-text-on-bg:var(--disabled)]',
 				// What can't be undone: red as the fill of a solid one and as the text of the others
 				error:
-					'[--intent-bg:var(--error)] [--intent-border:transparent] [--intent-highlight:oklch(1_0_0_/_0.16)] [--intent-soft-hover:color-mix(in_oklab,var(--error)_26%,transparent)] [--intent-soft:color-mix(in_oklab,var(--error)_18%,transparent)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)] disabled:[--intent-bg:var(--fill-pressed)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-pressed)] data-disabled:[--intent-text-on-bg:var(--disabled)]'
+					'[--intent-bg:var(--error)] [--intent-soft-hover:color-mix(in_oklab,var(--error)_26%,transparent)] [--intent-soft:color-mix(in_oklab,var(--error)_18%,transparent)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)] disabled:[--intent-bg:var(--fill-subtle)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-subtle)] data-disabled:[--intent-text-on-bg:var(--disabled)]'
 			} satisfies Record<TButtonIntent, string>,
 			size: {
 				// No height or padding, for a button that is only its text or icon in a line

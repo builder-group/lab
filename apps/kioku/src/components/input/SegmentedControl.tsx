@@ -38,7 +38,7 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'bg-fill-hover relative flex h-(--h-control-regular) w-fit items-center rounded p-0.5',
+				'bg-fill-control relative flex h-(--h-control-regular) w-fit items-center rounded p-0.5',
 				className
 			)}
 		>

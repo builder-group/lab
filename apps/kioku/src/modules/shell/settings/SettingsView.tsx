@@ -113,7 +113,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 							// Components shows its examples side by side in both themes, which needs a page's width
 							section === 'components'
 								? 'max-w-(--w-page-wide) gap-10 px-10 pt-8'
-								: 'max-w-(--w-settings-column) gap-6 px-5 pt-5'
+								: 'max-w-(--w-settings-column) gap-8 px-5 pt-5'
 						)}
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
@@ -310,7 +310,6 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					id="workspace-name"
 					label="Name"
 					description="Shown in the sidebar. Saved in the workspace, so it goes wherever the workspace goes."
-					isStacked
 				>
 					<TextSetting
 						key={name}
@@ -324,7 +323,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 				</Setting>
 				<Setting id="folder" label="Folder" description={workspace.root} isPath>
 					<Button
-						variant="outline"
+						variant="solid"
 						size="regular"
 						onClick={() =>
 							void tryOrTell("Couldn't show the folder", () =>
@@ -342,7 +341,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Agents"
 					description="Let Claude Code or another app read and edit this workspace, with every change credited"
 				>
-					<Button variant="outline" size="regular" onClick={() => shell.$isConnectOpen.set(true)}>
+					<Button variant="solid" size="regular" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…
 					</Button>
 				</Setting>
@@ -351,7 +350,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					label="Import from Notion"
 					description="Bring pages and databases over from Notion, from its export or its API"
 				>
-					<Button variant="outline" size="regular" onClick={() => shell.$isImportOpen.set(true)}>
+					<Button variant="solid" size="regular" onClick={() => shell.$isImportOpen.set(true)}>
 						Import…
 					</Button>
 				</Setting>
@@ -412,7 +411,6 @@ const VersionsSection: React.FC = () => {
 					id="author"
 					label="Your name on versions"
 					description="History shows it on the versions you save"
-					isStacked
 				>
 					<TextSetting
 						key={user}
@@ -480,7 +478,7 @@ const AboutSection: React.FC = () => {
 			<SettingsGroup>
 				<Setting id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
-						variant="outline"
+						variant="solid"
 						size="regular"
 						onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 					>
@@ -515,7 +513,7 @@ const AboutSection: React.FC = () => {
 const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 	const { url, children } = props;
 	return (
-		<Button variant="outline" size="regular" onClick={() => openLink('url', url)}>
+		<Button variant="solid" size="regular" onClick={() => openLink('url', url)}>
 			{children}
 		</Button>
 	);
@@ -538,6 +536,8 @@ interface TSettingProps extends Omit<TSettingRowProps, 'isHighlighted' | 'isAlig
 /**
  * A text field saved when it loses focus or on Return, like Notion's workspace name. Escape puts back what is saved;
  * a failed save puts it back too. Keyed by its value where it is used, so a value changed elsewhere starts it again.
+ * It sits at the row's end as a grouped form's field does on macOS 27, 200px wide with its text right-aligned in line
+ * with the controls above and below, its well showing under the pointer and while it is edited.
  */
 const TextSetting: React.FC<TTextSettingProps> = (props) => {
 	const { label, value, placeholder, onCommit } = props;
@@ -556,7 +556,8 @@ const TextSetting: React.FC<TTextSettingProps> = (props) => {
 			aria-label={label}
 			value={draft}
 			placeholder={placeholder}
-			className="max-w-80"
+			variant="ghost"
+			className="-mr-2 [field-sizing:fixed] w-50 text-right font-normal"
 			onChange={(e) => setDraft(e.target.value)}
 			onBlur={() => void commit()}
 			onKeyDown={(e) => {

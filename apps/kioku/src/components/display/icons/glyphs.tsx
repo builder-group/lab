@@ -58,6 +58,12 @@ export const SettingsIcon = createLucideIcon('settings', [
 	['circle', { cx: '12', cy: '12', r: '3.25', key: 'hole' }]
 ]);
 
+/** A pop-up button's glyph, SF's `chevron.up.chevron.down`: two flat chevrons close together, 8 by 11 at 14px */
+export const PopUpChevronsIcon = createLucideIcon('pop-up-chevrons', [
+	['path', { d: 'M6.5 9.75 12 4.75 17.5 9.75', key: 'up' }],
+	['path', { d: 'M6.5 14.25 12 19.25 17.5 14.25', key: 'down' }]
+]);
+
 /** A folder, Lucide's widened to SF's `folder`, about 1.3 times as wide as tall */
 export const FolderIcon = createLucideIcon('folder', [
 	[

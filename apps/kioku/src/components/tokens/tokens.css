@@ -286,10 +286,30 @@
 	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
 	/* A control's own fill where it must read on any surface, such as an off switch's track */
 	--fill-strong: color-mix(in oklab, var(--fill-ink) 16%, transparent);
-	/* A Settings group's card, System Settings': black 4% on the page in light, white 5% in dark */
+	/* A Settings group's card, a grouped form's on macOS 27: #F9F9F9 on white in light, 9 levels up in dark */
 	--fill-group: light-dark(
-		color-mix(in oklab, var(--fill-ink) 4%, transparent),
-		color-mix(in oklab, var(--fill-ink) 5%, transparent)
+		color-mix(in oklab, var(--fill-ink) 2.9%, transparent),
+		color-mix(in oklab, var(--fill-ink) 2.8%, transparent)
+	);
+	/* The hairline between a group's rows, lighter than a separator: #EFEFEF on the card in light, 12 levels up in dark */
+	--separator-group: light-dark(
+		color-mix(in oklab, var(--fill-ink) 5.2%, transparent),
+		color-mix(in oklab, var(--fill-ink) 4.5%, transparent)
+	);
+	/*
+	 * A control's flat fill, as macOS 27 draws its push buttons, a pop-up's glyph plate and a segmented control's
+	 * track without glass: #E9E9E9 on the card in light, 19 levels up in dark. Under the pointer and while pressed a control lays
+	 * the subtle and the hover fill over its own, one step each. Native push buttons have no hover; Kioku's do, so every
+	 * control answers the pointer the same way.
+	 */
+	--fill-control: light-dark(
+		color-mix(in oklab, var(--fill-ink) 8.2%, transparent),
+		color-mix(in oklab, var(--fill-ink) 6.5%, transparent)
+	);
+	/* An off switch's track: #E4E4E4 on the card in light, 25 levels up in dark */
+	--fill-off: light-dark(
+		color-mix(in oklab, var(--fill-ink) 10%, transparent),
+		color-mix(in oklab, var(--fill-ink) 9%, transparent)
 	);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
@@ -343,6 +363,9 @@
 	--color-fill-selected: var(--fill-selected);
 	--color-fill-strong: var(--fill-strong);
 	--color-fill-group: var(--fill-group);
+	--color-fill-control: var(--fill-control);
+	--color-fill-off: var(--fill-off);
+	--color-separator-group: var(--separator-group);
 	--color-surface-hover: var(--surface-hover);
 	--color-surface-pressed: var(--surface-pressed);
 	--color-control: var(--control);
@@ -372,7 +395,7 @@
 	--radius-button: 6px;
 	--radius-card: 8px;
 	--radius-overlay: 8px;
-	--radius-group: 10px;
+	--radius-group: 12px;
 	--radius-panel: 12px;
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
@@ -406,8 +429,10 @@
 	--popover-inset: 10px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: 44px;
-	/* A Settings row, System Settings' with a regular control */
-	--h-setting-row: 38px;
+	/* A Settings row with a name alone, a grouped form's on macOS 27 */
+	--h-setting-row: 36px;
+	/* A text field at the regular size, drawn 26px as macOS 27's rounded field is around its 24px frame */
+	--h-field: 26px;
 	--h-badge-xs: 18px;
 	--h-badge-sm: 20px;
 	--h-badge-base: 24px;

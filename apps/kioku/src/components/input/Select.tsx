@@ -1,6 +1,6 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
-import { ChevronsUpDownIcon } from '../display/icons';
+import { PopUpChevronsIcon } from '../display/icons';
 import { cn } from '../lib';
 import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
@@ -9,9 +9,10 @@ import { buttonVariants } from './Button';
 
 /**
  * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list opens over it
- * with the chosen row on the value, under the pointer, as NSPopUpButton's does, with a check at the chosen row's end. `solid` is the push button's plate, for a form;
- * `ghost` has no bezel, its glyph on a small round fill, for a Settings row or a line of text such as a filter's
- * condition. Every choice of one value in a row, a panel or a form is a
+ * with the chosen row on the value, under the pointer, as NSPopUpButton's does, with a check at the chosen row's end.
+ * `solid` is the push button's fill, for a form; `ghost` has no bezel, its glyph on a 20px round plate as macOS 27's
+ * grouped forms draw it, and fills as a whole under the pointer, for a Settings row or a line of text such as a
+ * filter's condition. Every choice of one value in a row, a panel or a form is a
  * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
@@ -41,9 +42,12 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				aria-label={label}
 				className={cn(
 					buttonVariants({ variant, size }),
-					'group/select min-w-0 justify-between gap-1 pr-1 font-normal',
-					variant === 'ghost' &&
-						'[--intent-text:var(--base-content)] hover:bg-transparent active:bg-transparent data-popup-open:bg-transparent',
+					'group/select min-w-0 justify-between gap-1.5 font-normal',
+					// The ghost one fills as a whole under the pointer and while open with its glyph plate's color, so the plate
+					// merges into it, as macOS 27's form pop-up does; the plate sits 2px in from its end and 12px after the text
+					variant === 'ghost'
+						? 'hover:bg-fill-control data-popup-open:bg-fill-control active:bg-fill-selected gap-3 pr-0.5 pl-2.75 [--intent-text:var(--base-content)]'
+						: 'pr-1',
 					className
 				)}
 			>
@@ -53,12 +57,16 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				/>
 				<SelectPrimitive.Icon
 					className={cn(
-						'text-muted flex size-4 shrink-0 items-center justify-center rounded-full [--icon-stroke:var(--icon-stroke-control)]',
-						variant === 'ghost' &&
-							'bg-fill-hover group-hover/select:bg-fill-pressed group-data-popup-open/select:bg-fill-pressed'
+						'flex shrink-0 items-center justify-center rounded-full',
+						// macOS 27's form pop-up: SF's semibold glyph on a 20px round plate of the control fill
+						variant === 'ghost'
+							? 'bg-fill-control text-base-content size-5 [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
+							: 'text-muted size-4 [--icon-stroke:var(--icon-stroke-control)]'
 					)}
 				>
-					<ChevronsUpDownIcon className="size-(--icon-xs)" />
+					<PopUpChevronsIcon
+						className={variant === 'ghost' ? 'size-(--icon-sm)' : 'size-(--icon-xs)'}
+					/>
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>

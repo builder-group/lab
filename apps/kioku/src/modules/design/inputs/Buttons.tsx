@@ -316,7 +316,7 @@ const VARIANTS: Record<
 	{ rule: string; intents: readonly TButtonIntent[]; label: (intent: TButtonIntent) => string }
 > = {
 	solid: {
-		rule: "macOS's push button and the default: a plate on a hairline; primary for the one action that finishes, error for one that can't be undone",
+		rule: "macOS's push button and the default, glass off: a flat plate of the control fill; primary for the one action that finishes, error for one that can't be undone",
 		intents: BUTTON_INTENTS,
 		label: (intent) =>
 			({ neutral: 'Copy', primary: 'Save version', error: 'Delete forever' })[intent]
@@ -332,9 +332,9 @@ const VARIANTS: Record<
 		label: (intent) => (intent === 'error' ? 'Move to Trash' : 'Set property')
 	},
 	outline: {
-		rule: "A setting's action beside text it acts on, a hairline that holds on any surface",
-		intents: ['neutral', 'error'],
-		label: (intent) => (intent === 'error' ? 'Disconnect' : 'Reveal in Finder')
+		rule: "A button inside a page's content, as Notion draws a filtered view's Edit filters: a hairline on any surface",
+		intents: ['neutral'],
+		label: () => 'Edit filters'
 	},
 	link: {
 		rule: 'An action inside running text, in link blue',
