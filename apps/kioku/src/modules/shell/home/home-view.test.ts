@@ -3,7 +3,7 @@ import type { PageCard, WorkspaceGlimpse } from '@/environment';
 import { homeRecents, previewPage, type TGlimpseState } from './home-view';
 
 function card(path: string): PageCard {
-	return { path, isDatabase: false, title: path, icon: null, crumbs: [], edited: 1, lines: [] };
+	return { path, isDatabase: false, title: path, icon: null, crumbs: [], edited: 1 };
 }
 
 function glimpse(pages: PageCard[], latest: PageCard | null = null): WorkspaceGlimpse {

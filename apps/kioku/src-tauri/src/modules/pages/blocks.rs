@@ -227,12 +227,6 @@ pub fn glimpse(root: &Path, host: &str, link: &str) -> Result<Option<PageGlimpse
     }));
 }
 
-/// The first lines of the page `text` without its title, as much as a card shows, such as Home's preview of a page
-pub fn page_lines(text: &str) -> Vec<String> {
-    let document = kioku_markdown::parse(text);
-    return glimpse_lines(body_blocks(&document, text));
-}
-
 /// The blocks of `document`, the page `text`, without its title: a page's leading heading is its title while it has
 /// no `title:`, which a card shows already
 fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::Block] {
