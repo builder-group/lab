@@ -150,7 +150,8 @@ function dropRing(target: EventTarget | null): void {
 		!active.matches(':focus-visible') ||
 		isTextEntry(active) ||
 		// Focus moved out of a popup for a moment would close it
-		active.closest(FLOATING) != null
+		active.closest(FLOATING) != null ||
+		isItemWithin(active, target)
 	) {
 		return;
 	}
@@ -159,6 +160,19 @@ function dropRing(target: EventTarget | null): void {
 }
 
 const FLOATING = `${POPUPS}, [role="dialog"], [role="menu"], [role="listbox"]`;
+
+// The items of a widget that keeps focus itself while the pointer picks among them
+const ITEMS = 'td, th, tr, [role="gridcell"], [role="row"], [role="option"]';
+
+/**
+ * Whether `target` is an item inside `active`, such as a cell of a table's grid, which keeps focus while a Shift+click
+ * extends its selection: moving its focus away for a moment would end that selection
+ */
+function isItemWithin(active: HTMLElement, target: Node): boolean {
+	const element = target instanceof Element ? target : target.parentElement;
+	const item = element?.closest(ITEMS);
+	return item != null && item !== active && active.contains(item);
+}
 
 function isTextEntry(element: HTMLElement): boolean {
 	return element.isContentEditable || element.matches('input, textarea, select');
