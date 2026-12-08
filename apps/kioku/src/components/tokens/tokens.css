@@ -286,7 +286,8 @@
  * preview from its own roles
  *
  * - Quieter text, base-content mixed toward the window, so each stays one color on any surface: secondary text,
- *   macOS's secondary label (muted), then hints and meta (subtle), then icons, placeholders and the faintest marks
+ *   macOS's secondary label (muted), also a Settings row's hint as macOS's form subtitle, then meta and group labels
+ *   (subtle), then icons, placeholders and the faintest marks
  *   (faint), and a disabled control's label and glyph, macOS's disabled control text at a quarter
  * - The fills of the states, AppKit's: quaternary (subtle), tertiary (hover), secondary (pressed) and system
  *   (selected) fill
@@ -513,6 +514,8 @@
 	--h-picker: 380px;
 	/* Settings' column, System Settings': 640px inside 20px margins */
 	--w-settings-column: 680px;
+	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
+	--gap-settings-group: 30px;
 	/* The text column of a row of examples on Settings › Components, so the examples of every row start in one line */
 	--w-setting-label: 240px;
 	/* The shortest a setting's text gets beside its control before the control wraps under it */
