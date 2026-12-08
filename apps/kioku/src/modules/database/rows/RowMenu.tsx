@@ -2,6 +2,7 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import {
 	CopyIcon,
+	CornerUpRightIcon,
 	EmojiPicker,
 	LinkIcon,
 	MenuItem,
@@ -22,9 +23,9 @@ import { moveToTrash, nodeOf, propertyChange, useWorkspace, type TOpenMode } fro
 /**
  * A row's or a card's menu, opened by right-clicking it or a click on a table row's handle, as Notion's: open it as
  * its view does, with that place's icon as the row's Open shows it, in the side peek or in a new tab, add it to
- * Favorites, edit its icon, copy its link, duplicate it and move it to Trash. On a row among selected rows it acts on
- * all of them, offering what fits several. Notion's Edit property, Comment and Move to stay out: a row's values are
- * edited in its cells, and one person has no comments.
+ * Favorites, edit its icon, copy its link, duplicate it, move it to another page or database, as the page menu's Move
+ * to… does, and move it to Trash. On a row among selected rows it acts on all of them, offering what fits several.
+ * Notion's Edit property and Comment stay out: a row's values are edited in its cells, and one person has no comments.
  */
 export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 	const { target, onClose, onOpen, openAs } = props;
@@ -91,6 +92,13 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 					<CopyIcon />
 					Duplicate
 				</MenuItem>
+				{isOne ? (
+					// The page menu's Move to…, through the one request its dialog answers
+					<MenuItem onClick={() => workspace.$movingPath.set(first)}>
+						<CornerUpRightIcon />
+						Move to…
+					</MenuItem>
+				) : null}
 				<MenuSeparator />
 				<MenuItem
 					intent="error"

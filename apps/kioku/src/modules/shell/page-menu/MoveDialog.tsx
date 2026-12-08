@@ -11,20 +11,21 @@ import {
 import type { FileEntry } from '@/environment';
 import { rankMatch } from '@/lib';
 import { PageIcon, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
-import type { ShellCx } from '../ShellCx';
 
 /**
  * "Move to…": picks a page or database to put a page or database inside, or the top level, like Notion's. A page
  * moved into a database becomes one of its rows. The sidebar's pages and databases are listed; a database's rows,
  * which the sidebar leaves out, and the pages inside them are found by typing, as in Notion.
  */
-export const MoveDialog: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
-	const path = useFeatureState(shell.$movingPath);
+export const MoveDialog: React.FC = () => {
+	const workspace = useWorkspace();
+	const path = useFeatureState(workspace.$movingPath);
 	return (
-		<Dialog open={path != null} onOpenChange={(open) => !open && shell.$movingPath.set(null)}>
+		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
 			<DialogContent size="palette" aria-label="Move to" className="max-h-[min(420px,60vh)]">
-				{path != null ? <MoveList path={path} onDone={() => shell.$movingPath.set(null)} /> : null}
+				{path != null ? (
+					<MoveList path={path} onDone={() => workspace.$movingPath.set(null)} />
+				) : null}
 			</DialogContent>
 		</Dialog>
 	);

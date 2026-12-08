@@ -110,8 +110,6 @@ export class ShellCx {
 	readonly $isTrashOpen = createState(false);
 	/** What Trash's search starts with as it opens, such as ⌘K's query from its "Search deleted pages" */
 	readonly $trashQuery = createState('');
-	/** The page or database "Move to…" is choosing a place for */
-	readonly $movingPath = createState<string | null>(null);
 	/**
 	 * The page ⌘⇧R renames: its sidebar row takes it and renames in place, or else its title gets the keys with its
 	 * text selected, see `runPageKey`
@@ -451,7 +449,7 @@ export class ShellCx {
 			return true;
 		}
 		if (key === 'moveTo') {
-			this.$movingPath.set(path);
+			this.workspace.$movingPath.set(path);
 			return true;
 		}
 		this.$renamingPath.set(path);

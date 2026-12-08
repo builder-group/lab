@@ -61,6 +61,29 @@ test.describe('right-click menus', () => {
 			.click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
 		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(true);
+
+		// Move to… is the page menu's, for the row it opened on
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Bo Sample 2' })
+			.getByText('Bo Sample 2')
+			.click({ button: 'right' });
+		await page.getByRole('menuitem', { name: 'Move to…' }).click();
+		const move = page.getByRole('dialog', { name: 'Move to' });
+		await move.getByRole('option', { name: 'Top level', exact: true }).click();
+		await expect.poll(() => playground.exists('bo-sample-2.md')).toBe(true);
+		await expect(move).toBeHidden();
+		await openDatabase(page, 'People');
+		await expect(page.getByRole('row').filter({ hasText: 'Bo Sample 2' })).toHaveCount(0);
+
+		// A copy again, for Move to Trash
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Bo Sample' })
+			.getByText('Bo Sample')
+			.click({ button: 'right' });
+		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(true);
 		await page
 			.getByRole('row')
 			.filter({ hasText: 'Bo Sample 2' })

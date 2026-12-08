@@ -92,6 +92,11 @@ export class WorkspaceCx {
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
+	 * The page or database "Move to…" is choosing a place for, asked from any of its menus, a page's ⋯ or a database
+	 * row's; the shell's Move to dialog shows while it is set
+	 */
+	readonly $movingPath = createState<string | null>(null);
+	/**
 	 * A block a link to it or a copy's original opens its page at, by its anchor: the page selects and shows it once
 	 * its text is in, then sets this back to `null`
 	 */
