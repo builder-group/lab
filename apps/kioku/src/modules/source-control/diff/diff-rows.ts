@@ -341,6 +341,20 @@ function markOf(rows: TDiffRow[]): TChangeKind {
 	return isAdding && isRemoving ? 'change' : isAdding ? 'add' : 'del';
 }
 
+/** Whether the blocks hold no line on `side` but of the side's first top-level block, such as a leading heading */
+export function holdsOnlyFirstBlock(
+	blocks: TDiffBlock[],
+	lines: TPageBlocks,
+	side: 'before' | 'after'
+): boolean {
+	return blocks
+		.flatMap((b) => b.rows)
+		.every((row) => {
+			const line = row.at[side];
+			return line == null || (lines[side][line] ?? -1) <= 0;
+		});
+}
+
 /** The Markdown of unchanged blocks, for the page's own renderer */
 export function blocksText(blocks: TDiffBlock[]): string {
 	return `${blocks

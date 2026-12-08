@@ -281,7 +281,8 @@ export interface TAuthorLine {
 
 /**
  * How a review shows a page as the page does: its header with its icon and `title`, and its Markdown read-only
- * through the page's own renderer, every block of it shown, with its changes against `before` marked when given. The
+ * through the page's own renderer, every block of it shown but a leading heading that is the title, with its changes
+ * against `before` marked when given. The
  * page module uses this one, so the shell provides both from it, see `Workbench`.
  */
 export interface TPageRender {

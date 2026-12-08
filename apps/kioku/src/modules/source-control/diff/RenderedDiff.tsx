@@ -7,11 +7,13 @@ import { usePageBlocks } from '../use-review-data';
 import {
 	blocksText,
 	diffSegments,
+	holdsOnlyFirstBlock,
 	isWordless,
 	sideText,
 	wordsPart,
 	type TChangePart,
-	type TDiffBlock
+	type TDiffBlock,
+	type TDiffSegment
 } from './diff-rows';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
 import { propertyChanges, type TPart } from './parts';
@@ -25,6 +27,8 @@ import { ViewBlockChange } from './ViewChanges';
  * has a bar in the margin. `renderActions` gives a change its own actions, shown on hover or focus in the margin on
  * its right. A new page, `isNew`, reads as the page with only the bar beside it, as VS Code opens a new file and
  * Notion shows a version, since every word of it would be highlighted and the header already says it was created.
+ * A leading level-1 heading that is the page's title shows only in the header, as on the page, so the section that
+ * starts the body is told so (`bodyStarts`).
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 	const {
@@ -42,9 +46,18 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 	);
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	useScrollToFirstChange(rootRef, isScrolledToFirst && segments != null);
-	if (segments == null) {
+	if (read == null || segments == null) {
 		return null;
 	}
+	// Whether the segment at `i` holds the side's leading heading that is the page's title, and whether that is all
+	const starts = bodyStarts(segments);
+	const isTitleOnly = (i: number, side: 'before' | 'after'): boolean =>
+		read.isHeadingTitle[side] &&
+		starts[side] === i &&
+		holdsOnlyFirstBlock(segments[i]?.blocks ?? [], read.blocks, side);
+	// A change of only the title shows the heading as a block, so the change has something to mark
+	const titleIn = (i: number, side: 'before' | 'after'): boolean =>
+		read.isHeadingTitle[side] && starts[side] === i && !isTitleOnly(i, side);
 	return (
 		// A page as it was shows no placeholders: an empty list item is a bullet, not "List", since nobody types here
 		<div
@@ -54,10 +67,13 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
 					const text = blocksText(segment.blocks);
-					return text.trim() === '' ? null : (
+					// Unchanged, the title shows only in the header
+					return text.trim() === '' || isTitleOnly(i, 'after') ? null : (
 						// Unchanged stretches have no identity beyond their order
 						// eslint-disable-next-line @eslint-react/no-array-index-key
-						<React.Fragment key={`same:${i}`}>{renderPart(text)}</React.Fragment>
+						<React.Fragment key={`same:${i}`}>
+							{renderPart(text, { isHeadingTitle: titleIn(i, 'after') })}
+						</React.Fragment>
 					);
 				}
 				// Only empty blocks added or removed, such as a template's bullets: shown as they are, without a bar
@@ -69,7 +85,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 				) {
 					return after.trim() === '' ? null : (
 						<React.Fragment key={`change:${segment.changes.join(',')}`}>
-							{renderPart(after)}
+							{renderPart(after, { isHeadingTitle: titleIn(i, 'after') })}
 						</React.Fragment>
 					);
 				}
@@ -81,7 +97,13 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						changes={segment.changes}
 						actions={renderActions?.(segment.changes)}
 					>
-						<ChangeBody blocks={segment.blocks} isNew={isNew} renderPart={renderPart} />
+						<ChangeBody
+							blocks={segment.blocks}
+							isNew={isNew}
+							isTitleBefore={titleIn(i, 'before')}
+							isTitleAfter={titleIn(i, 'after')}
+							renderPart={renderPart}
+						/>
 					</ChangeSection>
 				);
 			})}
@@ -101,34 +123,62 @@ interface TRenderedDiffProps {
 	renderActions?: (changes: number[]) => React.ReactNode;
 }
 
-/** Renders a page's Markdown as the page does, with its changes against `before` marked when given */
-export type TRenderPart = (markdown: string, before?: string) => React.ReactNode;
+/**
+ * Renders a page's Markdown as the page does, with its changes against `before` marked when given, and without its
+ * leading level-1 heading when `isHeadingTitle` says the Markdown starts the page's body and that heading is its title
+ */
+export type TRenderPart = (
+	markdown: string,
+	options?: { before?: string; isHeadingTitle?: boolean }
+) => React.ReactNode;
+
+/**
+ * The segment that starts the body on each side: the first with words on that side, past the frontmatter's change,
+ * which reads in words above it. A leading heading that is the page's title is in it, `-1` on a side without words.
+ */
+export function bodyStarts(segments: TDiffSegment[]): { before: number; after: number } {
+	const start = (side: 'before' | 'after'): number =>
+		segments.findIndex(
+			(segment) =>
+				!(segment.kind === 'change' && wordsPart(segment.blocks)?.kind === 'properties') &&
+				sideText(segment.blocks, side).trim() !== ''
+		);
+	return { before: start('before'), after: start('after') };
+}
 
 /**
  * A changed section's blocks: as the page has them now with their changes marked, or a marker when they were
  * removed. The page's properties, or a database view on its own, read in words. A new page's blocks show unmarked.
  */
 const ChangeBody: React.FC<TChangeBodyProps> = (props) => {
-	const { blocks, isNew, renderPart } = props;
+	const { blocks, isNew, isTitleBefore, isTitleAfter, renderPart } = props;
 	const part = wordsPart(blocks);
 	if (part != null) {
 		return <ChangeContent part={part} isNew={isNew} />;
 	}
 	const after = sideText(blocks, 'after');
 	if (isNew) {
-		return renderPart(after);
+		return renderPart(after, { isHeadingTitle: isTitleAfter });
 	}
 	const before = sideText(blocks, 'before');
 	if (after.trim() === '') {
 		const count = blocks.filter((b) => sideText([b], 'before').trim() !== '').length;
-		return <RemovedBlocks count={count}>{renderPart(before)}</RemovedBlocks>;
+		return (
+			<RemovedBlocks count={count}>
+				{renderPart(before, { isHeadingTitle: isTitleBefore })}
+			</RemovedBlocks>
+		);
 	}
-	return renderPart(after, before);
+	return renderPart(after, { before, isHeadingTitle: isTitleAfter });
 };
 
 interface TChangeBodyProps {
 	blocks: TDiffBlock[];
 	isNew: boolean;
+	/** The blocks start the body before the change, with the page's title as their leading heading */
+	isTitleBefore: boolean;
+	/** The blocks start the body now, with the page's title as their leading heading */
+	isTitleAfter: boolean;
 	renderPart: TRenderPart;
 }
 

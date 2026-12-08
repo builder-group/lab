@@ -564,7 +564,8 @@ export const PAGE_RENDER: TPageRender = {
 	),
 	markdown: (path, markdown, options) => (
 		<PagePart
-			key={`${options?.before}\u0000${markdown}`}
+			// Read again when what it shows changes, which the editor reads once
+			key={`${options?.before}\u0000${markdown}\u0000${options?.isHeadingTitle === true}`}
 			path={path}
 			markdown={markdown}
 			before={options?.before}

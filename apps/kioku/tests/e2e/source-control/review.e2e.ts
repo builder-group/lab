@@ -240,6 +240,29 @@ test.describe('review in the page', () => {
 		await expectMarks();
 	});
 
+	test("should show a page's title from its leading heading once, in its header", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('plans.md', '# Garden plan\n\nTomatoes along the fence.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit('plans.md', '# Garden plan\n\nTomatoes along the sunny fence.\n', 'Sun');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = shownPane(page);
+		await expect(main.getByRole('group', { name: 'Change' }).locator('ins')).toHaveText('sunny');
+		// The header shows it, and the page's first section doesn't repeat it as a block
+		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
+		await expect(main.getByRole('textbox')).toHaveCount(1);
+		await expect(main.getByRole('textbox').getByText('Garden plan', { exact: true })).toHaveCount(
+			0
+		);
+	});
+
 	test('should show a removed nested item as its own struck line under its parent', async ({
 		page,
 		workspace
