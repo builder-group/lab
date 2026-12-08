@@ -1,6 +1,6 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { Button, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
+import { Button, Chip, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
 import { isNative, openLink } from '@/environment';
 import { cn, fileName, focusOnMount } from '@/lib';
 import { useWorkspace } from '../../workspace';
@@ -61,32 +61,22 @@ interface TFilesValueProps {
 
 const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 	const { file, url } = props;
-	const name = fileName(file);
 	return (
-		<Button
-			variant="bare"
-			size="auto"
-			title={file}
-			aria-label={`Open ${name}`}
-			onClick={(e) => {
-				e.stopPropagation();
-				if (url != null) {
-					openLink('url', url);
-				}
-			}}
-			className="bg-fill-subtle hover:bg-fill-hover text-base-content flex h-5 max-w-40 gap-1 px-1 text-xs"
-		>
-			{url != null && isImageFile(file) ? (
-				<img
-					src={url}
-					alt=""
-					className="size-(--icon-sm) shrink-0 rounded-(--radius-handle) object-cover"
-				/>
-			) : (
-				<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
-			)}
-			<span className="truncate">{name}</span>
-		</Button>
+		<Chip
+			title={fileName(file)}
+			icon={
+				url != null && isImageFile(file) ? (
+					<img
+						src={url}
+						alt=""
+						className="size-(--icon-sm) shrink-0 rounded-(--radius-handle) object-cover"
+					/>
+				) : (
+					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
+				)
+			}
+			onOpen={url != null ? () => openLink('url', url) : undefined}
+		/>
 	);
 };
 
