@@ -30,6 +30,18 @@ test.describe('nested choices', () => {
 			.filter({ has: page.getByRole('textbox', { name: 'Property name' }) });
 		await header(page, 'Tags').click();
 
+		// One focus mark at a time: ↓ takes the keys from the name into the rows, and the name's ring goes with them;
+		// ↑ brings both back
+		const name = page.getByRole('textbox', { name: 'Property name' });
+		await expect(name).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'solid');
+		await page.keyboard.press('ArrowDown');
+		await expect(page.getByRole('button', { name: 'Edit property' })).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'none');
+		await page.keyboard.press('ArrowUp');
+		await expect(name).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'solid');
+
 		// A hover opens Edit property beside the menu, which stays, and the keys stay in the name
 		await page.getByRole('button', { name: 'Edit property' }).hover();
 		const edit = page.getByRole('dialog', { name: 'Edit property' });
