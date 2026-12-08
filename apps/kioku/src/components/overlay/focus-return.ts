@@ -9,7 +9,7 @@ import { blurActive } from '../lib';
  *
  * - Focus comes back with a ring only when the popup was opened from the keyboard and what had focus showed one. A popup
  *   opened by the pointer gives focus back without a ring, however it closes, so the pointer never leaves a keyboard
- *   ring at rest.
+ *   ring at rest, even where an Escape closes it before focus went into it and WebKit rings the trigger for the key.
  * - An action that took focus outside the popup, such as Find in page, keeps it.
  * - A popup opened by a press remembers what had focus before the press, which can give focus to the trigger. The
  *   press counts until a key other than a modifier is pressed, however long the popup takes to open on a busy machine.
@@ -24,25 +24,42 @@ import { blurActive } from '../lib';
  */
 export function useFocusReturn(owner?: () => Element | null): TFocusReturn {
 	const beforeRef = React.useRef<TFocusedBefore | null>(null);
-	const remember = React.useCallback((focused: TFocusedBefore | null = focusedBeforeOpen()) => {
-		beforeRef.current = focused;
-	}, []);
+	const atOpenRef = React.useRef<Element | null>(null);
+	const remember = React.useCallback(
+		(
+			focused: TFocusedBefore | null = focusedBeforeOpen(),
+			atOpen: Element | null = document.activeElement
+		) => {
+			beforeRef.current = focused;
+			atOpenRef.current = atOpen;
+		},
+		[]
+	);
 	const forget = React.useCallback(() => {
 		beforeRef.current = null;
+		atOpenRef.current = null;
 	}, []);
 	const finalFocus = React.useCallback(
 		(closeType?: string): boolean => {
 			const before = beforeRef.current;
+			const atOpen = atOpenRef.current;
 			beforeRef.current = null;
+			atOpenRef.current = null;
 			const active = document.activeElement;
+			// Focus still where it was as the popup opened, such as on a trigger the opening click focused when a key
+			// closed the popup before focus went into it, wasn't taken by an action
+			const isWhereItWas = active != null && (active === atOpen || active === before?.element);
 			const isTaken =
-				active instanceof HTMLElement && active !== document.body && active.closest(POPUPS) == null;
+				active instanceof HTMLElement &&
+				active !== document.body &&
+				active.closest(POPUPS) == null &&
+				!isWhereItWas;
 			if (isTaken) {
 				return false;
 			}
 			const item = closeType === 'keyboard' ? owner?.() : null;
 			if (item instanceof HTMLElement && item.isConnected) {
-				item.focus({ preventScroll: true, focusVisible: before?.hasRing === true });
+				focusWithRing(item, before?.hasRing === true);
 				if (document.activeElement === item) {
 					return false;
 				}
@@ -52,7 +69,7 @@ export function useFocusReturn(owner?: () => Element | null): TFocusReturn {
 				blurActive();
 				return false;
 			}
-			before.element.focus({ preventScroll: true, focusVisible: before.hasRing });
+			focusWithRing(before.element, before.hasRing);
 			return false;
 		},
 		[owner]
@@ -61,8 +78,11 @@ export function useFocusReturn(owner?: () => Element | null): TFocusReturn {
 }
 
 export interface TFocusReturn {
-	/** Remembers what has focus now, or `focused`, read as the popup began to open */
-	remember: (focused?: TFocusedBefore | null) => void;
+	/**
+	 * Remembers what had focus before the popup opened, or `focused`, and what has it as the popup opens, `atOpen`,
+	 * such as the trigger a click focused
+	 */
+	remember: (focused?: TFocusedBefore | null, atOpen?: Element | null) => void;
 	forget: () => void;
 	/**
 	 * For the popup's `finalFocus`, which Base UI calls with how the popup closed, `keyboard` or the pointer's kind; it
@@ -72,20 +92,24 @@ export interface TFocusReturn {
 }
 
 /**
- * Rendered inside a popup, so it mounts as the popup opens: reads what has focus as it first renders, before the
- * popup or a field in it takes focus, and hands it to `onOpen`
+ * Rendered inside a popup, so it mounts as the popup opens: reads what had focus before it and what has it now as it
+ * first renders, before the popup or a field in it takes focus, and hands them to `onOpen`
  */
-export const RememberFocus: React.FC<{ onOpen: (focused: TFocusedBefore | null) => void }> = (
-	props
-) => {
+export const RememberFocus: React.FC<{
+	onOpen: (focused: TFocusedBefore | null, atOpen: Element | null) => void;
+}> = (props) => {
 	const { onOpen } = props;
-	const [focused] = React.useState(focusedBeforeOpen);
-	React.useLayoutEffect(() => onOpen(focused), [onOpen, focused]);
+	const [focused] = React.useState(() => ({
+		before: focusedBeforeOpen(),
+		atOpen: document.activeElement
+	}));
+	React.useLayoutEffect(() => onOpen(focused.before, focused.atOpen), [onOpen, focused]);
 	return null;
 };
 
 // The content components' surfaces, which focus left inside of is the popup's
-const POPUPS = '[data-slot="popover"], [data-slot="menu"], [data-slot="dialog"]';
+const POPUPS =
+	'[data-slot="popover"], [data-slot="menu"], [data-slot="dialog"], [data-slot="select-popup"]';
 
 /** What had focus before a popup opened, and whether it showed a focus ring */
 export interface TFocusedBefore {
@@ -155,8 +179,19 @@ function dropRing(target: EventTarget | null): void {
 	) {
 		return;
 	}
-	active.blur();
-	active.focus({ preventScroll: true, focusVisible: false });
+	focusWithRing(active, false);
+}
+
+/**
+ * Focuses `element` with a ring or without one. WebKit's heuristic gives the focused element a ring on any key, so an
+ * element that already has focus, such as a trigger a key reached before its popup took focus, is blurred first: a
+ * second `focus` on it would keep the ring it has.
+ */
+function focusWithRing(element: HTMLElement, hasRing: boolean): void {
+	if (document.activeElement === element && element.matches(':focus-visible') !== hasRing) {
+		element.blur();
+	}
+	element.focus({ preventScroll: true, focusVisible: hasRing });
 }
 
 const FLOATING = `${POPUPS}, [role="dialog"], [role="menu"], [role="listbox"]`;
