@@ -4,10 +4,12 @@ import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import {
 	box,
+	changeRow,
 	changesList,
 	expect,
 	expectPage,
 	historyList,
+	pointAt,
 	showChanges,
 	showHistory,
 	shownPane,
@@ -358,6 +360,38 @@ test.describe('history', () => {
 			.getByRole('listitem', { name: /^Today/ })
 			.first();
 		await expect(today.getByRole('button').first()).toHaveText(/^Greet again/);
+	});
+
+	test('should hover a version as Changes hovers a file, a fill lighter than the open one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('beds.md', '---\ntitle: Beds\n---\nThree raised beds.\n');
+		await workspace.open(page);
+		const history = await showHistory(page);
+		const fill = (row: Locator): Promise<string> =>
+			row.evaluate((element) => getComputedStyle(element).backgroundColor);
+		// The role resolved as the page draws it, since a fill reads in the browser's own color syntax
+		const role = (name: string): Promise<string> =>
+			page.evaluate((css) => {
+				const probe = document.createElement('div');
+				probe.style.backgroundColor = css;
+				document.body.append(probe);
+				const resolved = getComputedStyle(probe).backgroundColor;
+				probe.remove();
+				return resolved;
+			}, `var(${name})`);
+		const hover = await role('--fill-sidebar-hover');
+
+		// One hover for every row of the sidebar, half the open row's fill, never the general hover
+		const change = changeRow(page, 'Beds');
+		await pointAt(change);
+		await expect.poll(() => fill(change)).toBe(hover);
+		const version = versionRow(history, 'Create workspace');
+		await pointAt(version);
+		await expect.poll(() => fill(version)).toBe(hover);
+		expect(hover).not.toBe(await role('--fill-hover'));
+		expect(hover).not.toBe(await role('--fill-sidebar-selected'));
 	});
 
 	test('should load older versions as History scrolls, past the first 200', async ({
