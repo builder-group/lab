@@ -5,7 +5,7 @@ import { cn } from '../lib';
 /**
  * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step
  * below cards, with one edge in both themes, the card's shadow line, since in dark a rim inside it beside that line
- * draws a double edge against the window; `rows` divides its children with hairlines and draws its edge as a border,
+ * draws a double edge against the window, and the cards' clear border, so its content sits where a card's does; `rows` divides its children with hairlines and draws its edge as a border,
  * `--card-edge-line`, so a group of settings keeps all four sides on a 1x screen.
  */
 export const Card: React.FC<TCardProps> = (props) => {
@@ -23,7 +23,7 @@ export const cardVariants = cva('flex flex-col overflow-clip', {
 		variant: {
 			default:
 				'bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge)',
-			panel: 'bg-base-200 shadow-card rounded-(--radius-panel)',
+			panel: 'bg-base-200 shadow-card rounded-(--radius-panel) border-[0.5px] border-transparent',
 			ghost: 'rounded-(--radius-card) bg-transparent',
 			rows: 'bg-base-100 divide-separator divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-edge-line) shadow-(--card-edge-shadow)'
 		} satisfies Record<(typeof CARD_VARIANTS)[number], string>
