@@ -138,6 +138,8 @@ const TabPaneBody = React.memo<{
 	const isFolder = openKind === 'folder';
 	const shownPath = isPage || isDatabase || isFolder ? openPath : null;
 	const hasPanel = shownPath != null && !isFolder;
+	// The side peek covers the header's right end, so its actions there are out of reach, the keys' too, until it closes
+	const isUnderPeek = useCompute(workspace.$peek, (peek) => peek?.mode === 'side_peek');
 	return (
 		<>
 			<PagePane
@@ -148,7 +150,11 @@ const TabPaneBody = React.memo<{
 					<WindowHeader
 						className="pr-1.5 pl-4"
 						trailing={
-							shownPath != null && !isFolder ? <PageActions path={shownPath} shell={shell} /> : null
+							shownPath != null && !isFolder ? (
+								<div inert={isUnderPeek} className="contents">
+									<PageActions path={shownPath} shell={shell} />
+								</div>
+							) : null
 						}
 					>
 						{shownPath != null ? (

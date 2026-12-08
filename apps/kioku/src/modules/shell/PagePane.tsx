@@ -20,7 +20,7 @@ import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
  * peek are each one, so the panel looks and behaves the same in both. The panel is a side surface, docked as part of the
  * pane behind a separator, the pane's full height beside the header and the page, which narrows beside it, as Notion's
  * does. The page renders the panel's body into the slot `children` gets. Beside a side peek, the tab's page lays out
- * by `BESIDE_PEEK_LAYOUT`.
+ * by `BESIDE_PEEK_LAYOUT`, and its header runs on under the peek, which covers its right end with its own bar.
  */
 export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	const { shell, pane, header, panel, isPage = false, scrollRef, children } = props;
@@ -40,7 +40,12 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	);
 	const width = useSideWidth(frame, fit);
 	const isShown = panel != null && shell.showsPanel(pane);
-	const isBesidePeek = isPage && pane === 'tab' && peek?.mode === 'side_peek';
+	const isUnderPeek = pane === 'tab' && peek?.mode === 'side_peek';
+	const isBesidePeek = isPage && isUnderPeek;
+	// Under a side peek, the tab's header keeps the card's whole width and runs on under the peek, as Notion's top bar
+	// does, so the peek's bar is the one toolbar at the top right rather than a second one beside the page's
+	const card = isUnderPeek ? (frame?.closest<HTMLElement>('[data-slot="card"]') ?? null) : null;
+	const cardWidth = useSideWidth(card, wholeWidth);
 	// A database has Info alone
 	const view = panel?.views.includes(state.view) === true ? state.view : 'info';
 	const resize = React.useMemo(() => panelResize(shell), [shell]);
@@ -65,7 +70,10 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 			ref={setFrame}
 			className="relative grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)]"
 		>
-			<div className="col-start-1 row-start-1 min-w-0">
+			<div
+				style={isUnderPeek && Number.isFinite(cardWidth) ? { width: cardWidth } : undefined}
+				className="col-start-1 row-start-1 min-w-0"
+			>
 				<PanePanelContext value={paneState}>{header}</PanePanelContext>
 			</div>
 			{/* Floating bars, such as a version's or selected rows', show at the page's foot */}
@@ -121,6 +129,9 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 	);
 };
 
+// A pane's whole inner width, for `useSideWidth` to follow
+const wholeWidth = (width: number): number => width;
+
 /**
  * Draws the scroll bars of `scroller` anew as `style` changes, so its new bars show. WebKit keeps the bars an element
  * was first drawn with: a tall page that only got `scrollbar-x` as a side peek opened kept its overlay bars, with no
@@ -145,8 +156,7 @@ function useScrollBarsRedrawn(scroller: HTMLElement | null, style: unknown): voi
  * scrolls sideways as well as down, as Notion's does, under a scroll bar that keeps its room and shows under the
  * pointer, as a wide board's does, so the part cut at the peek's edge can be reached, with the bar down its side at the
  * edge in view. A full-width page keeps that width too, where Notion keeps its whole width hidden behind the
- * peek. Its columns, tables and callouts then never squash, while the pane's header keeps to the width in view, so its
- * actions stay in reach. A database's own page narrows as it does elsewhere, since its views scroll sideways
+ * peek. Its columns, tables and callouts then never squash. A database's own page narrows as it does elsewhere, since its views scroll sideways
  * themselves, one scroll for each thing; the page panel, a narrow window and the peeks' own pages narrow as Notion's do.
  */
 const BESIDE_PEEK_LAYOUT = 'min-w-(--w-page-column)';

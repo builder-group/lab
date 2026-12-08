@@ -234,7 +234,7 @@ test.describe('side surfaces', () => {
 			await historyRow(peekPanel).focus();
 			// From off the button the last click left the pointer on, whose tooltip shows again only once it was left
 			await page.mouse.move(0, 0);
-			await tabInfo.hover();
+			await peek.getByRole('button', { name: 'Open as full page' }).hover();
 			await expect(page.locator('[data-slot="tooltip"]')).toBeVisible();
 			await expect(historyRow(peekPanel)).toBeFocused();
 			await page.keyboard.press('Escape');
@@ -247,18 +247,10 @@ test.describe('side surfaces', () => {
 			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
 			await expect.poll(() => placeIn(tabPanel, pane)).toBe('level with the header');
 			await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
-
-			// The tab's Page info beside a peek takes its place back: the peek closes and the tab's panel shows
-			await openRow(page, 'Piranesi');
-			await expect(peek).toBeVisible();
-			await expect(tabPanel).toBeHidden();
-			await tabInfo.click();
-			await expect(peek).toBeHidden();
-			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
 		});
 	}
 
-	test('should lay a page out at a normal page’s width beside the side peek and scroll it sideways, its header in view, full width or not', async ({
+	test('should lay a page out at a normal page’s width beside the side peek and scroll it sideways, its header under the peek, full width or not', async ({
 		page,
 		workspace
 	}) => {
@@ -316,7 +308,7 @@ test.describe('side surfaces', () => {
 		const normal = await columnWidths();
 
 		// Beside the peek in a narrow window, the page keeps a normal page's width, so its columns keep theirs, and
-		// scrolls sideways under a scroll bar that keeps its room, while its header keeps to the width in view
+		// scrolls sideways under a scroll bar that keeps its room
 		await page.setViewportSize({ width: 1000, height: 760 });
 		await peekLink();
 		const column = await pageColumn(page);
@@ -331,16 +323,15 @@ test.describe('side surfaces', () => {
 				(element) => (element as HTMLElement).offsetHeight - element.clientHeight
 			)
 		).toBeGreaterThan(0);
+		// The tab's header runs on under the peek, as Notion's top bar does, so the peek's bar is the one toolbar at the
+		// top right, with the page's actions under it
 		const header = pane.locator('header').first();
 		const peekBox = await box(sidePeek(page));
 		await expect
-			.poll(async () => (await box(header)).x + (await box(header)).width)
-			.toBeLessThanOrEqual(peekBox.x + 1);
-		for (const name of ['Page info', 'Page actions']) {
-			const button = pane.getByRole('button', { name }).first();
-			await expect(button).toBeInViewport();
-			expect(overlaps(await box(button), peekBox)).toBe(false);
-		}
+			.poll(async () => Math.round((await box(header)).x + (await box(header)).width))
+			.toBe(Math.round(peekBox.x + peekBox.width));
+		const actions = header.locator('[data-slot="toolbar-capsule"]').first();
+		expect(overlaps(await box(actions), peekBox)).toBe(true);
 
 		// Scrolled to the cut part and closed, the page fits its pane again, back at its start
 		await scroll.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
