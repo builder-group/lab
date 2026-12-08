@@ -119,7 +119,7 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 
 const STATUSES: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
 	modified: { letter: 'E', label: 'Edited', className: 'text-warning-ink' },
-	added: { letter: 'N', label: 'New', className: 'text-success' },
+	added: { letter: 'N', label: 'New', className: 'text-success-ink' },
 	deleted: { letter: 'D', label: 'Deleted', className: 'text-error-ink' },
 	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
 };

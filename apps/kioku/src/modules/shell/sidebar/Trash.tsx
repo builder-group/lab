@@ -8,7 +8,6 @@ import {
 	Popover,
 	PopoverContent,
 	SearchField,
-	Spinner,
 	Table2Icon,
 	tellError,
 	toasts,
@@ -146,7 +145,7 @@ const TrashList: React.FC<{ initialQuery: string; onClose: () => void }> = (prop
 				className="min-h-0 flex-1 overflow-y-auto px-(--menu-inset) pb-(--menu-inset)"
 			>
 				{items == null ? (
-					<EmptyState variant="panel" title={<Spinner />} />
+					<EmptyState variant="panel" isLoading />
 				) : shown.length === 0 ? (
 					<EmptyState
 						variant="panel"

@@ -241,7 +241,13 @@ const OptionsValue: React.FC<{
 	// In the order they show, groups and all
 	const shown = groups != null ? groups.flatMap((g) => g.options) : options;
 	const listRef = React.useRef<HTMLDivElement>(null);
-	const navigation = useListNavigation({ count: shown.length, resetKey: query, listRef });
+	// Opens with nothing highlighted, as a picker of values does, and highlights the first match once something is typed
+	const navigation = useListNavigation({
+		count: shown.length,
+		resetKey: query,
+		initial: needle === '' ? -1 : 0,
+		listRef
+	});
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		if (event.nativeEvent.isComposing || !shown.length) {

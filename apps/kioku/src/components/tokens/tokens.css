@@ -94,6 +94,8 @@
 	--amber-600: oklch(62% 0.125 85);
 	--coral-400: oklch(66% 0.14 25);
 	--coral-500: oklch(55% 0.15 27);
+	--green-300: oklch(80% 0.17 150);
+	--green-600: oklch(53% 0.13 150);
 }
 
 /*
@@ -140,10 +142,11 @@
 	--primary-content: var(--gray-0);
 	/*
 	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
-	 * a link in a page, warning's and error's. Dark needs them lighter than the fill.
+	 * a link in a page, success's, warning's and error's. Dark needs them lighter than the fill.
 	 */
 	--primary-ink: var(--primary);
 	--link: var(--blue-600);
+	--success-ink: var(--green-600);
 	--warning-ink: var(--amber-600);
 	--error-ink: var(--coral-500);
 	/*
@@ -249,6 +252,7 @@
 	--control: oklch(100% 0 0 / 0.247);
 	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
 	--link: var(--blue-300);
+	--success-ink: var(--green-300);
 	--warning-ink: var(--yellow-200);
 	--error-ink: var(--coral-400);
 	--warning-content: var(--gray-950);
@@ -348,6 +352,7 @@
 	--color-success-content: var(--success-content);
 	--color-warning: var(--warning);
 	--color-warning-content: var(--warning-content);
+	--color-success-ink: var(--success-ink);
 	--color-warning-ink: var(--warning-ink);
 	--color-error: var(--error);
 	--color-error-content: var(--error-content);
@@ -409,6 +414,8 @@
 	--radius-row: calc(var(--radius-overlay) - var(--menu-inset));
 	--radius-button: var(--macos-control-radius);
 	--radius-card: 8px;
+	/* A box that opens in place over a value, such as a table cell's editor, Notion's: a cell's square, barely rounded */
+	--radius-in-place: var(--radius-handle);
 	/*
 	 * Menus, popovers, toasts and floating bars, macOS's menu: one corner for every small floating surface, since most
 	 * of Kioku's popovers are lists of rows like a menu, where macOS rounds a popover to 15. A dialog and ⌘K are panels

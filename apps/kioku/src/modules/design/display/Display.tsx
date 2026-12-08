@@ -111,7 +111,7 @@ const Display: React.FC = () => (
 		>
 			<Row
 				label="Sizes"
-				rule="2xs in a dense mark, xs and sm beside text, base in a header, lg on its own"
+				rule="10, 16, 20, 24, 32 and 64: 2xs in a dense mark, xs to md beside text and in rows, base in a header, lg on its own; every size rounds at a quarter of its side with letters at 45% of it, avatarTile, which an agent's logo tile shares"
 			>
 				{AVATAR_SIZES.map((size) => (
 					<Avatar key={size} size={size} name="Ada Lovelace" />
@@ -155,6 +155,12 @@ const Display: React.FC = () => (
 					</EmptyState>
 				</Row>
 			))}
+			<Row
+				label="EmptyState loading"
+				rule="isLoading: a spinner where the empty line would be, after a moment, so a quick load shows nothing; loading and empty share one place"
+			>
+				<EmptyState variant="list" isLoading className="w-64" />
+			</Row>
 		</Section>
 	</>
 );

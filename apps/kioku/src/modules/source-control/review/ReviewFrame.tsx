@@ -72,6 +72,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								value={settings.mode}
 								onValueChange={settings.setMode}
 								options={MODES}
+								size="large"
 							/>
 						) : null}
 						{action != null ? <div className="flex items-center gap-1">{action}</div> : null}

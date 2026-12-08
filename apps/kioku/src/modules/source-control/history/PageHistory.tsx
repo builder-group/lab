@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, EmptyState, Row, Spinner } from '@/components';
+import { Button, EmptyState, Row } from '@/components';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
@@ -15,7 +15,6 @@ import { ActorMark } from '../ActorMark';
 import { authorWords, versionAuthors, versionByline, type TAuthor } from '../authors';
 import { reviewItems } from '../review-items';
 import { onTreeKeyDown } from '../tree-keys';
-import { useIsSlow } from './use-history';
 
 /**
  * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who
@@ -41,7 +40,6 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	const [clicked, setClicked] = React.useState<{ key: string; focus: number } | null>(null);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const now = useNow(60_000);
-	const isSlow = useIsSlow(versions == null);
 
 	const rows: TRow[] = [
 		...(waiting != null
@@ -71,7 +69,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	}, [focus, newest == null]);
 
 	if (versions == null && waiting == null) {
-		return isSlow ? <EmptyState variant="list" title={<Spinner />} /> : null;
+		return <EmptyState variant="list" isLoading />;
 	}
 	if (!rows.length) {
 		return <EmptyState variant="list" title="No versions yet" />;

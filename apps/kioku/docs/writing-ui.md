@@ -81,7 +81,7 @@ Color comes in two layers, in the UI library's `src/components/tokens/tokens.css
 | `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
 | `accent`, `accent-content`       | what waits for the person                                                                                                            |
 | `info`, `info-content`           | neutral news                                                                                                                         |
-| `success`, `success-content`     | what worked, and added text in a diff                                                                                                |
+| `success`, `success-content`     | what worked, and added text in a diff; `success-ink` is its color as text or a check: a New file's letter, an added line's number    |
 | `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |
 | `error`, `error-content`         | destructive actions and failures; `error-ink` is its color as text: deleted text in a diff, an error message, a destructive menu row |
 

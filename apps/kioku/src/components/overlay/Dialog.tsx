@@ -13,11 +13,19 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
-/** A dialog: centered, or for the command palette 15% from the top so results grow downwards */
+/**
+ * A dialog: centered, or for the command palette 15% from the top so results grow downwards. It opens with focus on its
+ * first field or button, as a macOS sheet does, never on the close button in its corner.
+ */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
-	const { size = 'base', finalFocus, className, children, ...rest } = props;
+	const { size = 'base', initialFocus, finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
+	const popupRef = React.useRef<HTMLDivElement>(null);
+	const firstControl = (): HTMLElement | true =>
+		popupRef.current?.querySelector<HTMLElement>(FIRST_FIELD) ??
+		popupRef.current?.querySelector<HTMLElement>(FIRST_BUTTON) ??
+		true;
 	return (
 		<DialogPrimitive.Portal container={usePortalContainer()}>
 			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -26,7 +34,9 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
 				<DialogPrimitive.Popup
 					data-slot="dialog"
+					ref={popupRef}
 					className={cn(dialogVariants({ size }), className)}
+					initialFocus={initialFocus ?? firstControl}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
@@ -39,6 +49,11 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 };
 
 export type TDialogContentProps = DialogPrimitive.Popup.Props & VariantProps<typeof dialogVariants>;
+
+// What a dialog focuses first: its first field, else its first button other than the header's close button
+const FIRST_FIELD =
+	'input:not([type="hidden"]):not([disabled]):not([aria-hidden="true"]), textarea:not([disabled]), [role="combobox"]';
+const FIRST_BUTTON = 'button:not([disabled]):not([data-dialog-close])';
 
 const dialogViewportVariants = cva(
 	'pointer-events-none fixed inset-0 z-(--z-dialog) flex h-dvh px-4',
@@ -80,6 +95,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 				<DialogPrimitive.Close
 					render={
 						<IconButton
+							data-dialog-close=""
 							label={labels.close}
 							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>

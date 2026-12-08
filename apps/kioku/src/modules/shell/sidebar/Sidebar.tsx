@@ -488,13 +488,13 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					aria-label={name}
 					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
-					<Avatar name={name} size="sm" />
+					<Avatar name={name} size="md" />
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
 			<MenuContent side="top" align="start" className="w-(--w-menu)">
 				<div className="text-base-content flex items-center gap-2 px-2 py-1.5 text-sm font-medium">
-					<Avatar name={name} size="sm" />
+					<Avatar name={name} size="md" />
 					<span className="truncate">{name}</span>
 				</div>
 				<MenuSeparator />

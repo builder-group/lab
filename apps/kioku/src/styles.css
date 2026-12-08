@@ -225,7 +225,7 @@
 	--diffs-bg-context-override: var(--base-100);
 	--diffs-bg-context-gutter-override: var(--base-100);
 	--diffs-bg-separator-override: var(--base-100);
-	--diffs-addition-color-override: var(--success);
+	--diffs-addition-color-override: var(--success-ink);
 	--diffs-deletion-color-override: var(--error-ink);
 	--diffs-bg-addition-override: var(--success);
 	--diffs-bg-deletion-override: var(--error);
