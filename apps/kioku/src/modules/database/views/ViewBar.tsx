@@ -897,9 +897,6 @@ function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label:
 	];
 }
 
-// A Properties row's height, the panel's menu row, which a drag moves by
-const ROW_HEIGHT = 24;
-
 /** Shows the view in `layout`, with what that layout fills in written, see `TViews.inLayout` */
 function switchLayout(views: TViews, layout: TLayout): void {
 	void tryOrTell("Couldn't change the layout", async () => {
@@ -920,7 +917,13 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 	const { views, properties } = props;
 	const shown = columnsOf(views.columns, properties);
 	const hidden = properties.filter((p) => !shown.includes(p));
-	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
+	const [drag, setDrag] = React.useState<{
+		from: number;
+		to: number;
+		startY: number;
+		// A row's height as drawn, the menu row at the interface size, which the drag moves by
+		step: number;
+	} | null>(null);
 	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));
 	const names = shown.map((p) => p.name);
 	// Columns naming no property, such as after a rename outside Kioku; the title shows anyway
@@ -964,21 +967,18 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 				</Button>
 			</div>
 			{ordered.map((property, i) => (
-				<div
-					key={property.name}
-					className={cn(row, drag?.to === i && 'bg-fill-hover')}
-					style={{ height: ROW_HEIGHT }}
-				>
+				<div key={property.name} className={cn(row, drag?.to === i && 'bg-fill-hover')}>
 					<span
 						aria-label={`Move ${property.name}`}
 						className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 						onPointerDown={(e) => {
 							e.currentTarget.setPointerCapture(e.pointerId);
-							setDrag({ from: i, to: i, startY: e.clientY });
+							const step = e.currentTarget.parentElement?.getBoundingClientRect().height ?? 24;
+							setDrag({ from: i, to: i, startY: e.clientY, step });
 						}}
 						onPointerMove={(e) => {
 							if (drag != null) {
-								const offset = Math.round((e.clientY - drag.startY) / ROW_HEIGHT);
+								const offset = Math.round((e.clientY - drag.startY) / drag.step);
 								const to = Math.max(0, Math.min(shown.length - 1, drag.from + offset));
 								if (to !== drag.to) {
 									setDrag({ ...drag, to });
