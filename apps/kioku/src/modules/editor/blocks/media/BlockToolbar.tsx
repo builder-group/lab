@@ -24,6 +24,8 @@ import {
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 	const { onMore, className, children } = props;
+	// A hairline only between groups, so ⋯ alone, as on a file without a reveal, has none before it
+	const hasTools = React.Children.toArray(children).length > 0;
 	return (
 		<Toolbar
 			aria-label="Block tools"
@@ -33,7 +35,7 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 			{children}
 			{onMore != null ? (
 				<>
-					<ToolbarSeparator />
+					{hasTools ? <ToolbarSeparator /> : null}
 					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
 						<EllipsisIcon />
 					</ToolbarButton>
