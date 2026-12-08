@@ -119,8 +119,8 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
 			isFullWidth={isFullWidth}
-			action={
-				<IconButton label="Discard changes" shortcut="⌘⌫" size="regular" onClick={discard}>
+			tools={
+				<IconButton label="Discard changes" shortcut="⌘⌫" size="large" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			}
@@ -318,7 +318,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				<Button
 					variant="solid"
 					intent="primary"
-					size="regular"
+					size="large"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndShow()}

@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, ChevronRightIcon, EmptyState } from '@/components';
+import { Button, ChevronRightIcon, EmptyState, Spinner } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
@@ -34,15 +34,16 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 	const isSlow = useIsSlow(versions == null);
 
 	if (versions == null) {
-		return isSlow ? <Skeleton /> : null;
+		// Loading shows where the empty list's line would, after a moment so a quick load shows nothing
+		return isSlow ? <EmptyState variant="list" title={<Spinner />} className="px-4.5" /> : null;
 	}
 	if (!versions.length) {
 		return (
-			<EmptyState variant="list" title="No versions yet. Save one with ⌘S." className="px-4" />
+			<EmptyState variant="list" title="No versions yet. Save one with ⌘S." className="px-4.5" />
 		);
 	}
 	return (
-		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
 			<div role="list" aria-label="Versions" className="flex flex-col" onKeyDown={onTreeKeyDown}>
 				{days.map((day) => (
 					<Day key={day.key} day={day} branch={branch} />
@@ -309,16 +310,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 const FILES_INDENT = 20;
 const NEST = 12;
 
-/** Skeleton rows for a first load that takes longer than a moment */
-const Skeleton: React.FC = () => (
-	<div aria-hidden className="flex flex-col gap-3 px-4 py-3">
-		{[62, 44, 78].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-fill-subtle h-2 rounded" />
-		))}
-	</div>
-);
-
-/** Skeleton rows at the list's end that load the next page once they come within reach of the view */
+/** The list's end, loading the next page once it comes within reach of the view, the loading line meanwhile */
 const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 	const { scrollRef, onVisible } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
@@ -339,10 +331,8 @@ const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 		return () => observer.disconnect();
 	}, [scrollRef, onVisible]);
 	return (
-		<div ref={ref} aria-hidden className="flex flex-col gap-3 px-2 py-3">
-			{[54, 38].map((width) => (
-				<span key={width} style={{ width: `${width}%` }} className="bg-fill-subtle h-2 rounded" />
-			))}
+		<div ref={ref}>
+			<EmptyState variant="list" title={<Spinner />} />
 		</div>
 	);
 };
@@ -352,8 +342,8 @@ interface TLoadMoreProps {
 	onVisible: () => void;
 }
 
-// A `Button`'s row: the body's text color, its content from the start
+// A `Button`'s row, a sidebar row's fills and corner: the body's text color, its content from the start
 const ROW =
-	'hover:bg-fill-hover focus-visible:outline-ring-inset text-base-content flex w-full min-w-0 shrink-0 items-center justify-start rounded px-2 text-left transition-colors duration-100 outline-none';
+	'hover:bg-fill-hover active:bg-fill-pressed focus-visible:outline-ring-inset text-base-content flex w-full min-w-0 shrink-0 items-center justify-start rounded-(--radius-sidebar-row) px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';

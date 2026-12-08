@@ -86,7 +86,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 						isOpen={isChangesOpen}
 						onToggle={onChangesOpenChange}
 						action={<ChangesMenu items={items} />}
-						className="mx-2"
+						className="mx-2.5"
 					/>
 					{isChangesOpen ? <ChangesView items={items} /> : null}
 					{isSplit ? (
@@ -112,7 +112,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 					onToggle={onHistoryOpenChange}
 					action={<HistoryMenu />}
 					badge={historyBadge}
-					className={cn('mx-2', hasChanges && 'mt-2')}
+					className={cn('mx-2.5', hasChanges && 'mt-2')}
 				/>
 				{isHistoryOpen ? <HistoryView history={history} /> : null}
 			</section>

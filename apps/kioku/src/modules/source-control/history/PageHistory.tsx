@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, Row } from '@/components';
+import { Button, EmptyState, Row, Spinner } from '@/components';
 import { commands, type Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { cn, fullTime, relativeTime, shortAge } from '@/lib';
@@ -71,10 +71,10 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	}, [focus, newest == null]);
 
 	if (versions == null && waiting == null) {
-		return isSlow ? <Skeleton /> : null;
+		return isSlow ? <EmptyState variant="list" title={<Spinner />} /> : null;
 	}
 	if (!rows.length) {
-		return <p className="text-subtle px-2 py-3 text-sm">No versions yet</p>;
+		return <EmptyState variant="list" title="No versions yet" />;
 	}
 	const isOpen = (target: TReviewTarget): boolean =>
 		openPlaces.split('\n').includes(reviewPlace(target));
@@ -194,11 +194,12 @@ const HistoryRow: React.FC<{
 					/>
 				}
 				className={cn(
-					'focus-visible:outline-ring-inset gap-2 rounded pr-2 pl-1',
+					'focus-visible:outline-ring-inset gap-2 rounded-(--radius-sidebar-row) pr-2 pl-1',
 					version != null ? 'h-10' : 'h-(--h-row)',
+					// The sidebar's selection, as every list of changes and versions has it
 					isSelected
-						? 'bg-fill-selected text-base-content'
-						: 'text-muted hover:bg-fill-hover hover:text-base-content'
+						? 'bg-fill-sidebar-selected text-base-content'
+						: 'text-muted hover:bg-fill-hover active:bg-fill-pressed hover:text-base-content'
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
@@ -212,7 +213,7 @@ const HistoryRow: React.FC<{
 				{version != null ? (
 					<>
 						<span className="flex min-w-0 flex-1 flex-col">
-							<span className="truncate">{change}</span>
+							<span className={cn('truncate', isSelected && 'font-semibold')}>{change}</span>
 							<span className="text-subtle truncate text-xs">{version.message}</span>
 						</span>
 						<span className="text-faint shrink-0 self-start pt-1 text-xs tabular-nums">
@@ -226,14 +227,6 @@ const HistoryRow: React.FC<{
 		</div>
 	);
 };
-
-const Skeleton: React.FC = () => (
-	<div aria-hidden className="flex flex-col gap-3 px-2 py-2">
-		{[62, 44].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-fill-subtle h-2 rounded" />
-		))}
-	</div>
-);
 
 /** Versions shown before "Show all" */
 const FIRST_VERSIONS = 10;

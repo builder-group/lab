@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ChevronsUpDownIcon } from '@/components';
+import { Button, ChevronsUpDownIcon, EmptyState } from '@/components';
 import { cn } from '@/lib';
 import { useSplitTexts } from '../use-review-data';
 import { rowsOf, type TDiffRow } from './diff-rows';
@@ -26,7 +26,7 @@ export const TextDiff: React.FC<{ parts: TPart[]; className?: string }> = (props
 	const { parts, className } = props;
 	const rows = React.useMemo(() => rowsOf(parts, false, true), [parts]);
 	if (changeCount(parts) === 0) {
-		return <p className="text-subtle px-3 py-2 text-xs">No differences</p>;
+		return <EmptyState variant="list" title="No differences" />;
 	}
 	return (
 		<div
