@@ -572,8 +572,19 @@ mod tests {
         return (dir, root, receiver);
     }
 
-    /// Notices until none came for a while
+    /// The notices a change made: the first may take a while on a busy machine, where FSEvents delivers late, then
+    /// notices until none came for a while
     fn notices(receiver: &Receiver<Notice>) -> Vec<Notice> {
+        let Ok(first) = receiver.recv_timeout(ms(10_000)) else {
+            return Vec::new();
+        };
+        let mut all = vec![first];
+        all.extend(quiet(receiver));
+        return all;
+    }
+
+    /// Notices until none came for a while, for a change that should make none
+    fn quiet(receiver: &Receiver<Notice>) -> Vec<Notice> {
         let mut all = Vec::new();
         while let Ok(notice) = receiver.recv_timeout(ms(1500)) {
             all.push(notice);
@@ -598,7 +609,7 @@ mod tests {
         write_text(root.clone(), "Journal.md".into(), format!("{before}Mine\n")).unwrap();
         write_text(root.clone(), "New/Mine.md".into(), "Mine\n".into()).unwrap();
         // Nor a version moved by the refs that keep the records' blobs
-        assert_eq!(notices(&receiver), Vec::<Notice>::new());
+        assert_eq!(quiet(&receiver), Vec::<Notice>::new());
 
         fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
         fs::write(dir.path().join(".hidden"), "x").unwrap();
@@ -611,7 +622,7 @@ mod tests {
 
         // Written again as it is, it is no change
         fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
-        assert_eq!(files_in(&notices(&receiver)), Vec::<String>::new());
+        assert_eq!(files_in(&quiet(&receiver)), Vec::<String>::new());
     }
 
     #[test]
