@@ -36,10 +36,10 @@ test.describe('command palette', () => {
 		await expect(palette).toBeHidden();
 		await expect(title).toHaveText('Garden plan');
 
-		// Only the page's text has this word, so the index finds it by full-text search
+		// Only the page's text has this word, so the index finds the page by full-text search
 		await page.keyboard.press('Meta+k');
 		await search.fill('marmalade');
-		await palette.getByRole('button', { name: /^Welcome.*marmalade/ }).click();
+		await palette.getByRole('button', { name: /^Welcome/ }).click();
 		await expect(title).toHaveText('Welcome');
 	});
 

@@ -853,8 +853,10 @@
 	--emoji-scale: var(--emoji-scale-chrome);
 }
 
+/* ⌘K's results list the sidebar's pages, so they take its Medium row, one line each, Spotlight's taller than a menu's */
 @utility density-palette {
 	@apply control-regular rows-menu;
+	--row-h: var(--h-row-lg);
 	--field-h: var(--h-palette-query);
 	--emoji-scale: var(--emoji-scale-chrome);
 }
