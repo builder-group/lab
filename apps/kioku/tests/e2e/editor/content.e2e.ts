@@ -64,7 +64,7 @@ test.describe('content blocks', () => {
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
 	});
 
-	test('should open the language picker on its chosen language, whole and about in the list’s middle, on whole rows', async ({
+	test('should open the language picker on its chosen language, highlighted, whole and about in the list’s middle, on whole rows', async ({
 		page,
 		workspace
 	}) => {
@@ -74,6 +74,8 @@ test.describe('content blocks', () => {
 		const list = page.getByRole('listbox');
 		const chosen = list.getByRole('option', { name: 'Python' });
 		await expect(chosen).toBeVisible();
+		// Highlighted, so Enter keeps it and the arrows move on from it, as a native pop-up opens on its item
+		await expect(chosen).toHaveAttribute('data-highlighted', '');
 		const [shown, row] = [await box(list), await box(chosen)];
 		// Whole, and its middle near the list's
 		expect(row.y).toBeGreaterThanOrEqual(shown.y);

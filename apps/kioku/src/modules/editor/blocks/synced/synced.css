@@ -7,11 +7,16 @@
 	--synced-frame: color-mix(in oklab, var(--content-orange) 42%, transparent);
 }
 
+/*
+ * The frame is the block's box, as a callout's border is, and its blocks sit a callout's inset inside it, so a callout
+ * or a toggle in it keeps clear of the outline rather than running along it
+ */
 .kioku-kernel .ProseMirror :is(.kioku-synced, .kioku-embedded) {
 	margin-block: 6px;
-	border-radius: var(--radius-handle);
+	padding: 6px 16px 6px 12px;
+	border-radius: var(--radius-content-box);
 	outline: 2px solid transparent;
-	outline-offset: 2px;
+	outline-offset: -2px;
 	transition: outline-color var(--duration-base) ease-out;
 }
 
@@ -22,7 +27,7 @@
 /* The original a copy shows is drawn by the copy's frame, so its own frame and label go */
 .kioku-kernel .kioku-embedded .ProseMirror > .kioku-synced {
 	margin-block: 0;
-	padding-block: 0;
+	padding: 0;
 	outline: none;
 }
 
@@ -40,7 +45,7 @@
 
 /*
  * The label sits above the frame's top-right corner, outside the blocks, as Notion's: a content toolbar, as code's and an
- * image's tools are, clear of the frame's outline by the gap the outline keeps from the blocks. Its box reaches down to
+ * image's tools are, a toolbar's gap above the frame's outline. Its box reaches down to
  * the frame, so the pointer moving up to it never leaves the frame's hover on the way and the label stays to be clicked.
  */
 .kioku-kernel .kioku-synced > .kk-header,
