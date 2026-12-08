@@ -43,6 +43,7 @@ import {
 } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
+import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -1119,15 +1120,14 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 			{property.type === 'status' ? (
 				<div className="flex items-center gap-2 px-2 py-1">
 					<span className="text-subtle flex-1 text-xs">Group</span>
-					<Select
-						variant="ghost"
+					<ChoiceMenu
 						value={current?.group ?? 'todo'}
 						label="Status group"
 						options={STATUS_GROUPS.map((g) => ({ value: g.group, label: g.label }))}
 						onValueChange={(group) =>
 							void save(options.map((o) => (o.name === option ? { ...o, group } : o)))
 						}
-						className="w-32"
+						className="text-muted"
 					/>
 				</div>
 			) : null}

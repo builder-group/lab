@@ -64,6 +64,7 @@ export const board: TLayout = {
 	newPage: 'groups',
 	rows: 'groups',
 	calculates: false,
+	// The board breaks out by itself, leaving room after its last column
 	breaksOut: false,
 	hasTopLine: false
 };

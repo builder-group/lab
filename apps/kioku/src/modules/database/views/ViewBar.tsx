@@ -45,6 +45,7 @@ import {
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
+import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -144,9 +145,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						views={views}
 						properties={properties}
 						chips={chips}
-						canEditViews={canEditViews}
 						titleSwitch={titleSwitch}
 						loadLimit={loadLimit}
+						isFolded={isFolded}
 					/>
 					{trailing != null ? (
 						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing(isNarrow)}</div>
@@ -239,11 +240,12 @@ const ViewSettings: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
-	canEditViews: boolean;
 	titleSwitch: TTitleSwitch | undefined;
 	loadLimit: TLoadLimit | undefined;
+	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
+	isFolded: boolean;
 }> = (props) => {
-	const { views, properties, chips, canEditViews, titleSwitch, loadLimit } = props;
+	const { views, properties, chips, titleSwitch, loadLimit, isFolded } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
@@ -251,13 +253,11 @@ const ViewSettings: React.FC<{
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
 	const shownCount = views.columns.length;
-	// A view block's own columns mark it too, as they differ from its database's view
+	// Blue says the rows shown are filtered or sorted, as Notion's Filter and Sort turn blue. Those buttons say it while
+	// they show; once the bar folds them in here, this icon says it for them. Grouping and the properties shown aren't
+	// marked, since the view shows them itself, and a board always groups.
 	const isSet =
-		view.filters.some(isActive) ||
-		countRules(view) > 0 ||
-		view.sorts.length > 0 ||
-		view.groupBy != null ||
-		(view.columns != null && !canEditViews);
+		isFolded && (view.filters.some(isActive) || countRules(view) > 0 || view.sorts.length > 0);
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
 		if (hasRules(view, kind)) {
@@ -400,10 +400,8 @@ const ViewSettings: React.FC<{
 							// Notion's Load limit: how many rows the view in a page shows before Load more
 							<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
 								<span className="flex-1">Load limit</span>
-								<Select
+								<ChoiceMenu
 									label="Load limit"
-									variant="ghost"
-									size="regular"
 									value={String(loadLimit.value)}
 									options={VIEW_BLOCK_LIMITS.map((n) => ({
 										value: String(n),
