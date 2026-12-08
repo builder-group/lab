@@ -1,13 +1,14 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
-import { cn } from '../lib';
+import { cn, useWholeRowLists } from '../lib';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
 	OVERLAY_SURFACE
 } from '../overlay/classes';
+import { RememberFocus, useFocusReturn } from '../overlay/focus-return';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
@@ -46,6 +47,10 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 	// control rather than on a row; Base UI highlights the chosen row, which a pop-up's pointer is over
 	const [isResting, setIsResting] = React.useState(false);
 	const wake = (): void => setIsResting(false);
+	// Closing gives focus back to what had it, with a ring only when the list was opened from the keyboard, as a
+	// menu does, see `useFocusReturn`
+	const focusReturn = useFocusReturn();
+	const wholeRows = useWholeRowLists();
 	return (
 		<SelectPrimitive.Root
 			items={options}
@@ -113,6 +118,8 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					className="z-(--z-overlay-content) outline-none"
 				>
 					<SelectPrimitive.Popup
+						ref={wholeRows}
+						finalFocus={focusReturn.finalFocus}
 						data-resting={isResting ? '' : undefined}
 						onPointerMove={isResting ? wake : undefined}
 						onKeyDown={isResting ? wake : undefined}
@@ -123,6 +130,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 							'data-resting:[&_[data-highlighted]]:bg-transparent!'
 						)}
 					>
+						<RememberFocus onOpen={focusReturn.remember} />
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
 							{options.map((option) => (
 								<Row

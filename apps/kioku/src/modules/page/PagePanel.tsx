@@ -1,5 +1,13 @@
 import React from 'react';
-import { Button, CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
+import {
+	Button,
+	CopyIcon,
+	copyText,
+	FolderOpenIcon,
+	IconButton,
+	PathText,
+	Tooltip
+} from '@/components';
 import {
 	commands,
 	isNative,
@@ -162,11 +170,6 @@ const InfoSection: React.FC<{
 	const user = workspace.info.user;
 	const edit = useLastEdit(path);
 	const created = usePageCreated(path);
-	const folder = parentPath(path);
-	const name = path.slice(folder === '' ? 0 : folder.length + 1);
-	// The extension stays whole while the name before it gives way
-	const dot = name.lastIndexOf('.');
-	const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 	return (
 		<Section label="Info" isFirst={isFirst} isHeadingHidden={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
@@ -176,19 +179,14 @@ const InfoSection: React.FC<{
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
 					{/*
-					 * The folder gives way first, so the file's name stays readable, then the name before its extension,
-					 * so a long one never runs under the buttons: "Folders/Pro… long name….md". Right-aligned in the text
-					 * face, as the group's other values are.
+					 * Cut as Finder cuts a path, its folders first, then the name's middle, keeping its extension, so a long
+					 * one never runs under the buttons. Right-aligned in the text face, as the group's other values are.
 					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-base-content flex min-w-0 flex-1 justify-end overflow-hidden text-xs whitespace-nowrap"
+						className="text-base-content flex min-w-0 flex-1 text-xs"
 					>
-						{folder !== '' ? (
-							<span className="min-w-[3ch] shrink-[1000] truncate">{folder}/</span>
-						) : null}
-						<span className="min-w-[3ch] truncate">{stem}</span>
-						<span className="shrink-0">{extension}</span>
+						<PathText path={path} isTitled={false} className="flex-1 text-right" />
 					</span>
 				</Tooltip>
 				{isNative ? (

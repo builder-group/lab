@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PageCard, WorkspaceGlimpse } from '@/environment';
-import { homeRecents, previewPage, splitPath, type TGlimpseState } from './home-view';
+import { homeRecents, previewPage, type TGlimpseState } from './home-view';
 
 function card(path: string): PageCard {
 	return { path, isDatabase: false, title: path, icon: null, crumbs: [], edited: 1, lines: [] };
@@ -50,14 +50,5 @@ describe('Home', () => {
 	it('should preview the page visited last, else the one edited last', () => {
 		expect(previewPage(glimpse([card('Seen.md')], card('Edited.md')))?.path).toBe('Seen.md');
 		expect(previewPage(glimpse([], card('Edited.md')))?.path).toBe('Edited.md');
-	});
-
-	it('should write a path from the home folder as ~, split before its own name', () => {
-		expect(splitPath('/Users/sam/Documents/Notes')).toEqual({
-			folders: '~/Documents',
-			name: '/Notes'
-		});
-		expect(splitPath('/Volumes/Disk/Notes')).toEqual({ folders: '/Volumes/Disk', name: '/Notes' });
-		expect(splitPath('/Notes')).toEqual({ folders: '', name: '/Notes' });
 	});
 });

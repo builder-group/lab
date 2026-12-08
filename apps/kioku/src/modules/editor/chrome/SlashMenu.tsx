@@ -134,7 +134,7 @@ export const SlashMenuPreview: React.FC<{ query?: string; hasText?: boolean }> =
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const navigation = useListNavigation({ count: rowCount(groups), resetKey: query, listRef });
 	return (
-		<PopupSurface className="flex h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
+		<PopupSurface className="flex max-h-(--h-menu-blocks) w-(--w-menu-xl) flex-col overflow-hidden">
 			<SlashMenuList
 				listRef={listRef}
 				groups={groups}

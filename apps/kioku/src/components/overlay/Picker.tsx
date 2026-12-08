@@ -1,7 +1,7 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
 import { XIcon } from '../display/icons';
-import { cn, scrollToMiddle, useScrollEdges, wholeRowsHeight } from '../lib';
+import { cn, scrollToMiddle, useScrollEdges, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { MENU_SEARCH_FIELD, MENU_SEARCH_INPUT } from './MenuSearch';
@@ -19,6 +19,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 	const { labels } = useLibrary();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
+	const wholeRows = useWholeRowLists();
 
 	const clear = (): void => {
 		if (props.multiple === true) {
@@ -54,6 +55,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 					className="z-(--z-overlay-content) outline-none"
 				>
 					<ComboboxPrimitive.Popup
+						ref={wholeRows}
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,

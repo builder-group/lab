@@ -24,10 +24,11 @@
 [data-theme-preview] {
 	/*
 	 * An agent's hue as an avatar's muted fill and its ink, see `agent-avatar`: each a lightness and chroma, with the hue
-	 * from the agent
+	 * from the agent. The fill is the `avatar` tile's lightness, so an agent's tile stands out from the page and the
+	 * sidebar as a person's does
 	 */
-	--agent-fill-lc: 93% 0.035;
-	--agent-ink-lc: 44% 0.09;
+	--agent-fill-lc: 88% 0.06;
+	--agent-ink-lc: 40% 0.1;
 	/*
 	 * Notion's blue on selected blocks, and on a table's selected row: a content color, which stays Notion's whatever
 	 * the system's accent, stronger in dark where a light tint disappears
@@ -44,8 +45,8 @@
 
 :root.dark,
 [data-theme-preview='dark'] {
-	--agent-fill-lc: 34% 0.04;
-	--agent-ink-lc: 86% 0.07;
+	--agent-fill-lc: 40% 0.05;
+	--agent-ink-lc: 90% 0.06;
 }
 
 @theme inline {

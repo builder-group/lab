@@ -12,6 +12,7 @@ import {
 	FileTextIcon,
 	Kbd,
 	KBD_VARIANTS,
+	PathText,
 	ProgressRing,
 	Spinner,
 	StarIcon
@@ -88,6 +89,22 @@ const Display: React.FC = () => (
 			>
 				<span className="flex w-40">
 					<Chip title="A very long page title that runs on (other device)" />
+				</span>
+			</Row>
+		</Section>
+		<Section
+			title="PathText"
+			doc="A path as Finder and Xcode show one: the home folder as ~, cut in its middle to the width it has"
+			props="path, isTitled"
+		>
+			<Row
+				label="Widths"
+				rule="Its folders give way first and its own name stays whole, then the name's middle goes, keeping its end; the whole path on hover"
+			>
+				<span className="text-muted flex w-64 flex-col gap-1 text-xs">
+					<PathText path="/Users/ada/Documents/Notes" />
+					<PathText path="/Users/ada/Documents/Projects/Garden/Notes on the vegetable garden" />
+					<PathText path="/Volumes/Archive/Kioku workspaces from the old laptop and their backups/A very long workspace folder name indeed" />
 				</span>
 			</Row>
 		</Section>
@@ -206,5 +223,5 @@ const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as con
 
 export const DISPLAY: TCategoryContent = {
 	Examples: Display,
-	covers: [Badge, Chip, Kbd, Avatar, Spinner, ProgressRing, EmptyState]
+	covers: [Badge, Chip, PathText, Kbd, Avatar, Spinner, ProgressRing, EmptyState]
 };

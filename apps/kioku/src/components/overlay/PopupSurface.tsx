@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { cn, wholeRowsHeight } from '../lib';
+import { cn, useComposedRef, useWholeRowLists, wholeRowsHeight } from '../lib';
 import { OVERLAY_SURFACE } from './classes';
 import { usePortalContainer } from './portal-container';
 
@@ -10,7 +10,8 @@ import { usePortalContainer } from './portal-container';
  * popup placed by hand at the caret's line, such as the `/` menu, scaling in from `origin`. `inline` draws it where it
  * sits, such as a submenu beside its menu or a pinned specimen. `isKeepingFocus` keeps a press inside from taking
  * focus, so the editor keeps its caret and selection. A surface that scrolls within a `maxHeight` in pixels, such as
- * the `@` menu, ends on its last whole row, as every scrolling list in a popup does.
+ * the `@` menu, ends on its last whole row, and so does a list that scrolls inside it, such as the `/` menu's, as every
+ * scrolling list in a popup does, see `useWholeRowLists`.
  */
 export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 	const {
@@ -27,17 +28,8 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 	} = props;
 	const container = usePortalContainer();
 	const surfaceRef = React.useRef<HTMLDivElement | null>(null);
-	const setRef = React.useCallback(
-		(element: HTMLDivElement | null) => {
-			surfaceRef.current = element;
-			if (typeof ref === 'function') {
-				ref(element);
-			} else if (ref != null) {
-				ref.current = element;
-			}
-		},
-		[ref]
-	);
+	// A list inside, such as the `/` menu's above its foot, ends on a whole row as every popup's list does
+	const setRef = useComposedRef(surfaceRef, ref, useWholeRowLists());
 	const room = typeof style?.maxHeight === 'number' ? style.maxHeight : null;
 	const [wholeRows, setWholeRows] = React.useState<number | null>(null);
 	// Measured again as what it lists changes, such as with each letter typed into the `@` menu

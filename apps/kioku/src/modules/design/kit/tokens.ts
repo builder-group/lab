@@ -35,6 +35,9 @@ export function themeRoleNames(): string[] {
 	return [...names];
 }
 
+// A custom property's name where it is declared: first, after a `;`, or first in a nested block such as `@supports`
+const DECLARED = /(?:^|[;{}])\s*(--[\w-]+)\s*:/g;
+
 function collect(
 	rules: CSSRuleList,
 	names: Set<string>,
@@ -43,8 +46,11 @@ function collect(
 ): void {
 	for (const rule of Array.from(rules)) {
 		if (rule instanceof CSSStyleRule && isTokenRule(rule.selectorText.replaceAll('"', "'"))) {
-			for (const property of Array.from(rule.style)) {
-				if (property.startsWith('--')) {
+			// Read from the rule's text, since the build wraps a `color-mix(…)` in a nested `@supports` block, where
+			// WebKit's list of the rule's own properties, and its style's text, stop
+			const declarations = rule.cssText.slice(rule.cssText.indexOf('{') + 1);
+			for (const [, property] of declarations.matchAll(DECLARED)) {
+				if (property != null) {
 					names.add(property);
 				}
 			}

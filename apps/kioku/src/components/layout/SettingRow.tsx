@@ -1,4 +1,5 @@
 import React from 'react';
+import { PathText } from '../display/PathText';
 import { cn } from '../lib';
 
 /**
@@ -58,10 +59,14 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 						className={cn(
 							'text-xs text-pretty',
 							isDisabled ? 'text-disabled' : 'text-muted',
-							isPath && 'break-all select-text'
+							isPath && 'select-text'
 						)}
 					>
-						{description}
+						{isPath && typeof description === 'string' ? (
+							<PathText path={description} />
+						) : (
+							description
+						)}
 					</span>
 				) : null}
 			</div>
@@ -92,7 +97,10 @@ export interface TSettingRowProps extends Omit<React.ComponentProps<'div'>, 'chi
 	isStacked?: boolean;
 	/** The text keeps a fixed column, inside a card that is a size container (`@container`) */
 	isAligned?: boolean;
-	/** The description is a path, shown in full and selectable, in the system font as macOS shows paths */
+	/**
+	 * The description is a path, shown as `PathText`, from the home folder as `~` and cut in its middle, selectable, in
+	 * the system font as macOS shows paths
+	 */
 	isPath?: boolean;
 	isHighlighted?: boolean;
 	/** Waits for another setting: its name and line dim, as System Settings' do */

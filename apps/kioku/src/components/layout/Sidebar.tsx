@@ -11,11 +11,13 @@ import { cn } from '../lib';
  * the pointer's row takes a light hover, half the selection, so it never reads as a second selection beside the
  * open one, and a pressed row the selection it is about to take, as every list of Kioku's and Notion's answers the
  * pointer. Each fill leaves 1px clear above and below inside the 32px row, so a hovered row never runs into the selected
- * one. A label that runs out of room fades over its end, `label-fade` on a `flex-1` span, as a window tab's does.
- * Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
+ * one. A row whose child is the open one, `isCurrentWithin`, such as a section whose page is open below it, draws no
+ * fill at all, hovered or not, so the set shows one current row and one hover. A label that runs out of room fades over
+ * its end, `label-fade` on a `flex-1` span, as a window tab's does. Renders a button unless `render` says otherwise, such
+ * as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
-	const { isActive = false, render, className, ...rest } = props;
+	const { isActive = false, isCurrentWithin = false, render, className, ...rest } = props;
 	return useRender({
 		defaultTagName: 'button',
 		render,
@@ -23,6 +25,7 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-slot': 'sidebar-row',
 				'data-active': isActive ? '' : undefined,
+				'data-current-within': isCurrentWithin && !isActive ? '' : undefined,
 				'className': cn(SIDEBAR_ROW, className)
 			} as React.ComponentProps<'button'>,
 			rest
@@ -30,11 +33,15 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	});
 };
 
-export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?: boolean };
+export type TSidebarRowProps = useRender.ComponentProps<'button'> & {
+	isActive?: boolean;
+	/** A row it holds is the open one, such as a database's view or a section's part */
+	isCurrentWithin?: boolean;
+};
 
 const SIDEBAR_ROW = cn(
 	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
-	'not-data-active:hover:bg-fill-sidebar-hover not-data-active:active:bg-fill-sidebar-selected data-active:bg-fill-sidebar-selected data-active:font-semibold',
+	'not-data-active:not-data-current-within:hover:bg-fill-sidebar-hover not-data-active:active:bg-fill-sidebar-selected data-active:bg-fill-sidebar-selected data-active:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sidebar)"
 );
 

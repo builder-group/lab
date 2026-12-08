@@ -4,7 +4,7 @@ import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { ArrowLeftIcon, XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
-import { cn } from '../lib';
+import { cn, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
@@ -61,9 +61,11 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
 	const popupRef = React.useRef<HTMLDivElement | null>(null);
+	const wholeRows = useWholeRowLists();
 	const setPopup = React.useCallback(
 		(element: HTMLDivElement | null) => {
 			popupRef.current = element;
+			const unfit = wholeRows(element);
 			// The caller's ref, with its cleanup, such as a submenu's that stops following the window's size
 			const cleanup = typeof ref === 'function' ? ref(element) : null;
 			if (ref != null && typeof ref !== 'function') {
@@ -71,6 +73,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 			}
 			return () => {
 				popupRef.current = null;
+				unfit?.();
 				if (typeof cleanup === 'function') {
 					cleanup();
 				} else if (typeof ref === 'function') {
@@ -80,7 +83,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 				}
 			};
 		},
-		[ref]
+		[ref, wholeRows]
 	);
 	return (
 		<PopoverPrimitive.Portal container={usePortalContainer()}>
