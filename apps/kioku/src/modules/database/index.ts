@@ -7,6 +7,7 @@ export * from './views/shown-view';
 export * from './views/ViewBlockView';
 export * from './properties/format';
 export * from './layouts';
+export { CardContentContext, type TCardContentRender } from './layouts/gallery/card-content';
 export { plainNames } from './properties/plain-properties';
 export * from './properties/PlainPropertyList';
 export * from './properties/PropertyList';

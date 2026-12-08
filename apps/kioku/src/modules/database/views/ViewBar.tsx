@@ -369,7 +369,10 @@ const ViewSettings: React.FC<{
 					/>
 				) : section === 'layout' ? (
 					<div className="flex flex-col p-1 pt-0">
-						{/* Notion's grid of layout tiles; the panel stays open on the new layout, as Notion's does */}
+						{/*
+						 * Notion's grid of layout tiles, the four in one row, so no tile is left alone on a row of its own; the
+						 * panel stays open on the new layout, as Notion's does
+						 */}
 						<ChoiceTiles
 							label="Layout"
 							value={layout.type}
@@ -384,7 +387,7 @@ const ViewSettings: React.FC<{
 									switchLayout(views, choice);
 								}
 							}}
-							className="px-1 pb-1"
+							className="grid-cols-4 px-1 pb-1"
 						/>
 						{titleSwitch != null ? (
 							<>

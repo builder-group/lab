@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, EmptyState, WindowHeader } from '@/components';
 import { cn } from '@/lib';
+import { CardContentContext } from '../database';
 import { PAGE_RENDER } from '../page';
 import { PageRenderContext, ReviewView } from '../source-control';
 import { reviewPlace, useWorkspace } from '../workspace';
@@ -48,63 +49,66 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		<VersionsEmpty />
 	) : null;
 	return (
-		<div className="bg-base-300 flex h-full flex-col">
-			{/* Home is a place of the whole window, so its band takes the tab strip's place */}
-			{isHomeShown ? <HomeBand /> : <TabStrip shell={shell} />}
+		// A gallery's cards draw their pages' start through the page's renderer, wherever a database shows
+		<CardContentContext value={PAGE_RENDER.markdown}>
+			<div className="bg-base-300 flex h-full flex-col">
+				{/* Home is a place of the whole window, so its band takes the tab strip's place */}
+				{isHomeShown ? <HomeBand /> : <TabStrip shell={shell} />}
 
-			{isHomeShown ? (
-				<main className="flex min-h-0 flex-1 px-2 pb-2">
-					<Home
-						home={home}
-						here={{
-							path: workspace.root,
-							flush: () => workspace.openPages.flushBelow(''),
-							onReturn: () => shell.hideHome(),
-							onOpenPage: (page) => {
-								workspace.tabs.open(page);
-								shell.hideHome();
-							}
-						}}
+				{isHomeShown ? (
+					<main className="flex min-h-0 flex-1 px-2 pb-2">
+						<Home
+							home={home}
+							here={{
+								path: workspace.root,
+								flush: () => workspace.openPages.flushBelow(''),
+								onReturn: () => shell.hideHome(),
+								onOpenPage: (page) => {
+									workspace.tabs.open(page);
+									shell.hideHome();
+								}
+							}}
+						/>
+					</main>
+				) : null}
+				{/* The workspace stays as it is under Home, so going back to it is instant */}
+				<div hidden={isHomeShown} className="flex min-h-0 flex-1">
+					<Sidebar
+						shell={shell}
+						recent={home.workspaces.filter((path) => path !== workspace.root)}
+						onOpen={home.onOpen}
+						onSwitch={home.onOpenFolder}
 					/>
-				</main>
-			) : null}
-			{/* The workspace stays as it is under Home, so going back to it is instant */}
-			<div hidden={isHomeShown} className="flex min-h-0 flex-1">
-				<Sidebar
-					shell={shell}
-					recent={home.workspaces.filter((path) => path !== workspace.root)}
-					onOpen={home.onOpen}
-					onSwitch={home.onOpenFolder}
-				/>
-				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
-					{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
-					<Card ref={setCard} variant="panel" className="relative min-w-0 flex-1 flex-row">
-						<div data-tab-pane className="@container relative flex min-w-0 flex-1 flex-col">
-							{/* What shows over the Pages tabs, in an element of its own, which lays out as its children */}
-							{review != null || modeView != null ? (
-								<div className="contents">
-									{review != null ? (
-										// A review draws its own header, with its actions on the right
-										<PageRenderContext value={PAGE_RENDER}>
-											<ReviewView key={reviewPlace(review)} target={review} />
-										</PageRenderContext>
-									) : (
-										modeView
-									)}
-								</div>
-							) : null}
-							{/* The Pages tabs stay mounted under Versions, Settings and a review too */}
-							<TabPanes shell={shell} isShown={!isReview && modeView == null} />
-						</div>
-						{isReview || modeView != null ? null : <RowPeek shell={shell} card={card} />}
-					</Card>
-				</main>
+					<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+						{/* The tab's card: the tab's pane and the side peek docked beside it behind a separator, part of the tab */}
+						<Card ref={setCard} variant="panel" className="relative min-w-0 flex-1 flex-row">
+							<div data-tab-pane className="@container relative flex min-w-0 flex-1 flex-col">
+								{/* What shows over the Pages tabs, in an element of its own, which lays out as its children */}
+								{review != null || modeView != null ? (
+									<div className="contents">
+										{review != null ? (
+											// A review draws its own header, with its actions on the right
+											<PageRenderContext value={PAGE_RENDER}>
+												<ReviewView key={reviewPlace(review)} target={review} />
+											</PageRenderContext>
+										) : (
+											modeView
+										)}
+									</div>
+								) : null}
+								{/* The Pages tabs stay mounted under Versions, Settings and a review too */}
+								<TabPanes shell={shell} isShown={!isReview && modeView == null} />
+							</div>
+							{isReview || modeView != null ? null : <RowPeek shell={shell} card={card} />}
+						</Card>
+					</main>
+				</div>
+				<CommandPalette shell={shell} />
+				<ConnectAgentDialog shell={shell} />
+				<ImportDialog shell={shell} onImportNew={onImportNew} />
+				<MoveDialog />
 			</div>
-			<CommandPalette shell={shell} />
-			<ConnectAgentDialog shell={shell} />
-			<ImportDialog shell={shell} onImportNew={onImportNew} />
-			<MoveDialog />
-		</div>
+		</CardContentContext>
 	);
 };
 

@@ -1,6 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	expectPage,
+	openRow,
+	openTemplateMore,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -61,7 +71,7 @@ test.describe('page ops', () => {
 		// A renamed template stays its database's default
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Book' }).click();
+		await openTemplateMore(page, 'Book');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 		await expect(title).toHaveText('Book');
 		await title.fill('Novel');

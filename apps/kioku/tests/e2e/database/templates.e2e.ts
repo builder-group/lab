@@ -1,6 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { clickOnHover, editor, expect, expectPage, openRow, settled, sidebar, test } from '../test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	expectPage,
+	openRow,
+	openTemplateMore,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -27,7 +37,7 @@ test.describe('templates', () => {
 		await expect(menu.getByRole('menuitem', { name: /^Rest day/ })).not.toContainText('Default');
 		await expect(menu.getByRole('menuitem', { name: 'New template' })).toBeVisible();
 
-		await menu.getByRole('menuitem', { name: 'More for Rest day' }).click();
+		await openTemplateMore(menu, 'Rest day');
 		await page.getByRole('menuitem', { name: 'Set as default' }).click();
 		await expect
 			.poll(() => playground.read('daily/database.yaml'))
@@ -45,7 +55,7 @@ test.describe('templates', () => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
+		await openTemplateMore(page, 'Weekly review');
 		await clickOnHover(
 			page.getByRole('menuitem', { name: /^Repeat/ }),
 			page.getByRole('menuitemradio', { name: 'Weekly' })
@@ -71,7 +81,7 @@ test.describe('templates', () => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Today' }).click();
+		await openTemplateMore(page, 'Today');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
@@ -94,7 +104,7 @@ test.describe('templates', () => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Today' }).click();
+		await openTemplateMore(page, 'Today');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 
 		const week = page.locator('.kioku-properties [data-property="Week"]');
@@ -133,7 +143,7 @@ test.describe('templates', () => {
 			.first()
 			.click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
-		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
+		await openTemplateMore(page, 'Weekly review');
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 
 		// Days is the reverse side of Daily's Week, which the template holds itself
