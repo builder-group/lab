@@ -23,7 +23,8 @@ const INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations';
 
 /**
  * Import from Notion: an export's zip, or Notion's API with an integration's secret. Into a workspace with pages of its
- * own it says first that Notion's pages go beside them, and offers a new workspace instead.
+ * own it says first that Notion's pages go beside them, and offers a new workspace instead. A sheet as macOS draws one:
+ * no × in its header, Cancel beside its default button, Escape as Cancel.
  */
 export const ImportDialog: React.FC<TImportDialogProps> = (props) => {
 	const { shell, onImportNew } = props;
@@ -103,7 +104,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 	};
 	return (
 		<>
-			<DialogHeader>
+			<DialogHeader hasClose={false}>
 				<DialogTitle>Import from Notion</DialogTitle>
 			</DialogHeader>
 			<DialogBody>
@@ -126,6 +127,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 			{source === 'export' && !isBusy ? (
 				<DialogFooter>
 					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
+					<CancelButton onClick={() => shell.$isImportOpen.set(false)} />
 					<Button variant="solid" intent="primary" size="regular" onClick={fromExport}>
 						Choose the export…
 					</Button>
@@ -155,11 +157,21 @@ const HasPagesNote: React.FC<{ count: number }> = (props) => {
 	);
 };
 
+/** The other way to go, at the sheet's leading edge, a push button as macOS's sheets have it */
 const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<Button variant="ghost" size="regular" className="mr-auto" onClick={onClick}>
+		<Button variant="solid" size="regular" className="mr-auto" onClick={onClick}>
 			New workspace…
+		</Button>
+	);
+};
+
+const CancelButton: React.FC<{ onClick: () => void }> = (props) => {
+	const { onClick } = props;
+	return (
+		<Button variant="solid" size="regular" onClick={onClick}>
+			Cancel
 		</Button>
 	);
 };
@@ -259,7 +271,11 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 	const { state, cx, onStart, onClose, onImportNew } = props;
 	switch (state.kind) {
 		case 'loading':
-			return <DialogFooter />;
+			return (
+				<DialogFooter>
+					<CancelButton onClick={onClose} />
+				</DialogFooter>
+			);
 		case 'running':
 			return (
 				<DialogFooter>
@@ -290,10 +306,11 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 				<DialogFooter>
 					{onImportNew != null ? <NewWorkspaceButton onClick={onImportNew} /> : null}
 					{state.stoppedAt != null ? (
-						<Button variant="ghost" size="regular" onClick={() => void cx.startOver()}>
+						<Button variant="solid" size="regular" onClick={() => void cx.startOver()}>
 							Start over
 						</Button>
 					) : null}
+					<CancelButton onClick={onClose} />
 					<Button variant="solid" intent="primary" size="regular" onClick={onStart}>
 						{state.stoppedAt != null ? 'Resume' : 'Import'}
 					</Button>

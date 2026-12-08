@@ -1,5 +1,5 @@
 /**
- * The steps of "Finish setting up", the card above the sidebar's bottom bar, in Notion's words. Each
+ * The steps of "Finish setting up", the row above the sidebar's bottom bar, in Notion's words. Each
  * is done by what the workspace holds, never ticked by hand.
  */
 export type TSetupStep = 'import' | 'backup' | 'agent' | 'favorites';
@@ -19,7 +19,7 @@ export interface TSetupFacts {
 export interface TSetupState {
 	/** Every step in order, with whether it is done */
 	steps: { step: TSetupStep; isDone: boolean }[];
-	/** The open steps, the most the card lists */
+	/** The open steps, the most the row's menu lists */
 	open: TSetupStep[];
 	done: number;
 }

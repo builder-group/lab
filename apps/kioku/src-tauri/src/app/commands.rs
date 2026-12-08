@@ -38,6 +38,7 @@ macro_rules! commands {
 commands![
     workspace::commands::launch_workspace,
     workspace::commands::folder_exists,
+    workspace::commands::tour_folder,
     workspace::commands::workspace_glimpse,
     workspace::commands::open_workspace,
     workspace::commands::own_page_count,

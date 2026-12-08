@@ -178,6 +178,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				hint: command.menu != null ? menuShortcut(command.menu) : undefined,
 				keywords: command.keywords,
 				isSearchOnly: command.isSearchOnly,
+				description: command.description,
 				run: () => runAppCommand(command, context)
 			})),
 		[context]
@@ -194,6 +195,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					icon: section?.icon ?? SettingsIcon,
 					label: entry.label,
 					trail: `Settings / ${section?.label ?? ''}`,
+					description: entry.description,
 					keywords: entry.keywords,
 					isCommon: entry.isCommon,
 					run: () => shell.openSettings(entry.section, { focus: entry.id })
@@ -466,8 +468,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 							<PageGlimpsePane
 								key={highlighted.path}
 								path={highlighted.path}
-								className="bg-base-200 border-separator h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8"
+								className={PREVIEW_CARD}
 							/>
+						) : highlighted?.description != null ? (
+							<SettingGlimpse item={highlighted} />
 						) : null}
 					</div>
 				) : null}
@@ -488,6 +492,28 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				</span>
 			</div>
 		</>
+	);
+};
+
+// The preview's card beside the list, a page of paper as the page it shows
+const PREVIEW_CARD =
+	'bg-base-200 border-separator h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8';
+
+/**
+ * The preview of a highlighted setting or command, in a page's place: where a setting is in Settings, its name and
+ * what it is, a setting's the line its row has under its label, so the right half says what Enter opens rather than
+ * staying blank
+ */
+const SettingGlimpse: React.FC<{ item: TItem }> = (props) => {
+	const { item } = props;
+	const Icon = item.icon;
+	return (
+		<div aria-label={`About ${item.label}`} className={cn(PREVIEW_CARD, 'flex flex-col gap-1')}>
+			<Icon aria-hidden className="text-faint mb-3 size-(--icon-xl) shrink-0" />
+			{item.trail != null ? <p className="text-subtle text-xs">{item.trail}</p> : null}
+			<p className="text-base-content text-base font-semibold">{item.label}</p>
+			<p className="text-muted text-sm text-pretty">{item.description}</p>
+		</div>
 	);
 };
 
@@ -638,6 +664,8 @@ interface TItem {
 	isSearchOnly?: boolean;
 	/** Where it is, muted after the label, for what isn't a page, such as "Settings / Preferences" */
 	trail?: string;
+	/** What it is, for a setting or a command that says, which the preview shows in a page's place */
+	description?: string;
 	/** A setting listed before typing while Settings shows */
 	isCommon?: boolean;
 	run: () => void;

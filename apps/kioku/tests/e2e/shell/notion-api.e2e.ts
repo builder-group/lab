@@ -188,6 +188,9 @@ test.describe.serial('import from Notion through the API', () => {
 		if (await secret.isVisible()) {
 			await secret.fill(SECRET);
 		}
+		// A Mac sheet: Cancel beside Import at its foot, no × at its top
+		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: 'Close' })).toHaveCount(0);
 		await dialog.getByRole('button', { name: 'Import' }).click();
 		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
 		await page.keyboard.press('Escape');

@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	Avatar,
-	Badge,
 	Button,
 	Card,
 	CompassIcon,
@@ -20,30 +19,30 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	PAGE_TITLE,
-	PageFrame,
 	PlusIcon,
+	RememberFocus,
 	Table2Icon,
 	Tile,
 	tryOrTell,
-	XIcon
+	useFocusReturn
 } from '@/components';
-import { commands, deviceRecord, isBoolean, type Icon, type PageCard } from '@/environment';
-import { cn, relativeTime } from '@/lib';
+import { appConfig, commands, type Icon, type PageCard } from '@/environment';
+import { cn, relativeTime, VERSION } from '@/lib';
 import { recentPages } from '../../workspace';
 import { homeRecents, previewPage, shortPath, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
- * Home, the place above workspaces, as Figma's file browser is above files: the pages visited last across them first,
- * since getting back to one is what Home is mostly for, then the workspaces this device remembers as cards with one of
- * their pages in small, starting one beside them, and the tour as a card to put away. Its top is clean, no title bar.
- * Everything shows from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing
- * of it is written to a workspace. See docs/decisions/home.md.
+ * Home, the place above workspaces, laid out as a Mac app's welcome window is, Xcode's: Kioku's mark and the ways to
+ * start a workspace in a column of their own, one place each, beside what Home is mostly for, the pages visited last
+ * across workspaces, then the workspaces this device remembers as cards with one of their pages in small. On a first
+ * start, with no workspace yet, the column is the whole window, centered as a welcome, with the tour first. Its top is
+ * clean, no title bar. Everything shows from the workspaces' files and this device's records, so it is as fresh as the
+ * folders, and nothing of it is written to a workspace. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
 	const glimpses = useGlimpses(home.workspaces, here?.flush);
-	const [isTourDismissed, setIsTourDismissed] = React.useState(() => TOUR_DISMISSED.read());
 	const recents = homeRecents(recentPages(), home.workspaces, glimpses, RECENT_LIMIT);
 	const isFirstStart = !home.workspaces.length;
 
@@ -61,87 +60,58 @@ export const Home: React.FC<THomeProps> = (props) => {
 			home.onOpenPage(workspace, page);
 		}
 	};
-	const tour = isTourDismissed ? null : (
-		<Tile
-			key="tour"
-			variant="dashed"
-			preview={<CompassIcon className="size-(--icon-xl)" />}
-			title="Take the tour"
-			meta={['Sample workspace']}
-			onClick={home.onTour}
-			actions={
-				<IconButton
-					label="Dismiss tour"
-					size="regular"
-					onClick={() => {
-						TOUR_DISMISSED.write(true);
-						setIsTourDismissed(true);
-					}}
-				>
-					<XIcon />
-				</IconButton>
-			}
-		/>
-	);
 	// The open workspace leads, the way back to its tabs
 	const listed =
 		here == null || !home.workspaces.includes(here.path)
 			? home.workspaces
 			: [here.path, ...home.workspaces.filter((path) => path !== here.path)];
-	const workspaces = listed.map((path) => (
-		<WorkspaceTile
-			key={path}
-			path={path}
-			state={glimpses[path] ?? LOADING}
-			isHere={here?.path === path}
-			onOpen={() => open(path)}
-			onRemove={() => home.onRemove(path)}
-		/>
-	));
 
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
-			<div className="min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width="wide" className="pt-2">
-					{recents.length > 0 ? (
-						<HomeSection
-							label="Recently visited"
-							grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]"
-						>
-							{recents.map(({ workspace, card }) => (
-								<PageTile
-									key={`${workspace}\n${card.path}`}
-									card={card}
-									workspace={glimpseName(glimpses[workspace], workspace)}
-									onOpen={() => openPage(workspace, card.path)}
-								/>
-							))}
-						</HomeSection>
-					) : null}
-					<HomeSection
-						label="Workspaces"
-						grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
-						actions={
-							<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-1">
-								<Button variant="ghost" onClick={home.onNewWorkspace}>
-									<PlusIcon />
-									New workspace…
-								</Button>
-								<Button variant="ghost" onClick={home.onOpenFolder}>
-									<FolderOpenIcon />
-									Open folder…
-								</Button>
-								<Button variant="ghost" onClick={home.onImport}>
-									<FileInputIcon />
-									Import from Notion…
-								</Button>
-							</div>
-						}
-					>
-						{/* The tour leads on a first start, when there is no workspace yet */}
-						{isFirstStart ? [tour, ...workspaces] : [...workspaces, tour]}
-					</HomeSection>
-				</PageFrame>
+			<div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
+				{isFirstStart ? (
+					<div className="m-auto flex w-full max-w-(--w-welcome) flex-col items-stretch px-8 py-16">
+						<Welcome home={home} isFirstStart />
+					</div>
+				) : (
+					<div className="mx-auto flex w-full max-w-(--w-page-wide) flex-col gap-x-14 gap-y-10 px-12 pt-14 pb-24 @3xl:flex-row">
+						<aside aria-label="Start" className="flex shrink-0 flex-col @3xl:w-(--w-home-aside)">
+							<Welcome home={home} isFirstStart={false} />
+						</aside>
+						<div className="flex min-w-0 flex-1 flex-col gap-10">
+							{recents.length > 0 ? (
+								<HomeSection
+									label="Recently visited"
+									grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]"
+								>
+									{recents.map(({ workspace, card }) => (
+										<PageTile
+											key={`${workspace}\n${card.path}`}
+											card={card}
+											workspace={glimpseName(glimpses[workspace], workspace)}
+											onOpen={() => openPage(workspace, card.path)}
+										/>
+									))}
+								</HomeSection>
+							) : null}
+							<HomeSection
+								label="Workspaces"
+								grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
+							>
+								{listed.map((path) => (
+									<WorkspaceTile
+										key={path}
+										path={path}
+										state={glimpses[path] ?? LOADING}
+										isHere={here?.path === path}
+										onOpen={() => open(path)}
+										onRemove={() => home.onRemove(path)}
+									/>
+								))}
+							</HomeSection>
+						</div>
+					</div>
+				)}
 			</div>
 		</Card>
 	);
@@ -163,7 +133,7 @@ export interface THomeActions {
 	onNewWorkspace: () => void;
 	onOpenFolder: () => void;
 	onImport: () => void;
-	/** Makes a new sample workspace, the tour of Kioku */
+	/** Opens the tour of Kioku, a sample workspace in a folder of the app's own, made the first time */
 	onTour: () => void;
 	/** Forgets a workspace on this device; its files stay as they are */
 	onRemove: (path: string) => void;
@@ -178,24 +148,92 @@ export interface THomeHere {
 	onOpenPage: (page: string) => void;
 }
 
-/** A section of Home, its label, with its actions at the end of its line, over a grid of cards */
-const HomeSection: React.FC<{
-	label: string;
-	grid: string;
-	actions?: React.ReactNode;
-	children: React.ReactNode;
-}> = (props) => {
-	const { label, grid, actions, children } = props;
+/** A section of Home, its label over a grid of cards */
+const HomeSection: React.FC<{ label: string; grid: string; children: React.ReactNode }> = (
+	props
+) => {
+	const { label, grid, children } = props;
 	return (
-		<section aria-label={label} className="mt-10">
-			<div className="flex min-h-(--h-row) flex-wrap items-center justify-between gap-2">
-				<h2 className="text-subtle text-xs font-semibold">{label}</h2>
-				{actions}
-			</div>
+		<section aria-label={label}>
+			<h2 className="text-subtle flex h-(--h-row) items-center text-xs font-semibold">{label}</h2>
 			<div className={cn('mt-1 grid gap-3', grid)}>{children}</div>
 		</section>
 	);
 };
+
+/**
+ * Kioku's mark and the ways to start a workspace, each in one place: New workspace…, Open folder…, Import from
+ * Notion… and the tour, a sample workspace to read and try things in. On a first start it welcomes, says what Kioku is
+ * and leads with the tour as the window's one filled button; beside the workspaces it names the app and its version
+ * and lists the tour last, as quietly as the others.
+ */
+const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props) => {
+	const { home, isFirstStart } = props;
+	const tour = (
+		<Button
+			variant={isFirstStart ? 'solid' : 'ghost'}
+			intent={isFirstStart ? 'primary' : undefined}
+			size={isFirstStart ? 'xl' : 'large'}
+			className={isFirstStart ? 'w-full' : START_ROW}
+			onClick={home.onTour}
+		>
+			<CompassIcon />
+			Take the tour
+		</Button>
+	);
+	const row = isFirstStart ? cn(START_ROW, 'justify-center') : START_ROW;
+	return (
+		<>
+			<header className={cn('flex flex-col gap-1', isFirstStart && 'items-center text-center')}>
+				<img
+					src={appConfig.icon}
+					alt=""
+					draggable={false}
+					className="mb-3 size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
+				/>
+				{isFirstStart ? (
+					<>
+						<h1 className="text-base-content text-2xl font-bold">Welcome to {appConfig.name}</h1>
+						<p className="text-muted text-sm text-balance">
+							Notes in plain Markdown files on your Mac, with every version kept and every edit by
+							an agent there to review.
+						</p>
+					</>
+				) : (
+					<>
+						<h1 className="text-base-content text-xl font-bold">{appConfig.name}</h1>
+						<p className="text-subtle text-xs">Version {VERSION}</p>
+					</>
+				)}
+			</header>
+			<div
+				role="group"
+				aria-label="Start a workspace"
+				// On a first start the column is centered on one axis, the tour's button as wide as the rows under it
+				className={cn('flex flex-col gap-0.5', isFirstStart ? 'mx-auto mt-8 w-56' : '-mx-2.5 mt-6')}
+			>
+				{isFirstStart ? <div className="mb-3 flex flex-col">{tour}</div> : null}
+				<Button variant="ghost" size="large" className={row} onClick={home.onNewWorkspace}>
+					<PlusIcon />
+					New workspace…
+				</Button>
+				<Button variant="ghost" size="large" className={row} onClick={home.onOpenFolder}>
+					<FolderOpenIcon />
+					Open folder…
+				</Button>
+				<Button variant="ghost" size="large" className={row} onClick={home.onImport}>
+					<FileInputIcon />
+					Import from Notion…
+				</Button>
+				{isFirstStart ? null : tour}
+			</div>
+		</>
+	);
+};
+
+// A way to start, a row of the column, its icon and label at its start as a source list's. Its label is in the text's
+// color, as a welcome window's actions are, so it reads as something to do rather than as a hint beside the cards
+const START_ROW = 'w-full justify-start [--intent-text:var(--base-content)] [&_svg]:text-muted';
 
 /**
  * A workspace's card: one of its pages in small, its name, folder and last edit. A click opens it, or goes back to
@@ -203,6 +241,8 @@ const HomeSection: React.FC<{
  */
 const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	const { path, state, isHere, onOpen, onRemove } = props;
+	// Closing its right-click menu gives focus back to what had it, with a ring only when it had one, as a menu's does
+	const focusReturn = useFocusReturn();
 	const name = glimpseName(state, path);
 	const edited = state.status === 'ready' ? state.glimpse.edited : null;
 	const items = (
@@ -232,20 +272,19 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					preview={<WorkspacePreview state={state} name={name} />}
 					leading={<Avatar name={name} size="xs" />}
 					title={name}
-					badge={
-						isHere ? (
-							<Badge size="xs" className="ml-auto">
-								Open
-							</Badge>
-						) : null
-					}
+					// The open one says so in words, as its last line, rather than with a mark that reads as a button
 					meta={[
 						shortPath(path),
-						state.status === 'gone'
-							? 'Folder not found'
-							: edited != null
-								? `Edited ${relativeTime(edited)}`
-								: ''
+						[
+							isHere ? 'Open in this window' : '',
+							state.status === 'gone'
+								? 'Folder not found'
+								: edited != null
+									? `Edited ${relativeTime(edited)}`
+									: ''
+						]
+							.filter(Boolean)
+							.join(' · ')
 					].filter(Boolean)}
 					onClick={onOpen}
 					actions={
@@ -262,7 +301,10 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					}
 				/>
 			</ContextMenuTrigger>
-			<ContextMenuContent className="w-(--w-menu-sm)">{items}</ContextMenuContent>
+			<ContextMenuContent className="w-(--w-menu-sm)" finalFocus={focusReturn.finalFocus}>
+				<RememberFocus onOpen={focusReturn.remember} />
+				{items}
+			</ContextMenuContent>
 		</ContextMenu>
 	);
 };
@@ -368,11 +410,3 @@ const LOADING: TGlimpseState = { status: 'loading' };
 
 // Pages in Recent at most, two rows of a wide window
 const RECENT_LIMIT = 12;
-
-/** Whether the tour's card was put away on this device */
-const TOUR_DISMISSED = deviceRecord({
-	name: 'home-tour-dismissed',
-	version: 1,
-	is: isBoolean,
-	fallback: false
-});

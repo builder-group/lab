@@ -132,7 +132,7 @@ export class ShellCx {
 	readonly notionApi: NotionApiImportCx;
 	/** Agents' bursts of writes, for the sidebar's background-work line */
 	readonly agentActivity: AgentActivityCx;
-	/** The "Finish setting up" card's steps and whether it was put away */
+	/** The "Finish setting up" row's steps and whether it was put away */
 	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;

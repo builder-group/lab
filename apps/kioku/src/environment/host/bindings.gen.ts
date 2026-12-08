@@ -13,6 +13,12 @@ export const commands = {
 	 */
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**
+	 *  Where Home's tour is: a folder of the app's own beside its records on this device (`agents::mcp::state_dir`), so
+	 *  taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
+	 *  sample start sets it up the first time.
+	 */
+	tourFolder: () => typedError<string, KiokuError>(__TAURI_INVOKE("tour_folder")),
+	/**
 	 *  What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
 	 *  `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
 	 *  `today`, `YYYY-MM-DD`. See `workspace::glimpse`.
@@ -1086,13 +1092,13 @@ export type DatabaseView = {
 };
 
 /**
- *  A date's `format:`, Notion's Date format: `full` "30 November 2026", `short` "30/11/2026", `relative` Today or
- *  Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+ *  A date's `format:`, Notion's Date format: `full` "November 30, 2026", `short` "11/30/2026", `relative` Today or
+ *  Yesterday near today, `iso` "2026-11-30". Without one, "Nov 30, 2026".
  */
 export type DateFormat = 
-/**  "30 November 2026" */
+/**  "November 30, 2026" */
 "full" | 
-/**  "30/11/2026" */
+/**  "11/30/2026" */
 "short" | 
 /**  Today, Tomorrow or Yesterday on those days, else the day */
 "relative" | 
@@ -1636,7 +1642,7 @@ export type PagePreview = {
 export type PageTitles = {
 	/**
 	 *  Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
-	 *  "3 Dec 2026", a page link as its page's title, `""` for an untitled page
+	 *  "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
 	 */
 	shown: { [key in string]: string },
 	/**  Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back */

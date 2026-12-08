@@ -4,34 +4,40 @@ import type { Locator } from '@playwright/test';
 import { clickOnHover, expect, openRow, sidebar, tableRow, test } from '../test';
 
 test.describe('shell', () => {
-	test('should tick off the setup card’s steps from the workspace, and put it away and back', async ({
+	test('should tick off the setup row’s steps from the workspace, and put it away and back', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
-		const card = sidebar(page).getByRole('region', { name: 'Finish setting up' });
-		const steps = card.getByRole('progressbar', { name: 'Steps done' });
-		// Pages of its own, or one made by hand, don't count as an import; each step has one place, its row
+		const row = sidebar(page).getByRole('region', { name: 'Finish setting up' });
+		const steps = row.getByRole('progressbar', { name: 'Steps done' });
+		const menu = page.getByRole('menu');
+		// The open steps, as the row's menu lists them, each with one place, its row
+		const openSteps = async (): Promise<string[]> => {
+			await row.getByRole('button', { name: /Finish setting up/ }).click();
+			await expect(menu.getByRole('menuitem', { name: 'Hide setup' })).toBeVisible();
+			const names = await menu.getByRole('menuitem').allInnerTexts();
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+			return names.map((name) => name.trim()).filter((name) => name !== 'Hide setup');
+		};
+		// Pages of its own, or one made by hand, don't count as an import
 		await expect(steps).toHaveAttribute('aria-valuenow', '0');
+		await expect(row).toContainText('0 of 4');
 		await page.keyboard.press('Meta+n');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
 		await expect(steps).toHaveAttribute('aria-valuenow', '0');
-		await expect(card.getByRole('listitem')).toHaveText([
+		expect(await openSteps()).toEqual([
 			'Import from Notion',
 			'Back up',
 			'Connect an agent',
 			'Add a favorite'
 		]);
-		await expect(card.getByRole('button', { name: 'Import from Notion' })).toHaveCount(1);
 
 		// An import's report ticks off the import, as only an import leaves one
 		await workspace.write('Imported from Notion.md', '# Imported from Notion\n');
 		await expect(steps).toHaveAttribute('aria-valuenow', '1');
-		await expect(card.getByRole('listitem')).toHaveText([
-			'Back up',
-			'Connect an agent',
-			'Add a favorite'
-		]);
+		expect(await openSteps()).toEqual(['Back up', 'Connect an agent', 'Add a favorite']);
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
@@ -39,27 +45,29 @@ test.describe('shell', () => {
 			.agent()
 			.edit('welcome.md', '---\ntitle: Welcome\n---\n# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
-		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Add a favorite']);
+		expect(await openSteps()).toEqual(['Back up', 'Add a favorite']);
 
-		// A row opens its step: adding the open page ticks off the favorites
+		// A step's row opens its step: adding the open page ticks off the favorites
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await card.getByRole('button', { name: 'Add a favorite' }).click();
+		await row.getByRole('button', { name: /Finish setting up/ }).click();
+		await menu.getByRole('menuitem', { name: 'Add a favorite' }).click();
 		await page.getByRole('button', { name: 'Add “Garden plan” to Favorites' }).click();
 		await expect(steps).toHaveAttribute('aria-valuenow', '3');
-		await expect(card.getByRole('listitem')).toHaveText(['Back up']);
+		expect(await openSteps()).toEqual(['Back up']);
 
-		// × puts it away on this device, and the workspace menu brings it back
-		await card.getByRole('button', { name: 'Dismiss setup' }).click();
-		await expect(card).toBeHidden();
+		// Hide setup puts it away on this device, and the workspace menu brings it back
+		await row.getByRole('button', { name: /Finish setting up/ }).click();
+		await menu.getByRole('menuitem', { name: 'Hide setup' }).click();
+		await expect(row).toBeHidden();
 		await page.reload();
 		await expect(sidebar(page).getByRole('tree', { name: 'Favorites' })).toBeVisible();
-		await expect(card).toBeHidden();
+		await expect(row).toBeHidden();
 		await sidebar(page)
 			.getByRole('button', { name: /kioku-e2e-/ })
 			.click();
 		await page.getByRole('menuitem', { name: 'Finish setting up' }).click();
-		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: 'Back up' })).toBeVisible();
+		await expect(row).toBeVisible();
+		await expect(row).toContainText('3 of 4');
 	});
 
 	test('should keep the workspace menu to switching workspaces and Trash, as Notion’s switcher, with the version at its foot', async ({

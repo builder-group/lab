@@ -52,8 +52,18 @@ describe('Home', () => {
 		expect(previewPage(glimpse([], card('Edited.md')))?.path).toBe('Edited.md');
 	});
 
-	it('should shorten a path in the home folder to ~', () => {
+	it('should shorten a path in the home folder to ~, and a long one in the middle as Finder does', () => {
 		expect(shortPath('/Users/sam/Documents/Notes')).toBe('~/Documents/Notes');
 		expect(shortPath('/Volumes/Disk/Notes')).toBe('/Volumes/Disk/Notes');
+		expect(shortPath('/private/var/folders/m2/znwy9pqs02xb/T/kioku-e2e-xofIEG')).toBe(
+			'/private/…/T/kioku-e2e-xofIEG'
+		);
+		expect(
+			shortPath('~/Library/Application Support/Kioku/Kioku Tour'.replace('~', '/Users/sam'))
+		).toBe('~/…/Kioku/Kioku Tour');
+		// A last folder too long to keep whole keeps its start and end
+		const long = shortPath(`/Users/sam/${'a'.repeat(20)}${'b'.repeat(20)}`);
+		expect(long).toHaveLength(34);
+		expect(long).toMatch(/^~\/…\/a+…b+$/);
 	});
 });

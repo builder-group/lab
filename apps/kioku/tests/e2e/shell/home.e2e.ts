@@ -1,19 +1,11 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import {
-	box,
-	clickOnHover,
-	createWorkspace,
-	editor,
-	expect,
-	sidebar,
-	test,
-	windowTab
-} from '../test';
+import { box, createWorkspace, editor, expect, sidebar, test, windowTab } from '../test';
 
 /*
  * Home, the place above workspaces, as Figma's file browser is above files: the house at the tab strip's start, the
- * workspaces this device remembers as cards, the tour as a card to put away, and the pages visited last across them.
+ * ways to start a workspace with the tour beside them, the workspaces this device remembers as cards, and the pages
+ * visited last across them.
  * Home is a place of the whole window, not a tab. Kioku's own, see docs/decisions/home.md.
  */
 
@@ -206,19 +198,44 @@ test.describe('home', () => {
 		}
 	});
 
-	test('should put the tour card away for good on this device', async ({ page, workspace }) => {
+	test('should take the tour without asking where, and come back to the same one', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		const { chip, workspaces } = home(page);
-		await chip.click();
-		const tour = workspaces.getByRole('button', { name: /^Take the tour/ });
-		await expect(tour).toBeVisible();
+		const takeTour = page
+			.getByRole('group', { name: 'Start a workspace' })
+			.getByRole('button', { name: 'Take the tour' });
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		const footer = sidebar(page).locator('footer');
 
-		await clickOnHover(tour, workspaces.getByRole('button', { name: 'Dismiss tour' }));
-		await expect(tour).toHaveCount(0);
-		await page.reload();
+		// No panel asks for a folder: the tour opens at once in Kioku's own, on its welcome page
+		await chip.click();
+		await takeTour.click();
+		await expect(title).toHaveText('Welcome to Kioku');
+		await expect(footer.getByRole('button', { name: 'Kioku Tour' })).toBeVisible();
+		await editor(page).getByText('Every page here', { exact: false }).click();
+		await page.keyboard.press('Meta+ArrowDown');
+		await page.keyboard.type(' Taken once.');
+
+		// Taken again, it is the same workspace as it was left, listed once on Home
 		await home(page).chip.click();
-		await expect(home(page).workspaces).toBeVisible();
-		await expect(tour).toHaveCount(0);
+		await expect(workspaces.getByRole('button', { name: 'Kioku Tour', exact: true })).toHaveCount(
+			1
+		);
+		await workspaces
+			.getByRole('button', { name: path.basename(workspace.root), exact: true })
+			.click();
+		await expect(footer.getByRole('button', { name: path.basename(workspace.root) })).toBeVisible();
+		await home(page).chip.click();
+		await takeTour.click();
+		await expect(title).toHaveText('Welcome to Kioku');
+		await expect(editor(page)).toContainText('Taken once.');
+		await home(page).chip.click();
+		await expect(workspaces.getByRole('button', { name: 'Kioku Tour', exact: true })).toHaveCount(
+			1
+		);
 	});
 
 	test('should show Home without a workspace open, after Close workspace', async ({
