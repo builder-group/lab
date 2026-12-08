@@ -410,11 +410,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			<div className="flex min-h-0 flex-1">
-				<div
-					ref={listRef}
-					className="h-[min(440px,60vh)] min-w-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
-				>
+			{/* One height for the list and the preview, whatever they hold, so the palette never grows or shrinks under the
+			    pointer as the highlighted row's preview changes */}
+			<div className="flex h-[min(440px,60vh)] min-h-0 shrink-0">
+				<div ref={listRef} className="h-full min-w-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5">
 					{!items.length ? (
 						isSearching || shownQuery.trim() === '' ? (
 							<EmptyState title={isSearching ? 'Searching…' : 'No results'} />

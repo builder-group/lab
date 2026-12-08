@@ -1,6 +1,13 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { FloatingBarHost, InfoIcon, Tab, TableOfContentsIcon, Tooltip } from '@/components';
+import {
+	FloatingBarHost,
+	InfoIcon,
+	Tab,
+	TableOfContentsIcon,
+	TabTrack,
+	Tooltip
+} from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
 import { useWorkspace } from '../workspace';
@@ -99,19 +106,21 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 					className="col-start-2 row-span-2 row-start-1"
 				>
 					<SideSurfaceBar>
-						{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
-						{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
-							<Tooltip key={v.view} content={v.hint}>
-								<Tab
-									isCurrent={v.view === view}
-									aria-pressed={v.view === view}
-									onClick={() => shell.showPagePanel(v.view, pane)}
-								>
-									<v.icon />
-									{v.label}
-								</Tab>
-							</Tooltip>
-						))}
+						{/* Icon and word on a track: two icons alone didn't say what they held */}
+						<TabTrack>
+							{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
+								<Tooltip key={v.view} content={v.hint}>
+									<Tab
+										isCurrent={v.view === view}
+										aria-pressed={v.view === view}
+										onClick={() => shell.showPagePanel(v.view, pane)}
+									>
+										<v.icon />
+										{v.label}
+									</Tab>
+								</Tooltip>
+							))}
+						</TabTrack>
 					</SideSurfaceBar>
 					<div ref={setSlot} data-page-panel-body className="min-h-0 flex-1 overflow-y-auto px-2" />
 				</SideSurface>

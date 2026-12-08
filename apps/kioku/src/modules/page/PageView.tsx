@@ -25,7 +25,6 @@ import {
 import {
 	PageConflictBar,
 	pageMarkDecorations,
-	PageModeTabs,
 	PageRenderContext,
 	PageVersionInPlace,
 	type TPageRender
@@ -49,12 +48,7 @@ import { FindInPage } from './FindInPage';
 import { linkIcon, linkTitle } from './link-icon';
 import { LinkPicker } from './LinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
-import {
-	$isMarkdownMode,
-	markdownCaret,
-	setMarkdownMode,
-	type TEditorCaret
-} from './markdown-mode';
+import { $isMarkdownMode, markdownCaret, type TEditorCaret } from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
 import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
@@ -245,19 +239,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			<div className={shownVersion != null ? 'hidden' : 'contents'}>
 				{bar}
 				{findBar}
-				{isMarkdownShown ? (
-					// Page or Markdown at the top of the content, where a review of the page has it too
-					<PageFrame
-						width={isFullWidth ? 'full' : 'page'}
-						className={cn('pt-4', cover != null ? 'pb-4' : 'pb-0')}
-					>
-						<PageModeTabs
-							mode="markdown"
-							onModeChange={(mode) => setMarkdownMode(mode === 'markdown')}
-							place="page"
-						/>
-					</PageFrame>
-				) : null}
 				{cover != null ? (
 					<PageCover
 						path={path}

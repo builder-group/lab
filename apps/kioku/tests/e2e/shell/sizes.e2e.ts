@@ -1,0 +1,192 @@
+import type { Locator, Page } from '@playwright/test';
+import {
+	box,
+	changesList,
+	expect,
+	expectStill,
+	expectStillWhile,
+	pointAt,
+	showChanges,
+	sidebar,
+	sidebarTab,
+	tabPane,
+	test,
+	windowTabs
+} from '../test';
+
+/*
+ * Size follows place, see docs/components.md: one suite holds the sizes the regions set, each read from the window's
+ * own token rather than a number here, and that what a person does moves nothing they aren't moving
+ */
+
+// A token's value on the window, in pixels
+function token(page: Page, name: string): Promise<number> {
+	return page.evaluate(
+		(property) =>
+			Number.parseFloat(
+				getComputedStyle(document.documentElement).getPropertyValue(property).trim()
+			) ||
+			// A token that is a `calc()` resolves through an element that takes it as a height
+			(() => {
+				const probe = document.createElement('div');
+				probe.style.height = `var(${property})`;
+				document.body.append(probe);
+				const height = probe.getBoundingClientRect().height;
+				probe.remove();
+				return height;
+			})(),
+		name
+	);
+}
+
+async function heightOf(locator: Locator): Promise<number> {
+	return (await box(locator)).height;
+}
+
+// Interface size as the Settings slider sets it, on the window's root
+async function setInterfaceSize(page: Page, scale: number): Promise<void> {
+	await page.evaluate((value) => {
+		document.documentElement.style.setProperty('--ui-scale', String(value));
+	}, scale);
+}
+
+test.describe('sizes by place', () => {
+	for (const scale of [1, 1.3]) {
+		test(`should size controls, fields and rows by their place at interface size ${String(scale)}`, async ({
+			page,
+			workspace
+		}) => {
+			await workspace.open(page);
+			await workspace.write('Compost.md', 'Turn it weekly.\n');
+			await setInterfaceSize(page, scale);
+			const [bar, sidebarRow, menuRow, regular] = await Promise.all([
+				token(page, '--h-control-large'),
+				token(page, '--h-sidebar-row'),
+				token(page, '--h-menu-row'),
+				token(page, '--h-control-regular')
+			]);
+
+			// A bar's plates and tabs, the band's and a page's header alike
+			await expect.poll(() => heightOf(page.getByRole('button', { name: 'New tab' }))).toBe(bar);
+			await expect.poll(() => heightOf(windowTabs(page).first())).toBe(bar);
+			const pane = tabPane(page);
+			await expect.poll(() => heightOf(pane.getByRole('button', { name: 'Page info' }))).toBe(bar);
+
+			// A popup's rows, a menu's 24 wherever the menu opened from
+			await pane.getByRole('button', { name: 'Page actions' }).click();
+			const menu = page.getByRole('menu');
+			await expect.poll(() => heightOf(menu.getByRole('menuitem').first())).toBe(menuRow);
+			await page.keyboard.press('Escape');
+
+			// The sidebar's search and rows, and Save version, at the sidebar's row
+			await expect
+				.poll(() => heightOf(sidebar(page).getByRole('button', { name: 'Search' })))
+				.toBe(sidebarRow);
+			await expect
+				.poll(() => heightOf(sidebar(page).getByRole('treeitem').first()))
+				.toBe(sidebarRow);
+			await showChanges(page);
+			await expect
+				.poll(() => heightOf(changesList(page).getByRole('button', { name: 'Save version' })))
+				.toBe(sidebarRow);
+
+			// A pane's controls, the regular size, Theme's track among them
+			await sidebarTab(page, 'Settings').click();
+			await expect
+				.poll(() =>
+					heightOf(page.getByRole('main').getByRole('button', { name: 'Light', exact: true }))
+				)
+				.toBe(regular);
+		});
+	}
+
+	test('should keep ⌘K one size over results with long and short previews, and with none', async ({
+		page,
+		workspace
+	}) => {
+		// Wide enough for the preview beside the results, and a page long enough to fill it
+		await page.setViewportSize({ width: 1600, height: 1000 });
+		await workspace.open(page);
+		await workspace.write(
+			'Almanac.md',
+			Array.from({ length: 60 }, (_, i) => `A line of the almanac, ${String(i + 1)}.`).join('\n\n')
+		);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		await page.keyboard.press('Meta+k');
+		await search.fill('a');
+		const rows = palette.getByRole('button');
+		await expect(palette.getByRole('button', { name: 'Almanac', exact: true })).toBeVisible();
+		await expect(rows.nth(2)).toBeVisible();
+		await expectStillWhile(page, { palette, search }, [
+			...[0, 1, 2].map((index) => () => pointAt(rows.nth(index))),
+			async () => {
+				await search.fill('qqxjvz');
+				await expect(palette.getByText('No results')).toBeVisible();
+			}
+		]);
+	});
+
+	test('should move nothing as the page panel switches between Info and Contents, or the sidebar between its modes', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const pane = tabPane(page);
+		await pane.getByRole('button', { name: 'Page info' }).click();
+		const panel = page.getByRole('complementary', { name: 'Page panel' });
+		const info = panel.getByRole('button', { name: 'Info', exact: true });
+		const contents = panel.getByRole('button', { name: 'Contents', exact: true });
+		await expect(contents).toBeVisible();
+		await expectStill(page, { panel, info, contents }, () => contents.click());
+		await expectStill(page, { panel, info, contents }, () => info.click());
+
+		const search = sidebar(page).getByRole('button', { name: 'Search' });
+		// The current mode's tab shows its name, so the tabs give it room; the bar they sit in stays
+		const foot = sidebar(page).locator('footer');
+		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Settings').click());
+		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Pages').click());
+	});
+
+	test('should move nothing under the pointer over a capsule’s buttons and the window’s tabs', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tab = windowTabs(page).first();
+		const newTab = page.getByRole('button', { name: 'New tab' });
+		const pane = tabPane(page);
+		const info = pane.getByRole('button', { name: 'Page info' });
+		const actions = pane.getByRole('button', { name: 'Page actions' });
+		await expectStillWhile(page, { tab, newTab, info, actions }, [
+			() => pointAt(tab),
+			() => pointAt(newTab),
+			() => pointAt(info),
+			() => pointAt(actions)
+		]);
+
+		// A capsule's hover is a plate inset in the capsule, its corner the capsule's less the inset
+		const plate = await info.evaluate((button) => {
+			const style = getComputedStyle(button);
+			return { inset: style.borderTopWidth, clip: style.backgroundClip };
+		});
+		expect(plate.clip).toBe('padding-box');
+		expect(Number.parseFloat(plate.inset)).toBeGreaterThan(0);
+	});
+
+	test('should keep Page and Markdown in place as a review switches between them', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.write('Compost.md', 'Turn it weekly.\n');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Compost', exact: true }).click();
+		const modes = page.getByRole('tablist', { name: 'Show as' });
+		const markdown = modes.getByRole('tab', { name: 'Markdown' });
+		const pageTab = modes.getByRole('tab', { name: 'Page' });
+		await expect(markdown).toBeVisible();
+		await expectStill(page, { modes, markdown, pageTab }, () => markdown.click());
+		await expectStill(page, { modes, markdown, pageTab }, () => pageTab.click());
+	});
+});

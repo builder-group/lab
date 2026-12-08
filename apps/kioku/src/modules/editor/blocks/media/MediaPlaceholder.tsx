@@ -1,5 +1,14 @@
 import React from 'react';
-import { Button, Input, Popover, PopoverContent, Tab, tellError, type TIcon } from '@/components';
+import {
+	Button,
+	Input,
+	Popover,
+	PopoverContent,
+	Tab,
+	TabTrack,
+	tellError,
+	type TIcon
+} from '@/components';
 import { cn, focusOnMount } from '@/lib';
 import type { TBlockHost } from '../../spec';
 
@@ -99,21 +108,20 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					initialFocus={false}
 				>
 					{tabs.length > 1 ? (
-						<div
-							role="tablist"
-							className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
-						>
-							{tabs.map((value) => (
-								<Tab
-									key={value}
-									role="tab"
-									isCurrent={tab === value}
-									aria-selected={tab === value}
-									onClick={() => setTab(value)}
-								>
-									{value === 'upload' ? 'Upload' : 'Link'}
-								</Tab>
-							))}
+						<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
+							<TabTrack role="tablist">
+								{tabs.map((value) => (
+									<Tab
+										key={value}
+										role="tab"
+										isCurrent={tab === value}
+										aria-selected={tab === value}
+										onClick={() => setTab(value)}
+									>
+										{value === 'upload' ? 'Upload' : 'Link'}
+									</Tab>
+								))}
+							</TabTrack>
 						</div>
 					) : null}
 					<div role="tabpanel" className="flex flex-col items-center gap-3 p-4">

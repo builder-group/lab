@@ -36,6 +36,7 @@ import {
 	Spinner,
 	Tab,
 	Table2Icon,
+	TabTrack,
 	toasts,
 	Tooltip,
 	Trash2Icon,
@@ -379,10 +380,10 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		document.getElementById(`${id}-${next}-tab`)?.focus();
 	};
 	return (
-		<div
+		<TabTrack
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="ml-auto flex h-(--h-row) shrink-0 items-center justify-end gap-0.5 overflow-hidden"
+			className="ml-auto justify-end overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
 			{shown.map((item) => {
@@ -405,7 +406,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							aria-description={dot?.label}
 							tabIndex={isSelected ? 0 : -1}
 							onClick={() => onSelect(item.mode)}
-							className="gap-0 px-1.25 [--icon-stroke:var(--icon-stroke-row)]"
+							className="gap-0 px-2 [--icon-stroke:var(--icon-stroke-row)]"
 						>
 							<span className="relative flex">
 								<item.icon className="size-(--icon-sidebar)" />
@@ -414,7 +415,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-fill-selected' : 'ring-base-300',
+											isSelected ? 'ring-fill-raised' : 'ring-transparent',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -434,7 +435,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 					</Tooltip>
 				);
 			})}
-		</div>
+		</TabTrack>
 	);
 };
 

@@ -1,0 +1,31 @@
+# Size Follows Place, and Choosing Among a Few Is One Look
+
+Date: 2026-12-08
+Last reviewed: 2026-12-08
+Status: accepted
+
+## Context
+
+Every sizing part chose its own size with a `size` prop that defaulted to AppKit's regular, so each call site picked a size to match its neighbors. Most were right, about two hundred props, seventy of them the default again, and the ones that weren't were the drifts people saw: the sidebar's search and Save version thinner than its rows, the `/` menu's rows taller than every other menu's, the page panel's lists at 28 beside the sidebar's 32. A menu opened from the tab band had to be told it wasn't a bar.
+
+The library also drew the current one of a set two ways, a rule from the third round of refinement: a choice of value, such as Theme, as macOS's segmented control filled with the accent, and tabs that switch what a pane shows with the selected gray. The accent made a quiet choice the loudest thing in its row, and the window's own tabs, unselected ones on the bare band, read poorly beside its round plates.
+
+## Options Considered
+
+- **Keep the props and fix the drifts one by one.** The smallest change, but every new call site chooses again, and nothing says which size is right where.
+- **A React context for the size.** SwiftUI's `controlSize` environment, but a popup in a portal would take the size of what opened it, and every sizing part would need a hook.
+- **CSS custom properties that inherit, set by regions.** A popup's surface is its own place, as native's menus are; no part re-renders; a size prop stays as an override that sets the same properties. Chosen.
+- **Two looks for the current one of a set.** Kept the distinction between a value and a view visible, at the cost of the accent where nothing is on and of two recipes for one gesture.
+- **One look, a track with the current option raised.** What macOS 27's segmented control and Safari's tab bar without glass both draw. Chosen; roles and keys still tell a value from a view.
+
+## Decision
+
+- **Size follows place.** A region, set by the part that frames it, decides the size of the controls, fields and rows it holds: a bar, the sidebar, a side surface's body, a popup, a dialog, ⌘K's palette, a page, and a pane everywhere else. Parts read `--control-h`, `--field-h` and `--row-h` with their bundles, a row holds the small controls, and a `size` prop is an override for a different role, `xl` for the one action of an empty window, `auto` for a button that is only its content, anything else with its reason in a `// size:` comment, which `design/region-size` asks for. See [components](../components.md#sizes-by-place).
+- **A plate in a group is concentric with it.** Inside a capsule or a track, a button's fills sit `--group-inset` inside its edge with the group's corner less the inset, as macOS 27's grouped toolbar items, and its box keeps its size, so nothing moves.
+- **Choosing among a few is one look.** A track on the control fill, a capsule in a bar, with the current option raised on its own fill and no accent: `SegmentedControl` for a value, `Tab` on a `TabTrack` for what a pane shows, the window's tabs with New tab on the band's. A database's views keep Notion's text tabs: they are page content, many and scrolling, and a track around them would be heavy. This retires the rule that drew a value and a view two ways.
+
+## Consequences
+
+- A new part sized by its place needs no size prop, and a frame that is a new kind of place adds a region to `tokens.css`, which a unit test holds to the same set of sizes as the others.
+- The size a part takes is not visible at its call site; Settings › Components shows the same parts in each region.
+- Blue is left for on, checked, focused and selected, so a segmented control no longer stands out in its row.

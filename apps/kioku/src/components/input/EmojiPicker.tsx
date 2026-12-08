@@ -20,7 +20,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
-import { Tab } from '../layout/Tabs';
+import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
@@ -133,21 +133,20 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}
 			style={slack > 0 ? { height: `calc(var(--h-picker) - ${String(slack)}px)` } : undefined}
 		>
-			<div
-				role="tablist"
-				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
-			>
-				{tabs.map((value) => (
-					<Tab
-						key={value}
-						role="tab"
-						isCurrent={tab === value}
-						aria-selected={tab === value}
-						onClick={() => setTab(value)}
-					>
-						{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
-					</Tab>
-				))}
+			<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
+				<TabTrack role="tablist">
+					{tabs.map((value) => (
+						<Tab
+							key={value}
+							role="tab"
+							isCurrent={tab === value}
+							aria-selected={tab === value}
+							onClick={() => setTab(value)}
+						>
+							{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
+						</Tab>
+					))}
+				</TabTrack>
 				<span className="flex-1" />
 				{remove}
 			</div>

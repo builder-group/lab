@@ -4,7 +4,8 @@ import React from 'react';
 import { WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn } from '@/lib';
-import { DatabasePage, PageView } from '../page';
+import { $isMarkdownMode, DatabasePage, PageView, setMarkdownMode } from '../page';
+import { PageModeTabs } from '../source-control';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
 import { FolderView } from './FolderView';
 import { withinBound, withShown } from './kept-tabs';
@@ -138,6 +139,7 @@ const TabPaneBody = React.memo<{
 	const isFolder = openKind === 'folder';
 	const shownPath = isPage || isDatabase || isFolder ? openPath : null;
 	const hasPanel = shownPath != null && !isFolder;
+	const isMarkdownMode = useFeatureState($isMarkdownMode);
 	return (
 		<>
 			<PagePane
@@ -148,7 +150,19 @@ const TabPaneBody = React.memo<{
 					<WindowHeader
 						className="pr-1.5 pl-4"
 						trailing={
-							shownPath != null && !isFolder ? <PageActions path={shownPath} shell={shell} /> : null
+							shownPath != null && !isFolder ? (
+								<div className="flex items-center gap-1.5">
+									{/* Page or Markdown leads the bar while a page shows its file, as a review's does */}
+									{isMarkdownMode && isPage && !isDatabase ? (
+										<PageModeTabs
+											mode="markdown"
+											onModeChange={(mode) => setMarkdownMode(mode === 'markdown')}
+											place="page"
+										/>
+									) : null}
+									<PageActions path={shownPath} shell={shell} />
+								</div>
+							) : null
 						}
 					>
 						{shownPath != null ? (

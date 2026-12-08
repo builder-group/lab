@@ -647,6 +647,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					return (
 						<Tab
 							key={view.name}
+							variant="text"
 							aria-pressed={false}
 							onClick={() => views.select(view.name)}
 							className="min-w-0"

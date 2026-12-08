@@ -344,6 +344,11 @@
 	 * do, so every control answers the pointer the same way.
 	 */
 	--fill-control: var(--macos-control-fill);
+	/*
+	 * The current option of a track, raised on it: white in light, a step lighter than the track in dark, native's
+	 * selected segment with glass off, measured
+	 */
+	--fill-raised: light-dark(var(--base-100), oklch(100% 0 0 / 0.12));
 	--fill-off: var(--macos-switch-off);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
@@ -434,6 +439,7 @@
 	--color-fill-strong: var(--fill-strong);
 	--color-fill-group: var(--fill-group);
 	--color-fill-control: var(--fill-control);
+	--color-fill-raised: var(--fill-raised);
 	--color-fill-off: var(--fill-off);
 	--color-separator-group: var(--separator-group);
 	--color-surface-hover: var(--surface-hover);
@@ -491,10 +497,10 @@
 	--radius-panel: 12px;
 	/*
 	 * A content toolbar, over a selection or a block: a rounded rectangle concentric with its buttons' plates, the
-	 * plate's radius plus the inset around them, Notion's shape, so content chrome reads apart from the window's capsules
+	 * plate's radius plus the inset around them, `--group-inset`, Notion's shape, so content chrome reads apart from the
+	 * window's capsules
 	 */
-	--toolbar-inset: 2px;
-	--radius-toolbar: calc(var(--radius-button) + var(--toolbar-inset));
+	--radius-toolbar: calc(var(--radius-button) + var(--group-inset));
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
 	--duration-slow: 0.3s;
@@ -635,8 +641,9 @@
  * bundle, `control-small` to `control-xl`, one per AppKit size, so a size means the same wherever it comes from: a
  * control's height, its label's size and leading, the icon beside a label, an icon-only button's glyph, each icon's
  * stroke, its side padding, the gap between icon and label, how far an icon at its edge pulls into the padding, a
- * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, and the inset of a plate inside a
- * group or a track, `--group-inset`, native's 4 on a 36 capsule scaled down.
+ * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, the corner of a group or a track,
+ * a capsule at the large size as macOS's large controls, and the inset of a plate inside one, `--group-inset`,
+ * native's 4 on a 36 capsule scaled down.
  */
 @utility control-small {
 	--control-h: var(--h-control-small);
@@ -652,6 +659,7 @@
 	--control-mark: var(--icon-xs);
 	--menu-button-px: 8px;
 	--menu-button-gap: 4px;
+	--control-radius: var(--radius-button);
 	--group-inset: 2px;
 }
 
@@ -669,6 +677,7 @@
 	--control-mark: var(--icon-xs);
 	--menu-button-px: 12px;
 	--menu-button-gap: 4px;
+	--control-radius: var(--radius-button);
 	--group-inset: 2px;
 }
 
@@ -687,6 +696,7 @@
 	--control-mark: var(--icon-sm);
 	--menu-button-px: 6px;
 	--menu-button-gap: 2px;
+	--control-radius: calc(var(--h-control-large) / 2);
 	--group-inset: 3px;
 }
 
@@ -704,6 +714,7 @@
 	--control-mark: var(--icon-sm);
 	--menu-button-px: 12px;
 	--menu-button-gap: 4px;
+	--control-radius: var(--radius-button);
 	--group-inset: 4px;
 }
 
@@ -783,6 +794,17 @@
 	:root {
 		@apply density-pane;
 	}
+}
+
+/*
+ * A plate inside a group or a track, concentric with it, as macOS 27's grouped toolbar items: its fills, hover,
+ * pressed and selected, are drawn `--group-inset` inside its edge on every side, with the group's corner less the
+ * inset, while its box, what the pointer hits and the layout keep their size, so nothing moves under the pointer. A
+ * transparent border of the inset clips its background, whose corner the border takes off its own.
+ */
+@utility group-plate {
+	border: var(--group-inset) solid transparent;
+	background-clip: padding-box;
 }
 
 /*

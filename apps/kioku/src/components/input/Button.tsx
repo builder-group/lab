@@ -192,8 +192,9 @@ export const iconButtonVariants = cva(
 
 /**
  * A top bar's group of buttons that belong together on one plate, macOS 27's toolbar capsule with glass off, such as
- * back and forward: the bar's `large` buttons side by side, each round, the trigger of a popup too, so its plate lines
- * up with the tabs and the lone round buttons beside it
+ * back and forward: the bar's buttons side by side, the trigger of a popup too, so its plate lines up with the tabs
+ * and the lone round buttons beside it. Each button draws its hover, pressed and selected fills as a capsule inset in
+ * the capsule's, `group-plate`, as macOS 27's grouped items, rather than out to the capsule's edge.
  */
 export const ToolbarCapsule: React.FC<React.ComponentProps<'div'>> = (props) => {
 	const { className, ...rest } = props;
@@ -203,7 +204,7 @@ export const ToolbarCapsule: React.FC<React.ComponentProps<'div'>> = (props) => 
 			data-slot="toolbar-capsule"
 			className={cn(
 				BAR_PLATE,
-				'inline-flex h-(--control-h) items-center rounded-full [&>button]:rounded-full',
+				'[&>button]:group-plate inline-flex h-(--control-h) items-center rounded-full [&>button]:rounded-full',
 				className
 			)}
 			{...rest}

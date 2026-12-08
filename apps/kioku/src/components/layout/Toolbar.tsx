@@ -7,7 +7,8 @@ import { PopupSurface, type TPopupSurfaceProps } from '../overlay/PopupSurface';
 /**
  * A row of tools for what is selected or hovered, on the overlay surface: the format bar over selected text and a
  * block's hover toolbar alike, one content toolbar at the regular size, 28 with its 24 buttons, groups split by
- * `ToolbarSeparator`. It is a rounded rectangle concentric with its buttons' plates, `--radius-toolbar`, Notion's shape,
+ * `ToolbarSeparator`. It is a rounded rectangle concentric with its buttons' plates, `--group-inset` around them and
+ * `--radius-toolbar`, Notion's shape,
  * so content chrome reads apart from the window's capsules. It is a `PopupSurface`, so it can be placed by hand like
  * the editor's popups. `FloatingBar`, for a mode or a selection of rows, is its own part.
  */
@@ -18,7 +19,7 @@ export const Toolbar: React.FC<TPopupSurfaceProps> = (props) => {
 			role="toolbar"
 			data-slot="toolbar"
 			className={cn(
-				'flex h-(--h-control-large) items-center gap-px rounded-(--radius-toolbar) p-(--toolbar-inset)',
+				'flex h-[calc(var(--control-h)+2*var(--group-inset))] items-center gap-px rounded-(--radius-toolbar) p-(--group-inset)',
 				className
 			)}
 			{...rest}
