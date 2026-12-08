@@ -50,11 +50,18 @@ interface TFileChangeProps {
 const Change: React.FC<TFileChangeProps> = (props) => {
 	const { path, from, before, after, parts, settings, changeLabel, renderActions } = props;
 	const render = React.use(PageRenderContext);
+	// Markdown across the content area's whole width, see `ReviewFrame`
 	if (settings.mode === 'markdown') {
 		return before === after ? (
 			<PlainSource text={after ?? ''} />
 		) : (
-			<SourceDiff path={path} before={before} after={after} diffStyle={settings.diffStyle} />
+			<SourceDiff
+				path={path}
+				before={before}
+				after={after}
+				diffStyle={settings.diffStyle}
+				isFullWidth
+			/>
 		);
 	}
 	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
@@ -84,7 +91,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 	);
 };
 
-/** "Deleted · 42 lines" as one row the width of the page, showing what was deleted when clicked */
+/** "Deleted · 42 lines" as one row across the content, showing what was deleted when clicked */
 const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (props) => {
 	const { lines, children } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
@@ -95,7 +102,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 				size="auto"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover flex h-9 w-full justify-start gap-2 rounded-(--radius-card) border-(--card-edge) px-3 text-left text-sm"
+				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover mx-4 flex h-9 justify-start gap-2 rounded-(--radius-card) border-(--card-edge) px-3 text-left text-sm"
 			>
 				<ChevronRightIcon
 					className={cn(
@@ -114,11 +121,11 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 	);
 };
 
-/** A text as it is, in the line diff's card and type, for Markdown without changes to mark */
+/** A text as it is, on the line diff's surface and in its type, for Markdown without changes to mark */
 const PlainSource: React.FC<{ text: string }> = (props) => {
 	const { text } = props;
 	return (
-		<pre className="bg-base-100 shadow-card text-base-content text-code-block overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-4 py-3 font-mono leading-[1.55] break-words whitespace-pre-wrap">
+		<pre className="bg-base-100 border-separator text-base-content text-code-block overflow-hidden border-y-[0.5px] px-4 py-3 font-mono leading-[1.55] break-words whitespace-pre-wrap">
 			{text}
 		</pre>
 	);

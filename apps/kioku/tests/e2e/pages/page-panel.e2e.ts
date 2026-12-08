@@ -435,6 +435,11 @@ test.describe('page contents', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await expect(panel(page)).toContainText('No headings yet');
+		// In the middle of the panel's body, as an empty pane's message
+		const body = await box(panel(page).locator('[data-page-panel-body]'));
+		const message = await box(panel(page).getByText('No headings yet'));
+		expect(Math.abs(message.y + message.height / 2 - (body.y + body.height / 2))).toBeLessThan(40);
+		expect(Math.abs(message.x + message.width / 2 - (body.x + body.width / 2))).toBeLessThan(4);
 	});
 
 	test('should scroll to a heading, open its toggle, keep the caret and follow the scroll', async ({

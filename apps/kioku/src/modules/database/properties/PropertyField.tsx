@@ -595,7 +595,8 @@ const RelationEditor: React.FC<{
 							e.stopPropagation();
 							workspace.tabs.open(link.path);
 						}}
-						className="text-faint ml-auto"
+						// Shown on the row under the pointer or the keys, as every open icon on a linked page
+						className="text-faint ml-auto opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100 focus-visible:opacity-100"
 					>
 						<PLACE_ICONS.full_page />
 					</IconButton>

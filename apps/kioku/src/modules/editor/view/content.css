@@ -38,6 +38,11 @@
 		);
 	}
 
+	/* A selected block takes the block selection's one tint, see chrome.css, and no second wash under it */
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode.kioku-block-selected {
+		background: none;
+	}
+
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode::selection,
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode ::selection {
 		background: transparent;

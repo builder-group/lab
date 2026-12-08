@@ -13,7 +13,7 @@ import {
 	type ImportSummary
 } from '@/environment';
 import { LINK_KEY_EVENT } from '../editor';
-import { toggleMarkdownMode, type TPagePanelView } from '../page';
+import { markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
 import {
 	KeyHold,
@@ -353,10 +353,13 @@ export class ShellCx {
 			case 'toggle_page_panel':
 				this.togglePagePanel();
 				break;
-			// Page or Markdown, in a page tab its Markdown mode and in a review the review's tabs
+			// Page or Markdown, in a page tab the Markdown mode of the page in front and in a review the review's tabs
 			case 'toggle_markdown_mode':
 				if (this.isPageTab()) {
-					toggleMarkdownMode();
+					const tab = tabs.$current.get();
+					if (tab.path != null) {
+						toggleMarkdownMode(markdownPlace(tab.id, this.workspace.paths.pageKey(tab.path)));
+					}
 				} else {
 					toggleShownReviewMode();
 				}

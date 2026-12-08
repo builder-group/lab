@@ -142,15 +142,15 @@ test.describe('shell', () => {
 		}
 		await page.keyboard.press('Escape');
 
-		// A view's row: the peek's Switch peek mode shows where it is, with ⌄ as the choice it is, Open as full page
-		// the full page, and the menu names each place with its icon
+		// A view's row: the peek's Switch peek mode shows where it is by that place's icon alone, with no ⌄ that would read
+		// as a third arrow beside ↑ and ↓, Open as full page the full page, and the menu names each place with its icon
 		await openRow(page, 'Piranesi');
 		await expect(icon(page.getByRole('button', { name: 'Switch peek mode' }))).toHaveClass(
 			/lucide-side-peek/
 		);
-		await expect(
-			page.getByRole('button', { name: 'Switch peek mode' }).locator('svg').last()
-		).toHaveClass(/lucide-chevron-down/);
+		await expect(page.getByRole('button', { name: 'Switch peek mode' }).locator('svg')).toHaveCount(
+			1
+		);
 		await expect(icon(page.getByRole('button', { name: 'Open as full page' }))).toHaveClass(
 			/lucide-full-page/
 		);

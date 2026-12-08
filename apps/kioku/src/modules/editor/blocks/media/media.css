@@ -1,7 +1,8 @@
 /*
  * Images and videos, as Notion's: 8px around the block, the media at its width with 2px corners, aligned by
  * `data-align`, centered by default. A dark pill on each side edge resizes it (image.css) and the toolbar sits in its
- * top-right corner, both on hover. The caption sits right under it. Selected, the blue covers media and caption only.
+ * top-right corner, both on hover. The caption sits right under it. Selected, it takes every block's one tint over the
+ * whole block, the picture and caption included, as Notion's does, see chrome.css.
  */
 .kioku-kernel .kk-media {
 	padding-block: 8px;
@@ -40,21 +41,6 @@
 .kioku-kernel .kioku-media-caption:empty::before {
 	content: attr(data-placeholder);
 	color: var(--content-placeholder);
-	pointer-events: none;
-}
-
-/* The blue of a selected media block covers the media and its caption, inset like Notion's */
-.kioku-kernel .ProseMirror .kk-media.kioku-block-selected::after {
-	content: none;
-}
-
-.kioku-kernel .kk-media.kioku-block-selected :is(.kioku-media-box, .kioku-media-empty)::after {
-	content: '';
-	position: absolute;
-	inset: -2px;
-	z-index: 1;
-	border-radius: var(--radius-handle);
-	background: var(--block-selected);
 	pointer-events: none;
 }
 

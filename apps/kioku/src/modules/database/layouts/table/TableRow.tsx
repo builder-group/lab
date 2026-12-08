@@ -85,7 +85,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 				onClickCapture={keepShiftClick}
 			>
 				{editing?.column === 0 ? (
-					<div className="px-2">
+					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
+					<div className="flex h-9 items-center gap-1.5 pr-4 pl-2">
+						<PageIcon path={row.path} className="shrink-0" />
 						<TitleEditor
 							title={row.title}
 							initialText={editing.initialText}
@@ -135,7 +137,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								<ShownTitle path={row.path} />
 							</span>
 						</div>
-						{/* Notion's Open on the hovered row's title */}
+						{/* Notion's Open on the hovered row's title, and on the title the keys are on */}
 						<Button
 							variant="solid"
 							size="regular"
@@ -143,7 +145,11 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							data-row-open={openAs.mode}
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
-							className="text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+							className={cn(
+								'text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								// And while the keys are on the title, which ⌘Enter opens
+								cursorColumn === 0 && 'opacity-100'
+							)}
 						>
 							<openAs.icon />
 							Open
@@ -295,7 +301,7 @@ const TitleEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-9 w-full bg-transparent font-medium outline-none"
+			className="text-base-content h-9 min-w-0 flex-1 bg-transparent font-medium outline-none"
 		/>
 	);
 };

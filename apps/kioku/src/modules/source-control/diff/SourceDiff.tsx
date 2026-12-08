@@ -2,6 +2,7 @@ import { registerCustomTheme, type DiffLineAnnotation } from '@pierre/diffs';
 import { MultiFileDiff } from '@pierre/diffs/react';
 import React from 'react';
 import type { ThemeRegistration } from 'shiki';
+import { cn } from '@/lib';
 import { loadCodeTheme } from '../../editor';
 import { CONTEXT_LINES } from './diff-rows';
 
@@ -13,7 +14,15 @@ import { CONTEXT_LINES } from './diff-rows';
  * Keep and Discard.
  */
 export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactElement => {
-	const { path, before, after, diffStyle, annotations, renderAnnotation } = props;
+	const {
+		path,
+		before,
+		after,
+		diffStyle,
+		isFullWidth = false,
+		annotations,
+		renderAnnotation
+	} = props;
 	const isDark = useIsDark();
 	const options = React.useMemo(
 		() => ({
@@ -37,7 +46,14 @@ export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactE
 		[isDark, diffStyle]
 	);
 	return (
-		<div className="diff-surface bg-base-100 shadow-card overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge)">
+		<div
+			className={cn(
+				'diff-surface bg-base-100 overflow-hidden',
+				isFullWidth
+					? 'border-separator border-y-[0.5px]'
+					: 'shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge)'
+			)}
+		>
 			<MultiFileDiff<GNote, undefined>
 				oldFile={{ name: path, contents: before ?? '' }}
 				newFile={{ name: path, contents: after ?? '' }}
@@ -57,6 +73,8 @@ interface TSourceDiffProps<GNote> {
 	before: string | null;
 	after: string | null;
 	diffStyle: 'unified' | 'split';
+	/** Across the content area's whole width, as a code editor's diff, its gutter at the left edge, rather than a card */
+	isFullWidth?: boolean;
 	annotations?: DiffLineAnnotation<GNote>[];
 	renderAnnotation?: (annotation: DiffLineAnnotation<GNote>) => React.ReactNode;
 }

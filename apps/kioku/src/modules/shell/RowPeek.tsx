@@ -14,7 +14,6 @@ import {
 	MenuTrigger,
 	PLACE_ICONS,
 	ToolbarCapsule,
-	ToolbarMenuButton,
 	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
@@ -260,9 +259,9 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	};
 
 	// Open as full page stays one click in every peek, a ⌥-click's too, which has no mode to switch. The switch beside
-	// it picks the view's way to open rows, so it reads as Notion's ⌄ choice, its mode's icon with ⌄, rather than as a
-	// second button of the same window glyph. Previous and next follow on the same capsule, so the peek's bar holds one
-	// group of its own beside the page's star, Page info and ⋯, as Notion's peek has one row of controls.
+	// it on the same plate picks the view's way to open rows, an icon button showing that way's icon, as Notion's peek
+	// has it, with no ⌄ that would read as a third arrow. Previous and next are a pair of their own, set apart from it,
+	// so the peek's bar reads as Notion's: how the page shows, then where to go.
 	const controls = (
 		<>
 			<ToolbarCapsule aria-label="Peek">
@@ -271,8 +270,8 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 				</IconButton>
 				{isRow ? (
 					<Menu>
-						<MenuTrigger render={<ToolbarMenuButton size="large" aria-label="Switch peek mode" />}>
-							<ModeIcon className="text-muted size-(--icon-bar)" />
+						<MenuTrigger render={<IconButton label="Switch peek mode" size="large" />}>
+							<ModeIcon />
 						</MenuTrigger>
 						<MenuContent>
 							<MenuGroup>
@@ -299,27 +298,27 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						</MenuContent>
 					</Menu>
 				) : null}
-				{isRow ? (
-					<>
-						<IconButton
-							label="Previous page"
-							size="large"
-							disabled={previous == null}
-							onClick={() => go(previous)}
-						>
-							<ChevronUpIcon />
-						</IconButton>
-						<IconButton
-							label="Next page"
-							size="large"
-							disabled={next == null}
-							onClick={() => go(next)}
-						>
-							<ChevronDownIcon />
-						</IconButton>
-					</>
-				) : null}
 			</ToolbarCapsule>
+			{isRow ? (
+				<ToolbarCapsule aria-label="Pages in the view" className="ml-1.5">
+					<IconButton
+						label="Previous page"
+						size="large"
+						disabled={previous == null}
+						onClick={() => go(previous)}
+					>
+						<ChevronUpIcon />
+					</IconButton>
+					<IconButton
+						label="Next page"
+						size="large"
+						disabled={next == null}
+						onClick={() => go(next)}
+					>
+						<ChevronDownIcon />
+					</IconButton>
+				</ToolbarCapsule>
+			) : null}
 			{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
 			<div className="ml-auto flex min-w-0 items-center">
 				<PageActions path={target.path} shell={shell} isPeek />

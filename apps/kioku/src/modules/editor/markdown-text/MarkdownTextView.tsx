@@ -182,7 +182,8 @@ const theme = EditorView.theme({
 		color: 'var(--faint)',
 		border: 'none'
 	},
-	'.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 0', minWidth: '28px' },
+	// A code editor's gutter, VS Code's: the numbers clear of the left edge and of the text
+	'.cm-lineNumbers .cm-gutterElement': { padding: '0 12px 0 16px', minWidth: '28px' },
 	'.cm-frontmatter': {
 		backgroundColor: 'color-mix(in oklab, var(--base-content) 4%, transparent)'
 	},

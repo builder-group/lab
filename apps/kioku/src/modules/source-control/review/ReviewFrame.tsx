@@ -14,6 +14,7 @@ import {
 	Tooltip,
 	WindowHeader
 } from '@/components';
+import { cn } from '@/lib';
 import {
 	ownerPath,
 	pageSettings,
@@ -34,7 +35,7 @@ import type { TReviewSettings } from './use-review-settings';
  * as Compared with drawn as text the way a bar's ⌄ buttons are, then the `tools` and a ⋯ menu for the rest on one
  * plate, as a page's bar has its buttons, and last the one `action`, such as Restore version, as a sheet ends on its
  * default button, the only fill in the row. Page or Markdown is `PageModeTabs` at the top of the content, where a page
- * in Markdown mode has it too. There is no close button: the tab closes it, as any tab. Its marks take the colors of
+ * in Markdown mode has it too, and Markdown shows across the content's whole width below it. There is no close button: the tab closes it, as any tab. Its marks take the colors of
  * what happened, see `change-colors.ts`.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
@@ -53,8 +54,10 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 		children
 	} = props;
 	const workspace = useWorkspace();
-	const isWide =
-		props.isWide ?? (hasModes && settings.mode === 'markdown' && settings.diffStyle === 'split');
+	// Markdown is a code editor's diff across the content area's whole width, as VS Code's is, under the tabs, which stay
+	// where Page has them
+	const isSource = hasModes && settings.mode === 'markdown';
+	const isWide = props.isWide ?? false;
 	const line = activity ?? defaultActivity(target);
 	// A database's `database.yaml` names and opens its database
 	const owner = line.page == null ? null : ownerPath(line.page);
@@ -113,14 +116,18 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				/>
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'} className="pt-4">
+				<PageFrame
+					width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'}
+					className={cn('pt-4', isSource && 'pb-0')}
+				>
 					{hasModes ? (
 						<div className="mb-4">
 							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} place="review" />
 						</div>
 					) : null}
-					{children}
+					{isSource ? null : children}
 				</PageFrame>
+				{isSource ? <div className="pb-24">{children}</div> : null}
 			</div>
 		</>
 	);
@@ -143,7 +150,7 @@ interface TReviewFrameProps {
 	tools?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */
 	menu?: React.ReactNode;
-	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
+	/** The wide frame, for two columns side by side, such as a conflict's two devices */
 	isWide?: boolean;
 	/** The page's own Full width, so a version shows as wide as the page does */
 	isFullWidth?: boolean;
