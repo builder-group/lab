@@ -1,11 +1,14 @@
 import type { Page } from '@playwright/test';
 import {
+	box,
 	clickOnHover,
 	dragRow,
 	expect,
 	openDatabase,
+	recordAfterRelease,
 	rowHandle,
 	rowTitles,
+	settled,
 	tableRow,
 	test,
 	type TWorkspace
@@ -47,7 +50,9 @@ test.describe('row drag', () => {
 		await withView(page, playground, 'All', ALL);
 		await expect.poll(() => rowTitles(page)).toEqual(BY_TITLE);
 
-		// The drop line shows where the row lands, and the drop keeps the order in the view
+		// The drop line shows where the row lands, and the drop keeps the order in the view, the row showing there from
+		// the release on
+		const frames = await recordAfterRelease(tableRow(page, 'Race plan'));
 		await dragRow(page, 'Race plan', 'Budget spreadsheet');
 		await expect
 			.poll(() => rowTitles(page))
@@ -63,6 +68,9 @@ test.describe('row drag', () => {
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- Balcony garden\n\s+- Race plan\n\s+- Budget spreadsheet/);
+		await settled(page);
+		const top = (await box(tableRow(page, 'Race plan'))).y;
+		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 
 		// Ticked rows go together, in their order, wherever the one dragged is among them
 		for (const title of ['Chapter outline', 'Newsletter']) {

@@ -10,6 +10,7 @@ import {
 	groupSpanAt,
 	rowDropAt,
 	rowIndex,
+	withMoved,
 	type TRowDropAt,
 	type TRowItem
 } from '../../rows/row-window';
@@ -37,7 +38,8 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 		lineOf,
 		onSetValue,
 		onSelectRows,
-		onRowMenu
+		onRowMenu,
+		onLand
 	} = options;
 	const workspace = useWorkspace();
 	const [dropLine, setDropLine] = React.useState<number | null>(null);
@@ -163,6 +165,17 @@ export function useRowDrag(options: TRowDragOptions): TRowDrag {
 			}
 		}
 		if (!rowOrder.isSorted) {
+			// Within their group the rows show where they were dropped until the rows in the new order arrive
+			const landed = moving.length
+				? null
+				: withMoved(
+						page,
+						rows.map((row) => row.path),
+						target.before
+					);
+			if (landed != null) {
+				onLand(landed);
+			}
 			rowOrder.place(drop);
 		}
 	};
@@ -213,6 +226,8 @@ interface TRowDragOptions {
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
 	onRowMenu: (paths: string[], x: number, y: number) => void;
+	/** Shows the rows as a drop put them, until the rows read in the view's new order arrive */
+	onLand: (page: RowPage) => void;
 }
 
 interface TRowDrag {

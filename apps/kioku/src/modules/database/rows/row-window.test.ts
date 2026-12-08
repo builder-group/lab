@@ -9,7 +9,8 @@ import {
 	rowIndex,
 	rowItems,
 	rowWindow,
-	withEdits
+	withEdits,
+	withMoved
 } from './row-window';
 
 function page(offset: number, titles: string[]): RowPage {
@@ -190,5 +191,29 @@ describe('rowDropAt function', () => {
 		expect(groupKeyAt(groups, 1)).toBe(groupKey('Todo'));
 		expect(groupKeyAt(groups, 2)).toBe(groupKey('Done'));
 		expect(groupKeyAt(null, 2)).toBeNull();
+	});
+});
+
+describe('withMoved function', () => {
+	const titles = (moved: RowPage | null): string[] | undefined =>
+		moved?.rows.map((row) => row.title);
+
+	it('should put the rows moved before the row at the place, in their order', () => {
+		const at = page(10, ['A', 'B', 'C', 'D', 'E']);
+		expect(titles(withMoved(at, ['Books/E.md'], 11))).toEqual(['A', 'E', 'B', 'C', 'D']);
+		expect(titles(withMoved(at, ['Books/A.md', 'Books/C.md'], 14))).toEqual([
+			'B',
+			'D',
+			'A',
+			'C',
+			'E'
+		]);
+		expect(titles(withMoved(at, ['Books/B.md'], 15))).toEqual(['A', 'C', 'D', 'E', 'B']);
+	});
+
+	it('should leave it to Rust where the page holds neither the rows nor the place', () => {
+		const at = page(10, ['A', 'B', 'C']);
+		expect(withMoved(at, ['Books/Z.md'], 11)).toBeNull();
+		expect(withMoved(at, ['Books/A.md'], 20)).toBeNull();
 	});
 });

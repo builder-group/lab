@@ -14,6 +14,7 @@ import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
@@ -44,9 +45,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
 		query,
-		page,
 		items,
-		columns,
 		properties,
 		schemas,
 		groupProperty,
@@ -73,6 +72,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		foot
 	} = props;
 	const workspace = useWorkspace();
+	// The columns, in the order a header was dropped in until the view shows it, and the rows as a drop put them until
+	// they arrive in the view's new order, see `useHeld`
+	const [columns, holdColumns] = useHeld(props.columns);
+	const [page, holdPage] = useHeld(props.page);
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
 	const pasteRef = React.useRef<HTMLTextAreaElement>(null);
 	// The grid: the header and the rows, which take the keys
@@ -233,7 +236,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		lineOf: (path) => grid.lineOf(path),
 		onSetValue,
 		onSelectRows,
-		onRowMenu
+		onRowMenu,
+		onLand: holdPage
 	});
 	const { drag } = rowDrag;
 
@@ -400,6 +404,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								widths={columnSizes.all}
 								minWidths={columnSizes.minWidths}
 								onResize={columnSizes.resize}
+								onMove={holdColumns}
 							/>
 						</table>
 					</div>

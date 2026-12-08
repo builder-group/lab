@@ -1,4 +1,13 @@
-import { box, expect, openRow, rowTitles, sidebar, test } from '../test';
+import {
+	box,
+	expect,
+	openRow,
+	recordAfterRelease,
+	rowTitles,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 test.describe('databases', () => {
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -97,6 +106,7 @@ test.describe('databases', () => {
 			await page.mouse.move(at.x + at.width / 2 + dx, at.y + at.height / 2, { steps: 5 });
 			await page.mouse.up();
 		};
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Author' }));
 		await drag(60);
 		const wider = width + 60;
 		await expect(edge).toHaveAttribute('aria-valuenow', String(wider));
@@ -109,6 +119,9 @@ test.describe('databases', () => {
 					`  - name: All books\n    widths:\n      Author: ${wider}\n`
 				)
 			);
+		// The width it was let go at stays from the release on, with no frame of the old one in between
+		await settled(page);
+		expect(new Set((await frames()).map((at) => at.width))).toEqual(new Set([wider]));
 
 		// The width is the view's: it comes back when the database opens again, and the other view has its own
 		await page.reload();
@@ -157,13 +170,17 @@ test.describe('databases', () => {
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 
-		// Dropped before Status, the view keeps the order in its columns
+		// Dropped before Status, the view keeps the order in its columns, which shows from the release on
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Rating' }));
 		await carry('Rating', { x: status.x - 20, y: status.y });
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Rating/, /Status/, /Author/, /.*/]);
 		await expect
 			.poll(() => workspace.read(file))
 			.toMatch(/- name: All books\n {4}columns:\n {6}- Rating\n {6}- Status\n {6}- Author\n/);
+		await settled(page);
+		const left = (await box(page.getByRole('columnheader', { name: 'Rating' }))).x;
+		expect(new Set((await frames()).map((at) => at.x))).toEqual(new Set([left]));
 		// The drop's click opens no menu
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});

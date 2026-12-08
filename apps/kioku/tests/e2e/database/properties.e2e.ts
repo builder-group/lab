@@ -1,5 +1,16 @@
 import type { Page } from '@playwright/test';
-import { box, cell, clickOnHover, expect, openDatabase, rowTitles, sidebar, test } from '../test';
+import {
+	box,
+	cell,
+	clickOnHover,
+	expect,
+	openDatabase,
+	recordAfterRelease,
+	rowTitles,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 const SCHEMA = 'reading-list/database.yaml';
 
@@ -31,6 +42,7 @@ test.describe('property menu', () => {
 		await page.mouse.down();
 		// Onto the top of To read's row, so it drops before it
 		await page.mouse.move(above.x + above.width / 2, above.y + 2, { steps: 6 });
+		const frames = await recordAfterRelease(page.getByLabel('Move Done'));
 		await page.mouse.up();
 		await expect
 			.poll(async () => {
@@ -38,6 +50,10 @@ test.describe('property menu', () => {
 				return text.indexOf('Done') < text.indexOf('To read');
 			})
 			.toBe(true);
+		// It shows where it was let go from the release on, as the list follows the file
+		await settled(page);
+		const top = (await box(page.getByLabel('Move Done'))).y;
+		expect(new Set((await frames()).map((at) => at.y))).toEqual(new Set([top]));
 	});
 
 	test('should open a select over its cell, recolor and rename an option from its ⋯, and preview a new one', async ({
