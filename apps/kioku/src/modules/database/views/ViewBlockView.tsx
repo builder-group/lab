@@ -363,11 +363,7 @@ const ViewBlockContent: React.FC<TViewBlockViewProps> = (props) => {
 						onChange: (next) => change({ limit: next === VIEW_BLOCK_ROWS ? null : next })
 					}}
 					open={
-						<IconButton
-							size="large"
-							label={`Open ${title}`}
-							onClick={() => workspace.tabs.open(folder)}
-						>
+						<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 							<PLACE_ICONS.full_page />
 						</IconButton>
 					}

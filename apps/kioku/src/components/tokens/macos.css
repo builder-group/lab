@@ -76,6 +76,36 @@
 	--macos-form-group-gap: 56px;
 	--macos-form-card-radius: 12px;
 
+	/* MARK: - Menus, popovers, tooltips and the sidebar, glass off */
+
+	/*
+	 * A menu's and a popover's corner, and a menu row's highlight inside the menu's 5px inset. Apple draws continuous
+	 * corners; each is the circular radius that covers them best.
+	 */
+	--macos-menu-radius: 11px;
+	--macos-popover-radius: 15px;
+	--macos-menu-highlight-radius: 7px;
+	/* A menu's separator runs 16 in from each inner edge, as when the menu has no check column */
+	--macos-menu-separator-inset: 16px;
+	/*
+	 * A menu's and a popover's edge and shadow: a 1px outline outside, and in dark a light rim inside it, over a shadow
+	 * of about 10% black reaching 40px
+	 */
+	--macos-menu-outline: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.9));
+	--macos-menu-rim: light-dark(transparent, rgb(255 255 255 / 0.1));
+	--macos-menu-shadow: 0 8px 40px rgb(0 0 0 / 0.1);
+	/* A tooltip: a flat, opaque plate without an outline, 20 tall, its text 11pt */
+	--macos-tooltip: light-dark(#e5e5e5, #545454);
+	--macos-tooltip-text: light-dark(#555555, #f0f0f0);
+	--macos-tooltip-radius: 4px;
+	/*
+	 * The sidebar's selected row, black or white over the sidebar, at half strength while the window is in the
+	 * background; its label turns semibold. The selection sits 10 in from the sidebar's sides.
+	 */
+	--macos-sidebar-selection: light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.14));
+	--macos-sidebar-selection-inactive: light-dark(rgb(0 0 0 / 0.035), rgb(255 255 255 / 0.07));
+	--macos-sidebar-selection-radius: 9px;
+
 	/* MARK: - Controls */
 
 	/* The heights of AppKit's control sizes: mini, small, regular, large and extra large */

@@ -19,11 +19,7 @@ export function optionStyle(color: OptionColor): React.CSSProperties {
 	} as React.CSSProperties;
 }
 
-/**
- * An option's fill, as an image over `--row-value-surface`, so a translucent one, Default's, keeps its look on a
- * highlighted row's blue rather than tinting with it
- */
-export const OPTION_FILL =
-	'bg-(--row-value-surface,transparent) bg-[image:linear-gradient(var(--option-bg),var(--option-bg))]';
+/** An option's fill */
+export const OPTION_FILL = 'bg-(--option-bg)';
 
 export const OPTION_PILL = `${OPTION_FILL} text-(--option-fg)`;

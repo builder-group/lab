@@ -54,7 +54,7 @@ const dialogViewportVariants = cva(
 );
 
 const dialogVariants = cva(
-	'bg-overlay text-base-content border-separator shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-overlay text-base-content shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
 	{
 		variants: {
 			size: {

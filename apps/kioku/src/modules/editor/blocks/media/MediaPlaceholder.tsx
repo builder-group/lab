@@ -120,7 +120,6 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 						{tab === 'upload' && kind.upload != null ? (
 							<Button
 								variant="solid"
-								size="large"
 								className="w-full"
 								disabled={isBusy}
 								onClick={() => inputRef.current?.click()}
@@ -131,7 +130,6 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 							<>
 								<Input
 									ref={focusOnMount}
-									size="large"
 									value={link}
 									placeholder={kind.link.placeholder}
 									aria-label={kind.link.placeholder}

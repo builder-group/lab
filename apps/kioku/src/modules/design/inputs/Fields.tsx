@@ -5,7 +5,6 @@ import {
 	ChoiceTiles,
 	Input,
 	INPUT_FONTS,
-	INPUT_SIZES,
 	INPUT_VARIANTS,
 	InputGroup,
 	Kbd,
@@ -23,7 +22,7 @@ import {
 	Textarea,
 	type TInputVariant
 } from '@/components';
-import { Matrix, Row, Section, States, SurfaceStrip } from '../kit/Section';
+import { Row, Section, States, SurfaceStrip } from '../kit/Section';
 
 /** Text fields and the controls that set a value in place */
 export const Fields: React.FC = () => (
@@ -33,32 +32,9 @@ export const Fields: React.FC = () => (
 			doc="A text field, macOS's: a 1px edge at the strong separator on the field's fill, macOS's focus ring around it while it has the caret"
 			props="variant: default | blank | ghost | cell · size: regular | large · font: sans | mono | numeric · and an input's"
 		>
-			<Row
-				label="Variants by size"
-				rule="regular, AppKit's 24, in forms, panels, popovers and dialogs; large, 28, where it heads a list"
-				isWide
-			>
-				<Matrix
-					rows={INPUT_VARIANTS}
-					columns={INPUT_SIZES}
-					cell={(variant, size) => (
-						<Input
-							variant={variant}
-							size={size}
-							placeholder={INPUT_PLACEHOLDERS[variant]}
-							className="w-28"
-						/>
-					)}
-				/>
-			</Row>
 			{INPUT_VARIANTS.map((variant) => (
 				<Row key={variant} label={variant} rule={INPUT_RULES[variant]}>
-					<Input
-						variant={variant}
-						size="large"
-						defaultValue={INPUT_PLACEHOLDERS[variant]}
-						className="w-48"
-					/>
+					<Input variant={variant} defaultValue={INPUT_PLACEHOLDERS[variant]} className="w-48" />
 				</Row>
 			))}
 			<Row
@@ -66,13 +42,7 @@ export const Fields: React.FC = () => (
 				rule="mono for paths, addresses and code; numeric keeps digits one width in a column"
 			>
 				{INPUT_FONTS.map((font) => (
-					<Input
-						key={font}
-						size="large"
-						font={font}
-						defaultValue={FONT_EXAMPLES[font]}
-						className="w-36"
-					/>
+					<Input key={font} font={font} defaultValue={FONT_EXAMPLES[font]} className="w-36" />
 				))}
 			</Row>
 			<Row
@@ -93,7 +63,7 @@ export const Fields: React.FC = () => (
 				isWide
 			>
 				<SurfaceStrip>
-					<Input size="large" placeholder="Search" className="w-40" />
+					<Input placeholder="Search" className="w-40" />
 					<Checkbox defaultChecked aria-label="Checked" />
 					<Switch defaultChecked aria-label="On" />
 				</SurfaceStrip>
@@ -119,12 +89,7 @@ export const Fields: React.FC = () => (
 				</SearchFieldButton>
 			</Row>
 			<Row label="InputGroup" rule="Any icon, faint and 14px, the text starting after it">
-				<InputGroup
-					icon={<SearchIcon />}
-					size="large"
-					placeholder="Search pages in Trash"
-					className="w-56"
-				/>
+				<InputGroup icon={<SearchIcon />} placeholder="Search pages in Trash" className="w-56" />
 			</Row>
 			<Row
 				label="Textarea"

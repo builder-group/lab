@@ -7,7 +7,8 @@ import { ThemeProvider, type TTheme } from './ThemeProvider';
  * What the library takes from the app that uses it, so no part of it reaches into the app: the words its parts say,
  * where it keeps what a person chose on this device, how the app writes a day, the day its weeks start on, and what
  * follows the theme outside the page, such as a native window's. The library's own parts read it with `useLibrary`.
- * It also provides the theme, the tooltips' shared delay and the toasts to everything below.
+ * It also provides the theme, the tooltips' shared delay and the toasts to everything below, and marks <html> with
+ * `data-window-inactive` while the window is in the background, so parts dim as macOS's do.
  */
 export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 	const { labels, storage, dates, weekStartsOn, onThemeChange, children } = props;
@@ -15,6 +16,7 @@ export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 		() => ({ labels, storage, dates, weekStartsOn, onThemeChange }),
 		[labels, storage, dates, weekStartsOn, onThemeChange]
 	);
+	useWindowActivity();
 	return (
 		<LibraryContext value={library}>
 			<ThemeProvider>
@@ -27,6 +29,24 @@ export const LibraryProvider: React.FC<TLibraryProviderProps> = (props) => {
 };
 
 export type TLibraryProviderProps = TLibrary & { children: React.ReactNode };
+
+/** Keeps `data-window-inactive` on <html> while the window is in the background, from the page's own focus events */
+function useWindowActivity(): void {
+	React.useEffect(() => {
+		const root = document.documentElement;
+		const update = (): void => {
+			root.toggleAttribute('data-window-inactive', !document.hasFocus());
+		};
+		update();
+		window.addEventListener('focus', update);
+		window.addEventListener('blur', update);
+		return () => {
+			window.removeEventListener('focus', update);
+			window.removeEventListener('blur', update);
+			root.removeAttribute('data-window-inactive');
+		};
+	}, []);
+}
 
 export interface TLibrary {
 	labels: TLibraryLabels;

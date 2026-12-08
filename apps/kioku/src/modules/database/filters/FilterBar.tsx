@@ -140,7 +140,6 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	return (
 		<>
 			<IconButton
-				size="large"
 				ref={filterRef}
 				label="Filter"
 				intent={isFiltered ? 'primary' : 'neutral'}
@@ -150,7 +149,6 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				<ListFilterIcon />
 			</IconButton>
 			<IconButton
-				size="large"
 				ref={sortRef}
 				label="Sort"
 				intent={isSorted ? 'primary' : 'neutral'}

@@ -390,7 +390,6 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 					>
 						<Button
 							variant="ghost"
-							size="large"
 							role="tab"
 							id={`${id}-${item.mode}-tab`}
 							aria-label={item.label}

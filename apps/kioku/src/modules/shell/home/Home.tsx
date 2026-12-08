@@ -123,15 +123,15 @@ export const Home: React.FC<THomeProps> = (props) => {
 						grid="grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]"
 						actions={
 							<div role="group" aria-label="Start a workspace" className="flex flex-wrap gap-1">
-								<Button variant="ghost" size="large" onClick={home.onNewWorkspace}>
+								<Button variant="ghost" onClick={home.onNewWorkspace}>
 									<PlusIcon />
 									New workspace…
 								</Button>
-								<Button variant="ghost" size="large" onClick={home.onOpenFolder}>
+								<Button variant="ghost" onClick={home.onOpenFolder}>
 									<FolderOpenIcon />
 									Open folder…
 								</Button>
-								<Button variant="ghost" size="large" onClick={home.onImport}>
+								<Button variant="ghost" onClick={home.onImport}>
 									<FileInputIcon />
 									Import from Notion…
 								</Button>

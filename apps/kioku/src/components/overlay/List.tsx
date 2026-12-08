@@ -143,12 +143,12 @@ interface TChosen {
 
 /**
  * A row of a list whose focus stays elsewhere, highlighted by `useListNavigation` through `data-highlighted`: the
- * library's `Row`, a picker's 28px by default, as the list has a search field above it. A press doesn't take focus, so
+ * library's `Row`, a menu's 24 by default. A press doesn't take focus, so
  * typing goes on in the search field or the editor. `isChecked` marks the current choice with a check at its end;
  * `intent="error"` makes it red. It is a `div` unless `render` says otherwise, such as a `label` around a checkbox.
  */
 export const ListRow: React.FC<TListRowProps> = (props) => {
-	const { size = 'picker', isDisabled = false, onPointerDown, ...rest } = props;
+	const { size = 'menu', isDisabled = false, onPointerDown, ...rest } = props;
 	return (
 		<Row
 			role="option"
@@ -167,7 +167,7 @@ export const ListRow: React.FC<TListRowProps> = (props) => {
 
 export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeave'> & {
 	'intent'?: TRowIntent;
-	/** A picker's 28px by default; `blocks` for the `/` menu and other lists of blocks */
+	/** A menu's 24 by default; `blocks` for the `/` menu and other lists of blocks */
 	'size'?: TRowSize;
 	/** The current choice, such as a block's own type in Turn into */
 	'isChecked'?: boolean;

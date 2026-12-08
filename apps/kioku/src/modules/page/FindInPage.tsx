@@ -94,7 +94,6 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 				ref={inputRef}
 				autoFocus
 				variant="blank"
-				size="large"
 				value={query}
 				placeholder="Find in page"
 				aria-label="Find in page"

@@ -485,7 +485,7 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 		>
 			<div
 				className={cn(
-					'relative flex h-(--h-picker-row) min-w-0 flex-1 items-center gap-2 rounded-(--radius-row) px-2',
+					'relative flex h-(--h-menu-row) min-w-0 flex-1 items-center gap-1.5 rounded-(--radius-row) px-2',
 					onBack != null && 'list-row [--icon-stroke:var(--icon-stroke-row)]'
 				)}
 			>

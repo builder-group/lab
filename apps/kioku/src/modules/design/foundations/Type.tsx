@@ -94,7 +94,6 @@ const IconGrid: React.FC = () => {
 				/>
 				<InputGroup
 					icon={<SearchIcon />}
-					size="large"
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={`Search ${String(ICONS.length)} icons`}

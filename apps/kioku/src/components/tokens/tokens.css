@@ -69,19 +69,20 @@
 	--gray-0: oklch(100% 0 0);
 	--gray-150: oklch(94.04% 0.0013 286.4);
 	--gray-200: oklch(93.2% 0.0028 290);
-	/* macOS's label in dark, white at 84.7% over the window */
-	--gray-250: oklch(88.6% 0 0);
+	/* macOS's label in dark, white at 84.7% over the page, #DCDCDC */
+	--gray-250: oklch(89.46% 0 0);
 	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the #333333 sidebar */
 	--gray-650: oklch(40% 0.0015 286.3);
-	--gray-750: oklch(28.5% 0.0019 286.3);
+	/* Dark menus and popovers, #3B3B3B: a step over the #333333 sidebar, as macOS's menus float lighter than the window */
+	--gray-725: oklch(35.2% 0 0);
 	/*
 	 * macOS's dark sidebar and toolbar as they draw on a dark desktop, #333333: System Settings', Finder's and Notes'
 	 * read #353331 to #33312F in a capture, without the wallpaper's tint
 	 */
 	--gray-775: oklch(32.11% 0 0);
 	--gray-800: oklch(25% 0.0019 286.2);
-	/* macOS's label in light, black at 84.7% over white */
-	--gray-850: oklch(26.5% 0 0);
+	/* macOS's label in light, black at 84.7% over white, #272727 */
+	--gray-850: oklch(27.26% 0 0);
 	/* Notion's dark page, #191919 */
 	--gray-900: oklch(21.34% 0 0);
 	--gray-950: oklch(18.5% 0.0022 286.1);
@@ -187,9 +188,12 @@
 	--selection: color-mix(in srgb, var(--primary) 86%, black);
 	--selection-content: var(--gray-0);
 	/* The selected row of a list without focus */
-	--selection-unfocused: oklch(89.2% 0 0);
+	--selection-unfocused: var(--macos-unemphasized-selected-content);
 	/* Text selected on a surface, macOS's light blue behind text that keeps its color */
 	--text-selection: var(--macos-selected-text);
+	/* A tooltip's flat plate and its text, macOS's */
+	--tooltip: var(--macos-tooltip);
+	--tooltip-content: var(--macos-tooltip-text);
 	/* macOS's focus ring: the accent at half strength */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
 
@@ -203,8 +207,13 @@
 	 */
 	--sh-card: 0 0 0 1px var(--separator);
 	--sh-plate: 0 0.5px 1px oklch(0% 0 0 / 0.12);
+	/*
+	 * A floating surface's edge and shadow, macOS's menu's: a light rim inside in dark, a 1px outline outside and a
+	 * soft shadow, so the surface needs no border of its own
+	 */
 	--sh-overlay:
-		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
+		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
+		var(--macos-menu-shadow);
 	--sh-highlight: transparent;
 	--card-edge: transparent;
 	/*
@@ -229,7 +238,7 @@
 	--base-200: var(--gray-900);
 	--base-300: var(--gray-775);
 	--base-content: var(--gray-250);
-	--overlay: var(--gray-750);
+	--overlay: var(--gray-725);
 	--neutral: var(--gray-650);
 	--neutral-content: var(--gray-150);
 	--control: oklch(100% 0 0 / 0.247);
@@ -244,7 +253,6 @@
 	--fill-ink: oklch(100% 0 0);
 	--separator-strong: oklch(100% 0 0 / 0.2);
 	--selection: color-mix(in srgb, var(--primary) 82%, black);
-	--selection-unfocused: oklch(39.5% 0 0);
 	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
 	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
 
@@ -252,7 +260,8 @@
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
 	/* Deeper than light's, so menus and popovers lift off a dark page */
 	--sh-overlay:
-		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
+		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
+		0 8px 40px oklch(0% 0 0 / 0.4);
 	--sh-highlight: oklch(100% 0 0 / 0.04);
 	--card-edge: var(--separator);
 	--card-edge-line: var(--card-edge);
@@ -298,15 +307,16 @@
 	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
 	/* The hover fill on the window's own gray, opaque, for a part that masks what it covers, such as a tab */
 	--chrome-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-300));
+	/*
+	 * The sidebar's selected row, macOS's: lighter than the selected fill in light, stronger in dark, and half as
+	 * strong while the window is in the background
+	 */
+	--fill-sidebar-selected: var(--macos-sidebar-selection);
 }
 
-/*
- * The highlight of a row under the pointer or the keys, in every menu, picker and list whose focus stays in a search,
- * one switch: `accent`, macOS's selected content color with white text and icons, or `gray`, Notion's fill with the
- * row's own colors. A danger row highlights in its red either way.
- */
-:root {
-	--menu-highlight: accent;
+/* The window is in the background, which `LibraryProvider` marks on <html> */
+:root[data-window-inactive] {
+	--fill-sidebar-selected: var(--macos-sidebar-selection-inactive);
 }
 
 @theme inline {
@@ -343,6 +353,9 @@
 	--color-fill-hover: var(--fill-hover);
 	--color-fill-pressed: var(--fill-pressed);
 	--color-fill-selected: var(--fill-selected);
+	--color-fill-sidebar-selected: var(--fill-sidebar-selected);
+	--color-tooltip: var(--tooltip);
+	--color-tooltip-content: var(--tooltip-content);
 	--color-fill-strong: var(--fill-strong);
 	--color-fill-group: var(--fill-group);
 	--color-fill-control: var(--fill-control);
@@ -373,10 +386,17 @@
 	--radius-inner: 2px;
 	--radius-inline: 3px;
 	--radius-handle: 4px;
-	--radius-row: 5px;
+	/* A row's highlight, concentric inside a menu's 5px inset: macOS's measures about 7 on its continuous curve */
+	--radius-row: calc(var(--radius-overlay) - var(--menu-inset));
 	--radius-button: var(--macos-control-radius);
 	--radius-card: 8px;
-	--radius-overlay: 8px;
+	/*
+	 * Menus, popovers and dialogs, macOS's menu: one corner for every floating surface, since most of Kioku's popovers
+	 * are lists of rows like a menu; macOS rounds a popover to 15
+	 */
+	--radius-overlay: var(--macos-menu-radius);
+	--radius-tooltip: var(--macos-tooltip-radius);
+	--radius-sidebar-row: var(--macos-sidebar-selection-radius);
 	--radius-group: var(--macos-form-card-radius);
 	--radius-panel: 12px;
 	--duration-fast: 0.15s;
@@ -393,19 +413,19 @@
 	--h-control-large: var(--macos-control-large);
 	--h-control-xl: var(--macos-control-extra-large);
 	/*
-	 * Rows of a list by size, then by role: a menu's row and the chrome's lists, such as Changes and Trash, AppKit's
-	 * 24; a picker's row, a list with a search such as an option or a relation picker, Notion's 28; the sidebar's row,
+	 * Rows of a list by size, then by role: a menu's row, a picker's with a search field or without, and the chrome's
+	 * lists, such as Changes and Trash, AppKit's 24, where Notion's pickers take 28; the sidebar's row,
 	 * macOS's source list at its default size, and the `/` menu's, 32; ⌘K's two-line result, 40
 	 */
 	--h-row-sm: 24px;
 	--h-row: 28px;
 	--h-row-lg: 32px;
 	--h-menu-row: var(--h-row-sm);
-	--h-picker-row: var(--h-row);
 	--h-sidebar-row: var(--h-row-lg);
 	--h-palette-row: 40px;
-	/* A menu's separator, a band with a line in its middle, AppKit's */
+	/* A menu's separator, a band with a line in its middle, and how far in from the menu's inner edges it runs, AppKit's */
 	--h-menu-separator: 11px;
+	--menu-separator-inset: var(--macos-menu-separator-inset);
 	/* A menu's padding above its first row and below its last, AppKit's, and a panel's inside a popover */
 	--menu-inset: 5px;
 	--popover-inset: 10px;
@@ -566,11 +586,12 @@
 
 /*
  * A row of a list, such as a menu's, a picker's or Contents': rows abut, as AppKit's, and the highlighted one, by the
- * pointer or the keys alike, takes `--menu-highlight`'s look. In `accent` the row's text roles turn white, so its
- * label, icons, shortcut and chevron follow, while the values it shows, badges, chips, swatches and emoji, keep their
- * own fills and colors. A row that is a plain button,
- * `list-row-hover`, highlights under the pointer and with keyboard focus, and so does a row around a button that
- * covers it, `list-row-proxy`, such as a panel's Back; `data-pin="hover"` pins the highlight.
+ * pointer or the keys alike, takes the hover fill with its own colors, Notion's gray. macOS paints a menu's row in the
+ * accent instead; Kioku keeps blue for what is chosen, on, focused or selected, so a highlight never reads as a choice
+ * and every list answers the pointer as the sidebar and the buttons do. A row that destroys keeps its red text on the
+ * gray. A row that is a plain button, `list-row-hover`, highlights under the pointer and with keyboard focus and darkens
+ * while pressed, and so does a row around a button that covers it, `list-row-proxy`, such as a panel's Back;
+ * `data-pin="hover"` pins the highlight.
  */
 @utility list-row {
 	&:is(
@@ -580,59 +601,18 @@
 		.list-row-hover:is(:hover, :focus-visible),
 		:has(> .list-row-proxy:is(:hover, :focus-visible))
 	) {
-		background-color: var(--row-highlight, var(--fill-hover));
+		background-color: var(--fill-hover);
 	}
 
-	&[data-intent='error'] {
-		--row-highlight: color-mix(in oklab, var(--error) 20%, transparent);
-	}
-
-	@container style(--menu-highlight: accent) {
-		&:is(
-			[data-highlighted],
-			[data-popup-open],
-			[data-pin~='hover'],
-			.list-row-hover:is(:hover, :focus-visible),
-			:has(> .list-row-proxy:is(:hover, :focus-visible))
-		) {
-			--row-highlight: var(--selection);
-			--base-content: var(--selection-content);
-			--muted: var(--selection-content);
-			--subtle: var(--selection-content);
-			--faint: var(--selection-content);
-			--error-ink: var(--selection-content);
-			--row-value-surface: var(--overlay);
-			color: var(--selection-content);
-
-			&[data-intent='error'] {
-				--row-highlight: var(--error);
-			}
-
-			/*
-			 * A value the row shows keeps its own look on the blue, as Finder's tag dots stay colored in a selected
-			 * row: a badge, a chip, or what a part marks `data-row-value`, such as a color swatch, takes the list's
-			 * roles back, the `--row-rest-*` the base layer keeps on the row's list, and a translucent fill of its own sits on
-			 * `--row-value-surface`, the menu's surface.
-			 */
-			& :where([data-row-value], [data-slot='badge'], [data-slot='chip']) {
-				--base-content: var(--row-rest-base-content);
-				--muted: var(--row-rest-muted);
-				--subtle: var(--row-rest-subtle);
-				--faint: var(--row-rest-faint);
-				--error-ink: var(--row-rest-error-ink);
-			}
-
-			& :where([data-row-value]) {
-				color: var(--base-content);
-			}
-		}
+	&:is([data-pin~='active'], .list-row-hover:active, :has(> .list-row-proxy:active)) {
+		background-color: var(--fill-pressed);
 	}
 }
 
 /*
- * The focus ring of a control, only on keyboard focus: macOS's, 3px of the accent at half strength flush outside its
- * edge, following its radius. Rows, cells and tabs draw a 2px ring inside their edge instead, so a list or a scrolling
- * box never clips it.
+ * The focus ring, only on keyboard focus: macOS's, 3px of the accent at half strength, following the edge's radius. A
+ * control draws it flush outside its edge; rows, cells and tabs draw the same ring inside their edge, so a list or a
+ * scrolling box never clips it.
  */
 @utility outline-ring {
 	outline: 3px solid var(--focus-ring);
@@ -640,8 +620,8 @@
 }
 
 @utility outline-ring-inset {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
+	outline: 3px solid var(--focus-ring);
+	outline-offset: -3px;
 }
 
 /* A text field's ring while it has the caret, by click or by keyboard: macOS's, as a control's */
@@ -887,18 +867,6 @@
 	textarea:focus-visible,
 	[contenteditable]:focus-visible {
 		outline: none;
-	}
-
-	/*
-	 * The text roles of a list of rows as they are before a row's highlight turns them white, which a value in the
-	 * highlighted row takes back, see `list-row`
-	 */
-	:where(:has(> .list-row)) {
-		--row-rest-base-content: var(--base-content);
-		--row-rest-muted: var(--muted);
-		--row-rest-subtle: var(--subtle);
-		--row-rest-faint: var(--faint);
-		--row-rest-error-ink: var(--error-ink);
 	}
 
 	/* Scrollbars that stay out of the way */
