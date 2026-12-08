@@ -9,7 +9,7 @@ const PNG = Buffer.from(
 );
 
 test.describe('gallery', () => {
-	test('should preview a card’s first image or first lines, and keep Card preview and Card size in the view', async ({
+	test('should preview a card’s first image or its start as the page draws it, and keep Card preview and Card size in the view', async ({
 		page,
 		playground
 	}) => {
@@ -21,7 +21,10 @@ test.describe('gallery', () => {
 		await fs.mkdir(path.join(playground.root, 'People/Ada Example'), { recursive: true });
 		await fs.writeFile(path.join(playground.root, 'People/Ada Example/portrait.png'), PNG);
 		const bo = await playground.read('people/bo-sample.md');
-		await playground.write('people/bo-sample.md', `${bo}\n# Notes\n\nMet at the **conference**.\n`);
+		await playground.write(
+			'people/bo-sample.md',
+			`${bo}\n## Notes\n\nMet at the **conference**.\n`
+		);
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
@@ -33,6 +36,11 @@ test.describe('gallery', () => {
 		const card = (name: string) => page.getByRole('link', { name, exact: true });
 		await expect(card('Ada Example').locator('img')).toBeVisible();
 		await expect(card('Bo Sample')).toContainText('Met at the conference.');
+		// Drawn as the page draws it, its heading and bold included, not as plain lines
+		await expect(
+			card('Bo Sample').locator('[data-kind="heading"]', { hasText: 'Notes' })
+		).toBeVisible();
+		await expect(card('Bo Sample').locator('strong', { hasText: 'conference' })).toBeVisible();
 		// And under it the title only, until the view picks properties, as Notion's cards
 		await expect(card('Ada Example')).not.toContainText('Example Labs');
 

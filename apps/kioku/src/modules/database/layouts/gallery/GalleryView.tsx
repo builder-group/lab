@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
+import { useWhileShown } from '@/hooks';
 import { cn } from '@/lib';
 import { coverStyle, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
@@ -12,10 +13,11 @@ import type { TRowSection } from '../../use-database';
 import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
+import { CardContentContext, type TCardContentRender } from './card-content';
 
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
- * Card preview: the page's content, its first image or else its first lines, the page's cover, the first image of a
+ * Card preview: the page's content, its first image or else its start drawn as the page draws it, the page's cover, the first image of a
  * files property, or none; without one, the cover where a row has one and its content where not. As in Notion, every
  * card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of a row line
  * up. Card size sets how wide the cards are and how tall their preview. Each section ends in a "New page" card.
@@ -194,6 +196,7 @@ const CardPicture: React.FC<{
 }> = (props) => {
 	const { row, mode, filesProperty, preview, height } = props;
 	const workspace = useWorkspace();
+	const render = React.use(CardContentContext);
 	if (mode === 'none' || (!PAGE_PREVIEWS.has(mode) && filesProperty == null)) {
 		return null;
 	}
@@ -222,16 +225,110 @@ const CardPicture: React.FC<{
 	if (preview?.image != null) {
 		return <img alt="" src={url(preview.image)} className={cn(box, 'object-cover')} />;
 	}
-	// The page's first lines, as Notion's card shows text content, small and clipped
+	// The page's start, as Notion's card shows its content: drawn as the page draws it where the app gives a renderer
 	const text = preview?.text ?? null;
+	// On the card's own ground, as a page is on the page's, with the band's line under it
+	const content = cn(box, 'bg-transparent');
+	if (text != null && render != null) {
+		return <CardContent path={row.path} render={render} className={content} />;
+	}
 	return (
-		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
+		<div aria-hidden className={cn(content, 'overflow-hidden px-3 pt-2.5')}>
 			{text != null ? (
 				<p className="text-muted line-clamp-5 text-xs whitespace-pre-line">{text}</p>
 			) : null}
 		</div>
 	);
 };
+
+/**
+ * A card's preview of its page's start through the page's renderer, a little smaller than the page and clipped by the
+ * band, as Notion's card shows a page in small. It reads and draws only while the card is near the view, so a long
+ * gallery draws only what shows; nothing in it takes the pointer, the keys or focus from the card, and a gallery in
+ * a page it shows draws its own cards' previews as text, so a page that holds its own database never draws itself
+ * again and again.
+ */
+const CardContent: React.FC<{ path: string; render: TCardContentRender; className: string }> = (
+	props
+) => {
+	const { path, render, className } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const isNear = useIsNearView(ref);
+	const start = usePageStart(path, isNear);
+	return (
+		<div ref={ref} aria-hidden inert className={cn(className, 'overflow-hidden')}>
+			{isNear && start != null && start.trim() !== '' ? (
+				// Faded where the band cuts it, as ⌘K's preview of a page is
+				<div className="pointer-events-none h-full overflow-hidden mask-b-from-80% select-none">
+					<div className="w-[calc(100%/0.6)] origin-top-left scale-60 px-5 pt-4">
+						<CardContentContext value={null}>{render(path, start)}</CardContentContext>
+					</div>
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+/** Whether `ref`'s element is in its scroll view or within a view's height of it, while its pane shows */
+function useIsNearView(ref: React.RefObject<HTMLElement | null>): boolean {
+	const [isNear, setIsNear] = React.useState(false);
+	useWhileShown(() => {
+		const element = ref.current;
+		if (element == null) {
+			return undefined;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => setIsNear(entries.some((entry) => entry.isIntersecting)),
+			{ root: element.closest('[data-page-scroll]'), rootMargin: '100% 0px' }
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [ref]);
+	return isNear;
+}
+
+/**
+ * The start of the page at `path`'s body, read once the card is first near the view and again as pages change, as
+ * much as fills a card's largest preview: whole blocks up to about `START_CHARS`
+ */
+function usePageStart(path: string, isWanted: boolean): string | null {
+	const workspace = useWorkspace();
+	const changes = useFeatureState(workspace.versions.$changes);
+	const [hasBeenWanted, setHasBeenWanted] = React.useState(isWanted);
+	const [start, setStart] = React.useState<string | null>(null);
+	if (isWanted && !hasBeenWanted) {
+		setHasBeenWanted(true);
+	}
+	React.useEffect(() => {
+		if (!hasBeenWanted) {
+			return;
+		}
+		let isCurrent = true;
+		workspace
+			.read(path)
+			.then((text) => commands.readPageFile(text))
+			.then(
+				(file) => isCurrent && setStart(pageStart(file.body)),
+				() => isCurrent && setStart('')
+			);
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, hasBeenWanted, changes]);
+	return start;
+}
+
+/** A body's first blocks, ending on a blank line past `START_CHARS`, so a long page never draws whole for a card */
+function pageStart(body: string): string {
+	if (body.length <= START_CHARS) {
+		return body;
+	}
+	const cut = body.indexOf('\n\n', START_CHARS);
+	return cut < 0 ? body : body.slice(0, cut);
+}
+
+// About what a large card's preview shows at its scale
+const START_CHARS = 800;
 
 /** The previews of these rows' cards, read in one call each time the rows change */
 function useCardPreviews(paths: string[]): ReadonlyMap<string, CardPreview> {

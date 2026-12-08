@@ -1,4 +1,3 @@
-import type React from 'react';
 import type { Version } from '@/environment';
 
 /**
@@ -99,28 +98,6 @@ export function changeVerb(status: 'added' | 'modified' | 'deleted' | 'renamed')
 	}
 }
 
-/**
- * The color of a change's marks, its margin bar and accents, by who made it: an agent's own hue, the one its avatar
- * has, and neutral for a person and for a change made outside Kioku, which waits for nothing. See `agent-tint` in
- * styles.css.
- */
-export function authorTint(author: TAuthor | undefined): {
-	className: string;
-	style?: React.CSSProperties;
-} {
-	switch (author?.kind) {
-		case 'agent':
-			return {
-				className: 'agent-tint',
-				style: { '--agent-hue': agentHue(author.name) } as React.CSSProperties
-			};
-		case undefined:
-			return { className: '' };
-		default:
-			return { className: 'person-tint' };
-	}
-}
-
 /** The products whose mark Kioku shows for an agent, see `ActorMark` */
 export type TAgentBrand = 'claude' | 'openai' | 'cursor' | 'github';
 
@@ -172,9 +149,8 @@ const KNOWN_INITIALS: Record<string, string> = {
 };
 
 /**
- * Each agent's hue in OKLCH degrees, the same every time for the same name, for its avatar's muted fill and the
- * marks of its changes. Claude takes the hue of its orange mark, so its changes read as its own; the others take one
- * of a set, none near the diff's red and green or the selection blue.
+ * Each agent's hue in OKLCH degrees, the same every time for the same name, for its avatar's muted fill. Claude takes
+ * the hue of its orange mark; the others take one of a set, none near the diff's red and green.
  */
 export function agentHue(name: string): number {
 	if (agentBrand(name) === 'claude') {

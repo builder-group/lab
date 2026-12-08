@@ -68,22 +68,22 @@ What it holds, left to right: what is going on, a mark and a short line or "N se
 
 Color comes in two layers, in the UI library's `src/components/tokens/tokens.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
 
-| Role                             | For                                                                                                                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `base-100`                       | cards, inputs and buttons on the page                                                                                                |
-| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                            |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                              |
-| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
-| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
-| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                            |
-| `primary`, `primary-content`     | actions, selection and focus                                                                                                         |
-| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                  |
-| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
-| `accent`, `accent-content`       | what waits for the person                                                                                                            |
-| `info`, `info-content`           | neutral news                                                                                                                         |
-| `success`, `success-content`     | what worked, and added text in a diff; `success-ink` is its color as text or a check: an added line's number                         |
-| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |
-| `error`, `error-content`         | destructive actions and failures; `error-ink` is its color as text: deleted text in a diff, an error message, a destructive menu row |
+| Role                             | For                                                                                                                                                                                             |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base-100`                       | cards, inputs and buttons on the page                                                                                                                                                           |
+| `base-200`                       | the page's panel, page content's paper: Notion's white in light and its `#191919` in dark                                                                                                       |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                                                                                         |
+| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                                                                               |
+| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                                                                                          |
+| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                                                                                       |
+| `primary`, `primary-content`     | actions, selection and focus                                                                                                                                                                    |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                                                                             |
+| `secondary`, `secondary-content` | the tint a block an outside change just brought takes for a moment in the open page                                                                                                             |
+| `accent`, `accent-content`       | what waits for the person                                                                                                                                                                       |
+| `info`, `info-content`           | neutral news, and what changed in a review: a changed section's bar, and as `--changed-ink` an edited file's letter in Changes                                                                  |
+| `success`, `success-content`     | what worked, and what was added in a review: added text, a new section's bar; `success-ink` is its color as text or a check: an added line's number, a new file's letter                        |
+| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                                                                                |
+| `error`, `error-content`         | destructive actions and failures, and what was removed in a review; `error-ink` is its color as text: deleted text in a diff, a deleted file's letter, an error message, a destructive menu row |
 
 A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, also the line under a setting, as macOS's forms draw a subtitle, `subtle` for other hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
 

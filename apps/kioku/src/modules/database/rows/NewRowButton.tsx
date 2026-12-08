@@ -296,8 +296,11 @@ const PERIOD_LABELS: Record<TPeriod, string> = {
 };
 
 /**
- * A template in the menu: picking it starts a page from it, and its ⋯ opens what can be done with it. The ⋯ shows
- * on hover and while its menu is open, like Notion's.
+ * A template in the menu: picking it starts a page from it, and its ⋯ opens what can be done with it, beside the
+ * row as every submenu sits, so it never covers the template it is about. The ⋯ shows on hover and while its menu is
+ * open, like Notion's. Its submenu's trigger lies over the whole row and takes the pointer only at the ⋯, so the
+ * submenu is placed from the row and the row stays highlighted while its menu is open, as a Mac's menu keeps the
+ * row of an open submenu.
  */
 const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 	const { title, icon, isDefault, repeat, onPick, children } = props;
@@ -321,13 +324,18 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 				<MenuSubTrigger
 					openOnHover={false}
 					aria-label={`More for ${title}`}
-					className={cn(
-						// Without the row's chevron, which a submenu's row has
-						'absolute right-1 size-6 justify-center rounded p-0 opacity-0 [&>span]:hidden',
-						'group-hover/template:opacity-100 data-highlighted:opacity-100 data-popup-open:opacity-100'
-					)}
+					// Over the row, without the `›` a submenu's row has; only its ⋯ takes the pointer
+					className="group/more pointer-events-none absolute inset-0 justify-end pr-1 [&>[data-slot=row-trailing]]:hidden"
 				>
-					<EllipsisIcon className="mx-auto" />
+					<span
+						aria-hidden
+						className={cn(
+							'hover:bg-fill-hover pointer-events-auto flex size-6 items-center justify-center rounded-(--radius-inline) opacity-0 transition-colors duration-100',
+							'group-hover/template:opacity-100 group-data-highlighted/more:opacity-100 group-data-popup-open/more:opacity-100'
+						)}
+					>
+						<EllipsisIcon />
+					</span>
 				</MenuSubTrigger>
 				<MenuSubContent className="min-w-(--w-menu-sm)">{children}</MenuSubContent>
 			</MenuSubmenu>

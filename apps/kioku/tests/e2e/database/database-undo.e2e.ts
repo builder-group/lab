@@ -1,4 +1,4 @@
-import { box, cell, expect, openDatabase, settled, sidebar, test } from '../test';
+import { box, cell, expect, openDatabase, openTemplateMore, settled, sidebar, test } from '../test';
 
 test.describe('undo in databases', () => {
 	test('should undo and redo a cell edit and a property rename with ⌘Z and ⌘⇧Z @smoke', async ({
@@ -158,7 +158,7 @@ test.describe('undo in databases', () => {
 		await openDatabase(page, 'Recipes');
 		const deleteTemplate = async (): Promise<void> => {
 			await page.getByRole('button', { name: 'Choose a template' }).click();
-			await page.getByRole('menu').getByRole('menuitem', { name: 'More for New recipe' }).click();
+			await openTemplateMore(page.getByRole('menu'), 'New recipe');
 			await page.getByRole('menuitem', { name: 'Delete' }).click();
 			await expect.poll(() => playground.exists(template)).toBe(false);
 			await expect
