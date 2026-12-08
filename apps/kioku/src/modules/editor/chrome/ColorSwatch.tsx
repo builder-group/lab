@@ -50,15 +50,13 @@ export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (pr
 	return (
 		<span
 			aria-hidden
-			// A value of its row, so it keeps its colors on a highlighted row's blue, on the menu's surface
-			data-row-value=""
 			style={{
 				color: row.key === 'color' && !isDefault ? `var(--content-${row.color})` : undefined,
 				background:
 					row.key === 'background' && !isDefault ? `var(--content-${row.color}-bg)` : undefined
 			}}
 			className={cn(
-				'border-separator flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] bg-(--row-value-surface,transparent) text-sm font-medium',
+				'border-separator flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] text-sm font-medium',
 				className
 			)}
 		>

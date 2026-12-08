@@ -6,17 +6,16 @@ import { cn } from '../lib';
 
 /**
  * A text field, macOS's: a 1px edge at the strong separator on the field's fill, with macOS's focus ring around it
- * while it has the caret, by click or by keys. `regular`, AppKit's 24, is the default in forms, panels and dialogs;
- * `large`, 28, heads a list, such as a column menu's name. `ghost` shows its edge only under the pointer and with the
+ * while it has the caret, by click or by keys, at AppKit's regular size everywhere, 26 drawn. `ghost` shows its edge only under the pointer and with the
  * caret, for titles renamed in place; `blank` has none, for a field inside something that draws its own; `cell` is
  * the hover fill of a value edited in a list.
  */
 export const Input: React.FC<TInputProps> = (props) => {
-	const { variant, size, font, className, ...rest } = props;
+	const { variant, font, className, ...rest } = props;
 	return (
 		<InputPrimitive
 			data-slot="input"
-			className={cn(inputVariants({ variant, size, font }), className)}
+			className={cn(inputVariants({ variant, font }), className)}
 			{...rest}
 		/>
 	);
@@ -26,10 +25,8 @@ export type TInputProps = Omit<InputPrimitive.Props, 'size'> & VariantProps<type
 
 // The axes, which Settings › Components shows each of
 export const INPUT_VARIANTS = ['default', 'blank', 'ghost', 'cell'] as const;
-export const INPUT_SIZES = ['regular', 'large'] as const;
 export const INPUT_FONTS = ['sans', 'mono', 'numeric'] as const;
 export type TInputVariant = (typeof INPUT_VARIANTS)[number];
-export type TInputSize = (typeof INPUT_SIZES)[number];
 
 /**
  * A field's frame, shared by `Input`, `Textarea`, `SearchField` and a searchable menu's field: macOS 27's rounded
@@ -38,7 +35,7 @@ export type TInputSize = (typeof INPUT_SIZES)[number];
 export const FIELD_FRAME = 'bg-base-100 border-separator border focus:outline-field';
 
 export const inputVariants = cva(
-	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled w-full min-w-0 rounded text-sm font-normal outline-none',
+	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled h-(--h-field) w-full min-w-0 rounded px-2 text-sm font-normal outline-none',
 	{
 		variants: {
 			variant: {
@@ -48,17 +45,13 @@ export const inputVariants = cva(
 					'duration-fast hover:border-separator hover:bg-base-100 focus:border-separator focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
 				cell: 'hover:bg-fill-hover focus:bg-fill-hover bg-transparent transition-colors'
 			} satisfies Record<TInputVariant, string>,
-			size: {
-				regular: 'h-(--h-field) px-2',
-				large: 'h-(--h-control-large) px-2'
-			} satisfies Record<TInputSize, string>,
 			font: {
 				sans: '',
 				mono: 'font-mono text-xs',
 				numeric: 'tabular-nums'
 			} satisfies Record<(typeof INPUT_FONTS)[number], string>
 		},
-		defaultVariants: { variant: 'default', size: 'regular', font: 'sans' }
+		defaultVariants: { variant: 'default', font: 'sans' }
 	}
 );
 
@@ -78,7 +71,7 @@ export const InputGroup: React.FC<TInputGroupProps> = (props) => {
 export type TInputGroupProps = TInputProps & { icon: React.ReactNode };
 
 /**
- * A search field, macOS's: a 28px capsule with the magnifying glass 8px in and a secondary placeholder. Its props
+ * A search field, macOS's: a capsule of the regular field's 26 with the magnifying glass 8px in and a secondary placeholder. Its props
  * are the field's.
  */
 export const SearchField: React.FC<TSearchFieldProps> = (props) => {
@@ -88,7 +81,6 @@ export const SearchField: React.FC<TSearchFieldProps> = (props) => {
 			<SearchIcon className="text-faint pointer-events-none absolute top-1/2 left-2 size-(--icon-sm) -translate-y-1/2" />
 			<Input
 				type="search"
-				size="large"
 				className={cn(
 					'rounded-full pr-2.5 pl-7 [&::-webkit-search-cancel-button]:hidden',
 					className
@@ -99,7 +91,7 @@ export const SearchField: React.FC<TSearchFieldProps> = (props) => {
 	);
 };
 
-export type TSearchFieldProps = Omit<TInputProps, 'size' | 'variant'>;
+export type TSearchFieldProps = Omit<TInputProps, 'variant'>;
 
 /**
  * A button in a search field's shape, which opens a search elsewhere, such as the sidebar's that opens ⌘K: the
@@ -114,7 +106,7 @@ export const SearchFieldButton: React.FC<TSearchFieldButtonProps> = (props) => {
 			data-slot="search-field-button"
 			className={cn(
 				FIELD_FRAME,
-				'text-faint hover:text-muted focus-visible:outline-ring flex h-(--h-control-large) w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2 text-left text-sm transition-colors duration-100 outline-none select-none',
+				'text-faint hover:text-muted focus-visible:outline-ring flex h-(--h-field) w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2 text-left text-sm transition-colors duration-100 outline-none select-none',
 				className
 			)}
 			{...rest}

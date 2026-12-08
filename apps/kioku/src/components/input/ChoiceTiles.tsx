@@ -48,7 +48,7 @@ export const ChoiceTiles = <GValue extends string>(
 						tabIndex={isChecked || (at === -1 && index === 0) ? 0 : -1}
 						onClick={() => onValueChange(option.value)}
 						className={cn(
-							'focus-visible:outline-ring text-muted hover:bg-fill-hover flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:size-(--icon-base) [&_svg]:shrink-0',
+							'focus-visible:outline-ring text-muted hover:bg-fill-hover active:bg-fill-pressed flex h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-(--radius-card) border-[0.5px] px-1 text-xs transition-colors duration-100 outline-none select-none [&_svg]:size-(--icon-base) [&_svg]:shrink-0',
 							isChecked
 								? 'border-primary text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)]'
 								: 'border-separator'

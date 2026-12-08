@@ -1,8 +1,11 @@
 // The menu classes, shared by menus, popovers, selects and pickers so every floating surface looks and moves the same
 
-/** The popup surface: popover fill, a hairline and a light overlay shadow */
+/**
+ * The popup surface, macOS's menu with glass off: the overlay's fill, the menu's corner, and its edge and shadow, a
+ * 1px outline outside (with a light rim inside in dark) over a soft shadow, all in `shadow-overlay`
+ */
 export const OVERLAY_SURFACE =
-	'bg-overlay text-base-content rounded-(--radius-overlay) border-[0.5px] border-separator shadow-overlay outline-none';
+	'bg-overlay text-base-content rounded-(--radius-overlay) shadow-overlay outline-none';
 
 /** Scales in from the anchor and fades in 150ms, out in 120ms */
 export const OVERLAY_MOTION =
@@ -29,11 +32,11 @@ export const OVERLAY_FOOT =
 	'text-subtle flex min-h-(--h-menu-row) items-center gap-1.5 px-2 text-xs select-none';
 
 /**
- * A rule between groups, AppKit's separator item: an 11px band with a line in its middle, across the menu's width.
- * Hidden at the start and end of a list and after another rule.
+ * A rule between groups, AppKit's separator item: an 11px band with a line in its middle, 16 in from the menu's inner
+ * edges as macOS's. Hidden at the start and end of a list and after another rule.
  */
 export const OVERLAY_SEPARATOR =
-	'bg-separator -mx-(--menu-inset) my-1.25 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';
+	'bg-separator mx-[calc(var(--menu-separator-inset)-var(--menu-inset))] my-1.25 h-px shrink-0 [[data-menu-list]>&:first-child]:hidden [[data-menu-list]>&:last-child]:hidden [[data-slot=menu-separator]+&]:hidden';
 
 /**
  * The check box, macOS's: 16px, 14 in a menu's row or a Settings row, radius 4, its edge at the strong separator, the

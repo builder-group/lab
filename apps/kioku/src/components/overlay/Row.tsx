@@ -12,9 +12,9 @@ import { cn } from '../lib';
  *
  * A row is a label with a leading icon in a muted tone, then what sits at its end, `RowTrailing`: a shortcut, a value,
  * a check for the chosen one or a submenu's `›`. Rows abut, as AppKit's, and the highlighted one, by the pointer or
- * the keys alike, takes `--menu-highlight`'s look, see `list-row`. `size` is the list's kind: `menu`, AppKit's 24 for
- * menus, context menus and a select's list; `picker`, Notion's 28 for a list with a search field; `blocks`, 32 with
- * 20px icons for the `/` menu and other lists of blocks. `intent="error"` is a row that destroys, red and highlighted
+ * the keys alike, takes the hover fill with its own colors, see `list-row`. `size` is the list's kind: `menu`, AppKit's 24 for
+ * every menu, context menu, select and picker, with a search field or without; `blocks`, 32 with 20px icons for the
+ * `/` menu and other lists of blocks. `intent="error"` is a row that destroys, red and highlighted
  * red. `isChecked` puts a check at its end for the current choice.
  */
 export const Row: React.FC<TRowProps> = (props) => {
@@ -55,7 +55,7 @@ export type TRowProps = useRender.ComponentProps<'div'> & {
 };
 
 // The axes, which Settings › Components shows each of
-export const ROW_SIZES = ['menu', 'picker', 'blocks'] as const;
+export const ROW_SIZES = ['menu', 'blocks'] as const;
 export const ROW_INTENTS = ['neutral', 'error'] as const;
 export type TRowSize = (typeof ROW_SIZES)[number];
 export type TRowIntent = (typeof ROW_INTENTS)[number];
@@ -76,8 +76,6 @@ export const rowVariants = cva(
 		variants: {
 			size: {
 				menu: "h-(--h-menu-row) gap-1.5 [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-row)",
-				picker:
-					"h-(--h-picker-row) gap-2 [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-row)",
 				blocks:
 					"h-(--h-row-lg) gap-2.5 [--icon-stroke:var(--icon-stroke-large)] [&>svg:not([class*='size-'])]:size-(--icon-xl)"
 			} satisfies Record<TRowSize, string>,

@@ -97,7 +97,7 @@ export const Menus: React.FC = () => (
 		</Row>
 		<Row
 			label="Search"
-			rule="A searchable menu or picker heads its list with one bordered field, 28px, its chips inside it where it has them"
+			rule="A searchable menu or picker heads its list with one bordered field, a regular field's 26, its chips inside it where it has them"
 		>
 			<MenuSearch placeholder="Search actions…" aria-label="Search actions" className="w-64" />
 			<MenuSearch

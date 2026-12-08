@@ -403,9 +403,9 @@ test.describe('database views', () => {
 			'data-highlighted',
 			''
 		);
-		// Its chip keeps its own fill on the blue, on the menu's surface, with its own text color
+		// Its chip keeps its own fill and text color on the row's gray highlight
 		const chip = picker.getByRole('option', { name: 'Reading' }).locator('[data-slot="badge"]');
-		await expect(chip).toHaveCSS('background-color', 'oklch(1 0 0)');
+		await expect(chip).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 		await expect(chip).not.toHaveCSS('color', 'oklch(1 0 0)');
 		await page.keyboard.press('Enter');
 		await expect

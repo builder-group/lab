@@ -155,7 +155,6 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			<div className={cn(OVERLAY_SEPARATOR, 'mx-0')} />
 			<div className="flex flex-col px-1 pb-1">
 				<Row
-					size="picker"
 					className="list-row-hover"
 					render={
 						<button
@@ -313,7 +312,7 @@ const SwitchRow: React.FC<{
 }> = (props) => {
 	const { label, checked, onCheckedChange } = props;
 	return (
-		<Row size="picker" className="list-row-hover" render={<label />}>
+		<Row className="list-row-hover" render={<label />}>
 			<span className="flex-1">{label}</span>
 			<Switch checked={checked} onCheckedChange={onCheckedChange} aria-label={label} />
 		</Row>

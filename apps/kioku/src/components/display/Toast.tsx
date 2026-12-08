@@ -53,7 +53,7 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-overlay text-base-content border-separator shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
+				'bg-overlay text-base-content shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-overlay) text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',

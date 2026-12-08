@@ -49,7 +49,7 @@ export const Floating: React.FC = () => (
 				<Popover>
 					<PopoverTrigger render={<Button variant="outline" />}>Rename…</PopoverTrigger>
 					<PopoverContent className="w-(--w-menu-lg)">
-						<Input size="large" defaultValue="Field notes" aria-label="Title" />
+						<Input defaultValue="Field notes" aria-label="Title" />
 					</PopoverContent>
 				</Popover>
 				<Popover>

@@ -102,7 +102,7 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 			role="toolbar"
 			aria-label={label}
 			className={cn(
-				'bg-overlay text-base-content shadow-overlay border-separator animate-bar-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1 text-sm',
+				'bg-overlay text-base-content shadow-overlay animate-bar-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-overlay) p-1 text-sm',
 				className
 			)}
 		>

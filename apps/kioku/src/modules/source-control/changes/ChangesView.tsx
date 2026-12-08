@@ -80,7 +80,6 @@ const SaveVersion: React.FC = () => {
 			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
 				<Button
 					shape="segment-start"
-					size="large"
 					className="min-w-0 flex-1"
 					onClick={() => void versions.save()}
 				>
@@ -89,14 +88,7 @@ const SaveVersion: React.FC = () => {
 			</Tooltip>
 			<Menu>
 				<MenuTrigger
-					render={
-						<Button
-							shape="segment-end"
-							size="large"
-							className="px-1"
-							aria-label="More ways to save"
-						/>
-					}
+					render={<Button shape="segment-end" className="px-1" aria-label="More ways to save" />}
 				>
 					<ChevronDownIcon />
 				</MenuTrigger>
@@ -121,7 +113,6 @@ const SaveVersion: React.FC = () => {
 					>
 						<Input
 							autoFocus
-							size="large"
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={message ?? 'Version name'}

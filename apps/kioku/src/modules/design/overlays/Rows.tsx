@@ -2,14 +2,12 @@ import type React from 'react';
 import {
 	CopyIcon,
 	FilePlusIcon,
-	Heading1Icon,
 	LinkIcon,
 	PencilIcon,
 	PopupSurface,
 	Row,
 	ROW_INTENTS,
 	ROW_SIZES,
-	RowCheck,
 	RowTrailing,
 	SubmenuTrailing,
 	Trash2Icon,
@@ -34,7 +32,7 @@ export const Rows: React.FC = () => (
 	>
 		<ExampleRow
 			label="Sizes"
-			rule="menu, AppKit's 24 for menus, context menus and a select's list; picker, Notion's 28 for a list with a search field; blocks, 32 with 20px icons for the / menu. A menu's icons are 16px at SF Regular's weight"
+			rule="menu, AppKit's 24 for every menu, context menu, select and picker; blocks, 32 with 20px icons for the / menu. A menu's icons are 16px at SF Regular's weight"
 			isWide
 		>
 			<div className="flex flex-wrap items-start gap-3">
@@ -54,7 +52,7 @@ export const Rows: React.FC = () => (
 		</ExampleRow>
 		<ExampleRow
 			label="States"
-			rule="Rest; highlighted by the pointer or the keys alike, the accent with white text and icons; disabled at the disabled text color; the current choice with a check at its end; a danger row, red and highlighted red; a row whose submenu is open"
+			rule="Rest; highlighted by the pointer or the keys alike, the hover fill with the row's own colors; disabled at the disabled text color; the current choice with a check at its end; a danger row, red and highlighted red; a row whose submenu is open"
 			isWide
 		>
 			<PopupSurface className="w-(--w-menu) p-(--menu-inset)">
@@ -88,42 +86,10 @@ export const Rows: React.FC = () => (
 				</Row>
 			</PopupSurface>
 		</ExampleRow>
-		<ExampleRow
-			label="One highlight"
-			rule="One switch in the library's tokens, --menu-highlight: accent, macOS's selected content color with white text, the default, or gray, Notion's fill with the row's own colors"
-			isWide
-		>
-			<div className="flex flex-wrap items-start gap-3">
-				{HIGHLIGHTS.map((highlight) => (
-					<div key={highlight} className="flex flex-col gap-1.5">
-						<PopupSurface
-							className="w-(--w-menu-sm) p-(--menu-inset)"
-							style={{ ['--menu-highlight' as string]: highlight }}
-						>
-							<Row>
-								<TypeIcon />
-								Text
-							</Row>
-							<Row data-pin="hover">
-								<Heading1Icon />
-								Heading
-								<RowTrailing>
-									<RowCheck />
-								</RowTrailing>
-							</Row>
-						</PopupSurface>
-						<span className="text-subtle text-xs">{highlight}</span>
-					</div>
-				))}
-			</div>
-		</ExampleRow>
 	</Section>
 );
 
 const SIZE_ICON: Record<TRowSize, React.ReactNode> = {
 	menu: <CopyIcon />,
-	picker: <LinkIcon />,
 	blocks: <TypeIcon />
 };
-
-const HIGHLIGHTS = ['accent', 'gray'] as const;

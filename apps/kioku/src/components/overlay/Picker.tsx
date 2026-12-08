@@ -72,7 +72,6 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 							{(option: string) => (
 								<Row
 									key={option}
-									size="picker"
 									className="pr-7"
 									render={<ComboboxPrimitive.Item value={option} />}
 								>
@@ -87,7 +86,6 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 							<div className="shrink-0 px-1 pb-1">
 								<div className={OVERLAY_SEPARATOR} />
 								<Row
-									size="picker"
 									className="list-row-hover text-muted"
 									render={<button type="button" onClick={clear} />}
 								>

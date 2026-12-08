@@ -6,9 +6,10 @@ import { cn } from '../lib';
 
 /**
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
- * at SF Regular's weight, rounded inside the sidebar's inset. The pointer's fill is the hover token and the open
- * page's the selected one, which stays the same while the window is in the background, as Finder's does. Renders a
- * button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
+ * at SF Regular's weight, rounded inside the sidebar's inset. The open page's row takes macOS's sidebar selection, half
+ * as strong while the window is in the background, and its label turns semibold, as macOS 27 draws it. Beyond macOS,
+ * the pointer's row takes the hover fill and a pressed one the pressed fill, as every list of Kioku's and Notion's.
+ * Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	const { isActive = false, render, className, ...rest } = props;
@@ -29,8 +30,8 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?: boolean };
 
 const SIDEBAR_ROW = cn(
-	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-card) px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
-	'not-data-active:hover:bg-fill-hover data-active:bg-fill-selected',
+	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-sidebar-row) px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
+	'not-data-active:hover:bg-fill-hover not-data-active:active:bg-fill-pressed data-active:bg-fill-sidebar-selected data-active:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sidebar)"
 );
 

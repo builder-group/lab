@@ -170,7 +170,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 	};
 	if (!isOpen) {
 		return (
-			<IconButton size="large" label="Search in view" onClick={() => setIsOpen(true)}>
+			<IconButton label="Search in view" onClick={() => setIsOpen(true)}>
 				<SearchIcon />
 			</IconButton>
 		);
@@ -327,9 +327,7 @@ const ViewSettings: React.FC<{
 			}}
 		>
 			<PopoverTrigger
-				render={
-					<IconButton size="large" label="View settings" intent={isSet ? 'primary' : 'neutral'} />
-				}
+				render={<IconButton label="View settings" intent={isSet ? 'primary' : 'neutral'} />}
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
@@ -636,7 +634,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						<Button
 							key={view.name}
 							variant="ghost"
-							size="large"
 							data-selected={isActive ? '' : undefined}
 							aria-pressed={isActive}
 							onClick={() => views.select(view.name)}
