@@ -116,7 +116,8 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 							// Components shows its examples side by side in both themes, which needs a page's width
 							section === 'components'
 								? 'max-w-(--w-page-wide) gap-10 px-10 pt-8'
-								: 'max-w-(--w-settings-column) gap-8 px-5 pt-5'
+								: // A group's card 56px below the one above, its heading between, as System Settings'
+									'max-w-(--w-settings-column) gap-7.5 px-5 pt-5'
 						)}
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
@@ -485,7 +486,7 @@ const ShortcutsSection: React.FC = () => {
 	return (
 		<>
 			<SettingTarget id="shortcuts" className="rounded-(--radius-group)">
-				<div className="flex flex-col gap-6">
+				<div className="flex flex-col gap-7.5">
 					{groups.map((group) => (
 						<SettingsGroup key={group.title} title={group.title}>
 							{group.rows.map((row) => (
@@ -493,7 +494,7 @@ const ShortcutsSection: React.FC = () => {
 									<span className="flex shrink-0 items-center gap-1.5">
 										{[...row.keys, ...(row.typed != null ? [row.typed] : [])].map((keys, index) => (
 											<React.Fragment key={keys}>
-												{index > 0 ? <span className="text-subtle text-xs">or</span> : null}
+												{index > 0 ? <span className="text-muted text-xs">or</span> : null}
 												<Kbd variant="chip" className={cn(keys === row.typed && 'font-mono')}>
 													{keys}
 												</Kbd>
@@ -510,9 +511,22 @@ const ShortcutsSection: React.FC = () => {
 	);
 };
 
+/**
+ * Kioku itself, as System Settings' About: the app's icon and name over a card of its version and links. The version
+ * row stays a row, which ⌘K lands on and Copy copies for a report.
+ */
 const AboutSection: React.FC = () => {
 	return (
 		<>
+			<header className="flex flex-col items-center gap-2 pt-3">
+				<img
+					src={appConfig.icon}
+					alt=""
+					draggable={false}
+					className="size-[round(calc(64px*var(--ui-scale)),1px)] select-none"
+				/>
+				<h2 className="text-base-content text-base font-bold">{appConfig.name}</h2>
+			</header>
 			<SettingsGroup>
 				<Setting id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
@@ -624,23 +638,35 @@ const SettingsFocusContext = React.createContext<{ id: string; at: number } | nu
 
 /**
  * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as the reference highlights a row a
- * link landed on
+ * link landed on, and gives its control the keys, so the setting found can be changed at once. The landing ends as the
+ * highlight fades, so the row shows plain when its section shows again.
  */
 function useSettingFocus(id: string): boolean {
+	const { tabs } = useWorkspace();
 	const focus = React.use(SettingsFocusContext);
 	const at = focus?.id === id ? focus.at : null;
-	// The landing the highlight has faded for
-	const [fadedAt, setFadedAt] = React.useState<number | null>(null);
 	React.useEffect(() => {
 		if (at == null) {
 			return;
 		}
-		document.querySelector(`[data-setting="${id}"]`)?.scrollIntoView({ block: 'center' });
-		const timer = window.setTimeout(() => setFadedAt(at), HIGHLIGHT_MS);
-		return () => window.clearTimeout(timer);
-	}, [at, id]);
-	return at != null && fadedAt !== at;
+		const row = document.querySelector<HTMLElement>(`[data-setting="${id}"]`);
+		row?.scrollIntoView({ block: 'center' });
+		// After the palette has closed and given focus back
+		const frame = window.requestAnimationFrame(() =>
+			row?.querySelector<HTMLElement>(SETTING_CONTROL)?.focus({ preventScroll: true })
+		);
+		const timer = window.setTimeout(() => tabs.$settingsFocus.set(null), HIGHLIGHT_MS);
+		return () => {
+			window.cancelAnimationFrame(frame);
+			window.clearTimeout(timer);
+		};
+	}, [at, id, tabs]);
+	return at != null;
 }
+
+/** The first control of a setting that takes the keys: a switch, a select, a field, a slider's knob or a button */
+const SETTING_CONTROL =
+	'button:not(:disabled,[tabindex="-1"]), input:not(:disabled,[type="hidden"],[tabindex="-1"]), [role="switch"]:not([tabindex="-1"])';
 
 const HIGHLIGHT_MS = 1600;
 

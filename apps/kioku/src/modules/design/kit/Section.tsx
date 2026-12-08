@@ -12,7 +12,12 @@ export const Section: React.FC<TSectionProps> = (props) => {
 	return (
 		<SettingsGroup title={title} description={doc}>
 			{signature != null ? (
-				<SettingRow label="Props" description={signature} isAligned isPath />
+				<SettingRow
+					label="Props"
+					description={<code className="font-mono">{signature}</code>}
+					isAligned
+					isPath
+				/>
 			) : null}
 			{children}
 		</SettingsGroup>

@@ -11,7 +11,8 @@ import { useSyncView } from './use-sync-view';
  * Backing up, the Backup group of Settings › Versions and backup: a repository's address to connect while there
  * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
- * Signing in is the Mac's own git setup, so nothing here asks for a password.
+ * Signing in is the Mac's own git setup, so nothing here asks for a password. An address is typed and shown in the
+ * system font at a field's size, as macOS's address fields are: it is read and pasted, never lined up as code.
  */
 export const SyncSettings: React.FC = () => {
 	const workspace = useWorkspace();
@@ -73,9 +74,8 @@ const ConnectForm: React.FC = () => {
 				aria-label="Repository address"
 				aria-describedby={hintId}
 				aria-invalid={error != null ? true : undefined}
-				font="mono"
 			/>
-			<p id={hintId} className="text-subtle text-xs">
+			<p id={hintId} className="text-muted text-xs">
 				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
 				Keychain or an SSH key. It keeps no passwords.
 			</p>
@@ -139,7 +139,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 			<div className="bg-fill-subtle flex items-center gap-2 rounded px-2.5 py-2">
 				<CloudIcon className="text-subtle size-(--icon-sm) shrink-0" />
 				<span
-					className="text-base-content min-w-0 flex-1 truncate font-mono text-xs"
+					className="text-base-content min-w-0 flex-1 truncate text-sm select-text"
 					title={remote}
 				>
 					{remote}

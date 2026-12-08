@@ -8,7 +8,7 @@ export const SettingsHeader: React.FC<TSettingsHeaderProps> = (props) => {
 		<header className="flex items-start gap-6">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<h2 className="text-base-content text-xl font-medium">{title}</h2>
-				<p className="text-subtle text-sm text-pretty">{description}</p>
+				<p className="text-muted text-sm text-pretty">{description}</p>
 			</div>
 			{children}
 		</header>
@@ -23,19 +23,19 @@ export interface TSettingsHeaderProps {
 }
 
 /**
- * A group of settings, System Settings': its heading, 13/16 bold, 8px above a borderless card on the group fill with
- * radius 10, its rows `SettingRow`s divided by hairlines inset 10px. The card is a size container, so rows can fit
- * their layout to it. Only a page's one group, such as About's, goes without a heading.
+ * A group of settings, System Settings': its heading, 13/16 bold, 10px above a borderless card on the group fill with
+ * radius 12, its line in `muted`, its rows `SettingRow`s divided by hairlines inset 10px. The card is a size
+ * container, so rows can fit their layout to it. Only a page's one group, such as About's, goes without a heading.
  */
 export const SettingsGroup: React.FC<TSettingsGroupProps> = (props) => {
 	const { title, description, className, children } = props;
 	return (
-		<section aria-label={title} className={cn('flex flex-col gap-2', className)}>
+		<section aria-label={title} className={cn('flex flex-col gap-2.5', className)}>
 			{title != null ? (
 				<header className="flex flex-col gap-0.5 px-2.5">
 					<h3 className="text-base-content text-sm font-bold">{title}</h3>
 					{description != null ? (
-						<p className="text-subtle text-xs text-pretty">{description}</p>
+						<p className="text-muted text-xs text-pretty">{description}</p>
 					) : null}
 				</header>
 			) : null}
