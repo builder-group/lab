@@ -75,9 +75,9 @@ const tileVariants = cva(
 	{
 		variants: {
 			variant: {
-				card: 'bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover border-[0.5px] border-(--card-edge)',
+				card: 'bg-base-100 shadow-card hover:shadow-plate hover:bg-surface-hover active:bg-surface-pressed border-[0.5px] border-(--card-edge)',
 				dashed:
-					'border-separator-strong hover:border-separator-strong hover:bg-fill-hover border border-dashed bg-transparent'
+					'border-separator-strong hover:border-separator-strong hover:bg-fill-hover active:bg-fill-pressed border border-dashed bg-transparent'
 			} satisfies Record<(typeof TILE_VARIANTS)[number], string>
 		},
 		defaultVariants: { variant: 'card' }

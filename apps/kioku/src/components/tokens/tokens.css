@@ -90,16 +90,8 @@
 	--blue-450: oklch(58% 0.213 267.8);
 	--blue-500: oklch(54% 0.213 267.8);
 	--blue-600: oklch(43.74% 0.1725 267.8);
-	--sky-500: oklch(60% 0.2 250);
-	--purple-500: oklch(60% 0.21 292);
-	--purple-400: oklch(68% 0.17 292);
-	--orange-450: oklch(72% 0.19 41);
-	--green-500: oklch(56% 0.15 142.85);
-	--green-400: oklch(68% 0.14 142.85);
 	--yellow-200: oklch(87% 0.145 96);
-	--yellow-300: oklch(85% 0.155 96);
 	--amber-600: oklch(62% 0.125 85);
-	--red-500: oklch(55% 0.185 27);
 	--coral-400: oklch(66% 0.14 25);
 	--coral-500: oklch(55% 0.15 27);
 }
@@ -154,22 +146,26 @@
 	--link: var(--blue-600);
 	--warning-ink: var(--amber-600);
 	--error-ink: var(--coral-500);
+	/*
+	 * The status fills are macOS's system colors, so a badge, a dot or a diff's tint reads as the Mac's; text in one of
+	 * these hues takes its darker `-ink` role, which reads on a surface where the system color doesn't
+	 */
 	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
-	--secondary: var(--purple-500);
+	--secondary: var(--macos-purple);
 	--secondary-content: var(--gray-0);
 	/* What waits for the person */
-	--accent: var(--orange-450);
+	--accent: var(--macos-orange);
 	--accent-content: var(--gray-850);
-	--info: var(--sky-500);
+	--info: var(--macos-blue);
 	--info-content: var(--gray-0);
 	/* Also added text in a diff */
-	--success: var(--green-500);
+	--success: var(--macos-green);
 	--success-content: var(--gray-0);
 	/* Also favorites and matches of a search */
-	--warning: var(--yellow-300);
+	--warning: var(--macos-yellow);
 	--warning-content: var(--gray-850);
 	/* Also deleted text in a diff */
-	--error: var(--red-500);
+	--error: var(--macos-red);
 	--error-content: var(--gray-0);
 
 	/*
@@ -196,6 +192,13 @@
 	--tooltip-content: var(--macos-tooltip-text);
 	/* macOS's focus ring: the accent at half strength */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+	/*
+	 * How much of the label the quieter text tiers keep, see the derived roles: muted lands on macOS's secondary label,
+	 * #808080 over white, as Notion's secondary text does
+	 */
+	--text-muted-strength: 53%;
+	--text-subtle-strength: 42%;
+	--text-faint-strength: 33%;
 
 	/*
 	 * Depth: the shadows of a card's edge, a raised plate such as a button, floating surfaces, then a button's top
@@ -246,13 +249,15 @@
 	--link: var(--blue-300);
 	--warning-ink: var(--yellow-200);
 	--error-ink: var(--coral-400);
-	--secondary: var(--purple-400);
-	--success: var(--green-400);
 	--warning-content: var(--gray-950);
 
 	--fill-ink: oklch(100% 0 0);
 	--separator-strong: oklch(100% 0 0 / 0.2);
 	--selection: color-mix(in srgb, var(--primary) 82%, black);
+	/* Muted lands on macOS's dark secondary label, #9A9A9A over the window */
+	--text-muted-strength: 65%;
+	--text-subtle-strength: 50%;
+	--text-faint-strength: 39%;
 	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
 	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
 
@@ -282,9 +287,9 @@
  */
 :root,
 [data-theme-preview] {
-	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
-	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
-	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
+	--muted: color-mix(in oklab, var(--base-content) var(--text-muted-strength), var(--base-300));
+	--subtle: color-mix(in oklab, var(--base-content) var(--text-subtle-strength), var(--base-300));
+	--faint: color-mix(in oklab, var(--base-content) var(--text-faint-strength), var(--base-300));
 	--disabled: color-mix(in oklab, var(--base-content) 30%, transparent);
 	--fill-subtle: var(--macos-quaternary-system-fill);
 	--fill-hover: var(--macos-tertiary-system-fill);
