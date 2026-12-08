@@ -252,10 +252,9 @@ test.describe('page content', () => {
 		const callout = editor(page).locator('.kioku-callout');
 		const icon = callout.getByRole('button', { name: 'Change callout icon' });
 		await icon.click();
-		// The page icon's header: a tab row, Emoji, with Remove at its end, then the filter row
-		const tabs = page.getByRole('tablist');
-		await expect(tabs.getByRole('tab', { name: 'Emoji' })).toBeVisible();
-		await tabs.getByRole('button', { name: 'Remove' }).click();
+		// The page icon's header: a tab row, Emoji, with Remove beside it at the header's end, then the filter row
+		await expect(page.getByRole('tablist').getByRole('tab', { name: 'Emoji' })).toBeVisible();
+		await page.getByRole('button', { name: 'Remove' }).click();
 		await expect
 			.poll(() => workspace.read('content.md'))
 			.toBe(titled('Content', '> [!note] Water early {icon=none}\n'));
