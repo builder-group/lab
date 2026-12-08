@@ -40,7 +40,7 @@ export const OVERLAY_SEPARATOR =
 
 /**
  * The check box, macOS's: 16px, 14 in a menu's row or a Settings row, radius 4, its edge at the strong separator, the
- * accent when checked
+ * accent when checked, darker while pressed
  */
 export const CHECKBOX_BOX =
-	'ui-scaled border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';
+	'ui-scaled border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent active:brightness-90';

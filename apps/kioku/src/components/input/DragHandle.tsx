@@ -4,7 +4,7 @@ import { cn } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**
- * Notion's ⋮⋮ handle, 18 by 24 px, that drags what it sits beside and opens its menu on a click, as a block's and a
+ * Notion's ⋮⋮ handle, 18 by 24 px at the regular interface size, that drags what it sits beside and opens its menu on a click, as a block's and a
  * table row's do, with Notion's two-line tooltip
  */
 export const DragHandle: React.FC<TDragHandleProps> = (props) => {
@@ -39,13 +39,13 @@ export type TDragHandleProps = React.ComponentProps<'button'> & {
 	menuKeys?: string | null;
 };
 
-// Notion's gutter buttons: faint until hovered, a row's height, on its 4px corners
+// Notion's gutter buttons: faint until hovered, darker while pressed, a row's height, on its 4px corners
 export const GUTTER_BUTTON =
-	'text-faint hover:bg-fill-hover hover:text-muted flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-fill-hover hover:text-muted active:bg-fill-pressed flex h-(--h-row-sm) items-center justify-center rounded-(--radius-handle) outline-none';
 // Where a dragged block or row lands, Notion's blue line between them
 export const DROP_LINE = 'bg-primary/40 pointer-events-none h-(--w-indicator) rounded-full';
-// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
-const HANDLE_WIDTH = 'w-[18px]';
+// Notion's 18px drag handle, three quarters of its 24px height at every interface size
+const HANDLE_WIDTH = 'w-[calc(var(--h-row-sm)*0.75)]';
 
 /** Notion's two-line tooltip of a gutter button, each line a bold verb and what it does */
 export const GutterHint: React.FC<{ lines: [string, string][] }> = (props) => {

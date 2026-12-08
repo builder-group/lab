@@ -244,7 +244,7 @@ const Layout: React.FC = () => (
 				rule="28px, the regular buttons a block's toolbar has, as every control in a page: a menu button for Turn into, then ghost buttons with page content's 16px icons, an applied mark selected, groups split by hairlines"
 			>
 				<Toolbar aria-label="Format text">
-					<ToolbarMenuButton size="regular">Text</ToolbarMenuButton>
+					<ToolbarMenuButton>Text</ToolbarMenuButton>
 					<ToolbarSeparator />
 					<ToolbarButton label="Bold" shortcut="⌘B" data-selected="">
 						<BoldIcon />
@@ -262,7 +262,7 @@ const Layout: React.FC = () => (
 				rule="The same toolbar on a hovered image, video, file, embed, diagram or code: a menu button for a choice such as code's language, regular buttons, ⋯ for the block menu last"
 			>
 				<Toolbar aria-label="Block tools">
-					<ToolbarMenuButton size="regular">Python</ToolbarMenuButton>
+					<ToolbarMenuButton>Python</ToolbarMenuButton>
 					<ToolbarButton label="Wrap lines">
 						<WrapTextIcon />
 					</ToolbarButton>
