@@ -8,10 +8,11 @@ import { cn } from '../lib';
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
  * at SF Regular's weight, rounded inside the sidebar's inset. The open page's row takes macOS's sidebar selection, half
  * as strong while the window is in the background, and its label turns semibold, as macOS 27 draws it. Beyond macOS,
- * the pointer's row takes a light hover, 40% of the selection, so it never reads as a second selection beside the
+ * the pointer's row takes a light hover, half the selection, so it never reads as a second selection beside the
  * open one, and a pressed row the selection it is about to take, as every list of Kioku's and Notion's answers the
  * pointer. Each fill leaves 1px clear above and below inside the 32px row, so a hovered row never runs into the selected
- * one. Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
+ * one. A label that runs out of room fades over its end, `label-fade` on a `flex-1` span, as a window tab's does.
+ * Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	const { isActive = false, render, className, ...rest } = props;

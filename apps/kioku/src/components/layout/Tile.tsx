@@ -7,12 +7,14 @@ import { cn, renderPlainButton } from '../lib';
  * A thing to open, shown as a card in a grid, as Figma's file browser and Notion's Recently visited show theirs: a
  * preview on top, then its name with what leads it and a badge, and lines of meta below. The whole card is one
  * button; `actions`, such as a ⋯ menu or ×, show over the preview's corner on hover and focus, beside the button rather
- * than inside it. `dashed` is a card for something not made yet, such as a tour to start.
+ * than inside it. `dashed` is a card for something not made yet, such as a tour to start. `previewSize` sets the
+ * preview's band by what it shows, on the gallery's preview heights: `base` for a workspace's page in small, `sm` for
+ * a page's own, and `none` for a card that is only its name and lines, with no band at all.
  */
 export const Tile: React.FC<TTileProps> = (props) => {
 	const {
 		variant,
-		size,
+		previewSize,
 		preview,
 		leading,
 		title,
@@ -25,10 +27,18 @@ export const Tile: React.FC<TTileProps> = (props) => {
 	return (
 		<div data-slot="tile" className={cn('group/tile relative h-full min-w-0', className)}>
 			<ButtonPrimitive render={renderPlainButton} className={tileVariants({ variant })} {...rest}>
-				<span aria-hidden className={cn(previewVariants({ variant, size }))}>
-					{preview}
-				</span>
-				<span className="flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3">
+				{previewSize === 'none' ? null : (
+					<span aria-hidden className={previewVariants({ variant, previewSize })}>
+						{preview}
+					</span>
+				)}
+				<span
+					className={cn(
+						'flex min-w-0 flex-col gap-1 px-3 pt-2.5 pb-3',
+						// Without a band, the actions sit over the title's end, which keeps clear of them
+						previewSize === 'none' && actions != null && 'pr-9'
+					)}
+				>
 					<span className="flex min-w-0 items-center gap-1.5">
 						{leading}
 						<span className="text-base-content min-w-0 truncate text-sm font-medium">{title}</span>
@@ -57,8 +67,8 @@ export const Tile: React.FC<TTileProps> = (props) => {
 
 export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> &
 	VariantProps<typeof previewVariants> & {
-		/** What the card shows of the thing, drawn from it, such as a page in small */
-		preview: React.ReactNode;
+		/** What the card shows of the thing, drawn from it, such as a page in small; nothing with `previewSize="none"` */
+		preview?: React.ReactNode;
 		/** Before the title, such as an avatar or an icon */
 		leading?: React.ReactNode;
 		title: React.ReactNode;
@@ -76,7 +86,7 @@ export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> &
 
 // The axes, which Settings › Components shows each of
 export const TILE_VARIANTS = ['card', 'dashed'] as const;
-export const TILE_SIZES = ['base', 'sm'] as const;
+export const TILE_PREVIEW_SIZES = ['base', 'sm', 'none'] as const;
 
 const tileVariants = cva(
 	'focus-visible:outline-ring flex h-full w-full flex-col overflow-hidden rounded-(--radius-card) text-left transition-[background-color,border-color,box-shadow] duration-100 outline-none select-none',
@@ -98,10 +108,12 @@ const previewVariants = cva('relative flex w-full shrink-0 overflow-hidden', {
 			card: 'bg-base-300 border-separator border-b-[0.5px]',
 			dashed: 'text-faint items-center justify-center'
 		} satisfies Record<(typeof TILE_VARIANTS)[number], string>,
-		size: {
+		// The band's height, a gallery card's at medium and small; `none` draws no band
+		previewSize: {
 			base: 'h-(--h-card-preview)',
-			sm: 'h-12'
-		} satisfies Record<(typeof TILE_SIZES)[number], string>
+			sm: 'h-(--h-card-preview-sm)',
+			none: 'hidden'
+		} satisfies Record<(typeof TILE_PREVIEW_SIZES)[number], string>
 	},
-	defaultVariants: { variant: 'card', size: 'base' }
+	defaultVariants: { variant: 'card', previewSize: 'base' }
 });

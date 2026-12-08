@@ -126,6 +126,7 @@ export {
 	PanelsTopLeftIcon,
 	PanelTopOpenIcon,
 	PaperclipIcon,
+	PauseIcon,
 	PencilIcon,
 	PenLineIcon,
 	PhoneIcon,

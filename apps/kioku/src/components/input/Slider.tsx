@@ -1,18 +1,23 @@
 import { Slider as SliderPrimitive } from '@base-ui/react/slider';
+import { cva } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '../lib';
 
 /**
  * A slider, macOS 27's at the regular size, measured: a 6px capsule track in an off switch's fill, the accent from its
  * start to the knob, a white 20 × 16 capsule knob on a soft shadow, and with `hasTicks` a 2px dot under the track for
- * every step. The knob stays inside the track's ends and grows with the interface size, by its own sizes, since the knob's place is measured from them. A setting that sizes something puts a small and a large "A"
- * beside it, `SliderEnds`.
+ * every step. The knob stays inside the track's ends and grows with the interface size, by its own sizes, since the
+ * knob's place is measured from them. A setting that sizes something puts a small and a large "A" beside it,
+ * `SliderEnds`. `scrubber` is a playback position, as QuickTime and Music draw it: a slim 4px track whose played part
+ * is the secondary label's gray, not the accent, since a position is no setting, and a small round knob that shows
+ * only while the pointer is over it, the keys are on it or it is dragged.
  */
 export const Slider: React.FC<TSliderProps> = (props) => {
 	const {
 		min = 0,
 		max = 100,
 		step = 1,
+		variant = 'regular',
 		hasTicks = false,
 		'aria-label': ariaLabel,
 		className,
@@ -29,17 +34,17 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 			className={cn('w-full', className)}
 			{...rest}
 		>
-			<SliderPrimitive.Control className="relative flex h-(--h-control-regular) w-full touch-none items-center select-none data-disabled:opacity-50">
-				<SliderPrimitive.Track className="bg-fill-off relative h-1.5 w-full rounded-full">
-					<SliderPrimitive.Indicator className="bg-primary rounded-full" />
+			<SliderPrimitive.Control className="group/slider relative flex h-(--h-control-regular) w-full touch-none items-center select-none data-disabled:opacity-50">
+				<SliderPrimitive.Track className={trackVariants({ variant })}>
+					<SliderPrimitive.Indicator className={indicatorVariants({ variant })} />
 					<SliderPrimitive.Thumb
 						// WebKit's Tab reaches a form control only with a tab index of its own
 						tabIndex={0}
 						aria-label={ariaLabel}
-						className="focus-visible:outline-ring h-[round(calc(16px*var(--ui-scale)),1px)] w-[round(calc(20px*var(--ui-scale)),1px)] rounded-full bg-white shadow-[0_0.5px_2px_oklch(0%_0_0/0.3),0_0_0_0.5px_oklch(0%_0_0/0.06)] outline-none"
+						className={thumbVariants({ variant })}
 					/>
 				</SliderPrimitive.Track>
-				{hasTicks && stepCount > 0 && stepCount <= 40 ? (
+				{hasTicks && variant === 'regular' && stepCount > 0 && stepCount <= 40 ? (
 					<span
 						aria-hidden
 						// The dots sit under the track, at each step's place, the knob's half-width in from the ends
@@ -60,11 +65,48 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 };
 
 export type TSliderProps = Omit<SliderPrimitive.Root.Props<number>, 'thumbAlignment'> & {
+	/** `regular` for a setting, `scrubber` for a playback position */
+	'variant'?: (typeof SLIDER_VARIANTS)[number];
 	/** The slider's name, which its knob's input carries, as the one control people reach by keys */
 	'aria-label'?: string;
 	/** A dot under the track for every step, as macOS's ticked slider */
 	'hasTicks'?: boolean;
 };
+
+// The looks, which Settings › Components shows each of
+export const SLIDER_VARIANTS = ['regular', 'scrubber'] as const;
+
+const trackVariants = cva('bg-fill-off relative w-full rounded-full', {
+	variants: {
+		variant: { regular: 'h-1.5', scrubber: 'h-1' } satisfies Record<
+			(typeof SLIDER_VARIANTS)[number],
+			string
+		>
+	}
+});
+
+const indicatorVariants = cva('rounded-full', {
+	variants: {
+		variant: { regular: 'bg-primary', scrubber: 'bg-muted' } satisfies Record<
+			(typeof SLIDER_VARIANTS)[number],
+			string
+		>
+	}
+});
+
+const thumbVariants = cva(
+	'focus-visible:outline-ring rounded-full bg-white shadow-[0_0.5px_2px_oklch(0%_0_0/0.3),0_0_0_0.5px_oklch(0%_0_0/0.06)] outline-none',
+	{
+		variants: {
+			variant: {
+				regular:
+					'h-[round(calc(16px*var(--ui-scale)),1px)] w-[round(calc(20px*var(--ui-scale)),1px)]',
+				scrubber:
+					'size-[round(calc(12px*var(--ui-scale)),1px)] opacity-0 transition-opacity duration-100 group-hover/slider:opacity-100 focus-visible:opacity-100 data-dragging:opacity-100'
+			} satisfies Record<(typeof SLIDER_VARIANTS)[number], string>
+		}
+	}
+);
 
 /**
  * A slider that sizes something between a small and a large "A", as macOS's text size settings, with its value as a

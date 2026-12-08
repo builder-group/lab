@@ -163,7 +163,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 									onClick={() => shell.openSettings(item.id)}
 								>
 									<item.icon />
-									{item.label}
+									<span className="label-fade flex-1">{item.label}</span>
 								</SidebarRow>
 								{item.id === 'components' && category != null
 									? DESIGN_CATEGORIES.map((entry) => (
@@ -176,7 +176,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 												className="pl-7"
 											>
 												<entry.icon />
-												{entry.label}
+												<span className="label-fade flex-1">{entry.label}</span>
 											</SidebarRow>
 										))
 									: null}

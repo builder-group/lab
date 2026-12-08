@@ -8,12 +8,25 @@ export type TPageMode = 'page' | 'markdown';
  * Page or Markdown, the one control for how a page's text shows, wherever it can switch: a page tab in Markdown mode,
  * and a review of a page in Changes and History. It switches what is shown, so it is a row of `Tab`s on the line a
  * database's view tabs sit on, the first thing in the content's column, above what it switches, as a code host's
- * Preview and Code. With `shortcut`, the tab that isn't current names it in its tooltip, so the key is learned.
- * ← and → move between the two, as in every tab row.
+ * Preview and Code. ⇧⌘\ switches it wherever it is, and the tab that isn't current names the key in its tooltip, so
+ * the key is learned: in a page tab through the page's Markdown mode, which ⇧⌘\ flips with or without these tabs
+ * showing, and in a review through `toggleShownReviewMode`. ← and → move between the two, as in every tab row.
  */
 export const PageModeTabs: React.FC<TPageModeTabsProps> = (props) => {
-	const { mode, onModeChange, shortcut } = props;
+	const { mode, onModeChange, place } = props;
 	const tabsRef = React.useRef(new Map<TPageMode, HTMLButtonElement>());
+	// Reads the mode as it is when the key comes
+	const flipMode = React.useEffectEvent(() => onModeChange(mode === 'page' ? 'markdown' : 'page'));
+	React.useEffect(() => {
+		if (place !== 'review') {
+			return undefined;
+		}
+		const flip = (): void => flipMode();
+		shownInReviews.add(flip);
+		return () => {
+			shownInReviews.delete(flip);
+		};
+	}, [place]);
 	const onKeyDown = (e: React.KeyboardEvent): void => {
 		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
 			return;
@@ -54,12 +67,12 @@ export const PageModeTabs: React.FC<TPageModeTabsProps> = (props) => {
 						{item.label}
 					</Tab>
 				);
-				return shortcut != null && !isCurrent ? (
-					<Tooltip key={item.mode} content={item.hint} shortcut={shortcut}>
+				return isCurrent ? (
+					tab
+				) : (
+					<Tooltip key={item.mode} content={item.hint[place]} shortcut={PAGE_MODE_SHORTCUT}>
 						{tab}
 					</Tooltip>
-				) : (
-					tab
 				);
 			})}
 		</div>
@@ -69,11 +82,34 @@ export const PageModeTabs: React.FC<TPageModeTabsProps> = (props) => {
 interface TPageModeTabsProps {
 	mode: TPageMode;
 	onModeChange: (mode: TPageMode) => void;
-	/** The key that switches it, where one does, such as a page tab's ⇧⌘\ */
-	shortcut?: string;
+	/** Where it sits: a page tab, whose Markdown is edited, or a review, which only shows it */
+	place: 'page' | 'review';
 }
 
+/** The key that switches Page and Markdown, the native menu's */
+export const PAGE_MODE_SHORTCUT = '⇧⌘\\';
+
+/**
+ * Switches the review shown between Page and Markdown, as ⇧⌘\ does there. Only the current tab's review is mounted,
+ * so a review that shows the tabs is the one in front; one without them, such as a version's overview, has nothing
+ * to switch.
+ */
+export function toggleShownReviewMode(): void {
+	[...shownInReviews].at(-1)?.();
+}
+
+// The tabs a review shows, each as its switch, while they are mounted
+const shownInReviews = new Set<() => void>();
+
 const MODES = [
-	{ mode: 'page', label: 'Page', hint: 'Edit as page' },
-	{ mode: 'markdown', label: 'Markdown', hint: 'Edit as Markdown' }
-] as const satisfies readonly { mode: TPageMode; label: string; hint: string }[];
+	{ mode: 'page', label: 'Page', hint: { page: 'Edit as page', review: 'Show as page' } },
+	{
+		mode: 'markdown',
+		label: 'Markdown',
+		hint: { page: 'Edit as Markdown', review: 'Show as Markdown' }
+	}
+] as const satisfies readonly {
+	mode: TPageMode;
+	label: string;
+	hint: Record<TPageModeTabsProps['place'], string>;
+}[];

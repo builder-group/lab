@@ -245,8 +245,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			) : tab.path != null ? (
 				<PageIcon path={tab.path} kind={kind} className="text-current" />
 			) : null}
-			{/* A label too long for the tab fades out over its end, as Safari's do, rather than stopping mid-letter */}
-			<span className="label-fade flex-1 [--mask-fade-ramp:24px]">{title}</span>
+			{/* A label too long for the tab fades out over its end, as Safari's do and the sidebar's rows */}
+			<span className="label-fade flex-1">{title}</span>
 			{digit != null ? (
 				<Kbd variant="chip" aria-hidden className="shrink-0">
 					{digit}

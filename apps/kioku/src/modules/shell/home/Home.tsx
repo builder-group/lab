@@ -1,7 +1,7 @@
 import React from 'react';
 import {
+	ActionRow,
 	Avatar,
-	Button,
 	Card,
 	CompassIcon,
 	ContextMenu,
@@ -22,8 +22,7 @@ import {
 	PlusIcon,
 	Table2Icon,
 	Tile,
-	tryOrTell,
-	type TIcon
+	tryOrTell
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
@@ -171,7 +170,7 @@ const HomeSection: React.FC<{ label: string; grid: string; children: React.React
 const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props) => {
 	const { home, isFirstStart } = props;
 	const tour = (
-		<StartRow
+		<ActionRow
 			icon={CompassIcon}
 			title="Take the tour"
 			detail="Try Kioku in a sample workspace"
@@ -209,19 +208,19 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 				className={cn('-mx-2.5 flex flex-col gap-0.5', isFirstStart ? 'mt-8' : 'mt-6')}
 			>
 				{isFirstStart ? tour : null}
-				<StartRow
+				<ActionRow
 					icon={PlusIcon}
 					title="New workspace…"
 					detail="Start in an empty folder"
 					onClick={home.onNewWorkspace}
 				/>
-				<StartRow
+				<ActionRow
 					icon={FolderOpenIcon}
 					title="Open folder…"
 					detail="Use a folder of Markdown files"
 					onClick={home.onOpenFolder}
 				/>
-				<StartRow
+				<ActionRow
 					icon={FileInputIcon}
 					title="Import from Notion…"
 					detail="Bring your pages and databases over"
@@ -230,37 +229,6 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 				{isFirstStart ? null : tour}
 			</div>
 		</>
-	);
-};
-
-/**
- * A way to start, a row of a welcome window as Xcode's: its icon on a plate, its name in the text's color and a quiet
- * line under it, the whole row a ghost button, so it reads as something to do rather than as a hint beside the cards.
- * Named by its name alone, its line said only to the eye.
- */
-const StartRow: React.FC<{ icon: TIcon; title: string; detail: string; onClick: () => void }> = (
-	props
-) => {
-	const { icon: Icon, title, detail, onClick } = props;
-	return (
-		<Button
-			variant="ghost"
-			size="auto"
-			aria-label={title}
-			onClick={onClick}
-			className="w-full justify-start gap-3 rounded-(--radius-card) px-2.5 py-2 text-left [--intent-text:var(--base-content)]"
-		>
-			<span
-				aria-hidden
-				className="bg-fill-subtle text-muted flex size-8 shrink-0 items-center justify-center rounded-(--radius-button)"
-			>
-				<Icon className="size-(--icon-base)" />
-			</span>
-			<span aria-hidden className="flex min-w-0 flex-col gap-px">
-				<span className="text-base-content truncate text-sm font-medium">{title}</span>
-				<span className="text-subtle truncate text-xs">{detail}</span>
-			</span>
-		</Button>
 	);
 };
 
@@ -385,13 +353,25 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 
 /**
  * A page in small, as a page of paper on the window's background: its icon, title and first lines at half their
- * size, so a card shows what the page holds rather than an empty band. A database shows its glyph and title.
+ * size, so a card shows what the page holds rather than an empty band. A database shows its glyph and title. On a
+ * tile's lower `sm` band the page is at a third of its size, so its title still shows whole above its first lines.
  */
-const PagePaper: React.FC<{ card: PageCard }> = (props) => {
-	const { card } = props;
+const PagePaper: React.FC<{ card: PageCard; size?: 'base' | 'sm' }> = (props) => {
+	const { card, size = 'base' } = props;
+	const isSmall = size === 'sm';
 	return (
-		<span className="bg-base-200 shadow-card absolute inset-x-4 top-4 bottom-0 overflow-hidden rounded-t-(--radius-card)">
-			<span className="flex w-[200%] origin-top-left scale-50 flex-col items-start px-12 pt-10">
+		<span
+			className={cn(
+				'bg-base-200 shadow-card absolute bottom-0 overflow-hidden rounded-t-(--radius-card)',
+				isSmall ? 'inset-x-3 top-3' : 'inset-x-4 top-4'
+			)}
+		>
+			<span
+				className={cn(
+					'flex origin-top-left flex-col items-start px-12',
+					isSmall ? 'w-[300%] scale-[calc(1/3)] pt-9' : 'w-[200%] scale-50 pt-10'
+				)}
+			>
 				{card.icon != null || card.isDatabase ? (
 					<CardIcon card={card} className="mb-2 size-(--icon-header)" />
 				) : null}
@@ -411,7 +391,9 @@ const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void
 	return (
 		<Tile
 			aria-label={title}
-			preview={<PagePaper card={card} />}
+			// A page's own band, lower than a workspace's, so the page's card reads as smaller than its workspace's
+			previewSize="sm"
+			preview={<PagePaper card={card} size="sm" />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),
