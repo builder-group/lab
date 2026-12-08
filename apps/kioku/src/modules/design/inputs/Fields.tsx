@@ -143,11 +143,12 @@ export const Fields: React.FC = () => (
 
 const SelectRows: React.FC = () => {
 	const [value, setValue] = React.useState<'automatic' | 'manual'>('automatic');
+	const [condition, setCondition] = React.useState<'is' | 'is_not'>('is');
 	return (
 		<>
 			<Row
-				label="Select"
-				rule="macOS's pop-up button with its ⌃⌄ glyph: solid as a form field, ghost without a bezel in a Settings row or a line of text, such as a filter's condition"
+				label="Select: popup"
+				rule="macOS's pop-up button with its ⌃⌄ glyph, in Settings and a dialog's form: solid as a field, ghost without a bezel in a Settings row; its list opens over it, the chosen row on the value"
 			>
 				<Select
 					label="Make versions"
@@ -170,6 +171,39 @@ const SelectRows: React.FC = () => {
 					options={VERSION_OPTIONS}
 					placeholder="Choose…"
 				/>
+			</Row>
+			<Row
+				label="Select: dropdown"
+				rule="Notion's choice inside a popover, the value with a small ⌄, whose list drops down under it: solid as a field, such as a filter rule's property, ghost as quiet text, such as a filter's “Is ⌄”, bare as a chip's segment"
+			>
+				<Select
+					kind="dropdown"
+					label="Make versions"
+					value={value}
+					onValueChange={setValue}
+					options={VERSION_OPTIONS}
+					className="w-40"
+				/>
+				<Select
+					kind="dropdown"
+					variant="ghost"
+					size="small"
+					label="Condition"
+					value={condition}
+					onValueChange={setCondition}
+					options={CONDITION_OPTIONS}
+				/>
+				<Select
+					kind="dropdown"
+					variant="bare"
+					label="Condition"
+					value={condition}
+					onValueChange={setCondition}
+					options={CONDITION_OPTIONS}
+					className="text-subtle text-sm"
+				>
+					{condition === 'is' ? 'is' : 'is not'}
+				</Select>
 			</Row>
 			<Row
 				label="Select with icons"
@@ -295,6 +329,11 @@ const FONT_EXAMPLES: Record<(typeof INPUT_FONTS)[number], string> = {
 const VERSION_OPTIONS = [
 	{ value: 'automatic', label: 'Automatically' },
 	{ value: 'manual', label: 'Only when I save' }
+] as const;
+
+const CONDITION_OPTIONS = [
+	{ value: 'is', label: 'Is' },
+	{ value: 'is_not', label: 'Is not' }
 ] as const;
 
 const THEME_OPTIONS = [

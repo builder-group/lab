@@ -530,9 +530,12 @@
 	--icon-bar: var(--icon-lg);
 	/*
 	 * Widths of floating surfaces: a short list of choices, the usual menu, a menu that edits a rule or shows values
-	 * beside names, a list of blocks, and a popover that holds a panel's worth; a menu without one fits its content
+	 * beside names, a list of blocks, and a popover that holds a panel's worth. A menu or a submenu without one fits its
+	 * rows from `--w-menu-min`, as AppKit's do, and a `Select`'s list of choices up to `--w-menu-max`, past which a
+	 * choice's label truncates
 	 */
 	--w-menu-min: 160px;
+	--w-menu-max: 320px;
 	--w-menu-sm: 220px;
 	--w-menu: 256px;
 	--w-menu-lg: 300px;

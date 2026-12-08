@@ -11,8 +11,6 @@ import {
 	Menu,
 	MenuContent,
 	MenuItem,
-	MenuRadioGroup,
-	MenuRadioItem,
 	MenuTrigger,
 	MoreHorizontalIcon,
 	PlusIcon,
@@ -24,7 +22,6 @@ import {
 	Trash2Icon,
 	XIcon
 } from '@/components';
-import type { FilterOp } from '@/environment';
 import { cn } from '@/lib';
 import {
 	columnsOf,
@@ -545,32 +542,21 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			{type === 'checkbox' ? (
 				<span className={cn(SEGMENT, 'text-subtle')}>{words.operator}</span>
 			) : (
-				<Menu>
-					<MenuTrigger
-						aria-label={`Condition: ${words.operator}`}
-						className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle')}
-					>
-						{words.operator}
-					</MenuTrigger>
-					<MenuContent className="w-(--w-menu-sm)">
-						<MenuRadioGroup
-							value={filter.op}
-							onValueChange={(op: FilterOp) => onChange(withOperator(filter, op))}
-						>
-							{/* Picking a condition closes the list, as Notion's does */}
-							{isKnown ? null : (
-								<MenuRadioItem value={filter.op} closeOnClick>
-									{filter.op.replaceAll('_', ' ')}
-								</MenuRadioItem>
-							)}
-							{conditions.map((c) => (
-								<MenuRadioItem key={c.op} value={c.op} closeOnClick>
-									{c.label}
-								</MenuRadioItem>
-							))}
-						</MenuRadioGroup>
-					</MenuContent>
-				</Menu>
+				// Picking a condition closes the list, as Notion's does; the same list as the editor's "Is ⌄"
+				<Select
+					kind="dropdown"
+					variant="bare"
+					label={`Condition: ${words.operator}`}
+					value={filter.op}
+					options={[
+						...(isKnown ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
+						...conditions.map((c) => ({ value: c.op, label: c.label }))
+					]}
+					onValueChange={(op) => onChange(withOperator(filter, op))}
+					className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle')}
+				>
+					{words.operator}
+				</Select>
 			)}
 			{hasValueSegment ? (
 				<Button
@@ -600,7 +586,6 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 								filter={filter}
 								properties={properties}
 								onChange={onChange}
-								className="text-muted"
 							/>
 						)}
 						<span className="flex-1" />
@@ -681,6 +666,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 							<GripVerticalIcon className="size-(--icon-sm)" />
 						</span>
 						<Select
+							kind="dropdown"
 							value={sort.property}
 							label="Sort property"
 							options={[
@@ -695,6 +681,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 							className="w-36"
 						/>
 						<Select
+							kind="dropdown"
 							value={sort.descending ? 'descending' : 'ascending'}
 							label="Sort direction"
 							options={[

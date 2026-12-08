@@ -99,7 +99,7 @@ export const Floating: React.FC = () => (
 								<RefreshCwIcon />
 								Change type
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Change type" closeOnClick className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Change type" closeOnClick>
 								<PopoverItem>Text</PopoverItem>
 								<PopoverItem isChecked>Select</PopoverItem>
 								<PopoverItem>Status</PopoverItem>

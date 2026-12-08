@@ -372,8 +372,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// MARK: - UI
 
 	// A board runs to the page's right edge, in a page and on its database's own page alike, as Notion's does. Columns
-	// past its edge scroll sideways under a scroll bar that stays, like Notion's, and are cut there without a fade, as
-	// Notion's are: a fade over a column's tinted box reads as a box drawn wrong rather than as more to scroll to.
+	// past its edge scroll sideways under a scroll bar that stays, like Notion's, and are cut there without a fade, as a
+	// table's are, Notion's and a native scroll view's: a fade over a column's tinted box reads as a box drawn wrong
+	// rather than as more to scroll to.
 	const boardRef = React.useRef<HTMLDivElement>(null);
 	const breakOut = useBreakOut(boardRef, true);
 	const shown = columns.filter((p) => p !== groupProperty && p !== subProperty);

@@ -26,10 +26,9 @@ import {
 	Trash2Icon,
 	useListNavigation
 } from '@/components';
-import { THIS_PAGE, type FilterOp } from '@/environment';
+import { THIS_PAGE } from '@/environment';
 import { cn, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
-import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	conditionsFor,
 	isDateType,
@@ -411,7 +410,7 @@ const DayValue: React.FC<{
 		>
 			<div className="flex px-2 pb-1">
 				<Select
-					size="regular"
+					kind="dropdown"
 					label="Relative date"
 					value={isRelative ? value : EXACT_DATE}
 					options={[
@@ -559,12 +558,14 @@ const RuleList: React.FC<{
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
-							<ChoiceMenu
+							<Select
+								kind="dropdown"
+								variant="ghost"
 								value={root.conjunction}
 								label="And or Or"
 								options={CONJUNCTIONS}
 								onValueChange={(conjunction) => onChange({ ...root, conjunction })}
-								className="text-muted w-16 px-2"
+								className="w-16 pl-2"
 							/>
 						) : (
 							<span className="px-2">{root.conjunction === 'all' ? 'And' : 'Or'}</span>
@@ -669,6 +670,7 @@ const RuleRow: React.FC<{
 	return (
 		<div className="flex min-w-0 flex-1 items-center gap-1">
 			<Select
+				kind="dropdown"
 				value={filter.property}
 				label="Filter property"
 				options={[
@@ -704,7 +706,8 @@ const RuleRow: React.FC<{
 
 /**
  * The condition of a filter; a day stays when "Is" becomes "Is before", other values go. A chip's editor shows it as
- * Notion's quiet "Is ⌄" in its heading line, `ghost`; the advanced filter's rule as a field beside its property's.
+ * Notion's quiet "Is ⌄" in its heading line, `ghost` and `small` as a button in a line; the advanced filter's rule as
+ * a field beside its property's.
  */
 export const OperatorSelect: React.FC<{
 	filter: TFilter;
@@ -720,22 +723,15 @@ export const OperatorSelect: React.FC<{
 		...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
 		...conditions.map((c) => ({ value: c.op, label: c.label }))
 	];
-	const onValueChange = (op: FilterOp): void => onChange(withOperator(filter, op));
-	return variant === 'ghost' ? (
-		<ChoiceMenu
-			value={filter.op}
-			label="Condition"
-			size="small"
-			options={options}
-			onValueChange={onValueChange}
-			className={className}
-		/>
-	) : (
+	return (
 		<Select
+			kind="dropdown"
+			variant={variant}
+			size={variant === 'ghost' ? 'small' : 'regular'}
 			value={filter.op}
 			label="Condition"
 			options={options}
-			onValueChange={onValueChange}
+			onValueChange={(op) => onChange(withOperator(filter, op))}
 			className={className}
 		/>
 	);

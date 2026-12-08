@@ -139,7 +139,7 @@ const DateExample: React.FC<{
 							<PopoverSubTrigger value={DATE_FORMATS.find((f) => f.value === format)?.label}>
 								Date format
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Date format" closeOnClick className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Date format" closeOnClick>
 								{DATE_FORMATS.map((f) => (
 									<PopoverItem
 										key={f.value}

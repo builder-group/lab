@@ -45,7 +45,6 @@ import {
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
-import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	columnsOf,
 	DEFAULT_VIEW,
@@ -400,7 +399,9 @@ const ViewSettings: React.FC<{
 							// Notion's Load limit: how many rows the view in a page shows before Load more
 							<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
 								<span className="flex-1">Load limit</span>
-								<ChoiceMenu
+								<Select
+									kind="dropdown"
+									variant="ghost"
 									label="Load limit"
 									value={String(loadLimit.value)}
 									options={VIEW_BLOCK_LIMITS.map((n) => ({
@@ -408,7 +409,6 @@ const ViewSettings: React.FC<{
 										label: String(n)
 									}))}
 									onValueChange={(next) => loadLimit.onChange(Number(next))}
-									className="text-muted"
 								/>
 							</div>
 						) : null}
@@ -821,6 +821,7 @@ const GroupEditor: React.FC<{
 					{isSub ? 'Sub-group' : 'Group by'}
 				</span>
 				<Select
+					kind="dropdown"
 					value={grouping?.property ?? NO_GROUP}
 					label={isSub ? 'Sub-group by' : 'Group by'}
 					options={[
@@ -851,6 +852,7 @@ const GroupEditor: React.FC<{
 			<div className="flex items-center gap-2">
 				<span className="text-subtle w-20 shrink-0 px-1 text-xs">Sort</span>
 				<Select
+					kind="dropdown"
 					value={grouping?.sort ?? 'manual'}
 					label={isSub ? 'Sort sub-groups' : 'Sort groups'}
 					disabled={grouping == null}
