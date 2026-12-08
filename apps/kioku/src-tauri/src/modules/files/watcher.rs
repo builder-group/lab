@@ -664,10 +664,11 @@ mod tests {
             .unwrap()
             .contains(&"Garden/Beds.md".to_string()));
 
-        // A folder moved away takes its pages along
-        fs::rename(dir.path().join("Garden"), dir.path().join("../Garden-away")).unwrap();
+        // A folder moved away takes its pages along. It moves into a folder of this test's own, so runs at the same
+        // time, or one that stopped before cleaning up, never share the place it moves to
+        let away = tempfile::tempdir().unwrap();
+        fs::rename(dir.path().join("Garden"), away.path().join("Garden")).unwrap();
         notices(&receiver);
         assert!(titles("zucchini").is_empty());
-        let _ = fs::remove_dir_all(dir.path().join("../Garden-away"));
     }
 }
