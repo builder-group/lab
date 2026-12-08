@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
 import { cn } from '@/lib';
 import { usePageFile } from '../../workspace';
-import { authorTint, type TAuthor } from '../authors';
+import { CHANGE_BAR, type TChangeKind } from '../change-colors';
 import { usePageBlocks } from '../use-review-data';
 import {
 	blocksText,
@@ -40,7 +40,6 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		() => (read == null ? null : diffSegments(read.parts, read.blocks)),
 		[read]
 	);
-	const authors = React.useMemo(() => partAuthors(read?.parts ?? []), [read]);
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	useScrollToFirstChange(rootRef, isScrolledToFirst && segments != null);
 	if (segments == null) {
@@ -80,7 +79,6 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						label={changeLabel}
 						mark={segment.mark}
 						changes={segment.changes}
-						author={authors.get(segment.changes[0] ?? -1)}
 						actions={renderActions?.(segment.changes)}
 					>
 						<ChangeBody blocks={segment.blocks} isNew={isNew} renderPart={renderPart} />
@@ -105,17 +103,6 @@ interface TRenderedDiffProps {
 
 /** Renders a page's Markdown as the page does, with its changes against `before` marked when given */
 export type TRenderPart = (markdown: string, before?: string) => React.ReactNode;
-
-/** Who made each part, by its index, where Rust credited it */
-function partAuthors(parts: TPart[]): Map<number, TAuthor> {
-	const authors = new Map<number, TAuthor>();
-	for (const part of parts) {
-		if (part.kind !== 'same' && part.author != null) {
-			authors.set(part.index, part.author);
-		}
-	}
-	return authors;
-}
 
 /**
  * A changed section's blocks: as the page has them now with their changes marked, or a marker when they were
@@ -188,21 +175,17 @@ function useScrollToFirstChange(
 }
 
 /**
- * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of who made the
- * change: `--author-color`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
- * its first part, where Rust credited the parts; otherwise the review's color shows. Its actions show on hover in the
- * page's margin to the right of its first line, as Notion puts a block's comment there, plain buttons beside the
- * text rather than a plate over it; their box starts at the section's edge, so the pointer stays on the section on
- * its way to them. With actions it takes focus, so ⌘⌫ acts on it.
+ * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of what happened to it,
+ * `CHANGE_BAR`. Its actions show on hover in the page's margin to the right of its first line, as Notion puts a
+ * block's comment there, plain buttons beside the text rather than a plate over it; their box starts at the section's
+ * edge, so the pointer stays on the section on its way to them. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
-	const { label, mark, changes, author, actions, children } = props;
+	const { label, mark, changes, actions, children } = props;
 	const hasActions = actions != null && actions !== false;
-	const tint = authorTint(author);
 	return (
 		<div
 			role="group"
-			style={tint.style}
 			aria-label={label}
 			data-change={mark}
 			data-changes={changes.join(' ')}
@@ -213,13 +196,18 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 					e.currentTarget.focus({ preventScroll: true });
 				}
 			}}
-			className={cn(
+			className={
 				// A section left with nothing to show, such as a new page's properties of only its title, takes no room
-				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none has-[>div:first-child:empty]:hidden',
-				tint.className
-			)}
+				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none has-[>div:first-child:empty]:hidden'
+			}
 		>
-			<div className="relative before:absolute before:inset-y-0 before:-left-4 before:w-(--w-indicator) before:rounded-full before:bg-(--author-color)">
+			<div
+				data-change-bar=""
+				className={cn(
+					'relative before:absolute before:inset-y-0 before:-left-4 before:w-(--w-indicator) before:rounded-full',
+					CHANGE_BAR[mark]
+				)}
+			>
 				{children}
 			</div>
 			{hasActions ? (
@@ -237,9 +225,8 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 
 interface TChangeSectionProps {
 	label: string;
-	mark: 'add' | 'del' | 'change';
+	mark: TChangeKind;
 	changes: number[];
-	author: TAuthor | undefined;
 	actions: React.ReactNode;
 	children: React.ReactNode;
 }

@@ -3,6 +3,7 @@ import { SidebarRow, Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, parentPath, useWorkspace } from '../../workspace';
+import { CHANGE_INK, type TChangeKind } from '../change-colors';
 import type { TReviewStatus } from '../review-items';
 
 /**
@@ -113,19 +114,22 @@ const FILES_SHOWN = 100;
 const FILES_MORE = 500;
 
 /**
- * What happened to a file as a letter, N new, E edited, D deleted, R renamed, in the secondary gray as Xcode's
- * navigator draws them rather than VS Code's colors, so a list of changes reads as quietly as the sidebar's other
- * lists; a deleted file is struck through as well. The word, as Notion's page history says it, names it on hover and
- * for assistive tech.
+ * What happened to a file as a letter, N new, E edited, D deleted, R renamed, as VS Code's and Xcode's lists mark files,
+ * in the color its marks have in the review, `CHANGE_INK`: green for new, red for deleted and blue for edited or
+ * renamed, so a letter reads at a glance and says what its review shows; a deleted file is struck through as well. The
+ * word, as Notion's page history says it, names it on hover and for assistive tech.
  */
 export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 	const { status } = props;
-	const { letter, label } = STATUSES[status];
+	const { letter, label, kind } = STATUSES[status];
 	return (
 		<Tooltip content={label} side="right">
 			<span
 				aria-label={label}
-				className="text-subtle w-3 shrink-0 text-center text-xs font-medium tabular-nums select-none"
+				className={cn(
+					'w-3 shrink-0 text-center text-xs font-semibold tabular-nums select-none',
+					CHANGE_INK[kind]
+				)}
 			>
 				{letter}
 			</span>
@@ -133,9 +137,9 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 	);
 };
 
-const STATUSES: Record<TReviewStatus, { letter: string; label: string }> = {
-	modified: { letter: 'E', label: 'Edited' },
-	added: { letter: 'N', label: 'New' },
-	deleted: { letter: 'D', label: 'Deleted' },
-	renamed: { letter: 'R', label: 'Renamed' }
+const STATUSES: Record<TReviewStatus, { letter: string; label: string; kind: TChangeKind }> = {
+	modified: { letter: 'E', label: 'Edited', kind: 'change' },
+	added: { letter: 'N', label: 'New', kind: 'add' },
+	deleted: { letter: 'D', label: 'Deleted', kind: 'del' },
+	renamed: { letter: 'R', label: 'Renamed', kind: 'change' }
 };

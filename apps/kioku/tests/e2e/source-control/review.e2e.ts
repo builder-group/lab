@@ -129,6 +129,69 @@ test.describe('review in the page', () => {
 		await expect(changes).toHaveCount(1);
 	});
 
+	test('should color a changed section’s bar by what happened, as the Changes list colors its letter', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n',
+				'Garden notes'
+			);
+		await workspace.write('beds.md', '---\ntitle: Beds\n---\nThree raised beds.\n');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		// As VS Code's gutter: blue where a section changes, green where it only adds, red where it only removes, never
+		// the color of who made it, which its avatar says
+		const color = (value: string): Promise<string> =>
+			page.evaluate((css) => {
+				const probe = document.createElement('span');
+				probe.style.color = css;
+				document.body.append(probe);
+				const resolved = getComputedStyle(probe).color;
+				probe.remove();
+				return resolved;
+			}, value);
+		const BARS: Record<string, string> = {
+			change: await color('var(--info)'),
+			add: await color('var(--success)'),
+			del: await color('var(--error)')
+		};
+		// Which edits make a section only add or only remove is held by diff-rows' unit test
+		const bars = (): Promise<[string, string][]> =>
+			shownPane(page)
+				.locator('[data-change]')
+				.evaluateAll((sections) =>
+					sections.map((section) => {
+						const bar = section.querySelector('[data-change-bar]');
+						return [
+							section.getAttribute('data-change') ?? '',
+							bar == null ? '' : getComputedStyle(bar, '::before').backgroundColor
+						];
+					})
+				);
+		await expect(shownPane(page).locator('[data-change="change"]').first()).toBeVisible();
+		for (const [mark, shown] of await bars()) {
+			expect(shown).toBe(BARS[mark]);
+		}
+		// A file's letter in Changes says the same in the same colors
+		const letter = (name: string, status: string): Promise<string> =>
+			changeRow(page, name)
+				.getByLabel(status, { exact: true })
+				.evaluate((element) => getComputedStyle(element).color);
+		expect(await letter('Garden plan', 'Edited')).toBe(await color('var(--changed-ink)'));
+		expect(await letter('Beds', 'New')).toBe(await color('var(--success-ink)'));
+	});
+
 	test('should show a removed nested item as its own struck line under its parent', async ({
 		page,
 		workspace

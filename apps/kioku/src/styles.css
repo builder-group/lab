@@ -23,12 +23,11 @@
 :root,
 [data-theme-preview] {
 	/*
-	 * An agent's hue as an avatar's muted fill and its ink, and as the marks of its changes, see `agent-avatar` and
-	 * `agent-tint`: each a lightness and chroma, with the hue from the agent
+	 * An agent's hue as an avatar's muted fill and its ink, see `agent-avatar`: each a lightness and chroma, with the hue
+	 * from the agent
 	 */
 	--agent-fill-lc: 93% 0.035;
 	--agent-ink-lc: 44% 0.09;
-	--agent-mark-lc: 62% 0.13;
 	/*
 	 * Notion's blue on selected blocks, and on a table's selected row: a content color, which stays Notion's whatever
 	 * the system's accent, stronger in dark where a light tint disappears
@@ -38,18 +37,21 @@
 		color-mix(in oklab, var(--blue-450) 20%, transparent)
 	);
 	/*
-	 * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
-	 * hue, set as `--agent-hue` on the element like its avatar's, and faint for you, another person or a change made
-	 * outside Kioku
+	 * The tint blocks an outside change just brought take for a moment in the open page, see arrivals.ts in the editor
 	 */
 	--author-color: var(--secondary);
+	/*
+	 * What changed, as text, such as a file's "E" in Changes: the blue of a changed section's bar, darkened in light so
+	 * an 11px letter reads on the sidebar as the secondary label does; the success and error colors have `-ink` roles of
+	 * their own, see source-control/change-colors.ts
+	 */
+	--changed-ink: light-dark(color-mix(in oklab, var(--info) 78%, black), var(--info));
 }
 
 :root.dark,
 [data-theme-preview='dark'] {
 	--agent-fill-lc: 34% 0.04;
 	--agent-ink-lc: 86% 0.07;
-	--agent-mark-lc: 70% 0.12;
 }
 
 @theme inline {
@@ -179,14 +181,6 @@
 @utility agent-avatar {
 	background-color: oklch(var(--agent-fill-lc) var(--agent-hue, 250));
 	color: oklch(var(--agent-ink-lc) var(--agent-hue, 250));
-}
-
-@utility agent-tint {
-	--author-color: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
-}
-
-@utility person-tint {
-	--author-color: var(--faint);
 }
 
 @layer base {

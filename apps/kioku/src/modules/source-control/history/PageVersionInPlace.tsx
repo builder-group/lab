@@ -11,7 +11,7 @@ import type { Version, VersionFile } from '@/environment';
 import { recentTime } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import { ActorMark } from '../ActorMark';
-import { authorTint, changeVerb, versionActivity, versionAuthors } from '../authors';
+import { changeVerb, versionActivity, versionAuthors } from '../authors';
 import { FileChange } from '../review/FileChange';
 import { useIsFullWidth } from '../review/ReviewFrame';
 import { useReviewSettings } from '../review/use-review-settings';
@@ -76,7 +76,6 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	const lead = versionAuthors(version, user)[0];
 	const { who } = versionActivity(version, user);
 	const isFullWidth = useIsFullWidth(shown?.after);
-	const tint = authorTint(lead);
 	// Restored, the page shows again with the version's text as your edit
 	const restoreAndClose = async (): Promise<void> => {
 		if (await restore()) {
@@ -100,7 +99,11 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 						{recentTime(version.time * 1000)}
 					</span>
 				</FloatingBarLead>
-				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
+				<CompareWith
+					size="regular"
+					value={settings.compareWith}
+					onChange={settings.setCompareWith}
+				/>
 				<Button
 					variant="solid"
 					intent="primary"
@@ -115,18 +118,16 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 				</Button>
 			</FloatingBar>
 			<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-4">
-				<div style={tint.style} className={tint.className}>
-					{shown != null ? (
-						<FileChange
-							path={file.path}
-							before={shown.before}
-							after={shown.after}
-							parts={shown.parts}
-							settings={{ ...settings, mode: 'page' }}
-							changeLabel="Change"
-						/>
-					) : null}
-				</div>
+				{shown != null ? (
+					<FileChange
+						path={file.path}
+						before={shown.before}
+						after={shown.after}
+						parts={shown.parts}
+						settings={{ ...settings, mode: 'page' }}
+						changeLabel="Change"
+					/>
+				) : null}
 			</PageFrame>
 		</>
 	);

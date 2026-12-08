@@ -1,4 +1,5 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
+import type { TChangeKind } from '../change-colors';
 import type { TPart } from './parts';
 
 /**
@@ -37,7 +38,7 @@ export interface TDiffBlock {
 
 export type TDiffSegment =
 	| { kind: 'same'; blocks: TDiffBlock[] }
-	| { kind: 'change'; blocks: TDiffBlock[]; changes: number[]; mark: 'add' | 'del' | 'change' };
+	| { kind: 'change'; blocks: TDiffBlock[]; changes: number[]; mark: TChangeKind };
 
 /** Unchanged lines a review shows next to each change. Source's line diff uses the same, so both count alike. */
 export const CONTEXT_LINES = 2;
@@ -300,7 +301,7 @@ function blockChanges(block: TDiffBlock): number[] {
 
 /**
  * Unchanged stretches and changed sections. Blocks next to each other that hold lines of the same change are one
- * section, marked green when it only adds, red when it only removes, and in the review accent otherwise.
+ * section, marked as added when it only adds, removed when it only removes, and changed otherwise, see `CHANGE_BAR`.
  */
 function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
 	const segments: TDiffSegment[] = [];
@@ -330,7 +331,7 @@ function segmentsOf(blocks: TDiffBlock[]): TDiffSegment[] {
 	return segments;
 }
 
-function markOf(rows: TDiffRow[]): 'add' | 'del' | 'change' {
+function markOf(rows: TDiffRow[]): TChangeKind {
 	const adds = (r: TDiffRow): boolean =>
 		r.kind === 'added' || r.kind === 'edited' || (r.kind === 'part' && r.part.after !== '');
 	const removes = (r: TDiffRow): boolean =>
