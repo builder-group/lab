@@ -11,10 +11,10 @@ import { shortName, themeRoleNames, useTokens, type TToken } from '../kit/tokens
 export const ColorFoundations: React.FC = () => {
 	const [element, setElement] = React.useState<HTMLDivElement | null>(null);
 	const roles = useTokens(element, '--', themeRoleNames).filter(isShellRole);
-	const fills = roles.filter(
-		(role) => !/-(content|ink)$/.test(role.name) && role.name !== '--link'
-	);
-	const inks = roles.filter((role) => /-ink$/.test(role.name) || role.name === '--link');
+	const fills = roles.filter((role) => !/-(content|ink)$/.test(role.name));
+	// A link is ink too, set once for both themes by macOS's link color rather than in each theme's block
+	const link = useTokens(element, '--link').filter((role) => role.name === '--link');
+	const inks = [...roles.filter((role) => /-ink$/.test(role.name)), ...link];
 	const content = useTokens(element, '--content-', themeRoleNames);
 	const options = useTokens(element, '--option-', themeRoleNames);
 	return (
@@ -166,11 +166,11 @@ const Swatch: React.FC<{ role: TToken; hasText: boolean }> = (props) => {
 };
 
 /**
- * The shell's own roles among a theme's: not the page's colors, the options', shadows, an agent's lightness or the
- * states, which have a row of their own
+ * The shell's own roles among a theme's: not the page's colors, the options', shadows, an agent's lightness, the text
+ * tiers' strengths, the drop line or the states, which have rows of their own
  */
 function isShellRole(token: TToken): boolean {
-	return !/^--(content|option|sh|agent|card-edge|fill-ink|separator|selection|text-selection|focus-ring)/.test(
+	return !/^--(content|option|sh|agent|card-edge|fill-ink|separator|selection|text-|focus-ring|drop-indicator)/.test(
 		token.name
 	);
 }
