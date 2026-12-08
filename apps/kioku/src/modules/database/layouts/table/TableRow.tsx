@@ -147,7 +147,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
 							className={cn(
-								'text-muted absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-xs opacity-0 transition-opacity duration-100 group-hover:opacity-100',
+								'text-muted control-small absolute top-1/2 right-1.5 -translate-y-1/2 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100',
 								// And while the keys are on the title, which ⌘Enter opens
 								cursorColumn === 0 && 'opacity-100'
 							)}

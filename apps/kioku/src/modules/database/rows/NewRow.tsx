@@ -39,7 +39,8 @@ export const NewRow: React.FC<{
 				'text-faint cursor-text items-center gap-1.5 px-2 transition-colors duration-100',
 				variant === 'row'
 					? 'hover:bg-fill-hover flex h-(--h-row-lg)'
-					: 'hover:bg-fill-hover focus-within:bg-fill-hover inline-flex h-(--h-control-large) max-w-full rounded',
+					: // size: New under a board's column or a gallery, a large control's height, Notion's
+						'hover:bg-fill-hover focus-within:bg-fill-hover inline-flex h-(--h-control-large) max-w-full rounded',
 				className
 			)}
 		>

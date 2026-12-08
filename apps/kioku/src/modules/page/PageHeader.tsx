@@ -325,6 +325,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										onClick={() => onSet('cover', c.name)}
 										// As wide as its cell of the grid
 										className={cn(
+											// size: a cover's preview tile, Notion's, no control
 											'h-12 w-auto shadow-[inset_0_0_0_0.5px_var(--separator)] transition-transform active:scale-97',
 											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}

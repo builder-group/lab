@@ -118,7 +118,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					'flex min-w-0 items-center gap-1',
 					// A line under the tabs, unless the layout draws its own along its top, as a table's header does
 					!views.layout.hasTopLine && 'border-separator border-b-[0.5px]',
-					isTitleRow ? 'h-10' : isCompact ? 'h-9' : 'h-10',
+					isTitleRow || !isCompact ? 'h-(--h-view-bar)' : 'h-(--h-view-bar-compact)',
 					// The narrowest columns clip what still doesn't fit, rather than run into the next column
 					isNarrow && 'overflow-hidden'
 				)}
@@ -178,7 +178,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-(--h-control-regular) items-center gap-1 px-1">
+		<div className="flex h-(--control-h) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus

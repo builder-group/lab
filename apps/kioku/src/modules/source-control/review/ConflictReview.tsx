@@ -151,6 +151,7 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 		<div
 			role="group"
 			aria-label="Choose what to keep"
+			// size: a floating bar of choices, the floating bar's height
 			className="bg-base-100 shadow-overlay flex min-h-10 flex-wrap items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) py-1 pr-1.5 pl-3 text-sm"
 		>
 			<span className="text-base-content min-w-0 flex-1">

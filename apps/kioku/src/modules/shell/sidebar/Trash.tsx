@@ -187,7 +187,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			<div
 				role="listitem"
 				aria-label={title}
-				className="bg-fill-subtle flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+				className="bg-fill-subtle flex min-h-(--row-2-h) items-center gap-2 rounded px-2 py-1.5"
 			>
 				<span className="min-w-0 flex-1 text-sm">
 					Delete <span className="font-medium">{title}</span> forever?
@@ -205,7 +205,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 		<div
 			role="listitem"
 			aria-label={title}
-			className="group/trash hover:bg-fill-hover flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+			className="group/trash hover:bg-fill-hover flex min-h-(--row-2-h) items-center gap-2 rounded px-2 py-1.5"
 		>
 			<Button
 				variant="bare"

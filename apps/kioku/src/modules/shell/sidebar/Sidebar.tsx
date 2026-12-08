@@ -491,7 +491,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-7 shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
+					className="hover:bg-fill-hover data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset flex size-(--control-h) shrink-0 items-center justify-center rounded transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="md" />
 				</MenuTrigger>
@@ -1228,6 +1228,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
+			// size: a name field inside the row, a regular field's height in the row's 32
 			className="text-base-content bg-base-100 shadow-card -ml-1 h-(--h-control-regular) min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);

@@ -101,8 +101,9 @@
 	/* A property row under a page's title, and its name column, Notion's */
 	--content-property-row: round(calc(var(--content-body) * 2.125), 1px);
 	--content-property-name: 154px;
-	/* A table's row, which holds page text, Notion's 36 at a 16 body */
+	/* A table's row, which holds page text, Notion's 36 at a 16 body, and its foot of calculations, Notion's 50 */
 	--content-table-row: round(calc(var(--content-body) * 2.25), 1px);
+	--content-table-foot: round(calc(var(--content-body) * 3.125), 1px);
 	/*
 	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
 	 * or a callout's emoji
@@ -119,6 +120,12 @@
 	--h-card-preview-sm: 96px;
 	--h-card-preview: 136px;
 	--h-card-preview-lg: 184px;
+	/*
+	 * A database's bar of views, tabs and tools over its layout, and a view block's lines in its place while it loads
+	 * or fails: chrome in a page, so it follows Interface size, Notion's 40 and 36
+	 */
+	--h-view-bar: round(calc(40px * var(--ui-scale)), 1px);
+	--h-view-bar-compact: round(calc(36px * var(--ui-scale)), 1px);
 	/* Move to, and ⌘K, as wide as Notion's for its list and the preview beside it */
 	--w-dialog: 720px;
 	--w-palette: 1000px;

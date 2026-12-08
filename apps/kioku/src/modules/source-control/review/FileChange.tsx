@@ -102,7 +102,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 				size="auto"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover mx-4 flex h-9 justify-start gap-2 rounded-(--radius-card) border-(--card-edge) px-3 text-left text-sm"
+				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset hover:bg-surface-hover mx-4 flex h-(--row-h) justify-start gap-2 rounded-(--radius-card) border-(--card-edge) px-3 text-left text-sm"
 			>
 				<ChevronRightIcon
 					className={cn(

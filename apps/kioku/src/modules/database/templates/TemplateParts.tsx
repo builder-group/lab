@@ -15,6 +15,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 	return (
 		<div
 			role="status"
+			// size: a banner with a button at its end, the button's height and the banner's padding
 			className="mt-3 flex min-h-10 items-center gap-3 rounded-(--radius-card) bg-[color:color-mix(in_oklab,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
 		>
 			<p className="text-base-content min-w-0 flex-1">

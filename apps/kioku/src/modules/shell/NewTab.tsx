@@ -68,7 +68,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 										size="auto"
 										onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
 										// As wide as the list, its icon centered under the plates and its title on their titles' edge
-										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-3 rounded-(--radius-card) px-2.5 text-left"
+										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--row-h) w-auto min-w-0 justify-start gap-3 rounded-(--radius-card) px-2.5 text-left"
 									>
 										<span className="flex w-8 shrink-0 justify-center">
 											<PageIcon

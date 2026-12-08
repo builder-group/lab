@@ -203,7 +203,7 @@ const PlainPropertyMenu: React.FC<{
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-(--w-menu) p-(--menu-inset)">
 				<div className="flex items-center gap-1 p-1">
-					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
+					<span className="flex size-(--field-h) shrink-0 items-center justify-center">{icon}</span>
 					<Input
 						autoFocus
 						defaultValue={name}
@@ -388,6 +388,7 @@ const TextInput: React.FC<{
 					done(draft === initial ? null : draft);
 				}
 			}}
+			// size: a name edited in place, as tall as the property row's large controls
 			className="text-base-content placeholder:text-faint h-(--h-control-large) min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);

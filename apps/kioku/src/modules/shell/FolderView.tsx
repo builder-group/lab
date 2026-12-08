@@ -15,7 +15,10 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 	return (
 		<PageFrame className="pt-10">
 			<div className="flex items-center gap-2">
-				<span className="text-faint flex size-10 items-center justify-center">
+				<span
+					// size: the folder's glyph beside its title, as a page's icon sits by its title
+					className="text-faint flex size-10 items-center justify-center"
+				>
 					<FolderIcon className="size-(--icon-title) [--icon-stroke:var(--icon-stroke-large)]" />
 				</span>
 				<h1 className={PAGE_TITLE}>{workspace.tree.pageTitle(folder)}</h1>

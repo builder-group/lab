@@ -388,7 +388,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	return (
 		<>
 			{/* As Spotlight's and Notion's, the query is set larger than the results, 15 beside an 18 icon */}
-			<div className="border-separator flex h-12 shrink-0 items-center gap-2.5 border-b px-4">
+			<div className="border-separator flex h-(--field-h) shrink-0 items-center gap-2.5 border-b px-4">
 				<SearchIcon aria-hidden className="text-faint size-(--icon-lg) shrink-0" />
 				<input
 					autoFocus
@@ -477,7 +477,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					</div>
 				) : null}
 			</div>
-			<div className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
+			<div
+				// size: ⌘K's foot of key hints, Spotlight's band
+				className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs"
+			>
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>

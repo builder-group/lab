@@ -336,4 +336,4 @@ interface TLoadMoreProps {
 }
 
 // A version's two lines on a sidebar row, which answers the pointer as the Changes and Pages rows beside it do
-const VERSION_ROW = 'h-auto min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
+const VERSION_ROW = 'h-auto min-h-(--row-2-h) flex-col items-stretch justify-center gap-0.5 py-1.5';

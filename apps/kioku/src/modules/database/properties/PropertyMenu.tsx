@@ -184,7 +184,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	);
 	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's
 	const trigger = cn(
-		'flex h-9 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
+		'flex h-(--content-table-row) w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
 		property?.type === 'number' && 'justify-end'
 	);
 
@@ -193,7 +193,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 		<th
 			aria-label={name}
 			data-column={drag != null ? '' : undefined}
-			className={cn('relative h-9 p-0 font-normal', className)}
+			className={cn('relative h-(--content-table-row) p-0 font-normal', className)}
 		>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
@@ -372,7 +372,7 @@ const PropertyMenu: React.FC<
 	return (
 		<div className="flex flex-col">
 			<div className="flex items-center gap-1 p-1">
-				<span className="flex size-7 shrink-0 items-center justify-center">
+				<span className="flex size-(--field-h) shrink-0 items-center justify-center">
 					<PropertyIcon property={property} />
 				</span>
 				{isOwn ? (
@@ -820,8 +820,6 @@ export function optionsOf(property: TProperty): PropertyOption[] {
 	}));
 }
 
-const OPTION_ROW = 28;
-
 /**
  * A select, multi-select or status property's options in Notion's Edit property: dragged by their handle to
  * reorder, clicked to open the option's menu below its row, and added at the end. A status lists them under its
@@ -926,7 +924,6 @@ const OptionRows: React.FC<{
 	const { property, options, onReorder, menu } = props;
 	const reorder = useReorder(
 		options.map((option) => option.name),
-		OPTION_ROW,
 		onReorder
 	);
 	return (
@@ -939,9 +936,9 @@ const OptionRows: React.FC<{
 				return (
 					<div
 						key={option.name}
-						style={{ height: OPTION_ROW }}
+						data-reorder-row=""
 						className={cn(
-							'hover:bg-fill-hover has-data-popup-open:bg-fill-pressed flex items-center gap-1 rounded px-1',
+							'hover:bg-fill-hover has-data-popup-open:bg-fill-pressed flex h-(--row-h) items-center gap-1 rounded px-1',
 							reorder.target === at && 'bg-fill-hover'
 						)}
 					>
