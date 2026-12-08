@@ -36,6 +36,7 @@ import {
 	Spinner,
 	Tab,
 	Table2Icon,
+	TabTrack,
 	toasts,
 	Tooltip,
 	Trash2Icon,
@@ -176,7 +177,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			style={{ width: isOpen ? width : 0 }}
 			// Clipped rather than hidden, so scrolling a row into view never shifts the whole sidebar
 			className={cn(
-				'relative shrink-0 overflow-clip',
+				'density-sidebar relative shrink-0 overflow-clip',
 				!isResizing && 'ease-out-quint transition-[width]',
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
@@ -218,7 +219,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 									<IconButton
 										label="New page"
 										shortcut="⌘N"
-										size="small"
 										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
@@ -296,7 +296,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
-					className="border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+					className="density-bar border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
 					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -380,10 +380,10 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		document.getElementById(`${id}-${next}-tab`)?.focus();
 	};
 	return (
-		<div
+		<TabTrack
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="ml-auto flex h-(--h-row) shrink-0 items-center justify-end gap-0.5 overflow-hidden"
+			className="ml-auto justify-end overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
 			{shown.map((item) => {
@@ -397,7 +397,6 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 						side="top"
 					>
 						<Tab
-							size="large"
 							role="tab"
 							isCurrent={isSelected}
 							id={`${id}-${item.mode}-tab`}
@@ -407,7 +406,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							aria-description={dot?.label}
 							tabIndex={isSelected ? 0 : -1}
 							onClick={() => onSelect(item.mode)}
-							className="gap-0 px-1.25 [--icon-stroke:var(--icon-stroke-row)]"
+							className="gap-0 px-2 [--icon-stroke:var(--icon-stroke-row)]"
 						>
 							<span className="relative flex">
 								<item.icon className="size-(--icon-sidebar)" />
@@ -416,7 +415,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-fill-selected' : 'ring-base-300',
+											isSelected ? 'ring-fill-raised' : 'ring-transparent',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -436,7 +435,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 					</Tooltip>
 				);
 			})}
-		</div>
+		</TabTrack>
 	);
 };
 
@@ -787,8 +786,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// A database's views, in database.yaml's order; one without any shows Kioku's default view
 	const views = node.kind === 'database' ? viewsOf(schemas.get(node.path)) : NO_VIEWS;
 	const canExpand = isFolder || node.children.length > 0 || views.length > 0;
-	// An expanded database marks the view it shows rather than itself
+	// An expanded database marks the view it shows rather than itself, and draws no fill of its own, hovered or not
 	const isActive = isShown && !(views.length > 0 && isExpanded);
+	const isCurrentWithin = isShown && !isActive;
 	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
@@ -915,6 +915,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					/>
 				}
 				isActive={isActive}
+				isCurrentWithin={isCurrentWithin}
 				onFocus={(e: React.FocusEvent<HTMLElement>) => {
 					if (e.target === e.currentTarget) {
 						setStop(key);
@@ -979,19 +980,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<>
 						<TreeItemMenu actions={actions} foot={lastEdited} />
 						{canHoldPages ? (
-							<IconButton
-								label="New page inside"
-								size="small"
-								tabIndex={-1}
-								onClick={newPageInside}
-							>
+							<IconButton label="New page inside" tabIndex={-1} onClick={newPageInside}>
 								<PlusIcon />
 							</IconButton>
 						) : (
 							// A database's +, as its New: a row from its default template, opened here
 							<IconButton
 								label="New page inside"
-								size="small"
 								tabIndex={-1}
 								onClick={() =>
 									void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
@@ -1181,7 +1176,7 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }
 			<MenuTrigger
 				render={
 					// Out of the Tab order, so the tree is one stop; Shift+F10 opens the same menu
-					<IconButton label="More" size="small" tabIndex={-1}>
+					<IconButton label="More" tabIndex={-1}>
 						<EllipsisIcon />
 					</IconButton>
 				}

@@ -99,15 +99,10 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 						{recentTime(version.time * 1000)}
 					</span>
 				</FloatingBarLead>
-				<CompareWith
-					size="regular"
-					value={settings.compareWith}
-					onChange={settings.setCompareWith}
-				/>
+				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				<Button
 					variant="solid"
 					intent="primary"
-					size="regular"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndClose()}

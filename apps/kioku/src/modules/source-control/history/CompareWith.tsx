@@ -22,12 +22,12 @@ export type TCompareWith = 'previous' | 'now' | 'nothing';
  * every menu of the library does, each choice's line after its name.
  */
 export const CompareWith: React.FC<TCompareWithProps> = (props) => {
-	const { value, size = 'large', onChange } = props;
+	const { value, onChange } = props;
 	return (
 		<Menu>
 			<MenuTrigger
 				render={
-					<ToolbarMenuButton size={size} className="shrink-0">
+					<ToolbarMenuButton className="shrink-0">
 						<span className="text-subtle">Compared with:</span>
 						<span className="ml-1">{OPTIONS[value].label}</span>
 					</ToolbarMenuButton>
@@ -49,8 +49,6 @@ export const CompareWith: React.FC<TCompareWithProps> = (props) => {
 
 interface TCompareWithProps {
 	value: TCompareWith;
-	/** The bar's: `large` in a review's header, `regular` in the floating bar */
-	size?: 'regular' | 'large';
 	onChange: (value: TCompareWith) => void;
 }
 

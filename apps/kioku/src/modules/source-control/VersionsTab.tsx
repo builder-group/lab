@@ -141,7 +141,7 @@ const HistoryMenu: React.FC = () => {
 	const { tabs } = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger render={<IconButton label="More actions" size="small" />}>
+			<MenuTrigger render={<IconButton label="More actions" />}>
 				<EllipsisIcon />
 			</MenuTrigger>
 			<MenuContent align="end" className="w-(--w-menu-sm)">
@@ -163,7 +163,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 	return (
 		<>
 			<Menu>
-				<MenuTrigger render={<IconButton label="More actions" size="small" />}>
+				<MenuTrigger render={<IconButton label="More actions" />}>
 					<EllipsisIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="w-(--w-menu-sm)">

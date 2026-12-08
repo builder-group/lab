@@ -40,8 +40,8 @@ test.describe('Files & media', () => {
 			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Files: [ada-example/ticket.pdf, https://example.com/plan.png]');
 		await page.keyboard.press('Escape');
-		await expect(cell.getByRole('button', { name: 'Open ticket.pdf' })).toBeVisible();
-		await expect(cell.getByRole('button', { name: 'Open plan.png' })).toBeVisible();
+		await expect(cell.getByRole('button', { name: 'ticket.pdf' })).toBeVisible();
+		await expect(cell.getByRole('button', { name: 'plan.png' })).toBeVisible();
 
 		// Opened from the keyboard, the editor's focus is on the link field, so Enter removes nothing
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();

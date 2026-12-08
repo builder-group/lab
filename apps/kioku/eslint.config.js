@@ -153,6 +153,8 @@ export default [
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
 		rules: {
+			'design/library-rows': 'error',
+			'design/region-size': 'error',
 			'design/no-native-tokens': 'error',
 			'design/no-pointer-cursor': 'error',
 			'design/no-raw-button': 'error',

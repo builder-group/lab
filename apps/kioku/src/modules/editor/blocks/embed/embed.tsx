@@ -320,18 +320,18 @@ const EmbedWaiting: React.FC<TEmbedWaitingProps> = (props) => {
 			{waiting === 'offline' ? null : (
 				<>
 					{waiting === 'refused' ? (
-						<Button size="regular" onClick={onOpen}>
+						<Button onClick={onOpen}>
 							<ExternalLinkIcon />
 							Open in browser
 						</Button>
 					) : (
-						<Button size="regular" onClick={onLoad}>
+						<Button onClick={onLoad}>
 							{isMedia ? <PlayIcon /> : <EyeIcon />}
 							{isMedia ? 'Play' : 'Show'} {target.noun}
 						</Button>
 					)}
 					{waiting === 'click' && onSettings != null ? (
-						<Button variant="ghost" size="regular" onClick={onSettings}>
+						<Button variant="ghost" onClick={onSettings}>
 							Change in Settings
 						</Button>
 					) : null}

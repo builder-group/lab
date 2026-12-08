@@ -64,8 +64,8 @@ const dialogVariants = cva(
 	{
 		variants: {
 			size: {
-				base: 'max-w-lg overflow-y-auto',
-				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
+				base: 'density-dialog max-w-lg overflow-y-auto',
+				palette: 'density-palette max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden'
 			}
 		},
 		defaultVariants: { size: 'base' }

@@ -168,9 +168,9 @@ test.describe('agent edits', () => {
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 		const main = page.getByRole('main');
-		// Page or Markdown is the tab row a page in Markdown mode has, above the change, not in the header
-		await expect(main.locator('header').getByRole('tab')).toHaveCount(0);
+		// Page or Markdown sits in the header, where a page in Markdown mode has it
 		await main
+			.locator('header')
 			.getByRole('tablist', { name: 'Show as' })
 			.getByRole('tab', { name: 'Markdown', exact: true })
 			.click();

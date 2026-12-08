@@ -11,6 +11,7 @@ import {
 	CloudCheckIcon,
 	CompassIcon,
 	CopyIcon,
+	DENSITIES,
 	EllipsisIcon,
 	FileTextIcon,
 	FloatingBar,
@@ -20,12 +21,14 @@ import {
 	HistoryIcon,
 	IconButton,
 	InfoIcon,
+	Input,
 	ItalicIcon,
 	ListIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
 	PanelRightIcon,
 	PlusIcon,
+	Region,
 	ResizeRail,
 	SegmentedControl,
 	Select,
@@ -40,6 +43,7 @@ import {
 	TAB_SIZES,
 	Table2Icon,
 	TableOfContentsIcon,
+	TabTrack,
 	Tile,
 	TILE_PREVIEW_SIZES,
 	Toolbar,
@@ -169,6 +173,29 @@ const Layout: React.FC = () => (
 							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
 						</PageFrame>
 					</div>
+				</Row>
+			))}
+		</Section>
+		<Section
+			title="Region"
+			doc="Size follows place: the part that frames a place sets how big the controls, fields and rows in it are, and the parts read it. Frames set their own; Region names a place no frame of the library's is around"
+			props="density, render, className"
+		>
+			{DENSITIES.map((density) => (
+				<Row key={density} label={density} rule={DENSITY_RULES[density]}>
+					<Region density={density} className="flex items-center gap-2">
+						<Button>Save version</Button>
+						<IconButton label="New page">
+							<PlusIcon />
+						</IconButton>
+						<Input placeholder="Search" className="w-32" />
+						{density === 'bar' ? null : (
+							<SidebarRow className="w-32">
+								<FileTextIcon />
+								Field notes
+							</SidebarRow>
+						)}
+					</Region>
 				</Row>
 			))}
 		</Section>
@@ -335,51 +362,67 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="Tab"
-			doc="One look for every row of tabs inside the window that switches what a pane shows: a database's views, the page panel's Info and Contents, the sidebar's modes, a picker's Emoji and Upload. A choice of value is a SegmentedControl."
-			props="isCurrent · size: regular | large · and a button's; tabVariants for a part with its own element, WINDOW_TAB for the window's tabs"
+			doc="One look for choosing among a few, a track with the current option raised: every row of tabs that switches what a pane shows, the page panel's Info and Contents, the sidebar's modes, Page and Markdown, a picker's Emoji and Upload, and the window's own tabs. A database's views keep Notion's text tabs. A choice of value is a SegmentedControl, on the same track."
+			props="isCurrent · variant: track | text · size: regular | large · and a button's; TabTrack holds them, tabVariants for a view's tab with its own element, WINDOW_TAB for the window's tabs"
 		>
 			{TAB_SIZES.map((size) => (
 				<Row key={size} label={size} rule={TAB_SIZE_RULES[size]}>
-					<div className="flex items-center gap-0.5">
-						<Tab size={size} isCurrent>
+					<TabTrack className={size === 'large' ? 'control-large' : 'control-regular'}>
+						<Tab isCurrent>
 							<Table2Icon />
 							Table
 						</Tab>
-						<Tab size={size}>
+						<Tab>
 							<SquareKanbanIcon />
 							Board
 						</Tab>
-						<Tab size={size}>
+						<Tab>
 							<ListIcon />
 							List
 						</Tab>
-					</div>
+					</TabTrack>
 				</Row>
 			))}
 			<Row
 				label="States"
-				rule="The current tab the selected fill and the label color; the others the secondary label, under the pointer a fill 40% of the current one's, pressed the hover fill, the inner ring on keyboard focus"
+				rule="The current tab raised on its own fill with a plate's shadow and the label color; the others the secondary label, under the pointer a plate half the current one's fill, pressed the hover fill, the inner ring on keyboard focus"
 			>
-				<States states={['rest', 'hover', 'pressed', 'focus', 'selected']}>
-					{(pin) => <Tab {...pin}>Board</Tab>}
-				</States>
+				<TabTrack>
+					<States states={['rest', 'hover', 'pressed', 'focus', 'selected']}>
+						{(pin) => <Tab {...pin}>Board</Tab>}
+					</States>
+				</TabTrack>
+			</Row>
+			<Row
+				label="text"
+				rule="A database's views, Notion's text tabs: page content rather than chrome, many and scrolling, the current one on the selected fill"
+			>
+				<div className="flex items-center gap-0.5">
+					<Tab variant="text" isCurrent>
+						<Table2Icon />
+						Table
+					</Tab>
+					<Tab variant="text">
+						<SquareKanbanIcon />
+						Board
+					</Tab>
+				</div>
 			</Row>
 			<Row
 				label="Window tabs"
-				rule="The tab band's own, Safari 27's without glass: the current tab a raised card on the overlay surface in medium weight, the others on the band, filled with the band's hover gray under the pointer, a clear step under the current card; the accent ring while the context menu is open"
+				rule="The tab band's own, Safari 27's without glass, on the band's track with New tab: the current tab raised in medium weight, the others in the secondary tone with the half fill under the pointer; the accent ring while the context menu is open"
 			>
-				<div className="bg-base-300 flex items-center gap-1.5 rounded p-1.5">
-					<States states={['rest', 'hover', 'selected', 'menu open']}>
-						{(pin) => (
-							<div
-								{...pin}
-								className={cn(WINDOW_TAB, 'flex h-(--h-row) w-32 items-center gap-1.5 px-2.5')}
-							>
-								<FileTextIcon className="size-(--icon-row)" />
-								Garden plan
-							</div>
-						)}
-					</States>
+				<div className="bg-base-300 density-bar rounded p-1.5">
+					<TabTrack>
+						<States states={['rest', 'hover', 'selected', 'menu open']}>
+							{(pin) => (
+								<div {...pin} className={cn(WINDOW_TAB, 'h-full w-32 justify-start')}>
+									<FileTextIcon className="size-(--icon-row)" />
+									Garden plan
+								</div>
+							)}
+						</States>
+					</TabTrack>
 				</div>
 			</Row>
 		</Section>
@@ -692,15 +735,26 @@ const TOOLBAR_MENU_BUTTON_RULES: Record<(typeof TOOLBAR_MENU_BUTTON_SIZES)[numbe
 };
 
 const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
-	regular: "Inside content and popovers: a database's views, a picker's Emoji and Upload",
+	regular: "Its place's in content, popovers and panes, a picker's Emoji and Upload: 24",
 	large:
-		"In a top bar beside its 28px plates: the page panel's Info and Contents, the sidebar's modes"
+		"Its place's in a top bar, a capsule beside its 28px plates: Info and Contents, the sidebar's modes, Page and Markdown"
 };
 
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
 	page: "Notion's 708px of text, about 70 characters a line",
 	wide: 'A page that holds tables, and this page',
 	full: 'The whole panel with even padding, for a full-width database'
+};
+
+const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
+	pane: 'Settings, Home, a review: regular controls, 26 fields, 32 rows',
+	page: "A page's chrome, at the interface size: as a pane",
+	bar: "Every top bar and the tab band: the large controls' 28 with 18px glyphs, fields as tall",
+	sidebar: 'Controls and fields at the 32 row, so search and Save version read as rows',
+	panel: "The page panel's body: a pane's controls with the sidebar's rows",
+	popup: 'Menus, popovers, selects and pickers: regular controls, 24 rows with 16px icons',
+	dialog: 'A sheet: as a popup',
+	palette: "⌘K and Move to: as a popup, with the query band's 48 field"
 };
 
 export const LAYOUT: TCategoryContent = {
@@ -710,11 +764,13 @@ export const LAYOUT: TCategoryContent = {
 		ActionRow,
 		Tile,
 		PageFrame,
+		Region,
 		WindowHeader,
 		SidebarRow,
 		SidebarSection,
 		TreeRow,
 		Tab,
+		TabTrack,
 		ResizeRail,
 		FloatingBarHost,
 		FloatingBar,

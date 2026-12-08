@@ -1,5 +1,6 @@
 export * from './blur-active';
 export * from './cn';
+export * from './density';
 export * from './compose-refs';
 export * from './dates';
 export * from './error-message';

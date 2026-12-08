@@ -22,6 +22,7 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
+	TabTrack,
 	ToolbarCapsule,
 	WINDOW_TAB,
 	XIcon
@@ -66,46 +67,49 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	}, [currentId, list.length]);
 
 	return (
-		<div data-tauri-drag-region className="bg-base-300 flex h-10 w-full shrink-0 items-center">
+		<div
+			data-tauri-drag-region
+			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
+		>
 			<TabControls shell={shell} tabs={tabs} />
 			<HomeButton onClick={() => shell.showHome()} />
-			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
-			<div
-				ref={listRef}
-				data-tauri-drag-region
-				role="tablist"
-				aria-label="Tabs"
-				className="scrollbar-hide flex h-full min-w-0 shrink items-center gap-1.5 overflow-x-auto px-px"
-			>
-				{shown.map(({ tab, isLeaving }) => {
-					const index = list.indexOf(tab);
-					return (
-						<StripTab
-							key={tab.id}
-							tab={tab}
-							tabs={tabs}
-							isCurrent={tab.id === currentId}
-							isLeaving={isLeaving}
-							isLast={index === list.length - 1}
-							hasOthers={list.length > 1}
-							// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
-							digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
-							onSelect={() => tabs.select(tab.id)}
-							onPointerDown={(e) => startDrag(e, tab.id)}
-						/>
-					);
-				})}
-			</div>
-			<IconButton
-				label="New tab"
-				size="large"
-				shape="round"
-				shortcut="⌘T"
-				className="mx-1.5 shrink-0"
-				onClick={() => shell.run('new_tab')}
-			>
-				<PlusIcon />
-			</IconButton>
+			{/* The tabs and New tab on one track, as Safari's tab bar without glass */}
+			<TabTrack className="min-w-0 shrink">
+				<div
+					ref={listRef}
+					data-tauri-drag-region
+					role="tablist"
+					aria-label="Tabs"
+					className="scrollbar-hide flex h-full min-w-0 shrink items-stretch overflow-x-auto"
+				>
+					{shown.map(({ tab, isLeaving }) => {
+						const index = list.indexOf(tab);
+						return (
+							<StripTab
+								key={tab.id}
+								tab={tab}
+								tabs={tabs}
+								isCurrent={tab.id === currentId}
+								isLeaving={isLeaving}
+								isLast={index === list.length - 1}
+								hasOthers={list.length > 1}
+								// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
+								digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
+								onSelect={() => tabs.select(tab.id)}
+								onPointerDown={(e) => startDrag(e, tab.id)}
+							/>
+						);
+					})}
+				</div>
+				<IconButton
+					label="New tab"
+					shortcut="⌘T"
+					className="group-plate shrink-0 rounded-full"
+					onClick={() => shell.run('new_tab')}
+				>
+					<PlusIcon />
+				</IconButton>
+			</TabTrack>
 			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
 		</div>
 	);
@@ -174,24 +178,16 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-					size="large"
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
 					<PanelLeftIcon />
 				</IconButton>
-				<IconButton
-					label="Back"
-					size="large"
-					shortcut="⌘["
-					disabled={!canGoBack}
-					onClick={() => tabs.back()}
-				>
+				<IconButton label="Back" shortcut="⌘[" disabled={!canGoBack} onClick={() => tabs.back()}>
 					<ArrowLeftIcon />
 				</IconButton>
 				<IconButton
 					label="Forward"
-					size="large"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}
@@ -235,7 +231,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	};
 
 	const face = (
-		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
+		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5">
 			{review != null ? (
 				<GitCompareArrowsIcon className="size-(--icon-row) shrink-0 text-current" />
 			) : mode === 'versions' ? (
@@ -246,7 +242,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 				<PageIcon path={tab.path} kind={kind} className="text-current" />
 			) : null}
 			{/* A label too long for the tab fades out over its end, as Safari's do and the sidebar's rows */}
-			<span className="label-fade flex-1">{title}</span>
+			{/* Under the pointer the fade ends before the tab's ×, which shows over its end */}
+			<span className="label-fade flex-1 group-hover/tab:[--mask-fade-ramp:44px]">{title}</span>
 			{digit != null ? (
 				<Kbd variant="chip" aria-hidden className="shrink-0">
 					{digit}
@@ -258,7 +255,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	// The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
 	const chip = cn(
 		WINDOW_TAB,
-		'group/tab relative flex h-(--h-row) w-45 max-w-45 min-w-25 shrink items-center overflow-hidden data-dragging:z-10',
+		'group/tab flex h-full w-45 max-w-45 min-w-25 shrink items-center justify-start overflow-hidden data-dragging:z-10',
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
 	);
 
@@ -267,7 +264,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			<div
 				aria-hidden
 				data-selected={isCurrent ? '' : undefined}
-				className={cn(chip, 'pointer-events-none -mr-1.5 max-w-0 min-w-0 opacity-0')}
+				className={cn(chip, 'pointer-events-none max-w-0 min-w-0 opacity-0')}
 			>
 				{face}
 			</div>
@@ -308,11 +305,12 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			>
 				{face}
 				{digit == null ? (
-					<span className="mask-fade-l pointer-events-none absolute inset-y-0 right-1 flex items-center bg-(--tab-surface) pl-4 opacity-0 transition-[opacity,background-color] duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
+					<span className="pointer-events-none absolute inset-y-0 right-[calc(var(--group-inset)+2px)] flex items-center opacity-0 transition-opacity duration-100 group-hover/tab:pointer-events-auto group-hover/tab:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100">
 						<IconButton
 							label="Close tab"
 							shortcut={isCurrent ? '⌘W' : undefined}
 							variant="bare"
+							// size: a tab's ×, inside the tab
 							size="small"
 							// Not a stop of its own in the Tab order: ⌘W closes the tab the keys are on
 							tabIndex={-1}

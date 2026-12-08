@@ -12,6 +12,79 @@ export function useSubmenuAim(): TSubmenuAim {
 	return aim;
 }
 
+/**
+ * The safe triangle for a menu on Base UI's, `MenuContent`, `PointerMenu` and `ContextMenuContent`, whose submenu
+ * opens on hover or on a click, such as a template's ⋯: the popup's `onMouseMoveCapture`. Base UI closes an open
+ * submenu as soon as the pointer moves over another row of its menu, and keeps it open across those rows only for a
+ * submenu opened by hover; a ⋯ at a row's end, whose submenu opens on the far side of the menu, has the pointer cross
+ * its own row on the way. While the pointer heads for the open submenu, its moves over the menu's other rows don't
+ * reach them, so nothing highlights or closes; once it rests or turns away, its last move is given to the row under it.
+ */
+export function useMenuAim(): React.MouseEventHandler<HTMLElement> {
+	const aim = useSubmenuAim();
+	return React.useCallback(
+		(event: React.MouseEvent<HTMLElement>) => {
+			const menu = event.currentTarget;
+			// The row whose submenu is open, which Base UI marks and links to the submenu's popup
+			const row = menu.querySelector<HTMLElement>(OPEN_SUBMENU_ROW);
+			const submenuId = row?.getAttribute('aria-controls');
+			const submenu = submenuId == null ? null : document.getElementById(submenuId);
+			const target = event.target instanceof Node ? event.target : null;
+			// React passes a submenu's own moves through its menu, since the submenu is its child in React's tree
+			if (target == null || !menu.contains(target)) {
+				return;
+			}
+			if (row == null || submenu == null || row.contains(target)) {
+				aim.cancel();
+				return;
+			}
+			if (!isHeadingFor(submenu)) {
+				return;
+			}
+			event.stopPropagation();
+			aim.bind(submenu);
+			aim.settle(() => replayMove(menu));
+		},
+		[aim]
+	);
+}
+
+/** Whether the pointer, moving lately, heads for `submenu`, see `useSubmenuAim` */
+export function isAimingAt(submenu: Element | null): boolean {
+	return isHeadingFor(submenu);
+}
+
+/** Whether the pointer's last place is over one of `elements` */
+export function isPointerOver(...elements: (Element | null)[]): boolean {
+	const at = trail.at(-1);
+	const under = at == null ? null : document.elementFromPoint(at.x, at.y);
+	return under != null && elements.some((element) => element?.contains(under) === true);
+}
+
+// A submenu's row while its submenu shows: Base UI's open trigger, with the popup it controls
+const OPEN_SUBMENU_ROW = '[data-popup-open][aria-controls]';
+
+/** Gives the row under the pointer the move a heading pointer's moves were kept from, where it is still in `menu` */
+function replayMove(menu: HTMLElement): void {
+	const at = trail.at(-1);
+	const element = at == null ? null : document.elementFromPoint(at.x, at.y);
+	if (at == null || element == null || !menu.contains(element)) {
+		return;
+	}
+	// With the movement a real pointer's move has, since Base UI takes a move without one in WebKit for content
+	// scrolling under a still pointer
+	element.dispatchEvent(
+		new MouseEvent('mousemove', {
+			bubbles: true,
+			cancelable: true,
+			clientX: at.x,
+			clientY: at.y,
+			movementX: 0,
+			movementY: 1
+		})
+	);
+}
+
 /** What a menu's rows and its submenu use of the aim: its methods are bound, to pass as they are */
 export type TSubmenuAim = Pick<SubmenuAim, 'bind' | 'settle' | 'cancel'>;
 
@@ -106,7 +179,7 @@ function watchPointer(): () => void {
 
 /** Whether the pointer, moving lately, heads from where it was for `target`'s near edge */
 function isHeadingFor(target: Element | null): boolean {
-	const from = trail[0];
+	const from = aimStart();
 	const now = trail.at(-1);
 	if (target == null || from == null || now == null || from === now) {
 		return false;
@@ -126,6 +199,18 @@ function isHeadingFor(target: Element | null): boolean {
 		{ x: edge, y: box.top - SLACK },
 		{ x: edge, y: box.bottom + SLACK }
 	);
+}
+
+/**
+ * Where the pointer's current move began: the oldest of its last places, or where it rested before this move, such as
+ * the ⋯ it clicked, since a place from before a rest says nothing about where it heads now
+ */
+function aimStart(): TSample | undefined {
+	let index = trail.length - 1;
+	while (index > 0 && (trail[index]?.t ?? 0) - (trail[index - 1]?.t ?? 0) <= REST_MS) {
+		index--;
+	}
+	return trail[index > 0 ? index - 1 : 0];
 }
 
 function isInTriangle(

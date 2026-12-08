@@ -23,6 +23,7 @@ import {
 	PlusIcon,
 	Popover,
 	PopoverContent,
+	PopoverControlRow,
 	PopoverDrillItem,
 	PopoverHeader,
 	PopoverLabel,
@@ -196,7 +197,12 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 				className="text-base-content placeholder:text-faint w-36 min-w-0 bg-transparent text-sm outline-none"
 			/>
 			{search !== '' ? (
-				<IconButton label="Clear search" size="small" onClick={close}>
+				<IconButton
+					label="Clear search"
+					// size: inside the search field, as in a row
+					size="small"
+					onClick={close}
+				>
 					<XIcon />
 				</IconButton>
 			) : null}
@@ -232,7 +238,7 @@ type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'subgr
 /**
  * Notion's View settings, the one place for a view's options, a panel: one icon whose root page holds Layout, Filter,
  * Sort, Group, Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some,
- * else pick a property as their icons do. Each row drills into its page in place, under the shared `← Title ×`
+ * else pick a property as their icons do. Each row drills into its page in place, under the shared `‹ Title ×`
  * header, as Notion's panel does.
  */
 const ViewSettings: React.FC<{
@@ -392,28 +398,35 @@ const ViewSettings: React.FC<{
 						{titleSwitch != null ? (
 							<>
 								<PopoverSeparator />
-								<label className="text-base-content flex h-(--h-menu-row) items-center gap-2 px-2 text-sm">
-									<span className="flex-1">Show database title</span>
-									<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />
-								</label>
+								<PopoverControlRow
+									control={
+										<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />
+									}
+								>
+									Show database title
+								</PopoverControlRow>
 							</>
 						) : null}
 						{loadLimit != null ? (
 							// Notion's Load limit: how many rows the view in a page shows before Load more
-							<div className="text-base-content flex h-(--h-menu-row) items-center gap-2 pr-1 pl-2 text-sm">
-								<span className="flex-1">Load limit</span>
-								<Select
-									kind="dropdown"
-									variant="ghost"
-									label="Load limit"
-									value={String(loadLimit.value)}
-									options={VIEW_BLOCK_LIMITS.map((n) => ({
-										value: String(n),
-										label: String(n)
-									}))}
-									onValueChange={(next) => loadLimit.onChange(Number(next))}
-								/>
-							</div>
+							<PopoverControlRow
+								render={<div />}
+								control={
+									<Select
+										kind="dropdown"
+										variant="ghost"
+										label="Load limit"
+										value={String(loadLimit.value)}
+										options={VIEW_BLOCK_LIMITS.map((n) => ({
+											value: String(n),
+											label: String(n)
+										}))}
+										onValueChange={(next) => loadLimit.onChange(Number(next))}
+									/>
+								}
+							>
+								Load limit
+							</PopoverControlRow>
 						) : null}
 					</div>
 				) : (
@@ -634,6 +647,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 					return (
 						<Tab
 							key={view.name}
+							variant="text"
 							aria-pressed={false}
 							onClick={() => views.select(view.name)}
 							className="min-w-0"
@@ -698,9 +712,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
-					<MenuTrigger
-						render={<IconButton label="Add a view" size="regular" className="shrink-0" />}
-					>
+					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
 						<PlusIcon />
 					</MenuTrigger>
 					<MenuContent>
@@ -864,20 +876,21 @@ const GroupEditor: React.FC<{
 					className="min-w-0 flex-1"
 				/>
 			</div>
-			<label
-				className={cn(
-					'text-base-content flex h-(--h-menu-row) items-center gap-2 px-1 text-sm',
-					grouping == null && 'opacity-55'
-				)}
+			<PopoverControlRow
+				isDisabled={grouping == null}
+				// Level with the page's choices above it, which sit in its wider inset
+				className="pr-0 pl-1"
+				control={
+					<Switch
+						// Without a word of its own, as the layout does, see `TLayout.groups`
+						checked={grouping?.hideEmpty ?? (grouping != null && groups === 'optional')}
+						disabled={grouping == null}
+						onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
+					/>
+				}
 			>
-				<span className="flex-1">Hide empty groups</span>
-				<Switch
-					// Without a word of its own, as the layout does, see `TLayout.groups`
-					checked={grouping?.hideEmpty ?? (grouping != null && groups === 'optional')}
-					disabled={grouping == null}
-					onCheckedChange={(hideEmpty) => update((g) => ({ ...g, hideEmpty }))}
-				/>
-			</label>
+				Hide empty groups
+			</PopoverControlRow>
 			{GroupSettings != null && !isSub ? (
 				<GroupSettings views={views} properties={properties} />
 			) : null}
@@ -942,7 +955,6 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-(--h-menu-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (
@@ -960,17 +972,26 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button
-					variant="ghost"
-					size="regular"
-					disabled={!shown.length}
-					onClick={() => setColumns([])}
-				>
+				<Button variant="ghost" disabled={!shown.length} onClick={() => setColumns([])}>
 					Hide all
 				</Button>
 			</div>
 			{ordered.map((property, i) => (
-				<div key={property.name} className={cn(row, drag?.to === i && 'bg-fill-hover')}>
+				<PopoverControlRow
+					key={property.name}
+					render={<div />}
+					className={cn('pl-1', drag?.to === i && 'bg-fill-hover')}
+					control={
+						<IconButton
+							label={`Hide ${property.name}`}
+							// size: an action in a popover's row
+							size="small"
+							onClick={() => setColumns(names.filter((n) => n !== property.name))}
+						>
+							<EyeIcon />
+						</IconButton>
+					}
+				>
 					<span
 						aria-label={`Move ${property.name}`}
 						className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
@@ -999,41 +1020,37 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 						<GripVerticalIcon className="size-(--icon-sm)" />
 					</span>
 					<PropertyIcon property={property} />
-					<span className="flex-1 truncate">{property.name}</span>
-					<IconButton
-						label={`Hide ${property.name}`}
-						size="small"
-						onClick={() => setColumns(names.filter((n) => n !== property.name))}
-					>
-						<EyeIcon />
-					</IconButton>
-				</div>
+					<span className="truncate">{property.name}</span>
+				</PopoverControlRow>
 			))}
 			{hidden.length > 0 ? (
 				<>
 					<div className="mt-2 flex items-center">
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
-						<Button
-							variant="ghost"
-							size="regular"
-							onClick={() => setColumns(properties.map((p) => p.name))}
-						>
+						<Button variant="ghost" onClick={() => setColumns(properties.map((p) => p.name))}>
 							Show all
 						</Button>
 					</div>
 					{hidden.map((property) => (
-						<div key={property.name} className={row}>
+						<PopoverControlRow
+							key={property.name}
+							render={<div />}
+							className="pl-1"
+							control={
+								<IconButton
+									label={`Show ${property.name}`}
+									// size: an action in a popover's row
+									size="small"
+									onClick={() => setColumns([...names, property.name])}
+								>
+									<EyeOffIcon />
+								</IconButton>
+							}
+						>
 							<span className="w-3.5" />
 							<PropertyIcon property={property} />
-							<span className="text-muted flex-1 truncate">{property.name}</span>
-							<IconButton
-								label={`Show ${property.name}`}
-								size="small"
-								onClick={() => setColumns([...names, property.name])}
-							>
-								<EyeOffIcon />
-							</IconButton>
-						</div>
+							<span className="text-muted truncate">{property.name}</span>
+						</PopoverControlRow>
 					))}
 				</>
 			) : null}

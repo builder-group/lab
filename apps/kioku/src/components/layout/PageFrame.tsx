@@ -16,7 +16,7 @@ export interface TPageFrameProps extends VariantProps<typeof pageFrameVariants> 
 // The widths, which Settings › Components shows each of
 export const PAGE_FRAME_WIDTHS = ['page', 'wide', 'full'] as const;
 
-const pageFrameVariants = cva('mx-auto w-full px-12 pt-12 pb-24', {
+const pageFrameVariants = cva('density-page mx-auto w-full px-12 pt-12 pb-24', {
 	variants: {
 		width: {
 			// About 70 characters of body text per line

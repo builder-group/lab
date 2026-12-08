@@ -1,3 +1,5 @@
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import {
 	EmojiPicker as Picker,
 	type EmojiData,
@@ -18,7 +20,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
-import { Tab } from '../layout/Tabs';
+import { Tab, TabTrack } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
@@ -49,7 +51,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	};
 	const remove =
 		onRemove != null ? (
-			<Button size="regular" variant="ghost" className="shrink-0" onClick={onRemove}>
+			<Button variant="ghost" className="shrink-0" onClick={onRemove}>
 				{labels.remove}
 			</Button>
 		) : null;
@@ -84,7 +86,6 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				</Tooltip>
 				<Tooltip content={labels.emoji.random}>
 					<Button
-						size="regular"
 						variant="ghost"
 						className="size-7 shrink-0 px-0"
 						aria-label={labels.emoji.randomLabel}
@@ -101,15 +102,14 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 					</div>
 					<div className="flex px-1.5">
 						{recent.map((emoji) => (
-							<button
+							<EmojiCell
 								key={emoji}
-								type="button"
 								aria-label={emoji}
 								onClick={() => onPick(emoji)}
-								className="hover:bg-fill-hover flex size-8 items-center justify-center rounded text-xl leading-none"
+								className="list-row-hover"
 							>
 								{emoji}
-							</button>
+							</EmojiCell>
 						))}
 					</div>
 				</div>
@@ -133,21 +133,20 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}
 			style={slack > 0 ? { height: `calc(var(--h-picker) - ${String(slack)}px)` } : undefined}
 		>
-			<div
-				role="tablist"
-				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
-			>
-				{tabs.map((value) => (
-					<Tab
-						key={value}
-						role="tab"
-						isCurrent={tab === value}
-						aria-selected={tab === value}
-						onClick={() => setTab(value)}
-					>
-						{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
-					</Tab>
-				))}
+			<div className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5">
+				<TabTrack role="tablist">
+					{tabs.map((value) => (
+						<Tab
+							key={value}
+							role="tab"
+							isCurrent={tab === value}
+							aria-selected={tab === value}
+							onClick={() => setTab(value)}
+						>
+							{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
+						</Tab>
+					))}
+				</TabTrack>
 				<span className="flex-1" />
 				{remove}
 			</div>
@@ -160,6 +159,28 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			)}
 		</div>
 	);
+};
+
+/**
+ * One emoji of a grid or a row of emoji, the picker's and the `:` menu's in a page: a button by default, highlighted
+ * as a list's row is, by `data-highlighted` where the keys move a highlight, or under the pointer with `list-row-hover`
+ */
+export const EmojiCell: React.FC<useRender.ComponentProps<'button'>> = (props) => {
+	const { render, className, ...rest } = props;
+	return useRender({
+		defaultTagName: 'button',
+		render,
+		props: mergeProps<'button'>(
+			{
+				type: render == null ? 'button' : undefined,
+				className: cn(
+					'list-row flex size-8 shrink-0 items-center justify-center rounded text-xl leading-none',
+					className
+				)
+			},
+			rest
+		)
+	});
 };
 
 export interface TEmojiPickerProps {
@@ -342,7 +363,6 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 						buttonsRef.current[index] = button;
 					}}
 					label={labels.emoji.groups[index] ?? category.id}
-					size="regular"
 					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
 					data-selected={index === current ? '' : undefined}
@@ -388,12 +408,9 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 		</div>
 	),
 	Emoji: ({ emoji, ...rest }) => (
-		<button
-			className="data-active:bg-fill-hover flex size-8 items-center justify-center rounded text-xl leading-none"
-			{...rest}
-		>
+		<EmojiCell className="data-active:bg-fill-hover" {...rest}>
 			{emoji.emoji}
-		</button>
+		</EmojiCell>
 	)
 };
 

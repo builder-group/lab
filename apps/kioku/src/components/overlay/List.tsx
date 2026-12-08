@@ -2,7 +2,7 @@ import type { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { cn, scrollIntoList, wholeRowsHeight } from '../lib';
 import { OVERLAY_SURFACE } from './classes';
-import { Row, SUBMENU_GAP, type TRowIntent, type TRowSize } from './Row';
+import { Row, SUBMENU_GAP, type TRowIntent } from './Row';
 import type { TSubmenuAim } from './submenu-aim';
 import { placeSubmenu, SUBMENU_EDGE } from './submenu-place';
 
@@ -144,19 +144,18 @@ interface TChosen {
 
 /**
  * A row of a list whose focus stays elsewhere, highlighted by `useListNavigation` through `data-highlighted`: the
- * library's `Row`, a menu's 24 by default. A press doesn't take focus, so
+ * library's `Row`, at its place's row size. A press doesn't take focus, so
  * typing goes on in the search field or the editor. `isChecked` marks the current choice with a check at its end;
  * `intent="error"` makes it red. It is a `div` unless `render` says otherwise, such as a `label` around a checkbox.
  */
 export const ListRow: React.FC<TListRowProps> = (props) => {
-	const { size = 'menu', isDisabled = false, onPointerDown, ...rest } = props;
+	const { isDisabled = false, onPointerDown, ...rest } = props;
 	return (
 		<Row
 			role="option"
 			data-slot="list-row"
 			data-disabled={isDisabled ? '' : undefined}
 			aria-disabled={isDisabled ? true : undefined}
-			size={size}
 			onPointerDown={(event) => {
 				event.preventDefault();
 				onPointerDown?.(event);
@@ -168,8 +167,6 @@ export const ListRow: React.FC<TListRowProps> = (props) => {
 
 export type TListRowProps = Omit<useRender.ComponentProps<'div'>, 'onPointerLeave'> & {
 	'intent'?: TRowIntent;
-	/** A menu's 24 by default; `blocks` for the `/` menu and other lists of blocks */
-	'size'?: TRowSize;
 	/** The current choice, such as a block's own type in Turn into */
 	'isChecked'?: boolean;
 	'isDisabled'?: boolean;

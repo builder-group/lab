@@ -6,13 +6,7 @@ import { Home, type THomeActions } from './Home';
 export const HomeButton: React.FC<{ onClick: () => void }> = (props) => {
 	const { onClick } = props;
 	return (
-		<IconButton
-			label="Home"
-			size="large"
-			shape="round"
-			className="mr-1.5 shrink-0"
-			onClick={onClick}
-		>
+		<IconButton label="Home" shape="round" className="mr-1.5 shrink-0" onClick={onClick}>
 			<HouseIcon />
 		</IconButton>
 	);
@@ -24,7 +18,12 @@ export const HomeButton: React.FC<{ onClick: () => void }> = (props) => {
  * and Escape go back.
  */
 export const HomeBand: React.FC = () => {
-	return <div data-tauri-drag-region className="bg-base-300 h-10 w-full shrink-0" />;
+	return (
+		<div
+			data-tauri-drag-region
+			className="density-bar bg-base-300 h-(--h-tab-band) w-full shrink-0"
+		/>
+	);
 };
 
 /** The window while no workspace is open: Home under its band, with nothing to go back to */

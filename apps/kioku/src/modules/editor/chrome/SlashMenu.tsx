@@ -161,7 +161,6 @@ const SlashMenuList: React.FC<{
 				ref={listRef}
 				role="listbox"
 				aria-label="Blocks"
-				// Notion's block rows are taller than a menu's, 32px at 14px
 				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset) empty:hidden"
 			>
 				{groups.map((group, groupIndex) => (
@@ -178,7 +177,6 @@ const SlashMenuList: React.FC<{
 									aria-label={row.isTurnInto ? `${item.label} · Turn into` : item.label}
 									{...navigation.row(index)}
 									onClick={() => onPick(row)}
-									size="blocks"
 								>
 									<item.icon />
 									<span className="min-w-0 flex-1 truncate">

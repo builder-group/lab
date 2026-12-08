@@ -19,6 +19,83 @@ export async function box(locator: Locator): Promise<TBox> {
 	return found;
 }
 
+/**
+ * Fails when doing `act` moves or resizes any of `targets`: their boxes are read before, then again once the window's
+ * animations have finished, and each edge must match within `tolerance` px. The failure names the target and the edge
+ * that moved, and by how much. A hover in `act` moves the pointer in steps, as a person's does.
+ */
+export async function expectStill(
+	page: Page,
+	targets: Record<string, Locator>,
+	act: () => Promise<void>,
+	options?: { tolerance?: number }
+): Promise<void> {
+	await expectStillWhile(page, targets, [act], options);
+}
+
+/** `expectStill` over a sequence, such as hovers over several rows: one first reading, compared after each step */
+export async function expectStillWhile(
+	page: Page,
+	targets: Record<string, Locator>,
+	steps: (() => Promise<void>)[],
+	options?: { tolerance?: number }
+): Promise<void> {
+	const tolerance = options?.tolerance ?? 0.5;
+	await settled(page);
+	const before = await boxes(targets);
+	for (const [index, step] of steps.entries()) {
+		await step();
+		await settled(page);
+		const after = await boxes(targets);
+		const moved: string[] = [];
+		for (const [name, was] of Object.entries(before)) {
+			const now = after[name];
+			if (now == null || was == null) {
+				continue;
+			}
+			for (const edge of ['top', 'right', 'bottom', 'left'] as const) {
+				const by = edgeOf(now, edge) - edgeOf(was, edge);
+				if (Math.abs(by) > tolerance) {
+					moved.push(`${name}'s ${edge} by ${by.toFixed(1)}px`);
+				}
+			}
+		}
+		if (moved.length > 0) {
+			throw new Error(`After step ${String(index + 1)}, moved: ${moved.join(', ')}`);
+		}
+	}
+}
+
+async function boxes(targets: Record<string, Locator>): Promise<Record<string, TBox>> {
+	const read: Record<string, TBox> = {};
+	for (const [name, locator] of Object.entries(targets)) {
+		read[name] = await box(locator);
+	}
+	return read;
+}
+
+function edgeOf(at: TBox, edge: 'top' | 'right' | 'bottom' | 'left'): number {
+	return edge === 'top'
+		? at.y
+		: edge === 'left'
+			? at.x
+			: edge === 'bottom'
+				? at.y + at.height
+				: at.x + at.width;
+}
+
+// Once every animation in the window that ends has finished, and two frames after
+async function settled(page: Page): Promise<void> {
+	await page.evaluate(async () => {
+		// A spinner's runs forever, and holds nothing in place
+		const ending = document
+			.getAnimations()
+			.filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+		await Promise.all(ending.map((animation) => animation.finished.catch(() => null)));
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	});
+}
+
 export function overlaps(a: TBox, b: TBox): boolean {
 	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

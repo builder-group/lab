@@ -112,7 +112,7 @@ const PdfPart: React.FC<TBlockPartProps> = (props) => {
 								name={name}
 								why="The site doesn't let other apps show this PDF. It opens in the browser."
 							>
-								<Button size="regular" onClick={open}>
+								<Button onClick={open}>
 									<ExternalLinkIcon />
 									Open in browser
 								</Button>

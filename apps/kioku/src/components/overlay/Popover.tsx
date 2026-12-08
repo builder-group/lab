@@ -2,21 +2,14 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { ArrowLeftIcon, XIcon } from '../display/icons';
-import { IconButton } from '../input/Button';
+import { ChevronLeftIcon, XIcon } from '../display/icons';
+import { Button, IconButton } from '../input/Button';
 import { cn, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
-import {
-	Row,
-	SUBMENU_DELAY,
-	SUBMENU_OFFSET,
-	SubmenuTrailing,
-	type TRowIntent,
-	type TRowSize
-} from './Row';
+import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-place';
 
@@ -206,7 +199,6 @@ function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	const {
 		intent,
-		size,
 		isChecked = false,
 		className,
 		children,
@@ -218,7 +210,6 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	return (
 		<Row
 			data-slot="popover-item"
-			size={size}
 			intent={intent}
 			isChecked={isChecked}
 			className={cn(ROW_HOVER, className)}
@@ -245,7 +236,6 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 
 export interface TPopoverItemProps extends React.ComponentProps<'button'> {
 	intent?: TRowIntent;
-	size?: TRowSize;
 	/** The current choice, such as a filter's chosen value */
 	isChecked?: boolean;
 }
@@ -289,6 +279,44 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 		render,
 		props: mergeProps<'div'>({ className: cn(OVERLAY_LABEL, className) }, rest)
 	});
+};
+
+/**
+ * A setting in a popover: its name, with any icon before it, and its control at the row's end, such as View settings'
+ * Show database title with its switch or Load limit with its ⌄ choice, at a row's height and inset, so it lines up
+ * with the popover's rows. It isn't highlighted, since its control answers the pointer. A `label` by default, so a
+ * press on the name flips a switch; `isDisabled` draws the name at the disabled text color, as a disabled row's.
+ */
+export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
+	const { control, isDisabled = false, render, className, children, ...rest } = props;
+	return useRender({
+		defaultTagName: 'label',
+		render,
+		props: mergeProps<'label'>(
+			{
+				'data-slot': 'popover-control-row',
+				'data-disabled': isDisabled ? '' : undefined,
+				'className': cn(
+					'text-base-content data-disabled:text-disabled flex h-(--row-h) min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-row) pr-1 pl-2 text-sm',
+					"[&>svg:not([class*='text-'])]:text-faint [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--row-icon)",
+					className
+				),
+				'children': (
+					<>
+						<span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">{children}</span>
+						{control}
+					</>
+				)
+			} as React.ComponentProps<'label'>,
+			rest
+		)
+	});
+};
+
+export type TPopoverControlRowProps = useRender.ComponentProps<'label'> & {
+	/** What sets it, at the row's end: a `Switch`, a `Select`, an `IconButton` */
+	control: React.ReactNode;
+	isDisabled?: boolean;
 };
 
 // MARK: - Submenus
@@ -536,10 +564,11 @@ export interface TDrillIn<GPage extends string> {
 }
 
 /**
- * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
- * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it. It
- * sits apart from the page's rows as a header, over a line, and on a page below the root the whole row is Back,
- * highlighted as one, as a menu row is; × keeps its own button at its end.
+ * A panel page's header, `‹ Title ×`: the page's title, `‹` with it back to the page before, which the root has none
+ * of, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it, over a
+ * line apart from the page's rows. Below the root, ‹ and the title are one ghost button, Back, as a Mac's navigation
+ * back button carries the title it leads from, so its hover covers them and not the row; × is an icon button of its
+ * own. Both are the popup's regular controls, so the header holds one height.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
@@ -548,46 +577,31 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 		<div
 			data-slot="popover-header"
 			className={cn(
-				'border-separator mb-(--menu-inset) flex shrink-0 items-center border-b-[0.5px] p-(--menu-inset)',
+				'border-separator mb-(--menu-inset) flex shrink-0 items-center gap-1 border-b-[0.5px] p-(--menu-inset)',
 				className
 			)}
 		>
-			<div
-				className={cn(
-					'relative flex h-(--h-menu-row) min-w-0 flex-1 items-center gap-1.5 rounded-(--radius-row) px-2',
-					onBack != null && 'list-row [--icon-stroke:var(--icon-stroke-row)]'
-				)}
-			>
-				{onBack != null ? (
-					// Under the arrow and the title, so the pointer anywhere on the row highlights and presses it; the row
-					// around it takes the highlight, so the arrow and the title follow it
-					<button
-						type="button"
+			{onBack != null ? (
+				<>
+					<h2 className="sr-only">{title}</h2>
+					<Button
+						variant="ghost"
 						aria-label={labels.back}
 						onClick={onBack}
-						className="list-row-proxy absolute inset-0 rounded-(--radius-row) outline-none"
-					/>
-				) : null}
-				{onBack != null ? (
-					<ArrowLeftIcon className="text-muted pointer-events-none relative size-(--icon-row) shrink-0" />
-				) : null}
-				<span
-					role="heading"
-					aria-level={2}
-					className="text-base-content pointer-events-none relative min-w-0 flex-1 truncate text-sm font-semibold"
-				>
-					{title}
-				</span>
-				<IconButton
-					data-close=""
-					label={labels.close}
-					size="small"
-					onClick={onClose}
-					className="relative -mr-1"
-				>
-					<XIcon />
-				</IconButton>
-			</div>
+						className="text-base-content min-w-0 gap-1 px-1.5 font-semibold"
+					>
+						<ChevronLeftIcon className="text-muted size-(--icon-row)" />
+						<span aria-hidden className="truncate">
+							{title}
+						</span>
+					</Button>
+				</>
+			) : (
+				<h2 className="text-base-content min-w-0 truncate px-2 text-sm font-semibold">{title}</h2>
+			)}
+			<IconButton data-close="" label={labels.close} onClick={onClose} className="ml-auto">
+				<XIcon />
+			</IconButton>
 		</div>
 	);
 };

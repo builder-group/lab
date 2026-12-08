@@ -24,9 +24,9 @@ import {
 	RowTrailing,
 	SUBMENU_OFFSET,
 	SubmenuTrailing,
-	type TRowIntent,
-	type TRowSize
+	type TRowIntent
 } from './Row';
+import { isAimingAt, isPointerOver, useMenuAim, useSubmenuAim } from './submenu-aim';
 import { SUBMENU_COLLISIONS, useSubmenuHeight } from './submenu-place';
 
 /**
@@ -61,6 +61,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	const popupRef = useComposedRef(ref, useWholeRowLists());
+	const aimMove = useMenuAim();
 	return (
 		<MenuPrimitive.Portal container={usePortalContainer()}>
 			<MenuPrimitive.Positioner
@@ -78,6 +79,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 					data-slot="menu"
 					className={cn(MENU_POPUP, className)}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
+					onMouseMoveCapture={aimMove}
 					{...rest}
 				>
 					<RememberFocus onOpen={focusReturn.remember} />
@@ -106,11 +108,10 @@ const MENU_POPUP = cn(
 
 /** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes its text red, on the same gray highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { intent, size, className, children, ...rest } = props;
+	const { intent, className, children, ...rest } = props;
 	return (
 		<Row
 			data-slot="menu-item"
-			size={size}
 			intent={intent}
 			className={className}
 			render={<MenuPrimitive.Item {...rest} />}
@@ -122,7 +123,6 @@ export const MenuItem: React.FC<TMenuItemProps> = (props) => {
 
 export type TMenuItemProps = Omit<MenuPrimitive.Item.Props, 'className'> & {
 	intent?: TRowIntent;
-	size?: TRowSize;
 	className?: string;
 };
 
@@ -253,15 +253,50 @@ export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
 	);
 };
 
-/** A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`. */
+/**
+ * A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`.
+ * Base UI closes a submenu opened by hover once the pointer leaves its row and rests for a moment or slows down on
+ * the way, quicker than macOS's menu aim; while the pointer still heads for the submenu, the close waits until it
+ * rests, turns away or arrives, see `useSubmenuAim`.
+ */
 export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) => {
+	const { open: openProp, defaultOpen = false, onOpenChange, ...rest } = props;
 	const rowRef = React.useRef<HTMLElement | null>(null);
+	const [openState, setOpenState] = React.useState(defaultOpen);
+	const aim = useSubmenuAim();
+	const change = (isOpen: boolean, details: MenuPrimitive.SubmenuRoot.ChangeEventDetails): void => {
+		setOpenState(isOpen);
+		onOpenChange?.(isOpen, details);
+	};
 	return (
 		<SubmenuRowContext value={rowRef}>
-			<MenuPrimitive.SubmenuRoot {...props} />
+			<MenuPrimitive.SubmenuRoot
+				{...rest}
+				open={openProp ?? openState}
+				onOpenChange={(isOpen, details) => {
+					const submenu = submenuOf(rowRef.current);
+					if (!isOpen && details.reason === 'trigger-hover' && isAimingAt(submenu)) {
+						aim.bind(submenu);
+						aim.settle(() => {
+							if (!isPointerOver(rowRef.current, submenu)) {
+								change(false, details);
+							}
+						});
+						return;
+					}
+					aim.cancel();
+					change(isOpen, details);
+				}}
+			/>
 		</SubmenuRowContext>
 	);
 };
+
+/** The popup a submenu's row opens, which Base UI links to the row */
+function submenuOf(row: HTMLElement | null): HTMLElement | null {
+	const id = row?.getAttribute('aria-controls');
+	return id == null ? null : document.getElementById(id);
+}
 
 // The submenu's row, which `MenuSubContent` sits level with, see `placeSubmenu`
 const SubmenuRowContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
@@ -333,6 +368,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const ownerRef = React.useRef<Element | null>(null);
 	const focusReturn = useFocusReturn(React.useCallback(() => ownerRef.current, []));
 	const wholeRows = useWholeRowLists();
+	const aimMove = useMenuAim();
 	const anchor = React.useMemo(
 		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
 		[at]
@@ -369,6 +405,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 						data-slot="menu"
 						className={cn(MENU_POPUP, className)}
 						finalFocus={focusReturn.finalFocus}
+						onMouseMoveCapture={aimMove}
 					>
 						<RememberFocus onOpen={focusReturn.remember} />
 						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
@@ -428,6 +465,7 @@ export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (p
 	const { finalFocus, className, children, ref, ...rest } = props;
 	const triggerRef = React.use(ContextTriggerContext);
 	const popupRef = useComposedRef(ref, useWholeRowLists());
+	const aimMove = useMenuAim();
 	// Closing gives focus back to what had it, or by a key to the trigger, see `useFocusReturn`
 	const focusReturn = useFocusReturn(
 		React.useCallback(() => triggerRef?.current ?? null, [triggerRef])
@@ -443,6 +481,7 @@ export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (p
 					data-slot="menu"
 					className={cn(MENU_POPUP, className)}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
+					onMouseMoveCapture={aimMove}
 					{...rest}
 				>
 					<RememberFocus onOpen={focusReturn.remember} />

@@ -5,6 +5,7 @@ import {
 	editor,
 	expect,
 	openPage,
+	pointAt,
 	sidebar,
 	tableRow,
 	test,
@@ -13,7 +14,7 @@ import {
 
 /**
  * The one rule for choices that lead to more choices, see docs/components.md's nested choices: a floating menu's
- * submenu opens beside it, a panel drills in under its `← Title ×` header, a `⌄` choice drops down under its control,
+ * submenu opens beside it, a panel drills in under its `‹ Title ×` header, a `⌄` choice drops down under its control,
  * an item's own menu is a popover at the item, and a chip's × sits inside it
  */
 test.describe('nested choices', () => {
@@ -121,6 +122,55 @@ test.describe('nested choices', () => {
 		);
 		await expect(page.getByRole('listbox', { name: 'Color' })).toBeHidden();
 		await expect(turn).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+
+		// A menu's: a template's ⋯ menu opens on the menu's far side, so the pointer crosses the template's own row on
+		// the way there, and the menu stays as the pointer moves from the row to its ⋯ and then into the ⋯'s menu
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		const templates = page.getByRole('menu').filter({ hasText: 'Templates for Daily' });
+		const today = templates.getByRole('menuitem', { name: /^Today/ });
+		const todayAt = await box(today);
+		await glide(
+			page,
+			{ x: todayAt.x + 24, y: middle(todayAt).y },
+			middle(await box(templates.getByRole('menuitem', { name: 'More for Today' })))
+		);
+		await expect(templates).toBeVisible();
+		await page.mouse.down();
+		await page.mouse.up();
+		const more = page
+			.getByRole('menu')
+			.filter({ has: page.getByRole('menuitem', { name: 'Duplicate' }) });
+		await expect(more).toBeVisible();
+		const repeatRow = more.getByRole('menuitem', { name: /^Repeat/ });
+		await glide(
+			page,
+			middle(await box(templates.getByRole('menuitem', { name: 'More for Today' }))),
+			middle(await box(more.getByRole('menuitem', { name: 'Edit' })))
+		);
+		await expect(more).toBeVisible();
+
+		// And on into a submenu that opens on hover, Repeat's, whose row is reached the same way
+		await glide(
+			page,
+			middle(await box(more.getByRole('menuitem', { name: 'Edit' }))),
+			middle(await box(repeatRow))
+		);
+		await pointAt(repeatRow);
+		const periods = page
+			.getByRole('menu')
+			.filter({ has: page.getByRole('menuitemradio', { name: 'Weekly' }) });
+		await expect(periods).toBeVisible();
+		await glide(
+			page,
+			middle(await box(repeatRow)),
+			middle(await box(periods.getByRole('menuitemradio', { name: 'Weekly' })))
+		);
+		await expect(periods).toBeVisible();
+		await expect(more).toBeVisible();
+		await expect(templates).toBeVisible();
 	});
 
 	test('should walk a floating menu’s rows with ↑ and ↓ from its name field, highlighting the row the keys reached as the pointer does', async ({
@@ -154,7 +204,7 @@ test.describe('nested choices', () => {
 		await expect.poll(() => highlight(hide)).toBe(keyed);
 	});
 
-	test('should drill into a panel’s page under its ← Title × header, go back with ←, and close with Escape or ×', async ({
+	test('should drill into a panel’s page under its ‹ Title × header, go back with ‹, and close with Escape or ×', async ({
 		page,
 		playground
 	}) => {
@@ -343,6 +393,30 @@ function right(of: { x: number; width: number }): number {
  * over every row between, at a person's pace, a move a frame, so a crossed row has the time its own submenu takes to
  * open
  */
+/** Moves the pointer from `from` to `to` in steps at a hand's pace, as a person moves it across a menu */
+async function glide(
+	page: Page,
+	from: { x: number; y: number },
+	to: { x: number; y: number }
+): Promise<void> {
+	const steps = 16;
+	for (let step = 0; step <= steps; step++) {
+		await page.mouse.move(
+			from.x + ((to.x - from.x) * step) / steps,
+			from.y + ((to.y - from.y) * step) / steps
+		);
+		// The gesture's pace, not a wait for something to happen
+		await page.waitForTimeout(16);
+	}
+}
+
+function middle(at: { x: number; y: number; width: number; height: number }): {
+	x: number;
+	y: number;
+} {
+	return { x: at.x + at.width / 2, y: at.y + at.height / 2 };
+}
+
 async function aimAcross(
 	page: Page,
 	row: Locator,

@@ -285,9 +285,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					onClick={onOpen}
 					actions={
 						<Menu>
-							<MenuTrigger
-								render={<IconButton label="Workspace actions" size="regular" variant="solid" />}
-							>
+							<MenuTrigger render={<IconButton label="Workspace actions" variant="solid" />}>
 								<EllipsisIcon />
 							</MenuTrigger>
 							<MenuContent align="end" className="w-(--w-menu-sm)">

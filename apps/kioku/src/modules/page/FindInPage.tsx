@@ -134,22 +134,15 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 			<IconButton
 				label="Previous match"
 				shortcut="⇧↵"
-				size="regular"
 				disabled={!ranges.length}
 				onClick={() => step(-1)}
 			>
 				<ChevronUpIcon />
 			</IconButton>
-			<IconButton
-				label="Next match"
-				shortcut="↵"
-				size="regular"
-				disabled={!ranges.length}
-				onClick={() => step(1)}
-			>
+			<IconButton label="Next match" shortcut="↵" disabled={!ranges.length} onClick={() => step(1)}>
 				<ChevronDownIcon />
 			</IconButton>
-			<IconButton label="Close" shortcut="Esc" size="regular" onClick={close}>
+			<IconButton label="Close" shortcut="Esc" onClick={close}>
 				<XIcon />
 			</IconButton>
 		</PopupSurface>

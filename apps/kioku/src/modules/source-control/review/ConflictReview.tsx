@@ -132,11 +132,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 							Kept both: the other device&apos;s copy is “{workspace.tree.pageTitle(copy)}”
 							{folder === '' ? '' : ` in ${workspace.tree.pageTitle(folder)}`}.
 						</p>
-						<Button
-							variant="ghost"
-							size="regular"
-							onClick={() => workspace.tabs.open(copy, 'current-tab')}
-						>
+						<Button variant="ghost" onClick={() => workspace.tabs.open(copy, 'current-tab')}>
 							Open
 						</Button>
 					</div>
@@ -171,24 +167,24 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 			</span>
 			<span className="flex shrink-0 flex-wrap items-center gap-1">
 				{choice != null ? (
-					<Button variant="ghost" size="regular" onClick={onChangeChoice}>
+					<Button variant="ghost" onClick={onChangeChoice}>
 						Choose again
 					</Button>
 				) : isEditing ? null : (
 					<>
-						<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'here' })}>
+						<Button variant="ghost" onClick={() => onChoose({ kind: 'here' })}>
 							{keepLabel('This Mac', file.here)}
 						</Button>
-						<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'there' })}>
+						<Button variant="ghost" onClick={() => onChoose({ kind: 'there' })}>
 							{keepLabel('Other device', file.there)}
 						</Button>
 						{file.canKeepBoth ? (
-							<Button variant="ghost" size="regular" onClick={() => onChoose({ kind: 'both' })}>
+							<Button variant="ghost" onClick={() => onChoose({ kind: 'both' })}>
 								Keep both
 							</Button>
 						) : null}
 						{file.isText ? (
-							<Button variant="solid" size="regular" onClick={onEdit}>
+							<Button variant="solid" onClick={onEdit}>
 								Edit
 							</Button>
 						) : null}
@@ -233,7 +229,6 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 				<Button
 					key={f.path}
 					variant="ghost"
-					size="regular"
 					data-selected={f.path === current ? '' : undefined}
 					aria-current={f.path === current ? 'page' : undefined}
 					onClick={() => workspace.tabs.openReview({ kind: 'conflict', path: f.path })}
@@ -388,13 +383,12 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 				</div>
 			) : null}
 			<div className="flex justify-end gap-1">
-				<Button variant="ghost" size="regular" onClick={onCancel}>
+				<Button variant="ghost" onClick={onCancel}>
 					Cancel
 				</Button>
 				<Button
 					variant="solid"
 					intent="primary"
-					size="regular"
 					disabled={draft == null}
 					onClick={() => onDone(textRef.current)}
 				>

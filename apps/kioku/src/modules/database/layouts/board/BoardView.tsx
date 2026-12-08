@@ -416,6 +416,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				) : null}
 				<IconButton
 					label={`New page in ${columnLabel(group, groupName)}`}
+					// size: an action in a column's heading, as in a row
 					size="small"
 					className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 					onClick={() => setAdding(first)}
@@ -482,7 +483,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				{isCut ? (
 					<Button
 						variant="ghost"
-						size="regular"
 						className="text-muted justify-start"
 						onClick={() =>
 							setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
@@ -496,7 +496,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 				) : (
 					<Button
 						variant="ghost"
-						size="regular"
 						aria-label={lane == null ? undefined : `New page in ${label}`}
 						className={cn(
 							'text-subtle justify-start',
@@ -536,6 +535,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						<span className="flex-1" />
 						<IconButton
 							label={`Show ${columnLabel(group, groupName)}`}
+							// size: an action in a hidden group's row
 							size="small"
 							className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
 							onClick={() => setHidden(group.key, false)}
@@ -826,6 +826,7 @@ const ColumnMenu: React.FC<{
 	const trigger = (
 		<IconButton
 			label="Group actions"
+			// size: an action in a column's heading, as in a row
 			size="small"
 			className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100"
 		>
@@ -998,7 +999,6 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				<IconButton
 					label="Rename"
 					variant="solid"
-					size="regular"
 					// Its own press, so the card neither starts a drag nor opens
 					onPointerDown={(e) => e.stopPropagation()}
 					onClick={(e) => {

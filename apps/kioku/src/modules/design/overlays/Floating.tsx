@@ -14,6 +14,7 @@ import {
 	ListFilterIcon,
 	Popover,
 	PopoverContent,
+	PopoverControlRow,
 	PopoverDrillItem,
 	PopoverHeader,
 	PopoverItem,
@@ -25,6 +26,7 @@ import {
 	PopoverTrigger,
 	RefreshCwIcon,
 	Rows3Icon,
+	Switch,
 	tellError,
 	toasts,
 	toastWithUndo,
@@ -114,7 +116,7 @@ export const Floating: React.FC = () => (
 			</Row>
 			<Row
 				label="Drill-in"
-				rule="A panel's › replaces its page under ← Title ×: ← goes back, × and Escape close it, and it opens on its first page again"
+				rule="A panel's › replaces its page under ‹ Title ×: ‹ goes back, × and Escape close it, and it opens on its first page again"
 			>
 				<DrillInExample />
 			</Row>
@@ -225,6 +227,10 @@ const DrillInExample: React.FC = () => {
 						<>
 							<PopoverItem isChecked>Table</PopoverItem>
 							<PopoverItem>Board</PopoverItem>
+							<PopoverSeparator />
+							<PopoverControlRow control={<Switch defaultChecked />}>
+								Show database title
+							</PopoverControlRow>
 						</>
 					)}
 				</div>

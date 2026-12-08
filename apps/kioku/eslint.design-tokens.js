@@ -25,6 +25,15 @@ import path from 'node:path';
  * - `design/no-raw-button`: a raw `<button>` in a module. Buttons are the library's `Button`, `IconButton`, a `Row`,
  *   `ListRow`, `PopoverItem` or `Chip`, see docs/components.md.
  *
+ * - `design/library-rows`: a row of a menu, a list or a popover built in a module: a plain element with a row's role,
+ *   `option` or `menuitem`, or a class string at a menu row's height, `h-(--h-menu-row)`. Rows are the library's
+ *   `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow` or `EmojiCell`, which take a role, so every popup's rows
+ *   size, highlight and line up alike, see docs/components.md.
+ *
+ * - `design/region-size`: a `size` on a control in a module, which takes its place's size instead, see "Sizes by
+ *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
+ *   comment right above it.
+ *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
  */
@@ -277,6 +286,116 @@ const noPointerCursor = {
 	}
 };
 
+// A row's roles, which only the library's row parts take, and a menu row's height in a class string
+const ROW_ROLES = new Set(['option', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
+const MENU_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--h-menu-row\)/;
+
+// The controls that take their place's size, and the sizes that are a role of their own
+const PLACED_CONTROLS = new Set([
+	'Button',
+	'IconButton',
+	'Tab',
+	'SegmentedControl',
+	'Select',
+	'ToolbarMenuButton'
+]);
+const ROLE_SIZES = new Set(['auto', 'xl']);
+
+const regionSize = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Let a control take the size of its place in modules' },
+		messages: {
+			placeSize:
+				'`{{ part }}` takes its place’s size; drop `size`, or say why it differs in a `// size:` comment above it, see docs/components.md.'
+		},
+		schema: []
+	},
+	create(context) {
+		const file = context.filename.split(`${path.sep}src${path.sep}`).pop() ?? '';
+		if (
+			!file.startsWith(`modules${path.sep}`) ||
+			file.startsWith(`modules${path.sep}design${path.sep}`)
+		) {
+			return {};
+		}
+		return {
+			JSXAttribute(node) {
+				const element = node.parent;
+				if (
+					node.name.name !== 'size' ||
+					element.name.type !== 'JSXIdentifier' ||
+					!PLACED_CONTROLS.has(element.name.name)
+				) {
+					return;
+				}
+				if (node.value?.type === 'Literal' && ROLE_SIZES.has(node.value.value)) {
+					return;
+				}
+				const reasons = context.sourceCode
+					.getCommentsBefore(node)
+					.filter((comment) => comment.value.trim().startsWith('size:'));
+				if (reasons.length === 0) {
+					context.report({ node, messageId: 'placeSize', data: { part: element.name.name } });
+				}
+			}
+		};
+	}
+};
+
+const libraryRows = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: "Build a popup's rows from the library's row parts in modules" },
+		messages: {
+			rowRole:
+				'A row with the role `{{ role }}` is the library’s `MenuItem`, `PopoverItem`, `ListRow` or `EmojiCell`, which take a role, see docs/components.md.',
+			rowHeight:
+				'A row at a menu row’s height is the library’s `PopoverItem`, `ListRow` or, for a setting with its control, `PopoverControlRow`, see docs/components.md.'
+		},
+		schema: []
+	},
+	create(context) {
+		const file = context.filename.split(`${path.sep}src${path.sep}`).pop() ?? '';
+		if (!file.startsWith(`modules${path.sep}`)) {
+			return {};
+		}
+		const checkClasses = (node, text) => {
+			if (MENU_ROW_HEIGHT.test(text)) {
+				context.report({ node, messageId: 'rowHeight' });
+			}
+		};
+		return {
+			JSXOpeningElement(node) {
+				// A plain element, `<div>`, rather than a part, `<ListRow>`; a part's `render={<div />}` is the part's
+				if (node.name.type !== 'JSXIdentifier' || !/^[a-z]/.test(node.name.name)) {
+					return;
+				}
+				const container = node.parent.parent;
+				const isRendered =
+					container?.type === 'JSXExpressionContainer' &&
+					container.parent?.type === 'JSXAttribute' &&
+					container.parent.name.name === 'render';
+				const role = node.attributes.find(
+					(attribute) => attribute.type === 'JSXAttribute' && attribute.name.name === 'role'
+				);
+				const value = role?.value?.type === 'Literal' ? role.value.value : null;
+				if (!isRendered && typeof value === 'string' && ROW_ROLES.has(value)) {
+					context.report({ node, messageId: 'rowRole', data: { role: value } });
+				}
+			},
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					checkClasses(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				checkClasses(node, node.value.raw);
+			}
+		};
+	}
+};
+
 // A value of the native layer, `--macos-*`, which only the library's tokens read
 const NATIVE_TOKEN = /--macos-[a-z0-9-]+/;
 const TOKENS_DIR = `src${path.sep}components${path.sep}tokens${path.sep}`;
@@ -321,6 +440,8 @@ const noNativeTokens = {
 
 export const designPlugin = {
 	rules: {
+		'library-rows': libraryRows,
+		'region-size': regionSize,
 		'no-native-tokens': noNativeTokens,
 		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,

@@ -1,14 +1,14 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
-import { cn, useWholeRowLists } from '../lib';
+import { cn, renderPlainButton, useWholeRowLists } from '../lib';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
 	OVERLAY_MOTION,
 	OVERLAY_SURFACE
 } from '../overlay/classes';
-import { RememberFocus, useFocusReturn } from '../overlay/focus-return';
+import { useFocusReturn } from '../overlay/focus-return';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
@@ -36,7 +36,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		placeholder,
 		kind = 'popup',
 		variant = 'solid',
-		size = 'regular',
+		size,
 		disabled,
 		label,
 		className,
@@ -48,7 +48,8 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 	const [isResting, setIsResting] = React.useState(false);
 	const wake = (): void => setIsResting(false);
 	// Closing gives focus back to what had it, with a ring only when the list was opened from the keyboard, as a
-	// menu does, see `useFocusReturn`
+	// menu does, see `useFocusReturn`. Base UI keeps a select's list mounted once it has opened, so what had focus is
+	// remembered as it opens rather than as the list mounts.
 	const focusReturn = useFocusReturn();
 	const wholeRows = useWholeRowLists();
 	return (
@@ -58,6 +59,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 			disabled={disabled}
 			onOpenChange={(isOpen, details) => {
 				const { event } = details;
+				if (isOpen) {
+					focusReturn.remember();
+				}
 				setIsResting(
 					isOpen && !isPopup && event instanceof MouseEvent && !(event instanceof KeyboardEvent)
 				);
@@ -68,7 +72,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				}
 			}}
 		>
+			{/* A click doesn't focus the trigger, as a Mac's pop-up button, see `renderPlainButton` */}
 			<SelectPrimitive.Trigger
+				render={renderPlainButton}
 				aria-label={label}
 				data-kind={kind}
 				className={cn(
@@ -119,6 +125,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				>
 					<SelectPrimitive.Popup
 						ref={wholeRows}
+						data-slot="select-popup"
 						finalFocus={focusReturn.finalFocus}
 						data-resting={isResting ? '' : undefined}
 						onPointerMove={isResting ? wake : undefined}
@@ -130,7 +137,6 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 							'data-resting:[&_[data-highlighted]]:bg-transparent!'
 						)}
 					>
-						<RememberFocus onOpen={focusReturn.remember} />
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
 							{options.map((option) => (
 								<Row
@@ -181,6 +187,7 @@ export interface TSelectProps<GValue extends string> {
 	kind?: TSelectKind;
 	/** `solid` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
 	variant?: TSelectVariant;
+	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';
 	disabled?: boolean;
 	/** Names the field for screen readers when no visible label does */

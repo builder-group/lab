@@ -328,12 +328,7 @@ const OptionsValue: React.FC<{
 				) : null}
 			</div>
 			{ticked.length > 0 ? (
-				<Button
-					variant="ghost"
-					size="regular"
-					className="mt-1 justify-start"
-					onClick={() => set([])}
-				>
+				<Button variant="ghost" className="mt-1 justify-start" onClick={() => set([])}>
 					Clear selection
 				</Button>
 			) : null}
@@ -484,7 +479,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 			<RuleList root={root} onChange={setRoot} properties={properties} depth={0} />
 			<div className="flex items-center gap-1">
 				<Menu>
-					<MenuTrigger render={<Button variant="ghost" size="regular" />}>
+					<MenuTrigger render={<Button variant="ghost" />}>
 						<PlusIcon />
 						Add filter rule
 					</MenuTrigger>
@@ -519,7 +514,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
-				<Button variant="ghost" size="regular" intent="error" onClick={onDelete}>
+				<Button variant="ghost" intent="error" onClick={onDelete}>
 					<Trash2Icon />
 					Delete filter
 				</Button>
@@ -583,7 +578,6 @@ const RuleList: React.FC<{
 							/>
 							<Button
 								variant="ghost"
-								size="regular"
 								className="self-start"
 								onClick={() => {
 									const group = groupOf(node);
@@ -613,7 +607,6 @@ const RuleList: React.FC<{
 							render={
 								<IconButton
 									label={isCondition(node) ? 'Rule options' : 'Group options'}
-									size="regular"
 									className="mt-0.5"
 								/>
 							}
@@ -727,6 +720,7 @@ export const OperatorSelect: React.FC<{
 		<Select
 			kind="dropdown"
 			variant={variant}
+			// size: a rule's quiet Is ⌄ is a row's, its field a regular control
 			size={variant === 'ghost' ? 'small' : 'regular'}
 			value={filter.op}
 			label="Condition"

@@ -193,7 +193,8 @@ const HistoryRow: React.FC<{
 				}
 				className={cn(
 					'focus-visible:outline-ring-inset gap-2 rounded-(--radius-sidebar-row) pr-2 pl-1',
-					version != null ? 'h-10' : 'h-(--h-row)',
+					// The panel's rows, the sidebar's, with two lines for a version
+					version != null ? 'h-(--row-2-h)' : 'h-(--row-h)',
 					// The sidebar's selection and its hover, as every list of changes and versions has them
 					isSelected
 						? 'bg-fill-sidebar-selected text-base-content'

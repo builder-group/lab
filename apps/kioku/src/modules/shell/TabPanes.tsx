@@ -4,7 +4,8 @@ import React from 'react';
 import { WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn } from '@/lib';
-import { DatabasePage, markdownPlace, PageView } from '../page';
+import { $markdownPlaces, DatabasePage, markdownPlace, PageView, setMarkdownMode } from '../page';
+import { PageModeTabs } from '../source-control';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
 import { FolderView } from './FolderView';
 import { withinBound, withShown } from './kept-tabs';
@@ -141,6 +142,15 @@ const TabPaneBody = React.memo<{
 	const hasPanel = shownPath != null && !isFolder;
 	// The side peek covers the header's right end, so its actions there are out of reach, the keys' too, until it closes
 	const isUnderPeek = useCompute(workspace.$peek, (peek) => peek?.mode === 'side_peek');
+	const place =
+		openPath != null && isPage && !isDatabase
+			? markdownPlace(tabId, workspace.paths.pageKey(openPath))
+			: null;
+	const isMarkdownShown = useCompute(
+		$markdownPlaces,
+		(places) => place != null && places.has(place),
+		[place]
+	);
 	return (
 		<>
 			<PagePane
@@ -152,7 +162,15 @@ const TabPaneBody = React.memo<{
 						className="pr-1.5 pl-4"
 						trailing={
 							shownPath != null && !isFolder ? (
-								<div inert={isUnderPeek} className="contents">
+								<div inert={isUnderPeek} className="flex items-center gap-1.5">
+									{/* Page or Markdown leads the bar while a page shows its file, as a review's does */}
+									{isMarkdownShown && place != null ? (
+										<PageModeTabs
+											mode="markdown"
+											onModeChange={(mode) => setMarkdownMode(place, mode === 'markdown')}
+											place="page"
+										/>
+									) : null}
 									<PageActions path={shownPath} shell={shell} />
 								</div>
 							) : null
