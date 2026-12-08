@@ -36,12 +36,14 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 						icon={FilePlusIcon}
 						title="New page"
 						detail="Start a page in this tab"
+						shortcut="⌘N"
 						onClick={() => void workspace.maker.createPage('')}
 					/>
 					<ActionRow
 						icon={SearchIcon}
 						title="Search"
 						detail="Find a page by its title or text"
+						shortcut="⌘K"
 						onClick={() => shell.$isPaletteOpen.set(true)}
 					/>
 					<ActionRow
