@@ -46,7 +46,19 @@ const NOTICES: TStep = {
 	command: 'node',
 	args: ['scripts/third-party-notices.ts', '--check']
 };
-const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
+const WATCHING = 'files::watcher::tests::watching';
+const RUST: TStep = {
+	name: 'rust',
+	command: 'cargo',
+	args: ['test', '--workspace', '--quiet', '--', '--skip', WATCHING]
+};
+// The watcher's tests on real FSEvents, which stalls a stream now and then while one process opens many at once, as
+// the parallel suite does, so they run in a process of their own, one at a time
+const RUST_WATCHING: TStep = {
+	name: 'rust watching',
+	command: 'cargo',
+	args: ['test', '--quiet', '-p', 'kioku', '--lib', WATCHING, '--', '--test-threads=1']
+};
 // The whole workspace; the app allows only its explicit `return`, in its `[lints]`
 const CLIPPY: TStep = {
 	name: 'clippy',
@@ -74,6 +86,7 @@ if (tier !== 'check') {
 }
 if (tier !== 'check' || rustChanged()) {
 	await run(RUST);
+	await run(RUST_WATCHING);
 	await run(CLIPPY);
 } else {
 	console.log('rust: skipped, the branch changed nothing under src-tauri/ or crates/');
