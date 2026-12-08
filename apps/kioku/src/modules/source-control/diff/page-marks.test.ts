@@ -117,6 +117,38 @@ describe('diffMarks function', () => {
 		expect(marks).toEqual([['inserted', 'Basil beside the tomatoes.']]);
 	});
 
+	it('should highlight a bullet typed where the page had an empty line as new, not as the line changed', () => {
+		const marks = read(page(block('')), page(item('Net the berries in June')));
+
+		expect(marks).toEqual([['inserted', 'Net the berries in June']]);
+	});
+
+	it('should show a block of another kind in a removed block’s place as removed and new, not as changed', () => {
+		const marks = read(page(block('Water on Sundays.')), page(item('Net the berries in June')));
+
+		expect(marks).toEqual([
+			['removedBlocks', 'Water on Sundays.'],
+			['inserted', 'Net the berries in June']
+		]);
+	});
+
+	it('should strike a rewritten line’s old words as one run before its new ones, not interleaved', () => {
+		const rewritten = read(
+			page(block('Water on Sundays.')),
+			page(block('Peas and beans by the gate.'))
+		);
+		const edited = read(page(block('Buy milk')), page(block('Buy eggs')));
+
+		expect(rewritten).toEqual([
+			['removed', 'Water on Sundays.'],
+			['inserted', 'Peas and beans by the gate.']
+		]);
+		expect(edited).toEqual([
+			['removed', 'milk'],
+			['inserted', 'eggs']
+		]);
+	});
+
 	it('should show a removed nested item as its own line, not joined onto its parent', () => {
 		const before = page(item('Called the van dealer', item('nested point')), item('Next'));
 

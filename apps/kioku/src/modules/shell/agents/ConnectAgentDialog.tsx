@@ -3,7 +3,6 @@ import React from 'react';
 import {
 	Button,
 	CheckIcon,
-	CopyIcon,
 	copyText,
 	Dialog,
 	DialogBody,
@@ -20,7 +19,11 @@ import { errorMessage } from '@/lib';
 import { useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 
-/** Adds Kioku to Claude Code, or gives the setup for other apps such as the Claude desktop app */
+/**
+ * Adds Kioku to Claude Code, or gives the setup for other apps such as the Claude desktop app. It reads as a Mac's
+ * sheet: no close button in its corner, its buttons push buttons in one row, the one that only copies at the start,
+ * Cancel, or Done once connected, and Connect Claude Code, the default, at the end.
+ */
 export const ConnectAgentDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const isOpen = useFeatureState(shell.$isConnectOpen);
@@ -87,7 +90,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 
 	return (
 		<>
-			<DialogHeader>
+			<DialogHeader hasClose={false}>
 				<DialogTitle>Connect an agent</DialogTitle>
 				<DialogDescription>
 					Agents read and edit your pages. Their edits show under Changes with their name until they
@@ -116,9 +119,16 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 				) : null}
 			</DialogBody>
 			<DialogFooter>
-				<Button variant="ghost" disabled={setup == null} onClick={() => void copy()}>
-					{hasCopied ? <CheckIcon /> : <CopyIcon />}
+				<Button
+					variant="solid"
+					disabled={setup == null}
+					onClick={() => void copy()}
+					className="mr-auto"
+				>
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
+				</Button>
+				<Button variant="solid" onClick={() => shell.$isConnectOpen.set(false)}>
+					{state.kind === 'connected' ? 'Done' : 'Cancel'}
 				</Button>
 				<Button
 					variant="solid"
