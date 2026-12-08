@@ -30,10 +30,11 @@ import type { TReviewSettings } from './use-review-settings';
 /**
  * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
  * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
- * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
- * Markdown, the one `action`, such as Restore version, and the `tools` and a ⋯ menu for the rest on one plate, as a
- * page's bar has them. There is no close button: the tab
- * closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.
+ * name opening it, and the who, when and why in full on hovering the author; on the right Page or Markdown, then
+ * `controls`, the `tools` and a ⋯ menu for the rest on one plate, as a page's bar has its buttons, and last the one
+ * `action`, such as Restore version, as a sheet ends on its default button, the only fill in the row. There is no
+ * close button: the tab closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an
+ * agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {
@@ -66,7 +67,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				className="pr-1.5 pl-3"
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
-						{controls}
 						{hasModes ? (
 							<SegmentedControl
 								value={settings.mode}
@@ -75,9 +75,9 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								size="large"
 							/>
 						) : null}
-						{action != null ? <div className="flex items-center gap-1">{action}</div> : null}
-						{tools != null || hasMenu ? (
+						{controls != null || tools != null || hasMenu ? (
 							<ToolbarCapsule aria-label="Review">
+								{controls}
 								{tools}
 								{hasMenu ? (
 									<Menu>
@@ -108,6 +108,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								) : null}
 							</ToolbarCapsule>
 						) : null}
+						{action}
 					</div>
 				}
 			>
@@ -139,9 +140,9 @@ interface TReviewFrameProps {
 	/** Who, when and why, shown on hovering the author */
 	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** Controls before Page or Markdown, such as Compared with, at the bar's height */
+	/** Controls on the plate before the tools, such as Compared with, at the bar's height */
 	controls?: React.ReactNode;
-	/** The one action, such as Restore version or Keep and Discard, standing out by its fill at the bar's height */
+	/** The one action, such as Restore version or Keep and Discard, last and standing out by its fill at the bar's height */
 	action?: React.ReactNode;
 	/** Actions as `large` icon buttons, such as Discard changes, on one plate with the ⋯ menu, as a page's are */
 	tools?: React.ReactNode;

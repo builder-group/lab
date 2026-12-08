@@ -7,7 +7,8 @@ import type { TReviewStatus } from '../review-items';
 
 /**
  * A changed file as a row of the sidebar, as Changes draws it, like VS Code's: its icon, title, folder muted beside it,
- * and its status as a letter on the right; the open one takes the sidebar's selection
+ * and its status as a letter on the right; the open one takes the sidebar's selection. The title takes the room it
+ * needs first, and the folder shows whole where the rest has room for it, else not at all.
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
@@ -33,15 +34,31 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			<PageIcon path={path} size="sidebar" />
 			<span
 				className={cn(
-					'max-w-[70%] shrink-0 truncate',
+					'min-w-0 truncate',
 					status === 'deleted' ? 'text-muted line-through' : 'text-base-content'
 				)}
 			>
 				{title}
 			</span>
-			<span className="text-subtle min-w-0 flex-1 truncate text-xs font-normal">{folder}</span>
+			<Folder name={folder} />
 			<StatusBadge status={status} />
 		</SidebarRow>
+	);
+};
+
+/**
+ * A file's folder after its title, whole or not at all, as Finder's path bar drops a name rather than cutting it: a
+ * first item of no width lets the folder wrap onto a line of its own, which the one-line box hides, when it doesn't fit
+ */
+const Folder: React.FC<{ name: string }> = (props) => {
+	const { name } = props;
+	// Kept when there is no folder too, so the status stays at the row's end
+	return (
+		<span className="flex h-4 min-w-0 flex-1 basis-0 flex-wrap overflow-hidden text-xs leading-4">
+			{/* A line's height, so the first line is one the folder can't join */}
+			<span aria-hidden className="h-4 w-0" />
+			<span className="text-subtle font-normal whitespace-nowrap">{name}</span>
+		</span>
 	);
 };
 
@@ -96,20 +113,19 @@ const FILES_SHOWN = 100;
 const FILES_MORE = 500;
 
 /**
- * What happened to a file as a colored letter, like VS Code's: N new, E edited, D deleted, R renamed. The word, as
- * Notion's page history says it, names it on hover and for assistive tech.
+ * What happened to a file as a letter, N new, E edited, D deleted, R renamed, in the secondary gray as Xcode's
+ * navigator draws them rather than VS Code's colors, so a list of changes reads as quietly as the sidebar's other
+ * lists; a deleted file is struck through as well. The word, as Notion's page history says it, names it on hover and
+ * for assistive tech.
  */
 export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 	const { status } = props;
-	const { letter, label, className } = STATUSES[status];
+	const { letter, label } = STATUSES[status];
 	return (
 		<Tooltip content={label} side="right">
 			<span
 				aria-label={label}
-				className={cn(
-					'w-3 shrink-0 text-center text-xs font-semibold tabular-nums select-none',
-					className
-				)}
+				className="text-subtle w-3 shrink-0 text-center text-xs font-medium tabular-nums select-none"
 			>
 				{letter}
 			</span>
@@ -117,9 +133,9 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 	);
 };
 
-const STATUSES: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
-	modified: { letter: 'E', label: 'Edited', className: 'text-warning-ink' },
-	added: { letter: 'N', label: 'New', className: 'text-success-ink' },
-	deleted: { letter: 'D', label: 'Deleted', className: 'text-error-ink' },
-	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
+const STATUSES: Record<TReviewStatus, { letter: string; label: string }> = {
+	modified: { letter: 'E', label: 'Edited' },
+	added: { letter: 'N', label: 'New' },
+	deleted: { letter: 'D', label: 'Deleted' },
+	renamed: { letter: 'R', label: 'Renamed' }
 };

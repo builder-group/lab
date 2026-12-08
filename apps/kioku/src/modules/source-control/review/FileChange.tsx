@@ -13,7 +13,8 @@ import type { TReviewSettings } from './use-review-settings';
 
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
- * highlighted in place, `database.yaml` and `kioku.yaml` read in words and other text as plain lines. A deleted file's
+ * highlighted in place, a new page unmarked beside its bar, `database.yaml` and `kioku.yaml` read in words and other
+ * text as plain lines. A deleted file's
  * Markdown starts folded, since its whole text struck through tells little. The same text on both
  * sides, a version with Show changes off, shows as Markdown without a diff.
  */
@@ -74,6 +75,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 			<RenderedDiff
 				parts={parts}
 				changeLabel={changeLabel}
+				isNew={before == null}
 				isScrolledToFirst
 				renderActions={renderActions}
 				renderPart={(markdown, old) => render.markdown(path, markdown, old)}

@@ -63,7 +63,8 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 /**
  * Save version under the changes, as VS Code has its button there, with the name Kioku gives it; its ▾ offers "Save
  * with a name…", as New's ▾ offers templates. ⌘S saves the same way. It is the neutral split, so an old version's
- * Restore version stays the one blue action in Versions.
+ * Restore version stays the one blue action in Versions, and as wide as its words, as a Mac's push buttons are and as
+ * the + and − under a Mac's list sit at its start, so the list above it stays as quiet as the sidebar's other lists.
  */
 const SaveVersion: React.FC = () => {
 	const { versions } = useWorkspace();
@@ -79,11 +80,7 @@ const SaveVersion: React.FC = () => {
 	return (
 		<div ref={rowRef} className="flex items-center">
 			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
-				<Button
-					shape="segment-start"
-					className="min-w-0 flex-1"
-					onClick={() => void versions.save()}
-				>
+				<Button shape="segment-start" onClick={() => void versions.save()}>
 					Save version
 				</Button>
 			</Tooltip>

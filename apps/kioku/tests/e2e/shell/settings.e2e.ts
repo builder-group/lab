@@ -286,7 +286,10 @@ test.describe('settings', () => {
 		await nav.getByRole('button', { name: 'Versions and backup', exact: true }).click();
 		const versions = page.getByRole('main', { name: 'Settings: Versions and backup' });
 		await choose(versions, 'Make versions', 'After a break of 5 min');
-		await versions.getByRole('switch', { name: 'Back up after each version' }).click();
+		// Backing up after each version waits for a backup: off and dimmed until one is set up
+		const backupAfter = versions.getByRole('switch', { name: 'Back up after each version' });
+		await expect(backupAfter).toBeDisabled();
+		await expect(backupAfter).not.toBeChecked();
 
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
@@ -298,9 +301,6 @@ test.describe('settings', () => {
 		await expect(versions.getByRole('combobox', { name: 'Make versions' })).toHaveText(
 			'After a break of 5 min'
 		);
-		await expect(
-			versions.getByRole('switch', { name: 'Back up after each version' })
-		).not.toBeChecked();
 		// None of it in the workspace
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 

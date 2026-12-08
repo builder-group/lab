@@ -9,7 +9,8 @@ import { useSyncView } from './use-sync-view';
 
 /**
  * Backing up, the Backup group of Settings › Versions and backup: a repository's address to connect while there
- * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
+ * is none, with Connect at the field's end as a Mac's address field has its button, else where the workspace backs up
+ * to, how syncing stands with what to do, Sync now and Stop backing up, each a push button as a Mac's form has them.
  * History's backup badge opens it, so a sync that needs the person offers its action here, such as Choose.
  * Signing in is the Mac's own git setup, so nothing here asks for a password. An address is typed and shown in the
  * system font at a field's size, as macOS's address fields are: it is read and pasted, never lined up as code.
@@ -64,17 +65,29 @@ const ConnectForm: React.FC = () => {
 				Back up this workspace to a private repository, such as a new, empty one on GitHub. Your
 				other devices sync through it.
 			</p>
-			<Input
-				autoFocus
-				value={url}
-				disabled={isBusy}
-				onChange={(e) => setUrl(e.target.value)}
-				onKeyDown={(e) => e.key === 'Enter' && void connect()}
-				placeholder="https://github.com/you/notes.git"
-				aria-label="Repository address"
-				aria-describedby={hintId}
-				aria-invalid={error != null ? true : undefined}
-			/>
+			<div className="flex items-center gap-2">
+				<Input
+					autoFocus
+					value={url}
+					disabled={isBusy}
+					onChange={(e) => setUrl(e.target.value)}
+					onKeyDown={(e) => e.key === 'Enter' && void connect()}
+					placeholder="https://github.com/you/notes.git"
+					aria-label="Repository address"
+					aria-describedby={hintId}
+					aria-invalid={error != null ? true : undefined}
+					className="min-w-0 flex-1"
+				/>
+				<Button
+					variant="solid"
+					intent="primary"
+					size="regular"
+					disabled={url.trim() === '' || isBusy}
+					onClick={() => void connect()}
+				>
+					{isBusy ? 'Connecting…' : 'Connect'}
+				</Button>
+			</div>
 			<p id={hintId} className="text-muted text-xs">
 				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
 				Keychain or an SSH key. It keeps no passwords.
@@ -87,27 +100,16 @@ const ConnectForm: React.FC = () => {
 					{error}
 				</p>
 			) : null}
-			<div className="flex items-center justify-end gap-2">
-				{isBusy ? (
-					<>
-						<p role="status" className="text-muted flex-1 text-sm tabular-nums">
-							{isStopping ? 'Stopping…' : uploadWords(upload)}
-						</p>
-						<Button variant="ghost" size="regular" disabled={isStopping} onClick={stop}>
-							Stop
-						</Button>
-					</>
-				) : null}
-				<Button
-					variant="solid"
-					intent="primary"
-					size="regular"
-					disabled={url.trim() === '' || isBusy}
-					onClick={() => void connect()}
-				>
-					{isBusy ? 'Connecting…' : 'Connect'}
-				</Button>
-			</div>
+			{isBusy ? (
+				<div className="flex items-center gap-2">
+					<p role="status" className="text-muted flex-1 text-sm tabular-nums">
+						{isStopping ? 'Stopping…' : uploadWords(upload)}
+					</p>
+					<Button variant="solid" size="regular" disabled={isStopping} onClick={stop}>
+						Stop
+					</Button>
+				</div>
+			) : null}
 		</div>
 	);
 };
@@ -158,7 +160,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 				</div>
 			) : null}
 			<div className="flex justify-between gap-2">
-				<Button variant="ghost" size="regular" onClick={stop}>
+				<Button variant="solid" size="regular" onClick={stop}>
 					Stop backing up
 				</Button>
 				{/* What the person has to do, such as Choose for a conflict, else syncing again */}

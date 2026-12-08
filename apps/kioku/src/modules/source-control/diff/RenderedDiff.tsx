@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRightIcon, Button, Toolbar } from '@/components';
+import { ArrowRightIcon, Button } from '@/components';
 import { cn } from '@/lib';
 import { usePageFile } from '../../workspace';
 import { authorTint, type TAuthor } from '../authors';
@@ -19,13 +19,22 @@ import { ViewBlockChange } from './ViewChanges';
 
 /**
  * A page's change shown whole as the page is now, through the page's own renderer, `renderPart`, with what changed
- * highlighted in it: new words highlighted, removed words small and struck through, blocks that only changed their
+ * highlighted in it: new words highlighted, removed words struck through, blocks that only changed their
  * formatting labeled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`).
  * Each changed section holds the page's top-level blocks with lines in the change, as the crate reads the page, and
- * has a bar in the margin. `renderActions` gives a change its own actions, shown on hover or focus at its top right.
+ * has a bar in the margin. `renderActions` gives a change its own actions, shown on hover or focus in the margin on
+ * its right. A new page, `isNew`, reads as the page with only the bar beside it, as VS Code opens a new file and
+ * Notion shows a version, since every word of it would be highlighted and the header already says it was created.
  */
 export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
-	const { parts, changeLabel, isScrolledToFirst = false, renderPart, renderActions } = props;
+	const {
+		parts,
+		changeLabel,
+		isNew = false,
+		isScrolledToFirst = false,
+		renderPart,
+		renderActions
+	} = props;
 	const read = usePageBlocks(parts);
 	const segments = React.useMemo(
 		() => (read == null ? null : diffSegments(read.parts, read.blocks)),
@@ -74,7 +83,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						author={authors.get(segment.changes[0] ?? -1)}
 						actions={renderActions?.(segment.changes)}
 					>
-						<ChangeBody blocks={segment.blocks} renderPart={renderPart} />
+						<ChangeBody blocks={segment.blocks} isNew={isNew} renderPart={renderPart} />
 					</ChangeSection>
 				);
 			})}
@@ -86,6 +95,8 @@ interface TRenderedDiffProps {
 	parts: TPart[];
 	/** Names each change for assistive tech, such as "Change" */
 	changeLabel: string;
+	/** The page is new, so its text shows unmarked */
+	isNew?: boolean;
 	/** Scrolls the first change into view when it starts below the fold, for a long page */
 	isScrolledToFirst?: boolean;
 	renderPart: TRenderPart;
@@ -108,15 +119,18 @@ function partAuthors(parts: TPart[]): Map<number, TAuthor> {
 
 /**
  * A changed section's blocks: as the page has them now with their changes marked, or a marker when they were
- * removed. The page's properties, or a database view on its own, read in words.
+ * removed. The page's properties, or a database view on its own, read in words. A new page's blocks show unmarked.
  */
-const ChangeBody: React.FC<{ blocks: TDiffBlock[]; renderPart: TRenderPart }> = (props) => {
-	const { blocks, renderPart } = props;
+const ChangeBody: React.FC<TChangeBodyProps> = (props) => {
+	const { blocks, isNew, renderPart } = props;
 	const part = wordsPart(blocks);
 	if (part != null) {
-		return <ChangeContent part={part} />;
+		return <ChangeContent part={part} isNew={isNew} />;
 	}
 	const after = sideText(blocks, 'after');
+	if (isNew) {
+		return renderPart(after);
+	}
 	const before = sideText(blocks, 'before');
 	if (after.trim() === '') {
 		const count = blocks.filter((b) => sideText([b], 'before').trim() !== '').length;
@@ -124,6 +138,12 @@ const ChangeBody: React.FC<{ blocks: TDiffBlock[]; renderPart: TRenderPart }> = 
 	}
 	return renderPart(after, before);
 };
+
+interface TChangeBodyProps {
+	blocks: TDiffBlock[];
+	isNew: boolean;
+	renderPart: TRenderPart;
+}
 
 /** "2 blocks removed", like the marker inside a changed part, showing them struck through on a click */
 const RemovedBlocks: React.FC<{ count: number; children: React.ReactNode }> = (props) => {
@@ -170,8 +190,10 @@ function useScrollToFirstChange(
 /**
  * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of who made the
  * change: `--author-color`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
- * its first part, where Rust credited the parts; otherwise the review's color shows. Its actions float at the top
- * right on hover. With actions it takes focus, so ⌘⌫ acts on it.
+ * its first part, where Rust credited the parts; otherwise the review's color shows. Its actions show on hover in the
+ * page's margin to the right of its first line, as Notion puts a block's comment there, plain buttons beside the
+ * text rather than a plate over it; their box starts at the section's edge, so the pointer stays on the section on
+ * its way to them. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 	const { label, mark, changes, author, actions, children } = props;
@@ -192,7 +214,8 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none',
+				// A section left with nothing to show, such as a new page's properties of only its title, takes no room
+				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none has-[>div:first-child:empty]:hidden',
 				tint.className
 			)}
 		>
@@ -200,12 +223,13 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				{children}
 			</div>
 			{hasActions ? (
-				<Toolbar
+				<div
+					role="toolbar"
 					aria-label="Change actions"
-					className="absolute top-0 right-0 z-10 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100"
+					className="absolute top-0 left-full z-10 flex items-center gap-0.5 pl-2 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100"
 				>
 					{actions}
-				</Toolbar>
+				</div>
 			) : null}
 		</div>
 	);
@@ -221,10 +245,10 @@ interface TChangeSectionProps {
 }
 
 /** A change that reads in words: the page's properties, or a database view block */
-const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
-	const { part } = props;
+const ChangeContent: React.FC<{ part: TChangePart; isNew: boolean }> = (props) => {
+	const { part, isNew } = props;
 	if (part.kind === 'properties') {
-		return <PropertyChanges before={part.before} after={part.after} />;
+		return <PropertyChanges before={part.before} after={part.after} isNew={isNew} />;
 	}
 	if (part.kind === 'view' && part.view != null) {
 		return <ViewBlockChange before={part.before} after={part.after} view={part.view} />;
@@ -232,12 +256,19 @@ const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
 	return null;
 };
 
-/** "Status: Reading → Done" for each property the change sets, adds or removes */
-const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => {
-	const { before, after } = props;
+/**
+ * "Status: Reading → Done" for each property the change sets, adds or removes. A new page's properties are its
+ * values, unmarked, without its title, which its header shows.
+ */
+const PropertyChanges: React.FC<{ before: string; after: string; isNew: boolean }> = (props) => {
+	const { before, after, isNew } = props;
 	const old = usePageFile(before);
 	const next = usePageFile(after);
-	const changes = old != null && next != null ? propertyChanges(old, next) : [];
+	const all = old != null && next != null ? propertyChanges(old, next) : [];
+	const changes = isNew ? all.filter((change) => change.name !== 'title') : all;
+	if (changes.length === 0) {
+		return null;
+	}
 	return (
 		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
 			{changes.map((change) =>
@@ -262,7 +293,12 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
 						) : null}
 						{change.after != null ? (
-							<span className="bg-success/20 dark:bg-success/32 rounded-(--radius-inline)">
+							<span
+								className={cn(
+									'rounded-(--radius-inline)',
+									!isNew && 'bg-success/20 dark:bg-success/32'
+								)}
+							>
 								{change.after}
 							</span>
 						) : null}

@@ -169,6 +169,9 @@ test.describe('sync', () => {
 		await openBackUp(page);
 		const dialog = page.getByRole('main', { name: 'Settings: Versions and backup' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
+		// Backing up after each version waits for the backup, then shows its choice
+		const backupAfter = dialog.getByRole('switch', { name: 'Back up after each version' });
+		await expect(backupAfter).toBeDisabled();
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 		await expect(dialog.getByRole('alert')).toContainText('no repository');
@@ -177,6 +180,8 @@ test.describe('sync', () => {
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 
 		await expect(dialog.getByText('Backed up just now')).toBeVisible();
+		await expect(backupAfter).toBeEnabled();
+		await expect(backupAfter).toBeChecked();
 		await expect(await backupBadge(page, /Backed up just now/)).toBeVisible();
 		expect(backup.log()).toEqual(['Create workspace']);
 	});

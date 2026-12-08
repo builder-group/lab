@@ -137,10 +137,13 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					renderActions={
 						canDiscardParts
 							? (changes) => (
-									<Button variant="ghost" size="regular" onClick={() => discardParts(changes)}>
+									<IconButton
+										label="Discard this change"
+										shortcut="⌘⌫"
+										onClick={() => discardParts(changes)}
+									>
 										<Undo2Icon />
-										Discard
-									</Button>
+									</IconButton>
 								)
 							: undefined
 					}

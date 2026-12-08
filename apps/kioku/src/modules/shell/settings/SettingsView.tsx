@@ -407,6 +407,9 @@ const VersionsSection: React.FC = () => {
 	const workspace = useWorkspace();
 	const { versions } = workspace;
 	const settings = useFeatureState(versions.$settings);
+	// Backing up after each version waits for a backup: until one is set up, the switch is off and dimmed, as a
+	// Mac's setting that depends on another, keeping the choice for when there is one
+	const hasBackup = useFeatureState(versions.$sync).remote != null;
 	const [user, setUser] = React.useState(workspace.info.user);
 	return (
 		<>
@@ -421,7 +424,8 @@ const VersionsSection: React.FC = () => {
 				>
 					<Switch
 						aria-label="Back up after each version"
-						checked={settings.isBackupAfterVersion}
+						checked={hasBackup && settings.isBackupAfterVersion}
+						disabled={!hasBackup}
 						onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
 					/>
 				</Setting>

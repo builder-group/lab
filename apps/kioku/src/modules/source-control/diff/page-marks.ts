@@ -4,7 +4,7 @@ import { Decoration } from 'prosemirror-view';
 
 /**
  * Marks a page part's changes against `before`, in the editor's own read-only rendering so the page keeps its exact
- * look: new words highlighted, removed words small and struck through beside them, blocks that only changed their
+ * look: new words highlighted, removed words struck through beside them at the text's size, blocks that only changed their
  * formatting, settings or type labeled "Changed", and whole removed blocks as a slim marker that shows them on a
  * click. Both documents are the editor's reading of the part, so both sides read alike. The marks are decorations
  * on `after`.
@@ -28,7 +28,8 @@ export type TPageMark =
 /**
  * Lines up the two documents' top-level blocks, pairing a block with its edited self, or a block of the same kind
  * that takes its place, and marks each pair: words inside, or "Changed" when only its formatting, settings or type
- * changed. Blocks only `after` has are new, blocks only `before` has are removed.
+ * changed. Blocks only `after` has are new, blocks only `before` has are removed. An empty line is neither, so a
+ * bullet typed where the page had an empty line reads as new, not as that line changed.
  */
 export function diffMarks(before: ProseNode, after: ProseNode): TPageMark[] {
 	return alignMarks(topBlocks(before, 0), topBlocks(after, 0), after.content.size, 'removedBlocks');
@@ -67,7 +68,7 @@ function alignMarks(
 			let paired = 0;
 			for (const block of news.slice(ni, ni + count)) {
 				const old = removed[paired];
-				if (old == null || old.type !== block.node.type) {
+				if (old == null || !isSameKind(old, block.node)) {
 					break;
 				}
 				marks.push(...pairMarks(old, block));
@@ -109,11 +110,34 @@ interface TBlock {
 function topBlocks(parent: ProseNode, start: number): TBlock[] {
 	const blocks: TBlock[] = [];
 	parent.forEach((node, offset) => {
-		if (!(node.isTextblock && node.content.size === 0)) {
+		if (!isEmptyLine(node)) {
 			blocks.push({ node, pos: start + offset });
 		}
 	});
 	return blocks;
+}
+
+/**
+ * An empty line: an empty text block, or a plain text block holding only one, as the editor reads a blank line.
+ * An empty list item or to-do is a block the page shows, so it isn't one.
+ */
+function isEmptyLine(node: ProseNode): boolean {
+	if (node.isTextblock) {
+		return node.content.size === 0;
+	}
+	const line = node.firstChild;
+	return (
+		node.attrs['kind'] === 'text' &&
+		node.childCount === 1 &&
+		line != null &&
+		line.isTextblock &&
+		line.content.size === 0
+	);
+}
+
+/** Blocks of one kind, a paragraph and a paragraph or a bullet and a bullet, which can take each other's place */
+function isSameKind(a: ProseNode, b: ProseNode): boolean {
+	return a.type === b.type && a.attrs['kind'] === b.attrs['kind'];
 }
 
 /** The blocks nested in a block, such as a list item's items, `null` when it holds none */
@@ -132,13 +156,19 @@ function isSameBlock(a: ProseNode, b: ProseNode): boolean {
 	return before === after || (a.type === b.type && isMostlyKept(before, after));
 }
 
-/** Whether at least about half of the longer text stays, so marking words inside it helps */
-function isMostlyKept(before: string, after: string): boolean {
+/**
+ * Whether at least `share` of the longer text stays, about half by default, so the two are one block edited and
+ * marking words inside it helps
+ */
+function isMostlyKept(before: string, after: string, share = 0.45): boolean {
 	const kept = diffWordsWithSpace(before, after)
 		.filter((w) => !w.added && !w.removed)
 		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept > 0 && kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
+	return kept > 0 && kept >= Math.max(before.trim().length, after.trim().length) * share;
 }
+
+// A line keeping less than this share of its words reads as rewritten, its old words as one run
+const REWRITTEN_BELOW = 0.3;
 
 function insertedMarks(block: TBlock): TPageMark[] {
 	const { text, pos } = textOf(block.node, block.pos + 1);
@@ -217,11 +247,25 @@ function sameAttrs(a: ProseNode, b: ProseNode): boolean {
 	return JSON.stringify(a.attrs) === JSON.stringify(b.attrs);
 }
 
-/** New words as ranges in the document, removed words where they were */
+/**
+ * New words as ranges in the document, removed words where they were. A line rewritten rather than edited, keeping
+ * less than about a third of its words, reads as its old words struck through as one run before its new ones, as a
+ * suggestion that replaces a sentence does, rather than the two interleaved word by word.
+ */
 function wordMarks(before: string, after: TText): TPageMark[] {
 	const marks: TPageMark[] = [];
 	const end = (after.pos.at(-1) ?? 0) + 1;
 	const at = (index: number): number => after.pos[index] ?? end;
+	if (!isMostlyKept(before, after.text, REWRITTEN_BELOW)) {
+		const old = before.replace(/\uFFFC\{[^\n]*?\}/g, '').replace(/\s*\n\s*/g, ' ');
+		if (old.trim() !== '') {
+			marks.push({ kind: 'removed', at: at(0), text: old });
+		}
+		if (after.text.trim() !== '') {
+			marks.push({ kind: 'inserted', from: at(0), to: end });
+		}
+		return marks;
+	}
 	let index = 0;
 	for (const word of diffWordsWithSpace(before, after.text)) {
 		if (word.removed) {
@@ -384,12 +428,12 @@ function listMarker(node: ProseNode): string {
 const REMOVED_LINE =
 	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
 
-// Like a suggestion in a shared document: new words highlighted, removed words small and struck through
+// Like a suggestion in a shared document: new words highlighted, removed words struck through at the text's size, so
+// a line keeps its height and its words their baseline
 const INSERTED =
 	'bg-success/20 dark:bg-success/32 rounded-(--radius-inline) no-underline box-decoration-clone';
 const INSERTED_BLOCK = 'outline-success/60 rounded-(--radius-inline) outline-2 outline-offset-2';
-const REMOVED_WORDS =
-	'text-error-ink decoration-error-ink/70 mr-[0.3em] text-[0.8em] line-through select-none';
+const REMOVED_WORDS = 'text-error-ink decoration-error-ink/70 mr-[0.3em] line-through select-none';
 
 function removedWords(text: string): HTMLElement {
 	const del = document.createElement('del');
