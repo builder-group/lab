@@ -41,7 +41,7 @@ export function readDate(value: unknown): TDateRange | null {
 export const DATE_FORMATS: readonly { value: DateFormat | 'default'; label: string }[] = [
 	{ value: 'default', label: 'Default' },
 	{ value: 'full', label: 'Full date' },
-	{ value: 'short', label: 'Day/Month/Year' },
+	{ value: 'short', label: 'Month/Day/Year' },
 	{ value: 'iso', label: 'Year-Month-Day' },
 	{ value: 'relative', label: 'Relative' }
 ];

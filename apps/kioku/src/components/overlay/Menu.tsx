@@ -27,6 +27,7 @@ import {
 	type TRowIntent,
 	type TRowSize
 } from './Row';
+import { SUBMENU_COLLISIONS, useSubmenuHeight } from './submenu-place';
 
 /**
  * A dropdown menu. Compose it as
@@ -249,47 +250,68 @@ export const MenuFootLink: React.FC<MenuPrimitive.Item.Props> = (props) => {
 
 /** A row that opens a menu to its side. Compose it as `<MenuSubmenu><MenuSubTrigger /><MenuSubContent /></MenuSubmenu>`. */
 export const MenuSubmenu: React.FC<MenuPrimitive.SubmenuRoot.Props> = (props) => {
-	return <MenuPrimitive.SubmenuRoot {...props} />;
+	const rowRef = React.useRef<HTMLElement | null>(null);
+	return (
+		<SubmenuRowContext value={rowRef}>
+			<MenuPrimitive.SubmenuRoot {...props} />
+		</SubmenuRowContext>
+	);
 };
+
+// The submenu's row, which `MenuSubContent` sits level with, see `placeSubmenu`
+const SubmenuRowContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
 
 export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 	const { value, className, children, ...rest } = props;
+	const rowRef = React.use(SubmenuRowContext);
 	return (
-		<Row className={className} render={<MenuPrimitive.SubmenuTrigger {...rest} />}>
+		<Row className={className} render={<MenuPrimitive.SubmenuTrigger ref={rowRef} {...rest} />}>
 			{children}
 			<SubmenuTrailing value={value} />
 		</Row>
 	);
 };
 
-export type TMenuSubTriggerProps = Omit<MenuPrimitive.SubmenuTrigger.Props, 'className'> & {
+export type TMenuSubTriggerProps = Omit<MenuPrimitive.SubmenuTrigger.Props, 'className' | 'ref'> & {
 	className?: string;
 	/** The current choice, shown before the chevron, such as "Recently updated" */
 	value?: React.ReactNode;
 };
 
+/** The menu a `MenuSubTrigger` opens beside its row, placed and sized by `placeSubmenu` */
 export const MenuSubContent: React.FC<
-	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset'>
+	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'>
 > = (props) => {
+	const rowRef = React.use(SubmenuRowContext) ?? NO_ROW;
+	const height = useSubmenuHeight(rowRef, menuList);
 	return (
 		<MenuContent
+			ref={height}
 			side="right"
 			align="start"
 			sideOffset={SUBMENU_OFFSET.side}
 			alignOffset={SUBMENU_OFFSET.align}
+			collisionAvoidance={SUBMENU_COLLISIONS}
 			{...props}
 		/>
 	);
 };
 
+const NO_ROW: React.RefObject<HTMLElement | null> = { current: null };
+
+function menuList(popup: HTMLElement): HTMLElement {
+	return popup.querySelector<HTMLElement>('[data-menu-list]') ?? popup;
+}
+
 /**
  * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
  * `onClose` clears it. For rows of a list or table, where one menu serves every row. `at.owner`, the item the menu
  * belongs to, such as the right-clicked row, is marked with `data-context-open` while the menu is open, which draws
- * macOS's accent ring inside it, see `tokens.css`.
+ * macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as `MenuContent` does.
  */
 export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
+	const focusReturn = useFocusReturn();
 	const anchor = React.useMemo(
 		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
 		[at]
@@ -320,7 +342,12 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 					collisionPadding={12}
 					className="z-(--z-overlay-content) outline-none"
 				>
-					<MenuPrimitive.Popup data-slot="menu" className={cn(MENU_POPUP, className)}>
+					<MenuPrimitive.Popup
+						data-slot="menu"
+						className={cn(MENU_POPUP, className)}
+						finalFocus={focusReturn.finalFocus}
+					>
+						<RememberFocus onOpen={focusReturn.remember} />
 						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
 							{children}
 						</div>
@@ -344,7 +371,7 @@ export interface TPointerMenuProps {
 
 /**
  * A menu at the pointer on right click, with the same rows as `Menu`. Its trigger is marked while it is open, as
- * `PointerMenu`'s owner is, see `tokens.css`.
+ * `PointerMenu`'s owner is, see `tokens.css`, and closing gives focus back to what had it, as `MenuContent` does.
  */
 export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
 	return <ContextMenuPrimitive.Root {...props} />;
@@ -355,7 +382,9 @@ export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = 
 };
 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
-	const { className, children, ...rest } = props;
+	const { finalFocus, className, children, ...rest } = props;
+	// Closing gives focus back to what had it, see `useFocusReturn`
+	const focusReturn = useFocusReturn();
 	return (
 		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner
@@ -365,8 +394,10 @@ export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (p
 				<ContextMenuPrimitive.Popup
 					data-slot="menu"
 					className={cn(MENU_POPUP, className)}
+					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
+					<RememberFocus onOpen={focusReturn.remember} />
 					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
 						{children}
 					</div>

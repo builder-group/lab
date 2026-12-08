@@ -28,10 +28,10 @@ import { Button, IconButton } from './Button';
 import { inputVariants } from './Input';
 
 /**
- * Notion's emoji picker: a filter field, a random pick, the skin tone and Remove on top, the emoji picked last on
- * this device, then the emoji by category, with Notion's bar of categories at the foot, which jumps to one and marks
- * the one in view. With `upload`, tabs for Emoji and Upload lead it, with Remove beside them. The emoji data ships
- * with the app, so it works offline.
+ * Notion's emoji picker, one header wherever it opens: a row of tabs, Emoji, and Upload with `upload`, with Remove at
+ * its end when there is an icon to remove; then a filter field, the skin tone and a random pick, the emoji picked last
+ * on this device, and the emoji by category, with Notion's bar of categories at the foot, which jumps to one and marks
+ * the one in view. The emoji data ships with the app, so it works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
@@ -54,7 +54,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 		) : null;
 	const picker = (
 		<Picker.Root
-			className={cn('flex min-h-0 flex-1 flex-col', upload == null && className)}
+			className="flex min-h-0 flex-1 flex-col"
 			columns={COLUMNS}
 			skinTone={skinTone}
 			resolveEmojiData={resolveEmojiData}
@@ -92,7 +92,6 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 						<ShuffleIcon />
 					</Button>
 				</Tooltip>
-				{upload == null ? remove : null}
 			</div>
 			{query === '' && recent.length > 0 ? (
 				<div role="group" aria-label={labels.emoji.recent} className="shrink-0">
@@ -127,18 +126,14 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			{query === '' ? <CategoryBar viewportRef={viewportRef} /> : null}
 		</Picker.Root>
 	);
-	if (upload == null) {
-		return (
-			<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>{picker}</div>
-		);
-	}
+	const tabs = upload == null ? TABS.slice(0, 1) : TABS;
 	return (
 		<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>
 			<div
 				role="tablist"
 				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
 			>
-				{TABS.map((value) => (
+				{tabs.map((value) => (
 					<Tab
 						key={value}
 						role="tab"

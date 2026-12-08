@@ -34,8 +34,13 @@ export const Tile: React.FC<TTileProps> = (props) => {
 						<span className="text-base-content min-w-0 truncate text-sm font-medium">{title}</span>
 						{badge}
 					</span>
-					{meta.map((line) => (
-						<span key={line} title={line} className="text-subtle truncate text-xs">
+					{meta.map((line, index) => (
+						<span
+							// eslint-disable-next-line @eslint-react/no-array-index-key -- the lines keep their order
+							key={index}
+							title={typeof line === 'string' ? line : undefined}
+							className="text-subtle min-w-0 truncate text-xs"
+						>
 							{line}
 						</span>
 					))}
@@ -59,8 +64,11 @@ export type TTileProps = Omit<ButtonPrimitive.Props, 'title' | 'className'> &
 		title: React.ReactNode;
 		/** After the title, such as "Open" */
 		badge?: React.ReactNode;
-		/** Lines below the title, each cut to the card and in full on hover: where it is, then when it was edited */
-		meta?: readonly string[];
+		/**
+		 * Lines below the title, each cut to the card's width: where it is, then when it was edited. A line of text shows in
+		 * full on hover; a line that is a node, such as a path cut in its middle, carries its own `title`.
+		 */
+		meta?: readonly React.ReactNode[];
 		/** Buttons over the preview's corner, shown on hover and focus */
 		actions?: React.ReactNode;
 		className?: string;

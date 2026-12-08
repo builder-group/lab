@@ -1,4 +1,4 @@
-import { clickOnHover, editor, expect, openPage, settled, test } from '../test';
+import { box, clickOnHover, editor, expect, openPage, settled, test } from '../test';
 
 test.describe('content blocks', () => {
 	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
@@ -62,6 +62,33 @@ test.describe('content blocks', () => {
 		await page.getByPlaceholder('Search languages…').fill('Pyth');
 		await page.getByRole('option', { name: 'Python' }).click();
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
+	});
+
+	test('should open the language picker on its chosen language, whole and about in the list’s middle, on whole rows', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Content', 'Before\n\n```python\nprint(1)\n```\n');
+		const block = editor(page).locator('.kioku-code');
+		await block.getByRole('combobox', { name: 'Language' }).click();
+		const list = page.getByRole('listbox');
+		const chosen = list.getByRole('option', { name: 'Python' });
+		await expect(chosen).toBeVisible();
+		const [shown, row] = [await box(list), await box(chosen)];
+		// Whole, and its middle near the list's
+		expect(row.y).toBeGreaterThanOrEqual(shown.y);
+		expect(row.y + row.height).toBeLessThanOrEqual(shown.y + shown.height);
+		expect(Math.abs(row.y + row.height / 2 - (shown.y + shown.height / 2))).toBeLessThan(
+			row.height
+		);
+		// The top row is whole: scrolled by whole rows, measured unscaled, since the popup scales in as it opens, and the
+		// field has a line under it once the rows go under it
+		const scrolled = await list.evaluate((element) => element.scrollTop);
+		const rowHeight = await chosen.evaluate((element) => (element as HTMLElement).offsetHeight);
+		expect(scrolled).toBeGreaterThan(0);
+		expect(scrolled % rowHeight).toBe(0);
+		const header = page.getByPlaceholder('Search languages…').locator('xpath=../..');
+		await expect(header).not.toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
 	});
 
 	test('should color the first code block in light mode as in dark', async ({

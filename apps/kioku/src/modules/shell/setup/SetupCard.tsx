@@ -16,6 +16,7 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuTrigger,
+	ProgressRing,
 	SidebarRow,
 	StarIcon,
 	tryOrTell
@@ -61,7 +62,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 		<section aria-label="Finish setting up" className="shrink-0 px-2 pb-1">
 			<Menu>
 				<MenuTrigger render={<SidebarRow className="data-popup-open:bg-fill-sidebar-selected" />}>
-					<StepsRing done={state.done} total={total} />
+					<ProgressRing value={state.done} max={total} label="Steps done" />
 					<span className="min-w-0 flex-1 truncate">Finish setting up</span>
 					<span className="text-subtle shrink-0 text-xs tabular-nums">
 						{state.done} of {total}
@@ -85,50 +86,6 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 		</section>
 	);
 };
-
-/**
- * How many steps are done, as a ring in the row's icon place: the track in the separator's tone, the done part in the
- * accent from the top, clockwise
- */
-const StepsRing: React.FC<{ done: number; total: number }> = (props) => {
-	const { done, total } = props;
-	const share = total > 0 ? done / total : 0;
-	return (
-		<svg
-			role="progressbar"
-			aria-label="Steps done"
-			aria-valuemin={0}
-			aria-valuemax={total}
-			aria-valuenow={done}
-			viewBox="0 0 18 18"
-			className="size-(--icon-sidebar) -rotate-90"
-		>
-			<circle
-				cx="9"
-				cy="9"
-				r={RING_RADIUS}
-				fill="none"
-				strokeWidth="2"
-				className="stroke-fill-selected"
-			/>
-			{share > 0 ? (
-				<circle
-					cx="9"
-					cy="9"
-					r={RING_RADIUS}
-					fill="none"
-					strokeWidth="2"
-					strokeLinecap="round"
-					pathLength={1}
-					strokeDasharray={`${share} 1`}
-					className="stroke-primary duration-base transition-[stroke-dasharray]"
-				/>
-			) : null}
-		</svg>
-	);
-};
-
-const RING_RADIUS = 7;
 
 /** The favorites step: what starring does, and a star for the page that is open */
 const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) => void }> = (

@@ -12,6 +12,7 @@ import {
 	FileTextIcon,
 	Kbd,
 	KBD_VARIANTS,
+	ProgressRing,
 	Spinner,
 	StarIcon
 } from '@/components';
@@ -148,6 +149,14 @@ const Display: React.FC = () => (
 			<Row label="Spinner" rule="14px and faint; on a button it takes the button's color">
 				<Spinner />
 			</Row>
+			<Row
+				label="ProgressRing"
+				rule="Work that knows how far it is, in an icon's place: the track in the selected fill, the part done in the accent from the top, clockwise"
+			>
+				{[0, 1, 3, 4].map((done) => (
+					<ProgressRing key={done} value={done} max={4} label="Steps done" />
+				))}
+			</Row>
 			{EMPTY_STATE_VARIANTS.map((variant) => (
 				<Row
 					key={variant}
@@ -197,5 +206,5 @@ const GLYPH_SIZES = ['inline', 'row', 'crumb', 'link', 'title', 'header'] as con
 
 export const DISPLAY: TCategoryContent = {
 	Examples: Display,
-	covers: [Badge, Chip, Kbd, Avatar, Spinner, EmptyState]
+	covers: [Badge, Chip, Kbd, Avatar, Spinner, ProgressRing, EmptyState]
 };

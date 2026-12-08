@@ -22,6 +22,7 @@ import {
 	ListIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
+	PanelRightIcon,
 	PlusIcon,
 	ResizeRail,
 	SegmentedControl,
@@ -40,6 +41,7 @@ import {
 	Tile,
 	TILE_SIZES,
 	Toolbar,
+	TOOLBAR_MENU_BUTTON_SIZES,
 	ToolbarButton,
 	ToolbarMenuButton,
 	ToolbarSeparator,
@@ -347,6 +349,21 @@ const Layout: React.FC = () => (
 					</ToolbarButton>
 				</Toolbar>
 			</Row>
+			{TOOLBAR_MENU_BUTTON_SIZES.map((size) => (
+				<Row key={size} label={`Menu button, ${size}`} rule={TOOLBAR_MENU_BUTTON_RULES[size]}>
+					<States states={['rest', 'hover', 'pressed', 'focus', 'menu open']}>
+						{(state) => (
+							<ToolbarMenuButton size={size} {...state}>
+								{size === 'large' ? (
+									<PanelRightIcon className="text-muted size-(--icon-bar)" />
+								) : (
+									'Text'
+								)}
+							</ToolbarMenuButton>
+						)}
+					</States>
+				</Row>
+			))}
 		</Section>
 		<Section
 			title="FloatingBar"
@@ -464,6 +481,13 @@ const Layout: React.FC = () => (
 						{ value: 'choose', label: 'Choose a workspace' }
 					]}
 				/>
+			</SettingRow>
+			<SettingRow
+				label="Back up after each version"
+				description="isDisabled: a setting that waits for another dims its name and line, its control off and disabled"
+				isDisabled
+			>
+				<Switch disabled aria-label="Back up after each version" />
 			</SettingRow>
 			<SettingRow label="Folder" description="/Users/ada/Notes" isPath>
 				<Button variant="outline" size="regular">
@@ -583,6 +607,13 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 const TILE_SIZE_RULES: Record<(typeof TILE_SIZES)[number], string> = {
 	base: "A workspace: one of its pages in small on the window's background",
 	sm: "A page: its icon over a short band, as Notion's Recently visited"
+};
+
+const TOOLBAR_MENU_BUTTON_RULES: Record<(typeof TOOLBAR_MENU_BUTTON_SIZES)[number], string> = {
+	regular:
+		"In a content toolbar: the current choice, then a 12px ⌄, such as Turn into's or code's language",
+	large:
+		"In a top bar, as tall as its 28px plates: an icon and the controls' 14px ⌄, such as the side peek's mode"
 };
 
 const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {

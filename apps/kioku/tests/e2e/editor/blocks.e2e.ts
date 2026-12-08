@@ -1118,23 +1118,59 @@ test.describe('block chrome', () => {
 		}
 	});
 
-	test('should move a submenu up to fit the window rather than scroll it', async ({
+	test('should open a submenu level with its row while six of its rows fit below, ending on a whole row, else slide it up as AppKit’s', async ({
 		page,
 		workspace
 	}) => {
-		await page.setViewportSize({ width: 1280, height: 760 });
 		await openPage(page, workspace, 'Blocks', 'One\n\nTwo\n\nThree\n\nFour\n\nFive\n\nSix\n');
-		await clickOnHover(editor(page).getByText('Four'), handle(page));
-		await page.getByRole('option', { name: 'Turn into' }).hover();
 		const turn = page.getByRole('listbox', { name: 'Turn into' });
-		await expect(turn).toBeVisible();
-		await expect
-			.poll(async () => {
-				const { y, height } = await box(turn);
-				return y + height;
-			})
-			.toBeLessThanOrEqual(760 - 7);
-		expect(await turn.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+		const open = async (block: string): Promise<{ row: TBox; list: TBox }> => {
+			await clickOnHover(editor(page).getByText(block, { exact: true }), handle(page));
+			const row = page.getByRole('option', { name: 'Turn into' });
+			await row.hover();
+			await expect(turn).toBeVisible();
+			return { row: await box(row), list: await box(turn) };
+		};
+		const close = async (): Promise<void> => {
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Escape');
+			await expect(turn).toBeHidden();
+		};
+		// Every row it shows is whole, but for the few pixels of the next one under its bottom inset
+		const rowsWhole = (): Promise<boolean> =>
+			turn.evaluate((element) => {
+				const shown = element.getBoundingClientRect();
+				return [...element.querySelectorAll('[role="option"]')].every((row) => {
+					const { top, bottom, height } = row.getBoundingClientRect();
+					const visible = Math.min(bottom, shown.bottom) - Math.max(top, shown.top);
+					return visible <= 5.5 || visible >= height - 0.5;
+				});
+			});
+		const scrolls = (): Promise<boolean> =>
+			turn.evaluate((element) => element.scrollHeight > element.clientHeight + 1);
+
+		// Room for it whole below its row: level with the row
+		await page.setViewportSize({ width: 1280, height: 760 });
+		let placed = await open('One');
+		expect(Math.abs(placed.list.y - placed.row.y)).toBeLessThanOrEqual(5);
+		expect(await scrolls()).toBe(false);
+		await close();
+
+		// Room for more than six rows below: still level, ending on a whole row, and it scrolls
+		placed = await open('Four');
+		expect(Math.abs(placed.list.y - placed.row.y)).toBeLessThanOrEqual(5);
+		expect(placed.list.y + placed.list.height).toBeLessThanOrEqual(760 - 11);
+		expect(await scrolls()).toBe(true);
+		expect(await rowsWhole()).toBe(true);
+		await close();
+
+		// Less room than six rows: it slides up to the window's bottom edge, as AppKit's
+		await page.setViewportSize({ width: 1280, height: 400 });
+		placed = await open('One');
+		expect(placed.list.y).toBeLessThan(placed.row.y - 24);
+		expect(placed.list.y + placed.list.height).toBeGreaterThan(400 - 14);
+		expect(placed.list.y + placed.list.height).toBeLessThanOrEqual(400 - 11);
+		expect(await rowsWhole()).toBe(true);
 	});
 
 	test('should open every menu near the page’s bottom without scrolling the page', async ({

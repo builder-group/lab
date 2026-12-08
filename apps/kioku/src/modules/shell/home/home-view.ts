@@ -46,34 +46,13 @@ export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 }
 
 /**
- * A folder's path as Finder writes one in little room: from the home folder as `~/Notes`, and past `max` characters
- * cut in the middle, keeping its start and as many folders of its end as fit, `/private/…/m2/Notes`, the last whole
- * when it can be, else cut in its own middle
+ * A folder's path as Finder writes one, from the home folder as `~/Notes`, split where a card cuts it: the folders it
+ * sits in, which give way first, and its own name, which shows as long as there is room
  */
-export function shortPath(path: string, max = SHORT_PATH): string {
+export function splitPath(path: string): { folders: string; name: string } {
 	const short = path.replace(/^\/Users\/[^/]+(?=\/|$)/, '~');
-	if (short.length <= max) {
-		return short;
-	}
-	const parts = short.split('/');
-	const head = parts[0] === '' ? `/${parts[1] ?? ''}` : (parts[0] ?? '');
-	const rest = parts.slice(parts[0] === '' ? 2 : 1);
-	let tail = '';
-	for (let i = rest.length - 1; i >= 1; i--) {
-		const next = tail === '' ? (rest[i] ?? '') : `${rest[i] ?? ''}/${tail}`;
-		if (`${head}/…/${next}`.length > max) {
-			break;
-		}
-		tail = next;
-	}
-	if (tail === '') {
-		const last = rest.at(-1) ?? '';
-		const room = Math.max(4, max - head.length - 3);
-		const start = Math.ceil((room - 1) / 2);
-		return `${head}/…/${last.slice(0, start)}…${last.slice(last.length - (room - 1 - start))}`;
-	}
-	return `${head}/…/${tail}`;
+	const at = short.lastIndexOf('/');
+	return at <= 0
+		? { folders: '', name: short }
+		: { folders: short.slice(0, at), name: short.slice(at) };
 }
-
-// About what a workspace's card fits in its narrowest at 11pt
-const SHORT_PATH = 34;

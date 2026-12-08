@@ -25,7 +25,7 @@ test.describe('right-click menus', () => {
 			.toContain('garden-plan.md');
 	});
 
-	test('should give focus back without a ring after Escape closes a tab’s menu', async ({
+	test('should give focus back without a ring after Escape closes a tab’s or a row’s menu', async ({
 		page,
 		workspace
 	}) => {
@@ -40,6 +40,14 @@ test.describe('right-click menus', () => {
 
 		// The row clicked last gets focus back, without the ring a keyboard user would see
 		await windowTabs(page).last().click({ button: 'right' });
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toBeHidden();
+		await expect(row).toBeFocused();
+		await expect(sidebar(page).locator(':focus-visible')).toHaveCount(0);
+
+		// A sidebar row's menu, at the pointer, does the same
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click({ button: 'right' });
 		await expect(page.getByRole('menu')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('menu')).toBeHidden();

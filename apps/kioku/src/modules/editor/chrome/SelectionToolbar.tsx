@@ -17,7 +17,7 @@ import {
 	ToolbarSeparator,
 	UnderlineIcon
 } from '@/components';
-import { cn, keysLabel } from '@/lib';
+import { cn, keysLabel, wholeRowsHeight } from '@/lib';
 import { LAST_COLOR_KEYS, MARK_KEYS } from '../ops/marks';
 import type { TLinkPickerProps } from './chrome-host';
 import {
@@ -286,7 +286,7 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 		const below = window.innerHeight - toolbar.bottom - GAP_LIST - EDGE;
 		const above = toolbar.top - GAP_LIST - EDGE;
 		const isAbove = list.scrollHeight > below && above > below;
-		setPlace({ isAbove, maxHeight: wholeRows(list, isAbove ? above : below) });
+		setPlace({ isAbove, maxHeight: wholeRowsHeight(list, isAbove ? above : below) });
 	}, []);
 	return (
 		<PopupSurface
@@ -305,30 +305,6 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 		</PopupSurface>
 	);
 };
-
-/**
- * The height that shows `list` in `room` down to its last whole row, a group's label never last; none when it all fits
- */
-function wholeRows(list: HTMLElement, room: number): number | undefined {
-	if (list.scrollHeight <= room) {
-		return undefined;
-	}
-	const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
-	let height: number | undefined;
-	for (const child of list.children) {
-		if (!(child instanceof HTMLElement)) {
-			continue;
-		}
-		const bottom = child.offsetTop + child.offsetHeight;
-		if (bottom + inset > room) {
-			break;
-		}
-		if (child.getAttribute('role') === 'option') {
-			height = bottom + inset;
-		}
-	}
-	return height ?? room;
-}
 
 const GAP = 8;
 // How far a dropdown keeps from the window's edges, and from the toolbar

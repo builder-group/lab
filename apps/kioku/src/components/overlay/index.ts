@@ -11,3 +11,4 @@ export * from './List';
 export * from './submenu-aim';
 export * from './PopupSurface';
 export * from './Row';
+export * from './submenu-place';

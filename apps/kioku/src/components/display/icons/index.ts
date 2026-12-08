@@ -79,6 +79,7 @@ export {
 	FolderOpenIcon,
 	FolderXIcon,
 	FrameIcon,
+	GitBranchIcon,
 	GitCompareArrowsIcon,
 	GlobeIcon,
 	GripHorizontalIcon,
