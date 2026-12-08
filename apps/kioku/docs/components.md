@@ -133,6 +133,7 @@ The page is the library's documentation as much as its gallery:
 - **Only what ships.** Examples show the combinations modules use; a closed axis shows each of its values, read from the component's own list, so a new value fails typecheck until it has a rule.
 - **Both themes side by side.** Light, Dark or Both, whatever the app's theme: each half is a theme preview, `data-theme-preview`, which gives its inside that theme's roles, and popups opened inside it mount inside it.
 - **Foundations are read live.** Color roles, states, type, radii, sizes, shadows, motion and layers come from the stylesheets as they are, so a token edited in `tokens.css` shows without a page edit.
+- **Composites.** The last category shows the parts together as the window ships them, a menu with its submenu open, a picker under its cell, a bar, the sidebar at each of the Mac's sidebar sizes, a pane and a page, each naming its parts and region by their names in code, so a change is judged in its company and a whole screen's coherence in one place.
 - **Experiments apart.** A look not yet in the app sits in a section of its own, to decide by.
 
 ## Adding a component
