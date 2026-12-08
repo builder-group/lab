@@ -15,9 +15,9 @@ export interface TLayout {
 	icon: React.FC<{ className?: string }>;
 	/** The layout itself, drawn from what `DatabaseContent` hands every layout */
 	View: React.FC<TLayoutProps>;
-	/** Its own part of the view menu's Layout, such as a gallery's Card preview and Card size */
+	/** Its own rows of View settings › Layout, such as a gallery's Card preview and Card size */
 	Settings?: React.FC<TLayoutSettingsProps>;
-	/** Its own part of the view menu's Group, such as a board's Color columns */
+	/** Its own rows of View settings › Group, such as a board's Color columns */
 	GroupSettings?: React.FC<TLayoutSettingsProps>;
 	/**
 	 * `optional`: groups are sections a view may have, and a new grouping hides the empty ones, as Notion's table's do.

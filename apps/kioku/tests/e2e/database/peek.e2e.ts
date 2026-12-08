@@ -176,10 +176,14 @@ test.describe('row peek', () => {
 			['Full page', 'lucide-full-page'],
 			['Side peek', 'lucide-side-peek']
 		] as const) {
-			await page.getByRole('button', { name: 'All books' }).click();
-			const item = page.getByRole('menuitemradio', { name: label });
+			// View settings › Layout › Open pages in, as Notion's
+			await page.getByRole('button', { name: 'View settings' }).click();
+			await page.getByRole('menuitem', { name: /^Layout/ }).click();
+			await page.getByRole('combobox', { name: 'Open pages in' }).click();
+			const item = page.getByRole('option', { name: label });
 			await expect(item.locator('svg').first()).toHaveClass(new RegExp(icon));
 			await item.click();
+			await page.keyboard.press('Escape');
 			await expect.poll(iconOf).toContain(icon);
 		}
 	});

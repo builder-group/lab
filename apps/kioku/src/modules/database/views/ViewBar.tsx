@@ -126,7 +126,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				{isTitleRow ? (
 					<div className="flex min-w-0 flex-1 items-center">{title}</div>
 				) : hasTabs ? (
-					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
+					<ViewTabs views={views} canEdit={canEditViews} />
 				) : (
 					<span className="flex-1" />
 				)}
@@ -145,6 +145,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 						views={views}
 						properties={properties}
 						chips={chips}
+						canKeepOptions={canEditViews}
 						titleSwitch={titleSwitch}
 						loadLimit={loadLimit}
 						isFolded={isFolded}
@@ -245,12 +246,17 @@ const ViewSettings: React.FC<{
 	views: TViews;
 	properties: TProperty[];
 	chips: TChipBar;
+	/**
+	 * Whether the view keeps where it opens its rows and its layout's own options, as a database's saved view does; a
+	 * view block keeps its layout, filters, sorts, grouping and columns only
+	 */
+	canKeepOptions: boolean;
 	titleSwitch: TTitleSwitch | undefined;
 	loadLimit: TLoadLimit | undefined;
 	/** Whether the bar has folded Filter and Sort into it, so its icon marks the rules they would */
 	isFolded: boolean;
 }> = (props) => {
-	const { views, properties, chips, titleSwitch, loadLimit, isFolded } = props;
+	const { views, properties, chips, canKeepOptions, titleSwitch, loadLimit, isFolded } = props;
 	const { view } = views;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const drill = useDrillIn<TSettingsSection>('menu');
@@ -374,61 +380,13 @@ const ViewSettings: React.FC<{
 						onDone={close}
 					/>
 				) : section === 'layout' ? (
-					<div className="flex flex-col p-1 pt-0">
-						{/*
-						 * Notion's grid of layout tiles, the four in one row, so no tile is left alone on a row of its own; the
-						 * panel stays open on the new layout, as Notion's does
-						 */}
-						<ChoiceTiles
-							label="Layout"
-							value={layout.type}
-							options={LAYOUTS.map((choice) => ({
-								value: choice.type,
-								label: choice.label,
-								icon: <choice.icon />
-							}))}
-							onValueChange={(type) => {
-								const choice = LAYOUTS.find((l) => l.type === type);
-								if (choice != null) {
-									switchLayout(views, choice);
-								}
-							}}
-							className="grid-cols-4 px-1 pb-1"
-						/>
-						{titleSwitch != null ? (
-							<>
-								<PopoverSeparator />
-								<PopoverControlRow
-									control={
-										<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />
-									}
-								>
-									Show database title
-								</PopoverControlRow>
-							</>
-						) : null}
-						{loadLimit != null ? (
-							// Notion's Load limit: how many rows the view in a page shows before Load more
-							<PopoverControlRow
-								render={<div />}
-								control={
-									<Select
-										kind="dropdown"
-										variant="ghost"
-										label="Load limit"
-										value={String(loadLimit.value)}
-										options={VIEW_BLOCK_LIMITS.map((n) => ({
-											value: String(n),
-											label: String(n)
-										}))}
-										onValueChange={(next) => loadLimit.onChange(Number(next))}
-									/>
-								}
-							>
-								Load limit
-							</PopoverControlRow>
-						) : null}
-					</div>
+					<LayoutPage
+						views={views}
+						properties={properties}
+						canKeepOptions={canKeepOptions}
+						titleSwitch={titleSwitch}
+						loadLimit={loadLimit}
+					/>
 				) : (
 					<div className="p-2 pt-0">
 						{section === 'group' || section === 'subgroup' ? (
@@ -492,17 +450,92 @@ interface TTitleSwitch {
 const TAB = tabVariants();
 
 /**
- * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
- * settings, such as a gallery's Card preview and Card size
+ * View settings › Layout, Notion's page: the layouts as tiles, then the view's options in Notion's order, the
+ * database's name over a view block, the layout's own options such as a gallery's Card preview, where the rows open
+ * and a view block's Load limit. The panel stays open on a new layout, as Notion's does, so its options show at once.
  */
-const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
+const LayoutPage: React.FC<{
+	views: TViews;
+	properties: TProperty[];
+	canKeepOptions: boolean;
+	titleSwitch: TTitleSwitch | undefined;
+	loadLimit: TLoadLimit | undefined;
+}> = (props) => {
+	const { views, properties, canKeepOptions, titleSwitch, loadLimit } = props;
 	const { Settings } = views.layout;
 	return (
-		<>
-			<LayoutRadio views={views} />
-			{Settings != null ? <Settings views={views} properties={properties} /> : null}
-		</>
+		<div className="flex flex-col p-1 pt-0">
+			{/* The four in one row, so no tile is left alone on a row of its own */}
+			<ChoiceTiles
+				label="Layout"
+				value={views.layout.type}
+				options={LAYOUTS.map((choice) => ({
+					value: choice.type,
+					label: choice.label,
+					icon: <choice.icon />
+				}))}
+				onValueChange={(type) => {
+					const choice = LAYOUTS.find((l) => l.type === type);
+					if (choice != null) {
+						switchLayout(views, choice);
+					}
+				}}
+				className="grid-cols-4 px-1 pt-1 pb-2"
+			/>
+			<PopoverSeparator />
+			{titleSwitch != null ? (
+				<PopoverControlRow
+					control={<Switch checked={titleSwitch.isShown} onCheckedChange={titleSwitch.onChange} />}
+				>
+					Show database title
+				</PopoverControlRow>
+			) : null}
+			{canKeepOptions && Settings != null ? (
+				<Settings views={views} properties={properties} />
+			) : null}
+			{canKeepOptions ? (
+				<PopoverControlRow
+					render={<div />}
+					control={
+						<Select
+							kind="dropdown"
+							variant="ghost"
+							label="Open pages in"
+							value={views.view.open ?? 'side_peek'}
+							options={OPEN_MODES.map((mode) => ({
+								value: mode.mode,
+								label: mode.label,
+								icon: <mode.icon />
+							}))}
+							onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
+						/>
+					}
+				>
+					Open pages in
+				</PopoverControlRow>
+			) : null}
+			{loadLimit != null ? (
+				// Notion's Load limit: how many rows the view in a page shows before Load more
+				<PopoverControlRow
+					render={<div />}
+					control={
+						<Select
+							kind="dropdown"
+							variant="ghost"
+							label="Load limit"
+							value={String(loadLimit.value)}
+							options={VIEW_BLOCK_LIMITS.map((n) => ({
+								value: String(n),
+								label: String(n)
+							}))}
+							onValueChange={(next) => loadLimit.onChange(Number(next))}
+						/>
+					}
+				>
+					Load limit
+				</PopoverControlRow>
+			) : null}
+		</div>
 	);
 };
 
@@ -539,10 +572,8 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 // The gap between tabs, for fitting them
 const TAB_GAP = 2;
 
-const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: boolean }> = (
-	props
-) => {
-	const { views, properties, canEdit } = props;
+const ViewTabs: React.FC<{ views: TViews; canEdit: boolean }> = (props) => {
+	const { views, canEdit } = props;
 	const [renaming, setRenaming] = React.useState<number | null>(null);
 	const rowRef = React.useRef<HTMLDivElement>(null);
 	const measureRef = React.useRef<HTMLDivElement>(null);
@@ -638,7 +669,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 							</MenuTrigger>
 							<MenuContent>
-								<LayoutChoice views={views} properties={properties} />
+								<LayoutRadio views={views} />
 							</MenuContent>
 						</Menu>
 					);
@@ -666,22 +697,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 							<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
-							<LayoutChoice views={views} properties={properties} />
-							<MenuSeparator />
-							<MenuGroup>
-								<MenuLabel>Open pages in</MenuLabel>
-								<MenuRadioGroup
-									value={views.view.open ?? 'side_peek'}
-									onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
-								>
-									{OPEN_MODES.map((mode) => (
-										<MenuRadioItem key={mode.mode} value={mode.mode} closeOnClick>
-											<mode.icon />
-											{mode.label}
-										</MenuRadioItem>
-									))}
-								</MenuRadioGroup>
-							</MenuGroup>
+							<LayoutRadio views={views} />
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
 								<PencilIcon />

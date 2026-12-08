@@ -1,17 +1,12 @@
 import React from 'react';
-import {
-	ImageIcon,
-	LayoutGridIcon,
-	MenuRadioGroup,
-	MenuRadioItem,
-	MenuSubContent,
-	MenuSubmenu,
-	MenuSubTrigger
-} from '@/components';
+import { PopoverControlRow, Select } from '@/components';
 import type { CardSize } from '@/environment';
 import type { TLayoutSettingsProps } from '../types';
 
-/** A gallery's Card preview, from the page or a files property, and its Card size, as in Notion's Layout */
+/**
+ * A gallery's Card preview, from the page or a files property, and its Card size, rows of View settings › Layout as
+ * in Notion's
+ */
 export const GallerySettings: React.FC<TLayoutSettingsProps> = (props) => {
 	const { views, properties } = props;
 	const preview = views.view.preview ?? 'content';
@@ -22,44 +17,38 @@ export const GallerySettings: React.FC<TLayoutSettingsProps> = (props) => {
 	];
 	return (
 		<>
-			<MenuSubmenu>
-				<MenuSubTrigger value={choices.find((c) => c.value === preview)?.label ?? preview}>
-					<ImageIcon />
-					Card preview
-				</MenuSubTrigger>
-				<MenuSubContent>
-					<MenuRadioGroup
+			<PopoverControlRow
+				render={<div />}
+				control={
+					<Select
+						kind="dropdown"
+						variant="ghost"
+						label="Card preview"
 						value={preview}
-						onValueChange={(next: string) => views.updateView((v) => ({ ...v, preview: next }))}
-					>
-						{choices.map((choice) => (
-							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
-								{choice.label}
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuSubContent>
-			</MenuSubmenu>
-			<MenuSubmenu>
-				<MenuSubTrigger value={SIZES.find((s) => s.value === size)?.label}>
-					<LayoutGridIcon />
-					Card size
-				</MenuSubTrigger>
-				<MenuSubContent>
-					<MenuRadioGroup
+						options={choices}
+						onValueChange={(next) => views.updateView((v) => ({ ...v, preview: next }))}
+					/>
+				}
+			>
+				Card preview
+			</PopoverControlRow>
+			<PopoverControlRow
+				render={<div />}
+				control={
+					<Select
+						kind="dropdown"
+						variant="ghost"
+						label="Card size"
 						value={size}
-						onValueChange={(next: CardSize) =>
+						options={SIZES}
+						onValueChange={(next) =>
 							views.updateView((v) => ({ ...v, cardSize: next === 'medium' ? null : next }))
 						}
-					>
-						{SIZES.map((choice) => (
-							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
-								{choice.label}
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuSubContent>
-			</MenuSubmenu>
+					/>
+				}
+			>
+				Card size
+			</PopoverControlRow>
 		</>
 	);
 };
