@@ -8,7 +8,7 @@ export interface THistoryDay {
 	 * date order such as a rebase leaves, gets `#2` and so on.
 	 */
 	key: string;
-	/** "Today", "Yesterday", "17 Oct", or "17 Oct 2025" in another year */
+	/** "Today", "Yesterday", "Oct 17", or "Oct 17, 2025" in another year */
 	label: string;
 	/** How many versions the day has, also those folded into runs */
 	count: number;

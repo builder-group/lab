@@ -277,7 +277,7 @@ test.describe('page history', () => {
 		const main = page.getByRole('main');
 		await expect(main.getByText('Status:')).toBeVisible();
 		await expect(main.getByText('Reading', { exact: true })).toBeVisible();
-		await expect(main.getByText('30 Nov 2026')).toBeVisible();
+		await expect(main.getByText('Nov 30, 2026')).toBeVisible();
 		await expect(main.getByText('2026-11-30')).toHaveCount(0);
 	});
 });

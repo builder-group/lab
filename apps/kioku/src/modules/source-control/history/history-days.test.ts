@@ -44,7 +44,7 @@ describe('historyDays function', () => {
 		expect(shape(versions)).toEqual([
 			['Today (1)', 'v3 (newest)'],
 			['Yesterday (1)', 'v2'],
-			['17 Oct (1)', 'v1']
+			['Oct 17 (1)', 'v1']
 		]);
 	});
 

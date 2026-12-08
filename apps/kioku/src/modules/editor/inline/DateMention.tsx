@@ -29,7 +29,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 				ref={anchorRef}
 				role="button"
 				aria-label={`Date ${label}`}
-				// The whole date on hover, as Notion's mention shows it, "3 December 2026" for "Today"
+				// The whole date on hover, as Notion's mention shows it, "December 3, 2026" for "Today"
 				title={
 					isTemplate ? 'The day a page is made from this template' : dateText(date, 'full', today)
 				}

@@ -97,7 +97,7 @@ test.describe('page panel', () => {
 		await expect(properties.getByRole('listitem', { name: 'icon' })).toHaveCount(0);
 
 		await properties.locator('[data-property="due"]').click();
-		await page.getByRole('gridcell', { name: '9 Dec 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Dec 9, 2026', exact: true }).click();
 		await expectPage(workspace, 'garden-plan.md', {
 			title: 'Garden plan',
 			properties: { status: 'draft', due: '2026-12-09', icon: '🍅' },
@@ -122,7 +122,7 @@ test.describe('page panel', () => {
 
 		// It edits with its type's editor
 		await properties.locator('[data-property="Planted"]').click();
-		await page.getByRole('gridcell', { name: '30 Nov 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: 'Nov 30, 2026', exact: true }).click();
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toContain('icon: 🍅\nPlanted: 2026-11-30\n---');
@@ -348,7 +348,7 @@ test.describe('page panel', () => {
 
 		await sidebar(page).getByRole('treeitem', { name: 'Old notes', exact: true }).click();
 		const info = panel(page).getByRole('region', { name: 'Info' });
-		await expect(info.getByRole('group', { name: 'Created' })).toContainText('26 Aug 2024');
+		await expect(info.getByRole('group', { name: 'Created' })).toContainText('Aug 26, 2024');
 		// `created:` is the page's own, not a property
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});

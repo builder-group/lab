@@ -126,7 +126,7 @@ function sameSet(a: string[], b: string[]): boolean {
 	return a.length === b.length && a.every((item) => b.includes(item));
 }
 
-/** A filter's day: "Today" or "One week ago" for a relative day, as Notion words them, "27 Nov 2026" for a date */
+/** A filter's day: "Today" or "One week ago" for a relative day, as Notion words them, "Nov 27, 2026" for a date */
 export function filterDay(value: string): string {
 	return RELATIVE_DAYS.has(value) ? relativeWords(value) : dateText({ start: value, end: null });
 }

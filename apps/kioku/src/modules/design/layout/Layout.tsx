@@ -380,7 +380,7 @@ const Layout: React.FC = () => (
 					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
 						<FloatingBarLead>
 							<HistoryIcon className="text-faint size-(--icon-sm)" />
-							Version of 2 Dec
+							Version of Dec 2
 						</FloatingBarLead>
 						<Button intent="primary" size="regular">
 							Restore version

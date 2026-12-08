@@ -34,7 +34,7 @@ test.describe('relations', () => {
 		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
 		// A row named by its week shows its title as its page does
 		const week = page.getByRole('row').filter({ hasText: '2026-W40' });
-		// The week starting 28 September links its month
+		// The week starting September 28 links its month
 		await expect(week).toContainText('2026-09');
 		const weeks = await query(playground, { folder: 'weekly-reviews' });
 		const steps = row(weeks, '2026-W40')['Average steps'] as number;

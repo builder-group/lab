@@ -134,7 +134,7 @@ test.describe('database views', () => {
 
 		// Each day reads as tables show it, the linked one first, then the newest
 		const picker = page.getByRole('listbox');
-		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /28 Nov 2026$/]);
+		await expect(picker.getByRole('option')).toHaveText([/Today$/, /Yesterday$/, /Nov 28, 2026$/]);
 		await expect(picker.getByRole('option', { name: 'Yesterday' })).toContainText('🌙');
 
 		// Found by the words it shows, not only by its file's name
