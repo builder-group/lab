@@ -63,11 +63,12 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						onMouseDown={(e) => e.preventDefault()}
 						onClick={() => editor?.reveal(heading.pos)}
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
+						// The side lists' rows, History's beside it: the sidebar's corner and its selection for the current one
 						className={cn(
-							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start pr-2 text-left text-sm',
+							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start rounded-(--radius-sidebar-row) pr-2 text-left text-sm',
 							heading.pos === current
-								? 'bg-fill-selected text-base-content'
-								: 'text-muted hover:bg-fill-hover hover:text-base-content'
+								? 'bg-fill-sidebar-selected text-base-content'
+								: 'text-muted hover:bg-fill-hover hover:text-base-content active:bg-fill-pressed'
 						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>

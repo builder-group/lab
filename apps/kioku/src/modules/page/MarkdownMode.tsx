@@ -13,8 +13,8 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 		<section aria-label="Markdown" className="mt-3">
 			<div className="border-separator flex h-(--h-row-lg) items-center justify-between border-b-[0.5px]">
 				<span className="text-subtle text-xs">Markdown</span>
-				{/* The shortcut shows beside Done, so the way back and forth is learned */}
-				<Button variant="soft" onClick={onDone}>
+				{/* The library's push button; the shortcut shows beside Done, so the way back and forth is learned */}
+				<Button onClick={onDone}>
 					Done
 					<Kbd aria-hidden>⇧⌘\</Kbd>
 				</Button>

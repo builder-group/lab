@@ -36,6 +36,8 @@ export interface TBlockLayout {
 	firstLine: (block: TBlock, box: TRect) => { top: number; height: number };
 	/** Where the block's text starts */
 	textLeft: (block: TBlock, box: TRect) => number;
+	/** The height of the gutter's buttons as drawn, which the interface size sets */
+	handleHeight: () => number;
 	/** The empty hint at the point, such as an open empty toggle's, with the block that shows it */
 	emptyHintAt: (x: number, y: number) => { pos: number; box: TRect } | null;
 }
@@ -86,7 +88,7 @@ export class ViewLayout implements TBlockLayout {
 				if (rect != null) {
 					// Columns stand side by side: the last one whose gutter or text the pointer is right of wins
 					const isUnder = y >= rect.top && y < rect.bottom;
-					const isRightOf = x >= rect.left - GUTTER_WIDTH;
+					const isRightOf = x >= rect.left - GUTTER_REACH;
 					if ((inner == null && isUnder) || (isUnder && isRightOf)) {
 						inner = { pos, node: child };
 					}
@@ -110,7 +112,7 @@ export class ViewLayout implements TBlockLayout {
 			)?.getBoundingClientRect();
 			if (part != null && part.height > 0) {
 				return 'top' in handle
-					? { top: part.top, height: GUTTER_HEIGHT }
+					? { top: part.top, height: this.handleHeight() }
 					: { top: part.top, height: part.height };
 			}
 		}
@@ -125,7 +127,15 @@ export class ViewLayout implements TBlockLayout {
 				// No text to measure; the box below
 			}
 		}
-		return { top: box.top, height: Math.min(box.height, GUTTER_HEIGHT) };
+		return { top: box.top, height: Math.min(box.height, this.handleHeight()) };
+	}
+
+	handleHeight(): number {
+		// The gutter's probe, drawn at its buttons' height in the editor's frame, see `BlockGutter`
+		const probe = this.view.dom
+			.closest('.kioku-kernel')
+			?.parentElement?.querySelector<HTMLElement>(':scope > [data-gutter-probe]');
+		return probe?.offsetHeight || HANDLE_HEIGHT;
 	}
 
 	textLeft(block: TBlock, box: TRect): number {
@@ -163,8 +173,8 @@ export function gutterAt(layout: TBlockLayout, x: number, y: number, frame: TRec
 	const line = layout.firstLine(block, box);
 	return {
 		pos: block.pos,
-		top: Math.round(line.top + line.height / 2 - GUTTER_HEIGHT / 2 - frame.top),
-		left: Math.round(box.left - frame.left - GUTTER_WIDTH)
+		top: Math.round(line.top + line.height / 2 - layout.handleHeight() / 2 - frame.top),
+		left: Math.round(box.left - frame.left)
 	};
 }
 
@@ -234,7 +244,9 @@ export function toRect(left: number, top: number, width: number, height: number)
 /** Where the gutter sits, relative to the frame, for the block at `pos` */
 export interface TGutter {
 	pos: number;
+	/** The top of its buttons */
 	top: number;
+	/** The block's left edge, which the gutter ends left of */
 	left: number;
 }
 
@@ -251,6 +263,10 @@ export interface TMarquee {
 	y1: number;
 }
 
-// The + and the handle, 24 and 18px, and Notion's 10px between them and the block
-export const GUTTER_WIDTH = 52;
-export const GUTTER_HEIGHT = 24;
+/*
+ * How far left of a block's box the pointer still picks it over a column beside it: past its gutter, the + and the
+ * handle and Notion's 10px before the block, at the largest interface size
+ */
+export const GUTTER_REACH = 64;
+// The gutter's buttons' height before the editor is drawn, the probe's at the default interface size
+const HANDLE_HEIGHT = 24;

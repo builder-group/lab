@@ -4,8 +4,8 @@ import { BUILT_IN_BLOCKS } from '../../blocks';
 import { PageSource } from '../../model/page-source';
 import { BlockRegistry } from '../../spec/registry';
 import { crateHost } from '../../testing/crate-host';
-import { LEFT, listLayout, ROW, WIDTH } from '../../testing/list-layout';
-import { GUTTER_HEIGHT, GUTTER_WIDTH, gutterAt, rangeInBox, toRect } from './block-layout';
+import { HANDLE, LEFT, listLayout, ROW, WIDTH } from '../../testing/list-layout';
+import { gutterAt, rangeInBox, toRect } from './block-layout';
 
 const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
@@ -24,8 +24,8 @@ describe('gutterAt function', () => {
 		// Assert
 		expect(gutter).toEqual({
 			pos: blockPos(doc, 'Nested'),
-			top: 2 * ROW + ROW / 2 - GUTTER_HEIGHT / 2 - frame.top,
-			left: LEFT + 24 - frame.left - GUTTER_WIDTH
+			top: 2 * ROW + ROW / 2 - HANDLE / 2 - frame.top,
+			left: LEFT + 24 - frame.left
 		});
 	});
 

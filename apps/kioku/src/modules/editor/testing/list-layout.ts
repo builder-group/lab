@@ -39,11 +39,14 @@ export function listLayout(doc: Node): TBlockLayout {
 			rows.find(({ box }) => y >= box.top && y < box.top + ROW)?.block ?? null,
 		firstLine: (_block, box) => ({ top: box.top, height: ROW }),
 		textLeft: (_block, box) => box.left,
+		handleHeight: () => HANDLE,
 		emptyHintAt: () => null
 	};
 }
 
 export const ROW = 30;
+// The gutter's buttons' height
+export const HANDLE = 24;
 const INDENT = 24;
 export const LEFT = 100;
 export const WIDTH = 700;

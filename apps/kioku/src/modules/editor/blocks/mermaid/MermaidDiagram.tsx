@@ -36,7 +36,8 @@ export const MermaidToolbar: React.FC<TMermaidToolbarProps> = (props) => {
 	return (
 		<>
 			<BlockToolbar onMore={onMore}>
-				<span className="kioku-code-language">Mermaid</span>
+				{/* Its language, which can't change, as a toolbar's label at its buttons' text size */}
+				<span className="text-muted px-2 text-sm select-none">Mermaid</span>
 				<ToolbarSeparator />
 				{show != null ? <ToolbarOption {...show} /> : null}
 				<ToolbarButton label="Expand" onClick={() => setIsExpanded(true)}>

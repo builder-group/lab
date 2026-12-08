@@ -58,6 +58,20 @@
 	pointer-events: none;
 }
 
+/* The library's button states, Notion's gray: the hover fill, darker while pressed and while its picker is open */
+.kioku-kernel .ProseMirror .kioku-callout-emoji {
+	outline: none;
+	transition: background-color 100ms;
+}
+
 .kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
-	background: color-mix(in oklab, var(--base-content) 10%, transparent);
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):is(:active, [data-popup-open]) {
+	background: var(--fill-pressed);
+}
+
+.kioku-kernel .ProseMirror .kioku-callout-emoji:focus-visible {
+	@apply outline-ring;
 }

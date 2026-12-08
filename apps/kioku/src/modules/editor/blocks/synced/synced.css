@@ -63,7 +63,9 @@
 
 .kioku-kernel .kioku-synced-name {
 	display: inline-flex;
-	padding: 2px 8px;
+	align-items: center;
+	height: var(--h-control-regular);
+	padding: 0 8px;
 	color: var(--subtle);
 	font-size: var(--text-xs);
 }

@@ -2,14 +2,7 @@ import { createState } from 'feature-state';
 import { blockAt, type TBlock, type TBlockRange } from '../../ops/blocks';
 import type { BlockRegistry } from '../../spec/registry';
 import type { TAttached } from './attached';
-import {
-	GUTTER_HEIGHT,
-	GUTTER_WIDTH,
-	gutterAt,
-	ViewLayout,
-	type TGutter,
-	type TRect
-} from './block-layout';
+import { gutterAt, ViewLayout, type TGutter, type TRect } from './block-layout';
 import type { TBlockContext } from './context';
 
 /**
@@ -76,18 +69,15 @@ export class BlockGutterCx {
 	 */
 	anchorOf(range: TBlockRange): TRect {
 		const gutter = this.$gutter.get();
-		const frame = this.attached.frame?.getBoundingClientRect();
-		if (gutter != null && gutter.pos === range.from && frame != null) {
-			return new DOMRect(
-				frame.left + gutter.left + GUTTER_WIDTH / 2,
-				frame.top + gutter.top,
-				18,
-				GUTTER_HEIGHT
-			);
+		const handle = this.attached.frame?.querySelector('[data-block-handle]');
+		if (gutter != null && gutter.pos === range.from && handle != null) {
+			return handle.getBoundingClientRect();
 		}
-		const dom = this.attached.view?.nodeDOM(range.from);
+		const view = this.attached.view;
+		const dom = view?.nodeDOM(range.from);
 		const rect = dom instanceof HTMLElement ? dom.getBoundingClientRect() : new DOMRect();
-		return new DOMRect(rect.left - 22, rect.top, 18, GUTTER_HEIGHT);
+		const height = view != null ? new ViewLayout(view, this.registry).handleHeight() : 0;
+		return new DOMRect(rect.left - 22, rect.top, 18, height);
 	}
 
 	private followMouse(event: MouseEvent): void {

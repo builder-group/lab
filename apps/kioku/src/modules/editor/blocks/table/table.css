@@ -119,9 +119,22 @@
 	opacity: 1;
 }
 
+/*
+ * The library's states: a bar takes the hover fill and darkens while pressed, and a grip, which has a plate, darkens
+ * its plate by the same fills, as a push button does; the open one keeps the pressed fill
+ */
 .kioku-kernel :is(.kk-table-grip, .kk-table-add):hover {
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	background-image: linear-gradient(var(--fill-hover), var(--fill-hover));
 	color: var(--base-content);
+}
+
+.kioku-kernel :is(.kk-table-grip, .kk-table-add):is(:active, [data-popup-open]) {
+	background-image: linear-gradient(var(--fill-pressed), var(--fill-pressed));
+	color: var(--base-content);
+}
+
+.kioku-kernel :is(.kk-table-grip, .kk-table-add):focus-visible {
+	@apply outline-ring;
 }
 
 .kioku-kernel .kk-table-grip {

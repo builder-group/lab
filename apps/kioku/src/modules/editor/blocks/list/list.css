@@ -70,34 +70,41 @@
 }
 
 /*
- * To-dos: Notion's check box, an open box with a solid border that reads as a control on any page color, and when
- * done a primary fill with a check in its content color, the text struck through
+ * To-dos: the library's check box, `CHECKBOX_BOX`, its edge at the strong separator on the field's fill, radius 4, the
+ * accent with a bold check when done, sized for the text it sits beside: Notion's 16px at the body's 16px, following
+ * Page text size as the line does, whole pixels so its edge stays sharp
  */
 .kioku-kernel [data-kind='todo'] > .kk-lead {
+	--todo-box: round(calc(16px * var(--page-text-scale)), 1px);
 	position: relative;
 }
 
 .kioku-kernel [data-kind='todo'] > .kk-lead::before {
 	content: '';
 	box-sizing: border-box;
-	width: 16px;
-	height: 16px;
-	border: 1px solid color-mix(in oklab, var(--base-content) 72%, transparent);
-	border-radius: var(--radius-inline);
+	width: var(--todo-box);
+	height: var(--todo-box);
+	border: 1px solid var(--separator-strong);
+	border-radius: var(--radius-handle);
+	background: var(--base-100);
+	transition:
+		background-color 100ms,
+		border-color 100ms;
 }
 
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::before {
-	border-color: var(--primary);
+	border-color: transparent;
 	background: var(--primary);
 }
 
+/* The check, Lucide's at 12 of the box's 16 with the check box's bold stroke, as the library's `CheckIcon` draws it */
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::after {
 	content: '';
 	position: absolute;
 	inset: 0;
 	background: var(--primary-content);
-	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.25 8.5l2.5 2.5 5-5.5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
-		center / 16px no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 6 9 17l-5-5' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / calc(var(--todo-box) * 0.75) no-repeat;
 	pointer-events: none;
 }
 

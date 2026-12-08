@@ -15,12 +15,6 @@
 	position: static;
 }
 
-.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] .kioku-code-language {
-	padding: 0 6px;
-	font-family: var(--font-sans);
-	font-weight: var(--font-weight-medium);
-}
-
 .kioku-kernel
 	.kioku-source[data-type='mermaid']:not(:has(> .kioku-source-preview > [data-show='preview']))
 	> .kk-content {

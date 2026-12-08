@@ -25,7 +25,11 @@
 
 .kioku-kernel .ProseMirror .kioku-file-row:hover,
 .kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar:hover) .kioku-file-row {
-	background: color-mix(in oklab, var(--base-content) 6%, transparent);
+	background: var(--fill-hover);
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:active {
+	background: var(--fill-pressed);
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:focus-visible {

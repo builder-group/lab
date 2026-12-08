@@ -13,7 +13,6 @@ import {
 	tellError
 } from '@/components';
 import { commands, type EmbedTarget, type Shown, type ViewBlockChange } from '@/environment';
-import { cn } from '@/lib';
 import { ViewBlockView } from '../database';
 import {
 	KernelEditor,
@@ -123,9 +122,10 @@ const PagesMenu: React.FC<{
 	const workspace = useWorkspace();
 	return (
 		<Menu>
-			<MenuTrigger className={cn(LABEL, 'hover:bg-fill-hover')}>
+			{/* The library's push button, a page's control at the regular size, on the page above the frame */}
+			<MenuTrigger render={<Button />}>
 				{label}
-				<ChevronDownIcon className="size-3" />
+				<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 			</MenuTrigger>
 			<MenuContent align="end">
 				{original != null ? (
@@ -176,8 +176,9 @@ function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): vo
 	workspace.tabs.open(path);
 }
 
+// A label that does nothing, a hint's text rather than a button's look
 const LABEL =
-	'border-separator bg-base-100 text-subtle shadow-sm inline-flex h-6 items-center gap-1 rounded-(--radius-handle) border px-2 text-xs whitespace-nowrap';
+	'text-subtle inline-flex h-(--h-control-regular) items-center px-2 text-xs whitespace-nowrap';
 
 // MARK: - Embeds
 

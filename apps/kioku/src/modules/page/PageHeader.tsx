@@ -10,6 +10,7 @@ import {
 	PopoverTrigger,
 	randomEmoji,
 	SmileIcon,
+	Toolbar,
 	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
@@ -30,6 +31,7 @@ import { useImageUpload } from './image-upload';
  * icon beside it, so a database's table starts high, as in Notion. On a page the hover actions take a line of their
  * own above the title, under the icon when there is one, as tall whether shown or not, so they never push the title
  * down and leave Notion's room between the icon and the title. Add icon opens the picker on the emoji it picked.
+ * They are the library's ghost buttons at the regular size, as every control in a page is, on the row Notion keeps.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const {
@@ -110,7 +112,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 		readOnly || (hasIcon && hasCover) ? null : (
 			<div className="flex h-(--h-row) items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
-					<Button variant="ghost" size="large" className="text-subtle text-sm" onClick={addIcon}>
+					<Button variant="ghost" onClick={addIcon}>
 						<SmileIcon />
 						Add icon
 					</Button>
@@ -118,8 +120,6 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				{!hasCover ? (
 					<Button
 						variant="ghost"
-						size="large"
-						className="text-subtle text-sm"
 						onClick={() =>
 							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
 						}
@@ -180,7 +180,8 @@ interface TPageHeaderProps {
 }
 
 /**
- * A cover across the whole page, above its column, with Change cover, Reposition for an image and Remove on hover.
+ * A cover across the whole page, above its column, with Change cover, Reposition for an image and Remove on hover, on
+ * a toolbar as an image's tools are.
  * Reposition drags the image up or down inside the cover, or moves it with ↑ and ↓, until Save position;
  * `cover_position` keeps where, from 0 for the image's top to 1 for its bottom. Change cover offers the built-in
  * colors, an upload and an image's web address, which must be `https:` to load under the window's content security
@@ -274,11 +275,10 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 				) : null}
 			</div>
 			{readOnly ? null : isRepositioning ? (
-				<div className="absolute right-12 bottom-3 flex gap-px">
+				<Toolbar aria-label="Cover" className={COVER_TOOLS}>
 					<Button
 						size="regular"
-						variant="solid"
-						className="rounded-r-none"
+						variant="ghost"
 						autoFocus
 						onClick={save}
 						onKeyDown={(event) => {
@@ -294,21 +294,20 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					>
 						Save position
 					</Button>
-					<Button
-						size="regular"
-						variant="solid"
-						className="rounded-l-none"
-						onClick={() => setDraft(null)}
-					>
+					<Button size="regular" variant="ghost" onClick={() => setDraft(null)}>
 						Cancel
 					</Button>
-				</div>
+				</Toolbar>
 			) : (
-				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+				<Toolbar
+					aria-label="Cover"
+					className={cn(
+						COVER_TOOLS,
+						'opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100'
+					)}
+				>
 					<Popover open={isOpen} onOpenChange={setIsOpen}>
-						<PopoverTrigger
-							render={<Button size="regular" variant="solid" className="rounded-r-none" />}
-						>
+						<PopoverTrigger render={<Button size="regular" variant="ghost" />}>
 							Change cover
 						</PopoverTrigger>
 						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
@@ -345,24 +344,14 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						</PopoverContent>
 					</Popover>
 					{src != null ? (
-						<Button
-							size="regular"
-							variant="solid"
-							className="rounded-none"
-							onClick={() => setDraft(shown)}
-						>
+						<Button size="regular" variant="ghost" onClick={() => setDraft(shown)}>
 							Reposition
 						</Button>
 					) : null}
-					<Button
-						size="regular"
-						variant="solid"
-						className="rounded-l-none"
-						onClick={() => onSet('cover', null)}
-					>
+					<Button size="regular" variant="ghost" onClick={() => onSet('cover', null)}>
 						Remove
 					</Button>
-				</div>
+				</Toolbar>
 			)}
 		</div>
 	);
@@ -379,6 +368,12 @@ interface TPageCoverProps {
 	isInPeek?: boolean;
 	onSet: TPageHeaderProps['onSet'];
 }
+
+/*
+ * The cover's actions, a toolbar of the library's over the cover's bottom-right corner, as an image's tools sit over
+ * the image: the overlay's surface reads on any cover, light or dark, where a push button's see-through fill wouldn't
+ */
+const COVER_TOOLS = 'absolute right-12 bottom-3';
 
 /** The keys of a page's or database's header: its icon, its cover and where the cover's image is cut */
 export type THeaderKey = 'cover' | 'cover_position';
