@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	ActionRow,
 	BAR_PRIORITY,
 	BoldIcon,
 	Button,
@@ -15,6 +16,7 @@ import {
 	FloatingBar,
 	FloatingBarHost,
 	FloatingBarLead,
+	FolderOpenIcon,
 	HistoryIcon,
 	IconButton,
 	InfoIcon,
@@ -39,7 +41,7 @@ import {
 	Table2Icon,
 	TableOfContentsIcon,
 	Tile,
-	TILE_SIZES,
+	TILE_PREVIEW_SIZES,
 	Toolbar,
 	TOOLBAR_MENU_BUTTON_SIZES,
 	ToolbarButton,
@@ -81,14 +83,55 @@ const Layout: React.FC = () => (
 			))}
 		</Section>
 		<Section
+			title="ActionRow"
+			doc="A way to start, as a row of Xcode's welcome window: Home's New workspace…, Open folder…, Import and the tour"
+			props="icon, title, detail · and a button's"
+		>
+			<Row
+				label="Rows"
+				rule="An icon on a small plate, the title in the text's color and a quiet line on what it does; the whole row one ghost button, its plates in line with what sits above"
+			>
+				<div className="flex w-(--w-home-aside) flex-col gap-0.5">
+					<ActionRow icon={PlusIcon} title="New workspace…" detail="Start in an empty folder" />
+					<ActionRow
+						icon={FolderOpenIcon}
+						title="Open folder…"
+						detail="Use a folder of Markdown files"
+					/>
+					<ActionRow
+						icon={CompassIcon}
+						title="Take the tour"
+						detail="Try Kioku in a sample workspace"
+					/>
+				</div>
+			</Row>
+			<Row
+				label="States"
+				rule="Hover and press are the gray of every button; focus rings it from the keyboard"
+			>
+				<States states={['rest', 'hover', 'pressed', 'focus']}>
+					{(pin) => (
+						<ActionRow
+							{...pin}
+							icon={PlusIcon}
+							title="New workspace…"
+							detail="Start in an empty folder"
+							className="w-56"
+						/>
+					)}
+				</States>
+			</Row>
+		</Section>
+		<Section
 			title="Tile"
 			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
+			props="previewSize: base | sm | none · variant: card | dashed · preview, leading, title, badge, meta, actions"
 		>
-			{TILE_SIZES.map((size) => (
-				<Row key={size} label={size} rule={TILE_SIZE_RULES[size]}>
+			{TILE_PREVIEW_SIZES.map((previewSize) => (
+				<Row key={previewSize} label={previewSize} rule={TILE_PREVIEW_RULES[previewSize]}>
 					<Tile
-						size={size}
-						className={size === 'base' ? 'w-(--w-card)' : 'w-(--w-card-sm)'}
+						previewSize={previewSize}
+						className={previewSize === 'base' ? 'w-(--w-card)' : 'w-(--w-card-sm)'}
 						preview={<span className="bg-base-200 m-3 mb-0 flex-1 rounded-t-(--radius-inner)" />}
 						leading={<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />}
 						title="Field notes"
@@ -214,7 +257,7 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="States"
-				rule="Under the pointer a light fill, 40% of the selection, so it never reads as a second one; the selection for the open page, half as strong while the window is in the background; pressed, the selection it takes; the inner ring on keyboard focus; the accent ring while its context menu is open"
+				rule="Under the pointer a light fill, half the selection, so it never reads as a second one; the selection for the open page, half as strong while the window is in the background; pressed, the selection it takes; the inner ring on keyboard focus; the accent ring while its context menu is open"
 			>
 				<div className="bg-base-300 rounded p-2.5">
 					<States states={['rest', 'hover', 'pressed', 'focus', 'menu open']}>
@@ -249,6 +292,21 @@ const Layout: React.FC = () => (
 					<SidebarRow data-pin="hover">
 						<FileTextIcon />
 						Reading list
+					</SidebarRow>
+				</div>
+			</Row>
+			<Row
+				label="Long label"
+				rule="A label that runs out of room fades over its last 24px, label-fade, as a window tab's does, rather than ending in … or a cut letter"
+			>
+				<div className="bg-base-300 flex w-52 flex-col rounded p-2.5">
+					<SidebarRow isActive>
+						<FileTextIcon />
+						<span className="label-fade flex-1">Reading list for the long winter evenings</span>
+					</SidebarRow>
+					<SidebarRow>
+						<FileTextIcon />
+						<span className="label-fade flex-1">Garden plan and the seeds to order in spring</span>
 					</SidebarRow>
 				</div>
 			</Row>
@@ -604,9 +662,10 @@ const CARD_RULES: Record<(typeof CARD_VARIANTS)[number], string> = {
 	rows: 'Rows divided by hairlines, as every group of settings'
 };
 
-const TILE_SIZE_RULES: Record<(typeof TILE_SIZES)[number], string> = {
-	base: "A workspace: one of its pages in small on the window's background",
-	sm: "A page: its icon over a short band, as Notion's Recently visited"
+const TILE_PREVIEW_RULES: Record<(typeof TILE_PREVIEW_SIZES)[number], string> = {
+	base: "A workspace: one of its pages in small on the window's background, a gallery card's medium band",
+	sm: "A page: the page in small on a lower band, a gallery card's small one, so it reads as less than its workspace",
+	none: 'Only the name and its lines, where nothing of the thing would show; the actions keep clear of the title'
 };
 
 const TOOLBAR_MENU_BUTTON_RULES: Record<(typeof TOOLBAR_MENU_BUTTON_SIZES)[number], string> = {
@@ -632,6 +691,7 @@ export const LAYOUT: TCategoryContent = {
 	Examples: Layout,
 	covers: [
 		Card,
+		ActionRow,
 		Tile,
 		PageFrame,
 		WindowHeader,

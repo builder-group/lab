@@ -63,7 +63,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 			<Menu>
 				<MenuTrigger render={<SidebarRow className="data-popup-open:bg-fill-sidebar-selected" />}>
 					<ProgressRing value={state.done} max={total} label="Steps done" />
-					<span className="min-w-0 flex-1 truncate">Finish setting up</span>
+					<span className="label-fade flex-1">Finish setting up</span>
 					<span className="text-subtle shrink-0 text-xs tabular-nums">
 						{state.done} of {total}
 					</span>

@@ -779,23 +779,24 @@
 }
 
 /*
- * A one-line label that fades out at its end only when it doesn't fit, instead of ending in "…". The fade lies in
- * the label's end padding, which text reaches only when it overflows; a caller takes the padding back with a
- * negative end margin where the gap matters.
+ * A one-line label that fades out at its end only when it doesn't fit, instead of ending in "…" or stopping
+ * mid-letter, as Safari's tabs do: every sidebar row's label and every window tab's, at one ramp. The fade lies in the
+ * label's end padding, which text reaches only when it overflows; a caller takes the padding back with a negative end
+ * margin where the gap matters.
  */
 @utility label-fade {
 	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;
-	padding-inline-end: var(--mask-fade-ramp, 16px);
+	padding-inline-end: var(--mask-fade-ramp, 24px);
 	-webkit-mask-image: linear-gradient(
 		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
+		black calc(100% - var(--mask-fade-ramp, 24px)),
 		transparent 100%
 	);
 	mask-image: linear-gradient(
 		to right,
-		black calc(100% - var(--mask-fade-ramp, 16px)),
+		black calc(100% - var(--mask-fade-ramp, 24px)),
 		transparent 100%
 	);
 }

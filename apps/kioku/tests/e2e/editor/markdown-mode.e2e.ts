@@ -1,5 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, expectPage, openPage, settled, sidebar, test } from '../test';
+import {
+	changesList,
+	editor,
+	expect,
+	expectPage,
+	openPage,
+	pointAt,
+	settled,
+	showChanges,
+	sidebar,
+	test
+} from '../test';
 
 /** The open page's file as Markdown text */
 function markdownText(page: Page): Locator {
@@ -204,5 +215,39 @@ test.describe('markdown mode', () => {
 		// Done leaves to the page, with the change in it
 		await page.getByRole('tab', { name: 'Page', exact: true }).click();
 		await expect(editor(page)).toContainText('Another app added peppers.');
+	});
+
+	test('should switch a review between Page and Markdown with ⇧⌘\\, as a page tab, and name the key on the other tab', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n\nPeas by the gate.\n',
+				'Sunnier'
+			);
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const modes = page.getByRole('main').getByRole('tablist', { name: 'Show as' });
+		const tab = (name: string) => modes.getByRole('tab', { name, exact: true });
+		// Kept per device, so the review opens on whichever it was left on
+		const isMarkdown = (await tab('Markdown').getAttribute('aria-selected')) === 'true';
+		const [from, to] = isMarkdown ? ['Markdown', 'Page'] : ['Page', 'Markdown'];
+
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab(to)).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab(from)).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(tab('Page')).toHaveAttribute('aria-selected', String(to === 'Page'));
+
+		// The tab that isn't current says what it shows and the key, as a page tab's does
+		await pointAt(tab(from));
+		const tooltip = page.locator('[data-slot="tooltip"]');
+		await expect(tooltip).toContainText(from === 'Page' ? 'Show as page' : 'Show as Markdown');
+		await expect(tooltip.locator('kbd')).toHaveText('⇧⌘\\');
 	});
 });

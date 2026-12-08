@@ -14,6 +14,7 @@ import {
 } from '@/environment';
 import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
+import { toggleShownReviewMode } from '../source-control';
 import {
 	KeyHold,
 	pageAncestors,
@@ -352,9 +353,12 @@ export class ShellCx {
 			case 'toggle_page_panel':
 				this.togglePagePanel();
 				break;
+			// Page or Markdown, in a page tab its Markdown mode and in a review the review's tabs
 			case 'toggle_markdown_mode':
 				if (this.isPageTab()) {
 					toggleMarkdownMode();
+				} else {
+					toggleShownReviewMode();
 				}
 				break;
 			case 'search':

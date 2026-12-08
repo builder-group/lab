@@ -1,6 +1,5 @@
-import { createLucideIcon } from 'lucide-react';
 import React from 'react';
-import { IconButton, PlayIcon, Slider } from '@/components';
+import { IconButton, PauseIcon, PlayIcon, Slider } from '@/components';
 
 /**
  * An audio file's player, drawn from the library's parts rather than WebKit's gray control strip, in the manner of
@@ -51,6 +50,7 @@ export const AudioPlayer: React.FC<TAudioPlayerProps> = (props) => {
 			<span className="kioku-audio-time">{clock(time)}</span>
 			<Slider
 				aria-label="Position"
+				variant="scrubber"
 				min={0}
 				max={Math.max(length, 0.01)}
 				step={1}
@@ -85,9 +85,3 @@ function clock(seconds: number): string {
 	const h = Math.floor(whole / 3600);
 	return h > 0 ? `${String(h)}:${String(m).padStart(2, '0')}:${s}` : `${String(m)}:${s}`;
 }
-
-// Lucide's pause, which the library's icons don't have yet
-const PauseIcon = createLucideIcon('pause', [
-	['rect', { x: '14', y: '3', width: '5', height: '18', rx: '1', key: 'kioku-pause-right' }],
-	['rect', { x: '5', y: '3', width: '5', height: '18', rx: '1', key: 'kioku-pause-left' }]
-]);

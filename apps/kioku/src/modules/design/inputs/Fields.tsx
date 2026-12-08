@@ -281,7 +281,7 @@ const SliderRow: React.FC = () => {
 	return (
 		<Row
 			label="Slider"
-			rule="macOS's: a 6px track in the control fill, the accent up to a white 20 × 16 knob, a dot under the track for each step with hasTicks; SliderEnds puts a small and a large A beside a slider that sizes something, and its percentage after. Props: min, max, step, value, onValueChange, hasTicks, disabled"
+			rule="macOS's: a 6px track in the control fill, the accent up to a white 20 × 16 knob, a dot under the track for each step with hasTicks; SliderEnds puts a small and a large A beside a slider that sizes something, and its percentage after. scrubber is a playback position, QuickTime's and Music's: a 4px track played in the secondary gray, its small round knob only under the pointer, on the keys or while dragged. Props: variant: regular | scrubber, min, max, step, value, onValueChange, hasTicks, disabled"
 		>
 			<SliderEnds value={value}>
 				<Slider
@@ -297,6 +297,7 @@ const SliderRow: React.FC = () => {
 			</SliderEnds>
 			<Slider aria-label="Volume" defaultValue={40} className="w-32" />
 			<Slider aria-label="Disabled" defaultValue={60} disabled className="w-32" />
+			<Slider aria-label="Position" variant="scrubber" defaultValue={30} className="w-40" />
 		</Row>
 	);
 };

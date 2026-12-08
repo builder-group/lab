@@ -116,7 +116,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				<PageFrame width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'} className="pt-4">
 					{hasModes ? (
 						<div className="mb-4">
-							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} />
+							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} place="review" />
 						</div>
 					) : null}
 					{children}

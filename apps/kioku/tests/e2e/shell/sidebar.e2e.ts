@@ -9,7 +9,8 @@ import {
 	overlaps,
 	sidebar,
 	sidebarTab,
-	test
+	test,
+	windowTabs
 } from '../test';
 
 /** Search, the tabs and the workspace, each where it is in the sidebar */
@@ -24,6 +25,39 @@ async function frame(page: Page) {
 }
 
 test.describe('sidebar', () => {
+	test('should fade a long label at its end in the sidebar as in the window tab, by one rule', async ({
+		page,
+		workspace
+	}) => {
+		const title = 'A reading list for the long winter evenings by the fire';
+		await workspace.write('reading.md', `---\ntitle: ${title}\n---\nDune.\n`);
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: title }).click();
+		const labels = [
+			sidebar(page).getByRole('treeitem', { name: title }).getByText(title, { exact: true }),
+			windowTabs(page).filter({ hasText: title }).getByText(title, { exact: true })
+		];
+		const looks = await Promise.all(
+			labels.map((label) =>
+				label.evaluate((element) => {
+					const style = getComputedStyle(element);
+					return {
+						mask: style.webkitMaskImage || style.maskImage,
+						overflow: style.textOverflow,
+						isCut: element.scrollWidth > element.clientWidth
+					};
+				})
+			)
+		);
+		// Both run out of room and fade over their end, with no ellipsis, the same ramp in both
+		for (const look of looks) {
+			expect(look.isCut).toBe(true);
+			expect(look.mask).toContain('linear-gradient');
+			expect(look.overflow).not.toBe('ellipsis');
+		}
+		expect(looks[0]?.mask).toBe(looks[1]?.mask);
+	});
+
 	test('should keep search, the tabs and the workspace in place in both tabs', async ({
 		page,
 		workspace

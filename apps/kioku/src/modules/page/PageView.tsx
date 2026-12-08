@@ -254,7 +254,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<PageModeTabs
 							mode="markdown"
 							onModeChange={(mode) => setMarkdownMode(mode === 'markdown')}
-							shortcut={'⇧⌘\\'}
+							place="page"
 						/>
 					</PageFrame>
 				) : null}
