@@ -25,6 +25,7 @@ import {
 import {
 	PageConflictBar,
 	pageMarkDecorations,
+	PageModeTabs,
 	PageRenderContext,
 	PageVersionInPlace,
 	type TPageRender
@@ -244,6 +245,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			<div className={shownVersion != null ? 'hidden' : 'contents'}>
 				{bar}
 				{findBar}
+				{isMarkdownShown ? (
+					// Page or Markdown at the top of the content, where a review of the page has it too
+					<PageFrame
+						width={isFullWidth ? 'full' : 'page'}
+						className={cn('pt-4', cover != null ? 'pb-4' : 'pb-0')}
+					>
+						<PageModeTabs
+							mode="markdown"
+							onModeChange={(mode) => setMarkdownMode(mode === 'markdown')}
+							shortcut={'⇧⌘\\'}
+						/>
+					</PageFrame>
+				) : null}
 				{cover != null ? (
 					<PageCover
 						path={path}
@@ -314,7 +328,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
 							onReady={(text) => page.setText(text)}
 							onChange={(text) => page.saveText(text)}
-							onDone={() => setMarkdownMode(false)}
 						/>
 					) : null}
 					<div

@@ -64,6 +64,15 @@
 }
 
 /*
+ * The cell being edited, the caret's, takes a light ring of the accent while the editor has focus, as Notion's simple
+ * table frames it, so a click into a cell shows where the keys go. The focus ring's color, half the accent, keeps it
+ * apart from a selected cell.
+ */
+.kioku-kernel .ProseMirror-focused .kk-table-frame td.kk-cell-caret {
+	box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+/*
  * A cell selected with Escape is outlined in blue and its row, after a second Escape, tinted as selected blocks are,
  * as in Notion's simple table. The caret stays in the cell, hidden.
  */

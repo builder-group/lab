@@ -10,7 +10,6 @@ import {
 	MenuTrigger,
 	PAGE_TITLE,
 	PageFrame,
-	SegmentedControl,
 	ToolbarCapsule,
 	Tooltip,
 	WindowHeader
@@ -25,16 +24,17 @@ import {
 } from '../../workspace';
 import { ActorMark } from '../ActorMark';
 import { authorTint, authorWords, type TAuthor } from '../authors';
+import { PageModeTabs } from './PageModeTabs';
 import type { TReviewSettings } from './use-review-settings';
 
 /**
  * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
  * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
- * name opening it, and the who, when and why in full on hovering the author; on the right Page or Markdown, then
- * `controls`, the `tools` and a ⋯ menu for the rest on one plate, as a page's bar has its buttons, and last the one
- * `action`, such as Restore version, as a sheet ends on its default button, the only fill in the row. There is no
- * close button: the tab closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an
- * agent.
+ * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, the `tools` and
+ * a ⋯ menu for the rest on one plate, as a page's bar has its buttons, and last the one `action`, such as Restore
+ * version, as a sheet ends on its default button, the only fill in the row. Page or Markdown is `PageModeTabs` at the
+ * top of the content, where a page in Markdown mode has it too. There is no close button: the tab closes it, as any
+ * tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {
@@ -67,14 +67,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				className="pr-1.5 pl-3"
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
-						{hasModes ? (
-							<SegmentedControl
-								value={settings.mode}
-								onValueChange={settings.setMode}
-								options={MODES}
-								size="large"
-							/>
-						) : null}
 						{controls != null || tools != null || hasMenu ? (
 							<ToolbarCapsule aria-label="Review">
 								{controls}
@@ -122,6 +114,11 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
 				<PageFrame width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'} className="pt-4">
+					{hasModes ? (
+						<div className="mb-4">
+							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} />
+						</div>
+					) : null}
 					<div style={tint.style} className={tint.className}>
 						{children}
 					</div>
@@ -152,7 +149,7 @@ interface TReviewFrameProps {
 	isWide?: boolean;
 	/** The page's own Full width, so a version shows as wide as the page does */
 	isFullWidth?: boolean;
-	/** Whether Page or Markdown shows; `false` for a screen without a page to show either way */
+	/** Whether the Page or Markdown tabs show; `false` for a screen without a page to show either way */
 	hasModes?: boolean;
 	children: React.ReactNode;
 }
@@ -168,11 +165,6 @@ export interface TActivity {
 	/** "Today at 09:24", "5 min ago" or "Not in a version yet" */
 	when?: string | null;
 }
-
-const MODES = [
-	{ value: 'page', label: 'Page' },
-	{ value: 'markdown', label: 'Markdown' }
-] as const;
 
 function defaultActivity(target: TReviewTarget): TActivity {
 	switch (target.kind) {

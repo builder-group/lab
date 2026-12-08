@@ -67,7 +67,7 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	}
 	if (item == null) {
 		return (
-			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
+			<ReviewFrame target={target} authors={[]} details={null} settings={settings} hasModes={false}>
 				<NothingChanged path={target.path} />
 			</ReviewFrame>
 		);

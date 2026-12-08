@@ -390,14 +390,19 @@ function selectCell(tr: Transaction, selected: TCellSelection): Transaction {
 	);
 }
 
+/**
+ * A selected cell or row, else the cell that holds the caret, `kk-cell-caret`, which table.css rings lightly while
+ * the editor has focus, as Notion's simple table frames the cell being edited
+ */
 function cellSelectionDecorations(state: EditorState): DecorationSet | null {
 	const selected = cellSelection(state);
-	const table = selected != null ? state.doc.nodeAt(selected.tablePos) : null;
+	if (selected == null) {
+		return caretCellDecorations(state);
+	}
+	const table = state.doc.nodeAt(selected.tablePos);
 	const range =
-		selected != null && table != null
-			? cellRange(table, selected.tablePos, selected.row, selected.column)
-			: null;
-	if (selected == null || table == null || range == null) {
+		table != null ? cellRange(table, selected.tablePos, selected.row, selected.column) : null;
+	if (table == null || range == null) {
 		return null;
 	}
 	if (selected.isRow) {
@@ -409,6 +414,22 @@ function cellSelectionDecorations(state: EditorState): DecorationSet | null {
 	}
 	return DecorationSet.create(state.doc, [
 		Decoration.node(range.from - 1, range.to + 1, { class: 'kk-cell-selected' })
+	]);
+}
+
+/** The caret's cell, while the selection is inside one cell */
+function caretCellDecorations(state: EditorState): DecorationSet | null {
+	const { from, to } = state.selection;
+	const at = cellAt(state);
+	if (at == null || isAcrossCells(state, from, to)) {
+		return null;
+	}
+	const range = cellRange(at.table, at.tablePos, at.row, at.column);
+	if (range == null) {
+		return null;
+	}
+	return DecorationSet.create(state.doc, [
+		Decoration.node(range.from - 1, range.to + 1, { class: 'kk-cell-caret' })
 	]);
 }
 

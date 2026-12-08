@@ -42,6 +42,25 @@ test.describe('markdown tables', () => {
 			.toBe(PAGE.replace('| Tent   |   1 |', '| Big Tent (2p)   |   10 |'));
 	});
 
+	test('should ring the cell being edited while the page has the keys, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Trip', PAGE);
+		const ring = (text: string) =>
+			cell(page, text).evaluate((element) => getComputedStyle(element).boxShadow);
+		await expect.poll(() => ring('Tent')).toBe('none');
+		await cell(page, 'Tent').click();
+		await expect.poll(() => ring('Tent')).toContain('inset');
+		await expect.poll(() => ring('Stove')).toBe('none');
+		// The ring follows the caret, and goes with the focus
+		await page.keyboard.press('ArrowDown');
+		await expect.poll(() => ring('Stove')).toContain('inset');
+		await expect.poll(() => ring('Tent')).toBe('none');
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await expect.poll(() => ring('Stove')).toBe('none');
+	});
+
 	test('should add a row with Enter in the last row and with the + below the table', async ({
 		page,
 		workspace

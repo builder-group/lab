@@ -17,8 +17,8 @@ import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
 /**
  * A file beside the page, as Notion's file block: one row with an icon by the file's kind, its name and its size,
- * tinted on hover, which a click opens in its default app. On hover, Reveal in Finder and ⋯ show on the right, and a
- * file too large for GitHub says it stays on this Mac. Empty, Notion's "Upload or embed a file" bar.
+ * tinted on hover, which a click opens in its default app. On hover, Reveal in Finder and ⋯ show on the row's right,
+ * as a row's actions do, and a file too large for GitHub says it stays on this Mac. Empty, Notion's "Upload or embed a file" bar.
  */
 const FilePart: React.FC<TBlockPartProps> = (props) => {
 	const { attrs, setAttrs, host, readOnly, isNew, openMenu, select } = props;
@@ -105,7 +105,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 						<span className="kioku-file-name">{label}</span>
 						<FileFacts info={info} />
 					</Button>
-					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
+					<BlockToolbar isOnRow onMore={readOnly ? undefined : openMenu}>
 						{isRemote ? (
 							<ToolbarButton label="View original" onClick={reveal}>
 								<ExternalLinkIcon />

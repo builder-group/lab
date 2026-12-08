@@ -225,33 +225,36 @@ const EmbedFrame: React.FC<TFrameProps> = (props) => {
 	const hasShape = target.ratio != null;
 
 	return (
-		<div
-			className="kioku-media-frame kioku-embed-frame"
-			data-video={target.isVideo && isShown ? '' : undefined}
-			data-resizing={drag.isDragging ? '' : undefined}
-			style={
-				hasShape
-					? { aspectRatio: String(target.ratio) }
-					: isFromWidth && !drag.isDragging
-						? { aspectRatio: String(target.startRatio) }
-						: { height: drag.height }
-			}
-		>
-			{isShown ? (
-				<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />
-			) : waiting != null ? (
-				<EmbedWaiting
-					target={target}
-					name={name}
-					poster={poster}
-					waiting={waiting}
-					onLoad={() => setIsAsked(true)}
-					onOpen={() => host.links.openUrl(url)}
-					onSettings={host.web?.frames.openSettings}
-				/>
-			) : null}
-			{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
-			{handles}
+		<div className="kioku-embed-stage">
+			<div
+				className="kioku-media-frame kioku-embed-frame"
+				data-video={target.isVideo && isShown ? '' : undefined}
+				data-resizing={drag.isDragging ? '' : undefined}
+				style={
+					hasShape
+						? { aspectRatio: String(target.ratio) }
+						: isFromWidth && !drag.isDragging
+							? { aspectRatio: String(target.startRatio) }
+							: { height: drag.height }
+				}
+			>
+				{isShown ? (
+					<iframe src={src} title={name} loading="lazy" {...FRAME_ATTRS} />
+				) : waiting != null ? (
+					<EmbedWaiting
+						target={target}
+						name={name}
+						poster={poster}
+						waiting={waiting}
+						onLoad={() => setIsAsked(true)}
+						onOpen={() => host.links.openUrl(url)}
+						onSettings={host.web?.frames.openSettings}
+					/>
+				) : null}
+				{!hasShape && !readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
+				{handles}
+			</div>
+			{/* Under the frame's corner, not over it, where the site draws its own title and controls */}
 			<Toolbar
 				url={url}
 				host={host}
