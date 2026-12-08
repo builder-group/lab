@@ -6,6 +6,7 @@ import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import type { THomeActions } from './home/Home';
 import { HomeWindow } from './home/HomeWindow';
+import { followSidebarSize } from './sidebar/sidebar-size';
 import { Opening } from './start/Opening';
 import {
 	forgetFolder,
@@ -31,6 +32,7 @@ export const App: React.FC = () => {
 	React.useEffect(() => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
+	React.useEffect(() => followSidebarSize(), []);
 	// Closing the window or quitting writes the open pages' typing first, also without a workspace open
 	React.useEffect(
 		() => onAppClosing(async () => workspaceRef.current?.openPages.flushBelow('')),

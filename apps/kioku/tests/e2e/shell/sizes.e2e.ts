@@ -50,6 +50,17 @@ async function setInterfaceSize(page: Page, scale: number): Promise<void> {
 	}, scale);
 }
 
+interface TSidebarAt {
+	row: number;
+	inset: number;
+	label: number;
+	icon: number;
+	band: number;
+	expectedRow: number;
+	expectedLabel: number;
+	expectedIcon: number;
+}
+
 test.describe('sizes by place', () => {
 	for (const scale of [1, 1.3]) {
 		test(`should size controls, fields and rows by their place at interface size ${String(scale)}`, async ({
@@ -99,6 +110,53 @@ test.describe('sizes by place', () => {
 				.toBe(regular);
 		});
 	}
+
+	test('should size the sidebar by the Mac’s sidebar size, its rows, labels and icons, and keep its bands and insets', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const nav = sidebar(page);
+		const row = nav.getByRole('treeitem').first();
+		const section = nav.getByRole('button', { name: 'Pages', exact: true });
+		const read = async (): Promise<TSidebarAt> => {
+			const [rowBox, navBox] = await Promise.all([box(row), box(nav)]);
+			const icon = await row.locator('svg, .icon-glyph').first().boundingBox();
+			return {
+				row: rowBox.height,
+				inset: rowBox.x - navBox.x,
+				label: await row.evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize)),
+				icon: icon?.height ?? 0,
+				band:
+					(await section.evaluate((el) => el.parentElement?.getBoundingClientRect().height)) ?? 0,
+				expectedRow: await token(page, '--h-sidebar-row'),
+				expectedLabel: await token(page, '--sidebar-text'),
+				expectedIcon: await token(page, '--icon-sidebar')
+			};
+		};
+		const sizes: Partial<Record<'small' | 'medium' | 'large', TSidebarAt>> = {};
+		for (const size of ['medium', 'small', 'large'] as const) {
+			await page.evaluate((next) => {
+				(
+					window as unknown as { __kioku: { setSidebarSize: (s: string) => void } }
+				).__kioku.setSidebarSize(next);
+			}, size);
+			await expect.poll(async () => (await read()).row).toBe((await read()).expectedRow);
+			const at = await read();
+			expect(at.label, size).toBe(at.expectedLabel);
+			expect(at.icon, size).toBe(at.expectedIcon);
+			sizes[size] = at;
+		}
+		const { small, medium, large } = sizes as Record<'small' | 'medium' | 'large', TSidebarAt>;
+		expect(small.row).toBeLessThan(medium.row);
+		expect(medium.row).toBeLessThan(large.row);
+		expect(small.label).toBeLessThan(medium.label);
+		expect(medium.label).toBeLessThan(large.label);
+		expect(small.expectedIcon).toBeLessThan(large.expectedIcon);
+		// A section's band and the selection's inset are the same at every size, as native's
+		expect(new Set([small.band, medium.band, large.band]).size).toBe(1);
+		expect(new Set([small.inset, medium.inset, large.inset]).size).toBe(1);
+	});
 
 	test('should keep ⌘K one size over results with long and short previews, and with none', async ({
 		page,

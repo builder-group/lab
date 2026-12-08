@@ -523,7 +523,11 @@
 	--h-row: round(calc(28px * var(--ui-scale)), 1px);
 	--h-row-lg: round(calc(32px * var(--ui-scale)), 1px);
 	--h-menu-row: var(--h-row-sm);
-	--h-sidebar-row: var(--h-row-lg);
+	/*
+	 * The sidebar's row at the Mac's sidebar size, `--sidebar-row`, Small 24, Medium 32, Large 40, set below by
+	 * `data-sidebar-size` on <html>
+	 */
+	--h-sidebar-row: round(calc(var(--sidebar-row) * var(--ui-scale)), 1px);
 	--h-palette-row: round(calc(40px * var(--ui-scale)), 1px);
 	/* A two-line row of the sidebar's and a pane's lists, such as a version's or a trashed page's */
 	--h-row-2: round(calc(44px * var(--ui-scale)), 1px);
@@ -570,7 +574,7 @@
 	/* A menu's and a list's row, and a page's icon in one */
 	--icon-row: var(--icon-base);
 	/* The sidebar's rows */
-	--icon-sidebar: var(--icon-lg);
+	--icon-sidebar: var(--sidebar-icon);
 	/*
 	 * The icon buttons of the window's top bars, the tab band, a tab's header, the peek's bar and the page panel's,
 	 * one size in all of them: a large control's box with an 18px icon on a plate, as macOS 27's toolbar items with glass
@@ -631,6 +635,41 @@
 	--z-toast: 600;
 	--z-drag: 650;
 	--z-tooltip: 700;
+}
+
+/*
+ * The Mac's sidebar size, System Settings › Appearance › Sidebar icon size, which every native sidebar follows and
+ * Kioku's sidebar and page panel too: rows 24, 32 and 40, labels 11, 13 and 15, icons 16, 18 and 20, measured on
+ * macOS 27's source list, AppKit's and SwiftUI's alike. A section's band, the selection's inset and corner and the gap
+ * between icon and label stay the same at every size, as native's. The window sets `data-sidebar-size` from Rust.
+ */
+:root {
+	--sidebar-row: 32px;
+	--sidebar-text: var(--text-sm);
+	--sidebar-leading: var(--text-sm--line-height);
+	--sidebar-icon: var(--icon-lg);
+}
+
+:root[data-sidebar-size='small'],
+[data-sidebar-size='small'] {
+	--sidebar-row: 24px;
+	--sidebar-text: var(--text-xs);
+	--sidebar-leading: var(--text-xs--line-height);
+	--sidebar-icon: var(--icon-base);
+}
+
+:root[data-sidebar-size='large'],
+[data-sidebar-size='large'] {
+	--sidebar-row: 40px;
+	--sidebar-text: var(--text-base);
+	--sidebar-leading: var(--text-base--line-height);
+	--sidebar-icon: var(--icon-xl);
+}
+
+/* A part of the window at a size of its own, such as an example on Settings › Components, works its sizes out again */
+[data-sidebar-size] {
+	--h-sidebar-row: round(calc(var(--sidebar-row) * var(--ui-scale)), 1px);
+	--icon-sidebar: var(--sidebar-icon);
 }
 
 /* MARK: - Sizes by place */
@@ -734,9 +773,19 @@
 @utility rows-sidebar {
 	--row-h: var(--h-sidebar-row);
 	--row-2-h: var(--h-row-2);
+	--row-text: var(--sidebar-text);
+	--row-leading: var(--sidebar-leading);
+	--row-icon: var(--icon-sidebar);
+	--row-gap: 8px;
+}
+
+/* A pane's lists and a page's, the sidebar's Medium rows, which don't follow the Mac's sidebar size, as native's don't */
+@utility rows-list {
+	--row-h: var(--h-row-lg);
+	--row-2-h: var(--h-row-2);
 	--row-text: var(--text-sm);
 	--row-leading: var(--text-sm--line-height);
-	--row-icon: var(--icon-sidebar);
+	--row-icon: var(--icon-lg);
 	--row-gap: 8px;
 }
 
@@ -750,12 +799,12 @@
  * action is too, such as Save version.
  */
 @utility density-pane {
-	@apply control-regular rows-sidebar;
+	@apply control-regular rows-list;
 	--field-h: var(--h-field);
 }
 
 @utility density-page {
-	@apply control-regular rows-sidebar;
+	@apply control-regular rows-list;
 	--field-h: var(--h-field);
 }
 

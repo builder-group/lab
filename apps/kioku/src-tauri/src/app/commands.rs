@@ -5,7 +5,7 @@
 //! the TypeScript bindings in `src/environment/host/bindings.gen.ts` and, in debug builds, the dev bridge's routes
 //! (`bridge.rs`). `cargo test export_bindings` writes the bindings and fails when they were stale.
 
-use crate::app::{closing, menu};
+use crate::app::{closing, menu, window};
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
@@ -162,6 +162,7 @@ commands![
     menu::reveal_workspace,
     menu::open_file,
     menu::open_url,
+    window::window_settings,
 ];
 
 /// The commands and events, for the Tauri handler and the bindings

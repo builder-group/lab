@@ -1,4 +1,6 @@
+use crate::common::KiokuError;
 use crate::environment::configs::app::APP_NAME;
+use crate::environment::system::{self, SidebarSize};
 use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
 use tauri::{AppHandle, Theme, Url, WebviewUrl, WebviewWindowBuilder};
@@ -66,6 +68,24 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     }
     window.show()?;
     return Ok(());
+}
+
+/// What the system's settings say about how the window looks, beyond the theme the web view knows. The window asks
+/// when it starts and again each time it becomes the key window, so a change in System Settings shows when the person
+/// comes back.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowSettings {
+    /// Appearance › Sidebar icon size, which sets the sidebar's rows, labels and icons
+    pub sidebar_size: SidebarSize,
+}
+
+#[tauri::command]
+#[specta::specta]
+pub fn window_settings() -> Result<WindowSettings, KiokuError> {
+    return Ok(WindowSettings {
+        sidebar_size: system::sidebar_size(),
+    });
 }
 
 /// The address a new window asks for, when it is the web's, which the browser opens; anything else is dropped
