@@ -135,7 +135,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-fill-hover data-popup-open:bg-fill-pressed rounded text-left transition-colors duration-100',
+					'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset rounded text-left transition-colors duration-100 outline-none',
 					className
 				)}
 			>
@@ -207,7 +207,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 						onPointerDown={drag?.start}
 						className={cn(
 							trigger,
-							'hover:bg-fill-hover data-popup-open:bg-fill-pressed',
+							'hover:bg-fill-hover active:bg-fill-pressed data-popup-open:bg-fill-pressed focus-visible:outline-ring-inset outline-none',
 							drag?.carried != null && 'opacity-40'
 						)}
 					>

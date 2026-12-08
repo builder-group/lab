@@ -81,7 +81,7 @@ const Database: React.FC = () => (
 /** Where a value shows, each setting its size as that place does */
 const PLACES = [
 	{
-		label: 'Table cell',
+		label: 'Table cell, list row',
 		className: 'text-(length:--content-table) [--value-text:var(--content-table)]'
 	},
 	{

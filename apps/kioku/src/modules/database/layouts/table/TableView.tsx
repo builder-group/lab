@@ -14,6 +14,7 @@ import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
 import { BODY_ROW } from './table-classes';
@@ -29,9 +30,6 @@ import { useColumnWidths } from './use-column-widths';
  * than nothing, opaque so the pinned Name column and the sticky header cover what scrolls under them.
  */
 const TABLE_FILL = '[--table-fill:var(--content-background,var(--base-200))]';
-// The table's text is page content at Notion's 14px, its values too, which are the app's 13px elsewhere
-const TABLE_TEXT =
-	'text-(length:--content-table) [font-weight:var(--content-weight)] [--value-text:var(--content-table)]';
 
 /**
  * Rows as a table, one column per shown property. Cells edit in place like Notion: click or Enter edits,
@@ -320,7 +318,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				className={cn(
 					'group/grid flex flex-col outline-none',
 					TABLE_FILL,
-					TABLE_TEXT,
+					ROW_TEXT,
 					QUIET_HOVER,
 					// A range or selected rows are the table's, never the browser's text selection
 					(isRange || selected.size > 0) && 'select-none'
@@ -570,7 +568,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			<div
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
-				className={cn('group/grid', TABLE_FILL, TABLE_TEXT)}
+				className={cn('group/grid', TABLE_FILL, ROW_TEXT)}
 			>
 				{foot}
 				{newPage === 'button' ? (

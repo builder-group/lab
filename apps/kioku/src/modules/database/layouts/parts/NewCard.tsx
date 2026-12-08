@@ -46,7 +46,7 @@ export const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () =
 				onBlur={finish}
 				placeholder="Type a name…"
 				aria-label="New page name"
-				className="text-base-content placeholder:text-faint w-full bg-transparent text-sm font-medium outline-none"
+				className="text-base-content placeholder:text-faint w-full bg-transparent text-(length:--content-card-title) leading-(--content-card-title-line) font-medium outline-none"
 			/>
 		</div>
 	);

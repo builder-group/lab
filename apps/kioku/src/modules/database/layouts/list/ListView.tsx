@@ -8,6 +8,7 @@ import { NewRow } from '../../rows/NewRow';
 import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { ROW_TEXT } from '../parts/row-text';
 import { RowProperties } from '../parts/RowProperties';
 
 /**
@@ -42,7 +43,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 		[columns, groupProperty]
 	);
 	return (
-		<div className="py-1">
+		<div className={cn('py-1', ROW_TEXT)}>
 			<div
 				ref={boxRef}
 				role="list"
@@ -166,7 +167,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
-			<span className="text-base-content label-fade flex-1 text-sm font-medium">
+			<span className="text-base-content label-fade flex-1 font-medium">
 				<ShownTitle path={row.path} />
 			</span>
 			<RowProperties

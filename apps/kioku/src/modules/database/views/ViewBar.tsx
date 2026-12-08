@@ -469,13 +469,11 @@ interface TTitleSwitch {
 }
 
 /*
- * A view's tab, Notion's: a pill 28px tall with the view's layout icon, the shown one on the selected fill and in
- * medium weight, marked `data-selected`
+ * A view's tab: the window's one look for the current one of a set, as the page panel's Info and Contents and the
+ * sidebar's tabs, a ghost button with the shown one on the selected fill, marked `data-selected`. At the regular
+ * size, as every control of the bar beside it, since a database's bar is a toolbar in content, not a top bar.
  */
-const TAB = cn(
-	buttonVariants({ variant: 'ghost', size: 'large' }),
-	'gap-1.5 rounded-full px-2.5 data-selected:font-medium'
-);
+const TAB = cn(buttonVariants({ variant: 'ghost', size: 'regular' }), 'px-2');
 
 /**
  * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own

@@ -26,8 +26,8 @@
 	/* A table's frame, and the rules between its cells */
 	--content-table-frame: color-mix(in oklab, var(--base-content) 13%, transparent);
 	--content-table-rule: color-mix(in oklab, var(--base-content) 9%, transparent);
-	/* A row page's property names */
-	--content-property-label: var(--subtle);
+	/* A property's name, over a table's column and beside a row page's value: Notion's secondary text in both */
+	--content-property-label: var(--muted);
 	/*
 	 * An empty block's name and an empty caption, a tint of the text so it reads alike on any background: Notion's
 	 * rgba(55, 53, 47, 0.3) on the white page, and its 28% of white in dark
