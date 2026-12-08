@@ -64,44 +64,50 @@
 
 :root {
 	/*
-	 * Page content's type scale, Notion's sizes: a page's title, and the smaller one of a peek and a database's own
-	 * page, body, headings, code (blocks, and inline code at 0.9em), tables, property rows, a block's smaller text (a
-	 * caption, a bookmark's title, Contents' rows), and muted meta with its line (a file's size, a bookmark's address, a
-	 * note under a block). The editor, read-only parts of review and history, and properties all read these. Controls
-	 * drawn inside a block, such as a code block's language or an empty image's bar, use the library's `--text-*` scale
-	 * instead. Every size here follows Page text size, `--page-text-scale` on <html>, which the app sets from the
-	 * person's setting on this device, 0.85 to 1.3 in 0.05 steps.
+	 * Page content's type scale, every size a ratio of one body size, `--content-body-base`: a page's title, and the
+	 * smaller one of a peek and a database's own page, body, headings, code (blocks, and inline code at 0.9em), tables,
+	 * property rows, a block's smaller text (a caption, a bookmark's title, Contents' rows), and muted meta with its line
+	 * (a file's size, a bookmark's address, a note under a block). The body is 15, as Tolaria's beside its 13pt chrome,
+	 * so a page keeps Notion's proportion of page to chrome (16 to 14) beside the Mac's 13pt chrome; the headings step
+	 * down from a 32 title so H1, H2 and H3 stay clearly apart, see docs/decisions/page-text-as-ratios.md. The editor,
+	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as a
+	 * code block's language or an empty image's bar, use the library's `--text-*` scale and Interface size instead.
+	 * Every size here follows Page text size, `--page-text-scale` on <html>, which the app sets from the person's
+	 * setting on this device, 0.85 to 1.3 in 0.05 steps. Heights are whole pixels, as the chrome's.
 	 */
 	--page-text-scale: 1;
-	--content-body: calc(16px * var(--page-text-scale));
+	--content-body-base: 15px;
+	--content-body: calc(var(--content-body-base) * var(--page-text-scale));
 	--content-line: 1.5;
 	/* Page content's text weight, Notion's 400 */
 	--content-weight: 400;
-	--content-title: calc(40px * var(--page-text-scale));
-	--content-title-sm: calc(32px * var(--page-text-scale));
-	--content-h1: calc(30px * var(--page-text-scale));
-	--content-h2: calc(24px * var(--page-text-scale));
-	--content-h3: calc(20px * var(--page-text-scale));
-	--content-code: calc(13.6px * var(--page-text-scale));
-	--content-table: calc(14px * var(--page-text-scale));
-	--content-property: calc(14px * var(--page-text-scale));
-	--content-caption: calc(14px * var(--page-text-scale));
-	--content-caption-line: calc(20px * var(--page-text-scale));
-	--content-meta: calc(12px * var(--page-text-scale));
-	--content-meta-line: calc(16px * var(--page-text-scale));
+	--content-title: calc(var(--content-body) * 2.125);
+	--content-title-sm: calc(var(--content-body) * 1.875);
+	--content-h1: calc(var(--content-body) * 1.75);
+	--content-h2: calc(var(--content-body) * 1.4);
+	--content-h3: calc(var(--content-body) * 1.2);
+	--content-code: calc(var(--content-body) * 0.85);
+	--content-table: calc(var(--content-body) * 0.875);
+	--content-property: calc(var(--content-body) * 0.875);
+	--content-caption: calc(var(--content-body) * 0.875);
+	--content-caption-line: round(calc(var(--content-body) * 1.25), 1px);
+	--content-meta: calc(var(--content-body) * 0.75);
+	--content-meta-line: round(calc(var(--content-body) * 1), 1px);
 	/* A board's or gallery's card: its title, and its values in the text's color, Notion's */
-	--content-card-title: calc(15px * var(--page-text-scale));
-	--content-card-title-line: calc(22.5px * var(--page-text-scale));
-	--content-card: calc(12px * var(--page-text-scale));
-	--content-card-line: calc(18px * var(--page-text-scale));
+	--content-card-title: calc(var(--content-body) * 0.9375);
+	--content-card-title-line: round(calc(var(--content-body) * 1.40625), 1px);
+	--content-card: calc(var(--content-body) * 0.75);
+	--content-card-line: round(calc(var(--content-body) * 1.125), 1px);
 	/* A property row under a page's title, and its name column, Notion's */
-	--content-property-row: calc(34px * var(--page-text-scale));
+	--content-property-row: round(calc(var(--content-body) * 2.125), 1px);
 	--content-property-name: 154px;
+	/* A table's row, which holds page text, Notion's 36 at a 16 body */
+	--content-table-row: round(calc(var(--content-body) * 2.25), 1px);
 	/*
 	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
 	 * or a callout's emoji
 	 */
-	--content-lead: calc(24px * var(--page-text-scale));
+	--content-lead: round(calc(var(--content-body) * 1.5), 1px);
 	/* A page's boxes, callouts and code, Notion's 10px */
 	--radius-content-box: 10px;
 	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */
@@ -116,8 +122,11 @@
 	/* Move to, and ⌘K, as wide as Notion's for its list and the preview beside it */
 	--w-dialog: 720px;
 	--w-palette: 1000px;
-	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
-	--w-page-column: 804px;
+	/*
+	 * A page's text column without full width, at the body's ratio of Notion's 708px of text inside 48px of padding on
+	 * each side: 754 at a 15 body, Tolaria's 760. It keeps its width as Page text size changes, as Notion's does.
+	 */
+	--w-page-column: calc(var(--content-body-base) * 50.25);
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
 	/*

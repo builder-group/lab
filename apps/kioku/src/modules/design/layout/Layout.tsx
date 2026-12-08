@@ -741,7 +741,7 @@ const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
 };
 
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
-	page: "Notion's 708px of text, about 70 characters a line",
+	page: "Notion's column at the body's ratio, 754px at a 15px body, about 70 characters a line",
 	wide: 'A page that holds tables, and this page',
 	full: 'The whole panel with even padding, for a full-width database'
 };

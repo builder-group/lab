@@ -42,7 +42,7 @@ export function sidePeekWidth(cardWidth: number, widths: { page: number; panel: 
 
 /**
  * What of the tab's card stays beside the sidebar at the least, without a side peek: 600px keeps 504px of a page's
- * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column is 708px.
+ * text, about 65 characters a line, inside the 45 to 75 that read comfortably, where the page's own column holds about 75.
  * With less, the sidebar gives way: at its first width only in the narrowest windows the app allows, and sooner as the
  * person widens it.
  */

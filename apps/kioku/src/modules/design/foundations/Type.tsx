@@ -16,7 +16,7 @@ export const TypeFoundations: React.FC = () => {
 		<div ref={setElement} className="contents">
 			<Section
 				title="Type"
-				doc="The system font, SF Pro on a Mac, for everything, and the system's monospace for code. The chrome reads macOS's text styles in the --text-* scale, with no tracking, and page content Notion's --content-* sizes."
+				doc="The system font, SF Pro on a Mac, for everything, and the system's monospace for code. The chrome reads macOS's text styles in the --text-* scale, with no tracking, and page content the --content-* sizes, each a ratio of one body size, --content-body-base."
 			>
 				<Row
 					label="App scale"

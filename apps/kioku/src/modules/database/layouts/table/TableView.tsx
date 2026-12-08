@@ -361,7 +361,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					{hasRowBoxes ? (
 						<div
 							className={cn(
-								'absolute bottom-0 -left-8 flex h-9 w-8 items-center justify-center',
+								'absolute bottom-0 -left-8 flex h-(--content-table-row) w-8 items-center justify-center',
 								selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
 							)}
 						>
@@ -501,7 +501,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										return (
 											<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
 												<td colSpan={columnCount + 1} className="p-0">
-													<div className="flex h-9 items-center px-2">
+													<div className="flex h-(--content-table-row) items-center px-2">
 														<NewRow
 															variant="button"
 															label={`New page in ${label}`}
@@ -522,7 +522,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												data-index={line.index}
 												className={BODY_ROW}
 											>
-												<td colSpan={columnCount + 1} className="h-9" />
+												<td colSpan={columnCount + 1} className="h-(--content-table-row)" />
 											</tr>
 										);
 									}
@@ -585,7 +585,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				{foot}
 				{newPage === 'button' ? (
 					// Notion's small button in a row's height, with no line under it
-					<div className="flex h-9 items-center px-2">
+					<div className="flex h-(--content-table-row) items-center px-2">
 						<NewRow variant="button" onCreate={(title) => onCreateIn(null, title)} />
 					</div>
 				) : null}

@@ -45,7 +45,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
-			'h-9 scroll-mt-10 p-0',
+			'h-(--content-table-row) scroll-mt-10 p-0',
 			column > 0 && NAME_CLEAR,
 			CELL_LINE,
 			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
@@ -86,7 +86,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			>
 				{editing?.column === 0 ? (
 					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
-					<div className="flex h-9 items-center gap-1.5 pr-4 pl-2">
+					<div className="flex h-(--content-table-row) items-center gap-1.5 pr-4 pl-2">
 						<PageIcon path={row.path} className="shrink-0" />
 						<TitleEditor
 							title={row.title}
@@ -123,7 +123,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}}
 							className={cn(
 								'flex cursor-text items-center pr-4 pl-2',
-								wrapped.has(TITLE) ? 'min-h-9 py-2' : cn('h-9', FADE)
+								wrapped.has(TITLE)
+									? 'min-h-(--content-table-row) py-2'
+									: cn('h-(--content-table-row)', FADE)
 							)}
 						>
 							<span
@@ -185,7 +187,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							setup={setupOf(property)}
 							className={cn(
 								'pl-2',
-								isWrapped && !isEditing ? 'min-h-9 py-2' : 'h-9',
+								isWrapped && !isEditing
+									? 'min-h-(--content-table-row) py-2'
+									: 'h-(--content-table-row)',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!isComputedType(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
@@ -300,7 +304,7 @@ const TitleEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-9 min-w-0 flex-1 bg-transparent font-medium outline-none"
+			className="text-base-content h-(--content-table-row) min-w-0 flex-1 bg-transparent font-medium outline-none"
 		/>
 	);
 };
@@ -318,12 +322,12 @@ export const EmptyRows: React.FC<{
 		<>
 			<tr className={BODY_ROW}>
 				<td colSpan={columns.length + 2} className="p-0">
-					<NewRow onCreate={onCreate} className="h-9" />
+					<NewRow onCreate={onCreate} className="h-(--content-table-row)" />
 				</td>
 			</tr>
 			{[0, 1].map((blank) => (
 				<tr key={blank} aria-hidden className={BODY_ROW}>
-					<td className={cn('h-9', CELL_LINE, PINNED)} />
+					<td className={cn('h-(--content-table-row)', CELL_LINE, PINNED)} />
 					{columns.map((property) => (
 						<td key={property.name} className={CELL_LINE} />
 					))}
