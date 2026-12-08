@@ -179,8 +179,8 @@ export interface TSave {
 }
 
 /**
- * The page's blocks as the editor shows them: without the leading level-1 heading that is the page's title when it
- * has no `title:` (the format's COMPATIBILITY, "Titles"), which the page shows as its title instead
+ * The page's blocks as the editor shows them: without `leading_heading`, which the editor's parse keeps only while
+ * that heading is the page's title (`isHeadingTitle`), shown as the title instead
  */
 export function shownBlocks(document: TMdDocument): TMdBlock[] {
 	return document.leading_heading != null ? document.blocks.slice(1) : document.blocks;

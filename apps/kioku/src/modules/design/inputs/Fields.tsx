@@ -258,7 +258,7 @@ const TilesRow: React.FC = () => {
 	return (
 		<Row
 			label="ChoiceTiles"
-			rule="Three to a row, an icon above the label; the choice is edged in primary and the arrows move it"
+			rule="Three to a row unless laid otherwise, an icon above the label; the choice is edged in primary, ← → move it a tile and ↑ ↓ a row of the grid as laid out"
 		>
 			<ChoiceTiles
 				label="Layout"

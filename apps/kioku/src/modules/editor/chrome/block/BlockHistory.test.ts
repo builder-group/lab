@@ -91,7 +91,6 @@ async function mount(
 		label: 'Page text',
 		plugins: [],
 		isReadOnly: () => false,
-		hasTitleKey: () => false,
 		onChange: () => undefined,
 		readText: options.readText,
 		onSaveRefused: (error) => {

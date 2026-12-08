@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+	box,
 	clickOnHover,
 	editor,
 	expect,
@@ -38,6 +39,17 @@ test.describe('templates', () => {
 		await expect(menu.getByRole('menuitem', { name: 'New template' })).toBeVisible();
 
 		await openTemplateMore(menu, 'Rest day');
+		// Matches a Mac's menu: the ⋯'s menu opens beside the whole row, which stays highlighted while it is open
+		const row = page.getByRole('menuitem', { name: /^Rest day/ });
+		const more = page
+			.getByRole('menu')
+			.filter({ has: page.getByRole('menuitem', { name: 'Set as default' }) });
+		await expect(more).toBeVisible();
+		const [rowAt, moreAt] = [await box(row), await box(more)];
+		// On the side the window has room on, here the left, as New sits at the window's right
+		expect(moreAt.x + moreAt.width).toBeLessThanOrEqual(rowAt.x);
+		expect(Math.abs(moreAt.y - rowAt.y)).toBeLessThan(8);
+		await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 		await page.getByRole('menuitem', { name: 'Set as default' }).click();
 		await expect
 			.poll(() => playground.read('daily/database.yaml'))

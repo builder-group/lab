@@ -281,12 +281,23 @@ export interface TAuthorLine {
 
 /**
  * How a review shows a page as the page does: its header with its icon and `title`, and its Markdown read-only
- * through the page's own renderer, with its changes against `before` marked when given. The page module uses this
- * one, so the shell provides both from it, see `Workbench`.
+ * through the page's own renderer, every block of it shown, with its changes against `before` marked when given. The
+ * page module uses this one, so the shell provides both from it, see `Workbench`.
  */
 export interface TPageRender {
 	header: (path: string, icon: TPageIcon | null, title: React.ReactNode) => React.ReactNode;
-	markdown: (path: string, markdown: string, before?: string) => React.ReactNode;
+	markdown: (path: string, markdown: string, options?: TPageRenderOptions) => React.ReactNode;
+}
+
+/** How `TPageRender.markdown` reads its Markdown */
+export interface TPageRenderOptions {
+	/** The part's text before a change, whose changes it marks */
+	before?: string;
+	/**
+	 * The Markdown is the page's body from its start, and its leading level-1 heading is the page's title, Rust's
+	 * `PageFile.isHeadingTitle`, which shows apart from it, so the heading doesn't show as a block too
+	 */
+	isHeadingTitle?: boolean;
 }
 
 export const PageRenderContext = React.createContext<TPageRender | null>(null);

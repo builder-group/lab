@@ -271,7 +271,7 @@ describe('KernelEditorCx class', () => {
 		// Prepare
 		// The text after a frontmatter with `title:`, whose leading level-1 heading is an ordinary heading
 		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
-		const { editor, view } = await mount(page, { hasTitleKey: true });
+		const { editor, view } = await mount(page);
 
 		// Act
 		view.dispatch(view.state.tr.insert(view.state.doc.content.size, heading('Next', 2)));
@@ -288,7 +288,7 @@ describe('KernelEditorCx class', () => {
 
 	it('should leave out a leading level-1 heading while it is the title, and keep it on a save', async () => {
 		// Prepare
-		const { editor, view, changes } = await mount('# Plan\n\nBeds\n');
+		const { editor, view, changes } = await mount('# Plan\n\nBeds\n', { isHeadingTitle: true });
 
 		// Act
 		type(view, 'Beds', '!');
@@ -298,6 +298,18 @@ describe('KernelEditorCx class', () => {
 		expect(lines(view)).toEqual(['Beds!']);
 		expect(editor.outline()).toEqual([]);
 		expect(changes).toEqual(['# Plan\n\nBeds!\n']);
+	});
+
+	it('should show a leading level-1 heading as a block unless told it is the title', async () => {
+		// Prepare: a part of a page, such as a gallery card's start or a review's first section, is told nothing
+		const page = '# Plan\n\nBeds\n';
+
+		// Act
+		const { editor, view } = await mount(page);
+
+		// Assert
+		expect(lines(view)).toEqual(['Plan', 'Beds']);
+		expect(editor.outline().map((h) => [h.level, h.text])).toEqual([[1, 'Plan']]);
 	});
 
 	it('should reveal a heading in a closed toggle without moving the caret', async () => {
@@ -478,7 +490,7 @@ function lines(view: EditorView): string[] {
 async function mount(
 	text: string,
 	options: {
-		hasTitleKey?: boolean;
+		isHeadingTitle?: boolean;
 		host?: TMarkdownHost;
 		readText?: () => Promise<string | null>;
 		onSaveRefused?: (error: unknown) => void;
@@ -492,7 +504,7 @@ async function mount(
 		label: 'Page text',
 		plugins: [],
 		isReadOnly: () => false,
-		hasTitleKey: () => options.hasTitleKey ?? false,
+		isHeadingTitle: () => options.isHeadingTitle ?? false,
 		onChange: (next) => changes.push(next),
 		readText: options.readText,
 		onSaveRefused:

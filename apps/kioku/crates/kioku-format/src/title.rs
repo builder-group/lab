@@ -77,7 +77,11 @@ pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> T
             source: Source::Key,
         };
     }
-    if let Some(heading) = &markdown.leading_heading {
+    if let Some(heading) = markdown
+        .leading_heading
+        .as_ref()
+        .filter(|_| is_heading_title(properties, markdown))
+    {
         return Title {
             written: escaped(&heading.text),
             source: Source::Heading,
@@ -87,6 +91,23 @@ pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> T
         written: escaped(names::stem_of(path)),
         source: Source::FileName,
     }
+}
+
+/// Whether the body's leading level-1 heading is the page's title rather than a block: it is on a page without
+/// `title:`, and a caller that shows the page's title shows it there and not as a block. With `title:` it is a
+/// heading like any other, and `kioku-markdown` reports it either way. `properties` and `markdown` as in [`of`].
+///
+/// ```
+/// use kioku_format::{frontmatter, title::is_heading_title};
+///
+/// let readme = "# Project\n\nInstall it.\n";
+/// assert!(is_heading_title(&frontmatter::parse(readme).0, &kioku_markdown::parse(readme)));
+/// let page = "---\ntitle: Notes\n---\n# Soil\n";
+/// assert!(!is_heading_title(&frontmatter::parse(page).0, &kioku_markdown::parse(page)));
+/// ```
+#[must_use]
+pub fn is_heading_title(properties: &Map<String, Value>, markdown: &Document) -> bool {
+    markdown.leading_heading.is_some() && !properties.contains_key(TITLE_KEY)
 }
 
 /// A page's `aliases:`, a list of names or one name, each trimmed, without empty ones

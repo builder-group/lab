@@ -24,14 +24,9 @@ export async function clickOnHover(
 	}).toPass();
 }
 
-/**
- * Opens a template's ⋯ menu in New's ▾ menu, from the ⋯ at its row's end, as a person clicks it: the submenu's trigger
- * lies over the whole row, so the menu is placed beside the row, and lets the pointer through to the row but at its ⋯
- */
+/** Opens a template's ⋯ menu in New's ▾ menu, from the ⋯ at its row's end, as a person clicks it */
 export async function openTemplateMore(scope: Page | Locator, title: string): Promise<void> {
-	const more = scope.getByRole('menuitem', { name: `More for ${title}` });
-	const at = await box(more);
-	await more.click({ position: { x: at.width - 16, y: at.height / 2 } });
+	await scope.getByRole('menuitem', { name: `More for ${title}` }).click();
 }
 
 /**

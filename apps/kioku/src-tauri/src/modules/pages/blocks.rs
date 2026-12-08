@@ -236,10 +236,8 @@ pub fn page_lines(text: &str) -> Vec<String> {
 /// The blocks of `document`, the page `text`, without its title: a page's leading heading is its title while it has
 /// no `title:`, which a card shows already
 fn body_blocks<'a>(document: &'a Document, text: &str) -> &'a [kioku_markdown::Block] {
-    let is_title = document.leading_heading.is_some()
-        && !kioku_format::frontmatter::parse(text)
-            .0
-            .contains_key("title");
+    let is_title =
+        kioku_format::title::is_heading_title(&kioku_format::frontmatter::parse(text).0, document);
     return &document.blocks[usize::from(is_title)..];
 }
 

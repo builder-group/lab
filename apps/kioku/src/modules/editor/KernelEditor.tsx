@@ -87,7 +87,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		webPdf,
 		openFrameSettings,
 		isTemplate = false,
-		hasTitleKey = false,
+		isHeadingTitle = false,
 		viewStateKey,
 		registry = BUILT_IN_REGISTRY,
 		DatabaseView,
@@ -103,8 +103,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
-	// Read when text comes in, which a retitle that adds `title:` follows
-	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
+	// Read when text comes in, which a retitle that moves the heading into `title:` follows
+	const handleIsHeadingTitle = useEventCallback(() => isHeadingTitle);
 	const handleChange = useEventCallback(onChange);
 	const handleWritten = useEventCallback((text: string) => (onWritten ?? onChange)(text));
 	const handleSaveRefused = useEventCallback(
@@ -319,7 +319,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
-			hasTitleKey: () => handleHasTitleKey(),
+			isHeadingTitle: () => handleIsHeadingTitle(),
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
 			onWritten: (text) => handleWritten(text),
@@ -423,8 +423,12 @@ export interface TKernelEditorProps {
 	isPart?: boolean;
 	/** The part's text before a change, to mark what changed in it with `markChanges` */
 	before?: string;
-	/** Whether the page has `title:`, so its text's leading level-1 heading shows, see `TKernelEditorOptions` */
-	hasTitleKey?: boolean;
+	/**
+	 * Whether the text's leading level-1 heading is the page's title, which the page shows above it, so it isn't a block
+	 * here: Rust's `PageFile.isHeadingTitle`. Left out, as for a part of a page, every block shows, see
+	 * `TKernelEditorOptions`
+	 */
+	isHeadingTitle?: boolean;
 	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */
