@@ -434,11 +434,10 @@ const OptionEditor: React.FC<{
 						? () => onChange(chosen.length > 1 ? chosen.slice(0, -1) : null)
 						: undefined
 				}
-				// The chosen option is highlighted, like Notion's, so Enter keeps it
-				initialHighlight={Math.max(
-					0,
-					isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? '')
-				)}
+				// Opens with the chosen options checked and none highlighted, as Notion's, so Enter keeps the value and
+				// closes; a query highlights its first match
+				initialHighlight={query !== '' ? 0 : -1}
+				onEnterWithoutHighlight={onDone}
 				// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
 				renderCreate={(name) => (
 					<OptionBadge property={property} option={name} className="min-w-0" />

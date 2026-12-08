@@ -103,7 +103,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
 			<ImportDialog shell={shell} onImportNew={onImportNew} />
-			<MoveDialog shell={shell} />
+			<MoveDialog />
 		</div>
 	);
 };

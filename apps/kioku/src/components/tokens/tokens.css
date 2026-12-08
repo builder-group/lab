@@ -561,7 +561,8 @@
 /*
  * A row of a list, such as a menu's, a picker's or Contents': rows abut, as AppKit's, and the highlighted one, by the
  * pointer or the keys alike, takes `--menu-highlight`'s look. In `accent` the row's text roles turn white, so its
- * label, icons, shortcut and chevron follow, while badges and emoji keep their colors. A row that is a plain button,
+ * label, icons, shortcut and chevron follow, while the values it shows, badges, chips, swatches and emoji, keep their
+ * own fills and colors. A row that is a plain button,
  * `list-row-hover`, highlights under the pointer and with keyboard focus, and so does a row around a button that
  * covers it, `list-row-proxy`, such as a panel's Back; `data-pin="hover"` pins the highlight.
  */
@@ -594,10 +595,29 @@
 			--subtle: var(--selection-content);
 			--faint: var(--selection-content);
 			--error-ink: var(--selection-content);
+			--row-value-surface: var(--overlay);
 			color: var(--selection-content);
 
 			&[data-intent='error'] {
 				--row-highlight: var(--error);
+			}
+
+			/*
+			 * A value the row shows keeps its own look on the blue, as Finder's tag dots stay colored in a selected
+			 * row: a badge, a chip, or what a part marks `data-row-value`, such as a color swatch, takes the list's
+			 * roles back, the `--row-rest-*` the base layer keeps on the row's list, and a translucent fill of its own sits on
+			 * `--row-value-surface`, the menu's surface.
+			 */
+			& :where([data-row-value], [data-slot='badge'], [data-slot='chip']) {
+				--base-content: var(--row-rest-base-content);
+				--muted: var(--row-rest-muted);
+				--subtle: var(--row-rest-subtle);
+				--faint: var(--row-rest-faint);
+				--error-ink: var(--row-rest-error-ink);
+			}
+
+			& :where([data-row-value]) {
+				color: var(--base-content);
 			}
 		}
 	}
@@ -861,6 +881,18 @@
 	textarea:focus-visible,
 	[contenteditable]:focus-visible {
 		outline: none;
+	}
+
+	/*
+	 * The text roles of a list of rows as they are before a row's highlight turns them white, which a value in the
+	 * highlighted row takes back, see `list-row`
+	 */
+	:where(:has(> .list-row)) {
+		--row-rest-base-content: var(--base-content);
+		--row-rest-muted: var(--muted);
+		--row-rest-subtle: var(--subtle);
+		--row-rest-faint: var(--faint);
+		--row-rest-error-ink: var(--error-ink);
 	}
 
 	/* Scrollbars that stay out of the way */

@@ -8,8 +8,8 @@ import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list drops down
- * under it, over what is below, with a check at the chosen row's end. `solid` is the push button's plate, for a form;
+ * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list opens over it
+ * with the chosen row on the value, under the pointer, as NSPopUpButton's does, with a check at the chosen row's end. `solid` is the push button's plate, for a form;
  * `ghost` has no bezel, its glyph on a small round fill, for a Settings row or a line of text such as a filter's
  * condition. Every choice of one value in a row, a panel or a form is a
  * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
@@ -62,8 +62,9 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>
+				{/* Over the trigger with the chosen row on its value, as NSPopUpButton opens under the pointer; Base UI drops
+				    it under the trigger instead where the window has no room */}
 				<SelectPrimitive.Positioner
-					alignItemWithTrigger={false}
 					align="start"
 					sideOffset={4}
 					collisionPadding={12}

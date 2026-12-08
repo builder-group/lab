@@ -99,6 +99,7 @@ test.describe('row drag', () => {
 			'Edit icon',
 			'Copy link',
 			'Duplicate',
+			'Move to…',
 			'Move to Trash'
 		]);
 		await expect(tableRow(page, 'Newsletter')).toHaveAttribute('aria-selected', 'true');

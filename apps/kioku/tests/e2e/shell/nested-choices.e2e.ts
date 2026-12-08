@@ -30,6 +30,18 @@ test.describe('nested choices', () => {
 			.filter({ has: page.getByRole('textbox', { name: 'Property name' }) });
 		await header(page, 'Tags').click();
 
+		// One focus mark at a time: ↓ takes the keys from the name into the rows, and the name's ring goes with them;
+		// ↑ brings both back
+		const name = page.getByRole('textbox', { name: 'Property name' });
+		await expect(name).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'solid');
+		await page.keyboard.press('ArrowDown');
+		await expect(page.getByRole('button', { name: 'Edit property' })).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'none');
+		await page.keyboard.press('ArrowUp');
+		await expect(name).toBeFocused();
+		await expect(name).toHaveCSS('outline-style', 'solid');
+
 		// A hover opens Edit property beside the menu, which stays, and the keys stay in the name
 		await page.getByRole('button', { name: 'Edit property' }).hover();
 		const edit = page.getByRole('dialog', { name: 'Edit property' });
@@ -173,7 +185,7 @@ test.describe('nested choices', () => {
 		await expect(panel).toBeHidden();
 	});
 
-	test('should drop a ⌄ choice’s list down under its control and close it on a pick', async ({
+	test('should open a ⌄ choice’s list over its control with the chosen value on it and close it on a pick', async ({
 		page,
 		playground
 	}) => {
@@ -182,14 +194,16 @@ test.describe('nested choices', () => {
 		const panel = page.getByRole('dialog', { name: 'View settings' });
 		await panel.getByRole('menuitem', { name: /^Group/ }).click();
 		const groupBy = panel.getByRole('combobox', { name: 'Group by' });
-		await groupBy.click();
 		const list = page.getByRole('listbox');
-		await expect(list).toBeVisible();
-		const [control, dropped] = [await box(groupBy), await box(list)];
-		expect(dropped.y).toBeGreaterThanOrEqual(control.y + control.height);
-		// Its rows start at the control's edge, inside the list's 4px of padding
-		expect(Math.abs(dropped.x - control.x)).toBeLessThanOrEqual(6);
+		const middle = (rect: { y: number; height: number }): number => rect.y + rect.height / 2;
 
+		// A click opens it over the control, as macOS's pop-up button, the chosen row on the value under the pointer
+		await groupBy.click();
+		await expect(list).toBeVisible();
+		const chosen = list.getByRole('option', { selected: true });
+		await expect
+			.poll(async () => Math.abs(middle(await box(chosen)) - middle(await box(groupBy))))
+			.toBeLessThanOrEqual(4);
 		await list.getByRole('option', { name: 'Size' }).click();
 		await expect(list).toBeHidden();
 		await expect(groupBy).toHaveText('Size');
