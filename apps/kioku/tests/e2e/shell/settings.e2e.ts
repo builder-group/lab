@@ -191,10 +191,21 @@ test.describe('settings', () => {
 		).toContainText('Theme');
 		await page.keyboard.press('Enter');
 		const main = page.getByRole('main', { name: 'Settings: Preferences' });
-		await expect(main.locator('[data-setting="theme"]')).toHaveAttribute('data-highlighted', '');
+		const theme = main.locator('[data-setting="theme"]');
+		await expect(theme).toHaveAttribute('data-highlighted', '');
+		// Its control has the keys, so the setting found can be changed at once
+		await expect(theme.locator(':focus')).toHaveCount(1);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toContainText(
 			'Search settings'
 		);
+
+		// The landing shows once: the section shown again later shows the row plain
+		await expect(theme).not.toHaveAttribute('data-highlighted');
+		const nav = sidebar(page).getByRole('navigation', { name: 'Settings sections' });
+		await nav.getByRole('button', { name: 'About', exact: true }).click();
+		await nav.getByRole('button', { name: 'Preferences', exact: true }).click();
+		await expect(theme).toBeVisible();
+		await expect(theme).not.toHaveAttribute('data-highlighted');
 	});
 
 	test('should list Components while Developer tools is on, by category from the sidebar and ⌘K, in both themes', async ({

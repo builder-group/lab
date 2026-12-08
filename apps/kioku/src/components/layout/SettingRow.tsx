@@ -3,13 +3,14 @@ import { cn } from '../lib';
 
 /**
  * A row of a `SettingsGroup`, a grouped form's on macOS 27, measured: 36px for a name alone, 40 with a regular
- * control, 52 with one line on what it does; the name at 13/16 and the line at 11/14 in the secondary tone on the
- * left, its control on the right, 10px in from the card's edges, a group hairline inset 10px above every row but the
- * first. A control sits 8px from the row's top and bottom, text 10px. Where the card is too narrow for both, the
- * control wraps under the text rather than running past the card's edge. `isStacked` puts the control below the
- * text, for examples that need the width. With `isAligned`, the text keeps a fixed column, so the controls of every
- * row start in one line, as on Settings › Components; a row narrower than the column and its control stacks.
- * `isHighlighted` washes it for a moment, such as when ⌘K lands on it.
+ * control, 52 with one line on what it does; the name at 13/16 and the line at 11/14 in `muted`, macOS's secondary
+ * label as its forms draw a subtitle, on the left, its control on the right, 10px in from the card's edges, a group
+ * hairline inset 10px above every row but the first. A control sits 8px from the row's top and bottom, text 10px.
+ * Where the card is too narrow for both, the control wraps under the text, still at the row's end, rather than running
+ * past the card's edge. `isStacked` puts the control below the text, for examples that need the width. With
+ * `isAligned`, the text keeps a fixed column, so the controls of every row start in one line, as on Settings ›
+ * Components; a row narrower than the column and its control stacks. `isHighlighted` washes it for a moment, such as
+ * when ⌘K lands on it.
  */
 export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 	const {
@@ -48,12 +49,7 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			>
 				<span className="text-base-content text-sm">{label}</span>
 				{description != null ? (
-					<span
-						className={cn(
-							'text-subtle text-xs text-pretty',
-							isPath && 'font-mono break-all select-text'
-						)}
-					>
+					<span className={cn('text-muted text-xs text-pretty', isPath && 'break-all select-text')}>
 						{description}
 					</span>
 				) : null}
@@ -66,7 +62,8 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 							? 'w-full'
 							: isAligned
 								? 'flex min-w-0 flex-1 flex-wrap items-center gap-2'
-								: 'flex max-w-full shrink-0 items-center gap-2'
+								: // Wrapped under the text, it keeps to the row's end, where every other row's control is
+									'ml-auto flex max-w-full shrink-0 items-center gap-2'
 					}
 				>
 					{children}
@@ -84,7 +81,7 @@ export interface TSettingRowProps extends Omit<React.ComponentProps<'div'>, 'chi
 	isStacked?: boolean;
 	/** The text keeps a fixed column, inside a card that is a size container (`@container`) */
 	isAligned?: boolean;
-	/** The description is a path, shown in full */
+	/** The description is a path, shown in full and selectable, in the system font as macOS shows paths */
 	isPath?: boolean;
 	isHighlighted?: boolean;
 	children?: React.ReactNode;
