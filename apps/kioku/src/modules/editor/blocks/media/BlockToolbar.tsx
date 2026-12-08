@@ -24,18 +24,20 @@ import {
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 	const { onMore, className, children } = props;
-	// A hairline only between groups, so ⋯ alone, as on a file without a reveal, has none before it
-	const hasTools = React.Children.toArray(children).length > 0;
 	return (
 		<Toolbar
 			aria-label="Block tools"
 			data-block-chrome=""
-			className={cn('kioku-block-toolbar', className)}
+			// A hairline only between groups, so ⋯ alone, as on a file without a reveal, has none before it
+			className={cn(
+				'kioku-block-toolbar [&>[data-slot=toolbar-separator]:first-child]:hidden',
+				className
+			)}
 		>
 			{children}
 			{onMore != null ? (
 				<>
-					{hasTools ? <ToolbarSeparator /> : null}
+					<ToolbarSeparator />
 					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
 						<EllipsisIcon />
 					</ToolbarButton>

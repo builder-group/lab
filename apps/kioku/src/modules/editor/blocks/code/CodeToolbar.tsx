@@ -66,7 +66,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 					}}
 					trigger={
 						// The toolbar's menu button, as Turn into is over selected text, at the block toolbar's size
-						<ToolbarMenuButton size="regular" aria-label="Language">
+						<ToolbarMenuButton aria-label="Language">
 							{languageLabel(language) ?? (language === '' ? 'Plain text' : language)}
 						</ToolbarMenuButton>
 					}

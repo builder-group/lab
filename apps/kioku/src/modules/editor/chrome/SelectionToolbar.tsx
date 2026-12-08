@@ -146,7 +146,6 @@ const ToolbarPopup: React.FC<{
 			) : (
 				<>
 					<ToolbarMenuButton
-						size="regular"
 						aria-label="Turn into"
 						aria-expanded={open === 'turn'}
 						data-popup-open={open === 'turn' ? '' : undefined}
@@ -180,7 +179,6 @@ const ToolbarPopup: React.FC<{
 					</ToolbarButton>
 					<ToolbarSeparator />
 					<ToolbarMenuButton
-						size="regular"
 						aria-label="Color"
 						aria-expanded={open === 'color'}
 						data-popup-open={open === 'color' ? '' : undefined}

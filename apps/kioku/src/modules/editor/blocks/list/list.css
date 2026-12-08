@@ -97,6 +97,11 @@
 	background: var(--primary);
 }
 
+/* Pressed, darker as macOS's check box under a click, the library's `CHECKBOX_BOX` alike */
+.kioku-kernel [data-kind='todo'] > .kk-lead:active::before {
+	filter: brightness(0.9);
+}
+
 /* The check, Lucide's at 12 of the box's 16 with the check box's bold stroke, as the library's `CheckIcon` draws it */
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::after {
 	content: '';
