@@ -189,6 +189,10 @@ test.describe('settings', () => {
 		await expect(
 			palette.getByRole('group', { name: 'Settings' }).getByRole('button').first()
 		).toContainText('Theme');
+		// The highlighted setting says beside the list what it is, as a page shows its glimpse there
+		await expect(palette.getByLabel('About Theme')).toContainText(
+			'Light, dark, or as macOS is set'
+		);
 		await page.keyboard.press('Enter');
 		const main = page.getByRole('main', { name: 'Settings: Preferences' });
 		const theme = main.locator('[data-setting="theme"]');

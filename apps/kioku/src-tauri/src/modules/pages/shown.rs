@@ -1,6 +1,6 @@
 //! What the sidebar, tabs, links and ⌘K show of every page and database by path: its title and its icon, pages'
 //! from the index and databases' from their `database.yaml`, so one call answers for both. A title shows as its
-//! words (`kioku_format::title::words`): its date mentions in words for the day, Today or 3 Dec 2026, and its page
+//! words (`kioku_format::title::words`): its date mentions in words for the day, Today or Dec 3, 2026, and its page
 //! links as the titles of the pages they name.
 
 use crate::modules::database::schema::Schemas;
@@ -45,7 +45,7 @@ pub fn titles_in(
 #[serde(rename_all = "camelCase")]
 pub struct PageTitles {
     /// Each title in words as they show on `today`, by path, a database's by its folder: a date mention as Today or
-    /// "3 Dec 2026", a page link as its page's title, `""` for an untitled page
+    /// "Dec 3, 2026", a page link as its page's title, `""` for an untitled page
     pub shown: HashMap<String, String>,
     /// Each title as `title:` holds it, by path, where it isn't its words as shown, which a rename's Undo gives back
     pub written: HashMap<String, String>,

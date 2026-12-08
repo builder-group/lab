@@ -7,9 +7,12 @@ import {
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
+	FolderOpenIcon,
+	GitCompareArrowsIcon,
 	HistoryIcon,
 	IconButton,
 	Kbd,
+	ListTodoIcon,
 	Menu,
 	MenuContent,
 	MenuFoot,
@@ -26,6 +29,7 @@ import {
 	PlusIcon,
 	PointerMenu,
 	ResizeRail,
+	Row,
 	SearchFieldButton,
 	SettingsIcon,
 	SidebarSection,
@@ -34,6 +38,7 @@ import {
 	Table2Icon,
 	toasts,
 	Tooltip,
+	Trash2Icon,
 	TreeRow,
 	tryOrTell,
 	useScrollEdges,
@@ -285,7 +290,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
-				{/* The setup card, in Pages only, above the background work and the bottom bar */}
+				{/* The setup row, in Pages only, above the background work and the bottom bar */}
 				{mode === 'pages' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
@@ -472,7 +477,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const name = useFeatureState(workspace.tree.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
-	// The workspace menu brings the setup card back while it is put away with steps left
+	// The workspace menu brings the setup row back while it is put away with steps left
 	const hasSetupLeft = useCompute(shell.setup.$state, (state) => state.open.length > 0);
 	const isSetupRestorable = useFeatureState(shell.setup.$isDismissed) && hasSetupLeft;
 	return (
@@ -494,11 +499,14 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
 			<MenuContent side="top" align="start" className="w-(--w-menu)">
-				<div className="text-base-content flex items-center gap-2 px-2 py-1.5 text-sm font-medium">
-					<Avatar name={name} size="md" />
+				{/*
+				 * The workspaces as Notion's switcher lists them, one row each at the menu's height: the open one first,
+				 * checked and not a row to choose, then the others opened lately on this device
+				 */}
+				<Row isChecked className="font-semibold">
+					<Avatar name={name} size="xs" />
 					<span className="truncate">{name}</span>
-				</div>
-				<MenuSeparator />
+				</Row>
 				{recent.map((path) => {
 					const folder = folderName(path);
 					return (
@@ -508,7 +516,11 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 						</MenuItem>
 					);
 				})}
-				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
+				<MenuSeparator />
+				<MenuItem onClick={onSwitch}>
+					<FolderOpenIcon />
+					Open another workspace…
+				</MenuItem>
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
 				{isSetupRestorable ? (
 					<MenuItem
@@ -517,11 +529,15 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 							shell.showMode('pages');
 						}}
 					>
+						<ListTodoIcon />
 						Finish setting up
 					</MenuItem>
 				) : null}
 				{/* A rare action, as Notion keeps Trash at its sidebar's foot */}
-				<MenuItem onClick={() => shell.openTrash()}>Trash</MenuItem>
+				<MenuItem onClick={() => shell.openTrash()}>
+					<Trash2Icon />
+					Trash
+				</MenuItem>
 				<MenuSeparator />
 				{/* Which Kioku this is, and the license it comes under; Settings › About has the rest */}
 				<MenuFoot>
@@ -571,7 +587,10 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 
 	return (
 		<MenuSubmenu>
-			<MenuSubTrigger>Branch</MenuSubTrigger>
+			<MenuSubTrigger>
+				<GitCompareArrowsIcon />
+				Branch
+			</MenuSubTrigger>
 			<MenuSubContent>
 				<MenuRadioGroup value={current} onValueChange={(branch: string) => switchTo(branch)}>
 					{branches.map((branch) => (

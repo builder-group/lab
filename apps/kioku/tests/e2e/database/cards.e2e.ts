@@ -57,7 +57,7 @@ async function expectCards(page: Page, shownOfEmpty: number): Promise<void> {
 	await expect(full).toContainText('Susanna Clarke');
 	await expect(full).toContainText('5');
 	await expect(full).toContainText('Fiction');
-	await expect(full).toContainText('30 Nov 2026');
+	await expect(full).toContainText('Nov 30, 2026');
 	await expect(full.getByRole('checkbox', { name: 'Owned' })).toBeChecked();
 	await expect(full).toContainText('Owned');
 

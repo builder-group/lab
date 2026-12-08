@@ -123,6 +123,9 @@
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
+	/* Home's column of Kioku's mark and the ways to start, beside the workspaces, and its welcome on a first start */
+	--w-home-aside: 216px;
+	--w-welcome: 360px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*
@@ -243,13 +246,16 @@
 	background-color: var(--base-100);
 }
 
-/* Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, the current one stronger */
+/*
+ * Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, and the current one, as macOS's find
+ * indicator draws it, in the full yellow with dark text, so it stands apart from the others at a glance in both themes
+ */
 ::highlight(kioku-find) {
 	background-color: color-mix(in oklch, var(--warning) 25%, transparent);
 	color: inherit;
 }
 
 ::highlight(kioku-find-current) {
-	background-color: color-mix(in oklch, var(--warning) 60%, transparent);
-	color: inherit;
+	background-color: var(--warning);
+	color: var(--warning-content);
 }

@@ -278,7 +278,7 @@ pub enum Days {
     /// As written, `2026-12-03`, a range's ends joined by ` → `: for a file name, a link by title and the title
     /// order, which stay the same as the days pass
     Written,
-    /// In words, as the body's mentions show them: Today, Tomorrow or Yesterday near `today`, else "3 Dec 2026", with
+    /// In words, as the body's mentions show them: Today, Tomorrow or Yesterday near `today`, else "Dec 3, 2026", with
     /// a time "09:30"
     Shown {
         /// The reader's day
@@ -297,7 +297,7 @@ pub enum Days {
 ///
 /// let on = Days::Shown { today: NaiveDate::from_ymd_opt(2026, 12, 3).unwrap() };
 /// assert_eq!(words("@2026-12-03", on, |_| None), "Today");
-/// assert_eq!(words("Plan for @2026-12-24", on, |_| None), "Plan for 24 Dec 2026");
+/// assert_eq!(words("Plan for @2026-12-24", on, |_| None), "Plan for Dec 24, 2026");
 /// assert_eq!(words("Plan for 2026-12-03", on, |_| None), "Plan for 2026-12-03");
 /// assert_eq!(
 ///     words("Review of [[van/wiring]]", Days::Written, |_| Some("Wiring".into())),
@@ -391,7 +391,7 @@ fn date_words(start: Option<&str>, end: Option<&str>, days: Days) -> String {
     }
 }
 
-/// `2026-12-03T09:30` as "Today 09:30" on that day, else "3 Dec 2026 09:30", with the year only `with_year`
+/// `2026-12-03T09:30` as "Today 09:30" on that day, else "Dec 3, 2026 09:30", with the year only `with_year`
 fn moment_words(value: &str, with_year: bool, today: NaiveDate) -> String {
     let (day, time) = value.split_once('T').unwrap_or((value, ""));
     let Ok(date) = NaiveDate::parse_from_str(day, "%Y-%m-%d") else {
@@ -408,8 +408,8 @@ fn moment_words(value: &str, with_year: bool, today: NaiveDate) -> String {
     let words = near.unwrap_or_else(|| {
         let month = MONTHS[date.month0() as usize];
         match with_year {
-            true => format!("{} {month} {}", date.day(), date.year()),
-            false => format!("{} {month}", date.day()),
+            true => format!("{month} {}, {}", date.day(), date.year()),
+            false => format!("{month} {}", date.day()),
         }
     });
     match time {
@@ -666,9 +666,12 @@ mod tests {
         assert_eq!(shown("@2026-12-03"), "Today");
         assert_eq!(shown("@2026-12-04"), "Tomorrow");
         assert_eq!(shown("Notes for @2026-12-02"), "Notes for Yesterday");
-        assert_eq!(shown("@2026-12-24T09:30"), "24 Dec 2026 09:30");
-        assert_eq!(shown("@2026-12-01/2026-12-05"), "1 Dec → 5 Dec 2026");
-        assert_eq!(shown("@2026-12-30/2027-01-02"), "30 Dec 2026 → 2 Jan 2027");
+        assert_eq!(shown("@2026-12-24T09:30"), "Dec 24, 2026 09:30");
+        assert_eq!(shown("@2026-12-01/2026-12-05"), "Dec 1 → Dec 5, 2026");
+        assert_eq!(
+            shown("@2026-12-30/2027-01-02"),
+            "Dec 30, 2026 → Jan 2, 2027"
+        );
         assert_eq!(shown("@{{date:iso}}"), "Today");
         // Only a mention reads as a date in words: a day written as text stays as written
         assert_eq!(shown("Plan for 2026-12-04"), "Plan for 2026-12-04");

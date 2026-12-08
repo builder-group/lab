@@ -199,8 +199,8 @@ test.describe('filters and sorts', () => {
 		page,
 		playground
 	}) => {
-		// A Wednesday; Daily's view shows this week, Monday 12 to Sunday 18 October, of its days from 7 September to
-		// 5 November
+		// A Wednesday; Daily's view shows this week, Monday, October 12 to Sunday, October 18, of its days from
+		// September 7 to November 5
 		await page.clock.setFixedTime(new Date('2026-10-14T10:00:00'));
 		await playground.open(page);
 		await openDatabase(page, 'Daily');
@@ -228,7 +228,7 @@ test.describe('filters and sorts', () => {
 			'One month from now'
 		]);
 		await page.getByRole('option', { name: 'One week ago' }).click();
-		// From 7 October on
+		// From October 7 on
 		await expect(
 			chips.getByRole('group', { name: 'Date is on or after One week ago' })
 		).toBeVisible();

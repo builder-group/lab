@@ -318,7 +318,7 @@ day     = digit , digit , digit , digit , "-" , digit , digit , "-" , digit , di
 
 - A mention is a day, `@2026-12-02`, a day and time, `@2026-12-02T09:30`, or a range, `@2026-11-23/2026-11-29`, whose ends MAY have times. The hour is 00 to 23 and the minute 00 to 59, and a day that doesn't exist, such as `@2026-02-30`, is text. Times are in the reader's time zone.
 - The `@` starts a word: after a letter or digit of any script, `_`, `@`, `.`, `/`, `-` or `\` it is text. The mention ends a word: followed by a letter or digit, `_`, `/`, `-`, a `.` and a letter or digit, or a `:` after a time or before a digit, it is text. So `me@2026-12-02.com` is an email address, and `@2026-12-02: bring the plan` is a mention.
-- A reader shows a mention as a date in its own words, such as "Today" or "2 Dec 2026", so the file stays the same while the words follow the calendar. A mention has no label.
+- A reader shows a mention as a date in its own words, such as "Today" or "Dec 2, 2026", so the file stays the same while the words follow the calendar. A mention has no label.
 - In a database's template, `@{{date:iso}}` is a mention of the day a page is made for.
 
 <a id="ex-date-mentions"></a>

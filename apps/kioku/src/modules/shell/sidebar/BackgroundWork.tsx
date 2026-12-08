@@ -9,10 +9,9 @@ import type { TAgentBurst } from '../agents/AgentActivityCx';
 import type { ShellCx } from '../ShellCx';
 
 /**
- * A small status card just above the sidebar's bottom bar, in the slot of the setup card, only while
- * something runs in the background: an import from Notion with its phase and count, a backup, the index reading many
- * pages, or an agent editing pages. Kioku's dot-grid loader leads it, or the agent's mark, and work that knows how far it is shows the
- * setup card's progress bar. With several at once, the one that started last shows and the others are counted, "+1".
+ * A small status card just above the sidebar's bottom bar, only while something runs in the background: an import
+ * from Notion with its phase and count, a backup, the index reading many pages, or an agent editing pages. Kioku's
+ * dot-grid loader leads it, or the agent's mark, and work that knows how far it is shows a progress bar. With several at once, the one that started last shows and the others are counted, "+1".
  * A click opens where the work can be followed or acted on.
  */
 export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {

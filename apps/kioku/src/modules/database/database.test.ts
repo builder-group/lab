@@ -76,7 +76,7 @@ describe('databases', () => {
 				{ path: null, title: 'Wealth' }
 			])
 		).toBe('Health, Wealth');
-		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('23 Nov → 29 Nov 2026');
+		expect(formatValue({ start: '2026-11-23', end: '2026-11-29' })).toBe('Nov 23 → Nov 29, 2026');
 		expect(formatValue({ error: 'A depends on itself' })).toBe('Error: A depends on itself');
 		expect(formatValue(8123.4567)).toBe('8123.46');
 	});

@@ -50,6 +50,7 @@ import type { ShellCx } from '../ShellCx';
 import { shellShortcuts } from '../shortcuts';
 import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
 import { useDeveloperTools } from './developer-tools';
+import { settingsEntry } from './settings-entries';
 import { SIZE_RANGE, useInterfaceSize, usePageTextSize, type TSize } from './sizes';
 
 /**
@@ -204,7 +205,7 @@ const PreferencesSection: React.FC = () => {
 	return (
 		<>
 			<SettingsGroup title="Appearance">
-				<Setting id="theme" label="Theme" description="Light, dark, or as macOS is set">
+				<Setting id="theme" label="Theme">
 					<SegmentedControl<TTheme>
 						value={theme}
 						onValueChange={setTheme}
@@ -215,25 +216,13 @@ const PreferencesSection: React.FC = () => {
 						]}
 					/>
 				</Setting>
-				<Setting
-					id="interface-size"
-					label="Interface size"
-					description="The sidebar, bars, menus and Settings"
-				>
+				<Setting id="interface-size" label="Interface size">
 					<SizeSlider label="Interface size" size={interfaceSize} />
 				</Setting>
-				<Setting
-					id="page-text-size"
-					label="Page text size"
-					description="Text in pages and databases"
-				>
+				<Setting id="page-text-size" label="Page text size">
 					<SizeSlider label="Page text size" size={pageTextSize} />
 				</Setting>
-				<Setting
-					id="wrap-code"
-					label="Wrap code"
-					description="Long lines in code blocks wrap instead of scrolling"
-				>
+				<Setting id="wrap-code" label="Wrap code">
 					<Switch
 						aria-label="Wrap code"
 						checked={codeWrap.isWrapped}
@@ -242,33 +231,21 @@ const PreferencesSection: React.FC = () => {
 				</Setting>
 			</SettingsGroup>
 			<SettingsGroup title="Pages">
-				<Setting
-					id="week-start"
-					label="Start week on Monday"
-					description="Calendars and new weekly repeats start their week on Monday, else on Sunday"
-				>
+				<Setting id="week-start" label="Start week on Monday">
 					<Switch
 						aria-label="Start week on Monday"
 						checked={weekStart.isMonday}
 						onCheckedChange={(checked) => weekStart.set(checked)}
 					/>
 				</Setting>
-				<Setting
-					id="smart-quotes"
-					label="Smart quotes"
-					description="Typed quotes and apostrophes curl, except in code and equations"
-				>
+				<Setting id="smart-quotes" label="Smart quotes">
 					<Switch
 						aria-label="Smart quotes"
 						checked={smartQuotes.isOn}
 						onCheckedChange={(checked) => smartQuotes.set(checked)}
 					/>
 				</Setting>
-				<Setting
-					id="load-embeds"
-					label="Load embeds"
-					description="Videos, maps, playlists and other pages load as they come into view, or each on a click"
-				>
+				<Setting id="load-embeds" label="Load embeds">
 					<Select<TFrameLoading>
 						variant="ghost"
 						label="Load embeds"
@@ -279,11 +256,7 @@ const PreferencesSection: React.FC = () => {
 				</Setting>
 			</SettingsGroup>
 			<SettingsGroup title="App">
-				<Setting
-					id="open-on-start"
-					label="Open on start"
-					description="What opens when you start Kioku"
-				>
+				<Setting id="open-on-start" label="Open on start">
 					<Select<TOpenOnStart>
 						variant="ghost"
 						label="Open on start"
@@ -292,11 +265,7 @@ const PreferencesSection: React.FC = () => {
 						options={OPEN_ON_START}
 					/>
 				</Setting>
-				<Setting
-					id="developer-tools"
-					label="Developer tools"
-					description="Settings lists Components, the app's parts in their states, for people who build Kioku"
-				>
+				<Setting id="developer-tools" label="Developer tools">
 					<Switch
 						aria-label="Developer tools"
 						checked={developerTools.isOn}
@@ -345,11 +314,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<>
 			<SettingsGroup title="General">
-				<Setting
-					id="workspace-name"
-					label="Name"
-					description="Shown in the sidebar. Saved in the workspace, so it goes wherever the workspace goes."
-				>
+				<Setting id="workspace-name" label="Name">
 					<TextSetting
 						key={name}
 						label="Workspace name"
@@ -375,11 +340,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 				</Setting>
 			</SettingsGroup>
 			<SettingsGroup title="Connections">
-				<Setting
-					id="agents"
-					label="Agents"
-					description="Let Claude Code or another app read and edit this workspace, with every change credited"
-				>
+				<Setting id="agents" label="Agents">
 					<Button variant="solid" size="regular" onClick={() => shell.$isConnectOpen.set(true)}>
 						Connect an agent…
 					</Button>
@@ -400,7 +361,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 
 /**
  * The workspace's versions and their copy elsewhere, one flow on one page: backing up to a git repository and syncing
- * through it, see `SyncSettings`, first, since History's backup badge and the setup card land on it, then when versions
+ * through it, see `SyncSettings`, first, since History's backup badge and the setup row land on it, then when versions
  * are made and the name they carry. All of it is kept on this Mac, for this workspace.
  */
 const VersionsSection: React.FC = () => {
@@ -541,24 +502,16 @@ const AboutSection: React.FC = () => {
 						Copy
 					</Button>
 				</Setting>
-				<Setting id="license" label="License" description="GNU Affero General Public License v3.0">
+				<Setting id="license" label="License">
 					<LinkButton url={appConfig.links.license}>Read</LinkButton>
 				</Setting>
-				<Setting
-					id="notices"
-					label="Third-party software"
-					description="The open-source libraries and fonts Kioku is built with, and their licenses"
-				>
+				<Setting id="notices" label="Third-party software">
 					<LinkButton url={appConfig.links.notices}>Read</LinkButton>
 				</Setting>
-				<Setting
-					id="source"
-					label="Source code"
-					description="Kioku is open source, built in the open"
-				>
+				<Setting id="source" label="Source code">
 					<LinkButton url={appConfig.links.source}>Open</LinkButton>
 				</Setting>
-				<Setting id="issues" label="Report a problem" description="Issues and ideas are welcome">
+				<Setting id="issues" label="Report a problem">
 					<LinkButton url={appConfig.links.issues}>Open</LinkButton>
 				</Setting>
 			</SettingsGroup>
@@ -577,11 +530,19 @@ const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 
 /**
  * A setting's row, `SettingRow`, by its entry in `SETTINGS_ENTRIES`, which ⌘K finds: the row ⌘K lands on scrolls into
- * view and is highlighted for a moment
+ * view and is highlighted for a moment. The line under its label is its entry's, which ⌘K's preview shows too, unless
+ * the row gives one of its own, such as the folder's path.
  */
 const Setting: React.FC<TSettingProps> = (props) => {
-	const { id, ...rest } = props;
-	return <SettingRow data-setting={id} isHighlighted={useSettingFocus(id)} {...rest} />;
+	const { id, description = settingsEntry(id)?.description, ...rest } = props;
+	return (
+		<SettingRow
+			data-setting={id}
+			isHighlighted={useSettingFocus(id)}
+			description={description}
+			{...rest}
+		/>
+	);
 };
 
 interface TSettingProps extends Omit<TSettingRowProps, 'isHighlighted' | 'isAligned'> {

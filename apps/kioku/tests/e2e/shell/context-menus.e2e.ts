@@ -1,4 +1,4 @@
-import { clickOnHover, editor, expect, openDatabase, sidebar, test } from '../test';
+import { clickOnHover, editor, expect, openDatabase, sidebar, test, windowTabs } from '../test';
 
 test.describe('right-click menus', () => {
 	test('should open the block menu from a block’s handle and a sidebar row’s menu from the row', async ({
@@ -23,6 +23,28 @@ test.describe('right-click menus', () => {
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toContain('garden-plan.md');
+	});
+
+	test('should give focus back without a ring after Escape closes a tab’s menu', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tree = sidebar(page).getByRole('tree', { name: 'Pages' });
+		const row = tree.getByRole('treeitem', { name: 'Welcome' });
+		await row.click();
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click({ modifiers: ['Meta'] });
+		await expect(windowTabs(page)).toHaveCount(2);
+		await row.click();
+		await expect(row).toBeFocused();
+
+		// The row clicked last gets focus back, without the ring a keyboard user would see
+		await windowTabs(page).last().click({ button: 'right' });
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toBeHidden();
+		await expect(row).toBeFocused();
+		await expect(sidebar(page).locator(':focus-visible')).toHaveCount(0);
 	});
 
 	test('should open a row’s menu from a table row and a board card, as Notion’s', async ({

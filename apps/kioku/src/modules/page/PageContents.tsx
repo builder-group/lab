@@ -63,12 +63,14 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						onMouseDown={(e) => e.preventDefault()}
 						onClick={() => editor?.reveal(heading.pos)}
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
-						// The side lists' rows, History's beside it: the sidebar's corner and its selection for the current one
+						// The side lists' rows, History's beside it, as the sidebar's: every heading in the label color, so none
+						// reads as disabled, the current one in the sidebar's selection with its label semibold, and hover a
+						// lighter fill than the selection
 						className={cn(
-							'focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start rounded-(--radius-sidebar-row) pr-2 text-left text-sm',
+							'text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start rounded-(--radius-sidebar-row) pr-2 text-left text-sm',
 							heading.pos === current
-								? 'bg-fill-sidebar-selected text-base-content'
-								: 'text-muted hover:bg-fill-hover hover:text-base-content active:bg-fill-pressed'
+								? 'bg-fill-sidebar-selected font-semibold'
+								: 'hover:bg-fill-sidebar-hover active:bg-fill-pressed'
 						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>

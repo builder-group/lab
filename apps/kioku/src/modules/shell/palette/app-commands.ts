@@ -122,7 +122,9 @@ export const APP_COMMANDS: TAppCommand[] = [
 		icon: SettingsIcon,
 		label: 'Settings',
 		menu: 'open_settings',
-		keywords: ['preferences', 'theme', 'workspace name', 'about', 'version']
+		keywords: ['preferences', 'theme', 'workspace name', 'about', 'version'],
+		description:
+			"Preferences on this Mac, such as the theme, this workspace's name, connections, versions and backup, and the keyboard shortcuts"
 	},
 	{
 		id: 'trash',
@@ -171,6 +173,8 @@ export interface TAppCommand {
 	menu?: AppMenu;
 	/** Other words it is found by, such as "changes" for Versions */
 	keywords?: string[];
+	/** What it opens, for one whose name doesn't say, shown in ⌘K's preview */
+	description?: string;
 	/** Shown only for a matching query, not in the list before typing */
 	isSearchOnly?: boolean;
 	isAvailable?: (context: TCommandContext) => boolean;

@@ -122,7 +122,7 @@ export class FileTree {
 
 	/**
 	 * A page's or database's title in words as it shows today, `""` for an untitled one, as Rust reads it
-	 * (`commands.pageTitles`): a date mention as Today or "3 Dec 2026", a page link as its page's title. For a path
+	 * (`commands.pageTitles`): a date mention as Today or "Dec 3, 2026", a page link as its page's title. For a path
 	 * gone since, the title it had. A plain folder, and a path Rust never read, such as one only an old version had, is
 	 * called by its name.
 	 */

@@ -95,30 +95,28 @@ export const App: React.FC = () => {
 		}
 	}, [openPath]);
 
-	// A new folder, named in the save panel as any new document is, which opening sets up as `start` says: bare for
-	// a new workspace, or the example for the tour
-	const newFolder = React.useCallback(
-		async (start: WorkspaceStart) => {
-			const kind = start === 'sample' ? 'sample workspace' : 'workspace';
-			const path = await save({
-				title: start === 'sample' ? 'New sample workspace' : 'New workspace',
-				defaultPath: start === 'sample' ? 'Sample workspace' : 'Notes'
+	// A new folder, named in the save panel as any new document is, which opening sets up bare
+	const newFolder = React.useCallback(async () => {
+		const path = await save({ title: 'New workspace', defaultPath: 'Notes' });
+		if (path == null) {
+			return;
+		}
+		// Only a new folder is set up, so a folder chosen again in the panel is left as it is
+		if (await commands.folderExists(path)) {
+			toasts.add({
+				title: `“${path.split('/').pop() ?? path}” is already there`,
+				description: 'Choose a new name for the workspace.'
 			});
-			if (path == null) {
-				return;
-			}
-			// Only a new folder is set up, so a folder chosen again in the panel is left as it is
-			if (await commands.folderExists(path)) {
-				toasts.add({
-					title: `“${path.split('/').pop() ?? path}” is already there`,
-					description: `Choose a new name for the ${kind}.`
-				});
-				return;
-			}
-			await openPath(path, start);
-		},
-		[openPath]
-	);
+			return;
+		}
+		await openPath(path, 'bare');
+	}, [openPath]);
+
+	// The tour asks nothing, as a sample shouldn't: it opens in Kioku's own folder for it, set up as the example the
+	// first time and as it was left after that
+	const takeTour = React.useCallback(async () => {
+		await openPath(await commands.tourFolder(), 'sample');
+	}, [openPath]);
 
 	const importNew = React.useCallback(async () => {
 		const path = await open({
@@ -177,10 +175,10 @@ export const App: React.FC = () => {
 			void openRecent(folder).then((cx) => {
 				cx?.tabs.open(page);
 			}),
-		onNewWorkspace: () => void newFolder('bare'),
+		onNewWorkspace: () => void newFolder(),
 		onOpenFolder: () => void choose(),
 		onImport: () => void importNew(),
-		onTour: () => void newFolder('sample'),
+		onTour: () => void takeTour().catch((e: unknown) => tellError("Couldn't start the tour", e)),
 		onRemove: (path) => {
 			forgetFolder(path);
 			setRecent(recentFolders());

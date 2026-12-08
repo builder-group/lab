@@ -411,7 +411,7 @@ test.describe('templates', () => {
 		// Its title's day is the text's mention, whose chip opens the date picker
 		await title.getByRole('button', { name: 'Date Today' }).click();
 		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toHaveValue(
-			'28 Nov 2026'
+			'Nov 28, 2026'
 		);
 	});
 });

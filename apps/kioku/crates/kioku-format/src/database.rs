@@ -191,12 +191,12 @@ words! {
 }
 
 words! {
-    /// A date's `format:`, Notion's Date format: `full` "30 November 2026", `short` "30/11/2026", `relative` Today or
-    /// Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+    /// A date's `format:`, Notion's Date format: `full` "November 30, 2026", `short` "11/30/2026", `relative` Today or
+    /// Yesterday near today, `iso` "2026-11-30". Without one, "Nov 30, 2026".
     DateFormat {
-        /// "30 November 2026"
+        /// "November 30, 2026"
         Full = "full",
-        /// "30/11/2026"
+        /// "11/30/2026"
         Short = "short",
         /// Today, Tomorrow or Yesterday on those days, else the day
         Relative = "relative",

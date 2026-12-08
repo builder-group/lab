@@ -53,6 +53,19 @@ pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
     return Ok(path.is_absolute() && path.is_dir());
 }
 
+/// Where Home's tour is: a folder of the app's own beside its records on this device (`agents::mcp::state_dir`), so
+/// taking the tour asks nothing, as a sample shouldn't, and taking it again opens the same one. Opening it with the
+/// sample start sets it up the first time.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn tour_folder() -> Result<String, KiokuError> {
+    let folder = agents::mcp::state_dir().join(TOUR_FOLDER);
+    return Ok(folder.to_string_lossy().to_string());
+}
+
+/// The tour's folder's name, which names its workspace on Home
+const TOUR_FOLDER: &str = "Kioku Tour";
+
 /// What Home shows of the workspace in `folder`, which needn't be open but must be one this device opened (see
 /// `remembered`): its name, when it was last edited, and the cards of `pages` that are there, titles in words for
 /// `today`, `YYYY-MM-DD`. See `workspace::glimpse`.

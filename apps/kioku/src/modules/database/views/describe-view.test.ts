@@ -60,7 +60,7 @@ describe('describeView function', () => {
 			)
 		).toBe('(Date is on or after today or Status is in group Complete or Rating > 3)');
 		expect(describeFilter({ property: 'Date', op: 'below', value: '2026-11-27' }, PROPERTIES)).toBe(
-			'Date is before 27 Nov 2026'
+			'Date is before Nov 27, 2026'
 		);
 	});
 });

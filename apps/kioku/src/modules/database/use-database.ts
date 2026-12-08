@@ -536,7 +536,7 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 					const match = rankMatch(row.title, text) ?? rankMatch(baseName(row.path), text);
 					return match != null ? [{ row, at, kind: MATCH_KINDS.indexOf(match.kind) }] : [];
 				})
-				// The better kind of match first, then the newest, so "29 November" lists this year's first
+				// The better kind of match first, then the newest, so "November 29" lists this year's first
 				.sort((a, b) => a.kind - b.kind || a.at - b.at)
 				.slice(0, SEARCH_RESULTS)
 				.map((found) => found.row)

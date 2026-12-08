@@ -177,11 +177,12 @@ const InfoSection: React.FC<{
 				<Tooltip content={path}>
 					{/*
 					 * The folder gives way first, so the file's name stays readable, then the name before its extension,
-					 * so a long one never runs under the buttons: "Folders/Pro… long name….md"
+					 * so a long one never runs under the buttons: "Folders/Pro… long name….md". Right-aligned in the text
+					 * face, as the group's other values are.
 					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-base-content flex min-w-0 flex-1 overflow-hidden font-mono text-xs whitespace-nowrap"
+						className="text-base-content flex min-w-0 flex-1 justify-end overflow-hidden text-xs whitespace-nowrap"
 					>
 						{folder !== '' ? (
 							<span className="min-w-[3ch] shrink-[1000] truncate">{folder}/</span>
@@ -242,7 +243,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 	);
 };
 
-/** "29 Nov 2026 at 14:02 · Claude", with "Not in a version yet" under it while it isn't */
+/** "Nov 29, 2026 at 14:02 · Claude", with "Not in a version yet" under it while it isn't */
 function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
 	return (
 		<>

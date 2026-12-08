@@ -387,7 +387,7 @@ test.describe('pages', () => {
 			.click();
 		const chip = title.getByRole('button', { name: 'Date Today' });
 		await expect(chip).toBeVisible();
-		await expect(chip).toHaveAttribute('title', '3 December 2026');
+		await expect(chip).toHaveAttribute('title', 'December 3, 2026');
 		await expect(title).toHaveText(/^Plan @Today\s*$/);
 
 		// The file is named by the day as written, and the sidebar and the tab say it in words
@@ -401,8 +401,8 @@ test.describe('pages', () => {
 		// A click on the chip opens the date picker on its day, and another day renames the page
 		await chip.click();
 		const field = page.getByRole('textbox', { name: 'Date', exact: true });
-		await expect(field).toHaveValue('3 Dec 2026');
-		await page.getByRole('gridcell', { name: '4 Dec 2026', exact: true }).click();
+		await expect(field).toHaveValue('Dec 3, 2026');
+		await page.getByRole('gridcell', { name: 'Dec 4, 2026', exact: true }).click();
 		await expect(title.getByRole('button', { name: 'Date Tomorrow' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
