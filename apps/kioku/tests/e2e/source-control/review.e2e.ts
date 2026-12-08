@@ -188,7 +188,7 @@ test.describe('review in the page', () => {
 			changeRow(page, name)
 				.getByLabel(status, { exact: true })
 				.evaluate((element) => getComputedStyle(element).color);
-		expect(await letter('Garden plan', 'Edited')).toBe(await color('var(--changed-ink)'));
+		expect(await letter('Garden plan', 'Edited')).toBe(await color('var(--info-ink)'));
 		expect(await letter('Beds', 'New')).toBe(await color('var(--success-ink)'));
 	});
 

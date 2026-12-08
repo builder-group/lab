@@ -147,9 +147,10 @@ describe('built-in blocks', () => {
 	});
 
 	it('should hide a leading heading that is the page’s title and keep its bytes as the text is edited', async () => {
-		// Prepare: a README from another tool, whose `# ` line is its title (the format's COMPATIBILITY, "Titles")
+		// Prepare: a README from another tool, whose `# ` line is its title (the format's COMPATIBILITY, "Titles"), as
+		// Rust's `isHeadingTitle` tells the page view
 		const original = '# Project\n\nInstall with `make`.\n';
-		const page = await open(original);
+		const page = await openEditor(original, { host, registry, isHeadingTitle: () => true });
 
 		// Act
 		page.caret('Install with');
@@ -408,8 +409,8 @@ describe('table of contents', () => {
 		// Prepare
 		const text =
 			'---\ntitle: Garden\n---\n# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
-		// The page has `title:`, so its leading heading is a block, as the page view tells the editor
-		const page = await openEditor(text, { host, registry, hasTitleKey: () => true });
+		// The page has `title:`, so its leading heading is a block
+		const page = await openEditor(text, { host, registry });
 		const contents = await page.part('contents');
 
 		// Act

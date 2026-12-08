@@ -40,7 +40,8 @@ interface TPagePreviewPaneProps {
 const PageBody: React.FC<{ path: string; query?: string }> = (props) => {
 	const { path, query } = props;
 	const workspace = useWorkspace();
-	const [body, setBody] = React.useState<string | null>(null);
+	const [file, setFile] = React.useState<{ body: string; isHeadingTitle: boolean } | null>(null);
+	const body = file?.body ?? null;
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const contentRef = React.useRef<HTMLDivElement>(null);
 	const [matches, setMatches] = React.useState<TMatchBox[]>([]);
@@ -52,8 +53,10 @@ const PageBody: React.FC<{ path: string; query?: string }> = (props) => {
 			.read(path)
 			.then((text) => commands.readPageFile(text))
 			.then(
-				(file) => isCurrent && setBody(shownPart(file.body, words)),
-				() => isCurrent && setBody('')
+				(read) =>
+					isCurrent &&
+					setFile({ body: shownPart(read.body, words), isHeadingTitle: read.isHeadingTitle }),
+				() => isCurrent && setFile({ body: '', isHeadingTitle: false })
 			);
 		return () => {
 			isCurrent = false;
@@ -110,7 +113,8 @@ const PageBody: React.FC<{ path: string; query?: string }> = (props) => {
 			className="pointer-events-none relative mt-3 min-h-0 flex-1 overflow-hidden mask-b-from-85% select-none"
 		>
 			<div ref={contentRef} className="w-[125%] origin-top-left scale-[0.8]">
-				{PAGE_RENDER.markdown(path, body)}
+				{/* From the body's start, so a heading that is the page's title stays in the head above */}
+				{PAGE_RENDER.markdown(path, body, { isHeadingTitle: file?.isHeadingTitle })}
 			</div>
 			{/*
 			 * Marked by boxes over the words rather than `::highlight()`, which WebKit paints elsewhere in ⌘K's glass

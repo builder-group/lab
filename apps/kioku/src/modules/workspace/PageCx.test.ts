@@ -14,6 +14,7 @@ vi.mock('@/environment', async (importOriginal) => {
 			properties: { title: 'Garden plan' },
 			frontmatter,
 			isUnreadable: false,
+			isHeadingTitle: false,
 			body: text.slice(frontmatter.length)
 		});
 	};

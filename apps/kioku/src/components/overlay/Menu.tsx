@@ -50,6 +50,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 		align = 'start',
 		sideOffset = 4,
 		alignOffset,
+		anchor,
 		collisionAvoidance,
 		finalFocus,
 		className,
@@ -65,6 +66,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 				align={align}
 				sideOffset={sideOffset}
 				alignOffset={alignOffset}
+				anchor={anchor}
 				collisionAvoidance={collisionAvoidance}
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
@@ -88,7 +90,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
 	Pick<
 		MenuPrimitive.Positioner.Props,
-		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'
+		'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor' | 'collisionAvoidance'
 	>;
 
 // A menu fits its rows, at least 160px wide, as AppKit's do
@@ -278,12 +280,15 @@ export type TMenuSubTriggerProps = Omit<MenuPrimitive.SubmenuTrigger.Props, 'cla
 	value?: React.ReactNode;
 };
 
-/** The menu a `MenuSubTrigger` opens beside its row, placed and sized by `placeSubmenu` */
-export const MenuSubContent: React.FC<
-	Omit<TMenuContentProps, 'side' | 'align' | 'sideOffset' | 'alignOffset' | 'collisionAvoidance'>
-> = (props) => {
-	const rowRef = React.use(SubmenuRowContext) ?? NO_ROW;
-	const height = useSubmenuHeight(rowRef, menuList);
+/**
+ * The menu a `MenuSubTrigger` opens beside its row, placed and sized by `placeSubmenu`. Its row is its trigger, or
+ * `anchor` where the trigger is only a part of the row, such as a row's ⋯: it then sits beside the whole row, level
+ * with it, as every submenu does.
+ */
+export const MenuSubContent: React.FC<TMenuSubContentProps> = (props) => {
+	const { anchor, ...rest } = props;
+	const triggerRef = React.use(SubmenuRowContext) ?? NO_ROW;
+	const height = useSubmenuHeight(anchor ?? triggerRef, menuList);
 	return (
 		<MenuContent
 			ref={height}
@@ -291,10 +296,19 @@ export const MenuSubContent: React.FC<
 			align="start"
 			sideOffset={SUBMENU_OFFSET.side}
 			alignOffset={SUBMENU_OFFSET.align}
+			anchor={anchor}
 			collisionAvoidance={SUBMENU_COLLISIONS}
-			{...props}
+			{...rest}
 		/>
 	);
+};
+
+export type TMenuSubContentProps = Omit<
+	TMenuContentProps,
+	'side' | 'align' | 'sideOffset' | 'alignOffset' | 'anchor' | 'collisionAvoidance'
+> & {
+	/** The row it sits beside when that isn't its trigger, such as the row a ⋯ trigger sits at the end of */
+	anchor?: React.RefObject<HTMLElement | null>;
 };
 
 const NO_ROW: React.RefObject<HTMLElement | null> = { current: null };

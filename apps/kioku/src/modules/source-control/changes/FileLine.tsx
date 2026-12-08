@@ -9,7 +9,8 @@ import type { TReviewStatus } from '../review-items';
 /**
  * A changed file as a row of the sidebar, as Changes draws it, like VS Code's: its icon, title, folder muted beside it,
  * and its status as a letter on the right; the open one takes the sidebar's selection. The title takes the room it
- * needs first, and the folder shows whole where the rest has room for it, else not at all.
+ * needs first and fades over its end where it runs out, as every sidebar row's label does, and the folder shows whole
+ * where the rest has room for it, else not at all.
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
@@ -33,9 +34,10 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			style={{ paddingLeft: 8 + indent }}
 		>
 			<PageIcon path={path} size="sidebar" />
+			{/* The fade's room given back, so the folder follows at the row's gap; the folder covers it when the title fades */}
 			<span
 				className={cn(
-					'min-w-0 truncate',
+					'label-fade -me-(--mask-fade-ramp) [--mask-fade-ramp:24px]',
 					status === 'deleted' ? 'text-muted line-through' : 'text-base-content'
 				)}
 			>
@@ -49,13 +51,14 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 
 /**
  * A file's folder after its title, whole or not at all, as Finder's path bar drops a name rather than cutting it: a
- * first item of no width lets the folder wrap onto a line of its own, which the one-line box hides, when it doesn't fit
+ * first item of no width lets the folder wrap onto a line of its own, which the one-line box hides, when it doesn't fit.
+ * It keeps at least the title's fade wide, so the status never sits over the fading end of a long title.
  */
 const Folder: React.FC<{ name: string }> = (props) => {
 	const { name } = props;
 	// Kept when there is no folder too, so the status stays at the row's end
 	return (
-		<span className="flex h-4 min-w-0 flex-1 basis-0 flex-wrap overflow-hidden text-xs leading-4">
+		<span className="flex h-4 min-w-6 flex-1 basis-0 flex-wrap overflow-hidden text-xs leading-4">
 			{/* A line's height, so the first line is one the folder can't join */}
 			<span aria-hidden className="h-4 w-0" />
 			<span className="text-subtle font-normal whitespace-nowrap">{name}</span>

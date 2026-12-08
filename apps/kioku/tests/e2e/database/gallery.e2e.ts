@@ -98,6 +98,37 @@ test.describe('gallery', () => {
 		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
 	});
 
+	test('should start a card’s preview with the page’s first heading, unless that heading is the title of a page without one', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			schema.replace('views:\n', 'views:\n  - name: Cards\n    type: gallery\n')
+		);
+		const piranesi = await workspace.read('reading-list/piranesi.md');
+		await workspace.write(
+			'reading-list/piranesi.md',
+			`${piranesi}\n# The House\n\nThe statues in the halls.\n`
+		);
+		// Another tool's page without `title:`, whose leading heading is its title
+		await workspace.write('reading-list/kindred.md', '# Kindred\n\nA novel about time.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const card = (name: string) => page.getByRole('link', { name, exact: true });
+
+		// A page with `title:` shows its first heading as a block, as the page does
+		await expect(
+			card('Piranesi').locator('[data-kind="heading"]', { hasText: 'The House' })
+		).toBeVisible();
+		await expect(card('Piranesi')).toContainText('The statues in the halls.');
+		// A page whose heading is its title shows it once, as the card's name
+		await expect(card('Kindred')).toContainText('A novel about time.');
+		await expect(card('Kindred').locator('[data-kind="heading"]')).toHaveCount(0);
+	});
+
 	test('should open a new card from New where the gallery opens its cards, the center peek as Notion’s gallery', async ({
 		page,
 		workspace

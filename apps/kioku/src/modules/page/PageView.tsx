@@ -362,7 +362,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<KernelEditor
 							initial={file.body}
 							path={path}
-							hasTitleKey={Object.hasOwn(file.properties, 'title')}
+							isHeadingTitle={file.isHeadingTitle}
 							readOnly={isLocked}
 							handleRef={editorRef}
 							onReady={(handle) => {
@@ -503,10 +503,11 @@ interface TLinkPick {
 
 /**
  * A page's Markdown through its own renderer, read-only: unchanged blocks between changes, or with `before` a
- * changed part with its changes marked
+ * changed part with its changes marked. Every block shows, a leading heading too, unless `isHeadingTitle` says the
+ * Markdown is the body of a page whose title that heading is.
  */
 const PagePart: React.FC<TPagePartProps> = (props) => {
-	const { path, markdown, before } = props;
+	const { path, markdown, before, isHeadingTitle } = props;
 	const workspace = useWorkspace();
 	const references = usePageReferences(path);
 	return (
@@ -516,6 +517,7 @@ const PagePart: React.FC<TPagePartProps> = (props) => {
 			readOnly
 			isPart
 			before={before}
+			isHeadingTitle={isHeadingTitle}
 			markChanges={pageMarkDecorations}
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
@@ -540,6 +542,7 @@ interface TPagePartProps {
 	path: string;
 	markdown: string;
 	before?: string;
+	isHeadingTitle?: boolean;
 }
 
 /**
@@ -559,8 +562,14 @@ export const PAGE_RENDER: TPageRender = {
 			{title}
 		</PageHeader>
 	),
-	markdown: (path, markdown, before) => (
-		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
+	markdown: (path, markdown, options) => (
+		<PagePart
+			key={`${options?.before}\u0000${markdown}`}
+			path={path}
+			markdown={markdown}
+			before={options?.before}
+			isHeadingTitle={options?.isHeadingTitle}
+		/>
 	)
 };
 

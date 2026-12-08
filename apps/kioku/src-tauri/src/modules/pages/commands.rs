@@ -880,6 +880,10 @@ pub struct PageFile {
     /// `title:`'s inline nodes, text, date mentions and page links, as JSON of `kioku_markdown::Inline`s, which the
     /// page's title edits (`kioku_format::title::parts`); `None` without the key
     pub title: Option<String>,
+    /// The body's leading level-1 heading is the page's title, on a page without `title:`
+    /// (`kioku_format::title::is_heading_title`), so where the page shows its title the heading isn't a block. Every
+    /// other page shows a leading heading as the block it is.
+    pub is_heading_title: bool,
 }
 
 /// A page link in a property's value
@@ -900,6 +904,8 @@ pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
 }
 
 fn page_file(text: &str) -> PageFile {
+    let is_heading_title =
+        title::is_heading_title(&frontmatter::parse(text).0, &kioku_markdown::parse(text));
     let Some(split) = frontmatter::split(text) else {
         return PageFile {
             properties: Map::new(),
@@ -909,6 +915,7 @@ fn page_file(text: &str) -> PageFile {
             icon: None,
             links: HashMap::new(),
             title: None,
+            is_heading_title,
         };
     };
     let read = frontmatter::read(text);
@@ -943,6 +950,7 @@ fn page_file(text: &str) -> PageFile {
         frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
         body: split.body.to_string(),
         icon,
+        is_heading_title,
     };
 }
 
@@ -1718,6 +1726,18 @@ mod tests {
             (plain.frontmatter, plain.body.as_str()),
             (None, "No frontmatter\n")
         );
+    }
+
+    #[test]
+    fn a_page_files_leading_heading_is_its_title_only_without_title() {
+        // Another tool's README takes its title from the heading, which the page then doesn't show as a block
+        assert!(page_file("# Project\n\nInstall it.\n").is_heading_title);
+        assert!(page_file("---\nStatus: Done\n---\n# Project\n").is_heading_title);
+        // A page with `title:`, every page Kioku writes, shows its leading heading as the block it is
+        assert!(!page_file("---\ntitle: Notes\n---\n# Soil\n\nBeds.\n").is_heading_title);
+        assert!(!page_file("---\ntitle: \"\"\n---\n# Soil\n").is_heading_title);
+        assert!(!page_file("---\ntitle: Notes\n---\nBeds.\n").is_heading_title);
+        assert!(!page_file("Intro\n\n# Later\n").is_heading_title);
     }
 
     #[test]

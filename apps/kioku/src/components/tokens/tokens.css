@@ -71,6 +71,11 @@
 	--gray-200: oklch(93.2% 0.0028 290);
 	/* macOS's label in dark, white at 84.7% over the page, #DCDCDC */
 	--gray-250: oklch(89.46% 0 0);
+	/*
+	 * An avatar's tile in light, #D7D7D9: 1.33:1 on the #F6F6F6 sidebar and 1.44:1 on white, about the dark tile's step
+	 * on the dark sidebar, 1.76:1, where #E8E8EA read pale at 1.13:1; its letters stay at 10.4:1
+	 */
+	--gray-300: oklch(88% 0.0028 290);
 	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the dark sidebar */
 	--gray-650: oklch(40% 0.0015 286.3);
 	/*
@@ -93,6 +98,12 @@
 	--gray-950: oklch(18.5% 0.0022 286.1);
 	--blue-450: oklch(58% 0.213 267.8);
 	--blue-500: oklch(54% 0.213 267.8);
+	/*
+	 * The system blue's hue as text: on white 5.4:1 and on the light sidebar 5.0:1, as the success and error inks read;
+	 * in dark 6.6:1 on the page and 6.1:1 on the sidebar
+	 */
+	--azure-300: oklch(70% 0.14 253);
+	--azure-600: oklch(53% 0.17 254);
 	--yellow-200: oklch(87% 0.145 96);
 	--amber-600: oklch(62% 0.125 85);
 	--coral-400: oklch(66% 0.14 25);
@@ -132,9 +143,15 @@
 	--base-content: var(--gray-850);
 	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
 	--overlay: var(--gray-0);
-	/* A quiet solid fill that isn't a surface: avatars, a chip in running text */
+	/* A quiet solid fill that isn't a surface: a chip in running text, a scroll bar's thumb */
 	--neutral: var(--gray-200);
 	--neutral-content: var(--gray-850);
+	/*
+	 * The tile of an avatar without a picture and of an agent's logo: a step darker than neutral, as it must read as a
+	 * thing on the sidebar as on the page, solid, so overlapping avatars hide the one behind
+	 */
+	--avatar: var(--gray-300);
+	--avatar-content: var(--gray-850);
 	/*
 	 * A control's own plate, AppKit's control color: a push button, a segmented control's chosen option, a switch's
 	 * thumb. White in light; in dark white at a quarter over what is below, as macOS's dark buttons
@@ -145,7 +162,7 @@
 	--primary-content: var(--gray-0);
 	/*
 	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
-	 * a link in a page, success's, warning's and error's. Dark needs them lighter than the fill.
+	 * a link in a page, info's, success's, warning's and error's. Dark needs them lighter than the fill.
 	 */
 	--primary-ink: var(--primary);
 	/*
@@ -153,6 +170,7 @@
 	 * deeper on white and lighter on dark, so it reads as text where the accent's fill would be too light
 	 */
 	--link: var(--macos-link);
+	--info-ink: var(--azure-600);
 	--success-ink: var(--green-600);
 	--warning-ink: var(--amber-600);
 	--error-ink: var(--coral-500);
@@ -258,8 +276,11 @@
 	--overlay: var(--gray-750);
 	--neutral: var(--gray-650);
 	--neutral-content: var(--gray-150);
+	--avatar: var(--gray-650);
+	--avatar-content: var(--gray-150);
 	--control: oklch(100% 0 0 / 0.247);
 	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
+	--info-ink: var(--azure-300);
 	--success-ink: var(--green-300);
 	--warning-ink: var(--yellow-200);
 	--error-ink: var(--coral-400);
@@ -372,6 +393,8 @@
 	--color-overlay: var(--overlay);
 	--color-neutral: var(--neutral);
 	--color-neutral-content: var(--neutral-content);
+	--color-avatar: var(--avatar);
+	--color-avatar-content: var(--avatar-content);
 	--color-primary: var(--primary);
 	--color-primary-content: var(--primary-content);
 	--color-primary-ink: var(--primary-ink);
@@ -382,6 +405,7 @@
 	--color-accent-content: var(--accent-content);
 	--color-info: var(--info);
 	--color-info-content: var(--info-content);
+	--color-info-ink: var(--info-ink);
 	--color-success: var(--success);
 	--color-success-content: var(--success-content);
 	--color-warning: var(--warning);

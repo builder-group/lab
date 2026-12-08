@@ -125,7 +125,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Tile"
 			doc="A thing to open in a grid, as Home's workspaces and recent pages: a preview drawn from it, its name, then where and when"
-			props="previewSize: base | sm | none · variant: card | dashed · preview, leading, title, badge, meta, actions"
+			props="previewSize: base | sm | none · preview, leading, title, badge, meta, actions"
 		>
 			{TILE_PREVIEW_SIZES.map((previewSize) => (
 				<Row key={previewSize} label={previewSize} rule={TILE_PREVIEW_RULES[previewSize]}>
@@ -144,18 +144,6 @@ const Layout: React.FC = () => (
 					/>
 				</Row>
 			))}
-			<Row
-				label="dashed"
-				rule="Something not made yet, such as the tour to start; × on hover puts it away"
-			>
-				<Tile
-					variant="dashed"
-					className="w-(--w-card)"
-					preview={<CompassIcon className="size-(--icon-xl)" />}
-					title="Take the tour"
-					meta={['Sample workspace']}
-				/>
-			</Row>
 		</Section>
 		<Section
 			title="PageFrame"

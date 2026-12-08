@@ -535,6 +535,16 @@ test.describe('blocks', () => {
 			.click();
 		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
 		await expect(page.getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+		// The four tiles are one row, so ↓ and ↑ step along it as → and ← do, rather than by a row of three
+		await page.getByRole('radio', { name: 'List' }).press('ArrowDown');
+		await expect(page.getByRole('radio', { name: 'Gallery' })).toBeFocused();
+		await expect(page.getByRole('radio', { name: 'Gallery' })).toHaveAttribute(
+			'aria-checked',
+			'true'
+		);
+		await page.keyboard.press('ArrowUp');
+		await expect(page.getByRole('radio', { name: 'List' })).toBeFocused();
+		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
 	});
 
 	test('should hide a view’s database title from its Layout settings, kept in its block, its tabs staying, as Notion does', async ({

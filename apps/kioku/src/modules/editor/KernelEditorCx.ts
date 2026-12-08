@@ -700,12 +700,13 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * The page's text as the crate reads it. The editor holds only the text after the frontmatter, so the crate can't
-	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (the format's COMPATIBILITY, "Titles").
+	 * The page's text as the crate reads it, with `leading_heading` only while that heading is the page's title. The
+	 * editor holds only the text after the frontmatter, and the crate reports a leading level-1 heading either way,
+	 * so whether it is the title comes from `isHeadingTitle` (the format's COMPATIBILITY, "Titles").
 	 */
 	private async parse(text: string): Promise<TMdDocument> {
 		const document = await this.options.host.parse(text);
-		if (this.options.hasTitleKey?.() !== true) {
+		if (this.options.isHeadingTitle?.() === true) {
 			return document;
 		}
 		const { leading_heading: _heading, ...rest } = document;
@@ -1111,10 +1112,12 @@ export interface TKernelEditorOptions {
 	plugins: Plugin[];
 	isReadOnly: () => boolean;
 	/**
-	 * Whether the page's frontmatter names its title in `title:`, so a leading level-1 heading shows as a block; left
-	 * out or false, that heading is the title and doesn't show (the format's COMPATIBILITY, "Titles")
+	 * Whether the text's leading level-1 heading is the page's title, as on a page without `title:`, which the page
+	 * shows as its title instead of as a block (the format's COMPATIBILITY, "Titles"). Rust decides it,
+	 * `PageFile.isHeadingTitle`; left out or false, a leading heading is a block like any other, so a part of a page,
+	 * a review's section or a card's start, never loses its first heading.
 	 */
-	hasTitleKey?: () => boolean;
+	isHeadingTitle?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;

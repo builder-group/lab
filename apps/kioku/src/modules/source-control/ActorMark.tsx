@@ -139,7 +139,7 @@ const LogoTile: React.FC<TLogoTileProps> = (props) => {
 			data-brand={brand}
 			className={cn(
 				avatarTile(AVATAR_SIZE[size]),
-				'bg-neutral text-neutral-content flex shrink-0 items-center justify-center',
+				'bg-avatar text-avatar-content flex shrink-0 items-center justify-center',
 				className
 			)}
 		>

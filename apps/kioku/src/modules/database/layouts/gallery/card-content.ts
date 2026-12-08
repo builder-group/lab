@@ -7,5 +7,12 @@ import React from 'react';
  */
 export const CardContentContext = React.createContext<TCardContentRender | null>(null);
 
-/** Draws `markdown`, the start of the page at `path`, as the page draws it, read-only */
-export type TCardContentRender = (path: string, markdown: string) => React.ReactNode;
+/**
+ * Draws `markdown`, the start of the page at `path`'s body, as the page draws it, read-only, without its leading
+ * heading when that is the page's title, `isHeadingTitle`, which the card shows as its name
+ */
+export type TCardContentRender = (
+	path: string,
+	markdown: string,
+	options: { isHeadingTitle: boolean }
+) => React.ReactNode;

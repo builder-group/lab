@@ -40,12 +40,6 @@
 	 * The tint blocks an outside change just brought take for a moment in the open page, see arrivals.ts in the editor
 	 */
 	--author-color: var(--secondary);
-	/*
-	 * What changed, as text, such as a file's "E" in Changes: the blue of a changed section's bar, darkened in light so
-	 * an 11px letter reads on the sidebar as the secondary label does; the success and error colors have `-ink` roles of
-	 * their own, see source-control/change-colors.ts
-	 */
-	--changed-ink: light-dark(color-mix(in oklab, var(--info) 78%, black), var(--info));
 }
 
 :root.dark,

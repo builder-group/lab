@@ -3,8 +3,8 @@ import React from 'react';
 import { cn } from '../lib';
 
 /**
- * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
- * fill rather than the accent color, its corners and letters by one rule at every size, see `avatarTile`
+ * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the avatar
+ * gray rather than the accent color, its corners and letters by one rule at every size, see `avatarTile`
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {
 	const { name, src, size, className, 'aria-label': label } = props;
@@ -61,7 +61,7 @@ const AVATAR_TILE =
 	'size-(--tile) rounded-[calc(var(--tile)/4)] text-[calc(var(--tile)*0.45)] leading-none';
 
 const avatarVariants = cva(
-	'bg-neutral text-neutral-content relative flex shrink-0 items-center justify-center overflow-hidden font-medium select-none',
+	'bg-avatar text-avatar-content relative flex shrink-0 items-center justify-center overflow-hidden font-medium select-none',
 	{
 		variants: {
 			size: {

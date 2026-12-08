@@ -15,9 +15,9 @@ export const CHANGE_BAR: Record<TChangeKind, string> = {
 	change: 'before:bg-info'
 };
 
-/** The same colors as text, such as a file's status letter, dark enough to read on the sidebar, see `--changed-ink` */
+/** The same colors as text, such as a file's status letter, their `-ink` roles, which read on the page and the sidebar */
 export const CHANGE_INK: Record<TChangeKind, string> = {
 	add: 'text-success-ink',
 	del: 'text-error-ink',
-	change: 'text-(--changed-ink)'
+	change: 'text-info-ink'
 };

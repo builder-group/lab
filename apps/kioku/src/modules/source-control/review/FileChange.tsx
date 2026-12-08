@@ -78,7 +78,7 @@ const Change: React.FC<TFileChangeProps> = (props) => {
 				isNew={before == null}
 				isScrolledToFirst
 				renderActions={renderActions}
-				renderPart={(markdown, old) => render.markdown(path, markdown, old)}
+				renderPart={(markdown, old) => render.markdown(path, markdown, { before: old })}
 			/>
 		</PageSnapshot>
 	);

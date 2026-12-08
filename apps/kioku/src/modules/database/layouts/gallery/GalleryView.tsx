@@ -257,11 +257,13 @@ const CardContent: React.FC<{ path: string; render: TCardContentRender; classNam
 	const start = usePageStart(path, isNear);
 	return (
 		<div ref={ref} aria-hidden inert className={cn(className, 'overflow-hidden')}>
-			{isNear && start != null && start.trim() !== '' ? (
+			{isNear && start != null && start.body.trim() !== '' ? (
 				// Faded where the band cuts it, as ⌘K's preview of a page is
 				<div className="pointer-events-none h-full overflow-hidden mask-b-from-80% select-none">
 					<div className="w-[calc(100%/0.6)] origin-top-left scale-60 px-5 pt-4">
-						<CardContentContext value={null}>{render(path, start)}</CardContentContext>
+						<CardContentContext value={null}>
+							{render(path, start.body, { isHeadingTitle: start.isHeadingTitle })}
+						</CardContentContext>
 					</div>
 				</div>
 			) : null}
@@ -289,13 +291,14 @@ function useIsNearView(ref: React.RefObject<HTMLElement | null>): boolean {
 
 /**
  * The start of the page at `path`'s body, read once the card is first near the view and again as pages change, as
- * much as fills a card's largest preview: whole blocks up to about `START_CHARS`
+ * much as fills a card's largest preview: whole blocks up to about `START_CHARS`, with whether its leading heading
+ * is the page's title
  */
-function usePageStart(path: string, isWanted: boolean): string | null {
+function usePageStart(path: string, isWanted: boolean): TPageStart | null {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
 	const [hasBeenWanted, setHasBeenWanted] = React.useState(isWanted);
-	const [start, setStart] = React.useState<string | null>(null);
+	const [start, setStart] = React.useState<TPageStart | null>(null);
 	if (isWanted && !hasBeenWanted) {
 		setHasBeenWanted(true);
 	}
@@ -308,8 +311,10 @@ function usePageStart(path: string, isWanted: boolean): string | null {
 			.read(path)
 			.then((text) => commands.readPageFile(text))
 			.then(
-				(file) => isCurrent && setStart(pageStart(file.body)),
-				() => isCurrent && setStart('')
+				(file) =>
+					isCurrent &&
+					setStart({ body: pageStart(file.body), isHeadingTitle: file.isHeadingTitle }),
+				() => isCurrent && setStart(NO_START)
 			);
 		return () => {
 			isCurrent = false;
@@ -317,6 +322,13 @@ function usePageStart(path: string, isWanted: boolean): string | null {
 	}, [workspace, path, hasBeenWanted, changes]);
 	return start;
 }
+
+interface TPageStart {
+	body: string;
+	isHeadingTitle: boolean;
+}
+
+const NO_START: TPageStart = { body: '', isHeadingTitle: false };
 
 /** A body's first blocks, ending on a blank line past `START_CHARS`, so a long page never draws whole for a card */
 function pageStart(body: string): string {

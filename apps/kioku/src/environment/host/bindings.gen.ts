@@ -1612,6 +1612,12 @@ export type PageFile = {
 	 *  page's title edits (`kioku_format::title::parts`); `None` without the key
 	 */
 	title: string | null,
+	/**
+	 *  The body's leading level-1 heading is the page's title, on a page without `title:`
+	 *  (`kioku_format::title::is_heading_title`), so where the page shows its title the heading isn't a block. Every
+	 *  other page shows a leading heading as the block it is.
+	 */
+	isHeadingTitle: boolean,
 };
 
 /**
