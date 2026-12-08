@@ -786,8 +786,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// A database's views, in database.yaml's order; one without any shows Kioku's default view
 	const views = node.kind === 'database' ? viewsOf(schemas.get(node.path)) : NO_VIEWS;
 	const canExpand = isFolder || node.children.length > 0 || views.length > 0;
-	// An expanded database marks the view it shows rather than itself
+	// An expanded database marks the view it shows rather than itself, and draws no fill of its own, hovered or not
 	const isActive = isShown && !(views.length > 0 && isExpanded);
+	const isCurrentWithin = isShown && !isActive;
 	const canRename = node.kind === 'page';
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
@@ -914,6 +915,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					/>
 				}
 				isActive={isActive}
+				isCurrentWithin={isCurrentWithin}
 				onFocus={(e: React.FocusEvent<HTMLElement>) => {
 					if (e.target === e.currentTarget) {
 						setStop(key);

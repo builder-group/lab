@@ -270,6 +270,8 @@ test.describe('sidebar', () => {
 		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
 		await expect(finished).toHaveAttribute('aria-selected', 'true');
 		await expect(database).toHaveAttribute('aria-selected', 'false');
+		// The database holds the current view, so it takes no hover of its own beside it
+		await expect(database).toHaveAttribute('data-current-within');
 
 		// A view picked in the database marks its own row
 		await page.getByRole('button', { name: 'All books', exact: true }).click();
