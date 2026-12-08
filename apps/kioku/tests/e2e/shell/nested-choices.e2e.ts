@@ -185,7 +185,7 @@ test.describe('nested choices', () => {
 		await expect(panel).toBeHidden();
 	});
 
-	test('should open a ⌄ choice’s list over its control with the chosen value on it and close it on a pick', async ({
+	test('should drop a ⌄ choice’s list down under it in a popover, open a Settings pop-up over its control with the chosen value on it, and close each on a pick', async ({
 		page,
 		playground
 	}) => {
@@ -197,16 +197,34 @@ test.describe('nested choices', () => {
 		const list = page.getByRole('listbox');
 		const middle = (rect: { y: number; height: number }): number => rect.y + rect.height / 2;
 
-		// A click opens it over the control, as macOS's pop-up button, the chosen row on the value under the pointer
+		// Inside a popover, Notion's ⌄: the list drops down under the control, the chosen row checked
+		const control = await box(groupBy);
 		await groupBy.click();
 		await expect(list).toBeVisible();
-		const chosen = list.getByRole('option', { selected: true });
+		await expect(list.getByRole('option', { selected: true })).toBeVisible();
 		await expect
-			.poll(async () => Math.abs(middle(await box(chosen)) - middle(await box(groupBy))))
-			.toBeLessThanOrEqual(4);
+			.poll(async () => (await box(list)).y)
+			.toBeGreaterThanOrEqual(control.y + control.height);
 		await list.getByRole('option', { name: 'Size' }).click();
 		await expect(list).toBeHidden();
 		await expect(groupBy).toHaveText('Size');
+		await page.keyboard.press('Escape');
+		await expect(panel).toBeHidden();
+
+		// In Settings, macOS's pop-up button: the list opens over the control, the chosen row on the value under the pointer
+		await page.keyboard.press('Meta+Comma');
+		const loadEmbeds = page
+			.getByRole('main', { name: 'Settings: Preferences' })
+			.getByRole('combobox', { name: 'Load embeds' });
+		await loadEmbeds.click();
+		await expect(list).toBeVisible();
+		const chosen = list.getByRole('option', { selected: true });
+		await expect
+			.poll(async () => Math.abs(middle(await box(chosen)) - middle(await box(loadEmbeds))))
+			.toBeLessThanOrEqual(4);
+		await list.getByRole('option', { name: 'On click' }).click();
+		await expect(list).toBeHidden();
+		await expect(loadEmbeds).toHaveText('On click');
 	});
 
 	test('should open an item’s menu as a popover at it: beside a picker’s row, which stays open, and below a panel’s row', async ({

@@ -43,7 +43,6 @@ import {
 } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
-import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -424,7 +423,7 @@ const PropertyMenu: React.FC<
 							<RefreshCwIcon />
 							Change type
 						</PopoverSubTrigger>
-						<PopoverSubContent aria-label="Change type" className="w-(--w-menu-sm)">
+						<PopoverSubContent aria-label="Change type">
 							{PROPERTY_TYPES.map((t) => (
 								<PopoverItem
 									key={t.type}
@@ -457,7 +456,7 @@ const PropertyMenu: React.FC<
 							<ArrowDownUpIcon />
 							Sort
 						</PopoverSubTrigger>
-						<PopoverSubContent aria-label="Sort" className="w-(--w-menu-sm)">
+						<PopoverSubContent aria-label="Sort">
 							<PopoverItem isChecked={sort?.descending === false} onClick={() => sortBy(false)}>
 								<ArrowUpIcon />
 								Sort ascending
@@ -501,7 +500,7 @@ const PropertyMenu: React.FC<
 								<SigmaIcon />
 								Calculate
 							</PopoverSubTrigger>
-							<PopoverSubContent aria-label="Calculate" className="w-(--w-menu-sm)">
+							<PopoverSubContent aria-label="Calculate">
 								{[{ id: null, label: 'None' }, ...calculationsFor(property?.type ?? null)].map(
 									(c) => (
 										<PopoverItem
@@ -630,6 +629,7 @@ const PropertySettings: React.FC<{
 				<div className={row}>
 					<span className={fieldLabel}>Database</span>
 					<Select
+						kind="dropdown"
 						value={target}
 						placeholder="Choose"
 						label="Related database"
@@ -693,6 +693,7 @@ const PropertySettings: React.FC<{
 			<div className={row}>
 				<span className={fieldLabel}>Format</span>
 				<Select
+					kind="dropdown"
 					value={property.dateFormat ?? 'default'}
 					options={DATE_FORMATS}
 					onValueChange={(format) => set({ format: format === 'default' ? null : format })}
@@ -733,6 +734,7 @@ export const RollupSetup: React.FC<{
 			<div className={row}>
 				<span className={fieldLabel}>Relation</span>
 				<Select
+					kind="dropdown"
 					value={property.relation ?? null}
 					placeholder="Choose"
 					label="Rollup relation"
@@ -744,6 +746,7 @@ export const RollupSetup: React.FC<{
 			<div className={row}>
 				<span className={fieldLabel}>Property</span>
 				<Select
+					kind="dropdown"
 					value={property.property ?? null}
 					placeholder="Choose"
 					label="Rollup property"
@@ -755,6 +758,7 @@ export const RollupSetup: React.FC<{
 			<div className={row}>
 				<span className={fieldLabel}>Calculate</span>
 				<Select
+					kind="dropdown"
 					value={property.function ?? null}
 					placeholder="Choose"
 					label="Rollup calculation"
@@ -780,6 +784,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) =
 		<div className={row}>
 			<span className="text-subtle w-16 shrink-0 text-xs">Format</span>
 			<Select
+				kind="dropdown"
 				value={property.format ?? 'number'}
 				options={FORMATS}
 				onValueChange={(format) =>
@@ -792,6 +797,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (settings: TSettings) =
 			/>
 			{property.format === 'currency' ? (
 				<Select
+					kind="dropdown"
 					value={property.currency ?? 'USD'}
 					options={CURRENCIES}
 					onValueChange={(currency) => set({ currency })}
@@ -1120,14 +1126,15 @@ const OptionMenu: React.FC<TOptionMenuProps> = (props) => {
 			{property.type === 'status' ? (
 				<div className="flex items-center gap-2 px-2 py-1">
 					<span className="text-subtle flex-1 text-xs">Group</span>
-					<ChoiceMenu
+					<Select
+						kind="dropdown"
+						variant="ghost"
 						value={current?.group ?? 'todo'}
 						label="Status group"
 						options={STATUS_GROUPS.map((g) => ({ value: g.group, label: g.label }))}
 						onValueChange={(group) =>
 							void save(options.map((o) => (o.name === option ? { ...o, group } : o)))
 						}
-						className="text-muted"
 					/>
 				</div>
 			) : null}

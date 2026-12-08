@@ -81,7 +81,7 @@ export const TableFoot: React.FC<{
 						</>
 					)}
 				</MenuTrigger>
-				<MenuContent align="end" className="min-w-(--w-menu-sm)">
+				<MenuContent align="end">
 					<MenuRadioGroup
 						value={total?.function ?? 'none'}
 						onValueChange={(fn: TCalculationFunction | 'none') =>

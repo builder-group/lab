@@ -1,6 +1,6 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
-import { PopUpChevronsIcon } from '../display/icons';
+import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
 import { cn } from '../lib';
 import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
@@ -8,12 +8,18 @@ import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, macOS's pop-up button: the value and the ⌃⌄ glyph at its end, whose list opens over it
- * with the chosen row on the value, under the pointer, as NSPopUpButton's does, with a check at the chosen row's end.
- * `solid` is the push button's fill, for a form; `ghost` has no bezel, its glyph on a 20px round plate as macOS 27's
- * grouped forms draw it, and fills as a whole under the pointer, for a Settings row or a line of text such as a
- * filter's condition. Every choice of one value in a row, a panel or a form is a
- * `Select`, such as a sort's direction or a status option's group, as docs/components.md's nested choices say.
+ * Picks one value of a few, in one of two kinds by where it sits, as docs/components.md's nested choices say:
+ *
+ * - `popup`, macOS's pop-up button, for Settings and a dialog's form: the value and the ⌃⌄ glyph at its end, whose
+ *   list opens over it with the chosen row on the value, under the pointer, as NSPopUpButton's does. `solid` is the
+ *   push button's fill; `ghost` has no bezel, its glyph on a 20px round plate as macOS 27's grouped forms draw it, and
+ *   fills as a whole under the pointer, for a Settings row.
+ * - `dropdown`, Notion's choice inside a popover: the value with a small ⌄, whose list drops down under it. `solid` is
+ *   a field's fill, such as an advanced filter's property; `ghost` quiet text, such as a filter's "Is ⌄"; `bare` only
+ *   its content, no glyph, for a chip's segment, whose words the trigger's `children` give.
+ *
+ * Either list has a check at the chosen row's end, closes as a value is picked, and fits its rows, at least the
+ * control's width and a menu's least width, at most `--w-menu-max`, where a label truncates.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
 	const {
@@ -21,68 +27,94 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		onValueChange,
 		options,
 		placeholder,
+		kind = 'popup',
 		variant = 'solid',
 		size = 'regular',
 		disabled,
 		label,
-		className
+		className,
+		children
 	} = props;
+	const isPopup = kind === 'popup';
+	// A dropdown opened by the pointer rests with nothing highlighted, as a menu does, since the pointer is on the
+	// control rather than on a row; Base UI highlights the chosen row, which a pop-up's pointer is over
+	const [isResting, setIsResting] = React.useState(false);
+	const wake = (): void => setIsResting(false);
 	return (
 		<SelectPrimitive.Root
 			items={options}
 			value={value}
 			disabled={disabled}
+			onOpenChange={(isOpen, details) => {
+				const { event } = details;
+				setIsResting(
+					isOpen && !isPopup && event instanceof MouseEvent && !(event instanceof KeyboardEvent)
+				);
+			}}
 			onValueChange={(next) => {
-				if (next != null) {
+				if (next != null && next !== value) {
 					onValueChange(next);
 				}
 			}}
 		>
 			<SelectPrimitive.Trigger
 				aria-label={label}
+				data-kind={kind}
 				className={cn(
-					buttonVariants({ variant, size }),
-					'group/select min-w-0 justify-between gap-1.5 font-normal',
-					// The ghost one fills as a whole under the pointer and while open with its glyph plate's color, so the plate
-					// merges into it, as macOS 27's form pop-up does; the plate sits 2px in from its end and 12px after the text
-					variant === 'ghost'
-						? 'hover:bg-fill-control data-popup-open:bg-fill-control active:bg-fill-selected gap-3 pr-0.5 pl-2.75 [--intent-text:var(--base-content)]'
-						: 'pr-1',
+					variant === 'bare'
+						? buttonVariants({ variant: 'bare', size: 'auto' })
+						: buttonVariants({ variant, size }),
+					'group/select min-w-0 justify-between font-normal',
+					triggerClasses(kind, variant),
 					className
 				)}
 			>
-				<SelectPrimitive.Value
-					placeholder={placeholder}
-					className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
-				/>
-				<SelectPrimitive.Icon
-					className={cn(
-						'flex shrink-0 items-center justify-center rounded-full',
-						// macOS 27's form pop-up: SF's semibold glyph on a 20px round plate of the control fill
-						variant === 'ghost'
-							? 'bg-fill-control text-base-content size-5 [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
-							: 'text-muted size-4 [--icon-stroke:var(--icon-stroke-control)]'
-					)}
-				>
-					<PopUpChevronsIcon
-						className={variant === 'ghost' ? 'size-(--icon-sm)' : 'size-(--icon-xs)'}
+				{children ?? (
+					<SelectPrimitive.Value
+						placeholder={placeholder}
+						className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
 					/>
-				</SelectPrimitive.Icon>
+				)}
+				{variant === 'bare' ? null : isPopup ? (
+					<SelectPrimitive.Icon
+						className={cn(
+							'flex shrink-0 items-center justify-center rounded-full',
+							// macOS 27's form pop-up: SF's semibold glyph on a 20px round plate of the control fill
+							variant === 'ghost'
+								? 'bg-fill-control text-base-content size-5 [--icon-stroke:2.5] group-hover/select:bg-transparent group-active/select:bg-transparent group-data-popup-open/select:bg-transparent'
+								: 'text-muted size-4 [--icon-stroke:var(--icon-stroke-control)]'
+						)}
+					>
+						<PopUpChevronsIcon
+							className={variant === 'ghost' ? 'size-(--icon-sm)' : 'size-(--icon-xs)'}
+						/>
+					</SelectPrimitive.Icon>
+				) : (
+					// Notion's small ⌄ after the value, in the faint tone of a control's mark
+					<SelectPrimitive.Icon className="flex shrink-0 items-center">
+						<ChevronDownIcon className="text-faint size-(--icon-xs) [--icon-stroke:var(--icon-stroke-control)]" />
+					</SelectPrimitive.Icon>
+				)}
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal container={usePortalContainer()}>
-				{/* Over the trigger with the chosen row on its value, as NSPopUpButton opens under the pointer; Base UI drops
-				    it under the trigger instead where the window has no room */}
+				{/* A pop-up opens over the trigger with the chosen row on its value, as NSPopUpButton opens under the pointer,
+				    and Base UI drops it under the trigger instead where the window has no room; a dropdown always drops */}
 				<SelectPrimitive.Positioner
+					alignItemWithTrigger={isPopup}
 					align="start"
 					sideOffset={4}
 					collisionPadding={12}
 					className="z-(--z-overlay-content) outline-none"
 				>
 					<SelectPrimitive.Popup
+						data-resting={isResting ? '' : undefined}
+						onPointerMove={isResting ? wake : undefined}
+						onKeyDown={isResting ? wake : undefined}
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,
-							'max-h-[min(60dvh,var(--available-height))] min-w-(--anchor-width) overflow-y-auto p-(--menu-inset)'
+							'max-h-[min(60dvh,var(--available-height))] w-max max-w-(--w-menu-max) min-w-[max(var(--anchor-width),var(--w-menu-min))] overflow-y-auto p-(--menu-inset)',
+							'data-resting:[&_[data-highlighted]]:bg-transparent!'
 						)}
 					>
 						<SelectPrimitive.List className={cn(OVERLAY_LIST, 'm-0 p-0')}>
@@ -122,13 +154,38 @@ export interface TSelectProps<GValue extends string> {
 	onValueChange: (value: GValue) => void;
 	options: readonly TSelectOption<GValue>[];
 	placeholder?: string;
-	/** `solid` as a form field, `ghost` inside a row of text such as a filter */
-	variant?: 'solid' | 'ghost';
+	/** `popup` in Settings and a dialog's form, `dropdown` inside a popover */
+	kind?: TSelectKind;
+	/** `solid` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
+	variant?: TSelectVariant;
 	size?: 'small' | 'regular' | 'large';
 	disabled?: boolean;
 	/** Names the field for screen readers when no visible label does */
 	label?: string;
 	className?: string;
+	/** What the trigger shows in place of the chosen value's label, such as a chip's lowercase condition */
+	children?: React.ReactNode;
+}
+
+// The axes, which Settings › Components shows each of
+export const SELECT_KINDS = ['popup', 'dropdown'] as const;
+export const SELECT_VARIANTS = ['solid', 'ghost', 'bare'] as const;
+export type TSelectKind = (typeof SELECT_KINDS)[number];
+export type TSelectVariant = (typeof SELECT_VARIANTS)[number];
+
+function triggerClasses(kind: TSelectKind, variant: TSelectVariant): string {
+	if (variant === 'bare') {
+		return 'gap-1';
+	}
+	if (kind === 'dropdown') {
+		// The ⌄ sits a control's inset from the end, as a button's trailing icon does
+		return 'gap-1 pr-1.5';
+	}
+	// The ghost pop-up fills as a whole under the pointer and while open with its glyph plate's color, so the plate
+	// merges into it, as macOS 27's form pop-up does; the plate sits 2px in from its end and 12px after the text
+	return variant === 'ghost'
+		? 'hover:bg-fill-control data-popup-open:bg-fill-control active:bg-fill-selected gap-3 pr-0.5 pl-2.75 [--intent-text:var(--base-content)]'
+		: 'gap-1.5 pr-1';
 }
 
 export interface TSelectOption<GValue extends string> {

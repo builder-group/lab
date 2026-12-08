@@ -168,7 +168,7 @@ test.describe('databases', () => {
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
 
-	test('should scroll a wide table sideways with the Name column pinned', async ({
+	test('should scroll a wide table sideways with the Name column pinned, its columns cut at the edge without a fade', async ({
 		page,
 		playground
 	}) => {
@@ -183,18 +183,17 @@ test.describe('databases', () => {
 			(await locator.boundingBox())?.x ?? Number.NaN;
 		const [nameBefore, stageBefore] = [await x(name), await x(stage)];
 
-		// The right edge fades while columns are out of view
-		await expect(grid).toHaveAttribute('data-overflow-end', '');
+		// Columns past the right edge are cut there plainly, as a board's are, Notion's and a native scroll view's
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		expect(await rows.evaluate((el) => getComputedStyle(el).webkitMaskImage)).toBe('none');
 		await grid.hover();
 		await page.mouse.wheel(300, 0);
 		await expect.poll(() => x(stage)).toBeLessThan(stageBefore - 100);
 		expect(await x(name)).toBe(nameBefore);
 		await expect(grid).toHaveAttribute('data-scrolled', '');
-		// At the end the fade leaves, so Add a property reads and can be clicked
-		await grid
-			.locator('[data-slot="table-scroll"]')
-			.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
-		await expect(grid).not.toHaveAttribute('data-overflow-end');
+		// At the end Add a property reads and can be clicked
+		await rows.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
 		expect(await x(name)).toBe(nameBefore);
 		await grid.getByRole('button', { name: 'Add a property' }).click();
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
@@ -239,7 +238,6 @@ test.describe('databases', () => {
 		]);
 		const rows = grid.locator('[data-slot="table-scroll"]');
 		await expect.poll(() => rows.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-		await expect(grid).not.toHaveAttribute('data-overflow-end');
 		// A link shows its site, the whole address on hover
 		const link = grid.getByRole('row').filter({ hasText: 'Newsletter' }).getByText('example.com');
 		await expect(link).toHaveText('example.com');

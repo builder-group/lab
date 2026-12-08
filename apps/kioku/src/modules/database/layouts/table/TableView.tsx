@@ -311,7 +311,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						setMovedFor(peeked);
 					}
 				}}
-				data-overflow-end={edges['data-overflow-end']}
 				data-scrolled={edges['data-overflow-start']}
 				data-hover-quiet={isHoverQuiet ? '' : undefined}
 				// A column, so the header's margin below stays its own, see the header
@@ -329,7 +328,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
 				 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
 				 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
-				 * Its fill stays opaque under the faded edge, so rows scrolling under it never show through.
+				 * Its fill stays opaque, so rows scrolling under it never show through.
 				 */}
 				<textarea
 					ref={pasteRef}
@@ -373,12 +372,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							onClear={() => onSelectRows(new Set())}
 						/>
 					) : null}
-					<div
-						ref={headRef}
-						data-overflow-end={edges['data-overflow-end']}
-						onWheel={forwardWheel}
-						className="scroll-fade-x overflow-hidden"
-					>
+					<div ref={headRef} onWheel={forwardWheel} className="overflow-hidden">
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
 							<TableHead
@@ -441,10 +435,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							}
 							shownColumns.update();
 						}}
-						// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
-						// covers the start. In a page the scroll bar shows on hover, like Notion's.
-						data-overflow-end={edges['data-overflow-end']}
-						className={cn('scroll-fade-x overflow-x-auto', isViewBlock && 'scrollbar-x')}
+						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
+						// scroll view's; the pinned Name column covers the start. In a page the scroll bar shows on hover, like
+						// Notion's.
+						className={cn('overflow-x-auto', isViewBlock && 'scrollbar-x')}
 					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}

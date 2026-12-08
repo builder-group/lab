@@ -475,7 +475,8 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 				}
 				onKeyDown?.(event);
 			}}
-			className={cn('p-(--menu-inset)', className)}
+			// It fits its rows, at least a menu's least width, as a menu's submenu does
+			className={cn('min-w-(--w-menu-min) p-(--menu-inset)', className)}
 			{...rest}
 		/>
 	);

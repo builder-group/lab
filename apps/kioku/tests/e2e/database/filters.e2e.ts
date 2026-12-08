@@ -35,8 +35,15 @@ test.describe('filters and sorts', () => {
 		await chips.getByRole('button', { name: 'Add a filter' }).click();
 		await page.getByRole('option', { name: 'Rating' }).click();
 		// The editor's "Is ⌄" drops its list under it, as Notion's does
-		await page.getByRole('button', { name: 'Condition', exact: true }).click();
-		await page.getByRole('menuitemradio', { name: '≥' }).click();
+		const condition = page.getByRole('combobox', { name: 'Condition', exact: true });
+		const trigger = await box(condition);
+		await condition.click();
+		// The property picker's list may still be fading out beside it
+		const conditions = page.getByRole('listbox').filter({ hasText: 'Is not empty' });
+		await expect
+			.poll(async () => (await box(conditions)).y)
+			.toBeGreaterThanOrEqual(trigger.y + trigger.height);
+		await conditions.getByRole('option', { name: '≥' }).click();
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('5');
 		await expect.poll(() => rowTitles(page)).toEqual(['Piranesi']);
 		await page.keyboard.press('Escape');
@@ -86,9 +93,9 @@ test.describe('filters and sorts', () => {
 		// The condition opens its list of Notion's conditions
 		await chips
 			.getByRole('group', { name: 'Status is Done' })
-			.getByRole('button', { name: 'Condition: is' })
+			.getByRole('combobox', { name: 'Condition: is' })
 			.click();
-		await page.getByRole('menuitemradio', { name: 'Is not', exact: true }).click();
+		await page.getByRole('option', { name: 'Is not', exact: true }).click();
 		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
 		await expect.poll(yaml).toMatch(/- property: Status\n\s+is_not: Done/);
 
@@ -240,9 +247,9 @@ test.describe('filters and sorts', () => {
 
 		await chips
 			.getByRole('group', { name: 'Date is within This week' })
-			.getByRole('button', { name: 'Condition: is within' })
+			.getByRole('combobox', { name: 'Condition: is within' })
 			.click();
-		await page.getByRole('menuitemradio', { name: 'Is on or after', exact: true }).click();
+		await page.getByRole('option', { name: 'Is on or after', exact: true }).click();
 		await chips
 			.getByRole('group', { name: /^Date is on or after/ })
 			.getByRole('button', { name: 'Select…' })
