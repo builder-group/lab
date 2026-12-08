@@ -62,3 +62,42 @@ export function showsWholeRows(popup: Locator): Promise<boolean> {
 		});
 	});
 }
+
+/**
+ * Records `locator`'s box on every frame the window draws from the pointer's next release, for a drag that commits on
+ * release: what was under the pointer as it was let go stays, with no frame of the old state in between. Call before
+ * `mouse.up()`; the returned function stops and answers the boxes, the first the frame right after the release.
+ */
+export async function recordAfterRelease(locator: Locator): Promise<() => Promise<TBox[]>> {
+	const handle = await locator.elementHandle();
+	if (handle == null) {
+		throw new Error('Not on screen');
+	}
+	const frames = await handle.evaluateHandle((element) => {
+		const boxes: { x: number; y: number; width: number; height: number }[] = [];
+		const state = { boxes, isDone: false };
+		const tick = (): void => {
+			if (state.isDone) {
+				return;
+			}
+			const { x, y, width, height } = element.getBoundingClientRect();
+			boxes.push({ x, y, width, height });
+			requestAnimationFrame(tick);
+		};
+		window.addEventListener('pointerup', () => requestAnimationFrame(tick), {
+			capture: true,
+			once: true
+		});
+		return state;
+	});
+	return async () => {
+		const boxes = await frames.evaluate((state) => {
+			state.isDone = true;
+			return state.boxes;
+		});
+		if (!boxes.length) {
+			throw new Error('No frame drawn since the release');
+		}
+		return boxes;
+	};
+}

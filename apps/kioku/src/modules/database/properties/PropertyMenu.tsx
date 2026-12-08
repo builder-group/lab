@@ -924,7 +924,11 @@ const OptionRows: React.FC<{
 	menu: (option: string, trigger: React.ReactElement) => React.ReactNode;
 }> = (props) => {
 	const { property, options, onReorder, menu } = props;
-	const reorder = useReorder(options.length, OPTION_ROW, onReorder);
+	const reorder = useReorder(
+		options.map((option) => option.name),
+		OPTION_ROW,
+		onReorder
+	);
 	return (
 		<div className="flex flex-col">
 			{reorder.order.map((i, at) => {

@@ -93,6 +93,14 @@ test.describe('visual', { tag: '@visual' }, () => {
 				...WINDOW,
 				mask: changing(page)
 			});
+			// A cell selected with the keys, ringed in the accent
+			await page.getByRole('grid', { name: 'Pages' }).focus();
+			await page.keyboard.press('ArrowDown');
+			await page.keyboard.press('ArrowRight');
+			await expect(page).toHaveScreenshot(`table-cell-selected-${scheme}.png`, {
+				...WINDOW,
+				mask: changing(page)
+			});
 		});
 
 		test(`should draw Settings, ${scheme}`, async ({ page, visual }) => {

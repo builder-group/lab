@@ -3,6 +3,7 @@ import React from 'react';
 import type { RowPage } from '@/environment';
 import { useWorkspace } from '../../../workspace';
 import { TITLE, type TProperty } from '../../database';
+import { useHeld } from '../../use-held';
 import { COLUMN_MIN, columnWidth, END_CELL, nameWidth } from './column-widths';
 
 /**
@@ -13,7 +14,9 @@ import { COLUMN_MIN, columnWidth, END_CELL, nameWidth } from './column-widths';
  * tables, and `shown` says which columns are near the visible part.
  */
 export function useColumnWidths(options: TColumnWidthsOptions): TColumnWidths {
-	const { folder, page, columns, widths, onResizeColumn, scrollRef } = options;
+	const { folder, page, columns, onResizeColumn, scrollRef } = options;
+	// The view's widths, and a width let go of until the view shows it, see `useHeld`
+	const [widths, holdWidths] = useHeld(options.widths);
 	const workspace = useWorkspace();
 	const fetchedWidth = React.useMemo(
 		() =>
@@ -56,6 +59,7 @@ export function useColumnWidths(options: TColumnWidthsOptions): TColumnWidths {
 		const natural = name === TITLE ? settledTitle : (naturalWidths[at] ?? width);
 		// A click on the edge, without a drag, writes nothing
 		if (width !== (widths?.[name] ?? natural)) {
+			holdWidths({ ...widths, [name]: width });
 			onResizeColumn?.(name, width);
 		}
 	});

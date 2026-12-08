@@ -179,6 +179,25 @@ export function withEdits(page: RowPage, edits: readonly TCellEdit[]): RowPage {
 	return isChanged ? { ...page, rows } : page;
 }
 
+/**
+ * `page` with the rows at `paths`, in their order, moved before the row at index `before` among all matching rows, as
+ * a drop puts them; `null` when `page` doesn't hold every row moved, or the place, so only Rust's answer can show it
+ */
+export function withMoved(page: RowPage, paths: readonly string[], before: number): RowPage | null {
+	const at = before - page.offset;
+	const moved = paths.flatMap((path) => page.rows.find((row) => row.path === path) ?? []);
+	if (moved.length !== paths.length || at < 0 || at > page.rows.length) {
+		return null;
+	}
+	const isMoved = (row: Row): boolean => paths.includes(row.path);
+	const rows = [
+		...page.rows.slice(0, at).filter((row) => !isMoved(row)),
+		...moved,
+		...page.rows.slice(at).filter((row) => !isMoved(row))
+	];
+	return { ...page, rows };
+}
+
 /** Where the row at `path` is among all matching rows, `-1` when `page` doesn't hold it */
 export function rowIndex(page: RowPage, path: string): number {
 	const found = page.rows.findIndex((row) => row.path === path);

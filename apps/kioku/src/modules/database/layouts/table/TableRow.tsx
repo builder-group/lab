@@ -6,7 +6,7 @@ import { PageIcon, ShownTitle, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
-import { BODY_ROW, CELL_LINE, PINNED } from './table-classes';
+import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
 /** One row of cells; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
@@ -46,9 +46,10 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
 			'h-9 scroll-mt-10 p-0',
+			column > 0 && NAME_CLEAR,
 			CELL_LINE,
 			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
-			// cell and covers it, so the ring doesn't show at the editor's round corners
+			// cell and covers it, so the ring doesn't show at the editor's round corners, see `SELECTED`
 			(editing?.column === column ? column === 0 : cursorColumn === column) && SELECTED,
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
 			fillColumn === column && 'relative'
@@ -251,7 +252,13 @@ const IN_RANGE =
 const ROW_SELECTED =
 	'[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--table-fill))]! dark:[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_18%,var(--table-fill))]!';
 
-const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_60%,transparent)]';
+/*
+ * The cell the keys are on: a 2px ring of the accent inside its lines, as Notion's and Numbers' selected cell and a
+ * page table's selected cell (`kk-cell-selected`) draw it, over the peeked row's ring, which its cells draw too. Being
+ * edited, a value's editor lifts over the cell as a surface of its own and a title keeps the ring with its caret, so
+ * editing reads apart without a second color.
+ */
+const SELECTED = 'shadow-[inset_0_0_0_2px_var(--primary)]!';
 
 /** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
 const TitleEditor: React.FC<{

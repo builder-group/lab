@@ -636,8 +636,10 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 	const { sorts } = views.view;
 	const [isAdding, setIsAdding] = React.useState(false);
 	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));
-	const reorder = useReorder(sorts.length, SORT_ROW, (from, to) =>
-		setSorts(moved(sorts, from, to))
+	const reorder = useReorder(
+		sorts.map((sort) => sort.property),
+		SORT_ROW,
+		(from, to) => setSorts(moved(sorts, from, to))
 	);
 	const names = [TITLE, ...properties.map((p) => p.name)];
 

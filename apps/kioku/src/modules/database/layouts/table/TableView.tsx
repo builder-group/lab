@@ -14,6 +14,7 @@ import { rowAt, type TRowItem } from '../../rows/row-window';
 import { groupLabel } from '../../rows/rows';
 import type { TRowOrder } from '../../rows/use-row-order';
 import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
+import { useHeld } from '../../use-held';
 import { ROW_TEXT } from '../parts/row-text';
 import { CarriedRows, RowGutter, useRowDrag } from './row-drag';
 import { SelectionBar } from './SelectionBar';
@@ -23,6 +24,7 @@ import { TableGridCx, type TCell, type TCellWrite } from './TableGridCx';
 import { TableHead } from './TableHead';
 import { EmptyRows, Spacer, TableRow } from './TableRow';
 import { useColumnWidths } from './use-column-widths';
+import { useLinkedScroll } from './use-linked-scroll';
 
 /*
  * The table's fill: what it sits on, the page's panel or the background of a callout or colored block around it, as
@@ -43,9 +45,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const {
 		folder,
 		query,
-		page,
 		items,
-		columns,
 		properties,
 		schemas,
 		groupProperty,
@@ -72,15 +72,26 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		foot
 	} = props;
 	const workspace = useWorkspace();
+	// The columns, in the order a header was dropped in until the view shows it, and the rows as a drop put them until
+	// they arrive in the view's new order, see `useHeld`
+	const [columns, holdColumns] = useHeld(props.columns);
+	const [page, holdPage] = useHeld(props.page);
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
 	const pasteRef = React.useRef<HTMLTextAreaElement>(null);
 	// The grid: the header and the rows, which take the keys
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	// The rows' sideways scrolling, which the header follows
+	// The rows' sideways scrolling, the header's and that of the calculations under "New page", which move as one
 	const scrollRef = React.useRef<HTMLDivElement>(null);
 	const headRef = React.useRef<HTMLDivElement>(null);
-	// The calculations under "New page", which follow it too
 	const calcRef = React.useRef<HTMLDivElement>(null);
+	const linkScroll = useLinkedScroll([scrollRef, headRef, calcRef]);
+	// Calculations that show up take the rows' place
+	const hasFoot = page.totals.length > 0;
+	React.useLayoutEffect(() => {
+		if (calcRef.current != null && scrollRef.current != null) {
+			calcRef.current.scrollLeft = scrollRef.current.scrollLeft;
+		}
+	}, [hasFoot]);
 	const [grid] = React.useState(() => new TableGridCx());
 	React.useEffect(
 		() =>
@@ -225,7 +236,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		lineOf: (path) => grid.lineOf(path),
 		onSetValue,
 		onSelectRows,
-		onRowMenu
+		onRowMenu,
+		onLand: holdPage
 	});
 	const { drag } = rowDrag;
 
@@ -272,8 +284,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	);
 	// The last column takes what is left, at least the room its button needs
 	const tableStyle = { width: `max(100%, ${columnSizes.total}px)` };
+	// The pinned Name column's width, which what scrolls into view keeps clear of, see `NAME_CLEAR`
+	const nameWidth = { '--name-width': `${String(columnSizes.title)}px` } as React.CSSProperties;
 
-	// A wheel's sideways part over the header or the calculations scrolls the rows, which they follow
+	// A wheel's sideways part over the header or the calculations scrolls the rows, as their boxes don't scroll by it
 	const forwardWheel = (e: React.WheelEvent): void => {
 		if (scrollRef.current != null && e.deltaX !== 0) {
 			scrollRef.current.scrollLeft += e.deltaX;
@@ -286,6 +300,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				ref={boxRef}
 				role="grid"
 				tabIndex={0}
+				style={nameWidth}
 				aria-label="Pages"
 				onKeyDown={onKeyDown}
 				onPaste={(e) => {
@@ -325,7 +340,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			>
 				{/*
 				 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
-				 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
+				 * own, since the rows' sideways scrolling would hold a sticky header inside it, and scrolls sideways with them.
 				 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
 				 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
 				 * Its fill stays opaque, so rows scrolling under it never show through.
@@ -372,7 +387,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							onClear={() => onSelectRows(new Set())}
 						/>
 					) : null}
-					<div ref={headRef} onWheel={forwardWheel} className="overflow-hidden">
+					<div
+						ref={headRef}
+						onWheel={forwardWheel}
+						onScroll={linkScroll}
+						className="overflow-hidden"
+					>
 						<table style={tableStyle} className="table-fixed border-separate border-spacing-0">
 							{colgroup}
 							<TableHead
@@ -384,6 +404,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								widths={columnSizes.all}
 								minWidths={columnSizes.minWidths}
 								onResize={columnSizes.resize}
+								onMove={holdColumns}
 							/>
 						</table>
 					</div>
@@ -428,11 +449,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						ref={scrollRef}
 						data-slot="table-scroll"
 						onScroll={(e) => {
-							for (const follower of [headRef.current, calcRef.current]) {
-								if (follower != null) {
-									follower.scrollLeft = e.currentTarget.scrollLeft;
-								}
-							}
+							linkScroll(e);
 							shownColumns.update();
 						}}
 						// Columns past the right edge are cut there without a fade, as a board's are, Notion's and a native
@@ -562,6 +579,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			<div
 				// Its Name cell shows the pinned column's shadow too while the rows are scrolled sideways
 				data-scrolled={edges['data-overflow-start']}
+				style={nameWidth}
 				className={cn('group/grid', TABLE_FILL, ROW_TEXT)}
 			>
 				{foot}
@@ -574,6 +592,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				<TableFoot
 					scrollRef={calcRef}
 					onWheel={forwardWheel}
+					onScroll={linkScroll}
 					totals={page.totals}
 					columns={columns}
 					colgroup={colgroup}

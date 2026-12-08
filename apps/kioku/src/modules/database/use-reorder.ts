@@ -1,20 +1,28 @@
 import React from 'react';
+import { useHeld } from './use-held';
 
 /**
- * Dragging rows of a short list by their handle to reorder them, such as sorts or options: rows are `rowHeight`
- * apart, the dragged one moves with the pointer, and letting go calls `onReorder` when it moved
+ * Dragging rows of a short list by their handle to reorder them, such as sorts or options, the list's rows named by
+ * `names`: rows are `rowHeight` apart, the dragged one moves with the pointer, and letting go calls `onReorder` when
+ * it moved. The rows stay in the order they were let go in until `names` shows it, see `useHeld`.
  */
 export function useReorder(
-	count: number,
+	names: readonly string[],
 	rowHeight: number,
 	onReorder: (from: number, to: number) => void
 ): TReorder {
+	const count = names.length;
+	const listed = names.join(SEPARATOR);
+	const [shown, hold] = useHeld(listed);
+	const isHeld = shown !== listed;
 	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
-	const order = Array.from({ length: count }, (_value, i) => i);
+	const order = isHeld
+		? shown.split(SEPARATOR).map((name) => names.indexOf(name))
+		: Array.from({ length: count }, (_value, i) => i);
 	if (drag != null) {
-		const [moved] = order.splice(drag.from, 1);
-		if (moved != null) {
-			order.splice(drag.to, 0, moved);
+		const [dragged] = order.splice(drag.from, 1);
+		if (dragged != null) {
+			order.splice(drag.to, 0, dragged);
 		}
 	}
 	return {
@@ -22,6 +30,10 @@ export function useReorder(
 		target: drag?.to ?? null,
 		handle: (index) => ({
 			onPointerDown: (e) => {
+				// The list catches up with the last drop first
+				if (isHeld) {
+					return;
+				}
 				e.currentTarget.setPointerCapture(e.pointerId);
 				setDrag({ from: index, to: index, startY: e.clientY });
 			},
@@ -37,6 +49,7 @@ export function useReorder(
 			},
 			onPointerUp: () => {
 				if (drag != null && drag.to !== drag.from) {
+					hold(moved(names, drag.from, drag.to).join(SEPARATOR));
 					onReorder(drag.from, drag.to);
 				}
 				setDrag(null);
@@ -45,6 +58,9 @@ export function useReorder(
 		})
 	};
 }
+
+// Between names in the key of a list, a character no name holds
+const SEPARATOR = '\u0000';
 
 export interface TReorder {
 	/** Indexes in their shown order while a row is dragged */

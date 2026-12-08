@@ -1,4 +1,13 @@
-import { box, expect, openRow, rowTitles, sidebar, test } from '../test';
+import {
+	box,
+	expect,
+	openRow,
+	recordAfterRelease,
+	rowTitles,
+	settled,
+	sidebar,
+	test
+} from '../test';
 
 test.describe('databases', () => {
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -97,6 +106,7 @@ test.describe('databases', () => {
 			await page.mouse.move(at.x + at.width / 2 + dx, at.y + at.height / 2, { steps: 5 });
 			await page.mouse.up();
 		};
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Author' }));
 		await drag(60);
 		const wider = width + 60;
 		await expect(edge).toHaveAttribute('aria-valuenow', String(wider));
@@ -109,6 +119,9 @@ test.describe('databases', () => {
 					`  - name: All books\n    widths:\n      Author: ${wider}\n`
 				)
 			);
+		// The width it was let go at stays from the release on, with no frame of the old one in between
+		await settled(page);
+		expect(new Set((await frames()).map((at) => at.width))).toEqual(new Set([wider]));
 
 		// The width is the view's: it comes back when the database opens again, and the other view has its own
 		await page.reload();
@@ -157,13 +170,17 @@ test.describe('databases', () => {
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 
-		// Dropped before Status, the view keeps the order in its columns
+		// Dropped before Status, the view keeps the order in its columns, which shows from the release on
+		const frames = await recordAfterRelease(page.getByRole('columnheader', { name: 'Rating' }));
 		await carry('Rating', { x: status.x - 20, y: status.y });
 		await page.mouse.up();
 		await expect(headers).toHaveText([/Name/, /Rating/, /Status/, /Author/, /.*/]);
 		await expect
 			.poll(() => workspace.read(file))
 			.toMatch(/- name: All books\n {4}columns:\n {6}- Rating\n {6}- Status\n {6}- Author\n/);
+		await settled(page);
+		const left = (await box(page.getByRole('columnheader', { name: 'Rating' }))).x;
+		expect(new Set((await frames()).map((at) => at.x))).toEqual(new Set([left]));
 		// The drop's click opens no menu
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 	});
@@ -197,6 +214,61 @@ test.describe('databases', () => {
 		expect(await x(name)).toBe(nameBefore);
 		await grid.getByRole('button', { name: 'Add a property' }).click();
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
+	});
+
+	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		// The headers whose left edge isn't their column's in the first row, by the cells that row draws
+		const misplaced = (): Promise<string[]> =>
+			grid.evaluate((table) => {
+				const row = table.querySelector('[data-slot="table-scroll"] tr[data-row-path]');
+				return [...table.querySelectorAll('thead th')].flatMap((th, i) => {
+					const td = row?.querySelector(`[data-cell$=":${String(i)}"]`);
+					const left = (element: Element): number => element.getBoundingClientRect().left;
+					return td != null && Math.abs(left(th) - left(td)) > 0.5 ? [th.textContent] : [];
+				});
+			});
+		const scrolled = (): Promise<number> => rows.evaluate((el) => el.scrollLeft);
+		await expect.poll(misplaced).toEqual([]);
+
+		// Tab into a header out of view, at the end: the rows come along with it
+		const add = grid.getByRole('button', { name: 'Add a property' });
+		await grid.getByRole('columnheader', { name: 'Name' }).getByRole('button').focus();
+		for (let i = 0; i < 20 && !(await add.evaluate((el) => el === document.activeElement)); i++) {
+			await page.keyboard.press('Tab');
+		}
+		await expect(add).toBeFocused();
+		await expect(add).toBeInViewport();
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The wheel over the rows back to the start
+		await rows.hover();
+		await page.mouse.wheel(-2000, 0);
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The keys move the selected cell to the last column and back
+		await grid.focus();
+		await page.keyboard.press('ArrowDown');
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowRight');
+		}
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowLeft');
+		}
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
 	});
 
 	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column @visual', async ({
