@@ -169,8 +169,8 @@ const HIDE_MS = 250;
 
 /**
  * The top row of a side surface, 44px as a pane's header and in line with it, its empty space dragging the window as
- * the header's does: Close on its left, as Notion's panels and peek have it, then the surface's own controls. Its icon
- * buttons are the top bars' `bar` size, as in the pane's header beside it.
+ * the header's does: Close on its left on a round plate, as Notion's panels and peek have it, then the surface's own
+ * controls. Its buttons are the top bars' 28, as in the pane's header beside it.
  */
 export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) => {
 	const { children } = props;
@@ -180,10 +180,11 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 	}
 	return (
 		<WindowHeader
-			className="min-w-0 gap-0.5 px-2"
+			className="min-w-0 gap-1.5 px-2"
 			leading={
 				<IconButton
 					size="large"
+					shape="round"
 					label={surface.closeLabel}
 					shortcut={surface.closeShortcut}
 					onClick={surface.close}

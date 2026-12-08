@@ -352,7 +352,8 @@ const MODES: {
 
 /**
  * The modes in the bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
- * tabs show it, the others their icon alone, named with their shortcut on hover. The name slides open and closed as
+ * tabs show it and as the page panel's Info and Contents do, 28 tall with the sidebar's 18px icons, the others their
+ * icon alone, named with their shortcut on hover. The name slides open and closed as
  * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the color of the page rows' dots while something there needs the person, as VS
  * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
  */
@@ -399,10 +400,11 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 							data-selected={isSelected ? '' : undefined}
 							tabIndex={isSelected ? 0 : -1}
 							onClick={() => onSelect(item.mode)}
-							className="gap-0 px-1.5"
+							size="large"
+							className="gap-0 px-1.25 [--icon-stroke:var(--icon-stroke-row)]"
 						>
 							<span className="relative flex">
-								<item.icon />
+								<item.icon className="size-(--icon-sidebar)" />
 								{dot != null ? (
 									<span
 										data-state={dot.state}
@@ -615,7 +617,7 @@ const Favorites: React.FC<{ shell: ShellCx }> = (props) => {
 	}
 	return (
 		<>
-			<div data-tree-zone="favorites" className="mt-3">
+			<div data-tree-zone="favorites" className="mt-(--sidebar-section-gap)">
 				<SidebarSection
 					label="Favorites"
 					isOpen={isOpen}
