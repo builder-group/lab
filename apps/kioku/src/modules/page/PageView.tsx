@@ -50,7 +50,7 @@ import { linkIcon, linkTitle } from './link-icon';
 import { LinkPicker } from './LinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import {
-	$isMarkdownMode,
+	$markdownPlaces,
 	markdownCaret,
 	setMarkdownMode,
 	type TEditorCaret
@@ -64,11 +64,12 @@ import { usePageReferences } from './references';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
- * the page also renders its panel there. With `canEditAsMarkdown`, the page shows its file as Markdown text
- * while Markdown mode is on, see `MarkdownMode`.
+ * the page also renders its panel there. With `markdownPlace`, the page shows its file as Markdown text in place of
+ * itself while Markdown mode is on for it there, see `MarkdownMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
-	const { path, panel = null, canEditAsMarkdown = false, isPeek = false } = props;
+	const { path, panel = null, markdownPlace = null, isPeek = false } = props;
+	const canEditAsMarkdown = markdownPlace != null;
 	// A version picked in the panel's History, shown in place of the page while the panel is open
 	const [shownVersion, setShownVersion] = React.useState<string | null>(null);
 	const isPanelShown = panel != null;
@@ -77,7 +78,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	}
 	const closeVersion = React.useCallback(() => setShownVersion(null), []);
 	const workspace = useWorkspace();
-	const isMarkdownMode = useFeatureState($isMarkdownMode) && canEditAsMarkdown;
+	const isMarkdownMode = useCompute(
+		$markdownPlaces,
+		(places) => markdownPlace != null && places.has(markdownPlace),
+		[markdownPlace]
+	);
 	// The page's file, saving and reading; the view is keyed by who the page is, so it stays as the title renames it
 	const [page] = React.useState(() =>
 		workspace.openPage(path, { isTab: canEditAsMarkdown, isMarkdownMode })
@@ -247,18 +252,17 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				{findBar}
 				{isMarkdownShown ? (
 					// Page or Markdown at the top of the content, where a review of the page has it too
-					<PageFrame
-						width={isFullWidth ? 'full' : 'page'}
-						className={cn('pt-4', cover != null ? 'pb-4' : 'pb-0')}
-					>
+					<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-4 pb-0">
 						<PageModeTabs
 							mode="markdown"
-							onModeChange={(mode) => setMarkdownMode(mode === 'markdown')}
+							onModeChange={(mode) =>
+								markdownPlace != null && setMarkdownMode(markdownPlace, mode === 'markdown')
+							}
 							place="page"
 						/>
 					</PageFrame>
 				) : null}
-				{cover != null ? (
+				{cover != null && !isMarkdownShown ? (
 					<PageCover
 						path={path}
 						cover={cover}
@@ -268,194 +272,195 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						onSet={setFrontmatter}
 					/>
 				) : null}
-				<PageFrame
-					width={isFullWidth ? 'full' : 'page'}
-					// The peek's title sits close under its bar, as Notion's does, so a new row's text starts on screen
-					className={cn('pb-0', cover != null || isPeek ? 'pt-0' : 'pt-4')}
-				>
-					{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
-					<PageHeader
-						owner={path}
-						icon={file.icon}
-						hasCover={cover != null}
-						readOnly={isHeaderReadOnly}
-						isTight={isPeek}
-						onSet={setFrontmatter}
-						onSetIcon={setIcon}
+				{/* Under Markdown mode the page stays, its editor with its state, and shows again as it was */}
+				<div className={isMarkdownShown ? 'hidden' : 'contents'}>
+					<PageFrame
+						width={isFullWidth ? 'full' : 'page'}
+						// The peek's title sits close under its bar, as Notion's does, so a new row's text starts on screen
+						className={cn('pb-0', cover != null || isPeek ? 'pt-0' : 'pt-4')}
 					>
-						<PageTitle
-							page={page}
-							path={path}
-							parts={file.title}
-							isSmall={isPeek}
-							isTemplate={templateOf != null}
-							// The title is the file's name, which isn't in the text; renaming stays in the page
-							readOnly={isMarkdownShown || isLocked}
-							focusRef={titleFocusRef}
-							onDown={() => editorRef.current?.focus('top')}
-						/>
-					</PageHeader>
-					{schema != null && !isMarkdownShown ? (
-						<PropertyList
-							path={path}
-							schema={schema}
-							values={file.properties}
-							links={file.links}
-							readOnly={isLocked}
-							isUnreadable={file.isUnreadable}
-							controls={{ editSchema, reload: reloadSchema }}
-							templateOf={templateOf}
-							onChange={(name, value) => page.setProperties(propertyChange(name, value))}
-						/>
-					) : null}
-					{isPickerShown ? (
-						<TemplatePicker
-							folder={database}
-							// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
-							onPick={(name) => page.startFromTemplate(database, name)}
-							onEmpty={() => {
-								setIsPickerDismissed(true);
-								editorRef.current?.focus('end');
-							}}
-						/>
-					) : null}
+						{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
+						<PageHeader
+							owner={path}
+							icon={file.icon}
+							hasCover={cover != null}
+							readOnly={isHeaderReadOnly}
+							isTight={isPeek}
+							onSet={setFrontmatter}
+							onSetIcon={setIcon}
+						>
+							<PageTitle
+								page={page}
+								path={path}
+								parts={file.title}
+								isSmall={isPeek}
+								isTemplate={templateOf != null}
+								// The title is the file's name, which isn't in the text; renaming stays in the page
+								readOnly={isMarkdownShown || isLocked}
+								focusRef={titleFocusRef}
+								onDown={() => editorRef.current?.focus('top')}
+							/>
+						</PageHeader>
+						{schema != null && !isMarkdownShown ? (
+							<PropertyList
+								path={path}
+								schema={schema}
+								values={file.properties}
+								links={file.links}
+								readOnly={isLocked}
+								isUnreadable={file.isUnreadable}
+								controls={{ editSchema, reload: reloadSchema }}
+								templateOf={templateOf}
+								onChange={(name, value) => page.setProperties(propertyChange(name, value))}
+							/>
+						) : null}
+						{isPickerShown ? (
+							<TemplatePicker
+								folder={database}
+								// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
+								onPick={(name) => page.startFromTemplate(database, name)}
+								onEmpty={() => {
+									setIsPickerDismissed(true);
+									editorRef.current?.focus('end');
+								}}
+							/>
+						) : null}
 
-					{markdown != null ? (
-						<MarkdownMode
-							initial={markdown}
-							readOnly={!isMarkdownMode}
-							autoFocus={modeSwitch != null}
-							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
-							onReady={(text) => page.setText(text)}
-							onChange={(text) => page.saveText(text)}
-						/>
-					) : null}
-					<div
-						ref={setContent}
-						// The editor stays while Markdown mode shows, so it keeps its state once it goes
-						hidden={isMarkdownShown}
-						className={cn(schema == null && 'mt-3')}
-						// Going into the text continues with an empty page, so the template choice above it goes
-						onFocus={() => setIsPickerDismissed(true)}
-						onClickCapture={(e) => {
-							// A link more than one page fits asks which one it means, before the editor opens anything
-							const link = clickedLink(e);
-							if (link?.dataset['ambiguous'] != null) {
-								e.preventDefault();
-								e.stopPropagation();
-								pickLinkTarget(link);
-								return;
-							}
-							if (isPeekClick(e)) {
-								peekLink(workspace, path, e);
-							} else if (e.metaKey) {
-								openLinkInTab(workspace, path, e, openTargetOf(e));
-							}
-						}}
-						onMouseUpCapture={(e) => {
-							if (e.button === 1) {
-								openLinkInTab(workspace, path, e, 'background-tab');
-							}
-						}}
-					>
-						{/* The editor stays mounted across reloads and renames, and takes new text as an outside change */}
-						<KernelEditor
-							initial={file.body}
-							path={path}
-							isHeadingTitle={file.isHeadingTitle}
-							readOnly={isLocked}
-							handleRef={editorRef}
-							onReady={(handle) => {
-								setEditor(handle);
-								page.setEditor(handle);
+						<div
+							ref={setContent}
+							className={cn(schema == null && 'mt-3')}
+							// Going into the text continues with an empty page, so the template choice above it goes
+							onFocus={() => setIsPickerDismissed(true)}
+							onClickCapture={(e) => {
+								// A link more than one page fits asks which one it means, before the editor opens anything
+								const link = clickedLink(e);
+								if (link?.dataset['ambiguous'] != null) {
+									e.preventDefault();
+									e.stopPropagation();
+									pickLinkTarget(link);
+									return;
+								}
+								if (isPeekClick(e)) {
+									peekLink(workspace, path, e);
+								} else if (e.metaKey) {
+									openLinkInTab(workspace, path, e, openTargetOf(e));
+								}
 							}}
-							onChange={(body) => page.save(body)}
-							onWritten={(body) => page.written(body)}
-							onSaveRefused={(error) => page.keepRefused(error)}
-							readText={() => page.bodyOnDisk()}
-							onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
-							onLeaveTop={() => {
-								const focusTitle = titleFocusRef.current;
-								focusTitle?.();
-								return focusTitle != null;
+							onMouseUpCapture={(e) => {
+								if (e.button === 1) {
+									openLinkInTab(workspace, path, e, 'background-tab');
+								}
 							}}
-							watchLinkIcon={(value, onIcon) =>
-								workspace.links.watch(path, value, (link) =>
-									onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
-								)
-							}
-							lastEdit={lastEdit}
-							moveTo={async (target, runs) => ({
-								title: workspace.tree.pageTitle(target),
-								...(await workspace.references.moveBlocks(path, runs, target))
-							})}
-							imageUrl={(src) => workspace.media.url(path, src) ?? src}
-							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
-							addFile={(file) => workspace.media.addFile(path, file)}
-							openFile={
-								isNative
-									? (src) =>
-											void tryOrTell("Couldn't open the file", () =>
-												workspace.media.openFile(path, src)
-											)
-									: undefined
-							}
-							fileInfo={async (src) => {
-								const info = await workspace.media.fileInfo(path, src);
-								return info != null
-									? {
-											size: info.size,
-											isOnlyHere: info.note === 'onlyHere' || info.note === 'tooLarge'
-										}
-									: null;
-							}}
-							linkPreview={(url, purpose, replacing) =>
-								workspace.media.linkPreview(path, url, purpose, replacing)
-							}
-							playerOrigin={videoPlayerOrigin}
-							refusesFrames={refusesFrames}
-							webPdf={webPdf}
-							openFrameSettings={() =>
-								workspace.tabs.openSettings('preferences', { focus: 'load-embeds' })
-							}
-							revealFile={
-								isNative
-									? (src) =>
-											void tryOrTell("Couldn't show the file", () =>
-												workspace.media.revealFile(path, src)
-											)
-									: undefined
-							}
-							isTemplate={templateOf != null}
-							viewStateKey={`${workspace.root}/${path}`}
-							DatabaseView={PageDatabaseView}
-							references={references}
-							LinkSearchPopup={LinkSearchPopup}
-							PagePreview={PagePreview}
-							PagePicker={PagePicker}
-							LinkPicker={LinkPicker}
-							createSubPage={(place, kind) =>
-								void tryOrTell(`Couldn't make the ${kind}`, () =>
-									workspace.maker.createSubPage(path, place, kind)
-								)
-							}
-							turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
-							createPageFrom={(title, markdown) =>
-								workspace.maker.createPageFrom(path, title, markdown)
-							}
-							// The peek closes on the Escape that lets go of selected blocks
-							onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
-						/>
-					</div>
-					{linkPick != null ? (
-						<AmbiguousLinkPicker
-							anchor={linkPick.anchor}
-							paths={linkPick.paths}
-							onPick={(target) => pointLink(linkPick, target)}
-							onClose={() => setLinkPick(null)}
-						/>
-					) : null}
-				</PageFrame>
+						>
+							{/* The editor stays mounted across reloads and renames, and takes new text as an outside change */}
+							<KernelEditor
+								initial={file.body}
+								path={path}
+								isHeadingTitle={file.isHeadingTitle}
+								readOnly={isLocked}
+								handleRef={editorRef}
+								onReady={(handle) => {
+									setEditor(handle);
+									page.setEditor(handle);
+								}}
+								onChange={(body) => page.save(body)}
+								onWritten={(body) => page.written(body)}
+								onSaveRefused={(error) => page.keepRefused(error)}
+								readText={() => page.bodyOnDisk()}
+								onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+								onLeaveTop={() => {
+									const focusTitle = titleFocusRef.current;
+									focusTitle?.();
+									return focusTitle != null;
+								}}
+								watchLinkIcon={(value, onIcon) =>
+									workspace.links.watch(path, value, (link) =>
+										onIcon(linkIcon(workspace, link), linkTitle(workspace, link))
+									)
+								}
+								lastEdit={lastEdit}
+								moveTo={async (target, runs) => ({
+									title: workspace.tree.pageTitle(target),
+									...(await workspace.references.moveBlocks(path, runs, target))
+								})}
+								imageUrl={(src) => workspace.media.url(path, src) ?? src}
+								linkForUrl={(url) => pageLinkForUrl(workspace, url)}
+								addFile={(file) => workspace.media.addFile(path, file)}
+								openFile={
+									isNative
+										? (src) =>
+												void tryOrTell("Couldn't open the file", () =>
+													workspace.media.openFile(path, src)
+												)
+										: undefined
+								}
+								fileInfo={async (src) => {
+									const info = await workspace.media.fileInfo(path, src);
+									return info != null
+										? {
+												size: info.size,
+												isOnlyHere: info.note === 'onlyHere' || info.note === 'tooLarge'
+											}
+										: null;
+								}}
+								linkPreview={(url, purpose, replacing) =>
+									workspace.media.linkPreview(path, url, purpose, replacing)
+								}
+								playerOrigin={videoPlayerOrigin}
+								refusesFrames={refusesFrames}
+								webPdf={webPdf}
+								openFrameSettings={() =>
+									workspace.tabs.openSettings('preferences', { focus: 'load-embeds' })
+								}
+								revealFile={
+									isNative
+										? (src) =>
+												void tryOrTell("Couldn't show the file", () =>
+													workspace.media.revealFile(path, src)
+												)
+										: undefined
+								}
+								isTemplate={templateOf != null}
+								viewStateKey={`${workspace.root}/${path}`}
+								DatabaseView={PageDatabaseView}
+								references={references}
+								LinkSearchPopup={LinkSearchPopup}
+								PagePreview={PagePreview}
+								PagePicker={PagePicker}
+								LinkPicker={LinkPicker}
+								createSubPage={(place, kind) =>
+									void tryOrTell(`Couldn't make the ${kind}`, () =>
+										workspace.maker.createSubPage(path, place, kind)
+									)
+								}
+								turnIntoDatabase={(place) => workspace.references.tableToDatabase(path, place)}
+								createPageFrom={(title, markdown) =>
+									workspace.maker.createPageFrom(path, title, markdown)
+								}
+								// The peek closes on the Escape that lets go of selected blocks
+								onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
+							/>
+						</div>
+						{linkPick != null ? (
+							<AmbiguousLinkPicker
+								anchor={linkPick.anchor}
+								paths={linkPick.paths}
+								onPick={(target) => pointLink(linkPick, target)}
+								onClose={() => setLinkPick(null)}
+							/>
+						) : null}
+					</PageFrame>
+				</div>
+				{markdown != null ? (
+					<MarkdownMode
+						initial={markdown}
+						readOnly={!isMarkdownMode}
+						autoFocus={modeSwitch != null}
+						caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
+						onReady={(text) => page.setText(text)}
+						onChange={(text) => page.saveText(text)}
+					/>
+				) : null}
 			</div>
 			{panel != null
 				? createPortal(
@@ -488,8 +493,8 @@ interface TPageViewProps {
 	path: string;
 	/** Where the page panel shows, while it does */
 	panel?: TPagePanelSlot | null;
-	/** Whether the page follows Markdown mode, as a tab's page does and the side peek's doesn't */
-	canEditAsMarkdown?: boolean;
+	/** Where the page follows Markdown mode, see `markdownPlace`: a tab's page does, and the side peek's doesn't */
+	markdownPlace?: string | null;
 	/** Shown in the peek, with a smaller title and less room above it, as Notion's peek has */
 	isPeek?: boolean;
 }

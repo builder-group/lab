@@ -4,7 +4,7 @@ import React from 'react';
 import { WindowHeader } from '@/components';
 import { PaneShownContext, useIsPaneShown } from '@/hooks';
 import { cn } from '@/lib';
-import { DatabasePage, PageView } from '../page';
+import { DatabasePage, markdownPlace, PageView } from '../page';
 import { findNode, isModePlace, useWorkspace, type TabsCx, type TTab } from '../workspace';
 import { FolderView } from './FolderView';
 import { withinBound, withShown } from './kept-tabs';
@@ -105,7 +105,7 @@ const TabPane = React.memo<{
 			className={cn('absolute inset-0 flex min-h-0 min-w-0 flex-col', !isShown && HIDDEN_PANE)}
 		>
 			<PaneShownContext value={shown}>
-				<TabPaneBody shell={shell} path={tab.path} scrollRef={scrollRef} />
+				<TabPaneBody shell={shell} tabId={tab.id} path={tab.path} scrollRef={scrollRef} />
 			</PaneShownContext>
 		</div>
 	);
@@ -114,10 +114,11 @@ const TabPane = React.memo<{
 /** What a Pages tab shows: its page, database, folder or New tab, with its header and page panel */
 const TabPaneBody = React.memo<{
 	shell: ShellCx;
+	tabId: string;
 	path: string | null;
 	scrollRef: React.RefObject<HTMLDivElement | null>;
 }>((props) => {
-	const { shell, path: openPath, scrollRef } = props;
+	const { shell, tabId, path: openPath, scrollRef } = props;
 	const workspace = useWorkspace();
 	const treeKind = useCompute(
 		workspace.tree.$tree,
@@ -182,7 +183,7 @@ const TabPaneBody = React.memo<{
 							// Kept as the page's title renames it, so typing goes on in the same editor
 							key={workspace.paths.pageKey(openPath)}
 							path={openPath}
-							canEditAsMarkdown
+							markdownPlace={markdownPlace(tabId, workspace.paths.pageKey(openPath))}
 							panel={panel}
 						/>
 					) : (

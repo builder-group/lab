@@ -1,29 +1,36 @@
 import { createState } from 'feature-state';
-import { deviceRecord, isOneOf } from '@/environment';
 
 /*
- * Whether a page tab shows its page or its file as Markdown text, one setting for every page tab on this device, like
- * the review's Page or Markdown. ⇧⌘\ and the page's menu flip it. It is device state, never written to a file.
+ * Whether a page tab shows its page or its file as Markdown text belongs to the page shown there, as VS Code's preview
+ * belongs to its editor: another page opens as its page, and going back to a page in the same tab shows it as it was
+ * left. ⇧⌘\ and the page's menu flip it for the page in front. It is the window's state, kept while the window is
+ * open, as how far each page was scrolled is, and never written to a file.
  */
 
-// Declared before the state, which reads it as the module loads
-const PAGE_MODE = deviceRecord<'page' | 'markdown'>({
-	name: 'page-mode',
-	version: 1,
-	is: isOneOf(['page', 'markdown']),
-	fallback: 'page'
-});
+/** The pages shown as Markdown, each by its place, see `markdownPlace` */
+export const $markdownPlaces = createState<ReadonlySet<string>>(new Set());
 
-/** Whether page tabs show their file as Markdown text */
-export const $isMarkdownMode = createState(PAGE_MODE.read() === 'markdown');
-
-export function toggleMarkdownMode(): void {
-	setMarkdownMode(!$isMarkdownMode.get());
+/** Where a page shows for its Markdown mode: the tab `tab` and the page by its key, which its renames keep */
+export function markdownPlace(tab: string, pageKey: string): string {
+	return `${tab}\n${pageKey}`;
 }
 
-export function setMarkdownMode(isMarkdown: boolean): void {
-	$isMarkdownMode.set(isMarkdown);
-	PAGE_MODE.write(isMarkdown ? 'markdown' : 'page');
+export function toggleMarkdownMode(place: string): void {
+	setMarkdownMode(place, !$markdownPlaces.get().has(place));
+}
+
+export function setMarkdownMode(place: string, isMarkdown: boolean): void {
+	const places = $markdownPlaces.get();
+	if (places.has(place) === isMarkdown) {
+		return;
+	}
+	const next = new Set(places);
+	if (isMarkdown) {
+		next.add(place);
+	} else {
+		next.delete(place);
+	}
+	$markdownPlaces.set(next);
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import {
+	box,
 	changesList,
 	editor,
 	expect,
@@ -8,6 +9,7 @@ import {
 	pointAt,
 	settled,
 	showChanges,
+	shownPane,
 	sidebar,
 	test
 } from '../test';
@@ -52,9 +54,14 @@ test.describe('markdown mode', () => {
 			'aria-selected',
 			'true'
 		);
-		// The title is the file's name, not a line of the text, so it isn't edited here
-		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
+		// The file in place of the page, as a code editor across the content area's whole width, its line numbers at the
+		// left edge; the title, the file's name, is the tab's and the breadcrumb's
+		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toHaveCount(0);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveCount(0);
+		const area = await box(shownPane(page).locator('[data-page-scroll]'));
+		const source = await box(page.getByRole('region', { name: 'Markdown' }));
+		expect(Math.abs(source.x - area.x)).toBeLessThanOrEqual(1);
+		expect(source.width).toBeGreaterThan(area.width - 20);
 
 		await textLine(page, 'status: draft').click();
 		await page.keyboard.press('End');
@@ -152,7 +159,7 @@ test.describe('markdown mode', () => {
 			);
 	});
 
-	test('should switch from the page menu and ⇧⌘\\, stay on across a reload and leave ⌘\\ to the sidebar', async ({
+	test('should switch from the page menu and ⇧⌘\\ for the page in front, keep it when the tab goes back to the page and leave ⌘\\ to the sidebar', async ({
 		page,
 		workspace
 	}) => {
@@ -161,11 +168,18 @@ test.describe('markdown mode', () => {
 		await page.getByRole('menuitem', { name: 'Edit as Markdown' }).click();
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
 
-		// Kept on this device, for every page tab
-		await page.reload();
-		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
+		// Another page opens as its page, as VS Code's preview is its own editor's
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
+		await expect(editor(page)).toContainText('Pages save as you type');
+		await expect(markdownText(page)).toHaveCount(0);
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(markdownText(page)).toContainText('Pages save as you type');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(markdownText(page)).toHaveCount(0);
+
+		// Back in the same tab, the page shows as it was left
+		await page.keyboard.press('Meta+BracketLeft');
+		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
 
 		await page.keyboard.press('Meta+Backslash');
 		await expect(sidebar(page)).toBeHidden();
@@ -174,7 +188,7 @@ test.describe('markdown mode', () => {
 
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Edit as page' }).click();
-		await expect(editor(page)).toContainText('Pages save as you type');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 		await expect(markdownText(page)).toHaveCount(0);
 	});
 
