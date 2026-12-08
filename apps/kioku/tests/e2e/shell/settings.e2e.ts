@@ -301,6 +301,45 @@ test.describe('settings', () => {
 		await expect(page.getByText('Copied version')).toBeVisible();
 	});
 
+	test('should size the interface and page text by their sliders and keep both on this device', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+Comma');
+		const preferences = page.getByRole('main', { name: 'Settings: Preferences' });
+		const interfaceSize = preferences.getByRole('slider', { name: 'Interface size' });
+		const pageTextSize = preferences.getByRole('slider', { name: 'Page text size' });
+		const scaleOf = (variable: string): Promise<string> =>
+			page.evaluate((name) => document.documentElement.style.getPropertyValue(name), variable);
+		const rowHeight = (): Promise<number> =>
+			sidebar(page)
+				.getByRole('button', { name: 'Preferences', exact: true })
+				.evaluate((row) => row.getBoundingClientRect().height);
+		const before = await rowHeight();
+
+		// By keys, a step of 5% each, the percentage beside it; the chrome grows at once
+		await interfaceSize.focus();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		await expect(preferences.getByText('110%')).toBeVisible();
+		await expect.poll(() => scaleOf('--ui-scale')).toBe('1.1');
+		expect(await rowHeight()).toBeGreaterThan(before);
+		await pageTextSize.focus();
+		await page.keyboard.press('End');
+		await expect.poll(() => scaleOf('--page-text-scale')).toBe('1.3');
+
+		await page.reload();
+		await expect(sidebar(page)).toBeVisible();
+		await expect.poll(() => scaleOf('--ui-scale')).toBe('1.1');
+		await expect.poll(() => scaleOf('--page-text-scale')).toBe('1.3');
+		await page.keyboard.press('Meta+Comma');
+		await expect(interfaceSize).toHaveValue('1.1');
+		await expect(pageTextSize).toHaveValue('1.3');
+		// None of it in the workspace
+		expect(await workspace.exists('kioku.yaml')).toBe(false);
+	});
+
 	test('should keep every row’s control inside its card at the narrowest Settings', async ({
 		page,
 		workspace

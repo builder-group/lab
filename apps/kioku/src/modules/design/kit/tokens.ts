@@ -71,8 +71,27 @@ export function useTokens(
 		const style = getComputedStyle(element);
 		return names()
 			.filter((name) => name.startsWith(prefix))
-			.map((name) => ({ name, value: style.getPropertyValue(name).trim() }));
+			.map((name) => ({
+				name,
+				value: resolve(element, name, style.getPropertyValue(name).trim())
+			}));
 	}, [element, prefix, names]);
+}
+
+/**
+ * A length written as a calculation, such as a size that follows Interface size, `round(calc(24px * var(--ui-scale)),
+ * 1px)`, as the px it comes to here, so it reads and sorts as the plain lengths do
+ */
+function resolve(element: Element, name: string, value: string): string {
+	if (!/^(calc|round)\(/.test(value)) {
+		return value;
+	}
+	const probe = document.createElement('div');
+	probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;
+	element.append(probe);
+	const width = probe.getBoundingClientRect().width;
+	probe.remove();
+	return `${String(Math.round(width * 100) / 100)}px`;
 }
 
 export interface TToken {

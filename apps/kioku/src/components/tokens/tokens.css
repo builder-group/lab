@@ -385,6 +385,17 @@
 
 /* MARK: - Sizes */
 
+/*
+ * Interface size, the person's own on this device, beyond macOS, which fixes its chrome at 13pt: the app sets
+ * `--ui-scale` on <html> from 0.85 to 1.3 in 0.05 steps, as Abstand's text size does. Text scales by it as it is, to a
+ * fraction of a pixel; heights of controls, rows, fields, bars and badges and the icons' boxes scale with it rounded to
+ * whole pixels, so edges stay sharp. The small drawn controls, switch and checkbox, scale whole by `ui-scaled`, and the slider's knob by its sizes.
+ * Spacing, radii and lines keep their sizes. Page content has its own scale, the app's `--page-text-scale`.
+ */
+:root {
+	--ui-scale: 1;
+}
+
 :root {
 	/*
 	 * Radii grow with the size of what they round: marks, inline code, check boxes and option chips, small targets
@@ -416,22 +427,22 @@
 	 * regular, the default, for buttons, selects and fields in forms, panels and Settings, large for a header's and a
 	 * toolbar's controls and search fields, and extra large for the one primary action of an empty window
 	 */
-	--h-control-mini: var(--macos-control-mini);
-	--h-control-small: var(--macos-control-small);
-	--h-control-regular: var(--macos-control-regular);
-	--h-control-large: var(--macos-control-large);
-	--h-control-xl: var(--macos-control-extra-large);
+	--h-control-mini: round(calc(var(--macos-control-mini) * var(--ui-scale)), 1px);
+	--h-control-small: round(calc(var(--macos-control-small) * var(--ui-scale)), 1px);
+	--h-control-regular: round(calc(var(--macos-control-regular) * var(--ui-scale)), 1px);
+	--h-control-large: round(calc(var(--macos-control-large) * var(--ui-scale)), 1px);
+	--h-control-xl: round(calc(var(--macos-control-extra-large) * var(--ui-scale)), 1px);
 	/*
 	 * Rows of a list by size, then by role: a menu's row, a picker's with a search field or without, and the chrome's
 	 * lists, such as Changes and Trash, AppKit's 24, where Notion's pickers take 28; the sidebar's row,
 	 * macOS's source list at its default size, and the `/` menu's, 32; ⌘K's two-line result, 40
 	 */
-	--h-row-sm: 24px;
-	--h-row: 28px;
-	--h-row-lg: 32px;
+	--h-row-sm: round(calc(24px * var(--ui-scale)), 1px);
+	--h-row: round(calc(28px * var(--ui-scale)), 1px);
+	--h-row-lg: round(calc(32px * var(--ui-scale)), 1px);
 	--h-menu-row: var(--h-row-sm);
 	--h-sidebar-row: var(--h-row-lg);
-	--h-palette-row: 40px;
+	--h-palette-row: round(calc(40px * var(--ui-scale)), 1px);
 	/* A menu's separator, a band with a line in its middle, and how far in from the menu's inner edges it runs, AppKit's */
 	--h-menu-separator: 11px;
 	--menu-separator-inset: var(--macos-menu-separator-inset);
@@ -439,24 +450,24 @@
 	--menu-inset: 5px;
 	--popover-inset: 10px;
 	/* The bar at the top of a pane, `WindowHeader` */
-	--h-pane-header: 44px;
+	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
 	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
-	--h-setting-row: var(--macos-form-row);
-	--h-field: var(--macos-field);
-	--h-badge-xs: 18px;
-	--h-badge-sm: 20px;
-	--h-badge-base: 24px;
-	--h-badge-count: 16px;
+	--h-setting-row: round(calc(var(--macos-form-row) * var(--ui-scale)), 1px);
+	--h-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
+	--h-badge-xs: round(calc(18px * var(--ui-scale)), 1px);
+	--h-badge-sm: round(calc(20px * var(--ui-scale)), 1px);
+	--h-badge-base: round(calc(24px * var(--ui-scale)), 1px);
+	--h-badge-count: round(calc(16px * var(--ui-scale)), 1px);
 	/*
 	 * Icons by box: 12px for marks only (chevrons, carets, a chip's remove ×), 14px inside a control with text, 16px in
 	 * a menu's or a list's row, 18px in the sidebar and a header's buttons, macOS's, and 20px where an icon stands for
 	 * a whole thing, such as the `/` menu's rows, a type picker's tiles or an empty state
 	 */
-	--icon-xs: 12px;
-	--icon-sm: 14px;
-	--icon-base: 16px;
-	--icon-lg: 18px;
-	--icon-xl: 20px;
+	--icon-xs: round(calc(12px * var(--ui-scale)), 1px);
+	--icon-sm: round(calc(14px * var(--ui-scale)), 1px);
+	--icon-base: round(calc(16px * var(--ui-scale)), 1px);
+	--icon-lg: round(calc(18px * var(--ui-scale)), 1px);
+	--icon-xl: round(calc(20px * var(--ui-scale)), 1px);
 	/*
 	 * An icon's stroke on Lucide's 24px grid, so the drawn stroke matches SF Symbols' Regular weight at the text beside
 	 * it: 2 at 12 and 14px, 1.75 at 16 and 18px, 1.5 at 20px. A part sets `--icon-stroke` for the icons it holds, and a
@@ -504,7 +515,7 @@
 	 * with no gap of its own
 	 */
 	--sidebar-section-gap: 0px;
-	--sidebar-section-header: 32px;
+	--sidebar-section-header: round(calc(32px * var(--ui-scale)), 1px);
 	/* How far a tree's row sits in from its parent's */
 	--tree-indent: 12px;
 	/*
@@ -539,18 +550,21 @@
 	--font-weight-medium: 500;
 	--font-weight-semibold: 600;
 	--font-weight-bold: 700;
-	--text-xs: var(--macos-text-small);
-	--text-xs--line-height: var(--macos-text-small-leading);
-	--text-sm: var(--macos-text-body);
-	--text-sm--line-height: var(--macos-text-body-leading);
-	--text-base: var(--macos-text-title3);
-	--text-base--line-height: var(--macos-text-title3-leading);
-	--text-lg: var(--macos-text-title2);
-	--text-lg--line-height: var(--macos-text-title2-leading);
-	--text-xl: var(--macos-text-title1);
-	--text-xl--line-height: var(--macos-text-title1-leading);
-	--text-2xl: var(--macos-text-large-title);
-	--text-2xl--line-height: var(--macos-text-large-title-leading);
+	--text-xs: calc(var(--macos-text-small) * var(--ui-scale));
+	--text-xs--line-height: round(calc(var(--macos-text-small-leading) * var(--ui-scale)), 1px);
+	--text-sm: calc(var(--macos-text-body) * var(--ui-scale));
+	--text-sm--line-height: round(calc(var(--macos-text-body-leading) * var(--ui-scale)), 1px);
+	--text-base: calc(var(--macos-text-title3) * var(--ui-scale));
+	--text-base--line-height: round(calc(var(--macos-text-title3-leading) * var(--ui-scale)), 1px);
+	--text-lg: calc(var(--macos-text-title2) * var(--ui-scale));
+	--text-lg--line-height: round(calc(var(--macos-text-title2-leading) * var(--ui-scale)), 1px);
+	--text-xl: calc(var(--macos-text-title1) * var(--ui-scale));
+	--text-xl--line-height: round(calc(var(--macos-text-title1-leading) * var(--ui-scale)), 1px);
+	--text-2xl: calc(var(--macos-text-large-title) * var(--ui-scale));
+	--text-2xl--line-height: round(
+		calc(var(--macos-text-large-title-leading) * var(--ui-scale)),
+		1px
+	);
 	/* Bare `rounded` is `--radius-button`, 6px, not Tailwind's 4px */
 	--radius: var(--radius-button);
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
@@ -585,6 +599,11 @@
 }
 
 /* MARK: - Utilities */
+
+/* A small drawn control at the interface size, whole, its knob, edge and shadow alike: a switch, a checkbox */
+@utility ui-scaled {
+	zoom: var(--ui-scale);
+}
 
 @utility duration-fast {
 	transition-duration: var(--duration-fast);

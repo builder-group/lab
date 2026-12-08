@@ -15,6 +15,8 @@ import {
 	SearchIcon,
 	SegmentedControl,
 	Select,
+	Slider,
+	SliderEnds,
 	SquareKanbanIcon,
 	Switch,
 	SwitchMark,
@@ -30,7 +32,7 @@ export const Fields: React.FC = () => (
 		<Section
 			title="Input"
 			doc="A text field, macOS's: a 1px edge at the strong separator on the field's fill, macOS's focus ring around it while it has the caret"
-			props="variant: default | blank | ghost | cell · size: regular | large · font: sans | mono | numeric · and an input's"
+			props="variant: default | blank | ghost | cell · font: sans | mono | numeric · and an input's"
 		>
 			{INPUT_VARIANTS.map((variant) => (
 				<Row key={variant} label={variant} rule={INPUT_RULES[variant]}>
@@ -106,6 +108,7 @@ export const Fields: React.FC = () => (
 			<SelectRows />
 			<SegmentedRows />
 			<TilesRow />
+			<SliderRow />
 			<Row
 				label="Switch"
 				rule="macOS's mini switch, 36 × 16 with a 22 × 14 pill: the accent when on, the off fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, disabled"
@@ -235,6 +238,31 @@ const TilesRow: React.FC = () => {
 				]}
 				className="w-(--w-menu)"
 			/>
+		</Row>
+	);
+};
+
+const SliderRow: React.FC = () => {
+	const [value, setValue] = React.useState(1.1);
+	return (
+		<Row
+			label="Slider"
+			rule="macOS's: a 6px track in the control fill, the accent up to a white 20 × 16 knob, a dot under the track for each step with hasTicks; SliderEnds puts a small and a large A beside a slider that sizes something, and its percentage after. Props: min, max, step, value, onValueChange, hasTicks, disabled"
+		>
+			<SliderEnds value={value}>
+				<Slider
+					aria-label="Size"
+					min={0.85}
+					max={1.3}
+					step={0.05}
+					hasTicks
+					value={value}
+					onValueChange={setValue}
+					className="w-40"
+				/>
+			</SliderEnds>
+			<Slider aria-label="Volume" defaultValue={40} className="w-32" />
+			<Slider aria-label="Disabled" defaultValue={60} disabled className="w-32" />
 		</Row>
 	);
 };

@@ -12,6 +12,18 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		keywords: ['appearance', 'dark', 'light', 'mode', 'colour', 'color'],
 		isCommon: true
 	},
+	{
+		id: 'interface-size',
+		label: 'Interface size',
+		section: 'preferences',
+		keywords: ['zoom', 'scale', 'bigger', 'smaller', 'text size', 'font size', 'accessibility']
+	},
+	{
+		id: 'page-text-size',
+		label: 'Page text size',
+		section: 'preferences',
+		keywords: ['zoom', 'font size', 'text size', 'bigger', 'smaller', 'reading', 'accessibility']
+	},
 	{ id: 'wrap-code', label: 'Wrap code', section: 'preferences', keywords: ['code', 'lines'] },
 	{
 		id: 'smart-quotes',

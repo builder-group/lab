@@ -16,6 +16,8 @@ import {
 	SettingsGroup,
 	SidebarRow,
 	SidebarSection,
+	Slider,
+	SliderEnds,
 	SlidersHorizontalIcon,
 	Switch,
 	tryOrTell,
@@ -48,6 +50,7 @@ import type { ShellCx } from '../ShellCx';
 import { shellShortcuts } from '../shortcuts';
 import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
 import { useDeveloperTools } from './developer-tools';
+import { SIZE_RANGE, useInterfaceSize, usePageTextSize, type TSize } from './sizes';
 
 /**
  * The sections of Settings, listed in its sidebar under their group, the person's before the workspace's as in Notion,
@@ -195,6 +198,8 @@ const PreferencesSection: React.FC = () => {
 	const openOnStart = useOpenOnStart();
 	const embedLoading = useEmbedLoading();
 	const developerTools = useDeveloperTools();
+	const interfaceSize = useInterfaceSize();
+	const pageTextSize = usePageTextSize();
 	return (
 		<>
 			<SettingsGroup title="Appearance">
@@ -208,6 +213,20 @@ const PreferencesSection: React.FC = () => {
 							{ value: 'system', label: 'System' }
 						]}
 					/>
+				</Setting>
+				<Setting
+					id="interface-size"
+					label="Interface size"
+					description="The sidebar, bars, menus and Settings"
+				>
+					<SizeSlider label="Interface size" size={interfaceSize} />
+				</Setting>
+				<Setting
+					id="page-text-size"
+					label="Page text size"
+					description="Text in pages and databases"
+				>
+					<SizeSlider label="Page text size" size={pageTextSize} />
 				</Setting>
 				<Setting
 					id="wrap-code"
@@ -285,6 +304,25 @@ const PreferencesSection: React.FC = () => {
 				</Setting>
 			</SettingsGroup>
 		</>
+	);
+};
+
+/** A size between a small and a large A, in 5% steps, with its percentage */
+const SizeSlider: React.FC<{ label: string; size: TSize }> = (props) => {
+	const { label, size } = props;
+	return (
+		<SliderEnds value={size.value}>
+			<Slider
+				aria-label={label}
+				min={SIZE_RANGE.min}
+				max={SIZE_RANGE.max}
+				step={SIZE_RANGE.step}
+				hasTicks
+				value={size.value}
+				onValueChange={size.set}
+				className="w-40"
+			/>
+		</SliderEnds>
 	);
 };
 
