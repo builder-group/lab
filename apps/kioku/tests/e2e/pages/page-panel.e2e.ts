@@ -371,7 +371,7 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByRole('list', { name: 'Page history' })).toBeVisible();
 		await expect(panel(page).getByRole('button', { name: 'Contents' })).toHaveCount(0);
 
-		// A docked peek has its own, for its page, opened from its own Page info, while the tab's stays
+		// A docked peek has its own, for its page, opened from its own Page info; the tab's gives the peek its place
 		const row = page.getByRole('row').filter({ hasText: 'Piranesi' });
 		await clickOnHover(row, row.getByRole('button', { name: 'Open', exact: true }));
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
@@ -380,9 +380,9 @@ test.describe('page panel', () => {
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'false');
 		await pageInfo(peek).click();
 		await expect(panel(peek).getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeVisible();
+		await expect(panel(tabPane(page)).getByLabel('Path reading-list')).toBeHidden();
 		await expect(pageInfo(peek)).toHaveAttribute('aria-pressed', 'true');
-		await expect(pageInfo(tabPane(page))).toHaveAttribute('aria-pressed', 'true');
+		await expect(pageInfo(tabPane(page))).toHaveAttribute('aria-pressed', 'false');
 
 		// ⇧⌘I acts on the pane with the keys, the peek's here, as Escape in it closes it before the peek
 		await peek.locator('[data-peek]').focus();

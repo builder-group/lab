@@ -199,7 +199,7 @@ test.describe('side surfaces', () => {
 			await expect(peek).toBeHidden();
 		});
 
-		test(`should give the tab and the peek a page panel each, side by side, in ${label}`, async ({
+		test(`should give the tab’s page panel’s place to the side peek and bring it back as the peek closes, in ${label}`, async ({
 			page,
 			workspace
 		}) => {
@@ -218,39 +218,19 @@ test.describe('side surfaces', () => {
 			await openRow(page, 'Piranesi');
 			await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
 
-			// The peek docks beside the tab's pane, a page pane with a panel of its own: the tab's panel stays, and the
-			// peek's opens in the peek, each pressed in its own header
+			// The peek docks beside the tab's page in the tab's panel's place, as Notion's page has one column on its
+			// right, so the page between them is never squeezed to a strip; the peek's own panel opens in the peek
 			await expect.poll(() => placeIn(peek, pane)).toBe('beside');
-			await expect(tabPanel).toBeVisible();
-			await expect(peekPanel).toBeHidden();
+			await expect(tabPanel).toBeHidden();
+			await expect(tabInfo).toHaveAttribute('aria-pressed', 'false');
 			await peekInfo.click();
 			await expect(peekPanel.getByLabel('Path reading-list/piranesi.md')).toBeVisible();
-			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
-			await expect.poll(() => placeIn(tabPanel, pane)).toBe('level with the header');
 			await expect.poll(() => placeIn(peekPanel, peek)).toBe('level with the header');
-			await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
 			await expect(peekInfo).toHaveAttribute('aria-pressed', 'true');
-
-			// Each header's Page info closes and opens only its own pane's
-			await tabInfo.click();
 			await expect(tabPanel).toBeHidden();
-			await expect(peekPanel).toBeVisible();
-			await tabInfo.click();
-			await expect(tabPanel).toBeVisible();
-			await peekInfo.click();
-			await expect(peekPanel).toBeHidden();
-			await expect(tabPanel).toBeVisible();
-			await peekInfo.click();
-			await expect(peekPanel).toBeVisible();
 
-			// Escape closes the panel the keys are in, and only that one
-			await historyRow(tabPanel).focus();
-			await page.keyboard.press('Escape');
-			await expect(tabPanel).toBeHidden();
-			await expect(peekPanel).toBeVisible();
-			await tabInfo.click();
-			await expect(tabPanel).toBeVisible();
-			// Also with a tooltip shown under the pointer, which the Escape hides without keeping it from the panel
+			// Escape closes the peek's panel first, then the peek, and the tab's panel comes back as it was. Also with a
+			// tooltip shown under the pointer, which the Escape hides without keeping it from the panel.
 			await historyRow(peekPanel).focus();
 			// From off the button the last click left the pointer on, whose tooltip shows again only once it was left
 			await page.mouse.move(0, 0);
@@ -260,7 +240,21 @@ test.describe('side surfaces', () => {
 			await page.keyboard.press('Escape');
 			await expect(peekPanel).toBeHidden();
 			await expect(peek).toBeVisible();
-			await expect(tabPanel).toBeVisible();
+			await expect(tabPanel).toBeHidden();
+			await peek.locator('[data-peek]').focus();
+			await page.keyboard.press('Escape');
+			await expect(peek).toBeHidden();
+			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
+			await expect.poll(() => placeIn(tabPanel, pane)).toBe('level with the header');
+			await expect(tabInfo).toHaveAttribute('aria-pressed', 'true');
+
+			// The tab's Page info beside a peek takes its place back: the peek closes and the tab's panel shows
+			await openRow(page, 'Piranesi');
+			await expect(peek).toBeVisible();
+			await expect(tabPanel).toBeHidden();
+			await tabInfo.click();
+			await expect(peek).toBeHidden();
+			await expect(tabPanel.getByLabel('Path reading-list')).toBeVisible();
 		});
 	}
 

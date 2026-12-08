@@ -31,23 +31,13 @@ export function sideWidth(paneWidth: number, surfaceWidth: number, reserve: numb
 }
 
 /**
- * How wide the side peek shows in the tab's card `cardWidth` wide, which it shares with the tab's pane: its page
- * `page` and its page panel `panel`, beside the tab's page and the tab's panel `tabPanel`. The peek
- * keeps its width, as Notion's does, while the tab's page narrows to its strip, `PAGE_BESIDE_PEEK`. Where the card is
- * shorter still, the peek's page narrows to `PEEK_BESIDE_PANEL`, so both headers' actions stay in reach, and the two
- * panels then share what is left.
+ * How wide the side peek shows in the tab's card `cardWidth` wide, which it shares with the tab's page: its page
+ * `page` and its page panel `panel`. The peek keeps its width, as Notion's does, while the tab's page narrows to its
+ * strip, `PAGE_BESIDE_PEEK`; where the card is shorter still, the peek narrows, its page down to `PEEK_BESIDE_PANEL`
+ * beside its panel, see `PagePane`. The tab's own panel gives the peek its place, see `ShellCx.showsPanel`.
  */
-export function sidePeekWidth(
-	cardWidth: number,
-	widths: { page: number; panel: number; tabPanel: number }
-): number {
-	const { page, panel, tabPanel } = widths;
-	const share = Math.max(0, (cardWidth - PAGE_BESIDE_PEEK - PEEK_BESIDE_PANEL) / 2);
-	const least = Math.min(page, PEEK_BESIDE_PANEL) + Math.min(panel, share);
-	return Math.max(
-		sideWidth(cardWidth, page + panel, PAGE_BESIDE_PEEK + tabPanel),
-		sideWidth(cardWidth, least, PAGE_BESIDE_PEEK)
-	);
+export function sidePeekWidth(cardWidth: number, widths: { page: number; panel: number }): number {
+	return sideWidth(cardWidth, widths.page + widths.panel, PAGE_BESIDE_PEEK);
 }
 
 /**
@@ -61,26 +51,20 @@ export const PAGE_BESIDE_SIDEBAR = 600;
 /**
  * Whether the sidebar gives way in a window `windowWidth` wide while it shows at `sidebar` wide, as Notion's does: the
  * tab's card beside it would be narrower than `PAGE_BESIDE_SIDEBAR`, a page no longer comfortable to read, or, with a
- * side peek `peek.width` wide with its panel, the tab's page and its panel `peek.tabPanel` beside it would keep less
- * than `PAGE_BESIDE_PEEK_AND_SIDEBAR`. The sidebar gives way first and the tab's page narrows after
- * it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses it and brings it back.
+ * side peek `peek` wide with its panel, the tab's page beside it would keep less than `PAGE_BESIDE_PEEK_AND_SIDEBAR`.
+ * The sidebar gives way first and the tab's page narrows after it, see `sidePeekWidth`; `ShellCx.fitSidebar` collapses
+ * it and brings it back.
  */
 export function sidebarGivesWay(
 	windowWidth: number,
-	widths: { sidebar: number; peek: TPeekRoom | null }
+	widths: { sidebar: number; peek: number | null }
 ): boolean {
 	const { sidebar, peek } = widths;
 	const room = windowWidth - sidebar - ROOM_INSET;
 	if (peek == null) {
 		return room < PAGE_BESIDE_SIDEBAR;
 	}
-	return room - peek.width - peek.tabPanel < PAGE_BESIDE_PEEK_AND_SIDEBAR;
-}
-
-/** What a side peek takes of the tab's card beside the sidebar: its width with its panel, and the tab's panel */
-export interface TPeekRoom {
-	width: number;
-	tabPanel: number;
+	return room - peek < PAGE_BESIDE_PEEK_AND_SIDEBAR;
 }
 
 /**

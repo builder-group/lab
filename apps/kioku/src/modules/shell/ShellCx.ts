@@ -28,7 +28,7 @@ import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
 import { SetupCx } from './setup/SetupCx';
 import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
-import { sidebarGivesWay, type TPanelPane, type TPeekRoom } from './side-placement';
+import { sidebarGivesWay, type TPanelPane } from './side-placement';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -141,7 +141,7 @@ export class ShellCx {
 	/** Closes the workspace for Home, the File menu's Close Workspace and ⌘K's */
 	private readonly closeWorkspace: () => void;
 	/** What the side peek takes of the window, `null` while none shows, see `setPeekRoom` */
-	private peekRoom: TPeekRoom | null = null;
+	private peekRoom: number | null = null;
 	/** Whether the window or the side peek needs the sidebar's room, as `fitSidebar` last answered */
 	private needsRoom = false;
 	/** Whether the sidebar is collapsed for the room, rather than by the person, so it comes back once there is room */
@@ -499,7 +499,7 @@ export class ShellCx {
 	}
 
 	/** Tells the shell what the side peek takes of the window, `null` while none shows, for `fitSidebar` */
-	setPeekRoom(peek: TPeekRoom | null): void {
+	setPeekRoom(peek: number | null): void {
 		this.peekRoom = peek;
 		this.fitSidebar();
 	}
@@ -574,10 +574,16 @@ export class ShellCx {
 		}
 	}
 
-	/** Shows the page panel of `pane`, by default the one with the keys, on Info or Contents */
+	/**
+	 * Shows the page panel of `pane`, by default the one with the keys, on Info or Contents. The tab's takes its place
+	 * back from a side peek, which closes, see `showsPanel`.
+	 */
 	showPagePanel(view: TPagePanelView, pane: TPanelPane = this.panelPane()): void {
 		if (!this.hasPanelIn(pane)) {
 			return;
+		}
+		if (pane === 'tab' && this.workspace.$peek.get()?.mode === 'side_peek') {
+			this.workspace.peek(null);
 		}
 		this.setPagePanel({ open: { ...this.$pagePanel.get().open, [pane]: true }, view });
 	}
@@ -589,12 +595,14 @@ export class ShellCx {
 	}
 
 	/**
-	 * Whether the page panel of `pane` shows: while it is open, the peek's only while a peek is. Each pane docks its
-	 * own, so the tab's and the peek's never cover each other.
+	 * Whether the page panel of `pane` shows: while it is open, the peek's only while a peek is, and the tab's not while
+	 * a side peek is, which takes its place, as Notion's page has one column on its right, so the tab's page is never
+	 * squeezed between the two. The tab's stays open meanwhile and shows again as the peek closes.
 	 */
 	showsPanel(pane: TPanelPane): boolean {
 		const isOpen = this.$pagePanel.get().open[pane];
-		return isOpen && (pane === 'tab' || this.workspace.$peek.get() != null);
+		const peek = this.workspace.$peek.get();
+		return isOpen && (pane === 'tab' ? peek?.mode !== 'side_peek' : peek != null);
 	}
 
 	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */

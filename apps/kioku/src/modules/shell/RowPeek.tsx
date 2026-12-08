@@ -93,18 +93,16 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
 	const [width, setWidth] = React.useState(() =>
 		Math.min(PEEK_WIDTH_RANGE.max, Math.max(PEEK_WIDTH_RANGE.min, PEEK_WIDTH.read()))
 	);
-	// The page panel inside it, which widens it by its own width while it shows; and the tab's, beside the tab's page,
-	// which shares what a narrow window leaves with the peek's, see `sidePeekWidth`
+	// The page panel inside it, which widens it by its own width while it shows, see `sidePeekWidth`; the tab's gives
+	// it its place, see `ShellCx.showsPanel`
 	const panel = useFeatureState(shell.$pagePanel);
 	const panelWidth = target != null && shell.showsPanel('peek') ? panel.width : 0;
-	const tabPanelWidth = shell.showsPanel('tab') ? panel.width : 0;
 	const fit = React.useCallback(
-		(cardWidth: number) =>
-			sidePeekWidth(cardWidth, { page: width, panel: panelWidth, tabPanel: tabPanelWidth }),
-		[width, panelWidth, tabPanelWidth]
+		(cardWidth: number) => sidePeekWidth(cardWidth, { page: width, panel: panelWidth }),
+		[width, panelWidth]
 	);
 	const shownWidth = useSideWidth(card, fit);
-	useSidebarForPeek(shell, target != null ? width + panelWidth : null, tabPanelWidth);
+	useSidebarForPeek(shell, target != null ? width + panelWidth : null);
 	// Its edge sizes the peek's page, the panel keeping its own width beside it
 	const resize = React.useMemo<TSideResize>(
 		() => ({
@@ -141,10 +139,10 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
  * Tells the shell what the side peek, `peekWidth` wide with its panel or `null` while closed, takes of the window, so
  * the sidebar gives way while the peek needs its room, see `ShellCx.fitSidebar`
  */
-function useSidebarForPeek(shell: ShellCx, peekWidth: number | null, tabPanelWidth: number): void {
+function useSidebarForPeek(shell: ShellCx, peekWidth: number | null): void {
 	React.useEffect(() => {
-		shell.setPeekRoom(peekWidth == null ? null : { width: peekWidth, tabPanel: tabPanelWidth });
-	}, [shell, peekWidth, tabPanelWidth]);
+		shell.setPeekRoom(peekWidth);
+	}, [shell, peekWidth]);
 	// Gone with the peek, such as for Settings, the sidebar comes back
 	React.useEffect(() => () => shell.setPeekRoom(null), [shell]);
 }
