@@ -2,10 +2,13 @@
  * The library's tokens: the palette, the color roles of light and dark, type, sizes, radii, states, motion and layers,
  * then the utilities and base rules the library's parts rely on. The chrome copies macOS, measured through AppKit on a
  * Mac, and page content follows Notion; the app's own scales, such as page content's, are in the app's stylesheet.
- * Color comes in two layers: the palette holds raw colors and is never used by parts, and each theme gives the roles
- * their colors, so a theme is a set of role values and nothing else. Sizes, type and states are one set for every
- * platform and theme.
+ * Values come in three layers: `macos.css` holds what macOS 27 draws, under AppKit's names; the palette holds Kioku's
+ * own raw colors; and each theme gives the roles their colors from those two, so a theme is a set of role values and
+ * nothing else. Parts use roles only. Where a role differs from macOS, its comment says why. Sizes, type and states are
+ * one set for every platform and theme.
  */
+
+@import './macos.css';
 
 /*
  * `.dark` on <html> is set before the first paint and kept current by `ThemeProvider`. A box marked
@@ -64,8 +67,6 @@
 
 :root {
 	--gray-0: oklch(100% 0 0);
-	/* macOS's under-page gray, the window behind the page and the sidebar in light */
-	--gray-100: oklch(97.3% 0 0);
 	--gray-150: oklch(94.04% 0.0013 286.4);
 	--gray-200: oklch(93.2% 0.0028 290);
 	/* macOS's label in dark, white at 84.7% over the window */
@@ -84,8 +85,6 @@
 	/* Notion's dark page, #191919 */
 	--gray-900: oklch(21.34% 0 0);
 	--gray-950: oklch(18.5% 0.0022 286.1);
-	/* The system blue, macOS's accent when the person picked none or the web view can't tell */
-	--blue-system: #007aff;
 	--blue-300: oklch(70% 0.15 267.8);
 	--blue-450: oklch(58% 0.213 267.8);
 	--blue-500: oklch(54% 0.213 267.8);
@@ -109,7 +108,7 @@
  * the system blue elsewhere, so every platform shows the Mac's look
  */
 :root {
-	--system-accent: var(--blue-system);
+	--system-accent: var(--macos-control-accent);
 }
 
 @supports (color: -apple-system-control-accent) {
@@ -131,7 +130,7 @@
 	 */
 	--base-100: var(--gray-0);
 	--base-200: var(--gray-0);
-	--base-300: var(--gray-100);
+	--base-300: var(--macos-under-page);
 	--base-content: var(--gray-850);
 	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
 	--overlay: var(--gray-0);
@@ -179,7 +178,7 @@
 	 */
 	--fill-ink: oklch(0% 0 0);
 	/* macOS's separator, between rows and around cards and popups, and the stronger edge of a field or a check box */
-	--separator: oklch(0% 0 0 / 0.1);
+	--separator: var(--macos-separator);
 	--separator-strong: oklch(0% 0 0 / 0.18);
 	/*
 	 * macOS's selected content: the highlighted row of a menu or a focused list, under white text; macOS's own
@@ -190,7 +189,7 @@
 	/* The selected row of a list without focus */
 	--selection-unfocused: oklch(89.2% 0 0);
 	/* Text selected on a surface, macOS's light blue behind text that keeps its color */
-	--text-selection: #b3d7ff;
+	--text-selection: var(--macos-selected-text);
 	/* macOS's focus ring: the accent at half strength */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
 
@@ -243,11 +242,9 @@
 	--warning-content: var(--gray-950);
 
 	--fill-ink: oklch(100% 0 0);
-	--separator: oklch(100% 0 0 / 0.12);
 	--separator-strong: oklch(100% 0 0 / 0.2);
 	--selection: color-mix(in srgb, var(--primary) 82%, black);
 	--selection-unfocused: oklch(39.5% 0 0);
-	--text-selection: #3f638b;
 	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
 	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
 
@@ -280,37 +277,22 @@
 	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
 	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
 	--disabled: color-mix(in oklab, var(--base-content) 30%, transparent);
-	--fill-subtle: color-mix(in oklab, var(--fill-ink) 2.7%, transparent);
-	--fill-hover: color-mix(in oklab, var(--fill-ink) 4.7%, transparent);
-	--fill-pressed: color-mix(in oklab, var(--fill-ink) 7.8%, transparent);
-	--fill-selected: color-mix(in oklab, var(--fill-ink) 9.8%, transparent);
+	--fill-subtle: var(--macos-quaternary-system-fill);
+	--fill-hover: var(--macos-tertiary-system-fill);
+	--fill-pressed: var(--macos-secondary-system-fill);
+	--fill-selected: var(--macos-system-fill);
 	/* A control's own fill where it must read on any surface, such as an off switch's track */
 	--fill-strong: color-mix(in oklab, var(--fill-ink) 16%, transparent);
-	/* A Settings group's card, a grouped form's on macOS 27: #F9F9F9 on white in light, 9 levels up in dark */
-	--fill-group: light-dark(
-		color-mix(in oklab, var(--fill-ink) 2.9%, transparent),
-		color-mix(in oklab, var(--fill-ink) 2.8%, transparent)
-	);
-	/* The hairline between a group's rows, lighter than a separator: #EFEFEF on the card in light, 12 levels up in dark */
-	--separator-group: light-dark(
-		color-mix(in oklab, var(--fill-ink) 5.2%, transparent),
-		color-mix(in oklab, var(--fill-ink) 4.5%, transparent)
-	);
+	/* A Settings group's card, the hairline between its rows, a control's flat fill and an off switch's track, macOS 27's */
+	--fill-group: var(--macos-form-card);
+	--separator-group: var(--macos-form-separator);
 	/*
-	 * A control's flat fill, as macOS 27 draws its push buttons, a pop-up's glyph plate and a segmented control's
-	 * track without glass: #E9E9E9 on the card in light, 19 levels up in dark. Under the pointer and while pressed a control lays
-	 * the subtle and the hover fill over its own, one step each. Native push buttons have no hover; Kioku's do, so every
-	 * control answers the pointer the same way.
+	 * A push button's, a pop-up's glyph plate's and a segmented control's track. Under the pointer and while pressed a
+	 * control lays the subtle and the hover fill over its own, one step each: native push buttons have no hover, Kioku's
+	 * do, so every control answers the pointer the same way.
 	 */
-	--fill-control: light-dark(
-		color-mix(in oklab, var(--fill-ink) 8.2%, transparent),
-		color-mix(in oklab, var(--fill-ink) 6.5%, transparent)
-	);
-	/* An off switch's track: #E4E4E4 on the card in light, 25 levels up in dark */
-	--fill-off: light-dark(
-		color-mix(in oklab, var(--fill-ink) 10%, transparent),
-		color-mix(in oklab, var(--fill-ink) 9%, transparent)
-	);
+	--fill-control: var(--macos-control-fill);
+	--fill-off: var(--macos-switch-off);
 	/* A card's or a group's own fill under the pointer or a moment's highlight: base-100 with the hover fill on it */
 	--surface-hover: color-mix(in srgb, var(--fill-ink) 4.7%, var(--base-100));
 	--surface-pressed: color-mix(in srgb, var(--fill-ink) 7.8%, var(--base-100));
@@ -392,10 +374,10 @@
 	--radius-inline: 3px;
 	--radius-handle: 4px;
 	--radius-row: 5px;
-	--radius-button: 6px;
+	--radius-button: var(--macos-control-radius);
 	--radius-card: 8px;
 	--radius-overlay: 8px;
-	--radius-group: 12px;
+	--radius-group: var(--macos-form-card-radius);
 	--radius-panel: 12px;
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
@@ -405,11 +387,11 @@
 	 * regular, the default, for buttons, selects and fields in forms, panels and Settings, large for a header's and a
 	 * toolbar's controls and search fields, and extra large for the one primary action of an empty window
 	 */
-	--h-control-mini: 16px;
-	--h-control-small: 20px;
-	--h-control-regular: 24px;
-	--h-control-large: 28px;
-	--h-control-xl: 36px;
+	--h-control-mini: var(--macos-control-mini);
+	--h-control-small: var(--macos-control-small);
+	--h-control-regular: var(--macos-control-regular);
+	--h-control-large: var(--macos-control-large);
+	--h-control-xl: var(--macos-control-extra-large);
 	/*
 	 * Rows of a list by size, then by role: a menu's row and the chrome's lists, such as Changes and Trash, AppKit's
 	 * 24; a picker's row, a list with a search such as an option or a relation picker, Notion's 28; the sidebar's row,
@@ -429,10 +411,9 @@
 	--popover-inset: 10px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: 44px;
-	/* A Settings row with a name alone, a grouped form's on macOS 27 */
-	--h-setting-row: 36px;
-	/* A text field at the regular size, drawn 26px as macOS 27's rounded field is around its 24px frame */
-	--h-field: 26px;
+	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
+	--h-setting-row: var(--macos-form-row);
+	--h-field: var(--macos-field);
 	--h-badge-xs: 18px;
 	--h-badge-sm: 20px;
 	--h-badge-base: 24px;
@@ -524,18 +505,18 @@
 	--font-weight-medium: 500;
 	--font-weight-semibold: 600;
 	--font-weight-bold: 700;
-	--text-xs: 11px;
-	--text-xs--line-height: 14px;
-	--text-sm: 13px;
-	--text-sm--line-height: 16px;
-	--text-base: 15px;
-	--text-base--line-height: 20px;
-	--text-lg: 17px;
-	--text-lg--line-height: 22px;
-	--text-xl: 22px;
-	--text-xl--line-height: 26px;
-	--text-2xl: 26px;
-	--text-2xl--line-height: 32px;
+	--text-xs: var(--macos-text-small);
+	--text-xs--line-height: var(--macos-text-small-leading);
+	--text-sm: var(--macos-text-body);
+	--text-sm--line-height: var(--macos-text-body-leading);
+	--text-base: var(--macos-text-title3);
+	--text-base--line-height: var(--macos-text-title3-leading);
+	--text-lg: var(--macos-text-title2);
+	--text-lg--line-height: var(--macos-text-title2-leading);
+	--text-xl: var(--macos-text-title1);
+	--text-xl--line-height: var(--macos-text-title1-leading);
+	--text-2xl: var(--macos-text-large-title);
+	--text-2xl--line-height: var(--macos-text-large-title-leading);
 	/* Bare `rounded` is `--radius-button`, 6px, not Tailwind's 4px */
 	--radius: var(--radius-button);
 	--ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);

@@ -8,22 +8,24 @@ The UI library in `src/components/`, which every surface of the window is built 
 
 Its parts are on Base UI, in groups:
 
-| Folder        | What it holds                                                                                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tokens`      | `tokens.css`: the palette, the color roles of light and dark, the state fills, type, control and row sizes, icon sizes and strokes, radii, motion, layers, and the utilities and base rules the parts rely on |
-| `lib`         | the library's own helpers: `cn`, dates, matching, focus and scrolling, `useScrollEdges`, `usePaneShown`                                                                                                       |
-| `display`     | what shows a value or a state: badges, keys, avatars, chips, icons, toasts                                                                                                                                    |
-| `input`       | what takes one: buttons, fields, the search field, selects, switches, check boxes, the segmented control, pickers                                                                                             |
-| `layout`      | the frame: cards, headers, the sidebar's rows and tree, toolbars, the floating bar, Settings' groups and rows                                                                                                 |
-| `overlay`     | everything that floats: `Row`, menus, popovers, lists, the menu search, dialogs, tooltips                                                                                                                     |
-| `date-picker` | the calendar and the date picker                                                                                                                                                                              |
-| `provider`    | `LibraryProvider` and the theme                                                                                                                                                                               |
+| Folder        | What it holds                                                                                                                                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tokens`      | `macos.css`, what macOS draws, and `tokens.css`: the palette, the color roles of light and dark, the state fills, type, control and row sizes, icon sizes and strokes, radii, motion, layers, and the utilities and base rules the parts rely on |
+| `lib`         | the library's own helpers: `cn`, dates, matching, focus and scrolling, `useScrollEdges`, `usePaneShown`                                                                                                                                          |
+| `display`     | what shows a value or a state: badges, keys, avatars, chips, icons, toasts                                                                                                                                                                       |
+| `input`       | what takes one: buttons, fields, the search field, selects, switches, check boxes, the segmented control, pickers                                                                                                                                |
+| `layout`      | the frame: cards, headers, the sidebar's rows and tree, toolbars, the floating bar, Settings' groups and rows                                                                                                                                    |
+| `overlay`     | everything that floats: `Row`, menus, popovers, lists, the menu search, dialogs, tooltips                                                                                                                                                        |
+| `date-picker` | the calendar and the date picker                                                                                                                                                                                                                 |
+| `provider`    | `LibraryProvider` and the theme                                                                                                                                                                                                                  |
 
 A part's file holds its closed axes as `as const` lists, such as `BUTTON_SIZES`, its `cva` table that `satisfies` them, the part and its props type. Every part carries `data-slot`, and its states come from Base UI's data attributes, `data-highlighted`, `data-checked`, `data-popup-open`, `data-disabled`, never from state of its own. Sizes are AppKit's by name, `small`, `regular`, `large`, `xl`, mapped to the `--h-control-*` tokens.
 
 ### Tokens
 
 `tokens.css` is one set for light and dark, which `src/styles.css` imports beside the app's own: page content's scale, which follows Notion, the editor, the diff and find in page. A theme is the two theme blocks' role values and nothing else; sizes, type, states and the chrome's font are the same in every theme.
+
+Values come in layers. `macos.css` holds what macOS 27 draws, measured on a Mac, under AppKit's names: `NSColor`'s colors as light and dark pairs, the system fills, the grouped form's fills and rows, the control sizes and the text styles. The palette in `tokens.css` holds Kioku's own raw colors. The roles take their values from the two, and a role that differs from macOS says why in its comment, so the roles are the one place that tells where Kioku follows the Mac and where it doesn't. Parts and the app's stylesheets read roles only; `design/no-native-tokens` keeps `--macos-*` inside the library's tokens.
 
 - **Type**: the system font, SF Pro on a Mac, at macOS's text styles with no tracking: 11/14 for secondary text, small headings and tooltips, 13/16 for the chrome's text, 15/20 for a pane's title, up to 26/32.
 - **Sizes**: AppKit's control heights, 16, 20, 24 (the default), 28 and 36; rows by kind, a menu's 24, a picker's 28, the sidebar's and the `/` menu's 32; icons at 12 for marks, 14 in controls, 16 in rows, 18 in the sidebar and top bars, 20 for a whole thing, each with a stroke that matches SF Symbols' Regular weight at that size.

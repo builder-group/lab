@@ -1,0 +1,110 @@
+/*
+ * What macOS 27 draws, measured on a Mac: AppKit's own colors as `NSColor` reports them in the aqua and the dark aqua
+ * appearance, and the sizes and fills of its controls as a capture shows them at 1x with glass off. Only values that
+ * come from macOS live here, each under AppKit's name for it, so it is clear what is the system's and what is Kioku's.
+ * Parts never read this layer: `tokens.css` gives Kioku's roles their values from it, and Kioku's own choices sit
+ * there with their reasons. A color is one `light-dark()` pair, which follows the `color-scheme` of the theme around it.
+ */
+
+:root {
+	/* MARK: - Colors, NSColor's */
+
+	/* Text: label, secondary, tertiary and quaternary label, and a disabled control's text */
+	--macos-label: light-dark(rgb(0 0 0 / 0.847), rgb(255 255 255 / 0.847));
+	--macos-secondary-label: light-dark(rgb(0 0 0 / 0.498), rgb(255 255 255 / 0.549));
+	--macos-tertiary-label: light-dark(rgb(0 0 0 / 0.259), rgb(255 255 255 / 0.247));
+	--macos-quaternary-label: light-dark(rgb(0 0 0 / 0.098), rgb(255 255 255 / 0.098));
+	--macos-disabled-control-text: light-dark(rgb(0 0 0 / 0.247), rgb(255 255 255 / 0.247));
+	--macos-link: light-dark(#0068da, #419cff);
+
+	/* Surfaces: the window and a text view, and the gray under a page */
+	--macos-window: light-dark(#ffffff, #1e1e1e);
+	--macos-under-page: light-dark(#f6f6f6, #282828);
+
+	/* The separator between rows and around cards, and a table's grid */
+	--macos-separator: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+	--macos-grid: light-dark(#e6e6e6, #1a1a1a);
+
+	/* The four system fills over whatever is below, the strongest first: black in light, white in dark */
+	--macos-system-fill: light-dark(rgb(0 0 0 / 0.098), rgb(255 255 255 / 0.098));
+	--macos-secondary-system-fill: light-dark(rgb(0 0 0 / 0.078), rgb(255 255 255 / 0.078));
+	--macos-tertiary-system-fill: light-dark(rgb(0 0 0 / 0.047), rgb(255 255 255 / 0.047));
+	--macos-quaternary-system-fill: light-dark(rgb(0 0 0 / 0.027), rgb(255 255 255 / 0.027));
+
+	/*
+	 * The accent when the person picked none, the keyboard focus ring at that accent, the selected content of a focused
+	 * list or menu, the selection of an unfocused one, and selected text
+	 */
+	--macos-control-accent: #007aff;
+	--macos-keyboard-focus: light-dark(rgb(0 103 244 / 0.498), rgb(26 169 255 / 0.498));
+	--macos-selected-content: light-dark(#0064e1, #0059d1);
+	--macos-unemphasized-selected-content: light-dark(#dcdcdc, #464646);
+	--macos-selected-text: light-dark(#b3d7ff, #3f638b);
+
+	/* The system colors */
+	--macos-red: light-dark(#ff383c, #ff4245);
+	--macos-orange: light-dark(#ff8d28, #ff9230);
+	--macos-yellow: light-dark(#ffcc00, #ffd600);
+	--macos-green: light-dark(#34c759, #30d158);
+	--macos-mint: light-dark(#00c8b3, #00dac3);
+	--macos-teal: light-dark(#00c3d0, #00d2e0);
+	--macos-cyan: light-dark(#00c0e8, #3cd3fe);
+	--macos-blue: light-dark(#0088ff, #0091ff);
+	--macos-indigo: light-dark(#6155f5, #6d7cff);
+	--macos-purple: light-dark(#cb30e0, #db34f2);
+	--macos-pink: light-dark(#ff2d55, #ff375f);
+	--macos-brown: light-dark(#ac7f5e, #b78a66);
+	--macos-gray: light-dark(#8e8e93, #98989d);
+
+	/* MARK: - Grouped form, glass off */
+
+	/*
+	 * System Settings' grouped form as macOS 27 draws it without glass, measured in a capture: the card (#F9F9F9 on
+	 * white), the hairline between its rows (#EFEFEF on the card), a control's flat fill, a push button's or a pop-up's
+	 * glyph plate (#E9E9E9 on the card), and an off switch's track (#E4E4E4 on the card). Dark lifts each the same
+	 * number of levels over its window.
+	 */
+	--macos-form-card: light-dark(rgb(0 0 0 / 0.029), rgb(255 255 255 / 0.028));
+	--macos-form-separator: light-dark(rgb(0 0 0 / 0.052), rgb(255 255 255 / 0.045));
+	--macos-control-fill: light-dark(rgb(0 0 0 / 0.082), rgb(255 255 255 / 0.065));
+	--macos-switch-off: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
+
+	/* A form's rows: a name alone, with a regular control, and with a line on what it does; and the gap between cards */
+	--macos-form-row: 36px;
+	--macos-form-row-control: 40px;
+	--macos-form-row-hint: 52px;
+	--macos-form-group-gap: 56px;
+	--macos-form-card-radius: 12px;
+
+	/* MARK: - Controls */
+
+	/* The heights of AppKit's control sizes: mini, small, regular, large and extra large */
+	--macos-control-mini: 16px;
+	--macos-control-small: 20px;
+	--macos-control-regular: 24px;
+	--macos-control-large: 28px;
+	--macos-control-extra-large: 36px;
+	/* A regular rounded text field, drawn 26px around its 24px frame */
+	--macos-field: 26px;
+	/* A regular push button's corner; large and extra large are capsules */
+	--macos-control-radius: 6px;
+
+	/* MARK: - Type */
+
+	/*
+	 * The text styles of SF Pro at macOS's sizes and leading: small, as secondary text and small headings; body, as
+	 * labels, menus and lists; then title 3, title 2, title 1 and large title
+	 */
+	--macos-text-small: 11px;
+	--macos-text-small-leading: 14px;
+	--macos-text-body: 13px;
+	--macos-text-body-leading: 16px;
+	--macos-text-title3: 15px;
+	--macos-text-title3-leading: 20px;
+	--macos-text-title2: 17px;
+	--macos-text-title2-leading: 22px;
+	--macos-text-title1: 22px;
+	--macos-text-title1-leading: 26px;
+	--macos-text-large-title: 26px;
+	--macos-text-large-title-leading: 32px;
+}
