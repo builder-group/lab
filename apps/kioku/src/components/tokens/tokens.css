@@ -618,11 +618,16 @@
 	/* How far a tree's row sits in from its parent's */
 	--tree-indent: 12px;
 	/*
-	 * An emoji's ink fills about 96% of its font size, a Lucide icon's strokes about 85% of its box, and a solid
-	 * emoji reads larger than thin strokes. These fit an emoji and an image icon to the box so both look as big as
-	 * a Lucide icon of that size.
+	 * An emoji at its optical size, so it weighs what a Lucide icon of its box does. A Lucide icon's strokes fill about
+	 * 89% of its box. Apple Color Emoji draws its small sizes from bitmaps whose ink runs past the font size, about 1.23
+	 * times it at the chrome's 14 to 20px boxes, measured in a capture: at 0.9 of an 18px row's box a sidebar emoji's ink
+	 * was 20px beside an 18px icon's 16, and solid color reads heavier than strokes besides. So the chrome's places,
+	 * every region but the page, draw an emoji at 0.72 of its box, 16px of ink in the sidebar's 18. A page's larger
+	 * boxes, a page's icon or a database's title, draw at a strike whose ink fits its size, and keep 0.9, as Notion's.
+	 * A region sets `--emoji-scale` to one of these.
 	 */
-	--emoji-scale: 0.9;
+	--emoji-scale-chrome: 0.72;
+	--emoji-scale-page: 0.9;
 	--image-icon-scale: 0.86;
 	/*
 	 * The window's layers, lowest first: dialogs and the center peek, Base UI's popovers, menus and selects, popups
@@ -801,42 +806,50 @@
 @utility density-pane {
 	@apply control-regular rows-list;
 	--field-h: var(--h-field);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-page {
 	@apply control-regular rows-list;
 	--field-h: var(--h-field);
+	--emoji-scale: var(--emoji-scale-page);
 }
 
 @utility density-bar {
 	@apply control-large;
 	--field-h: var(--h-control-large);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-sidebar {
 	@apply control-regular rows-sidebar;
 	--control-h: var(--h-sidebar-row);
 	--field-h: var(--h-sidebar-row);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-panel {
 	@apply control-regular rows-sidebar;
 	--field-h: var(--h-field);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-popup {
 	@apply control-regular rows-menu;
 	--field-h: var(--h-field);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-dialog {
 	@apply control-regular rows-menu;
 	--field-h: var(--h-field);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @utility density-palette {
 	@apply control-regular rows-menu;
 	--field-h: var(--h-palette-query);
+	--emoji-scale: var(--emoji-scale-chrome);
 }
 
 @layer base {
