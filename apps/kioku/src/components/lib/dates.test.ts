@@ -33,11 +33,18 @@ describe('dates', () => {
 			expect(parseDateText('2 september 2025', TODAY)).toBe('2025-09-02');
 		});
 
-		it('should read ISO and day-first numeric dates', () => {
+		it('should read ISO dates', () => {
 			expect(parseDateText('2026-12-02', TODAY)).toBe('2026-12-02');
 			expect(parseDateText('2026-1-5', TODAY)).toBe('2026-01-05');
-			expect(parseDateText('2.12.2026', TODAY)).toBe('2026-12-02');
-			expect(parseDateText('02/12/2026', TODAY)).toBe('2026-12-02');
+		});
+
+		it('should read numeric dates month first, as the window writes them', () => {
+			expect(parseDateText('12/2/2026', TODAY)).toBe('2026-12-02');
+			expect(parseDateText('12/02/2026', TODAY)).toBe('2026-12-02');
+			expect(parseDateText('2.12.2026', TODAY)).toBe('2026-02-12');
+			expect(parseDateText('1/5', TODAY)).toBe('2026-01-05');
+			expect(parseDateText('13/2/2026', TODAY)).toBeNull();
+			expect(parseDateText('2/30/2026', TODAY)).toBeNull();
 		});
 
 		it('should return null for text that is no day', () => {

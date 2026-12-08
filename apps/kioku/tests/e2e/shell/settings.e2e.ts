@@ -294,6 +294,10 @@ test.describe('settings', () => {
 		const backupAfter = versions.getByRole('switch', { name: 'Back up after each version' });
 		await expect(backupAfter).toBeDisabled();
 		await expect(backupAfter).not.toBeChecked();
+		await expect(versions.locator('[data-setting="backup-after-version"]')).toHaveAttribute(
+			'data-disabled',
+			''
+		);
 
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();

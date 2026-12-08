@@ -43,6 +43,11 @@ test.describe('dates', () => {
 		await field.press('Escape');
 		await expect(field).toBeHidden();
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-03\n/);
+		// Numbers read month first, as the window writes a day
+		await date.click();
+		await field.fill('12/5/2026');
+		await field.press('Enter');
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-05\n/);
 		await date.click();
 		await field.fill('next fri');
 		await field.press('Enter');

@@ -10,7 +10,8 @@ import { cn } from '../lib';
  * past the card's edge. `isStacked` puts the control below the text, for examples that need the width. With
  * `isAligned`, the text keeps a fixed column, so the controls of every row start in one line, as on Settings ›
  * Components; a row narrower than the column and its control stacks. `isHighlighted` washes it for a moment, such as
- * when ⌘K lands on it.
+ * when ⌘K lands on it. `isDisabled` is a setting that waits for another, as System Settings draws one: its name and its
+ * line at the disabled text color, its control disabled by the caller.
  */
 export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 	const {
@@ -20,6 +21,7 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 		isAligned = false,
 		isPath = false,
 		isHighlighted = false,
+		isDisabled = false,
 		className,
 		children,
 		...rest
@@ -29,6 +31,7 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 		<div
 			data-slot="setting-row"
 			data-highlighted={isHighlighted ? '' : undefined}
+			data-disabled={isDisabled ? '' : undefined}
 			className={cn(
 				'data-highlighted:bg-fill-hover relative flex min-h-(--h-setting-row) gap-x-6 gap-y-2 px-2.5 py-2 transition-colors duration-300 first:rounded-t-(--radius-group) last:rounded-b-(--radius-group)',
 				"not-first:before:bg-separator-group not-first:before:absolute not-first:before:inset-x-2.5 not-first:before:top-0 not-first:before:h-px not-first:before:content-['']",
@@ -47,9 +50,17 @@ export const SettingRow: React.FC<TSettingRowProps> = (props) => {
 					isAligned && !isStacked && '@xl:w-(--w-setting-label) @xl:shrink-0'
 				)}
 			>
-				<span className="text-base-content text-sm">{label}</span>
+				<span className={cn('text-sm', isDisabled ? 'text-disabled' : 'text-base-content')}>
+					{label}
+				</span>
 				{description != null ? (
-					<span className={cn('text-muted text-xs text-pretty', isPath && 'break-all select-text')}>
+					<span
+						className={cn(
+							'text-xs text-pretty',
+							isDisabled ? 'text-disabled' : 'text-muted',
+							isPath && 'break-all select-text'
+						)}
+					>
 						{description}
 					</span>
 				) : null}
@@ -84,5 +95,7 @@ export interface TSettingRowProps extends Omit<React.ComponentProps<'div'>, 'chi
 	/** The description is a path, shown in full and selectable, in the system font as macOS shows paths */
 	isPath?: boolean;
 	isHighlighted?: boolean;
+	/** Waits for another setting: its name and line dim, as System Settings' do */
+	isDisabled?: boolean;
 	children?: React.ReactNode;
 }

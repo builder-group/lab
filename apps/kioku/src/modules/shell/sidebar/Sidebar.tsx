@@ -8,7 +8,7 @@ import {
 	FileTextIcon,
 	FolderIcon,
 	FolderOpenIcon,
-	GitCompareArrowsIcon,
+	GitBranchIcon,
 	HistoryIcon,
 	IconButton,
 	Kbd,
@@ -588,7 +588,7 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 	return (
 		<MenuSubmenu>
 			<MenuSubTrigger>
-				<GitCompareArrowsIcon />
+				<GitBranchIcon />
 				Branch
 			</MenuSubTrigger>
 			<MenuSubContent>

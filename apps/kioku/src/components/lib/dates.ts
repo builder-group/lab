@@ -60,8 +60,8 @@ export function withTime(date: string, time: string | null): string {
 /**
  * The day typed text means, `null` when it isn't one. Reads what Notion's date field reads: `today`, `tomorrow`,
  * `yesterday`, weekdays (`fri` is the next Friday, `next fri` the Friday of next week, `last fri` of last week),
- * `in 3 days`, `2 weeks ago`, `dec 2`, `2 December 2026`, `2026-12-02` and `2.12.2026`. A month and day without
- * a year are in `today`'s year.
+ * `in 3 days`, `2 weeks ago`, `dec 2`, `2 December 2026`, `2026-12-02` and `12/2/2026`. Numbers read month first,
+ * as the window writes a day, `12/02/2026`, and a month and day without a year are in `today`'s year.
  */
 export function parseDateText(text: string, today: string): string | null {
 	const words = text.trim().toLowerCase().replace(/[,]/g, ' ').replace(/\s+/g, ' ');
@@ -77,10 +77,11 @@ export function parseDateText(text: string, today: string): string | null {
 	if (iso != null) {
 		return validDay(Number(iso[1]), Number(iso[2]), Number(iso[3]));
 	}
-	// Day first, as written in Europe: 2.12.2026, 2/12/2026
-	const numeric = /^(\d{1,2})[./](\d{1,2})[./](\d{4})$/.exec(words);
+	// Month first, as American English and the window's short dates write it: 12/2/2026, 12/2
+	const numeric = /^(\d{1,2})[./](\d{1,2})(?:[./](\d{4}))?$/.exec(words);
 	if (numeric != null) {
-		return validDay(Number(numeric[3]), Number(numeric[2]), Number(numeric[1]));
+		const year = numeric[3] != null ? Number(numeric[3]) : Number(today.slice(0, 4));
+		return validDay(year, Number(numeric[1]), Number(numeric[2]));
 	}
 
 	const offset = /^(?:in (\d+) (day|week|month)s?|(\d+) (day|week|month)s? ago)$/.exec(words);

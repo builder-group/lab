@@ -21,10 +21,8 @@ import {
 	MenuShortcut,
 	PanelLeftIcon,
 	PlusIcon,
-	RememberFocus,
 	SettingsIcon,
 	ToolbarCapsule,
-	useFocusReturn,
 	WINDOW_TAB,
 	XIcon
 } from '@/components';
@@ -229,10 +227,6 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					? pageName(shownName)
 					: MODE_TITLES[mode];
 
-	// Closing the menu gives focus back to what had it, the page's text or a sidebar row, with a ring only when it had
-	// one, as a menu's does; Base UI's own would light a clicked row's ring on Escape
-	const focusReturn = useFocusReturn();
-
 	const copyPath = (): void => {
 		if (tab.path == null || mode !== 'pages') {
 			return;
@@ -325,8 +319,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					</span>
 				) : null}
 			</ContextMenuTrigger>
-			<ContextMenuContent className="w-(--w-menu-sm)" finalFocus={focusReturn.finalFocus}>
-				<RememberFocus onOpen={focusReturn.remember} />
+			<ContextMenuContent className="w-(--w-menu-sm)">
 				<MenuItem onClick={() => tabs.close(tab.id)}>
 					<XIcon />
 					Close

@@ -87,10 +87,8 @@
 	/* Notion's dark page, #191919 */
 	--gray-900: oklch(21.34% 0 0);
 	--gray-950: oklch(18.5% 0.0022 286.1);
-	--blue-300: oklch(70% 0.15 267.8);
 	--blue-450: oklch(58% 0.213 267.8);
 	--blue-500: oklch(54% 0.213 267.8);
-	--blue-600: oklch(43.74% 0.1725 267.8);
 	--yellow-200: oklch(87% 0.145 96);
 	--amber-600: oklch(62% 0.125 85);
 	--coral-400: oklch(66% 0.14 25);
@@ -146,7 +144,11 @@
 	 * a link in a page, success's, warning's and error's. Dark needs them lighter than the fill.
 	 */
 	--primary-ink: var(--primary);
-	--link: var(--blue-600);
+	/*
+	 * A link, NSColor's link color as AppKit and SwiftUI draw a link in both themes, measured: the accent's blue, a step
+	 * deeper on white and lighter on dark, so it reads as text where the accent's fill would be too light
+	 */
+	--link: var(--macos-link);
 	--success-ink: var(--green-600);
 	--warning-ink: var(--amber-600);
 	--error-ink: var(--coral-500);
@@ -254,7 +256,6 @@
 	--neutral-content: var(--gray-150);
 	--control: oklch(100% 0 0 / 0.247);
 	--primary-ink: color-mix(in oklab, var(--primary) 70%, white);
-	--link: var(--blue-300);
 	--success-ink: var(--green-300);
 	--warning-ink: var(--yellow-200);
 	--error-ink: var(--coral-400);

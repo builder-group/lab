@@ -5,6 +5,7 @@ export * from './EmptyState';
 export * from './ErrorBoundary';
 export * from './icons';
 export * from './Kbd';
+export * from './ProgressRing';
 export * from './Spinner';
 export * from './tell';
 export * from './Toast';

@@ -18,6 +18,7 @@ import {
 	type TRowSize
 } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
+import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-place';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
@@ -63,11 +64,21 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const setPopup = React.useCallback(
 		(element: HTMLDivElement | null) => {
 			popupRef.current = element;
-			if (typeof ref === 'function') {
-				ref(element);
-			} else if (ref != null) {
+			// The caller's ref, with its cleanup, such as a submenu's that stops following the window's size
+			const cleanup = typeof ref === 'function' ? ref(element) : null;
+			if (ref != null && typeof ref !== 'function') {
 				ref.current = element;
 			}
+			return () => {
+				popupRef.current = null;
+				if (typeof cleanup === 'function') {
+					cleanup();
+				} else if (typeof ref === 'function') {
+					ref(null);
+				} else if (ref != null) {
+					ref.current = null;
+				}
+			};
 		},
 		[ref]
 	);
@@ -421,9 +432,17 @@ export type TPopoverSubTriggerProps = Omit<
 export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 	const { closeOnClick = false, className, onKeyDown, onPointerEnter, onClick, ...rest } = props;
 	const { reason, group, id, triggerRef } = useSubmenu();
+	const height = useSubmenuHeight(triggerRef, popoverList);
 	return (
 		<PopoverContent
-			ref={(element) => group.aim.bind(element)}
+			ref={(element) => {
+				const unbind = group.aim.bind(element);
+				const unfit = height(element);
+				return () => {
+					unbind?.();
+					unfit?.();
+				};
+			}}
 			onClick={(event) => {
 				onClick?.(event);
 				if (
@@ -438,6 +457,8 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 			align="start"
 			sideOffset={SUBMENU_OFFSET.side}
 			alignOffset={SUBMENU_OFFSET.align}
+			collisionPadding={SUBMENU_EDGE}
+			collisionAvoidance={SUBMENU_COLLISIONS}
 			// Opened by a hover, the keys stay where they were, as in a menu
 			initialFocus={reason === 'hover' ? false : undefined}
 			finalFocus={triggerRef}
@@ -462,10 +483,21 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 
 export type TPopoverSubContentProps = Omit<
 	TPopoverContentProps,
-	'side' | 'align' | 'anchor' | 'sideOffset' | 'alignOffset'
+	| 'side'
+	| 'align'
+	| 'anchor'
+	| 'sideOffset'
+	| 'alignOffset'
+	| 'collisionPadding'
+	| 'collisionAvoidance'
 > & {
 	closeOnClick?: boolean;
 };
+
+// A submenu of a popover scrolls as a whole
+function popoverList(popup: HTMLElement): HTMLElement {
+	return popup;
+}
 
 function isTextField(target: EventTarget): boolean {
 	return (

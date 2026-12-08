@@ -20,16 +20,14 @@ import {
 	MenuTrigger,
 	PAGE_TITLE,
 	PlusIcon,
-	RememberFocus,
 	Table2Icon,
 	Tile,
-	tryOrTell,
-	useFocusReturn
+	tryOrTell
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
 import { recentPages } from '../../workspace';
-import { homeRecents, previewPage, shortPath, type TGlimpseState } from './home-view';
+import { homeRecents, previewPage, splitPath, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
@@ -241,8 +239,6 @@ const START_ROW = 'w-full justify-start [--intent-text:var(--base-content)] [&_s
  */
 const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	const { path, state, isHere, onOpen, onRemove } = props;
-	// Closing its right-click menu gives focus back to what had it, with a ring only when it had one, as a menu's does
-	const focusReturn = useFocusReturn();
 	const name = glimpseName(state, path);
 	const edited = state.status === 'ready' ? state.glimpse.edited : null;
 	const items = (
@@ -274,7 +270,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					title={name}
 					// The open one says so in words, as its last line, rather than with a mark that reads as a button
 					meta={[
-						shortPath(path),
+						<FolderPath key="path" path={path} />,
 						[
 							isHere ? 'Open in this window' : '',
 							state.status === 'gone'
@@ -301,11 +297,23 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					}
 				/>
 			</ContextMenuTrigger>
-			<ContextMenuContent className="w-(--w-menu-sm)" finalFocus={focusReturn.finalFocus}>
-				<RememberFocus onOpen={focusReturn.remember} />
-				{items}
-			</ContextMenuContent>
+			<ContextMenuContent className="w-(--w-menu-sm)">{items}</ContextMenuContent>
 		</ContextMenu>
+	);
+};
+
+/**
+ * A workspace's folder in a card's line, cut to the card's width in its middle as Finder cuts a path: the folders it
+ * sits in give way first, its own name shows whole while it fits; the whole path on hover
+ */
+const FolderPath: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const { folders, name } = splitPath(path);
+	return (
+		<span title={path} className="flex min-w-0">
+			<span className="min-w-0 truncate">{folders}</span>
+			<span className="max-w-full shrink-0 truncate">{name}</span>
+		</span>
 	);
 };
 
