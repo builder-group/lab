@@ -14,7 +14,7 @@ import {
 
 /**
  * The one rule for choices that lead to more choices, see docs/components.md's nested choices: a floating menu's
- * submenu opens beside it, a panel drills in under its `← Title ×` header, a `⌄` choice drops down under its control,
+ * submenu opens beside it, a panel drills in under its `‹ Title ×` header, a `⌄` choice drops down under its control,
  * an item's own menu is a popover at the item, and a chip's × sits inside it
  */
 test.describe('nested choices', () => {
@@ -204,7 +204,7 @@ test.describe('nested choices', () => {
 		await expect.poll(() => highlight(hide)).toBe(keyed);
 	});
 
-	test('should drill into a panel’s page under its ← Title × header, go back with ←, and close with Escape or ×', async ({
+	test('should drill into a panel’s page under its ‹ Title × header, go back with ‹, and close with Escape or ×', async ({
 		page,
 		playground
 	}) => {

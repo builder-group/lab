@@ -2,8 +2,8 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
-import { ArrowLeftIcon, XIcon } from '../display/icons';
-import { IconButton } from '../input/Button';
+import { ChevronLeftIcon, XIcon } from '../display/icons';
+import { Button, IconButton } from '../input/Button';
 import { cn, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
@@ -574,10 +574,11 @@ export interface TDrillIn<GPage extends string> {
 }
 
 /**
- * A panel page's header, Notion's `← Title ×`: ← back to the page before, which the root has none of, the page's
- * title, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it. It
- * sits apart from the page's rows as a header, over a line, and on a page below the root the whole row is Back,
- * highlighted as one, as a menu row is; × keeps its own button at its end.
+ * A panel page's header, `‹ Title ×`: the page's title, `‹` with it back to the page before, which the root has none
+ * of, and × to close the panel. Every drill-in shows it, so each page says where it is and how to leave it, over a
+ * line apart from the page's rows. Below the root, ‹ and the title are one ghost button, Back, as a Mac's navigation
+ * back button carries the title it leads from, so its hover covers them and not the row; × is an icon button of its
+ * own. Both are the popup's regular controls, so the header holds one height.
  */
 export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 	const { title, onBack, onClose, className } = props;
@@ -586,46 +587,31 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 		<div
 			data-slot="popover-header"
 			className={cn(
-				'border-separator mb-(--menu-inset) flex shrink-0 items-center border-b-[0.5px] p-(--menu-inset)',
+				'border-separator mb-(--menu-inset) flex shrink-0 items-center gap-1 border-b-[0.5px] p-(--menu-inset)',
 				className
 			)}
 		>
-			<div
-				className={cn(
-					'relative flex h-(--h-menu-row) min-w-0 flex-1 items-center gap-1.5 rounded-(--radius-row) px-2',
-					onBack != null && 'list-row [--icon-stroke:var(--icon-stroke-row)]'
-				)}
-			>
-				{onBack != null ? (
-					// Under the arrow and the title, so the pointer anywhere on the row highlights and presses it; the row
-					// around it takes the highlight, so the arrow and the title follow it
-					<button
-						type="button"
+			{onBack != null ? (
+				<>
+					<h2 className="sr-only">{title}</h2>
+					<Button
+						variant="ghost"
 						aria-label={labels.back}
 						onClick={onBack}
-						className="list-row-proxy absolute inset-0 rounded-(--radius-row) outline-none"
-					/>
-				) : null}
-				{onBack != null ? (
-					<ArrowLeftIcon className="text-muted pointer-events-none relative size-(--icon-row) shrink-0" />
-				) : null}
-				<span
-					role="heading"
-					aria-level={2}
-					className="text-base-content pointer-events-none relative min-w-0 flex-1 truncate text-sm font-semibold"
-				>
-					{title}
-				</span>
-				<IconButton
-					data-close=""
-					label={labels.close}
-					size="small"
-					onClick={onClose}
-					className="relative -mr-1"
-				>
-					<XIcon />
-				</IconButton>
-			</div>
+						className="text-base-content min-w-0 gap-1 px-1.5 font-semibold"
+					>
+						<ChevronLeftIcon className="text-muted size-(--icon-row)" />
+						<span aria-hidden className="truncate">
+							{title}
+						</span>
+					</Button>
+				</>
+			) : (
+				<h2 className="text-base-content min-w-0 truncate px-2 text-sm font-semibold">{title}</h2>
+			)}
+			<IconButton data-close="" label={labels.close} onClick={onClose} className="ml-auto">
+				<XIcon />
+			</IconButton>
 		</div>
 	);
 };

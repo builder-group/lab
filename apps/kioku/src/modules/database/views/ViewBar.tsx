@@ -233,7 +233,7 @@ type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'subgr
 /**
  * Notion's View settings, the one place for a view's options, a panel: one icon whose root page holds Layout, Filter,
  * Sort, Group, Sub-group once the view groups, and Properties. Filter and Sort show the chips once the view has some,
- * else pick a property as their icons do. Each row drills into its page in place, under the shared `← Title ×`
+ * else pick a property as their icons do. Each row drills into its page in place, under the shared `‹ Title ×`
  * header, as Notion's panel does.
  */
 const ViewSettings: React.FC<{

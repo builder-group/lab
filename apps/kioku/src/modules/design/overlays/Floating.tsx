@@ -116,7 +116,7 @@ export const Floating: React.FC = () => (
 			</Row>
 			<Row
 				label="Drill-in"
-				rule="A panel's › replaces its page under ← Title ×: ← goes back, × and Escape close it, and it opens on its first page again"
+				rule="A panel's › replaces its page under ‹ Title ×: ‹ goes back, × and Escape close it, and it opens on its first page again"
 			>
 				<DrillInExample />
 			</Row>
