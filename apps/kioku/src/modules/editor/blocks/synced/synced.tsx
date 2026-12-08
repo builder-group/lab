@@ -121,7 +121,7 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 						original, the blocks will no longer be synced.
 					</DialogDescription>
 					<Button
-						variant="outline"
+						variant="soft"
 						intent="error"
 						autoFocus
 						onClick={() =>

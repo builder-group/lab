@@ -31,8 +31,11 @@ export const INPUT_FONTS = ['sans', 'mono', 'numeric'] as const;
 export type TInputVariant = (typeof INPUT_VARIANTS)[number];
 export type TInputSize = (typeof INPUT_SIZES)[number];
 
-/** A field's frame, shared by `Input`, `Textarea`, `SearchField` and a searchable menu's field */
-export const FIELD_FRAME = 'bg-base-100 border-separator-strong border focus:outline-field';
+/**
+ * A field's frame, shared by `Input`, `Textarea`, `SearchField` and a searchable menu's field: macOS 27's rounded
+ * field, measured, a white well with a hairline of the separator, not the stronger edge
+ */
+export const FIELD_FRAME = 'bg-base-100 border-separator border focus:outline-field';
 
 export const inputVariants = cva(
 	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled w-full min-w-0 rounded text-sm font-normal outline-none',
@@ -42,11 +45,11 @@ export const inputVariants = cva(
 				default: FIELD_FRAME,
 				blank: 'border-0 bg-transparent',
 				ghost:
-					'duration-fast hover:border-separator-strong hover:bg-base-100 focus:border-separator-strong focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
+					'duration-fast hover:border-separator hover:bg-base-100 focus:border-separator focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
 				cell: 'hover:bg-fill-hover focus:bg-fill-hover bg-transparent transition-colors'
 			} satisfies Record<TInputVariant, string>,
 			size: {
-				regular: 'h-(--h-control-regular) px-2',
+				regular: 'h-(--h-field) px-2',
 				large: 'h-(--h-control-large) px-2'
 			} satisfies Record<TInputSize, string>,
 			font: {

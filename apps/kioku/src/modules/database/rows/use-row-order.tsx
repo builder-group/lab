@@ -76,7 +76,7 @@ export function useRowOrder(view: TView, views: TViews | null): TRowOrder {
 				<DialogTitle className="mb-2 text-center text-sm">
 					Would you like to remove sorting?
 				</DialogTitle>
-				<Button variant="outline" intent="error" autoFocus onClick={() => answer(true)}>
+				<Button variant="soft" intent="error" autoFocus onClick={() => answer(true)}>
 					Remove
 				</Button>
 				<Button variant="ghost" onClick={() => answer(false)}>

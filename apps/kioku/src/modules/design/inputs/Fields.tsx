@@ -143,7 +143,7 @@ export const Fields: React.FC = () => (
 			<TilesRow />
 			<Row
 				label="Switch"
-				rule="macOS's mini switch, 36 × 16 with a 20 × 12 pill: the accent when on, a strong fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, disabled"
+				rule="macOS's mini switch, 36 × 16 with a 22 × 14 pill: the accent when on, the off fill when off; a single setting that applies at once. Props: checked, defaultChecked, onCheckedChange, disabled"
 			>
 				<States states={['rest', 'focus', 'disabled']}>
 					{(pin) => <Switch defaultChecked aria-label="On" {...pin} />}
