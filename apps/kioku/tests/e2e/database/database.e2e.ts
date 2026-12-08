@@ -325,12 +325,12 @@ test.describe('databases', () => {
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		const newsletter = page.getByRole('row').filter({ hasText: 'Newsletter' });
+		// A chip's tint is a layer over the row's surface, so its fill is the color and the image together
 		const fill = (name: string): Promise<string> =>
-			newsletter
-				.getByText(name, { exact: true })
-				.evaluate(
-					(label) => getComputedStyle(label.closest('[data-slot="badge"]') ?? label).backgroundColor
-				);
+			newsletter.getByText(name, { exact: true }).evaluate((label) => {
+				const style = getComputedStyle(label.closest('[data-slot="badge"]') ?? label);
+				return `${style.backgroundColor} ${style.backgroundImage}`;
+			});
 		const [writing, money] = [await fill('Writing'), await fill('Money')];
 		expect(writing).not.toBe(money);
 		// In dark too, where brown, orange and yellow once looked the same
