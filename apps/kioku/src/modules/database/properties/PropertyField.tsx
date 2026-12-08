@@ -437,6 +437,7 @@ const OptionEditor: React.FC<{
 				}
 				// Opens with the chosen options checked and none highlighted, as Notion's, so Enter keeps the value and
 				// closes; a query highlights its first match
+				initialHighlight={query !== '' ? 0 : -1}
 				onEnterWithoutHighlight={onDone}
 				// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
 				renderCreate={(name) => (

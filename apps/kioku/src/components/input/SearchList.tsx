@@ -52,7 +52,9 @@ export const SearchList = <GValue extends string>(
 		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
 	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
-	const initialHighlight = initialHighlightProp ?? (needle === '' ? -1 : 0);
+	const initialHighlight =
+		initialHighlightProp ??
+		(needle === '' && items.some((item) => item.isSelected === true) ? -1 : 0);
 	const navigation = useListNavigation({
 		count,
 		resetKey: query,
@@ -193,9 +195,9 @@ export interface TSearchListProps<GValue extends string> {
 	emptyText?: string;
 	isFiltered?: boolean;
 	/**
-	 * The item highlighted at first and again as the query changes. By default none while the query is empty, as a
-	 * picker opens on its chosen value, checked, with the highlight only where the pointer or the keys put it, and the
-	 * first match once something is typed, so Enter picks it
+	 * The item highlighted at first and again as the query changes, the first by default, so Enter picks it. A list
+	 * with a chosen value opens on it, checked, with nothing highlighted until the pointer or the keys put it somewhere
+	 * or something is typed, as Notion's pickers do
 	 */
 	initialHighlight?: number;
 	className?: string;
