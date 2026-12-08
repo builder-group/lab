@@ -36,8 +36,9 @@ export async function pageColumn(page: Page): Promise<number> {
 }
 
 /**
- * Whether every list that scrolls inside `popup` shows only whole rows: each row it shows is whole, but for the few
- * pixels of the next one under the list's bottom inset. Measured unscaled, since a popup scales in as it opens.
+ * Whether every list that scrolls inside `popup` shows only whole rows: each row it shows is whole, and nothing of the
+ * next one shows in the list's bottom inset, which the list keeps empty. Measured unscaled, since a popup scales in as
+ * it opens.
  */
 export function showsWholeRows(popup: Locator): Promise<boolean> {
 	return popup.evaluate((surface) => {
@@ -49,12 +50,14 @@ export function showsWholeRows(popup: Locator): Promise<boolean> {
 			);
 		});
 		return boxes.every((list) => {
-			const shown = list.getBoundingClientRect();
-			const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+			const box = list.getBoundingClientRect();
+			// The bottom inset a list clips, `inset(0px 0px 5px)`
+			const clip = (getComputedStyle(list).clipPath.match(/[\d.]+/g) ?? []).map(Number);
+			const bottom = box.bottom - (clip.length >= 3 ? (clip[2] ?? 0) : 0);
 			return [...list.querySelectorAll('.list-row, [role="option"]')].every((row) => {
-				const { top, bottom, height } = row.getBoundingClientRect();
-				const visible = Math.min(bottom, shown.bottom) - Math.max(top, shown.top);
-				return visible <= inset + 0.5 || visible >= height - 0.5;
+				const shown = row.getBoundingClientRect();
+				const visible = Math.min(shown.bottom, bottom) - Math.max(shown.top, box.top);
+				return visible <= 0.5 || visible >= shown.height - 0.5;
 			});
 		});
 	});

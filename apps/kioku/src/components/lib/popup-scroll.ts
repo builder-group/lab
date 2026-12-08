@@ -116,7 +116,9 @@ function isRowScroller(element: HTMLElement): boolean {
 	const { overflowY } = getComputedStyle(element);
 	return (
 		(overflowY === 'auto' || overflowY === 'scroll') &&
-		(element.scrollHeight > element.clientHeight + 1 || element.dataset['wholeRows'] != null)
+		(element.scrollHeight > element.clientHeight + 1 ||
+			element.dataset['wholeRows'] != null ||
+			element.style.clipPath !== '')
 	);
 }
 
@@ -125,23 +127,34 @@ function capAtWholeRow(list: HTMLElement): void {
 	if (list.style.maxHeight !== '' && list.style.maxHeight !== `${own}px`) {
 		// Its own `max-height`, such as a submenu's, which ends on a whole row itself
 		delete list.dataset['wholeRows'];
-		return;
-	}
-	const scrolled = list.scrollTop;
-	if (own != null) {
-		list.style.maxHeight = '';
-		delete list.dataset['wholeRows'];
-	}
-	const room = list.clientHeight;
-	if (list.scrollHeight > room + 1) {
-		// Whole hundredths, so the `max-height` reads back as written
-		const height = Math.round(wholeRowsHeight(list, room) * 100) / 100;
-		if (height < room - 0.5) {
-			list.style.maxHeight = `${String(height)}px`;
-			list.dataset['wholeRows'] = String(height);
+	} else {
+		const scrolled = list.scrollTop;
+		if (own != null) {
+			list.style.maxHeight = '';
+			delete list.dataset['wholeRows'];
 		}
+		const room = list.clientHeight;
+		if (list.scrollHeight > room + 1) {
+			// Whole hundredths, so the `max-height` reads back as written
+			const height = Math.round(wholeRowsHeight(list, room) * 100) / 100;
+			if (height < room - 0.5) {
+				list.style.maxHeight = `${String(height)}px`;
+				list.dataset['wholeRows'] = String(height);
+			}
+		}
+		list.scrollTop = scrolled;
 	}
-	list.scrollTop = scrolled;
+	clipBottomInset(list);
+}
+
+/**
+ * Keeps the bottom inset of a list that scrolls empty, as it is at the list's end. A list cut on its last whole row
+ * shows its inset under that row, where the next row starts: a chip or a fill there would show as a sliver of a row.
+ */
+function clipBottomInset(list: HTMLElement): void {
+	const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+	const isCut = list.scrollHeight > list.clientHeight + 1;
+	list.style.clipPath = isCut && inset > 0 ? `inset(0 0 ${String(inset)}px 0)` : '';
 }
 
 /**
