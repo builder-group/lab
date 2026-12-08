@@ -62,7 +62,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					/>
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
-						<span className="text-faint max-w-36 shrink-0 truncate text-xs">
+						<span className="text-subtle max-w-36 shrink-0 truncate text-xs">
 							{workspace.tree.pageTitle(parentPath(path))}
 						</span>
 					) : null}
@@ -113,7 +113,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 				}}
 				below={
 					title != null ? (
-						<div className="border-separator border-b-[0.5px] px-2 pt-1 pb-2">
+						<div className="border-separator border-b px-2 pt-1 pb-2">
 							<PopoverLabel className="px-0">Link title</PopoverLabel>
 							<Input
 								value={newTitle}

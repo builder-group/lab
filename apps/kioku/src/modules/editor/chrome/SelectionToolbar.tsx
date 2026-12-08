@@ -5,7 +5,7 @@ import {
 	CodeIcon,
 	ItalicIcon,
 	LinkIcon,
-	MenuTrailing,
+	MenuShortcut,
 	PopoverItem,
 	PopoverLabel,
 	PopupSurface,
@@ -268,22 +268,40 @@ const ColorOption: React.FC<{
 		>
 			<ColorSwatch row={row} />
 			<span className="min-w-0 flex-1 truncate">{row.label}</span>
-			{shortcut != null ? <MenuTrailing>{shortcut}</MenuTrailing> : null}
+			{shortcut != null ? <MenuShortcut>{shortcut}</MenuShortcut> : null}
 		</PopoverItem>
 	);
 };
 
-/** A list under the toolbar, such as Turn into's blocks */
+/**
+ * A list under the toolbar, such as Turn into's blocks, or over it where the window has no room below for the whole
+ * list and more room above, as a menu flips
+ */
 const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.ReactNode }> = (
 	props
 ) => {
 	const { label, isEnd = false, children } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const [isAbove, setIsAbove] = React.useState(false);
+	React.useLayoutEffect(() => {
+		const toolbar = ref.current?.parentElement?.getBoundingClientRect();
+		const list = ref.current;
+		if (toolbar == null || list == null) {
+			return;
+		}
+		const below = window.innerHeight - toolbar.bottom - EDGE;
+		const above = toolbar.top - EDGE;
+		setIsAbove(list.scrollHeight > below && above > below);
+	}, []);
 	return (
 		<PopupSurface
+			ref={ref}
 			role="listbox"
 			aria-label={label}
+			origin={isAbove ? 'bottom' : 'top'}
 			className={cn(
-				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
+				'absolute max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
+				isAbove ? 'bottom-full mb-1' : 'top-full mt-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>
@@ -293,6 +311,8 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 };
 
 const GAP = 8;
+// How far a dropdown keeps from the window's edges
+const EDGE = 8;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {

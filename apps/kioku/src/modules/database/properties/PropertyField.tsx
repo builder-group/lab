@@ -475,7 +475,7 @@ const OptionEditor: React.FC<{
 				/>
 			) : null}
 			{hasEditProperty ? (
-				<div className="p-1 pt-0">
+				<div className="px-(--menu-inset) pb-(--menu-inset)">
 					<PopoverSeparator className="mt-0" />
 					<PopoverItem
 						data-popup-open={isEditingProperty ? '' : undefined}
