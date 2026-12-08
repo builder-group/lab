@@ -293,9 +293,16 @@ test.describe('table cells', () => {
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 
-		// A click on the title edits it in the cell, and opens nothing
-		await grid.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
-		await expect(grid.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		// A click on the title edits it in the cell, and opens nothing. The icon stays and the text starts where it did,
+		// so nothing moves.
+		const title = grid.locator('[data-row-title]', { hasText: 'Piranesi' });
+		const icon = await box(title.locator(':scope > *').first());
+		await title.click();
+		const field = grid.getByRole('textbox', { name: 'Page title' });
+		await expect(field).toBeFocused();
+		const cell = grid.locator('td', { has: page.getByRole('textbox', { name: 'Page title' }) });
+		expect((await box(cell.locator(':scope > div > *').first())).x).toBeCloseTo(icon.x, 0);
+		expect((await box(field)).x).toBeCloseTo(icon.x + icon.width + 6, 0);
 		await page.keyboard.type(' II');
 		await page.keyboard.press('Enter');
 		await expect(grid.locator('[data-row-title]', { hasText: 'Piranesi II' })).toBeVisible();

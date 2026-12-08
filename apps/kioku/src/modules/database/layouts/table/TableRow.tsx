@@ -85,7 +85,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 				onClickCapture={keepShiftClick}
 			>
 				{editing?.column === 0 ? (
-					<div className="px-2">
+					// The icon stays and the text where it was, so renaming moves nothing, as in Notion
+					<div className="flex h-9 items-center gap-1.5 pr-4 pl-2">
+						<PageIcon path={row.path} className="shrink-0" />
 						<TitleEditor
 							title={row.title}
 							initialText={editing.initialText}
@@ -299,7 +301,7 @@ const TitleEditor: React.FC<{
 					commit();
 				}
 			}}
-			className="text-base-content h-9 w-full bg-transparent font-medium outline-none"
+			className="text-base-content h-9 min-w-0 flex-1 bg-transparent font-medium outline-none"
 		/>
 	);
 };
