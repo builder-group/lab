@@ -38,12 +38,14 @@ import {
 	type TabsCx,
 	type TTab
 } from '../workspace';
+import { BarCapsule } from './BarCapsule';
 import { HomeButton } from './home/HomeWindow';
 import type { ShellCx } from './ShellCx';
 
 /**
- * The 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward
- * in a column as wide as the sidebar, then the tabs as floating chips. The current tab is a card on the popover
+ * The 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward on
+ * one capsule in a column as wide as the sidebar, Home on a round plate, then the tabs as floating chips and New tab
+ * on a round plate, macOS 27's toolbar without glass at the tabs' height. The current tab is a card on the popover
  * surface; the others sit on the panel surface until hovered. Tabs share the width from 180px down to 100px, then
  * scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
  */
@@ -97,8 +99,9 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			<IconButton
 				label="New tab"
 				size="large"
+				shape="round"
 				shortcut="⌘T"
-				className="mx-1 shrink-0"
+				className="mx-1.5 shrink-0"
 				onClick={() => shell.run('new_tab')}
 			>
 				<PlusIcon />
@@ -165,11 +168,9 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				isResizing && 'transition-none'
 			)}
 		>
-			<span
-				className={cn(
-					'flex items-center',
-					isSidebarOpen ? 'ml-auto' : hasTrafficLights && 'ml-2.5'
-				)}
+			<BarCapsule
+				aria-label="Navigation"
+				className={cn(isSidebarOpen ? 'ml-auto' : hasTrafficLights && 'ml-2.5')}
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
@@ -197,7 +198,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				>
 					<ArrowRightIcon />
 				</IconButton>
-			</span>
+			</BarCapsule>
 		</div>
 	);
 };

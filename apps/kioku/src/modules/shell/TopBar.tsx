@@ -28,6 +28,7 @@ import {
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
+import { BarCapsule } from './BarCapsule';
 import { PageMenu } from './page-menu/PageMenu';
 import { usePanePanel } from './PagePane';
 import type { ShellCx } from './ShellCx';
@@ -127,7 +128,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 						{fold}
 						<Button
 							variant="ghost"
-							size="regular"
+							size="large"
 							disabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
@@ -189,7 +190,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 				render={
 					<Button
 						variant="ghost"
-						size="regular"
+						size="large"
 						aria-label="Show hidden parents"
 						className="shrink-0"
 					>
@@ -221,8 +222,8 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 };
 
 /**
- * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
- * the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
+ * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, then on one
+ * capsule its star, the page panel's toggle where its pane offers the panel, and its menu, each acting on `path`. The toggle opens and
  * closes its own pane's page panel, and shows as pressed while that one shows.
  */
 export const PageActions: React.FC<{
@@ -234,22 +235,24 @@ export const PageActions: React.FC<{
 	const { path, shell, isPeek = false } = props;
 	const panel = usePanePanel();
 	return (
-		<div className="flex items-center gap-0.5">
+		<div className="flex items-center">
 			<LastEdited path={path} shell={shell} />
-			<FavoriteButton path={path} />
-			{panel.isOffered ? (
-				<IconButton
-					label="Page info"
-					size="large"
-					shortcut="⇧⌘I"
-					data-selected={panel.isShown ? '' : undefined}
-					aria-pressed={panel.isShown}
-					onClick={() => shell.togglePagePanel(panel.pane)}
-				>
-					<PLACE_ICONS.page_panel />
-				</IconButton>
-			) : null}
-			<PageMenu path={path} shell={shell} isPeek={isPeek} />
+			<BarCapsule aria-label="Page">
+				<FavoriteButton path={path} />
+				{panel.isOffered ? (
+					<IconButton
+						label="Page info"
+						size="large"
+						shortcut="⇧⌘I"
+						data-selected={panel.isShown ? '' : undefined}
+						aria-pressed={panel.isShown}
+						onClick={() => shell.togglePagePanel(panel.pane)}
+					>
+						<PLACE_ICONS.page_panel />
+					</IconButton>
+				) : null}
+				<PageMenu path={path} shell={shell} isPeek={isPeek} />
+			</BarCapsule>
 		</div>
 	);
 };
@@ -282,7 +285,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle focus-visible:outline-ring-inset mr-1 flex h-(--h-control-large) gap-1 px-2 text-xs @max-2xl:hidden"
+				className="text-subtle focus-visible:outline-ring-inset mr-2 flex h-(--h-control-large) gap-1 px-2 text-xs @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (
@@ -328,7 +331,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 		<Tooltip content="Unlock page">
 			<Button
 				variant="ghost"
-				size="regular"
+				size="large"
 				onClick={() => page.setLocked(false)}
 				className="text-subtle shrink-0 gap-1 text-sm"
 			>

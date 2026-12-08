@@ -14,7 +14,6 @@ import {
 	MenuTrigger,
 	PLACE_ICONS,
 	ToolbarMenuButton,
-	ToolbarSeparator,
 	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
@@ -27,6 +26,7 @@ import {
 	type TOpenPagesIn,
 	type TPeekTarget
 } from '../workspace';
+import { BarCapsule } from './BarCapsule';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
 import { sidePeekWidth, useSideWidth } from './side-placement';
@@ -260,55 +260,55 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	};
 
 	// Open as full page stays one click in every peek, a ⌥-click's too, which has no mode to switch. The switch beside
-	// it picks the view's way to open rows, so it reads as Notion's ⌄ choice, its mode's icon with ⌄, behind a hairline,
-	// rather than as a second button of the same window glyph.
+	// it on the same capsule picks the view's way to open rows, so it reads as Notion's ⌄ choice, its mode's icon with
+	// ⌄, rather than as a second button of the same window glyph. Previous and next share a capsule of their own.
 	const controls = (
 		<>
-			<IconButton label="Open as full page" size="large" onClick={openFull}>
-				<PLACE_ICONS.full_page />
-			</IconButton>
-			{isRow ? <ToolbarSeparator /> : null}
+			<BarCapsule aria-label="Open">
+				<IconButton label="Open as full page" size="large" onClick={openFull}>
+					<PLACE_ICONS.full_page />
+				</IconButton>
+				{isRow ? (
+					<Menu>
+						<MenuTrigger
+							// As tall as the bar's buttons, its ⌄ lighter than the mode it switches
+							render={
+								<ToolbarMenuButton
+									aria-label="Switch peek mode"
+									className="h-(--h-control-large) gap-0.5 pr-2 pl-1.5 [&>svg:last-child]:opacity-60"
+								/>
+							}
+						>
+							<ModeIcon className="text-muted size-(--icon-bar)" />
+						</MenuTrigger>
+						<MenuContent>
+							<MenuGroup>
+								<MenuLabel>Open pages in</MenuLabel>
+								<MenuRadioGroup
+									value={target.mode}
+									onValueChange={(mode: TOpenPagesIn) => {
+										target.setMode?.(mode);
+										if (mode === 'full_page') {
+											openFull();
+										} else {
+											setTarget({ ...target, mode });
+										}
+									}}
+								>
+									{OPEN_MODES.map((m) => (
+										<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
+											<m.icon />
+											{m.label}
+										</MenuRadioItem>
+									))}
+								</MenuRadioGroup>
+							</MenuGroup>
+						</MenuContent>
+					</Menu>
+				) : null}
+			</BarCapsule>
 			{isRow ? (
-				<Menu>
-					<MenuTrigger
-						// As tall as the bar's buttons, its ⌄ lighter than the mode it switches
-						render={
-							<ToolbarMenuButton
-								aria-label="Switch peek mode"
-								className="h-(--h-control-large) gap-0.5 px-1 [&>svg:last-child]:opacity-60"
-							/>
-						}
-					>
-						<ModeIcon className="text-muted size-(--icon-bar)" />
-					</MenuTrigger>
-					<MenuContent>
-						<MenuGroup>
-							<MenuLabel>Open pages in</MenuLabel>
-							<MenuRadioGroup
-								value={target.mode}
-								onValueChange={(mode: TOpenPagesIn) => {
-									target.setMode?.(mode);
-									if (mode === 'full_page') {
-										openFull();
-									} else {
-										setTarget({ ...target, mode });
-									}
-								}}
-							>
-								{OPEN_MODES.map((m) => (
-									<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
-										<m.icon />
-										{m.label}
-									</MenuRadioItem>
-								))}
-							</MenuRadioGroup>
-						</MenuGroup>
-					</MenuContent>
-				</Menu>
-			) : null}
-			{isRow ? (
-				<>
-					<ToolbarSeparator />
+				<BarCapsule aria-label="Previous and next" className="ml-1">
 					<IconButton
 						label="Previous page"
 						size="large"
@@ -325,7 +325,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					>
 						<ChevronDownIcon />
 					</IconButton>
-				</>
+				</BarCapsule>
 			) : null}
 			{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
 			<div className="ml-auto flex min-w-0 items-center">

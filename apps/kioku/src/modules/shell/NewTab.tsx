@@ -42,7 +42,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 				))}
 			</div>
 			<section aria-label="Recent pages" className="mt-10">
-				<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-medium">
+				<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-semibold">
 					Recent
 				</h2>
 				{!pages.length ? (

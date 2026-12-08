@@ -189,7 +189,7 @@ const HomeSection: React.FC<{
 	return (
 		<section aria-label={label} className="mt-10">
 			<div className="flex min-h-(--h-row) flex-wrap items-center justify-between gap-2">
-				<h2 className="text-subtle text-xs font-medium">{label}</h2>
+				<h2 className="text-subtle text-xs font-semibold">{label}</h2>
 				{actions}
 			</div>
 			<div className={cn('mt-1 grid gap-3', grid)}>{children}</div>
