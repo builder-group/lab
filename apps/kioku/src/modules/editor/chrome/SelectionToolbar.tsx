@@ -129,8 +129,10 @@ const ToolbarPopup: React.FC<{
 					event.preventDefault();
 				}
 			}}
-			// The link field takes the toolbar's place as a column
+			// Its icons in the text's ink at rest, as Notion's and Pages' format bars draw them, so none reads as disabled
+			// beside Turn into's label. The link field takes the toolbar's place as a column.
 			className={cn(
+				'[--intent-text:var(--base-content)]',
 				isLinkOpen && 'h-auto max-h-80 w-(--w-menu-xl) flex-col items-stretch gap-0 p-0'
 			)}
 		>

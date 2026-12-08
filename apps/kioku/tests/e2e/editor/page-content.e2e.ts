@@ -199,6 +199,11 @@ test.describe('page content', () => {
 			.dblclick({ position: { x: 90, y: 10 } });
 		await expect(toolbar).toBeVisible();
 		await expect(toolbar.getByRole('button', { name: 'Turn into' })).toHaveText('Text');
+		// Above the selected line where there is room, as Notion's and Pages' are, so the text being read stays in view
+		const line = await box(editor(page).getByText('Water the tomatoes'));
+		await expect
+			.poll(async () => (await box(toolbar)).y + (await box(toolbar)).height)
+			.toBeLessThan(line.y);
 
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page
