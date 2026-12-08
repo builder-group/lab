@@ -4,10 +4,13 @@ import {
 	Button,
 	Dialog,
 	DialogContent,
+	EmptyState,
 	FileTextIcon,
 	GitCompareArrowsIcon,
 	HistoryIcon,
 	Kbd,
+	MenuShortcut,
+	PopoverLabel,
 	SearchIcon,
 	SettingsIcon,
 	Spinner,
@@ -382,8 +385,9 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-separator flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
-				<SearchIcon aria-hidden className="text-faint size-(--icon-base) shrink-0" />
+			{/* As Spotlight's and Notion's, the query is set larger than the results, 15 beside an 18 icon */}
+			<div className="border-separator flex h-12 shrink-0 items-center gap-2.5 border-b px-4">
+				<SearchIcon aria-hidden className="text-faint size-(--icon-lg) shrink-0" />
 				<input
 					autoFocus
 					value={query}
@@ -400,7 +404,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					}}
 					placeholder={PLACEHOLDERS[mode]}
 					aria-label="Search pages or type a command"
-					className="text-base-content placeholder:text-faint h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
+					className="text-base-content placeholder:text-faint h-full w-full min-w-0 flex-1 bg-transparent text-base font-normal outline-none"
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
@@ -411,34 +415,34 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				>
 					{!items.length ? (
 						isSearching || shownQuery.trim() === '' ? (
-							<p className="text-subtle px-2 py-10 text-center text-sm">
-								{isSearching ? 'Searching…' : 'No results'}
-							</p>
+							<EmptyState title={isSearching ? 'Searching…' : 'No results'} />
 						) : (
 							// As Notion's: a page that isn't found may be in Trash, which opens searching for the same words
-							<div className="flex flex-col items-center gap-0.5 px-2 py-10 text-center text-sm">
-								<p className="text-subtle">No results</p>
-								<p className="text-subtle">Some results may be in your deleted pages.</p>
-								<Button
-									variant="link"
-									size="regular"
-									className="h-auto px-0"
-									onClick={() => {
-										onOpenPage();
-										shell.$isPaletteOpen.set(false);
-										shell.openTrash(shownQuery.trim());
-									}}
-								>
-									Search deleted pages
-								</Button>
-							</div>
+							<EmptyState
+								title={
+									<div className="flex flex-col items-center gap-0.5">
+										<p>No results</p>
+										<p>Some results may be in your deleted pages.</p>
+										<Button
+											variant="link"
+											size="regular"
+											className="h-auto px-0"
+											onClick={() => {
+												onOpenPage();
+												shell.$isPaletteOpen.set(false);
+												shell.openTrash(shownQuery.trim());
+											}}
+										>
+											Search deleted pages
+										</Button>
+									</div>
+								}
+							/>
 						)
 					) : null}
 					{groups.map((group, g) => (
 						<div key={group.label} role="group" aria-label={group.label} className="flex flex-col">
-							<p className="text-subtle flex min-h-(--h-row) items-center px-2.5 text-xs font-medium">
-								{group.label}
-							</p>
+							<PopoverLabel render={<p />}>{group.label}</PopoverLabel>
 							{group.items.map((item, i) => {
 								const itemIndex = (starts[g] ?? 0) + i;
 								return (
@@ -468,7 +472,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					</div>
 				) : null}
 			</div>
-			<div className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
+			<div className="border-separator text-subtle flex h-10 shrink-0 items-center gap-4 border-t px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -487,7 +491,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 };
 
-/** 40px rows, and two lines for a match in a page's text, with its snippet */
+/**
+ * A result: one line at the sidebar's 32, as the same pages show there, and two lines at 40 for a match in a page's
+ * text, with its snippet. Its highlight is a menu row's, concentric in the list's 6px inset inside the dialog's 12.
+ */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
@@ -501,20 +508,18 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onMouseMove={() => !isActive && onHover(index)}
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
-				'list-row text-base-content flex w-full justify-start gap-2.5 rounded-(--radius-overlay) px-2.5 text-left',
-				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-palette-row)'
+				'list-row text-base-content flex w-full justify-start gap-2 rounded-(--radius-row) px-2 text-left',
+				hasSnippet ? 'min-h-(--h-palette-row) py-1' : 'h-(--h-row-lg)'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (
 				<IconGlyph
 					icon={item.pageIcon}
 					owner={item.path}
-					className={cn(hasSnippet && 'mt-px self-start')}
+					className={cn(hasSnippet && 'self-start')}
 				/>
 			) : (
-				<Icon
-					className={cn('text-faint size-(--icon-row) shrink-0', hasSnippet && 'mt-px self-start')}
-				/>
+				<Icon className={cn('text-faint size-(--icon-row) shrink-0', hasSnippet && 'self-start')} />
 			)}
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="flex min-w-0 items-center gap-2">
@@ -537,7 +542,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				</span>
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
 			</span>
-			{item.hint != null ? <Kbd>{item.hint}</Kbd> : null}
+			{item.hint != null ? <MenuShortcut>{item.hint}</MenuShortcut> : null}
 		</Button>
 	);
 };
