@@ -117,10 +117,10 @@ test.describe('visual', { tag: '@visual' }, () => {
 			await expect(
 				page.getByRole('region', { name: 'Recently visited' }).getByRole('button')
 			).toHaveCount(2);
-			// The folder's path, which differs from run to run
+			// The folder's path, which differs from run to run, cut in its middle to fit
 			await expect(page).toHaveScreenshot(`home-${scheme}.png`, {
 				...WINDOW,
-				mask: [workspaces.getByText(visual.root)]
+				mask: [workspaces.getByTitle(visual.root)]
 			});
 		});
 	}
