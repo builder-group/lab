@@ -70,7 +70,7 @@ test.describe('command palette', () => {
 		await palette.getByRole('button', { name: 'Search deleted pages' }).click();
 		await expect(palette).toBeHidden();
 		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
-		await expect(trash.getByRole('textbox', { name: 'Search pages in Trash' })).toHaveValue(
+		await expect(trash.getByRole('searchbox', { name: 'Search pages in Trash' })).toHaveValue(
 			'zzqxv'
 		);
 	});

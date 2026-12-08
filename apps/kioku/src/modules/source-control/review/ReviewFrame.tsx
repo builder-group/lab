@@ -11,6 +11,7 @@ import {
 	PAGE_TITLE,
 	PageFrame,
 	SegmentedControl,
+	ToolbarCapsule,
 	Tooltip,
 	WindowHeader
 } from '@/components';
@@ -30,7 +31,8 @@ import type { TReviewSettings } from './use-review-settings';
  * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
  * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
  * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
- * Markdown, the one `action`, such as Restore version, and a ⋯ menu for the rest. There is no close button: the tab
+ * Markdown, the one `action`, such as Restore version, and the `tools` and a ⋯ menu for the rest on one plate, as a
+ * page's bar has them. There is no close button: the tab
  * closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
@@ -42,6 +44,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 		settings,
 		controls,
 		action,
+		tools,
 		menu,
 		hasModes = true,
 		isFullWidth = false,
@@ -72,30 +75,37 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							/>
 						) : null}
 						{action != null ? <div className="flex items-center gap-1">{action}</div> : null}
-						{hasMenu ? (
-							<Menu>
-								<MenuTrigger
-									render={
-										<IconButton label="Review actions">
-											<EllipsisIcon />
-										</IconButton>
-									}
-								/>
-								<MenuContent align="end" className="min-w-(--w-menu-sm)">
-									{canOpen && owner != null ? (
-										<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
-									) : null}
-									{menu}
-									{hasModes && settings.mode === 'markdown' ? (
-										<MenuSwitchItem
-											checked={isSplit}
-											onCheckedChange={(isOn) => settings.setDiffStyle(isOn ? 'split' : 'unified')}
-										>
-											Side by side
-										</MenuSwitchItem>
-									) : null}
-								</MenuContent>
-							</Menu>
+						{tools != null || hasMenu ? (
+							<ToolbarCapsule aria-label="Review">
+								{tools}
+								{hasMenu ? (
+									<Menu>
+										<MenuTrigger
+											render={
+												<IconButton label="Review actions" size="large">
+													<EllipsisIcon />
+												</IconButton>
+											}
+										/>
+										<MenuContent align="end" className="min-w-(--w-menu-sm)">
+											{canOpen && owner != null ? (
+												<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
+											) : null}
+											{menu}
+											{hasModes && settings.mode === 'markdown' ? (
+												<MenuSwitchItem
+													checked={isSplit}
+													onCheckedChange={(isOn) =>
+														settings.setDiffStyle(isOn ? 'split' : 'unified')
+													}
+												>
+													Side by side
+												</MenuSwitchItem>
+											) : null}
+										</MenuContent>
+									</Menu>
+								) : null}
+							</ToolbarCapsule>
 						) : null}
 					</div>
 				}
@@ -128,10 +138,12 @@ interface TReviewFrameProps {
 	/** Who, when and why, shown on hovering the author */
 	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** Controls before Page or Markdown, such as Compared with, at the header's one compact height */
+	/** Controls before Page or Markdown, such as Compared with, at the bar's height */
 	controls?: React.ReactNode;
-	/** The one action, such as Restore version or Keep and Discard, standing out by its fill at the same height */
+	/** The one action, such as Restore version or Keep and Discard, standing out by its fill at the bar's height */
 	action?: React.ReactNode;
+	/** Actions as `large` icon buttons, such as Discard changes, on one plate with the ⋯ menu, as a page's are */
+	tools?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */
 	menu?: React.ReactNode;
 	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
@@ -192,7 +204,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 					<span
 						tabIndex={0}
 						aria-label={`Changed by ${authors.map((a) => authorWords(a)).join(', ')}`}
-						className="focus-visible:outline-primary flex min-w-0 rounded outline-none"
+						className="focus-visible:outline-ring flex min-w-0 rounded outline-none"
 					>
 						{who}
 					</span>
@@ -214,7 +226,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 						onClick={onOpen}
 						title="Open page"
 						// A block, as its title ends in an ellipsis
-						className="text-base-content focus-visible:outline-primary inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
+						className="text-base-content focus-visible:outline-ring inline-block min-w-0 shrink truncate font-medium underline-offset-2 hover:underline"
 					>
 						{workspace.tree.pageTitle(ownerPath(activity.page))}
 					</Button>

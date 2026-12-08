@@ -31,7 +31,7 @@ test.describe('trash', () => {
 		await expect(trash.getByRole('listitem').first()).toHaveAccessibleName('Trips');
 
 		// Search narrows the list
-		await trash.getByRole('textbox', { name: 'Search pages in Trash' }).fill('garden');
+		await trash.getByRole('searchbox', { name: 'Search pages in Trash' }).fill('garden');
 		await expect(trash.getByRole('listitem')).toHaveCount(1);
 		await expect(trashRow(trash, 'Garden plan')).toBeVisible();
 
@@ -70,7 +70,7 @@ test.describe('trash', () => {
 
 		const trash = await openTrash(page);
 		await expect(trashRow(trash, 'Piranesi')).toContainText('Reading list');
-		await trash.getByRole('textbox', { name: 'Search pages in Trash' }).fill('reading');
+		await trash.getByRole('searchbox', { name: 'Search pages in Trash' }).fill('reading');
 		await expect(trashRow(trash, 'Piranesi')).toBeVisible();
 	});
 

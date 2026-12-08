@@ -54,7 +54,7 @@ test.describe('tabs', () => {
 
 		// ⌘F and typing reach the page shown, and nothing of the hidden one
 		await page.keyboard.press('Meta+f');
-		await expect(page.getByRole('textbox', { name: 'Find in page' })).toHaveCount(1);
+		await expect(page.getByRole('searchbox', { name: 'Find in page' })).toHaveCount(1);
 		await page.keyboard.press('Escape');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');

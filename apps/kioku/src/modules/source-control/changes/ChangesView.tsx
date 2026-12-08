@@ -20,6 +20,7 @@ import {
 	MenuTrigger,
 	Popover,
 	PopoverContent,
+	SidebarRow,
 	Tooltip,
 	Undo2Icon
 } from '@/components';
@@ -49,10 +50,10 @@ export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
+			<div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-1">
 				<ChangeTree items={items} />
 			</div>
-			<div className="shrink-0 px-2 pt-1 pb-2">
+			<div className="shrink-0 px-2.5 pt-1 pb-2">
 				<SaveVersion />
 			</div>
 		</div>
@@ -150,26 +151,24 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 	}
 	return (
 		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
-			<Button
-				variant="bare"
-				size="auto"
+			<SidebarRow
 				data-tree-row
 				data-level={depth}
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
-				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(
-					ROW,
-					'text-muted hover:text-muted focus-visible:outline-ring-inset w-full justify-start'
-				)}
+				style={{ paddingLeft: indent(depth) }}
+				className="text-muted hover:text-muted"
 			>
-				{isOpen ? (
-					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
-				) : (
-					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
-				)}
+				<span className="flex size-(--icon-sidebar) shrink-0 items-center justify-center">
+					<ChevronRightIcon
+						className={cn(
+							'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150',
+							isOpen && 'rotate-90'
+						)}
+					/>
+				</span>
 				<span className="label-fade">{node.name}</span>
-			</Button>
+			</SidebarRow>
 			{isOpen ? (
 				<div role="group">
 					{node.children.map((child) => (
@@ -202,14 +201,10 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 		}
 	};
 	return (
-		<div
-			role="treeitem"
-			aria-selected={isActive}
-			data-active={isActive ? '' : undefined}
-			className={cn(
-				ROW,
-				'group/file hover:bg-fill-hover data-active:bg-fill-selected relative pr-1.5'
-			)}
+		<SidebarRow
+			render={<div role="treeitem" aria-selected={isActive} />}
+			isActive={isActive}
+			className="group/file relative pr-1.5 pl-0"
 		>
 			<Button
 				variant="bare"
@@ -219,9 +214,9 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={() => workspace.tabs.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
-				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-1.5 text-left"
+				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 justify-start gap-2 rounded-[inherit] text-left font-[inherit]"
 			>
-				<PageIcon path={item.path} className="size-(--icon-sm)" />
+				<PageIcon path={item.path} size="sidebar" />
 				{item.from != null ? (
 					<RenamedTitle from={item.from} fromTitle={item.baseTitle} to={item.path} />
 				) : (
@@ -276,15 +271,13 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
-		</div>
+		</SidebarRow>
 	);
 };
 
-const ROW =
-	'flex h-(--h-row) min-w-0 shrink-0 items-center gap-1.5 rounded text-left text-sm transition-colors duration-100';
-
-function indent(depth: number): number {
-	return 24 + depth * 12;
+/** Where a row's content starts, the Pages tree's: 8 in, and a step further per folder */
+function indent(depth: number): string {
+	return `calc(${String(depth)} * var(--tree-indent) + 8px)`;
 }
 
 function nodeKey(node: TChangeNode): string {

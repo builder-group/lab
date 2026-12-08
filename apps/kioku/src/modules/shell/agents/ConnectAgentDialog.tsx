@@ -112,7 +112,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 						Connected. Start a new Claude Code session to use Kioku.
 					</p>
 				) : state.kind === 'failed' ? (
-					<p className="text-accent break-words">{state.message}</p>
+					<p className="text-error-ink break-words">{state.message}</p>
 				) : null}
 			</DialogBody>
 			<DialogFooter>

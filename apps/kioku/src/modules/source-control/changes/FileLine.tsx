@@ -1,13 +1,13 @@
 import React from 'react';
-import { Button, Tooltip } from '@/components';
+import { SidebarRow, Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, parentPath, useWorkspace } from '../../workspace';
 import type { TReviewStatus } from '../review-items';
 
 /**
- * A changed file as one quiet 24px row, like VS Code's Changes: its icon, title, folder muted beside it, and its
- * status in words on the right
+ * A changed file as a row of the sidebar, as Changes draws it, like VS Code's: its icon, title, folder muted beside it,
+ * and its status as a letter on the right; the open one takes the sidebar's selection
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
@@ -22,19 +22,15 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			? 'favorites and sidebar'
 			: (parentPath(path).split('/').pop() ?? '');
 	return (
-		<Button
-			variant="bare"
-			size="auto"
-			data-active={isActive ? '' : undefined}
+		<SidebarRow
+			isActive={isActive}
 			data-tree-row={level != null ? '' : undefined}
 			data-level={level}
 			onClick={onClick}
 			title={path}
-			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
-			// As wide as the list
-			className="hover:bg-fill-hover data-active:bg-fill-selected focus-visible:outline-ring-inset flex h-(--h-row-sm) w-auto min-w-0 justify-start gap-1.5 px-2 text-left text-sm"
+			style={{ paddingLeft: 8 + indent }}
 		>
-			<PageIcon path={path} className="size-(--icon-sm)" />
+			<PageIcon path={path} size="sidebar" />
 			<span
 				className={cn(
 					'max-w-[70%] shrink-0 truncate',
@@ -43,9 +39,9 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			>
 				{title}
 			</span>
-			<span className="text-subtle min-w-0 flex-1 truncate text-xs">{folder}</span>
+			<span className="text-subtle min-w-0 flex-1 truncate text-xs font-normal">{folder}</span>
 			<StatusBadge status={status} />
-		</Button>
+		</SidebarRow>
 	);
 };
 
@@ -72,18 +68,16 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 		<>
 			{files.slice(0, shown).map(renderFile)}
 			{more > 0 ? (
-				<Button
-					variant="bare"
-					size="auto"
+				<SidebarRow
 					data-tree-row
 					data-level={level}
 					disabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
-					className="text-subtle hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-sm) w-auto justify-start px-2 text-left text-xs"
+					className="text-subtle text-xs"
 				>
 					Show {Math.min(more, FILES_MORE)} more
-				</Button>
+				</SidebarRow>
 			) : null}
 		</>
 	);
@@ -124,7 +118,7 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 };
 
 const STATUSES: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
-	modified: { letter: 'E', label: 'Edited', className: 'text-accent' },
+	modified: { letter: 'E', label: 'Edited', className: 'text-warning-ink' },
 	added: { letter: 'N', label: 'New', className: 'text-success' },
 	deleted: { letter: 'D', label: 'Deleted', className: 'text-error-ink' },
 	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }

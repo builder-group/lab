@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRightIcon, Button } from '@/components';
+import { ArrowRightIcon, Button, Toolbar } from '@/components';
 import { cn } from '@/lib';
 import { usePageFile } from '../../workspace';
 import { authorTint, type TAuthor } from '../authors';
@@ -192,7 +192,7 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-(--radius-inline) outline-none',
+				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-(--radius-inline) outline-none',
 				tint.className
 			)}
 		>
@@ -200,9 +200,12 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				{children}
 			</div>
 			{hasActions ? (
-				<div className="bg-base-100 shadow-overlay absolute top-0 right-0 z-10 rounded p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
+				<Toolbar
+					aria-label="Change actions"
+					className="absolute top-0 right-0 z-10 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100"
+				>
 					{actions}
-				</div>
+				</Toolbar>
 			) : null}
 		</div>
 	);

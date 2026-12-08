@@ -1,10 +1,18 @@
 import React from 'react';
-import { ChevronDownIcon, ChevronUpIcon, IconButton, Input, SearchIcon, XIcon } from '@/components';
+import {
+	ChevronDownIcon,
+	ChevronUpIcon,
+	IconButton,
+	PopupSurface,
+	SearchField,
+	XIcon
+} from '@/components';
 import { useWhileShown } from '@/hooks';
 import { findRanges } from './find-ranges';
 
 /**
- * Find in page, like a browser's and Notion's ⌘F: a field over the page's top right that marks every match in the
+ * Find in page, Notion's ⌘F in the Mac's parts: a search field on the floating surface over the page's top right, as
+ * Notion places it rather than Safari's bar across the page, so the page never moves as it opens. It marks every match in the
  * page's text and steps through them, Enter to the next and ⇧Enter to the one before. Matches are marked with CSS
  * highlights, so the editor and its document are never touched, and found again as the page changes. Text in a
  * closed toggle isn't found. Escape closes it and gives the caret back to where it was.
@@ -84,16 +92,14 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 	};
 
 	return (
-		<div
+		<PopupSurface
 			role="search"
 			aria-label="Find in page"
-			className="bg-base-100 shadow-overlay border-separator flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
+			className="flex w-(--w-menu-xl) items-center gap-0.5 p-(--menu-inset)"
 		>
-			<SearchIcon className="text-faint ml-1.5 size-(--icon-sm) shrink-0" />
-			<Input
+			<SearchField
 				ref={inputRef}
 				autoFocus
-				variant="blank"
 				value={query}
 				placeholder="Find in page"
 				aria-label="Find in page"
@@ -121,7 +127,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 			/>
 			<span
 				aria-live="polite"
-				className="text-subtle shrink-0 px-1 text-xs whitespace-nowrap tabular-nums"
+				className="text-subtle shrink-0 px-1.5 text-xs whitespace-nowrap tabular-nums empty:hidden"
 			>
 				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No results'}
 			</span>
@@ -146,7 +152,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 			<IconButton label="Close" shortcut="Esc" size="regular" onClick={close}>
 				<XIcon />
 			</IconButton>
-		</div>
+		</PopupSurface>
 	);
 };
 

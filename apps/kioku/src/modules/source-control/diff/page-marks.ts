@@ -439,5 +439,5 @@ export function removedLabel(count: number): string {
 
 // A slim marker in the removal color, quiet until hovered
 export const REMOVED_MARKER =
-	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-(--radius-inline) text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
+	'text-error-ink/80 hover:text-error-ink focus-visible:outline-ring flex h-5 items-center gap-1.5 rounded-(--radius-inline) text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
 export const REMOVED_BLOCKS = 'text-muted decoration-error-ink/60 mt-1 line-through opacity-80';
