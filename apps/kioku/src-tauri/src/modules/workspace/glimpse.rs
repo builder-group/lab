@@ -5,7 +5,7 @@
 
 use crate::modules::database::definition;
 use crate::modules::files::{self, FileKind};
-use crate::modules::pages::{blocks, settings};
+use crate::modules::pages::settings;
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
@@ -45,8 +45,6 @@ pub struct PageCard {
     pub crumbs: Vec<String>,
     /// When its file last changed, in milliseconds since 1970
     pub edited: Option<f64>,
-    /// Its first lines of text, none for a database
-    pub lines: Vec<String>,
 }
 
 /// The glimpse of the workspace in `folder` with the cards of `pages`, titles in words for `today`
@@ -115,7 +113,6 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
             icon,
             crumbs,
             edited: edited(folder, &database_file(path)),
-            lines: Vec::new(),
         });
     }
     if !names::is_page(path) {
@@ -133,7 +130,6 @@ fn card(folder: &Path, path: &str, days: Days) -> Option<PageCard> {
             .and_then(Icon::read),
         crumbs,
         edited: edited(folder, path),
-        lines: blocks::page_lines(&text),
     });
 }
 
@@ -198,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn a_page_shows_its_title_icon_breadcrumb_and_first_lines() {
+    fn a_page_shows_its_title_icon_and_breadcrumb() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         write(root, "kioku.yaml", "name: Garden\n");
@@ -239,7 +235,6 @@ mod tests {
         assert_eq!(kyoto.title, "Kyoto on Today");
         assert_eq!(kyoto.icon.as_ref().map(|i| i.value.as_str()), Some("🍵"));
         assert_eq!(kyoto.crumbs, ["Trips"]);
-        assert_eq!(kyoto.lines, ["Tea in the morning.", "Temples"]);
         assert!(kyoto.edited.is_some());
         let books = &glimpse.pages[1];
         assert!(books.is_database);

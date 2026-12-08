@@ -1,12 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, FilePlusIcon, Kbd, SearchIcon, type TIcon } from '@/components';
+import { ActionRow, Button, FileInputIcon, FilePlusIcon, SearchIcon } from '@/components';
 import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
- * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab, in a column
- * centered both ways in the tab, as an empty pane's message is. It creates nothing until the person picks New page.
+ * An empty tab, like Notion's new tab: the ways to start, then the pages visited last, each opening in this tab, in a
+ * column centered both ways in the tab, as an empty pane's message is. The ways to start are Home's rows in Home's
+ * order, new, open, import, so the first screens speak one vocabulary; the tour, which leaves the workspace, stays on
+ * Home and the sidebar's Finish setting up. It creates nothing until the person picks New page.
  */
 export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -20,41 +22,43 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 		return recent.filter((path) => exists.has(path)).slice(0, RECENT_COUNT);
 	}, [recent, files]);
 
-	const actions: TAction[] = [
-		{
-			icon: FilePlusIcon,
-			label: 'New page',
-			shortcut: '⌘N',
-			run: () => void workspace.maker.createPage('')
-		},
-		{ icon: SearchIcon, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
-	];
-
 	return (
 		// Over the tab's whole room, so the column centers in it and scrolls on its own in a short window
 		<div className="absolute inset-0 flex overflow-y-auto">
-			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-6 py-12">
+			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 py-16">
 				<div
 					role="group"
 					aria-label="Quick actions"
-					className="flex flex-wrap justify-center gap-2"
+					// The rows' plates line up with the list below, as Home's with its mark
+					className="-mx-2.5 flex flex-col gap-0.5"
 				>
-					{actions.map((action) => (
-						<Button key={action.label} variant="solid" onClick={action.run}>
-							<action.icon />
-							{action.label}
-							<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
-						</Button>
-					))}
+					<ActionRow
+						icon={FilePlusIcon}
+						title="New page"
+						detail="Start a page in this tab"
+						onClick={() => void workspace.maker.createPage('')}
+					/>
+					<ActionRow
+						icon={SearchIcon}
+						title="Search"
+						detail="Find a page by its title or text"
+						onClick={() => shell.$isPaletteOpen.set(true)}
+					/>
+					<ActionRow
+						icon={FileInputIcon}
+						title="Import from Notion…"
+						detail="Bring your pages and databases over"
+						onClick={() => shell.$isImportOpen.set(true)}
+					/>
 				</div>
-				<section aria-label="Recent pages" className="mt-10">
-					<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-semibold">
-						Recent
+				<section aria-label="Recently visited" className="mt-10">
+					<h2 className="text-subtle flex h-(--h-row) items-center text-xs font-semibold">
+						Recently visited
 					</h2>
 					{!pages.length ? (
-						<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
+						<p className="text-subtle py-2 text-sm">Pages you open show here.</p>
 					) : (
-						<div className="flex flex-col gap-px">
+						<div className="-mx-2.5 mt-1 flex flex-col gap-px">
 							{pages.map((path) => {
 								const ancestors = pageAncestors(path, workspace.tree);
 								return (
@@ -63,14 +67,16 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 										variant="bare"
 										size="auto"
 										onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-										// As wide as the list
-										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-2.5 rounded-(--radius-card) px-2 text-left"
+										// As wide as the list, its icon centered under the plates and its title on their titles' edge
+										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-3 rounded-(--radius-card) px-2.5 text-left"
 									>
-										<PageIcon
-											path={path}
-											kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
-											size="row"
-										/>
+										<span className="flex w-8 shrink-0 justify-center">
+											<PageIcon
+												path={path}
+												kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
+												size="row"
+											/>
+										</span>
 										<span className="text-base-content shrink-0 truncate text-sm font-medium">
 											{workspace.tree.pageTitle(path)}
 										</span>
@@ -89,12 +95,5 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 		</div>
 	);
 };
-
-interface TAction {
-	icon: TIcon;
-	label: string;
-	shortcut: string;
-	run: () => void;
-}
 
 const RECENT_COUNT = 8;

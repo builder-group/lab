@@ -64,6 +64,17 @@ test.describe('startup', () => {
 		await expect(page.getByText("serve isn't there any more")).toBeVisible();
 		await expect(page.getByRole('button', { name: 'serve', exact: true })).toHaveCount(0);
 		await expect(fs.access(gone)).rejects.toThrow();
+		// With none left it is a first start, its ways to start in the order Home and the New tab list them
+		await expect(page.getByRole('heading', { name: 'Welcome to Kioku' })).toBeVisible();
+		const start = page.getByRole('group', { name: 'Start a workspace' }).getByRole('button');
+		for (const [i, name] of [
+			'New workspace…',
+			'Open folder…',
+			'Import from Notion…',
+			'Take the tour'
+		].entries()) {
+			await expect(start.nth(i)).toHaveAccessibleName(name);
+		}
 	});
 
 	test('should say why a workspace couldn’t open', async ({ page, workspace }) => {

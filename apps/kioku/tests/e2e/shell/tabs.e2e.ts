@@ -136,11 +136,14 @@ test.describe('tabs', () => {
 		await page.keyboard.press('Meta+t');
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expect(windowTab(page, 'New tab')).toHaveAttribute('aria-selected', 'true');
-		const actions = page.getByRole('group', { name: 'Quick actions' });
-		await expect(actions.getByRole('button', { name: /^New page/ })).toBeVisible();
-		await expect(actions.getByRole('button', { name: /^Search/ })).toBeVisible();
+		// Home's rows in Home's order: new, open, import
+		const actions = page.getByRole('group', { name: 'Quick actions' }).getByRole('button');
+		for (const [i, name] of ['New page', 'Search', 'Import from Notion…'].entries()) {
+			await expect(actions.nth(i)).toHaveAccessibleName(name);
+		}
+		await expect(actions).toHaveCount(3);
 		// The pages opened last, the latest first, open in this tab
-		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');
+		const recent = page.getByRole('region', { name: 'Recently visited' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
 		await settled(page);
 		expect(await files()).toEqual(before);

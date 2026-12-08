@@ -36,7 +36,7 @@ import { useGlimpses } from './use-glimpses';
  * a readable width: on one side Kioku's mark and the ways to start a workspace, each a row with its icon, name and a
  * quiet line on what it does; on the other what Home is mostly for, the pages visited last across workspaces, then
  * the workspaces this device remembers, each card with a page of it in small. On a first start, with no workspace
- * yet, the mark and the rows are the whole window, the tour first. Its top is clean, no title bar. Everything shows
+ * yet, the mark and the rows are the whole window. Its top is clean, no title bar. Everything shows
  * from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is
  * written to a workspace. See docs/decisions/home.md.
  */
@@ -164,20 +164,12 @@ const HomeSection: React.FC<{ label: string; grid: string; children: React.React
 
 /**
  * Kioku's mark and the ways to start a workspace, each in one place and each a row of a welcome window, its icon on a
- * plate, its name and a line on what it does: New workspace…, Open folder…, Import from Notion… and the tour, a sample
- * workspace to read and try things in. On a first start it welcomes, says what Kioku is and leads with the tour;
- * beside the workspaces it names the app and its version and lists the tour last.
+ * plate, its name and a line on what it does: New workspace…, Open folder…, Import from Notion… and last the tour, a
+ * sample workspace to read and try things in, in the order the New tab lists its own. On a first start it welcomes
+ * and says what Kioku is; beside the workspaces it names the app and its version.
  */
 const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props) => {
 	const { home, isFirstStart } = props;
-	const tour = (
-		<ActionRow
-			icon={CompassIcon}
-			title="Take the tour"
-			detail="Try Kioku in a sample workspace"
-			onClick={home.onTour}
-		/>
-	);
 	return (
 		<>
 			<header className={cn('flex flex-col gap-1', isFirstStart && 'items-center text-center')}>
@@ -205,10 +197,13 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 			<div
 				role="group"
 				aria-label="Start a workspace"
-				// The rows' icons line up with the mark above them
-				className={cn('-mx-2.5 flex flex-col gap-0.5', isFirstStart ? 'mt-8' : 'mt-6')}
+				// Beside the workspaces the rows' icons line up with the mark above them; centered under the welcome, the
+				// rows are as wide as the widest, so they center as one block under the centered text
+				className={cn(
+					'flex flex-col gap-0.5',
+					isFirstStart ? 'mt-8 w-fit self-center' : '-mx-2.5 mt-6'
+				)}
 			>
-				{isFirstStart ? tour : null}
 				<ActionRow
 					icon={PlusIcon}
 					title="New workspace…"
@@ -227,7 +222,12 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 					detail="Bring your pages and databases over"
 					onClick={home.onImport}
 				/>
-				{isFirstStart ? null : tour}
+				<ActionRow
+					icon={CompassIcon}
+					title="Take the tour"
+					detail="Try Kioku in a sample workspace"
+					onClick={home.onTour}
+				/>
 			</div>
 		</>
 	);

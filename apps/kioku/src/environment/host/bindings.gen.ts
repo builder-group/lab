@@ -1580,8 +1580,6 @@ export type PageCard = {
 	crumbs: string[],
 	/**  When its file last changed, in milliseconds since 1970 */
 	edited: number | null,
-	/**  Its first lines of text, none for a database */
-	lines: string[],
 };
 
 /**
