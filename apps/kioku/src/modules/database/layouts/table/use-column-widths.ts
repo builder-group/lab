@@ -175,25 +175,34 @@ function useSettledWidth(key: string, width: number, isMeasured: boolean): numbe
 }
 
 let titleContext: CanvasRenderingContext2D | null = null;
-// The room before a row's title: its icon, `--icon-row`, and the `gap-1.5` after it
+// The room before a row's title, its icon, `--icon-row`, and the `gap-1.5` after it, and the sizes it was measured at
 let titleLead = 0;
+let titleScales = '';
 
-/** A row title's width in px, in the medium 14px weight the Name column shows it in, after the row's icon and gap */
+/**
+ * A row title's width in px, in the medium weight and page text size the Name column shows it in, after the row's icon
+ * and gap. It measures again once Interface size or Page text size changes.
+ */
 function measureTitle(text: string): number {
-	if (titleContext == null) {
-		const root = getComputedStyle(document.documentElement);
-		titleLead = tokenPx(root, '--icon-row') + 1.5 * tokenPx(root, '--spacing');
-		titleContext = document.createElement('canvas').getContext('2d');
+	const root = document.documentElement;
+	const scales = `${root.style.getPropertyValue('--ui-scale')} ${root.style.getPropertyValue('--page-text-scale')}`;
+	if (titleContext == null || titleScales !== scales) {
+		titleScales = scales;
+		titleLead = tokenPx('--icon-row') + 1.5 * tokenPx('--spacing');
+		titleContext ??= document.createElement('canvas').getContext('2d');
 		if (titleContext != null) {
-			titleContext.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
+			titleContext.font = `500 ${String(tokenPx('--content-table'))}px ${getComputedStyle(document.body).fontFamily}`;
 		}
 	}
 	return (titleContext?.measureText(text).width ?? text.length * 8) + titleLead;
 }
 
-/** A length token of the root in px, written in px or rem */
-function tokenPx(root: CSSStyleDeclaration, name: string): number {
-	const value = root.getPropertyValue(name).trim();
-	const length = Number.parseFloat(value) || 0;
-	return value.endsWith('rem') ? length * Number.parseFloat(root.fontSize) : length;
+/** A length token of the root in px, as the browser works it out, so a token written as a calc reads as its length */
+function tokenPx(name: string): number {
+	const probe = document.createElement('div');
+	probe.style.cssText = `position:absolute;visibility:hidden;width:var(${name})`;
+	document.body.append(probe);
+	const width = probe.getBoundingClientRect().width;
+	probe.remove();
+	return width;
 }
