@@ -6,11 +6,11 @@ import { cn } from '../lib';
 /**
  * A slider, macOS 27's at the regular size, measured: a 6px capsule track in an off switch's fill, the accent from its
  * start to the knob, a white 20 × 16 capsule knob on a soft shadow, and with `hasTicks` a 2px dot under the track for
- * every step. The knob stays inside the track's ends and grows with the interface size, by its own sizes, since the
- * knob's place is measured from them. A setting that sizes something puts a small and a large "A" beside it,
- * `SliderEnds`. `scrubber` is a playback position, as QuickTime and Music draw it: a slim 4px track whose played part
- * is the secondary label's gray, not the accent, since a position is no setting, and a small round knob that shows
- * only while the pointer is over it, the keys are on it or it is dragged.
+ * every step, which the knob covers as it passes. The knob stays inside the track's ends and grows with the interface
+ * size, by its own sizes, since the knob's place is measured from them. A setting that sizes something puts a small
+ * and a large "A" beside it, `SliderEnds`. `scrubber` is a playback position, as QuickTime and Music draw it: a slim
+ * 4px track whose played part is the secondary label's gray, not the accent, since a position is no setting, and a
+ * small round knob that shows only while the pointer is over it, the keys are on it or it is dragged.
  */
 export const Slider: React.FC<TSliderProps> = (props) => {
 	const {
@@ -35,19 +35,11 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 			{...rest}
 		>
 			<SliderPrimitive.Control className="group/slider relative flex h-(--h-control-regular) w-full touch-none items-center select-none data-disabled:opacity-50">
-				<SliderPrimitive.Track className={trackVariants({ variant })}>
-					<SliderPrimitive.Indicator className={indicatorVariants({ variant })} />
-					<SliderPrimitive.Thumb
-						// WebKit's Tab reaches a form control only with a tab index of its own
-						tabIndex={0}
-						aria-label={ariaLabel}
-						className={thumbVariants({ variant })}
-					/>
-				</SliderPrimitive.Track>
 				{hasTicks && variant === 'regular' && stepCount > 0 && stepCount <= 40 ? (
 					<span
 						aria-hidden
-						// The dots sit under the track, at each step's place, the knob's half-width in from the ends
+						// The dots sit under the track, at each step's place, the knob's half-width in from the ends, and
+						// come before the track so the knob passes over them
 						className="pointer-events-none absolute inset-x-2.5 top-[calc(50%+5px)] h-0.5"
 					>
 						{Array.from({ length: stepCount + 1 }, (_, index) => (
@@ -59,6 +51,15 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 						))}
 					</span>
 				) : null}
+				<SliderPrimitive.Track className={trackVariants({ variant })}>
+					<SliderPrimitive.Indicator className={indicatorVariants({ variant })} />
+					<SliderPrimitive.Thumb
+						// WebKit's Tab reaches a form control only with a tab index of its own
+						tabIndex={0}
+						aria-label={ariaLabel}
+						className={thumbVariants({ variant })}
+					/>
+				</SliderPrimitive.Track>
 			</SliderPrimitive.Control>
 		</SliderPrimitive.Root>
 	);
