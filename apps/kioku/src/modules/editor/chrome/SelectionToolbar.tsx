@@ -36,7 +36,8 @@ import {
 } from './SelectionToolbarCx';
 
 /**
- * Notion's toolbar over selected text, the library's `Toolbar`: Turn into, then bold, italic, underline,
+ * Notion's toolbar over selected text, the library's `Toolbar` at the regular size a block's toolbar has, since it is
+ * a toolbar in content like theirs and every control in a page is AppKit's regular: Turn into, then bold, italic, underline,
  * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
  * backgrounds. It sits above the selection, or below it when
  * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
@@ -115,7 +116,6 @@ const ToolbarPopup: React.FC<{
 			ref={ref}
 			placement="fixed"
 			layer="overlay"
-			size="large"
 			role="toolbar"
 			aria-label="Format text"
 			data-selection-toolbar=""
@@ -146,6 +146,7 @@ const ToolbarPopup: React.FC<{
 			) : (
 				<>
 					<ToolbarMenuButton
+						size="regular"
 						aria-label="Turn into"
 						aria-expanded={open === 'turn'}
 						data-popup-open={open === 'turn' ? '' : undefined}
@@ -157,37 +158,29 @@ const ToolbarPopup: React.FC<{
 					{MARK_BUTTONS.map((button) => (
 						<ToolbarButton
 							key={button.mark}
-							size="large"
 							label={button.label}
 							shortcut={button.shortcut}
 							aria-pressed={state.marks[button.mark]}
 							data-selected={state.marks[button.mark] ? '' : undefined}
 							onClick={() => toolbar.toggleMark(button.mark)}
-							className="text-base-content"
 						>
 							<button.icon />
 						</ToolbarButton>
 					))}
 					<ToolbarButton
-						size="large"
 						label={state.link !== '' ? 'Edit link' : 'Link'}
 						shortcut={keysLabel(LINK_KEYS)}
 						data-selected={state.link !== '' ? '' : undefined}
 						onClick={() => toolbar.openLink()}
-						className="text-base-content"
 					>
 						<LinkIcon />
 					</ToolbarButton>
-					<ToolbarButton
-						size="large"
-						label="Clear formatting"
-						onClick={() => toolbar.clearFormatting()}
-						className="text-base-content"
-					>
+					<ToolbarButton label="Clear formatting" onClick={() => toolbar.clearFormatting()}>
 						<RemoveFormattingIcon />
 					</ToolbarButton>
 					<ToolbarSeparator />
 					<ToolbarMenuButton
+						size="regular"
 						aria-label="Color"
 						aria-expanded={open === 'color'}
 						data-popup-open={open === 'color' ? '' : undefined}

@@ -1,12 +1,11 @@
 import React from 'react';
 import {
-	Button,
 	CheckIcon,
-	ChevronDownIcon,
 	CopyIcon,
 	copyText,
 	Picker,
 	ToolbarButton,
+	ToolbarMenuButton,
 	WrapTextIcon
 } from '@/components';
 import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
@@ -66,16 +65,10 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 						}
 					}}
 					trigger={
-						<Button
-							variant="bare"
-							size="auto"
-							// code.css draws the button
-							className="kioku-code-language border-0"
-							aria-label="Language"
-						>
+						// The toolbar's menu button, as Turn into is over selected text, at the block toolbar's size
+						<ToolbarMenuButton size="regular" aria-label="Language">
 							{languageLabel(language) ?? (language === '' ? 'Plain text' : language)}
-							{!readOnly ? <ChevronDownIcon aria-hidden /> : null}
-						</Button>
+						</ToolbarMenuButton>
 					}
 				/>
 				<ToolbarButton

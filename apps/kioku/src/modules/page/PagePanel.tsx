@@ -315,7 +315,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				size="auto"
 				onClick={onOpen}
 				title={link.path}
-				className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start gap-1.5 px-2 text-left text-sm"
+				className="text-base-content hover:bg-fill-hover active:bg-fill-pressed focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start gap-1.5 rounded-(--radius-sidebar-row) px-2 text-left text-sm"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>

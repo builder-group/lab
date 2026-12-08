@@ -9,6 +9,7 @@ import {
 	ChevronsRightIcon,
 	CloudCheckIcon,
 	CompassIcon,
+	CopyIcon,
 	EllipsisIcon,
 	FileTextIcon,
 	FloatingBar,
@@ -16,7 +17,6 @@ import {
 	FloatingBarLead,
 	HistoryIcon,
 	IconButton,
-	ImageIcon,
 	InfoIcon,
 	ItalicIcon,
 	PAGE_FRAME_WIDTHS,
@@ -31,7 +31,6 @@ import {
 	SidebarRow,
 	SidebarSection,
 	Switch,
-	TextAlignCenterIcon,
 	Tile,
 	TILE_SIZES,
 	Toolbar,
@@ -41,7 +40,8 @@ import {
 	Trash2Icon,
 	TreeRow,
 	UnderlineIcon,
-	WindowHeader
+	WindowHeader,
+	WrapTextIcon
 } from '@/components';
 import { cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
@@ -240,39 +240,34 @@ const Layout: React.FC = () => (
 			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
 		>
 			<Row
-				label="large"
-				rule="36px over selected text: a menu button for Turn into, then large buttons with page content's 16px icons, groups split by hairlines"
+				label="Over selected text"
+				rule="28px, the regular buttons a block's toolbar has, as every control in a page: a menu button for Turn into, then ghost buttons with page content's 16px icons, an applied mark selected, groups split by hairlines"
 			>
-				<Toolbar size="large" aria-label="Format text">
-					<ToolbarMenuButton>Text</ToolbarMenuButton>
+				<Toolbar aria-label="Format text">
+					<ToolbarMenuButton size="regular">Text</ToolbarMenuButton>
 					<ToolbarSeparator />
-					<ToolbarButton
-						size="large"
-						label="Bold"
-						shortcut="⌘B"
-						data-selected=""
-						className="text-base-content"
-					>
+					<ToolbarButton label="Bold" shortcut="⌘B" data-selected="">
 						<BoldIcon />
 					</ToolbarButton>
-					<ToolbarButton size="large" label="Italic" shortcut="⌘I" className="text-base-content">
+					<ToolbarButton label="Italic" shortcut="⌘I">
 						<ItalicIcon />
 					</ToolbarButton>
-					<ToolbarButton size="large" label="Underline" shortcut="⌘U" className="text-base-content">
+					<ToolbarButton label="Underline" shortcut="⌘U">
 						<UnderlineIcon />
 					</ToolbarButton>
 				</Toolbar>
 			</Row>
 			<Row
-				label="regular"
-				rule="28px in a block's top-right corner, regular buttons, ⋯ for the block menu last"
+				label="In a block's corner"
+				rule="The same toolbar on a hovered image, video, file, embed, diagram or code: a menu button for a choice such as code's language, regular buttons, ⋯ for the block menu last"
 			>
 				<Toolbar aria-label="Block tools">
-					<ToolbarButton label="Align">
-						<TextAlignCenterIcon />
+					<ToolbarMenuButton size="regular">Python</ToolbarMenuButton>
+					<ToolbarButton label="Wrap lines">
+						<WrapTextIcon />
 					</ToolbarButton>
-					<ToolbarButton label="Replace image">
-						<ImageIcon />
+					<ToolbarButton label="Copy code">
+						<CopyIcon />
 					</ToolbarButton>
 					<ToolbarSeparator />
 					<ToolbarButton label="More actions">

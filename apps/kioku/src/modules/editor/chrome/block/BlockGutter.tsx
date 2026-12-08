@@ -11,7 +11,6 @@ import {
 	Tooltip
 } from '@/components';
 import { cn, keysLabel } from '@/lib';
-import { GUTTER_HEIGHT } from './block-layout';
 import type { BlockChromeCx } from './BlockChromeCx';
 import { BLOCK_KEYS } from './BlockKeys';
 
@@ -29,12 +28,18 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 
 	return (
 		<>
+			{/* What the gutter's buttons measure at the interface size, which places them, see `ViewLayout` */}
+			<span
+				aria-hidden
+				data-gutter-probe=""
+				className={cn(GUTTER_BUTTON, 'pointer-events-none invisible absolute top-0 left-0 w-0')}
+			/>
 			{gutter != null && drag == null && marquee == null ? (
-				// Notion's 24px +, then its 18px drag handle, 10px left of the block, see `GUTTER_WIDTH`
+				// Notion's square +, then its drag handle, ending 10px left of the block
 				<div
 					data-block-chrome=""
-					className="absolute z-10 flex items-center"
-					style={{ top: gutter.top, left: gutter.left, height: GUTTER_HEIGHT }}
+					className="absolute z-10 flex -translate-x-full items-center pr-2.5"
+					style={{ top: gutter.top, left: gutter.left }}
 				>
 					<Tooltip
 						content={
@@ -50,7 +55,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							variant="bare"
 							size="auto"
 							aria-label="Add a block below"
-							className={cn(GUTTER_BUTTON, 'w-6')}
+							className={cn(GUTTER_BUTTON, 'w-(--h-row-sm)')}
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
@@ -58,6 +63,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 						</Button>
 					</Tooltip>
 					<DragHandle
+						data-block-handle=""
 						label="Drag to move, click for block actions"
 						menuKeys={keysLabel(BLOCK_KEYS.menu.keys)}
 						onMouseDown={(e) => e.preventDefault()}

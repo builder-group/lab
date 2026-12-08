@@ -100,12 +100,27 @@
 	user-select: none;
 }
 
+/*
+ * A lead that is a button answers as the library's buttons do: a toggle's triangle takes the hover fill and darkens
+ * while pressed, Notion's gray; a to-do's box is the library's check box, which keeps its look under the pointer, as
+ * macOS's and Notion's do
+ */
 .kioku-kernel button.kk-lead {
 	border-radius: var(--radius-handle);
+	outline: none;
+	transition: background-color 100ms;
 }
 
-.kioku-kernel button.kk-lead:hover {
-	background: color-mix(in oklab, var(--base-content) 10%, transparent);
+.kioku-kernel button.kk-lead:not([data-lead='checkbox']):hover {
+	background: var(--fill-hover);
+}
+
+.kioku-kernel button.kk-lead:not([data-lead='checkbox']):active {
+	background: var(--fill-pressed);
+}
+
+.kioku-kernel button.kk-lead:focus-visible {
+	@apply outline-ring-inset;
 }
 
 .kioku-kernel .kk-empty-hint {
