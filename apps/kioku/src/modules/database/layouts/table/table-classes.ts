@@ -6,6 +6,12 @@ export const CELL_LINE = 'border-separator border-r';
 export const BODY_ROW =
 	'group [&>td]:bg-(--table-fill) [&>td]:border-base-content/9 [&>td]:border-b';
 
+/*
+ * A cell, or a header's or a calculation's control, that the keys or focus scroll into view stops clear of the pinned
+ * Name column, `--name-width` wide, rather than under it, where it would count as in view and stay hidden
+ */
+export const NAME_CLEAR = 'scroll-ml-(--name-width)';
+
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
 // once something is under it
 export const PINNED =

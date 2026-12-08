@@ -6,7 +6,7 @@ import { PageIcon, ShownTitle, type TOpenMode } from '../../../workspace';
 import { isComputedType, TITLE, type TProperty } from '../../database';
 import { PropertyField } from '../../properties/PropertyField';
 import { NewRow } from '../../rows/NewRow';
-import { BODY_ROW, CELL_LINE, PINNED } from './table-classes';
+import { BODY_ROW, CELL_LINE, NAME_CLEAR, PINNED } from './table-classes';
 import type { TCell, TEditing } from './TableGridCx';
 
 /** One row of cells; only rows whose cursor or editor changes render again, so moving stays quick in big tables */
@@ -46,6 +46,7 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
 			'h-9 scroll-mt-10 p-0',
+			column > 0 && NAME_CLEAR,
 			CELL_LINE,
 			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
 			// cell and covers it, so the ring doesn't show at the editor's round corners

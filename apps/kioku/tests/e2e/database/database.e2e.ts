@@ -199,6 +199,61 @@ test.describe('databases', () => {
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
 	});
 
+	test('should keep each header over its column however a wide table scrolls sideways: focus, the wheel or the keys', async ({
+		page,
+		playground
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 720 });
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const rows = grid.locator('[data-slot="table-scroll"]');
+		await expect.poll(() => rows.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+		// The headers whose left edge isn't their column's in the first row, by the cells that row draws
+		const misplaced = (): Promise<string[]> =>
+			grid.evaluate((table) => {
+				const row = table.querySelector('[data-slot="table-scroll"] tr[data-row-path]');
+				return [...table.querySelectorAll('thead th')].flatMap((th, i) => {
+					const td = row?.querySelector(`[data-cell$=":${String(i)}"]`);
+					const left = (element: Element): number => element.getBoundingClientRect().left;
+					return td != null && Math.abs(left(th) - left(td)) > 0.5 ? [th.textContent] : [];
+				});
+			});
+		const scrolled = (): Promise<number> => rows.evaluate((el) => el.scrollLeft);
+		await expect.poll(misplaced).toEqual([]);
+
+		// Tab into a header out of view, at the end: the rows come along with it
+		const add = grid.getByRole('button', { name: 'Add a property' });
+		await grid.getByRole('columnheader', { name: 'Name' }).getByRole('button').focus();
+		for (let i = 0; i < 20 && !(await add.evaluate((el) => el === document.activeElement)); i++) {
+			await page.keyboard.press('Tab');
+		}
+		await expect(add).toBeFocused();
+		await expect(add).toBeInViewport();
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The wheel over the rows back to the start
+		await rows.hover();
+		await page.mouse.wheel(-2000, 0);
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
+
+		// The keys move the selected cell to the last column and back
+		await grid.focus();
+		await page.keyboard.press('ArrowDown');
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowRight');
+		}
+		await expect.poll(scrolled).toBeGreaterThan(0);
+		await expect.poll(misplaced).toEqual([]);
+		for (let i = 0; i < 10; i++) {
+			await page.keyboard.press('ArrowLeft');
+		}
+		await expect.poll(scrolled).toBe(0);
+		await expect.poll(misplaced).toEqual([]);
+	});
+
 	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column @visual', async ({
 		page,
 		playground

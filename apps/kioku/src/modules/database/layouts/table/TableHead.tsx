@@ -125,8 +125,9 @@ interface TTableHeadProps {
 }
 
 // The header is the table's top band, uncolored as Notion's is, without column lines and with one hairline under it
+// A header's control that Tab reaches scrolls clear of the pinned Name column, as `NAME_CLEAR` says
 const HEADER_ROW =
-	'text-(--content-property-label) text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b';
+	'text-(--content-property-label) text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b [&>th~th_button]:scroll-ml-(--name-width)';
 
 const COLUMN_MAX = 1200;
 
