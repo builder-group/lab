@@ -56,6 +56,14 @@ test.describe('command palette', () => {
 		const preview = palette.getByRole('region', { name: 'Page preview' });
 		await expect(preview).toContainText('Welcome');
 		await expect(preview).toContainText('marmalade');
+		// The page through its own renderer, with the words found marked as find in page marks them
+		await expect(preview.locator('.kk-block').first()).toBeVisible();
+		await expect(preview.locator('[data-search-match]').first()).toBeInViewport();
+
+		// A database shows its pages as rows, under how many it holds
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('Reading');
+		await expect(preview).toContainText('3 pages');
+		await expect(preview).toContainText('Piranesi');
 	});
 
 	test('should offer Search deleted pages for a query without results, opening Trash searching for it', async ({

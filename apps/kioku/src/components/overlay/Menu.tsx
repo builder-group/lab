@@ -307,11 +307,14 @@ function menuList(popup: HTMLElement): HTMLElement {
  * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
  * `onClose` clears it. For rows of a list or table, where one menu serves every row. `at.owner`, the item the menu
  * belongs to, such as the right-clicked row, is marked with `data-context-open` while the menu is open, which draws
- * macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as `MenuContent` does.
+ * macOS's accent ring inside it, see `tokens.css`. Closing gives focus back to what had it, as `MenuContent` does,
+ * and a key that closes it, Escape or Enter on a row, gives focus to the owner where it can take it.
  */
 export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
-	const focusReturn = useFocusReturn();
+	// The owner outlives `at`, which is cleared as the menu starts to close, so a key that closed it gives it focus
+	const ownerRef = React.useRef<Element | null>(null);
+	const focusReturn = useFocusReturn(React.useCallback(() => ownerRef.current, []));
 	const anchor = React.useMemo(
 		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
 		[at]
@@ -321,6 +324,7 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 		if (owner == null) {
 			return;
 		}
+		ownerRef.current = owner;
 		owner.setAttribute('data-context-open', '');
 		return () => owner.removeAttribute('data-context-open');
 	}, [owner]);
@@ -371,20 +375,43 @@ export interface TPointerMenuProps {
 
 /**
  * A menu at the pointer on right click, with the same rows as `Menu`. Its trigger is marked while it is open, as
- * `PointerMenu`'s owner is, see `tokens.css`, and closing gives focus back to what had it, as `MenuContent` does.
+ * `PointerMenu`'s owner is, see `tokens.css`, and closing gives focus back as `PointerMenu`'s does: to what had it, or
+ * to the trigger when a key closed it.
  */
 export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
-	return <ContextMenuPrimitive.Root {...props} />;
+	const triggerRef = React.useRef<HTMLElement | null>(null);
+	return (
+		<ContextTriggerContext value={triggerRef}>
+			<ContextMenuPrimitive.Root {...props} />
+		</ContextTriggerContext>
+	);
 };
 
+// The trigger a `ContextMenuContent` belongs to, which a key that closes it gives focus to, see `useFocusReturn`
+const ContextTriggerContext = React.createContext<React.RefObject<HTMLElement | null> | null>(null);
+
 export const ContextMenuTrigger: React.FC<ContextMenuPrimitive.Trigger.Props> = (props) => {
-	return <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />;
+	const triggerRef = React.use(ContextTriggerContext);
+	return (
+		<ContextMenuPrimitive.Trigger
+			data-slot="context-menu-trigger"
+			{...props}
+			ref={(element: HTMLElement | null) => {
+				if (triggerRef != null) {
+					triggerRef.current = element;
+				}
+			}}
+		/>
+	);
 };
 
 export const ContextMenuContent: React.FC<ContextMenuPrimitive.Popup.Props> = (props) => {
 	const { finalFocus, className, children, ...rest } = props;
-	// Closing gives focus back to what had it, see `useFocusReturn`
-	const focusReturn = useFocusReturn();
+	const triggerRef = React.use(ContextTriggerContext);
+	// Closing gives focus back to what had it, or by a key to the trigger, see `useFocusReturn`
+	const focusReturn = useFocusReturn(
+		React.useCallback(() => triggerRef?.current ?? null, [triggerRef])
+	);
 	return (
 		<ContextMenuPrimitive.Portal container={usePortalContainer()}>
 			<ContextMenuPrimitive.Positioner

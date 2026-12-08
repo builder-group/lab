@@ -24,7 +24,7 @@ import { commands as host, IMPORT_REPORT, type SearchHit, type Version } from '@
 import { useNow } from '@/hooks';
 import { cn, foldText, rankMatch, relativeTime } from '@/lib';
 import { DESIGN_CATEGORIES } from '../../design';
-import { PageGlimpsePane } from '../../page';
+import { PagePreviewPane } from '../../page';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
@@ -461,14 +461,17 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 						</div>
 					))}
 				</div>
-				{/* Notion's preview of the highlighted page, a card of the page beside the list where the window has room */}
+				{/* Notion's preview of the highlighted page beside the list where the window has room, a pane of the palette
+				apart by a line, as Spotlight's and Raycast's are, rather than a well of another color */}
 				{items.length > 0 ? (
-					<div className="hidden w-(--w-popover) shrink-0 py-3 pr-3 @3xl:block">
+					<div className="border-separator hidden w-(--w-popover) shrink-0 border-l-[0.5px] @3xl:flex">
 						{highlighted?.path != null ? (
-							<PageGlimpsePane
+							<PagePreviewPane
 								key={highlighted.path}
 								path={highlighted.path}
-								className={PREVIEW_CARD}
+								// A match in the text shows where it is in the page
+								query={highlighted.snippet != null ? shownQuery : undefined}
+								className={PREVIEW_PANE}
 							/>
 						) : highlighted?.description != null ? (
 							<SettingGlimpse item={highlighted} />
@@ -495,9 +498,8 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 };
 
-// The preview's card beside the list, a page of paper as the page it shows
-const PREVIEW_CARD =
-	'bg-base-200 border-separator h-full rounded-(--radius-card) border-[0.5px] px-6 pt-8';
+// The preview beside the list, on the palette's own surface
+const PREVIEW_PANE = 'min-w-0 flex-1 px-6 pt-6';
 
 /**
  * The preview of a highlighted setting or command, in a page's place: where a setting is in Settings, its name and
@@ -508,7 +510,7 @@ const SettingGlimpse: React.FC<{ item: TItem }> = (props) => {
 	const { item } = props;
 	const Icon = item.icon;
 	return (
-		<div aria-label={`About ${item.label}`} className={cn(PREVIEW_CARD, 'flex flex-col gap-1')}>
+		<div aria-label={`About ${item.label}`} className={cn(PREVIEW_PANE, 'flex flex-col gap-1')}>
 			<Icon aria-hidden className="text-faint mb-3 size-(--icon-xl) shrink-0" />
 			{item.trail != null ? <p className="text-subtle text-xs">{item.trail}</p> : null}
 			<p className="text-base-content text-base font-semibold">{item.label}</p>
@@ -592,15 +594,19 @@ const PathTrail: React.FC<{ ancestors: TAncestor[]; depth?: number }> = (props) 
 	);
 };
 
-/** Text with the characters at `positions` in bold, as the query matched them */
+/**
+ * Text with the characters at `positions` in bold, as the query matched them, but only runs that start a word, as
+ * Spotlight marks a match: letters found inside a word, such as "re" in "software", stay plain rather than bold
+ * where they happen to fall
+ */
 const Highlighted: React.FC<{ text: string; positions?: number[]; className?: string }> = (
 	props
 ) => {
 	const { text, positions, className } = props;
-	if (positions == null || !positions.length) {
+	const marked = new Set(wordStartRuns(text, positions ?? []));
+	if (!marked.size) {
 		return <span className={className}>{text}</span>;
 	}
-	const marked = new Set(positions);
 	const runs: { text: string; isMatch: boolean }[] = [];
 	for (const [i, char] of text.split('').entries()) {
 		const isMatch = marked.has(i);
@@ -834,9 +840,10 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 		<span className="text-subtle min-w-0 truncate text-xs">
 			{parts.map((part, i) =>
 				part.startsWith(MATCH_START) ? (
-					// Parts have no identity beyond their order
+					// The words found in the label's color and weight, as a title's match is marked; the preview beside
+					// marks them in the page in find in page's yellow. Parts have no identity beyond their order.
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-base-content bg-warning/30 rounded-(--radius-inner) px-px">
+					<mark key={i} className="text-base-content bg-transparent font-bold">
 						{part.slice(1)}
 					</mark>
 				) : (
@@ -846,3 +853,28 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 		</span>
 	);
 };
+
+/**
+ * The positions of `positions` in runs that start a word of `text`, its first letter or one after a space, dash,
+ * slash or other break: a run inside a word is left out
+ */
+function wordStartRuns(text: string, positions: readonly number[]): number[] {
+	const sorted = [...positions].sort((a, b) => a - b);
+	const kept: number[] = [];
+	let run: number[] = [];
+	const flush = (): void => {
+		const first = run[0];
+		if (first != null && (first === 0 || /[\s\-_/([.]/.test(text[first - 1] ?? ''))) {
+			kept.push(...run);
+		}
+		run = [];
+	};
+	for (const at of sorted) {
+		if (run.length && at !== (run.at(-1) ?? 0) + 1) {
+			flush();
+		}
+		run.push(at);
+	}
+	flush();
+	return kept;
+}

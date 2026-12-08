@@ -25,7 +25,7 @@ test.describe('right-click menus', () => {
 			.toContain('garden-plan.md');
 	});
 
-	test('should give focus back without a ring after Escape closes a tab’s or a row’s menu', async ({
+	test('should give focus to the tab or row after Escape closes its menu, without a ring', async ({
 		page,
 		workspace
 	}) => {
@@ -38,20 +38,30 @@ test.describe('right-click menus', () => {
 		await row.click();
 		await expect(row).toBeFocused();
 
-		// The row clicked last gets focus back, without the ring a keyboard user would see
-		await windowTabs(page).last().click({ button: 'right' });
+		// The tab the menu was opened on takes the keys, without the ring a keyboard user would see
+		const tab = windowTabs(page).last();
+		await tab.click({ button: 'right' });
 		await expect(page.getByRole('menu')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('menu')).toBeHidden();
-		await expect(row).toBeFocused();
-		await expect(sidebar(page).locator(':focus-visible')).toHaveCount(0);
+		await expect(tab).toBeFocused();
+		await expect(page.locator(':focus-visible')).toHaveCount(0);
 
-		// A sidebar row's menu, at the pointer, does the same
-		await tree.getByRole('treeitem', { name: 'Garden plan' }).click({ button: 'right' });
+		// A click outside gives focus back to what had it
+		await row.click();
+		await tab.click({ button: 'right' });
+		await expect(page.getByRole('menu')).toBeVisible();
+		await page.mouse.click(700, 500);
+		await expect(page.getByRole('menu')).toBeHidden();
+		await expect(tab).not.toBeFocused();
+
+		// A sidebar row's menu, at the pointer, gives focus to its row
+		const other = tree.getByRole('treeitem', { name: 'Garden plan' });
+		await other.click({ button: 'right' });
 		await expect(page.getByRole('menu')).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('menu')).toBeHidden();
-		await expect(row).toBeFocused();
+		await expect(other).toBeFocused();
 		await expect(sidebar(page).locator(':focus-visible')).toHaveCount(0);
 	});
 

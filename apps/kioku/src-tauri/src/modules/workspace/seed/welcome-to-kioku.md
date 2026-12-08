@@ -10,7 +10,14 @@ order:
   - agents
   - backup
 ---
-Every page here is a Markdown file in a folder you own, saved as you type. Each page below takes a minute: try its example, then move on.
+Every page here is a Markdown file in a folder you own, saved as you type. Start right here:
+
+- [ ] Tick this box
+- [ ] Select a few words of this line and make them bold from the bar that shows over them
+- [ ] Press **⌘K** and type *Piranesi* to find a book in the reading list
+- [ ] Click under the last line of this page, type **/** and pick a heading
+
+Then each page below takes a minute: try its example, and move on.
 
 [[welcome-to-kioku/pages-and-blocks]]
 
@@ -25,6 +32,3 @@ Every page here is a Markdown file in a folder you own, saved as you type. Each 
 [[welcome-to-kioku/agents]]
 
 [[welcome-to-kioku/backup]]
-
-> [!note] Find anything {icon=🔎}
-> **⌘K** finds any page by its title or its text.

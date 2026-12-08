@@ -123,8 +123,12 @@
 	--w-page-column: 804px;
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
-	/* Home's column of Kioku's mark and the ways to start, beside the workspaces, and its welcome on a first start */
-	--w-home-aside: 216px;
+	/*
+	 * Home, centered in the window as Xcode's welcome window: its whole width, its column of Kioku's mark and the ways
+	 * to start beside the pages and workspaces, and its welcome on a first start
+	 */
+	--w-home: 1000px;
+	--w-home-aside: 264px;
 	--w-welcome: 360px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
@@ -248,10 +252,15 @@
 
 /*
  * Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, and the current one, as macOS's find
- * indicator draws it, in the full yellow with dark text, so it stands apart from the others at a glance in both themes
+ * indicator draws it, in the full yellow with dark text, so it stands apart from the others at a glance in both themes.
+ * ⌘K's preview marks the words searched for in a page in the same soft yellow, see page/PagePreviewPane.tsx.
  */
+:root {
+	--find-match: color-mix(in oklch, var(--warning) 25%, transparent);
+}
+
 ::highlight(kioku-find) {
-	background-color: color-mix(in oklch, var(--warning) 25%, transparent);
+	background-color: var(--find-match);
 	color: inherit;
 }
 

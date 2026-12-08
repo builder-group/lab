@@ -37,6 +37,36 @@ test.describe('tabs', () => {
 		await expect(windowTab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 	});
 
+	test('should reach the tabs with Tab as one stop, move between them with the arrows and select with Enter', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openTwoTabs(page);
+		const welcome = windowTab(page, 'Welcome');
+		const garden = windowTab(page, 'Garden plan');
+
+		// After Home in the band, the current tab is the strip's one stop, without the close buttons, then New tab
+		await page.getByRole('button', { name: 'Home', exact: true }).focus();
+		await page.keyboard.press('Tab');
+		await expect(welcome).toBeFocused();
+		await expect(welcome).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'New tab', exact: true })).toBeFocused();
+
+		// The arrows move the focus without selecting, and Enter selects
+		await page.keyboard.press('Shift+Tab');
+		await expect(welcome).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(garden).toBeFocused();
+		await expect(welcome).toHaveAttribute('aria-selected', 'true');
+		await page.keyboard.press('Enter');
+		await expect(garden).toHaveAttribute('aria-selected', 'true');
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		await page.keyboard.press('Home');
+		await expect(welcome).toBeFocused();
+	});
+
 	test('should show a tab again as it was left, its page kept while hidden taking no keys', async ({
 		page,
 		workspace
