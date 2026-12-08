@@ -25,7 +25,8 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 	}
 	if (!headings.length) {
 		return (
-			<div className="flex flex-col gap-0.5 px-2 py-3">
+			// In the middle of the panel, as a native pane's and Notion's empty messages sit
+			<div className="flex h-full flex-col items-center justify-center gap-0.5 px-2 py-3 text-center">
 				<p className="text-subtle text-sm">No headings yet</p>
 				<p className="text-faint text-xs">Type # and a space to add one</p>
 			</div>
