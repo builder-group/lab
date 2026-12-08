@@ -7,7 +7,7 @@ import { cn } from '../lib';
  * 1px outline outside (with a light rim inside in dark) over a soft shadow, all in `shadow-overlay`
  */
 export const OVERLAY_SURFACE =
-	'bg-overlay text-base-content rounded-(--radius-overlay) shadow-overlay outline-none';
+	'density-popup bg-overlay text-base-content rounded-(--radius-overlay) shadow-overlay outline-none';
 
 /** Scales in from the anchor and fades in 150ms, out in 120ms */
 export const OVERLAY_MOTION =
@@ -27,11 +27,11 @@ export const OVERLAY_ICON_SLOT =
 
 /** A small heading above a group of rows, AppKit's section header: a row's height, 11/14 semibold, secondary */
 export const OVERLAY_LABEL =
-	'text-subtle flex min-h-(--h-menu-row) items-center px-2 text-xs font-semibold select-none';
+	'text-subtle flex min-h-(--row-h) items-center px-2 text-xs font-semibold select-none';
 
 /** A menu's last line, `MenuFoot`: a row's height, 11/14 and secondary, its parts apart by a middle dot */
 export const OVERLAY_FOOT =
-	'text-subtle flex min-h-(--h-menu-row) items-center gap-1.5 px-2 text-xs select-none';
+	'text-subtle flex min-h-(--row-h) items-center gap-1.5 px-2 text-xs select-none';
 
 /**
  * A rule between groups, AppKit's separator item: an 11px band with a line in its middle, 16 in from the menu's inner

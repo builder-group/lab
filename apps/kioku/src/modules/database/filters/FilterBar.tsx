@@ -251,7 +251,7 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
 	<div className="border-separator border-t-[0.5px] p-1">
-		<Button variant="ghost" size="regular" className="w-full justify-start" onClick={props.onClick}>
+		<Button variant="ghost" className="w-full justify-start" onClick={props.onClick}>
 			<PlusIcon />
 			Add advanced filter
 		</Button>
@@ -590,7 +590,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 						)}
 						<span className="flex-1" />
 						<Menu>
-							<MenuTrigger render={<IconButton label="Filter options" size="regular" />}>
+							<MenuTrigger render={<IconButton label="Filter options" />}>
 								<MoreHorizontalIcon />
 							</MenuTrigger>
 							<MenuContent align="end">
@@ -699,7 +699,6 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 						/>
 						<IconButton
 							label={`Remove sort on ${sort.property}`}
-							size="regular"
 							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
 						>
 							<XIcon />
@@ -709,7 +708,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 			})}
 			<div className="mt-1 flex items-center">
 				<Popover open={isAdding} onOpenChange={setIsAdding}>
-					<PopoverTrigger render={<Button variant="ghost" size="regular" />}>
+					<PopoverTrigger render={<Button variant="ghost" />}>
 						<PlusIcon />
 						Add sort
 					</PopoverTrigger>
@@ -727,7 +726,7 @@ const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props)
 					</PopoverContent>
 				</Popover>
 				<span className="flex-1" />
-				<Button variant="ghost" size="regular" intent="error" onClick={() => setSorts([])}>
+				<Button variant="ghost" intent="error" onClick={() => setSorts([])}>
 					<Trash2Icon />
 					Delete sort
 				</Button>

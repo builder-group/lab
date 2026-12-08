@@ -427,7 +427,6 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 										<p>Some results may be in your deleted pages.</p>
 										<Button
 											variant="link"
-											size="regular"
 											className="h-auto px-0"
 											onClick={() => {
 												onOpenPage();

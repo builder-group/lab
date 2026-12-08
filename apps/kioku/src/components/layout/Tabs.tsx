@@ -42,6 +42,8 @@ export type TTabSize = (typeof TAB_SIZES)[number];
 export const tabVariants = cva(
 	[
 		'inline-flex shrink-0 items-center justify-center gap-1.5 rounded text-sm font-normal whitespace-nowrap transition-colors duration-100 outline-none select-none',
+		// The place's control height, its padding 4px inside a button's
+		"h-(--control-h) px-[calc(var(--control-px)-4px)] [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-0.5",
 		'focus-visible:outline-ring-inset [&_svg]:pointer-events-none [&_svg]:shrink-0',
 		'text-muted not-data-selected:not-data-popup-open:hover:bg-fill-current-hover not-data-selected:not-data-popup-open:active:bg-fill-hover',
 		'data-popup-open:bg-fill-selected data-popup-open:text-base-content data-selected:bg-fill-selected data-selected:text-base-content',
@@ -50,15 +52,10 @@ export const tabVariants = cva(
 	{
 		variants: {
 			size: {
-				// Inside content and popovers, beside 24px controls
-				regular:
-					"h-(--h-control-regular) px-2 [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-0.5",
-				// In a top bar, beside its 28px plates
-				large:
-					"h-(--h-control-large) px-2.5 [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-0.5"
+				regular: 'control-regular',
+				large: 'control-large'
 			} satisfies Record<TTabSize, string>
-		},
-		defaultVariants: { size: 'regular' }
+		}
 	}
 );
 

@@ -11,6 +11,7 @@ import {
 	CloudCheckIcon,
 	CompassIcon,
 	CopyIcon,
+	DENSITIES,
 	EllipsisIcon,
 	FileTextIcon,
 	FloatingBar,
@@ -20,12 +21,14 @@ import {
 	HistoryIcon,
 	IconButton,
 	InfoIcon,
+	Input,
 	ItalicIcon,
 	ListIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
 	PanelRightIcon,
 	PlusIcon,
+	Region,
 	ResizeRail,
 	SegmentedControl,
 	Select,
@@ -169,6 +172,29 @@ const Layout: React.FC = () => (
 							<div className="bg-primary/20 h-4 rounded-(--radius-inner)" />
 						</PageFrame>
 					</div>
+				</Row>
+			))}
+		</Section>
+		<Section
+			title="Region"
+			doc="Size follows place: the part that frames a place sets how big the controls, fields and rows in it are, and the parts read it. Frames set their own; Region names a place no frame of the library's is around"
+			props="density, render, className"
+		>
+			{DENSITIES.map((density) => (
+				<Row key={density} label={density} rule={DENSITY_RULES[density]}>
+					<Region density={density} className="flex items-center gap-2">
+						<Button>Save version</Button>
+						<IconButton label="New page">
+							<PlusIcon />
+						</IconButton>
+						<Input placeholder="Search" className="w-32" />
+						{density === 'bar' ? null : (
+							<SidebarRow className="w-32">
+								<FileTextIcon />
+								Field notes
+							</SidebarRow>
+						)}
+					</Region>
 				</Row>
 			))}
 		</Section>
@@ -703,6 +729,17 @@ const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
 	full: 'The whole panel with even padding, for a full-width database'
 };
 
+const DENSITY_RULES: Record<(typeof DENSITIES)[number], string> = {
+	pane: 'Settings, Home, a review: regular controls, 26 fields, 32 rows',
+	page: "A page's chrome, at the interface size: as a pane",
+	bar: "Every top bar and the tab band: the large controls' 28 with 18px glyphs, fields as tall",
+	sidebar: 'Controls and fields at the 32 row, so search and Save version read as rows',
+	panel: "The page panel's body: a pane's controls with the sidebar's rows",
+	popup: 'Menus, popovers, selects and pickers: regular controls, 24 rows with 16px icons',
+	dialog: 'A sheet: as a popup',
+	palette: "⌘K and Move to: as a popup, with the query band's 48 field"
+};
+
 export const LAYOUT: TCategoryContent = {
 	Examples: Layout,
 	covers: [
@@ -710,6 +747,7 @@ export const LAYOUT: TCategoryContent = {
 		ActionRow,
 		Tile,
 		PageFrame,
+		Region,
 		WindowHeader,
 		SidebarRow,
 		SidebarSection,

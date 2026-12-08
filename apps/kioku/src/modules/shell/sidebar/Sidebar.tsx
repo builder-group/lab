@@ -176,7 +176,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			style={{ width: isOpen ? width : 0 }}
 			// Clipped rather than hidden, so scrolling a row into view never shifts the whole sidebar
 			className={cn(
-				'relative shrink-0 overflow-clip',
+				'density-sidebar relative shrink-0 overflow-clip',
 				!isResizing && 'ease-out-quint transition-[width]',
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
@@ -218,7 +218,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 									<IconButton
 										label="New page"
 										shortcut="⌘N"
-										size="small"
 										onClick={() => void workspace.maker.createPage('')}
 									>
 										<PlusIcon />
@@ -296,7 +295,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* The bottom bar: the workspace, its icon and name, then the modes, the current one filled and named */}
 				<footer
 					ref={footerRef}
-					className="border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+					className="density-bar border-separator flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
 					<WorkspaceMenu shell={shell} recent={recent} onOpen={onOpen} onSwitch={onSwitch} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -397,7 +396,6 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 						side="top"
 					>
 						<Tab
-							size="large"
 							role="tab"
 							isCurrent={isSelected}
 							id={`${id}-${item.mode}-tab`}
@@ -979,19 +977,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<>
 						<TreeItemMenu actions={actions} foot={lastEdited} />
 						{canHoldPages ? (
-							<IconButton
-								label="New page inside"
-								size="small"
-								tabIndex={-1}
-								onClick={newPageInside}
-							>
+							<IconButton label="New page inside" tabIndex={-1} onClick={newPageInside}>
 								<PlusIcon />
 							</IconButton>
 						) : (
 							// A database's +, as its New: a row from its default template, opened here
 							<IconButton
 								label="New page inside"
-								size="small"
 								tabIndex={-1}
 								onClick={() =>
 									void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
@@ -1181,7 +1173,7 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][]; foot: React.ReactNode }
 			<MenuTrigger
 				render={
 					// Out of the Tab order, so the tree is one stop; Shift+F10 opens the same menu
-					<IconButton label="More" size="small" tabIndex={-1}>
+					<IconButton label="More" tabIndex={-1}>
 						<EllipsisIcon />
 					</IconButton>
 				}

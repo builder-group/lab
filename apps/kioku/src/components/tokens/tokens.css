@@ -519,6 +519,10 @@
 	--h-menu-row: var(--h-row-sm);
 	--h-sidebar-row: var(--h-row-lg);
 	--h-palette-row: round(calc(40px * var(--ui-scale)), 1px);
+	/* A two-line row of the sidebar's and a pane's lists, such as a version's or a trashed page's */
+	--h-row-2: round(calc(44px * var(--ui-scale)), 1px);
+	/* ⌘K's query band */
+	--h-palette-query: round(calc(48px * var(--ui-scale)), 1px);
 	/* A menu's separator, a band with a line in its middle, and how far in from the menu's inner edges it runs, AppKit's */
 	--h-menu-separator: 11px;
 	--menu-separator-inset: var(--macos-menu-separator-inset);
@@ -527,6 +531,8 @@
 	--popover-inset: 10px;
 	/* The bar at the top of a pane, `WindowHeader` */
 	--h-pane-header: round(calc(44px * var(--ui-scale)), 1px);
+	/* The window's band of tabs, above the panes' bars */
+	--h-tab-band: round(calc(40px * var(--ui-scale)), 1px);
 	/* A Settings row with a name alone, and a text field at the regular size, macOS 27's */
 	--h-setting-row: round(calc(var(--macos-form-row) * var(--ui-scale)), 1px);
 	--h-field: round(calc(var(--macos-field) * var(--ui-scale)), 1px);
@@ -619,6 +625,164 @@
 	--z-toast: 600;
 	--z-drag: 650;
 	--z-tooltip: 700;
+}
+
+/* MARK: - Sizes by place */
+
+/*
+ * Size follows place, as SwiftUI's `controlSize` does: a part that frames a place, a region, sets how big the controls,
+ * fields and rows inside it are, and the parts read those sizes instead of choosing their own. A control size is a
+ * bundle, `control-small` to `control-xl`, one per AppKit size, so a size means the same wherever it comes from: a
+ * control's height, its label's size and leading, the icon beside a label, an icon-only button's glyph, each icon's
+ * stroke, its side padding, the gap between icon and label, how far an icon at its edge pulls into the padding, a
+ * mark's size such as a `⌄`, a `⌄` button's padding, tight around an icon in a bar, and the inset of a plate inside a
+ * group or a track, `--group-inset`, native's 4 on a 36 capsule scaled down.
+ */
+@utility control-small {
+	--control-h: var(--h-control-small);
+	--control-text: var(--text-xs);
+	--control-leading: var(--text-xs--line-height);
+	--control-icon: var(--icon-xs);
+	--control-icon-stroke: var(--icon-stroke-control);
+	--control-glyph: var(--icon-sm);
+	--control-glyph-stroke: var(--icon-stroke-control);
+	--control-px: 10px;
+	--control-gap: 4px;
+	--control-pull: 2px;
+	--control-mark: var(--icon-xs);
+	--menu-button-px: 8px;
+	--menu-button-gap: 4px;
+	--group-inset: 2px;
+}
+
+@utility control-regular {
+	--control-h: var(--h-control-regular);
+	--control-text: var(--text-sm);
+	--control-leading: var(--text-sm--line-height);
+	--control-icon: var(--icon-sm);
+	--control-icon-stroke: var(--icon-stroke-control);
+	--control-glyph: var(--icon-sm);
+	--control-glyph-stroke: var(--icon-stroke-control);
+	--control-px: 12px;
+	--control-gap: 6px;
+	--control-pull: 4px;
+	--control-mark: var(--icon-xs);
+	--menu-button-px: 12px;
+	--menu-button-gap: 4px;
+	--group-inset: 2px;
+}
+
+/* A top bar's size, with macOS's 18px toolbar glyphs beside a label too */
+@utility control-large {
+	--control-h: var(--h-control-large);
+	--control-text: var(--text-sm);
+	--control-leading: var(--text-sm--line-height);
+	--control-icon: var(--icon-bar);
+	--control-icon-stroke: var(--icon-stroke-row);
+	--control-glyph: var(--icon-bar);
+	--control-glyph-stroke: var(--icon-stroke-row);
+	--control-px: 14px;
+	--control-gap: 6px;
+	--control-pull: 4px;
+	--control-mark: var(--icon-sm);
+	--menu-button-px: 6px;
+	--menu-button-gap: 2px;
+	--group-inset: 3px;
+}
+
+@utility control-xl {
+	--control-h: var(--h-control-xl);
+	--control-text: var(--text-sm);
+	--control-leading: var(--text-sm--line-height);
+	--control-icon: var(--icon-base);
+	--control-icon-stroke: var(--icon-stroke-row);
+	--control-glyph: var(--icon-lg);
+	--control-glyph-stroke: var(--icon-stroke-row);
+	--control-px: 20px;
+	--control-gap: 8px;
+	--control-pull: 4px;
+	--control-mark: var(--icon-sm);
+	--menu-button-px: 12px;
+	--menu-button-gap: 4px;
+	--group-inset: 4px;
+}
+
+/*
+ * The rows of a list by place: a menu's, AppKit's 24 with 16px icons, and the sidebar's, macOS's source list at its
+ * default size, 32 with 18px icons, which the page panel's lists and a pane's lists share; a two-line row of each
+ */
+@utility rows-menu {
+	--row-h: var(--h-menu-row);
+	--row-2-h: var(--h-palette-row);
+	--row-text: var(--text-sm);
+	--row-leading: var(--text-sm--line-height);
+	--row-icon: var(--icon-row);
+	--row-gap: 6px;
+}
+
+@utility rows-sidebar {
+	--row-h: var(--h-sidebar-row);
+	--row-2-h: var(--h-row-2);
+	--row-text: var(--text-sm);
+	--row-leading: var(--text-sm--line-height);
+	--row-icon: var(--icon-sidebar);
+	--row-gap: 8px;
+}
+
+/*
+ * The regions, each set by the part that frames it, never by a call site: `density-bar` by `WindowHeader`, the tab band
+ * and the sidebar's foot; `density-sidebar` by the sidebar; `density-panel` by a side surface's body;
+ * `density-popup` by every popup's surface; `density-dialog` and `density-palette` by `DialogContent`;
+ * `density-page` by the page's frame. Everything else is a pane, `:root`'s. A popup's surface sets its own, so a menu
+ * opened from the band comes out at a menu's size, as native's. `Region` names one where no frame of the library's is
+ * around it. A field in a bar is as tall as the bar's plates, and in the sidebar as its rows, where a standalone
+ * action is too, such as Save version.
+ */
+@utility density-pane {
+	@apply control-regular rows-sidebar;
+	--field-h: var(--h-field);
+}
+
+@utility density-page {
+	@apply control-regular rows-sidebar;
+	--field-h: var(--h-field);
+}
+
+@utility density-bar {
+	@apply control-large;
+	--field-h: var(--h-control-large);
+}
+
+@utility density-sidebar {
+	@apply control-regular rows-sidebar;
+	--control-h: var(--h-sidebar-row);
+	--field-h: var(--h-sidebar-row);
+}
+
+@utility density-panel {
+	@apply control-regular rows-sidebar;
+	--field-h: var(--h-field);
+}
+
+@utility density-popup {
+	@apply control-regular rows-menu;
+	--field-h: var(--h-field);
+}
+
+@utility density-dialog {
+	@apply control-regular rows-menu;
+	--field-h: var(--h-field);
+}
+
+@utility density-palette {
+	@apply control-regular rows-menu;
+	--field-h: var(--h-palette-query);
+}
+
+@layer base {
+	:root {
+		@apply density-pane;
+	}
 }
 
 /*

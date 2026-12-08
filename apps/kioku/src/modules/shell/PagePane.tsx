@@ -103,7 +103,6 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 						{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
 							<Tooltip key={v.view} content={v.hint}>
 								<Tab
-									size="large"
 									isCurrent={v.view === view}
 									aria-pressed={v.view === view}
 									onClick={() => shell.showPagePanel(v.view, pane)}

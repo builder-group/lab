@@ -75,7 +75,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 									<Menu>
 										<MenuTrigger
 											render={
-												<IconButton label="Review actions" size="large">
+												<IconButton label="Review actions">
 													<EllipsisIcon />
 												</IconButton>
 											}

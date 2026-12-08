@@ -6,6 +6,7 @@ import {
 	FolderOpenIcon,
 	IconButton,
 	PathText,
+	SidebarRow,
 	Tooltip
 } from '@/components';
 import {
@@ -192,7 +193,6 @@ const InfoSection: React.FC<{
 				{isNative ? (
 					<IconButton
 						label="Reveal in Finder"
-						size="regular"
 						onClick={() => void commands.revealInFinder(workspace.root, path)}
 					>
 						<FolderOpenIcon />
@@ -200,7 +200,6 @@ const InfoSection: React.FC<{
 				) : null}
 				<IconButton
 					label="Copy path"
-					size="regular"
 					onClick={() => void copyText(`${workspace.root}/${path}`, 'path')}
 				>
 					<CopyIcon />
@@ -309,14 +308,9 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 	const folder = parentPath(link.path);
 	return (
 		<div role="listitem" aria-label={workspace.tree.pageTitle(link.path)} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
-				onClick={onOpen}
-				title={link.path}
-				className="text-base-content hover:bg-fill-hover active:bg-fill-pressed focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start gap-1.5 rounded-(--radius-sidebar-row) px-2 text-left text-sm"
-			>
-				<PageIcon path={link.path} size="row" />
+			{/* The sidebar's row, as every side list's */}
+			<SidebarRow onClick={onOpen} title={link.path}>
+				<PageIcon path={link.path} size="sidebar" />
 				<span className="min-w-0 truncate">{workspace.tree.pageTitle(link.path)}</span>
 				{link.property != null ? (
 					<span className="text-subtle shrink-0 text-xs">via {link.property}</span>
@@ -324,7 +318,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
 					{folder.split('/').pop()}
 				</span>
-			</Button>
+			</SidebarRow>
 		</div>
 	);
 };

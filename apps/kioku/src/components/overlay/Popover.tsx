@@ -9,14 +9,7 @@ import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
-import {
-	Row,
-	SUBMENU_DELAY,
-	SUBMENU_OFFSET,
-	SubmenuTrailing,
-	type TRowIntent,
-	type TRowSize
-} from './Row';
+import { Row, SUBMENU_DELAY, SUBMENU_OFFSET, SubmenuTrailing, type TRowIntent } from './Row';
 import { useSubmenuAim, type TSubmenuAim } from './submenu-aim';
 import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-place';
 
@@ -206,7 +199,6 @@ function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	const {
 		intent,
-		size,
 		isChecked = false,
 		className,
 		children,
@@ -218,7 +210,6 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	return (
 		<Row
 			data-slot="popover-item"
-			size={size}
 			intent={intent}
 			isChecked={isChecked}
 			className={cn(ROW_HOVER, className)}
@@ -245,7 +236,6 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 
 export interface TPopoverItemProps extends React.ComponentProps<'button'> {
 	intent?: TRowIntent;
-	size?: TRowSize;
 	/** The current choice, such as a filter's chosen value */
 	isChecked?: boolean;
 }
@@ -307,8 +297,8 @@ export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
 				'data-slot': 'popover-control-row',
 				'data-disabled': isDisabled ? '' : undefined,
 				'className': cn(
-					'text-base-content data-disabled:text-disabled flex h-(--h-menu-row) min-w-0 shrink-0 items-center gap-1.5 rounded-(--radius-row) pr-1 pl-2 text-sm',
-					"[&>svg:not([class*='text-'])]:text-faint [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--icon-row)",
+					'text-base-content data-disabled:text-disabled flex h-(--row-h) min-w-0 shrink-0 items-center gap-(--row-gap) rounded-(--radius-row) pr-1 pl-2 text-sm',
+					"[&>svg:not([class*='text-'])]:text-faint [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--row-icon)",
 					className
 				),
 				'children': (

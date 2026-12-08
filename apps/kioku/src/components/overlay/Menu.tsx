@@ -24,8 +24,7 @@ import {
 	RowTrailing,
 	SUBMENU_OFFSET,
 	SubmenuTrailing,
-	type TRowIntent,
-	type TRowSize
+	type TRowIntent
 } from './Row';
 import { isAimingAt, isPointerOver, useMenuAim, useSubmenuAim } from './submenu-aim';
 import { SUBMENU_COLLISIONS, useSubmenuHeight } from './submenu-place';
@@ -109,11 +108,10 @@ const MENU_POPUP = cn(
 
 /** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes its text red, on the same gray highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
-	const { intent, size, className, children, ...rest } = props;
+	const { intent, className, children, ...rest } = props;
 	return (
 		<Row
 			data-slot="menu-item"
-			size={size}
 			intent={intent}
 			className={className}
 			render={<MenuPrimitive.Item {...rest} />}
@@ -125,7 +123,6 @@ export const MenuItem: React.FC<TMenuItemProps> = (props) => {
 
 export type TMenuItemProps = Omit<MenuPrimitive.Item.Props, 'className'> & {
 	intent?: TRowIntent;
-	size?: TRowSize;
 	className?: string;
 };
 

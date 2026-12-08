@@ -144,7 +144,6 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 								<Button
 									variant="solid"
 									intent="primary"
-									size="regular"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
 									disabled={link.trim() === ''}
 									onClick={embed}

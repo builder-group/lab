@@ -162,6 +162,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					)}
 					<IconButton
 						label={`Open ${text}`}
+						// size: an action inside a value, as in a row
 						size="small"
 						onClick={(e) => {
 							e.stopPropagation();

@@ -280,7 +280,6 @@ const EmbedView: React.FC<TEmbedProps & { hostPath: string; around: readonly Sho
 			{what.kind === 'blockMissing' && what.foundIn != null ? (
 				<Button
 					variant="ghost"
-					size="regular"
 					disabled={readOnly}
 					onClick={() => what.foundIn != null && onPoint(linkTarget(what.foundIn))}
 				>

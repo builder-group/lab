@@ -128,7 +128,6 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 						{fold}
 						<Button
 							variant="ghost"
-							size="large"
 							disabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
@@ -188,12 +187,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<Button
-						variant="ghost"
-						size="large"
-						aria-label="Show hidden parents"
-						className="shrink-0"
-					>
+					<Button variant="ghost" aria-label="Show hidden parents" className="shrink-0">
 						…
 					</Button>
 				}
@@ -242,7 +236,6 @@ export const PageActions: React.FC<{
 				{panel.isOffered ? (
 					<IconButton
 						label="Page info"
-						size="large"
 						shortcut="⇧⌘I"
 						data-selected={panel.isShown ? '' : undefined}
 						aria-pressed={panel.isShown}
@@ -285,7 +278,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-subtle focus-visible:outline-ring-inset mr-2 flex h-(--h-control-large) gap-1 px-2 text-xs @max-2xl:hidden"
+				className="text-subtle focus-visible:outline-ring-inset mr-2 flex h-(--control-h) gap-1 px-2 text-xs @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (
@@ -303,7 +296,6 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	return (
 		<IconButton
 			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
-			size="large"
 			aria-pressed={isFavorite}
 			onClick={() =>
 				void tryOrTell("Couldn't change Favorites", () =>
@@ -331,7 +323,6 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 		<Tooltip content="Unlock page">
 			<Button
 				variant="ghost"
-				size="large"
 				onClick={() => page.setLocked(false)}
 				className="text-subtle shrink-0 gap-1 text-sm"
 			>

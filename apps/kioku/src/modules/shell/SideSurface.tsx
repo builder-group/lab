@@ -123,7 +123,7 @@ export const SideSurface: React.FC<TSideSurfaceProps> = (props) => {
 				<div
 					style={{ width }}
 					className={cn(
-						'ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:transition-none',
+						'density-panel ease-out-quint @container flex min-h-0 flex-1 shrink-0 flex-col transition-[opacity,translate] motion-reduce:transition-none',
 						isShown
 							? 'duration-base translate-x-0 opacity-100 delay-[40ms]'
 							: 'translate-x-4 opacity-0 duration-[120ms]'
@@ -183,7 +183,6 @@ export const SideSurfaceBar: React.FC<{ children?: React.ReactNode }> = (props) 
 			className="min-w-0 gap-1.5 px-2"
 			leading={
 				<IconButton
-					size="large"
 					shape="round"
 					label={surface.closeLabel}
 					shortcut={surface.closeShortcut}

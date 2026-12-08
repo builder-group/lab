@@ -5,10 +5,13 @@ import { cn, renderPlainButton } from '../lib';
 import { Tooltip } from '../overlay/Tooltip';
 
 /**
- * A button, macOS's push button and its relatives: a variant for the look, an intent for the color role and a size
- * from AppKit's control sizes. `solid` is the push button and the default, `ghost` a borderless toolbar or row action,
- * `solid` with `intent="primary"` the one default action of a surface. `data-selected` marks the current one of a
- * group, such as an open panel's button. A click doesn't take focus, see `renderPlainButton`.
+ * A button, macOS's push button and its relatives: a variant for the look, an intent for the color role, and the size
+ * of where it sits, see "Sizes by place" in tokens.css: 28 in a top bar, the row's height in the sidebar, 20 inside a
+ * row, 24 elsewhere. `size` sets another of AppKit's sizes for a different role only, such as `xl` for the one action
+ * of an empty window, or `auto` for a button that is only its content inside text, a row or a chip. `solid` is the
+ * push button and the default, `ghost` a borderless toolbar or row action, `solid` with `intent="primary"` the one
+ * default action of a surface. `data-selected` marks the current one of a group, such as an open panel's button. A
+ * click doesn't take focus, see `renderPlainButton`.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
 	const { variant, intent, size, shape, className, ...rest } = props;
@@ -22,7 +25,11 @@ export const Button: React.FC<TButtonProps> = (props) => {
 	);
 };
 
-export type TButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
+export type TButtonProps = ButtonPrimitive.Props &
+	Omit<VariantProps<typeof buttonVariants>, 'size'> & {
+		/** Another size than the place's, for a different role */
+		size?: TButtonSize;
+	};
 
 // The axes, which Settings › Components shows each of
 export const BUTTON_VARIANTS = ['solid', 'soft', 'ghost', 'outline', 'link', 'bare'] as const;
@@ -33,6 +40,13 @@ export type TButtonVariant = (typeof BUTTON_VARIANTS)[number];
 export type TButtonIntent = (typeof BUTTON_INTENTS)[number];
 export type TButtonSize = (typeof BUTTON_SIZES)[number];
 export type TButtonShape = (typeof BUTTON_SHAPES)[number];
+
+/*
+ * A control sized by its place: its height, label, padding and the icon beside its label, each from the place's
+ * control size, and an icon at its edge pulled into the padding, so the label sits where a label alone would
+ */
+const PLACED =
+	"h-(--control-h) gap-(--control-gap) px-(--control-px) text-(length:--control-text) leading-(--control-leading) [--icon-stroke:var(--control-icon-stroke)] [&_svg:not([class*='size-'])]:size-(--control-icon) [&>svg:first-child]:-ml-(--control-pull) [&>svg:last-child]:-mr-(--control-pull)";
 
 /*
  * The states, one token each: `fill-hover` under the pointer, `fill-pressed` while pressed or while the button's popup
@@ -77,32 +91,32 @@ export const buttonVariants = cva(
 					'[--intent-bg:var(--error)] [--intent-soft-hover:color-mix(in_oklab,var(--error)_26%,transparent)] [--intent-soft:color-mix(in_oklab,var(--error)_18%,transparent)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)] disabled:[--intent-bg:var(--fill-subtle)] disabled:[--intent-text-on-bg:var(--disabled)] data-disabled:[--intent-bg:var(--fill-subtle)] data-disabled:[--intent-text-on-bg:var(--disabled)]'
 			} satisfies Record<TButtonIntent, string>,
 			size: {
+				// The place's size, see "Sizes by place" in tokens.css
+				place: PLACED,
 				// No height or padding, for a button that is only its text or icon in a line
 				auto: 'h-auto gap-1',
-				// AppKit's small, regular, large and extra large: 11/14 text at 20, 13/16 from 24, with an icon in a control's size
-				small:
-					"h-(--h-control-small) gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-(--icon-xs) [&>svg:first-child]:-ml-0.5 [&>svg:last-child]:-mr-0.5",
-				regular:
-					"h-(--h-control-regular) gap-1.5 px-3 text-sm [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-1 [&>svg:last-child]:-mr-1",
-				large:
-					"h-(--h-control-large) gap-1.5 px-3.5 text-sm [&_svg:not([class*='size-'])]:size-(--icon-sm) [&>svg:first-child]:-ml-1 [&>svg:last-child]:-mr-1",
-				xl: "h-(--h-control-xl) gap-2 px-5 text-sm [&_svg:not([class*='size-'])]:size-(--icon-base) [&>svg:first-child]:-ml-1 [&>svg:last-child]:-mr-1"
-			} satisfies Record<TButtonSize, string>,
+				// AppKit's small, regular, large and extra large, for a role other than the place's
+				small: `${PLACED} control-small`,
+				regular: `${PLACED} control-regular`,
+				large: `${PLACED} control-large`,
+				xl: `${PLACED} control-xl`
+			} satisfies Record<TButtonSize | 'place', string>,
 			shape: {
 				'default': '',
 				'segment-start': 'rounded-r-none border-r-0',
 				'segment-end': 'rounded-l-none'
 			} satisfies Record<TButtonShape, string>
 		},
-		defaultVariants: { variant: 'solid', intent: 'neutral', size: 'regular', shape: 'default' }
+		defaultVariants: { variant: 'solid', intent: 'neutral', size: 'place', shape: 'default' }
 	}
 );
 
 /**
  * A button with only an icon, ghost by default. Its label shows as the tooltip, with the shortcut if it has one, and
- * names it for screen readers. `small` is for an action inside a row, `regular` beside a field and in a toolbar inside
- * content, `large` in every top bar of the window. `shape="round"` is a lone top-bar button on its own plate, macOS
- * 27's toolbar item with glass off; buttons that belong together share a `ToolbarCapsule` instead.
+ * names it for screen readers. It is a square of its place's control height with the place's glyph: 20 with 14 inside
+ * a row, 24 with 14 in a popup, a pane or content, 28 with 18 in every top bar of the window. `size` sets another for
+ * a different role. `shape="round"` is a lone top-bar button on its own plate, macOS 27's toolbar item with glass off;
+ * buttons that belong together share a `ToolbarCapsule` instead.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	const {
@@ -110,7 +124,7 @@ export const IconButton: React.FC<TIconButtonProps> = (props) => {
 		shortcut,
 		variant = 'ghost',
 		intent,
-		size = 'regular',
+		size,
 		shape = 'square',
 		className,
 		...rest
@@ -151,28 +165,30 @@ export type TIconButtonShape = (typeof ICON_BUTTON_SHAPES)[number];
 const BAR_PLATE = 'bg-base-100 shadow-bar-plate dark:bg-fill-pressed';
 
 /*
- * A box per control size with its icon: 14 in a row's 20 and beside a field's 24, 18 in a top bar's 28 as macOS's
- * toolbar glyphs; the stroke follows the icon, see `--icon-stroke`
+ * A square of the place's control height with the place's glyph, 14 in a row's 20 and beside a field's 24, 18 in a top
+ * bar's 28 as macOS's toolbar glyphs; the stroke follows the glyph, see `--icon-stroke`
  */
-export const iconButtonVariants = cva('', {
-	variants: {
-		size: {
-			small: "size-(--h-control-small) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-			regular: "size-(--h-control-regular) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-			large:
-				"size-(--h-control-large) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-lg)"
-		} satisfies Record<TIconButtonSize, string>,
-		shape: {
-			square: '',
-			/*
-			 * A circle on the bar's plate. macOS's has no hover; Kioku's lays the hover and pressed fills over the plate, as
-			 * every Kioku button answers the pointer.
-			 */
-			round: `${BAR_PLATE} hover:bg-surface-hover active:bg-surface-pressed dark:hover:bg-fill-selected dark:active:bg-control rounded-full`
-		} satisfies Record<TIconButtonShape, string>
-	},
-	defaultVariants: { size: 'regular', shape: 'square' }
-});
+export const iconButtonVariants = cva(
+	"size-(--control-h) [--icon-stroke:var(--control-glyph-stroke)] [&_svg:not([class*='size-'])]:size-(--control-glyph)",
+	{
+		variants: {
+			size: {
+				small: 'control-small',
+				regular: 'control-regular',
+				large: 'control-large'
+			} satisfies Record<TIconButtonSize, string>,
+			shape: {
+				square: '',
+				/*
+				 * A circle on the bar's plate. macOS's has no hover; Kioku's lays the hover and pressed fills over the plate, as
+				 * every Kioku button answers the pointer.
+				 */
+				round: `${BAR_PLATE} hover:bg-surface-hover active:bg-surface-pressed dark:hover:bg-fill-selected dark:active:bg-control rounded-full`
+			} satisfies Record<TIconButtonShape, string>
+		},
+		defaultVariants: { shape: 'square' }
+	}
+);
 
 /**
  * A top bar's group of buttons that belong together on one plate, macOS 27's toolbar capsule with glass off, such as
@@ -187,7 +203,7 @@ export const ToolbarCapsule: React.FC<React.ComponentProps<'div'>> = (props) => 
 			data-slot="toolbar-capsule"
 			className={cn(
 				BAR_PLATE,
-				'inline-flex h-(--h-bar-button) items-center rounded-full [&>button]:rounded-full',
+				'inline-flex h-(--control-h) items-center rounded-full [&>button]:rounded-full',
 				className
 			)}
 			{...rest}

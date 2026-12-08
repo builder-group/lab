@@ -66,7 +66,10 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	}, [currentId, list.length]);
 
 	return (
-		<div data-tauri-drag-region className="bg-base-300 flex h-10 w-full shrink-0 items-center">
+		<div
+			data-tauri-drag-region
+			className="density-bar bg-base-300 flex h-(--h-tab-band) w-full shrink-0 items-center"
+		>
 			<TabControls shell={shell} tabs={tabs} />
 			<HomeButton onClick={() => shell.showHome()} />
 			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
@@ -98,7 +101,6 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 			</div>
 			<IconButton
 				label="New tab"
-				size="large"
 				shape="round"
 				shortcut="⌘T"
 				className="mx-1.5 shrink-0"
@@ -174,24 +176,16 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 			>
 				<IconButton
 					label={isSidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
-					size="large"
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
 					<PanelLeftIcon />
 				</IconButton>
-				<IconButton
-					label="Back"
-					size="large"
-					shortcut="⌘["
-					disabled={!canGoBack}
-					onClick={() => tabs.back()}
-				>
+				<IconButton label="Back" shortcut="⌘[" disabled={!canGoBack} onClick={() => tabs.back()}>
 					<ArrowLeftIcon />
 				</IconButton>
 				<IconButton
 					label="Forward"
-					size="large"
 					shortcut="⌘]"
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}
@@ -313,6 +307,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 							label="Close tab"
 							shortcut={isCurrent ? '⌘W' : undefined}
 							variant="bare"
+							// size: a tab's ×, inside the tab
 							size="small"
 							// Not a stop of its own in the Tab order: ⌘W closes the tab the keys are on
 							tabIndex={-1}

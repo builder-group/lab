@@ -266,12 +266,12 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	const controls = (
 		<>
 			<ToolbarCapsule aria-label="Peek">
-				<IconButton label="Open as full page" size="large" onClick={openFull}>
+				<IconButton label="Open as full page" onClick={openFull}>
 					<PLACE_ICONS.full_page />
 				</IconButton>
 				{isRow ? (
 					<Menu>
-						<MenuTrigger render={<ToolbarMenuButton size="large" aria-label="Switch peek mode" />}>
+						<MenuTrigger render={<ToolbarMenuButton aria-label="Switch peek mode" />}>
 							<ModeIcon className="text-muted size-(--icon-bar)" />
 						</MenuTrigger>
 						<MenuContent>
@@ -303,18 +303,12 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					<>
 						<IconButton
 							label="Previous page"
-							size="large"
 							disabled={previous == null}
 							onClick={() => go(previous)}
 						>
 							<ChevronUpIcon />
 						</IconButton>
-						<IconButton
-							label="Next page"
-							size="large"
-							disabled={next == null}
-							onClick={() => go(next)}
-						>
+						<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
 							<ChevronDownIcon />
 						</IconButton>
 					</>

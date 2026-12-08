@@ -15,7 +15,7 @@ import { cn } from '../lib';
 export const SegmentedControl = <GValue extends string>(
 	props: TSegmentedControlProps<GValue>
 ): React.ReactElement => {
-	const { value, onValueChange, options, label, size = 'regular', className } = props;
+	const { value, onValueChange, options, label, size, className } = props;
 	const isLarge = size === 'large';
 	return (
 		<ToggleGroupPrimitive
@@ -33,7 +33,9 @@ export const SegmentedControl = <GValue extends string>(
 			}}
 			className={cn(
 				'bg-fill-control grid w-fit auto-cols-fr grid-flow-col items-stretch',
-				isLarge ? 'h-(--h-control-large) rounded-full' : 'h-(--h-control-regular) rounded',
+				'h-(--control-h)',
+				size != null && SIZE[size],
+				isLarge ? 'rounded-full' : 'rounded',
 				className
 			)}
 		>
@@ -50,6 +52,9 @@ export const SegmentedControl = <GValue extends string>(
 		</ToggleGroupPrimitive>
 	);
 };
+
+// Another size than the place's
+const SIZE = { regular: 'control-regular', large: 'control-large' } as const;
 
 /*
  * An option: the label color on the track, the hover and pressed fills over it, the accent when chosen. Its separator,

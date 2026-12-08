@@ -7,12 +7,10 @@ import {
 	PopupSurface,
 	Row,
 	ROW_INTENTS,
-	ROW_SIZES,
 	RowTrailing,
 	SubmenuTrailing,
 	Trash2Icon,
-	TypeIcon,
-	type TRowSize
+	TypeIcon
 } from '@/components';
 import { axis, Row as ExampleRow, Section } from '../kit/Section';
 
@@ -25,30 +23,25 @@ export const Rows: React.FC = () => (
 		title="Row"
 		doc="The one row of every menu, popover, picker, select and list with a search: MenuItem, PopoverItem, ListRow and a select's items are this row on their own Base UI part"
 		props={[
-			axis('size', ROW_SIZES),
 			axis('intent', ROW_INTENTS),
 			'isChecked, render · RowTrailing, RowCheck, SubmenuTrailing'
 		].join(' · ')}
 	>
 		<ExampleRow
-			label="Sizes"
-			rule="menu, AppKit's 24 for every menu, context menu, select and picker; blocks, 32 with 20px icons for the / menu. A menu's icons are 16px at SF Regular's weight"
+			label="Size"
+			rule="Its place's, a menu's 24 in every popup, the / menu's too, with 16px icons at SF Regular's weight; what it holds is a row's small control"
 			isWide
 		>
-			<div className="flex flex-wrap items-start gap-3">
-				{ROW_SIZES.map((size) => (
-					<PopupSurface key={size} className="w-(--w-menu-sm) p-(--menu-inset)">
-						<Row size={size}>
-							{SIZE_ICON[size]}
-							{size}
-						</Row>
-						<Row size={size} data-pin="hover">
-							<CopyIcon />
-							Highlighted
-						</Row>
-					</PopupSurface>
-				))}
-			</div>
+			<PopupSurface className="w-(--w-menu-sm) p-(--menu-inset)">
+				<Row>
+					<TypeIcon />
+					Text
+				</Row>
+				<Row data-pin="hover">
+					<CopyIcon />
+					Highlighted
+				</Row>
+			</PopupSurface>
 		</ExampleRow>
 		<ExampleRow
 			label="States"
@@ -88,8 +81,3 @@ export const Rows: React.FC = () => (
 		</ExampleRow>
 	</Section>
 );
-
-const SIZE_ICON: Record<TRowSize, React.ReactNode> = {
-	menu: <CopyIcon />,
-	blocks: <TypeIcon />
-};

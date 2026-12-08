@@ -94,7 +94,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					}}
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
-							<Button variant="solid" size="large" onClick={upload.pick}>
+							<Button variant="solid" onClick={upload.pick}>
 								<UploadIcon />
 								Upload an image
 							</Button>
@@ -277,7 +277,6 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 			{readOnly ? null : isRepositioning ? (
 				<Toolbar aria-label="Cover" className={COVER_TOOLS}>
 					<Button
-						size="regular"
 						variant="ghost"
 						autoFocus
 						onClick={save}
@@ -294,7 +293,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					>
 						Save position
 					</Button>
-					<Button size="regular" variant="ghost" onClick={() => setDraft(null)}>
+					<Button variant="ghost" onClick={() => setDraft(null)}>
 						Cancel
 					</Button>
 				</Toolbar>
@@ -307,13 +306,11 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 					)}
 				>
 					<Popover open={isOpen} onOpenChange={setIsOpen}>
-						<PopoverTrigger render={<Button size="regular" variant="ghost" />}>
-							Change cover
-						</PopoverTrigger>
+						<PopoverTrigger render={<Button variant="ghost" />}>Change cover</PopoverTrigger>
 						<PopoverContent align="end" className="w-(--w-picker) p-(--popover-inset)">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
-								<Button variant="ghost" size="regular" onClick={upload.pick}>
+								<Button variant="ghost" onClick={upload.pick}>
 									<UploadIcon />
 									Upload…
 								</Button>
@@ -344,11 +341,11 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						</PopoverContent>
 					</Popover>
 					{src != null ? (
-						<Button size="regular" variant="ghost" onClick={() => setDraft(shown)}>
+						<Button variant="ghost" onClick={() => setDraft(shown)}>
 							Reposition
 						</Button>
 					) : null}
-					<Button size="regular" variant="ghost" onClick={() => onSet('cover', null)}>
+					<Button variant="ghost" onClick={() => onSet('cover', null)}>
 						Remove
 					</Button>
 				</Toolbar>
@@ -410,7 +407,7 @@ const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
 						setIsRefused(false);
 					}}
 				/>
-				<Button type="submit" size="regular" disabled={text.trim() === ''}>
+				<Button type="submit" disabled={text.trim() === ''}>
 					Add
 				</Button>
 			</div>

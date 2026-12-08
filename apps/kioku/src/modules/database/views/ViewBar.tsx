@@ -197,7 +197,12 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 				className="text-base-content placeholder:text-faint w-36 min-w-0 bg-transparent text-sm outline-none"
 			/>
 			{search !== '' ? (
-				<IconButton label="Clear search" size="small" onClick={close}>
+				<IconButton
+					label="Clear search"
+					// size: inside the search field, as in a row
+					size="small"
+					onClick={close}
+				>
 					<XIcon />
 				</IconButton>
 			) : null}
@@ -706,9 +711,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 			{canEdit ? (
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
-					<MenuTrigger
-						render={<IconButton label="Add a view" size="regular" className="shrink-0" />}
-					>
+					<MenuTrigger render={<IconButton label="Add a view" className="shrink-0" />}>
 						<PlusIcon />
 					</MenuTrigger>
 					<MenuContent>
@@ -968,12 +971,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 			) : null}
 			<div className="flex items-center">
 				<PopoverLabel className="flex-1">Shown</PopoverLabel>
-				<Button
-					variant="ghost"
-					size="regular"
-					disabled={!shown.length}
-					onClick={() => setColumns([])}
-				>
+				<Button variant="ghost" disabled={!shown.length} onClick={() => setColumns([])}>
 					Hide all
 				</Button>
 			</div>
@@ -985,6 +983,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 					control={
 						<IconButton
 							label={`Hide ${property.name}`}
+							// size: an action in a popover's row
 							size="small"
 							onClick={() => setColumns(names.filter((n) => n !== property.name))}
 						>
@@ -1027,11 +1026,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 				<>
 					<div className="mt-2 flex items-center">
 						<PopoverLabel className="flex-1">Hidden</PopoverLabel>
-						<Button
-							variant="ghost"
-							size="regular"
-							onClick={() => setColumns(properties.map((p) => p.name))}
-						>
+						<Button variant="ghost" onClick={() => setColumns(properties.map((p) => p.name))}>
 							Show all
 						</Button>
 					</div>
@@ -1043,6 +1038,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 							control={
 								<IconButton
 									label={`Show ${property.name}`}
+									// size: an action in a popover's row
 									size="small"
 									onClick={() => setColumns([...names, property.name])}
 								>

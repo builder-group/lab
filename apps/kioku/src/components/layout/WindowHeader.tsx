@@ -3,9 +3,10 @@ import { cn } from '../lib';
 
 /**
  * The bar at the top of a pane, one for every pane: a tab's page, Settings, a review, the side peek, the center peek
- * and the page panel. Its buttons are a toolbar's, macOS's large controls with 18px icons on
- * glass-off plates, alone or grouped in a `ToolbarCapsule`, and a labeled button in it takes the same icon. Empty space in it drags the window, so controls go in `leading`, `children` and
- * `trailing`, with drag space between them; a bar inside a dialog, such as the center peek's, sets `isDragRegion`
+ * and the page panel. It is a bar, `density-bar`, so what it holds is a toolbar's: macOS's large controls with 18px
+ * icons on glass-off plates, alone or grouped in a `ToolbarCapsule`, a labeled button with the same icon, without a
+ * size of their own. Empty space in it drags the window, so controls go in `leading`, `children` and `trailing`, with
+ * drag space between them; a bar inside a dialog, such as the center peek's, sets `isDragRegion`
  * off.
  */
 export const WindowHeader: React.FC<TWindowHeaderProps> = (props) => {
@@ -16,8 +17,7 @@ export const WindowHeader: React.FC<TWindowHeaderProps> = (props) => {
 			data-slot="window-header"
 			{...drag}
 			className={cn(
-				'flex h-(--h-pane-header) shrink-0 items-center gap-1 select-none',
-				"[&_[data-slot=button]]:[--icon-stroke:var(--icon-stroke-row)] [&_[data-slot=button]_svg:not([class*='size-'])]:size-(--icon-bar)",
+				'density-bar flex h-(--h-pane-header) shrink-0 items-center gap-1 select-none',
 				className
 			)}
 		>

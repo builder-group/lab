@@ -78,15 +78,16 @@ const SaveVersion: React.FC = () => {
 		setName('');
 	};
 	return (
-		<div ref={rowRef} className="flex items-center">
+		// The sidebar's row height and its list's whole width, so it reads with the rows under it
+		<div ref={rowRef} className="flex w-full items-center">
 			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
-				<Button shape="segment-start" onClick={() => void versions.save()}>
+				<Button shape="segment-start" className="flex-1" onClick={() => void versions.save()}>
 					Save version
 				</Button>
 			</Tooltip>
 			<Menu>
 				<MenuTrigger
-					render={<Button shape="segment-end" className="px-1" aria-label="More ways to save" />}
+					render={<Button shape="segment-end" className="px-2" aria-label="More ways to save" />}
 				>
 					<ChevronDownIcon />
 				</MenuTrigger>
@@ -117,7 +118,7 @@ const SaveVersion: React.FC = () => {
 							aria-label="Version name"
 							className="min-w-0 flex-1"
 						/>
-						<Button type="submit" variant="solid" intent="primary" size="regular">
+						<Button type="submit" variant="solid" intent="primary">
 							Save
 						</Button>
 					</form>
@@ -234,11 +235,11 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" size="small" onClick={() => workspace.tabs.open(item.path)}>
+					<IconButton label="Open page" onClick={() => workspace.tabs.open(item.path)}>
 						<FileTextIcon />
 					</IconButton>
 				) : null}
-				<IconButton label="Discard changes" size="small" onClick={discard}>
+				<IconButton label="Discard changes" onClick={discard}>
 					<Undo2Icon />
 				</IconButton>
 			</span>

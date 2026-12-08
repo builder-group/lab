@@ -6,8 +6,9 @@ import { cn } from '../lib';
 
 /**
  * A text field, macOS's: a 1px edge at the separator on the field's fill, with macOS's focus ring around it while it
- * has the caret, by click or by keys, at AppKit's regular size everywhere, 26 drawn, as every field that edits a value
- * keeps it. `filter` is a field whose typing filters a list, such as a popup's search: the same frame without the ring,
+ * has the caret, by click or by keys, at its place's field height, see "Sizes by place" in tokens.css: AppKit's
+ * regular, 26 drawn, in a pane, a popup, a panel and a page, a bar's plates' 28 in a top bar, a row's 32 in the
+ * sidebar. `filter` is a field whose typing filters a list, such as a popup's search: the same frame without the ring,
  * its focus implicit, as in Spotlight and Notion's menus. `ghost` shows its edge only under the pointer and with the
  * caret, for titles renamed in place; `blank` has none, for a field inside something that draws its own; `cell` is the
  * hover fill of a value edited in a list.
@@ -39,7 +40,7 @@ export const FILTER_FRAME = 'bg-base-100 border-separator border';
 export const FIELD_FRAME = cn(FILTER_FRAME, 'focus:outline-field');
 
 export const inputVariants = cva(
-	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled h-(--h-field) w-full min-w-0 rounded px-2 text-sm font-normal outline-none',
+	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled h-(--field-h) w-full min-w-0 rounded px-2 text-sm font-normal outline-none',
 	{
 		variants: {
 			variant: {
@@ -109,7 +110,7 @@ export const SearchFieldButton: React.FC<TSearchFieldButtonProps> = (props) => {
 			data-slot="search-field-button"
 			className={cn(
 				FIELD_FRAME,
-				'text-faint hover:text-muted focus-visible:outline-ring flex h-(--h-field) w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2 text-left text-sm transition-colors duration-100 outline-none select-none',
+				'text-faint hover:text-muted focus-visible:outline-ring flex h-(--field-h) w-full min-w-0 shrink-0 items-center gap-1.5 rounded-full px-2 text-left text-sm transition-colors duration-100 outline-none select-none',
 				className
 			)}
 			{...rest}

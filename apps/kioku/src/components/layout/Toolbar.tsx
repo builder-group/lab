@@ -34,7 +34,6 @@ export const ToolbarButton: React.FC<TToolbarButtonProps> = (props) => {
 	const { className, ...rest } = props;
 	return (
 		<IconButton
-			size="regular"
 			className={cn(
 				"[--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				className
@@ -48,31 +47,29 @@ export type TToolbarButtonProps = Omit<TIconButtonProps, 'size' | 'shape'>;
 
 /**
  * A toolbar's button that opens a list under it, such as Turn into's "Text ⌄": its current choice in the text's color,
- * then a ⌄ in the faint tone. `regular` in a content toolbar, with a 12px ⌄; `large` in the window's top bars, as tall
+ * then a ⌄ in the faint tone, at its place's size: in a content toolbar with a 12px ⌄; in the window's top bars as tall
  * as their buttons, with the controls' 14px ⌄ and a plate as close around an icon as a top bar's icon buttons are.
  */
 export const ToolbarMenuButton: React.FC<TToolbarMenuButtonProps> = (props) => {
-	const { size = 'regular', className, children, ...rest } = props;
+	const { size, className, children, ...rest } = props;
 	return (
 		<Button
 			variant="ghost"
 			size={size}
 			className={cn(
-				'text-base-content text-sm',
-				size === 'large' ? 'gap-0.5 px-1.5' : 'gap-1',
+				'text-base-content gap-(--menu-button-gap) px-(--menu-button-px) text-sm',
 				className
 			)}
 			{...rest}
 		>
 			{children}
-			<ChevronDownIcon
-				className={cn('text-faint', size === 'large' ? 'size-(--icon-sm)' : 'size-(--icon-xs)')}
-			/>
+			<ChevronDownIcon className="text-faint size-(--control-mark)" />
 		</Button>
 	);
 };
 
 export type TToolbarMenuButtonProps = Omit<TButtonProps, 'size'> & {
+	/** Another size than the place's, for a different role */
 	size?: (typeof TOOLBAR_MENU_BUTTON_SIZES)[number];
 };
 

@@ -30,6 +30,10 @@ import path from 'node:path';
  *   `MenuItem`, `PopoverItem`, `ListRow`, `PopoverControlRow` or `EmojiCell`, which take a role, so every popup's rows
  *   size, highlight and line up alike, see docs/components.md.
  *
+ * - `design/region-size`: a `size` on a control in a module, which takes its place's size instead, see "Sizes by
+ *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
+ *   comment right above it.
+ *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
  */
@@ -286,6 +290,59 @@ const noPointerCursor = {
 const ROW_ROLES = new Set(['option', 'menuitem', 'menuitemcheckbox', 'menuitemradio']);
 const MENU_ROW_HEIGHT = /(?:^|[\s:'"`!])h-\(--h-menu-row\)/;
 
+// The controls that take their place's size, and the sizes that are a role of their own
+const PLACED_CONTROLS = new Set([
+	'Button',
+	'IconButton',
+	'Tab',
+	'SegmentedControl',
+	'Select',
+	'ToolbarMenuButton'
+]);
+const ROLE_SIZES = new Set(['auto', 'xl']);
+
+const regionSize = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Let a control take the size of its place in modules' },
+		messages: {
+			placeSize:
+				'`{{ part }}` takes its place’s size; drop `size`, or say why it differs in a `// size:` comment above it, see docs/components.md.'
+		},
+		schema: []
+	},
+	create(context) {
+		const file = context.filename.split(`${path.sep}src${path.sep}`).pop() ?? '';
+		if (
+			!file.startsWith(`modules${path.sep}`) ||
+			file.startsWith(`modules${path.sep}design${path.sep}`)
+		) {
+			return {};
+		}
+		return {
+			JSXAttribute(node) {
+				const element = node.parent;
+				if (
+					node.name.name !== 'size' ||
+					element.name.type !== 'JSXIdentifier' ||
+					!PLACED_CONTROLS.has(element.name.name)
+				) {
+					return;
+				}
+				if (node.value?.type === 'Literal' && ROLE_SIZES.has(node.value.value)) {
+					return;
+				}
+				const reasons = context.sourceCode
+					.getCommentsBefore(node)
+					.filter((comment) => comment.value.trim().startsWith('size:'));
+				if (reasons.length === 0) {
+					context.report({ node, messageId: 'placeSize', data: { part: element.name.name } });
+				}
+			}
+		};
+	}
+};
+
 const libraryRows = {
 	meta: {
 		type: 'suggestion',
@@ -384,6 +441,7 @@ const noNativeTokens = {
 export const designPlugin = {
 	rules: {
 		'library-rows': libraryRows,
+		'region-size': regionSize,
 		'no-native-tokens': noNativeTokens,
 		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,

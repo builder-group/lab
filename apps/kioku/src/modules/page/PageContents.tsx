@@ -1,6 +1,5 @@
 import React from 'react';
-import { Button } from '@/components';
-import { cn } from '@/lib';
+import { SidebarRow } from '@/components';
 import type { THeadingEntry, TKernelEditorHandle } from '../editor';
 import { useEditorValue } from './use-editor-value';
 
@@ -54,27 +53,19 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 		>
 			{headings.map((heading) => (
 				<div key={heading.pos} role="listitem" className="list-row">
-					<Button
-						variant="bare"
-						size="auto"
+					<SidebarRow
+						isActive={heading.pos === current}
 						title={heading.text}
 						aria-current={heading.pos === current ? 'true' : undefined}
 						// A click leaves the focus in the page, so typing goes on where the caret was
 						onMouseDown={(e) => e.preventDefault()}
 						onClick={() => editor?.reveal(heading.pos)}
+						// The sidebar's row, as every side list's: every heading in the label color, so none reads as
+						// disabled, the current one in the sidebar's selection with its label semibold
 						style={{ paddingLeft: 8 + (heading.level - smallest) * 12 }}
-						// The side lists' rows, History's beside it, as the sidebar's: every heading in the label color, so none
-						// reads as disabled, the current one in the sidebar's selection with its label semibold, and hover a
-						// lighter fill than the selection
-						className={cn(
-							'text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 justify-start rounded-(--radius-sidebar-row) pr-2 text-left text-sm',
-							heading.pos === current
-								? 'bg-fill-sidebar-selected font-semibold'
-								: 'hover:bg-fill-sidebar-hover active:bg-fill-pressed'
-						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>
-					</Button>
+					</SidebarRow>
 				</div>
 			))}
 		</div>

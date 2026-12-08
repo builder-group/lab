@@ -102,19 +102,13 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 			role="toolbar"
 			aria-label={label}
 			className={cn(
-				'bg-overlay text-base-content shadow-overlay animate-bar-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-overlay) p-1 text-sm',
+				'density-popup bg-overlay text-base-content shadow-overlay animate-bar-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-overlay) p-1 text-sm',
 				className
 			)}
 		>
 			{children}
 			{onClose != null ? (
-				<IconButton
-					label={closeLabel}
-					shortcut="Esc"
-					size="regular"
-					onClick={onClose}
-					className="ml-0.5"
-				>
+				<IconButton label={closeLabel} shortcut="Esc" onClick={onClose} className="ml-0.5">
 					<XIcon />
 				</IconButton>
 			) : null}

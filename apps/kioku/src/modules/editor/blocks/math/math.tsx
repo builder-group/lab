@@ -28,7 +28,6 @@ const MathPreview: React.FC<TBlockPartProps> = (props) => {
 				<Button
 					variant="solid"
 					intent="primary"
-					size="regular"
 					className="kioku-source-done"
 					onMouseDown={(event) => event.preventDefault()}
 					onClick={select}

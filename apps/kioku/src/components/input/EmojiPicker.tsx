@@ -51,7 +51,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	};
 	const remove =
 		onRemove != null ? (
-			<Button size="regular" variant="ghost" className="shrink-0" onClick={onRemove}>
+			<Button variant="ghost" className="shrink-0" onClick={onRemove}>
 				{labels.remove}
 			</Button>
 		) : null;
@@ -86,7 +86,6 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				</Tooltip>
 				<Tooltip content={labels.emoji.random}>
 					<Button
-						size="regular"
 						variant="ghost"
 						className="size-7 shrink-0 px-0"
 						aria-label={labels.emoji.randomLabel}
@@ -365,7 +364,6 @@ const CategoryBar: React.FC<{ viewportRef: React.RefObject<HTMLDivElement | null
 						buttonsRef.current[index] = button;
 					}}
 					label={labels.emoji.groups[index] ?? category.id}
-					size="regular"
 					tabIndex={index === current ? 0 : -1}
 					aria-current={index === current ? 'true' : undefined}
 					data-selected={index === current ? '' : undefined}

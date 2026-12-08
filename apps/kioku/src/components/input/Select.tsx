@@ -36,7 +36,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 		placeholder,
 		kind = 'popup',
 		variant = 'solid',
-		size = 'regular',
+		size,
 		disabled,
 		label,
 		className,
@@ -187,6 +187,7 @@ export interface TSelectProps<GValue extends string> {
 	kind?: TSelectKind;
 	/** `solid` as a field, `ghost` as a Settings row's pop-up or a popover line's quiet text, `bare` for a chip's segment */
 	variant?: TSelectVariant;
+	/** Another size than the place's, for a different role */
 	size?: 'small' | 'regular' | 'large';
 	disabled?: boolean;
 	/** Names the field for screen readers when no visible label does */

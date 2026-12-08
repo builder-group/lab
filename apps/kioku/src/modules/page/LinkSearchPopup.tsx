@@ -140,8 +140,6 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						aria-label={option.name}
 						{...navigation.row(index)}
 						onClick={() => pick(option, needle)}
-						// A page's row has two lines, its title and where it is, as Notion's, at ⌘K's two-line 40
-						className={cn(option.where != null && 'h-(--h-palette-row) py-1')}
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
@@ -155,13 +153,13 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 								kind={
 									workspace.tree.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'
 								}
-								className="mt-px self-start"
 							/>
 						)}
 						{option.where != null ? (
-							<span className="flex min-w-0 flex-1 flex-col">
-								<span className="truncate">{option.label}</span>
-								<span className="text-subtle truncate text-xs">{option.where}</span>
+							// One line, as every menu's: the title, then where it is as quiet text that gives way first
+							<span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+								<span className="min-w-0 shrink truncate">{option.label}</span>
+								<span className="text-subtle min-w-0 flex-1 truncate text-xs">{option.where}</span>
 							</span>
 						) : (
 							<span
