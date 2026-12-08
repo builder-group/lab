@@ -101,7 +101,8 @@ export const SearchList = <GValue extends string>(
 				value={query}
 				onChange={(e) => onQueryChange(e.target.value)}
 				onKeyDown={onKeyDown}
-				placeholder={placeholder}
+				// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
+				placeholder={header == null ? placeholder : undefined}
 				aria-label={placeholder}
 				className="mx-(--menu-inset) mt-(--menu-inset)"
 			/>
