@@ -9,6 +9,7 @@ import {
 	expect,
 	expectPage,
 	historyList,
+	pageColumn,
 	pointAt,
 	showChanges,
 	showHistory,
@@ -199,9 +200,7 @@ test.describe('page history', () => {
 		const text = main.getByText(/^A long line about the garden/).first();
 		await expect(text).toBeVisible();
 		// Full width runs past the column a page of page width sits in
-		const column = await page.evaluate(() =>
-			parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--w-page-column'))
-		);
+		const column = await pageColumn(page);
 		await expect.poll(async () => (await box(text)).width).toBeGreaterThan(column);
 	});
 

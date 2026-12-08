@@ -105,11 +105,15 @@ export function overlaps(a: TBox, b: TBox): boolean {
  * Read from the window, so a check compares with the column rather than with a number of pixels.
  */
 export async function pageColumn(page: Page): Promise<number> {
-	return page.evaluate(() =>
-		Number.parseFloat(
-			getComputedStyle(document.documentElement).getPropertyValue('--w-page-column')
-		)
-	);
+	// The token is a calc of the body size, so its width is read off a probe rather than parsed
+	return page.evaluate(() => {
+		const probe = document.createElement('div');
+		probe.style.cssText = 'position:absolute;visibility:hidden;width:var(--w-page-column)';
+		document.body.append(probe);
+		const width = probe.getBoundingClientRect().width;
+		probe.remove();
+		return width;
+	});
 }
 
 /**

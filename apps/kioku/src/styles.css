@@ -133,7 +133,7 @@
 	 * A page's text column without full width, at the body's ratio of Notion's 708px of text inside 48px of padding on
 	 * each side: 754 at a 15 body, Tolaria's 760. It keeps its width as Page text size changes, as Notion's does.
 	 */
-	--w-page-column: calc(var(--content-body-base) * 50.25);
+	--w-page-column: round(calc(var(--content-body-base) * 50.25), 1px);
 	/* A page that holds tables, which need the room */
 	--w-page-wide: 1096px;
 	/*
