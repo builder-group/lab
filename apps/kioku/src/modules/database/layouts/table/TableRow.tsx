@@ -267,7 +267,7 @@ const ROW_SELECTED =
  * edited, a value's editor lifts over the cell as a surface of its own and a title keeps the ring with its caret, so
  * editing reads apart without a second color.
  */
-const SELECTED = 'shadow-[inset_0_0_0_2px_var(--primary)]!';
+const SELECTED = 'selected-ring!';
 
 /** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
 const TitleEditor: React.FC<{

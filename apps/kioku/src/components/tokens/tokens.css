@@ -220,6 +220,13 @@
 	--tooltip-content: var(--macos-tooltip-text);
 	/* macOS's focus ring: the accent at half strength */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+	/*
+	 * One ring for what is selected or outlined while its menu is open: a table's or a page table's selected cell, and
+	 * the item a context menu belongs to, macOS's 2px accent inside its edge. `selected-ring` draws it as a shadow; an
+	 * item that follows its own corner, a context menu's owner, draws it as an outline from the same two tokens.
+	 */
+	--selected-ring: var(--primary);
+	--selected-ring-width: 2px;
 	/* Where a dragged block, row or page lands: the accent's line, Notion's */
 	--drop-indicator: color-mix(in srgb, var(--primary) 40%, transparent);
 	/*
@@ -1171,8 +1178,8 @@
  * card covers the box around it, so the card draws it, inside its own edge.
  */
 :where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]) {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
+	outline: var(--selected-ring-width) solid var(--selected-ring);
+	outline-offset: calc(-1 * var(--selected-ring-width));
 }
 
 :where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]):is(
@@ -1186,8 +1193,8 @@
 	> :where([data-slot='tile'])
 	> :where(button),
 :where([data-slot='tile'][data-context-open]) > :where(button) {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
+	outline: var(--selected-ring-width) solid var(--selected-ring);
+	outline-offset: calc(-1 * var(--selected-ring-width));
 }
 
 :where(tr[data-context-open]) {
@@ -1195,20 +1202,27 @@
 }
 
 :where(tr[data-context-open] > td) {
-	--context-ring: inset 0 2px var(--primary), inset 0 -2px var(--primary);
+	--context-ring:
+		inset 0 var(--selected-ring-width) var(--selected-ring),
+		inset 0 calc(-1 * var(--selected-ring-width)) var(--selected-ring);
 	box-shadow: var(--context-ring);
 }
 
 :where(tr[data-context-open] > td:first-child) {
 	box-shadow:
 		var(--context-ring),
-		inset 2px 0 var(--primary);
+		inset var(--selected-ring-width) 0 var(--selected-ring);
 }
 
 :where(tr[data-context-open] > td:last-child) {
 	box-shadow:
 		var(--context-ring),
-		inset -2px 0 var(--primary);
+		inset calc(-1 * var(--selected-ring-width)) 0 var(--selected-ring);
+}
+
+/* A selected cell's ring, inside its lines: a database table's cell the keys are on and a page table's selected cell */
+@utility selected-ring {
+	box-shadow: inset 0 0 0 var(--selected-ring-width) var(--selected-ring);
 }
 
 /* MARK: - Base */

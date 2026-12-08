@@ -29,14 +29,15 @@ export const Toolbar: React.FC<TPopupSurfaceProps> = (props) => {
 
 /**
  * An icon button of a toolbar, its label as the tooltip, with page content's 16px icon, as Notion's, on the regular
- * control's plate, which the toolbar's corners follow
+ * control's plate, which the toolbar's corners follow. Its icon is in the text's color, as a content toolbar's tools
+ * are Notion's and macOS's, not a quiet ghost's secondary tone, so a disabled tool's dimmed icon reads as disabled.
  */
 export const ToolbarButton: React.FC<TToolbarButtonProps> = (props) => {
 	const { className, ...rest } = props;
 	return (
 		<IconButton
 			className={cn(
-				"[--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-base)",
+				"[--icon-stroke:var(--icon-stroke-row)] [--intent-text:var(--base-content)] [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				className
 			)}
 			{...rest}
