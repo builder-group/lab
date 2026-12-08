@@ -405,8 +405,8 @@ test.describe('database views', () => {
 		);
 		// Its chip keeps its own fill on the blue, on the menu's surface, with its own text color
 		const chip = picker.getByRole('option', { name: 'Reading' }).locator('[data-slot="badge"]');
-		await expect(chip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-		await expect(chip).not.toHaveCSS('color', 'rgb(255, 255, 255)');
+		await expect(chip).toHaveCSS('background-color', 'oklch(1 0 0)');
+		await expect(chip).not.toHaveCSS('color', 'oklch(1 0 0)');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('reading-list/piranesi.md'))
@@ -435,8 +435,9 @@ test.describe('database views', () => {
 		}
 
 		// → at the search's end opens the highlighted option's menu beside the picker; Escape closes it back to the
-		// search, and the next Escape the picker
+		// search, and the next Escape the picker. The picker opens with nothing highlighted, and ↑ starts at the last.
 		await search.focus();
+		await page.keyboard.press('ArrowUp');
 		await page.keyboard.press('ArrowRight');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
 		await page.keyboard.press('Escape');
