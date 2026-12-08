@@ -5,6 +5,7 @@ import {
 	expect,
 	expectStill,
 	expectStillWhile,
+	openRow,
 	pointAt,
 	showChanges,
 	sidebar,
@@ -204,6 +205,44 @@ test.describe('sizes by place', () => {
 		const foot = sidebar(page).locator('footer');
 		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Settings').click());
 		await expectStill(page, { search, foot }, () => sidebarTab(page, 'Pages').click());
+	});
+
+	test('should move nothing around a peek as it switches between side and center', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const side = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(side.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		// The center peek is modal, so what stays behind it is read past the accessibility tree it hides
+		const hidden = { includeHidden: true };
+		const still = {
+			tab: page
+				.getByRole('tablist', { name: 'Tabs', exact: true, ...hidden })
+				.getByRole('tab', hidden)
+				.first(),
+			newTab: page.getByRole('button', { name: 'New tab', ...hidden }),
+			search: page
+				.getByRole('navigation', { name: 'Sidebar', ...hidden })
+				.getByRole('button', { name: 'Search', ...hidden }),
+			actions: page
+				.locator('main [data-tab-pane]')
+				.getByRole('button', { name: 'Page actions', ...hidden })
+		};
+		const switchTo = async (mode: string): Promise<void> => {
+			await page.getByRole('button', { name: 'Switch peek mode' }).click();
+			await page.getByRole('menuitemradio', { name: mode }).click();
+		};
+		await expectStill(page, still, async () => {
+			await switchTo('Center peek');
+			await expect(page.getByRole('dialog', { name: 'Center peek' })).toBeVisible();
+		});
+		await expectStill(page, still, async () => {
+			await switchTo('Side peek');
+			await expect(side).toBeVisible();
+		});
 	});
 
 	test('should move nothing under the pointer over a capsule’s buttons and the window’s tabs', async ({
