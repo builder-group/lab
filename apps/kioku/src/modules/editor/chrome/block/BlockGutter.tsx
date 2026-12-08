@@ -102,8 +102,10 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
+							// Lifted on the page's paper with a floating surface's edge, as a board's dragged card, so its text never
+							// prints over the text it passes; a little see-through, so the drop line under it still shows
 							// eslint-disable-next-line design/no-raw-px -- the dragged block's preview, narrower than the page column
-							className="text-base-content pointer-events-none fixed z-(--z-drag) line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
+							className="text-base-content bg-base-200 pointer-events-none fixed z-(--z-drag) line-clamp-4 max-w-[560px] rounded-(--radius-row) px-2 py-0.5 text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-85 shadow-(--sh-overlay)"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
 							{drag.text}

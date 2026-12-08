@@ -5,7 +5,8 @@ import {
 	DialogContent,
 	DialogDescription,
 	DialogTitle,
-	tellError
+	tellError,
+	Toolbar
 } from '@/components';
 import {
 	APP_BLOCK_GROUP,
@@ -110,7 +111,11 @@ const SyncedHeader: React.FC<TBlockPartProps> = (props) => {
 			{anchor != null && references != null ? (
 				<references.ShownIn anchor={anchor} />
 			) : (
-				<span className="kioku-synced-name">Synced block</span>
+				<Toolbar aria-label="Synced block">
+					<span className="text-muted px-2 text-sm whitespace-nowrap select-none">
+						Synced block
+					</span>
+				</Toolbar>
 			)}
 			<Dialog open={asking != null} onOpenChange={(isOpen) => !isOpen && setAsking(null)}>
 				<DialogContent className="max-w-(--w-card) gap-1 p-3">

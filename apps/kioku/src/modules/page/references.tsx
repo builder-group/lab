@@ -2,7 +2,6 @@ import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
-	ChevronDownIcon,
 	copyText,
 	Menu,
 	MenuContent,
@@ -10,7 +9,9 @@ import {
 	MenuItem,
 	MenuLabel,
 	MenuTrigger,
-	tellError
+	tellError,
+	Toolbar,
+	ToolbarMenuButton
 } from '@/components';
 import { commands, type EmbedTarget, type Shown, type ViewBlockChange } from '@/environment';
 import { ViewBlockView } from '../database';
@@ -78,7 +79,11 @@ const OriginalLabel: React.FC<TShownInProps & { path: string }> = (props) => {
 	const workspace = useWorkspace();
 	const pages = useFollowed(() => workspace.references.shownIn(path, anchor), [path, anchor]);
 	if (pages == null || pages.length === 0) {
-		return <span className={LABEL}>Synced block</span>;
+		return (
+			<Toolbar aria-label="Synced block">
+				<span className={LABEL}>Synced block</span>
+			</Toolbar>
+		);
 	}
 	return <PagesMenu label="Editing original" heading={shownInWords(pages.length)} pages={pages} />;
 };
@@ -121,38 +126,37 @@ const PagesMenu: React.FC<{
 	const { label, heading, pages, original } = props;
 	const workspace = useWorkspace();
 	return (
-		<Menu>
-			{/* The library's push button, a page's control at the regular size, on the page above the frame */}
-			<MenuTrigger render={<Button />}>
-				{label}
-				<ChevronDownIcon className="text-faint size-(--icon-xs)" />
-			</MenuTrigger>
-			<MenuContent align="end">
-				{original != null ? (
-					<MenuGroup>
-						<MenuLabel>Original</MenuLabel>
-						<PageRow
-							workspace={workspace}
-							path={original.path}
-							onOpen={() => openAt(workspace, original.path, original.anchor)}
-						/>
-					</MenuGroup>
-				) : null}
-				{pages.length > 0 ? (
-					<MenuGroup>
-						<MenuLabel>{heading}</MenuLabel>
-						{pages.map((page) => (
+		<Toolbar aria-label="Synced block">
+			<Menu>
+				{/* A content toolbar's menu button, as Turn into's over selected text */}
+				<MenuTrigger render={<ToolbarMenuButton />}>{label}</MenuTrigger>
+				<MenuContent align="end">
+					{original != null ? (
+						<MenuGroup>
+							<MenuLabel>Original</MenuLabel>
 							<PageRow
-								key={page}
 								workspace={workspace}
-								path={page}
-								onOpen={() => workspace.tabs.open(page)}
+								path={original.path}
+								onOpen={() => openAt(workspace, original.path, original.anchor)}
 							/>
-						))}
-					</MenuGroup>
-				) : null}
-			</MenuContent>
-		</Menu>
+						</MenuGroup>
+					) : null}
+					{pages.length > 0 ? (
+						<MenuGroup>
+							<MenuLabel>{heading}</MenuLabel>
+							{pages.map((page) => (
+								<PageRow
+									key={page}
+									workspace={workspace}
+									path={page}
+									onOpen={() => workspace.tabs.open(page)}
+								/>
+							))}
+						</MenuGroup>
+					) : null}
+				</MenuContent>
+			</Menu>
+		</Toolbar>
 	);
 };
 
@@ -176,9 +180,8 @@ function openAt(workspace: WorkspaceCx, path: string, anchor: string | null): vo
 	workspace.tabs.open(path);
 }
 
-// A label that does nothing, a hint's text rather than a button's look
-const LABEL =
-	'text-subtle inline-flex h-(--h-control-regular) items-center px-2 text-xs whitespace-nowrap';
+// A label that does nothing, a toolbar's text rather than a button's look, as a Mermaid diagram's language
+const LABEL = 'text-muted px-2 text-sm whitespace-nowrap select-none';
 
 // MARK: - Embeds
 

@@ -1,94 +1,47 @@
 import { HighlightStyle } from '@codemirror/language';
-import { tags as t, type Tag } from '@lezer/highlight';
-import darkTheme from '../view/code-themes/dark.json';
-import lightTheme from '../view/code-themes/light.json';
+import { tags as t } from '@lezer/highlight';
 
 /**
- * Markdown and YAML in the code blocks' colors: each of Lezer's tags is colored as the TextMate scope Shiki gives
- * the same text in a code block, read from the blocks' two themes, so the Markdown text and a code card agree.
- * Each color is a `light-dark()` pair, which follows the window's `color-scheme`, so switching the theme never
- * rebuilds the editor.
+ * Markdown and YAML as a calm source view, as iA Writer and VS Code show Markdown: the text in the text's color at one
+ * size, so every line keeps its line number's height; headings and strong text in semibold, emphasis in italic; the
+ * marks, `#`, `**`, `- `, `>`, backticks, fences and the frontmatter's `---`, receding in the subtle tone. A few tones
+ * from the page's own colors tell the rest apart: links in the link color with their address subtle, code in the
+ * page's brown, quotes and the frontmatter's keys in the muted tone. Every color is a role that follows the theme, so
+ * switching it never rebuilds the editor.
  */
-export const markdownTextHighlight = HighlightStyle.define(
-	(
-		[
-			[[t.heading, t.heading4, t.heading5, t.heading6], 'markup.heading'],
-			// Headings 1 to 3 larger, as the page shows them, so the outline reads in the raw text; their `#` stays a
-			// muted mark below
-			[t.heading1, 'markup.heading', '1.3em'],
-			[t.heading2, 'markup.heading', '1.2em'],
-			[t.heading3, 'markup.heading', '1.1em'],
-			[t.emphasis, 'markup.italic'],
-			[t.strong, 'markup.bold'],
-			[t.strikethrough, 'markup.strikethrough'],
-			[[t.link, t.url], 'string.other.link'],
-			[t.monospace, 'markup.inline.raw'],
-			[t.quote, 'markup.quote'],
-			// Marks such as `#`, `**` and `- `, and the frontmatter's `---`, recede like comments
-			[[t.processingInstruction, t.contentSeparator, t.meta], 'comment'],
-			[[t.comment, t.lineComment, t.blockComment], 'comment'],
-			[[t.labelName, t.escape, t.character], 'constant'],
-			// YAML: keys as Shiki's YAML grammar colors them, then quoted values and tags
-			[t.definition(t.propertyName), 'entity.name.tag'],
-			[[t.string, t.special(t.string), t.attributeValue], 'string'],
-			[[t.typeName, t.keyword], 'keyword'],
-			// Inline HTML
-			[t.tagName, 'entity.name.tag'],
-			[t.attributeName, 'entity']
-		] as [Tag | Tag[], string, string?][]
-	).map(([tag, scope, fontSize]) => ({
-		tag,
-		...scopeStyle(scope),
-		...(fontSize != null ? { fontSize } : {})
-	}))
-);
-
-interface TTokenRule {
-	scope?: string | string[];
-	settings: { foreground?: string; fontStyle?: string };
-}
-
-interface TTokenStyle {
-	color?: string;
-	fontStyle?: string;
-	fontWeight?: string;
-	textDecoration?: string;
-}
-
-function scopeStyle(scope: string): TTokenStyle {
-	const light = themeRule(lightTheme.tokenColors, scope);
-	const dark = themeRule(darkTheme.tokenColors, scope);
-	const fontStyle = light?.fontStyle ?? '';
-	const style: TTokenStyle = {};
-	if (light?.foreground != null && dark?.foreground != null) {
-		style.color = `light-dark(${light.foreground}, ${dark.foreground})`;
-	}
-	if (fontStyle.includes('italic')) {
-		style.fontStyle = 'italic';
-	}
-	if (fontStyle.includes('bold')) {
-		style.fontWeight = '600';
-	}
-	if (fontStyle.includes('strikethrough')) {
-		style.textDecoration = 'line-through';
-	}
-	return style;
-}
-
-/**
- * The settings TextMate gives `scope`: the rule whose selector is the longest prefix of it at a dot, the later rule
- * winning a tie. Selectors naming a parent scope, such as `string variable`, never match one scope alone.
- */
-function themeRule(rules: TTokenRule[], scope: string): TTokenRule['settings'] | null {
-	let best: { length: number; settings: TTokenRule['settings'] } | null = null;
-	for (const rule of rules) {
-		const selectors = typeof rule.scope === 'string' ? [rule.scope] : (rule.scope ?? []);
-		for (const selector of selectors) {
-			const isMatch = scope === selector || scope.startsWith(`${selector}.`);
-			if (isMatch && selector.length >= (best?.length ?? 0)) {
-				best = { length: selector.length, settings: rule.settings };
-			}
-		}
-	}
-	return best?.settings ?? null;
-}
+export const markdownTextHighlight = HighlightStyle.define([
+	{
+		tag: [t.heading, t.heading1, t.heading2, t.heading3, t.heading4, t.heading5, t.heading6],
+		fontWeight: '600'
+	},
+	{ tag: t.strong, fontWeight: '600' },
+	{ tag: t.emphasis, fontStyle: 'italic' },
+	{ tag: t.strikethrough, color: 'var(--muted)', textDecoration: 'line-through' },
+	{ tag: t.link, color: 'var(--link)' },
+	{ tag: t.url, color: 'var(--subtle)' },
+	{ tag: t.monospace, color: 'var(--content-brown)' },
+	{ tag: t.quote, color: 'var(--muted)' },
+	{
+		tag: [
+			t.processingInstruction,
+			t.contentSeparator,
+			t.meta,
+			t.labelName,
+			t.atom,
+			t.escape,
+			t.character,
+			t.comment,
+			t.lineComment,
+			t.blockComment
+		],
+		color: 'var(--subtle)'
+	},
+	// A link's title, `"A caption"`, and YAML's quoted values read as text
+	{ tag: [t.string, t.special(t.string), t.attributeValue], color: 'var(--muted)' },
+	// YAML's keys and inline HTML's tags, the names of things rather than text
+	{
+		tag: [t.definition(t.propertyName), t.propertyName, t.tagName, t.attributeName],
+		color: 'var(--muted)'
+	},
+	{ tag: [t.typeName, t.keyword], color: 'var(--subtle)' }
+]);

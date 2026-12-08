@@ -364,10 +364,10 @@
 			"code": "mermaid"
 		},
 		"identity": null,
-		"description": "A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.",
+		"description": "A Mermaid diagram drawn from its source, which shows while the caret is in it, or with `show=code` only its code and with `show=split` its code with the diagram under it.",
 		"examples": [
 			"```mermaid\ngraph TD\n  Seed --> Sprout\n```\n",
-			"```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n"
+			"```mermaid {show=split}\ngraph TD\n  Seed --> Sprout\n```\n"
 		],
 		"options": [
 			{
@@ -388,7 +388,7 @@
 						"label": "Split"
 					}
 				],
-				"default": "split",
+				"default": "preview",
 				"stored": "attribute",
 				"place": "toolbar"
 			}
