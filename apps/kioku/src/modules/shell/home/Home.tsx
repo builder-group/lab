@@ -22,7 +22,8 @@ import {
 	PlusIcon,
 	Table2Icon,
 	Tile,
-	tryOrTell
+	tryOrTell,
+	type TIcon
 } from '@/components';
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
@@ -31,12 +32,13 @@ import { homeRecents, previewPage, splitPath, type TGlimpseState } from './home-
 import { useGlimpses } from './use-glimpses';
 
 /**
- * Home, the place above workspaces, laid out as a Mac app's welcome window is, Xcode's: Kioku's mark and the ways to
- * start a workspace in a column of their own, one place each, beside what Home is mostly for, the pages visited last
- * across workspaces, then the workspaces this device remembers as cards with one of their pages in small. On a first
- * start, with no workspace yet, the column is the whole window, centered as a welcome, with the tour first. Its top is
- * clean, no title bar. Everything shows from the workspaces' files and this device's records, so it is as fresh as the
- * folders, and nothing of it is written to a workspace. See docs/decisions/home.md.
+ * Home, the place above workspaces, composed as a Mac app's welcome window is, Xcode's, and centered in the window at
+ * a readable width: on one side Kioku's mark and the ways to start a workspace, each a row with its icon, name and a
+ * quiet line on what it does; on the other what Home is mostly for, the pages visited last across workspaces, then
+ * the workspaces this device remembers, each card with a page of it in small. On a first start, with no workspace
+ * yet, the mark and the rows are the whole window, the tour first. Its top is clean, no title bar. Everything shows
+ * from the workspaces' files and this device's records, so it is as fresh as the folders, and nothing of it is
+ * written to a workspace. See docs/decisions/home.md.
  */
 export const Home: React.FC<THomeProps> = (props) => {
 	const { home, here } = props;
@@ -66,13 +68,14 @@ export const Home: React.FC<THomeProps> = (props) => {
 
 	return (
 		<Card variant="panel" className="min-w-0 flex-1">
+			{/* Centered both ways while it fits, from the top once it scrolls, as auto margins do */}
 			<div className="@container flex min-h-0 flex-1 flex-col overflow-y-auto">
 				{isFirstStart ? (
-					<div className="m-auto flex w-full max-w-(--w-welcome) flex-col items-stretch px-8 py-16">
+					<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-8 py-16">
 						<Welcome home={home} isFirstStart />
 					</div>
 				) : (
-					<div className="mx-auto flex w-full max-w-(--w-page-wide) flex-col gap-x-14 gap-y-10 px-12 pt-14 pb-24 @3xl:flex-row">
+					<div className="m-auto flex w-full max-w-(--w-home) flex-col gap-x-14 gap-y-10 px-12 py-14 @3xl:flex-row">
 						<aside aria-label="Start" className="flex shrink-0 flex-col @3xl:w-(--w-home-aside)">
 							<Welcome home={home} isFirstStart={false} />
 						</aside>
@@ -160,26 +163,21 @@ const HomeSection: React.FC<{ label: string; grid: string; children: React.React
 };
 
 /**
- * Kioku's mark and the ways to start a workspace, each in one place: New workspace…, Open folder…, Import from
- * Notion… and the tour, a sample workspace to read and try things in. On a first start it welcomes, says what Kioku is
- * and leads with the tour as the window's one filled button; beside the workspaces it names the app and its version
- * and lists the tour last, as quietly as the others.
+ * Kioku's mark and the ways to start a workspace, each in one place and each a row of a welcome window, its icon on a
+ * plate, its name and a line on what it does: New workspace…, Open folder…, Import from Notion… and the tour, a sample
+ * workspace to read and try things in. On a first start it welcomes, says what Kioku is and leads with the tour;
+ * beside the workspaces it names the app and its version and lists the tour last.
  */
 const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props) => {
 	const { home, isFirstStart } = props;
 	const tour = (
-		<Button
-			variant={isFirstStart ? 'solid' : 'ghost'}
-			intent={isFirstStart ? 'primary' : undefined}
-			size={isFirstStart ? 'xl' : 'large'}
-			className={isFirstStart ? 'w-full' : START_ROW}
+		<StartRow
+			icon={CompassIcon}
+			title="Take the tour"
+			detail="Try Kioku in a sample workspace"
 			onClick={home.onTour}
-		>
-			<CompassIcon />
-			Take the tour
-		</Button>
+		/>
 	);
-	const row = isFirstStart ? cn(START_ROW, 'justify-center') : START_ROW;
 	return (
 		<>
 			<header className={cn('flex flex-col gap-1', isFirstStart && 'items-center text-center')}>
@@ -207,31 +205,64 @@ const Welcome: React.FC<{ home: THomeActions; isFirstStart: boolean }> = (props)
 			<div
 				role="group"
 				aria-label="Start a workspace"
-				// On a first start the column is centered on one axis, the tour's button as wide as the rows under it
-				className={cn('flex flex-col gap-0.5', isFirstStart ? 'mx-auto mt-8 w-56' : '-mx-2.5 mt-6')}
+				// The rows' icons line up with the mark above them
+				className={cn('-mx-2.5 flex flex-col gap-0.5', isFirstStart ? 'mt-8' : 'mt-6')}
 			>
-				{isFirstStart ? <div className="mb-3 flex flex-col">{tour}</div> : null}
-				<Button variant="ghost" size="large" className={row} onClick={home.onNewWorkspace}>
-					<PlusIcon />
-					New workspace…
-				</Button>
-				<Button variant="ghost" size="large" className={row} onClick={home.onOpenFolder}>
-					<FolderOpenIcon />
-					Open folder…
-				</Button>
-				<Button variant="ghost" size="large" className={row} onClick={home.onImport}>
-					<FileInputIcon />
-					Import from Notion…
-				</Button>
+				{isFirstStart ? tour : null}
+				<StartRow
+					icon={PlusIcon}
+					title="New workspace…"
+					detail="Start in an empty folder"
+					onClick={home.onNewWorkspace}
+				/>
+				<StartRow
+					icon={FolderOpenIcon}
+					title="Open folder…"
+					detail="Use a folder of Markdown files"
+					onClick={home.onOpenFolder}
+				/>
+				<StartRow
+					icon={FileInputIcon}
+					title="Import from Notion…"
+					detail="Bring your pages and databases over"
+					onClick={home.onImport}
+				/>
 				{isFirstStart ? null : tour}
 			</div>
 		</>
 	);
 };
 
-// A way to start, a row of the column, its icon and label at its start as a source list's. Its label is in the text's
-// color, as a welcome window's actions are, so it reads as something to do rather than as a hint beside the cards
-const START_ROW = 'w-full justify-start [--intent-text:var(--base-content)] [&_svg]:text-muted';
+/**
+ * A way to start, a row of a welcome window as Xcode's: its icon on a plate, its name in the text's color and a quiet
+ * line under it, the whole row a ghost button, so it reads as something to do rather than as a hint beside the cards.
+ * Named by its name alone, its line said only to the eye.
+ */
+const StartRow: React.FC<{ icon: TIcon; title: string; detail: string; onClick: () => void }> = (
+	props
+) => {
+	const { icon: Icon, title, detail, onClick } = props;
+	return (
+		<Button
+			variant="ghost"
+			size="auto"
+			aria-label={title}
+			onClick={onClick}
+			className="w-full justify-start gap-3 rounded-(--radius-card) px-2.5 py-2 text-left [--intent-text:var(--base-content)]"
+		>
+			<span
+				aria-hidden
+				className="bg-fill-subtle text-muted flex size-8 shrink-0 items-center justify-center rounded-(--radius-button)"
+			>
+				<Icon className="size-(--icon-base)" />
+			</span>
+			<span aria-hidden className="flex min-w-0 flex-col gap-px">
+				<span className="text-base-content truncate text-sm font-medium">{title}</span>
+				<span className="text-subtle truncate text-xs">{detail}</span>
+			</span>
+		</Button>
+	);
+};
 
 /**
  * A workspace's card: one of its pages in small, its name, folder and last edit. A click opens it, or goes back to
@@ -349,28 +380,38 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 			</span>
 		);
 	}
+	return <PagePaper card={page} />;
+};
+
+/**
+ * A page in small, as a page of paper on the window's background: its icon, title and first lines at half their
+ * size, so a card shows what the page holds rather than an empty band. A database shows its glyph and title.
+ */
+const PagePaper: React.FC<{ card: PageCard }> = (props) => {
+	const { card } = props;
 	return (
 		<span className="bg-base-200 shadow-card absolute inset-x-4 top-4 bottom-0 overflow-hidden rounded-t-(--radius-card)">
 			<span className="flex w-[200%] origin-top-left scale-50 flex-col items-start px-12 pt-10">
-				{page.icon != null ? <CardIcon card={page} className="mb-2 size-(--icon-header)" /> : null}
-				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{page.title || 'Untitled'}</span>
+				{card.icon != null || card.isDatabase ? (
+					<CardIcon card={card} className="mb-2 size-(--icon-header)" />
+				) : null}
+				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{card.title || 'Untitled'}</span>
 				<span className="text-base-content/80 mt-3 line-clamp-6 w-full text-(length:--content-body) leading-(--content-line) whitespace-pre-line">
-					{page.lines.join('\n')}
+					{card.lines.join('\n')}
 				</span>
 			</span>
 		</span>
 	);
 };
 
-/** A page's card in Recent: its icon over a short band, title, where it is and when it was edited */
+/** A page's card in Recently visited: the page in small, its title, where it is and when it was edited */
 const PageTile: React.FC<{ card: PageCard; workspace: string; onOpen: () => void }> = (props) => {
 	const { card, workspace, onOpen } = props;
 	const title = card.title || 'Untitled';
 	return (
 		<Tile
-			size="sm"
 			aria-label={title}
-			preview={<CardIcon card={card} className="absolute bottom-2 left-3 size-(--icon-xl)" />}
+			preview={<PagePaper card={card} />}
 			title={title}
 			meta={[
 				[workspace, ...card.crumbs].join(' / '),
@@ -416,5 +457,5 @@ function glimpseName(state: TGlimpseState | undefined, path: string): string {
 
 const LOADING: TGlimpseState = { status: 'loading' };
 
-// Pages in Recent at most, two rows of a wide window
-const RECENT_LIMIT = 12;
+// Pages in Recently visited at most, two rows of Home's column
+const RECENT_LIMIT = 6;

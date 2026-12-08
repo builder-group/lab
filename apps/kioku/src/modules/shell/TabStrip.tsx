@@ -245,7 +245,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			) : tab.path != null ? (
 				<PageIcon path={tab.path} kind={kind} className="text-current" />
 			) : null}
-			<span className="mask-fade-r min-w-0 flex-1 overflow-hidden whitespace-nowrap">{title}</span>
+			{/* A label too long for the tab fades out over its end, as Safari's do, rather than stopping mid-letter */}
+			<span className="label-fade flex-1 [--mask-fade-ramp:24px]">{title}</span>
 			{digit != null ? (
 				<Kbd variant="chip" aria-hidden className="shrink-0">
 					{digit}
@@ -282,7 +283,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 						aria-selected={isCurrent}
 						data-selected={isCurrent ? '' : undefined}
 						aria-label={title}
-						tabIndex={0}
+						// One stop in the Tab order, the current tab, as a tab list's: the arrows move between tabs
+						tabIndex={isCurrent ? 0 : -1}
 						onPointerDown={onPointerDown}
 						// Leaves the focus where it was, such as in the page, and keeps a middle press from scrolling
 						onMouseDown={(e) => e.preventDefault()}
@@ -296,6 +298,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 							if (e.key === 'Enter' || e.key === ' ') {
 								e.preventDefault();
 								onSelect();
+							} else if (focusNeighbor(e.currentTarget, e.key)) {
+								e.preventDefault();
 							}
 						}}
 						className={chip}
@@ -310,6 +314,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 							shortcut={isCurrent ? '⌘W' : undefined}
 							variant="bare"
 							size="small"
+							// Not a stop of its own in the Tab order: ⌘W closes the tab the keys are on
+							tabIndex={-1}
 							onPointerDown={(e) => e.stopPropagation()}
 							onClick={() => tabs.close(tab.id)}
 							className="text-subtle focus-visible:outline-ring-inset"
@@ -364,6 +370,33 @@ interface TStripTabProps {
 }
 
 const MODE_TITLES = { versions: 'Versions', settings: 'Settings' } as const;
+
+/**
+ * Moves focus to the tab beside `tab` for ← and →, or to the first or last for Home and End, without selecting it, as
+ * a tab list's keys do; Enter or Space selects it. Answers whether the key was one of them.
+ */
+function focusNeighbor(tab: HTMLElement, key: string): boolean {
+	const all = Array.from(
+		tab.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []
+	);
+	const at = all.indexOf(tab);
+	const next =
+		key === 'ArrowRight'
+			? all[at + 1]
+			: key === 'ArrowLeft'
+				? all[at - 1]
+				: key === 'Home'
+					? all[0]
+					: key === 'End'
+						? all.at(-1)
+						: undefined;
+	if (next == null) {
+		return key === 'ArrowRight' || key === 'ArrowLeft';
+	}
+	next.focus();
+	next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+	return true;
+}
 
 function jumpDigit(index: number, count: number): number | null {
 	if (index === count - 1 && count >= 9) {

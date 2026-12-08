@@ -12,11 +12,15 @@ import { blurActive } from '../lib';
  * - A popup opened by a press remembers what had focus before the press, which can give focus to the trigger. The
  *   press counts until a key is pressed, however long the popup takes to open on a busy machine.
  *
+ * - A context menu closed by a key, Escape or Enter on a row, gives focus to the item it belongs to, `owner`, such as
+ *   the right-clicked tab, where the keys go on, as a Mac's list keeps the keys after its context menu. Closed by the
+ *   pointer, or with an owner that can't take focus, it gives focus back as the others do.
+ *
  * The content components call `remember` as the popup opens, through `RememberFocus`. `forget` leaves focus with
  * nothing on close, such as once ⌘K opened a page. A popup passes its own `finalFocus` to opt out, such as `false`
  * for a table cell that takes focus back itself.
  */
-export function useFocusReturn(): TFocusReturn {
+export function useFocusReturn(owner?: () => Element | null): TFocusReturn {
 	const beforeRef = React.useRef<TFocusedBefore | null>(null);
 	const remember = React.useCallback((focused: TFocusedBefore | null = focusedBeforeOpen()) => {
 		beforeRef.current = focused;
@@ -24,23 +28,33 @@ export function useFocusReturn(): TFocusReturn {
 	const forget = React.useCallback(() => {
 		beforeRef.current = null;
 	}, []);
-	const finalFocus = React.useCallback((): boolean => {
-		const before = beforeRef.current;
-		beforeRef.current = null;
-		const active = document.activeElement;
-		const isTaken =
-			active instanceof HTMLElement && active !== document.body && active.closest(POPUPS) == null;
-		if (isTaken) {
+	const finalFocus = React.useCallback(
+		(closeType?: string): boolean => {
+			const before = beforeRef.current;
+			beforeRef.current = null;
+			const active = document.activeElement;
+			const isTaken =
+				active instanceof HTMLElement && active !== document.body && active.closest(POPUPS) == null;
+			if (isTaken) {
+				return false;
+			}
+			const item = closeType === 'keyboard' ? owner?.() : null;
+			if (item instanceof HTMLElement && item.isConnected) {
+				item.focus({ preventScroll: true, focusVisible: before?.hasRing === true });
+				if (document.activeElement === item) {
+					return false;
+				}
+			}
+			if (before == null || !before.element.isConnected) {
+				// Nothing had focus, so nothing gets it back, and no ring stays on the trigger
+				blurActive();
+				return false;
+			}
+			before.element.focus({ preventScroll: true, focusVisible: before.hasRing });
 			return false;
-		}
-		if (before == null || !before.element.isConnected) {
-			// Nothing had focus, so nothing gets it back, and no ring stays on the trigger
-			blurActive();
-			return false;
-		}
-		before.element.focus({ preventScroll: true, focusVisible: before.hasRing });
-		return false;
-	}, []);
+		},
+		[owner]
+	);
 	return { remember, forget, finalFocus };
 }
 
@@ -48,8 +62,11 @@ export interface TFocusReturn {
 	/** Remembers what has focus now, or `focused`, read as the popup began to open */
 	remember: (focused?: TFocusedBefore | null) => void;
 	forget: () => void;
-	/** For the popup's `finalFocus`; it moves focus itself and tells Base UI to leave it alone */
-	finalFocus: () => boolean;
+	/**
+	 * For the popup's `finalFocus`, which Base UI calls with how the popup closed, `keyboard` or the pointer's kind; it
+	 * moves focus itself and tells Base UI to leave it alone
+	 */
+	finalFocus: (closeType?: string) => boolean;
 }
 
 /**

@@ -1,12 +1,12 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, FilePlusIcon, Kbd, PageFrame, SearchIcon, type TIcon } from '@/components';
+import { Button, FilePlusIcon, Kbd, SearchIcon, type TIcon } from '@/components';
 import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
- * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab. It
- * creates nothing until the person picks New page.
+ * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab, in a column
+ * centered both ways in the tab, as an empty pane's message is. It creates nothing until the person picks New page.
  */
 export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -31,55 +31,62 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	];
 
 	return (
-		<PageFrame className="pt-20">
-			<div role="group" aria-label="Quick actions" className="flex flex-wrap gap-2">
-				{actions.map((action) => (
-					<Button key={action.label} variant="solid" onClick={action.run}>
-						<action.icon />
-						{action.label}
-						<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
-					</Button>
-				))}
-			</div>
-			<section aria-label="Recent pages" className="mt-10">
-				<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-semibold">
-					Recent
-				</h2>
-				{!pages.length ? (
-					<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
-				) : (
-					<div className="flex flex-col gap-px">
-						{pages.map((path) => {
-							const ancestors = pageAncestors(path, workspace.tree);
-							return (
-								<Button
-									key={path}
-									variant="bare"
-									size="auto"
-									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-									// As wide as the list
-									className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-2.5 rounded-(--radius-card) px-2 text-left"
-								>
-									<PageIcon
-										path={path}
-										kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
-										size="row"
-									/>
-									<span className="text-base-content shrink-0 truncate text-sm font-medium">
-										{workspace.tree.pageTitle(path)}
-									</span>
-									{ancestors.length > 0 ? (
-										<span className="text-subtle min-w-0 truncate text-xs">
-											{ancestors.map((a) => a.title).join(' / ')}
+		// Over the tab's whole room, so the column centers in it and scrolls on its own in a short window
+		<div className="absolute inset-0 flex overflow-y-auto">
+			<div className="m-auto flex w-full max-w-(--w-welcome) flex-col px-6 py-12">
+				<div
+					role="group"
+					aria-label="Quick actions"
+					className="flex flex-wrap justify-center gap-2"
+				>
+					{actions.map((action) => (
+						<Button key={action.label} variant="solid" onClick={action.run}>
+							<action.icon />
+							{action.label}
+							<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
+						</Button>
+					))}
+				</div>
+				<section aria-label="Recent pages" className="mt-10">
+					<h2 className="text-subtle flex h-(--h-row) items-center px-2 text-xs font-semibold">
+						Recent
+					</h2>
+					{!pages.length ? (
+						<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
+					) : (
+						<div className="flex flex-col gap-px">
+							{pages.map((path) => {
+								const ancestors = pageAncestors(path, workspace.tree);
+								return (
+									<Button
+										key={path}
+										variant="bare"
+										size="auto"
+										onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
+										// As wide as the list
+										className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-9 w-auto min-w-0 justify-start gap-2.5 rounded-(--radius-card) px-2 text-left"
+									>
+										<PageIcon
+											path={path}
+											kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
+											size="row"
+										/>
+										<span className="text-base-content shrink-0 truncate text-sm font-medium">
+											{workspace.tree.pageTitle(path)}
 										</span>
-									) : null}
-								</Button>
-							);
-						})}
-					</div>
-				)}
-			</section>
-		</PageFrame>
+										{ancestors.length > 0 ? (
+											<span className="text-subtle min-w-0 truncate text-xs">
+												{ancestors.map((a) => a.title).join(' / ')}
+											</span>
+										) : null}
+									</Button>
+								);
+							})}
+						</div>
+					)}
+				</section>
+			</div>
+		</div>
 	);
 };
 
