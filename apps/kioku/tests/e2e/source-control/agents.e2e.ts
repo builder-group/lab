@@ -168,7 +168,12 @@ test.describe('agent edits', () => {
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		// Page or Markdown is the tab row a page in Markdown mode has, above the change, not in the header
+		await expect(main.locator('header').getByRole('tab')).toHaveCount(0);
+		await main
+			.getByRole('tablist', { name: 'Show as' })
+			.getByRole('tab', { name: 'Markdown', exact: true })
+			.click();
 
 		// The line diff draws inside its own shadow root
 		const line = (type: string) =>
@@ -202,7 +207,7 @@ test.describe('agent edits', () => {
 		});
 		expect(looks.color).toBe(looks.text);
 		expect(looks.background).toBe(looks.card);
-		await main.getByRole('button', { name: 'Page', exact: true }).click();
+		await main.getByRole('tab', { name: 'Page', exact: true }).click();
 		await expect(main.locator('diffs-container')).toHaveCount(0);
 	});
 

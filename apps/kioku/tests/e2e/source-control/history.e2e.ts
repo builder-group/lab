@@ -146,7 +146,7 @@ test.describe('page history', () => {
 		await compared.click();
 		await page.getByRole('menuitemradio', { name: /^Now/ }).click();
 		await expect(header.getByRole('button', { name: /Compared with/ })).toContainText('Now');
-		await header.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
 			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
 		await expect(line('change-deletion')).toContainText('Tomatoes by the wall.');
@@ -168,7 +168,7 @@ test.describe('page history', () => {
 		await workspace.open(page);
 		await openVersionFile(await showHistory(page), 'Plan fifteen', 'Plans');
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 
 		const fold = main.locator('diffs-container [data-separator-wrapper]').first();
 		await expect(fold).toContainText('unchanged lines');
@@ -212,7 +212,7 @@ test.describe('page history', () => {
 		await openVersionFile(await showHistory(page), 'Drop notes', 'Old notes');
 
 		const main = page.getByRole('main');
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		await main.getByRole('tab', { name: 'Markdown', exact: true }).click();
 		const deleted = main.getByRole('button', { name: /^Deleted/ });
 		await expect(deleted).toHaveAttribute('aria-expanded', 'false');
 		const line = main

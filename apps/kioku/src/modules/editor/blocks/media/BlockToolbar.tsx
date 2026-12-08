@@ -20,10 +20,29 @@ import {
 /**
  * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it: the library's `Toolbar`
  * of 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
- * and stays while a popover it opened is open, see `media.css`.
+ * and stays while a popover it opened is open, see `media.css`. `isOnRow` sets the same buttons on a block that is
+ * itself a tinted row, a file's, without the plate, as a row's actions sit on it in a list: a plate on the row's own
+ * hover fill read as one bordered button.
  */
 export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
-	const { onMore, className, children } = props;
+	const { onMore, isOnRow = false, className, children } = props;
+	if (isOnRow) {
+		return (
+			<div
+				role="toolbar"
+				aria-label="Block tools"
+				data-block-chrome=""
+				className={cn('kioku-block-toolbar flex items-center gap-px', className)}
+			>
+				{children}
+				{onMore != null ? (
+					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
+						<EllipsisIcon />
+					</ToolbarButton>
+				) : null}
+			</div>
+		);
+	}
 	return (
 		<Toolbar
 			aria-label="Block tools"
@@ -50,6 +69,8 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 interface TBlockToolbarProps {
 	/** The block menu, from ⋯ */
 	onMore?: (anchor: HTMLElement) => void;
+	/** On a block that is a tinted row itself, without the toolbar's plate */
+	isOnRow?: boolean;
 	className?: string;
 	children?: React.ReactNode;
 }

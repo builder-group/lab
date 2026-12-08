@@ -88,6 +88,10 @@ test.describe('files', () => {
 			);
 		await expect(block(page, 'pdf').locator('iframe')).toHaveAttribute('src', /report\.pdf$/);
 		await expect(block(page, 'audio').locator('audio')).toHaveAttribute('src', /memo\.m4a$/);
+		// Played through the app's own player, not WebKit's control strip
+		await expect(block(page, 'audio').locator('audio')).not.toHaveAttribute('controls');
+		await expect(block(page, 'audio').getByRole('button', { name: 'Play' })).toBeVisible();
+		await expect(block(page, 'audio').getByRole('slider', { name: 'Position' })).toBeAttached();
 		const row = block(page, 'file').getByRole('button', { name: 'notes.zip' });
 		await expect(row).toContainText('9 bytes');
 		await expect(block(page, 'image').locator('img')).toBeVisible();
@@ -382,6 +386,13 @@ test.describe('embeds', () => {
 		);
 		await expect(video.locator('img')).toHaveCount(0);
 		await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
+		// Its toolbar shows under the frame's corner, clear of the title and controls the player draws inside it
+		await video.locator('.kioku-embed-frame').hover();
+		const toolbar = video.getByRole('toolbar', { name: 'Block tools' });
+		await expect(toolbar).toHaveCSS('opacity', '1');
+		const shown = await video.locator('.kioku-embed-frame').boundingBox();
+		const bar = await toolbar.boundingBox();
+		expect(bar?.y ?? 0).toBeGreaterThanOrEqual((shown?.y ?? 0) + (shown?.height ?? 0));
 		// Only the app's window may frame the player page
 		const src = (await frame.getAttribute('src')) ?? '';
 		const answer = await page.request.get(src);

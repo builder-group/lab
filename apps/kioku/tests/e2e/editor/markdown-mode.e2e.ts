@@ -35,6 +35,12 @@ test.describe('markdown mode', () => {
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(markdownText(page)).toContainText('status: draft');
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
+		// Page or Markdown is a row of tabs, the review's own, with Markdown the current one
+		const modes = page.getByRole('tablist', { name: 'Show as' });
+		await expect(modes.getByRole('tab', { name: 'Markdown' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 		// The title is the file's name, not a line of the text, so it isn't edited here
 		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveCount(0);
@@ -54,8 +60,10 @@ test.describe('markdown mode', () => {
 		// The panel's properties follow the text
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		await modes.getByRole('tab', { name: 'Page', exact: true }).click();
 		await expect(markdownText(page)).toHaveCount(0);
+		// The page itself shows no tabs, as Notion's page has none
+		await expect(modes).toHaveCount(0);
 		await expect(editor(page)).toContainText('Tomatoes along the fence. And basil.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
@@ -90,7 +98,7 @@ test.describe('markdown mode', () => {
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`${text}\n<!-- Ask about the seeds -->\n`);
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		await page.getByRole('tab', { name: 'Page', exact: true }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
@@ -194,7 +202,7 @@ test.describe('markdown mode', () => {
 		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toHaveCount(0);
 
 		// Done leaves to the page, with the change in it
-		await page.getByRole('button', { name: 'Done', exact: true }).click();
+		await page.getByRole('tab', { name: 'Page', exact: true }).click();
 		await expect(editor(page)).toContainText('Another app added peppers.');
 	});
 });

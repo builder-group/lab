@@ -1,24 +1,15 @@
 import React from 'react';
-import { Button, Kbd } from '@/components';
 import { MarkdownText, type TMarkdownTextHandle } from '../editor';
 
 /**
- * A page's file as Markdown text, in place of its editor below the title: the whole file, frontmatter included,
- * under a bar with Done. The page view writes the typing 300 ms after it pauses and hands the file to its editor once
- * the mode is left, see `PageView` and `PageCx`.
+ * A page's file as Markdown text, in place of its editor below the title: the whole file, frontmatter included. The
+ * page's Page and Markdown tabs above it, `PageModeTabs`, say the mode and go back. The page view writes the typing
+ * 300 ms after it pauses and hands the file to its editor once the mode is left, see `PageView` and `PageCx`.
  */
 export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
-	const { initial, readOnly, autoFocus, caret, onReady, onChange, onDone } = props;
+	const { initial, readOnly, autoFocus, caret, onReady, onChange } = props;
 	return (
 		<section aria-label="Markdown" className="mt-3">
-			<div className="border-separator flex h-(--h-row-lg) items-center justify-between border-b-[0.5px]">
-				<span className="text-subtle text-xs">Markdown</span>
-				{/* The library's push button; the shortcut shows beside Done, so the way back and forth is learned */}
-				<Button onClick={onDone}>
-					Done
-					<Kbd aria-hidden>⇧⌘\</Kbd>
-				</Button>
-			</div>
 			{/* Pulled into the page's padding by its line numbers, so the text lines up with the title */}
 			<MarkdownText
 				initial={initial}
@@ -41,5 +32,4 @@ interface TMarkdownModeProps {
 	caret: number;
 	onReady: (handle: TMarkdownTextHandle | null) => void;
 	onChange: (text: string) => void;
-	onDone: () => void;
 }

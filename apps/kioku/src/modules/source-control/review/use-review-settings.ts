@@ -1,9 +1,10 @@
 import React from 'react';
 import { deviceRecord, isOneOf } from '@/environment';
 import type { TCompareWith } from '../history/CompareWith';
+import type { TPageMode } from './PageModeTabs';
 
 /** How a review shows a change: the page with its changes highlighted, or the line diff of its Markdown */
-export type TReviewMode = 'page' | 'markdown';
+export type TReviewMode = TPageMode;
 export type TDiffStyle = 'unified' | 'split';
 
 export interface TReviewSettings {
