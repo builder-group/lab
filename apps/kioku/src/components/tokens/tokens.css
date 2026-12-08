@@ -71,15 +71,16 @@
 	--gray-200: oklch(93.2% 0.0028 290);
 	/* macOS's label in dark, white at 84.7% over the page, #DCDCDC */
 	--gray-250: oklch(89.46% 0 0);
-	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the #333333 sidebar */
+	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the dark sidebar */
 	--gray-650: oklch(40% 0.0015 286.3);
-	/* Dark menus and popovers, #3B3B3B: a step over the #333333 sidebar, as macOS's menus float lighter than the window */
+	/* Dark menus and popovers, #3B3B3B, as macOS's menus float lighter than the window */
 	--gray-725: oklch(35.2% 0 0);
 	/*
-	 * macOS's dark sidebar and toolbar as they draw on a dark desktop, #333333: System Settings', Finder's and Notes'
-	 * read #353331 to #33312F in a capture, without the wallpaper's tint
+	 * The dark window, sidebar and tab band, #202020: Notion's sidebar beside its #191919 page, a step of white at about
+	 * 3%. macOS's translucent sidebar reads #333333 on a dark desktop, but its step to the page depends on the
+	 * wallpaper, and over Notion's page it draws a seam far stronger than native's or Notion's.
 	 */
-	--gray-775: oklch(32.11% 0 0);
+	--gray-775: oklch(24.35% 0 0);
 	--gray-800: oklch(25% 0.0019 286.2);
 	/* macOS's label in light, black at 84.7% over white, #272727 */
 	--gray-850: oklch(27.26% 0 0);
@@ -195,6 +196,8 @@
 	--tooltip-content: var(--macos-tooltip-text);
 	/* macOS's focus ring: the accent at half strength */
 	--focus-ring: color-mix(in srgb, var(--primary) 50%, transparent);
+	/* Where a dragged block, row or page lands: the accent's line, Notion's */
+	--drop-indicator: color-mix(in srgb, var(--primary) 40%, transparent);
 	/*
 	 * How much of the label the quieter text tiers keep, see the derived roles: muted lands on macOS's secondary label,
 	 * #808080 over white, as Notion's secondary text does
@@ -235,8 +238,8 @@
 /* MARK: - Dark theme */
 
 /*
- * The page stays Notion's #191919, since page content follows Notion, and macOS's dark chrome goes around it: the
- * window, sidebar and tabs on macOS's dark sidebar gray, lighter than the page as in native apps and Notion
+ * The page stays Notion's #191919, since page content follows Notion, and the dark chrome goes around it: the window,
+ * sidebar and tabs a step lighter than the page, as Notion's sidebar is
  */
 :root.dark,
 [data-theme-preview='dark'] {
@@ -260,12 +263,14 @@
 	--fill-ink: oklch(100% 0 0);
 	--separator-strong: oklch(100% 0 0 / 0.2);
 	--selection: color-mix(in srgb, var(--primary) 82%, black);
-	/* Muted lands on macOS's dark secondary label, #9A9A9A over the window */
-	--text-muted-strength: 65%;
-	--text-subtle-strength: 50%;
-	--text-faint-strength: 39%;
+	/* Muted lands on macOS's dark secondary label, #9D9D9D over the window, and the others a step each below it */
+	--text-muted-strength: 69%;
+	--text-subtle-strength: 56%;
+	--text-faint-strength: 46%;
 	/* Lighter in dark, as macOS's #1AA9FF beside its #007AFF, so the ring reads on a dark control */
 	--focus-ring: color-mix(in srgb, color-mix(in srgb, var(--primary), #5ac8fa) 55%, transparent);
+	/* The accent's lighter ink, so the line reads on the dark page rather than sinking into it */
+	--drop-indicator: color-mix(in srgb, var(--primary-ink) 85%, transparent);
 
 	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
 	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
@@ -324,6 +329,19 @@
 	 * strong while the window is in the background
 	 */
 	--fill-sidebar-selected: var(--macos-sidebar-selection);
+	/*
+	 * Hover in a set with a current item, tabs and the sidebar's rows: 40% of the current item's fill, so a hovered item
+	 * never reads as the current one at a glance. Native sidebars and tab rows draw no hover; Kioku's answer the pointer
+	 * as its every list does, a clear step lighter than the selection.
+	 */
+	--fill-current-hover: color-mix(in srgb, var(--fill-selected) 40%, transparent);
+	--fill-sidebar-hover: color-mix(in srgb, var(--macos-sidebar-selection) 40%, transparent);
+	/*
+	 * An accent fill under the pointer and pressed, such as a checked box's: darker in light and lighter in dark, as
+	 * macOS's controls answer a press
+	 */
+	--primary-hover: color-mix(in srgb, var(--primary), var(--fill-ink) 6%);
+	--primary-pressed: color-mix(in srgb, var(--primary), var(--fill-ink) 14%);
 }
 
 /* The window is in the background, which `LibraryProvider` marks on <html> */
@@ -367,6 +385,11 @@
 	--color-fill-pressed: var(--fill-pressed);
 	--color-fill-selected: var(--fill-selected);
 	--color-fill-sidebar-selected: var(--fill-sidebar-selected);
+	--color-fill-sidebar-hover: var(--fill-sidebar-hover);
+	--color-fill-current-hover: var(--fill-current-hover);
+	--color-primary-hover: var(--primary-hover);
+	--color-primary-pressed: var(--primary-pressed);
+	--color-drop-indicator: var(--drop-indicator);
 	--color-tooltip: var(--tooltip);
 	--color-tooltip-content: var(--tooltip-content);
 	--color-fill-strong: var(--fill-strong);
@@ -427,6 +450,12 @@
 	--radius-sidebar-row: var(--macos-sidebar-selection-radius);
 	--radius-group: var(--macos-form-card-radius);
 	--radius-panel: 12px;
+	/*
+	 * A content toolbar, over a selection or a block: a rounded rectangle concentric with its buttons' plates, the
+	 * plate's radius plus the inset around them, Notion's shape, so content chrome reads apart from the window's capsules
+	 */
+	--toolbar-inset: 2px;
+	--radius-toolbar: calc(var(--radius-button) + var(--toolbar-inset));
 	--duration-fast: 0.15s;
 	--duration-base: 0.2s;
 	--duration-slow: 0.3s;
@@ -512,6 +541,8 @@
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
 	--h-picker: 380px;
+	/* The text of an empty pane, a readable column that keeps a sentence on one line */
+	--w-empty-state: 440px;
 	/* Settings' column, System Settings': 640px inside 20px margins */
 	--w-settings-column: 680px;
 	/* Between Settings' groups, a card 56px below the one above with its heading between, as System Settings' */
@@ -839,6 +870,38 @@
 		width: 100%;
 		height: 100%;
 	}
+}
+
+/*
+ * The item a context menu belongs to, while its menu is open, as macOS outlines it: a 2px accent ring inside its edge,
+ * following its radius. `PointerMenu` marks its `at.owner` with `data-context-open`, and a `ContextMenuTrigger` is
+ * marked by Base UI while its menu shows. Outside the layers, so a part's own `outline-none` doesn't hide it. A table
+ * row's cells are opaque and its first is pinned above it, so its cells draw the ring's edges instead.
+ */
+:where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]) {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+
+:where(tr[data-context-open]) {
+	outline: none;
+}
+
+:where(tr[data-context-open] > td) {
+	--context-ring: inset 0 2px var(--primary), inset 0 -2px var(--primary);
+	box-shadow: var(--context-ring);
+}
+
+:where(tr[data-context-open] > td:first-child) {
+	box-shadow:
+		var(--context-ring),
+		inset 2px 0 var(--primary);
+}
+
+:where(tr[data-context-open] > td:last-child) {
+	box-shadow:
+		var(--context-ring),
+		inset -2px 0 var(--primary);
 }
 
 /* MARK: - Base */

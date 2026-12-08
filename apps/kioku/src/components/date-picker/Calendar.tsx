@@ -5,10 +5,11 @@ import { addDays, addMonths, weekdayIndex } from '../lib/dates';
 import { useLibrary } from '../provider/LibraryProvider';
 
 /**
- * Six weeks of days to pick from, Monday or Sunday first as the person set their week, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
- * mark the chosen day or range. Arrow keys move between days and months, Page Up and Page Down by a month, and
- * Enter picks. A range shows as one tinted band from its start to its end, and while an end is being picked, the
- * band reaches the hovered day, as in Notion.
+ * Six weeks of days to pick from, Monday or Sunday first as the person set their week, like Notion's calendar. Days
+ * are `YYYY-MM-DD`; `start` and `end` mark the chosen day or range. Each day is a circle, as Notion's and macOS's
+ * calendars draw them: the accent for a chosen one, the hover fill under the pointer. Arrow keys move between days and
+ * months, Page Up and Page Down by a month, and Enter picks. A range shows as one tinted band from its start's circle
+ * to its end's, and while an end is being picked, the band reaches the hovered day, as in Notion.
  */
 export const Calendar: React.FC<TCalendarProps> = (props) => {
 	const { start, end, previewFrom = null, today, onPick, className } = props;
@@ -119,7 +120,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 				aria-label={dates.month(first)}
 				onKeyDown={onKeyDown}
 				onPointerLeave={() => setHovered(null)}
-				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
+				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1 [--day-band:color-mix(in_oklab,var(--primary)_8%,transparent)] dark:[--day-band:color-mix(in_oklab,var(--primary)_20%,transparent)]"
 			>
 				{(isMonday ? labels.weekdays : [labels.weekdays[6], ...labels.weekdays.slice(0, 6)]).map(
 					(day) => (
@@ -134,7 +135,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 				)}
 				{cells.map((day) => {
 					const isEdge = preview != null ? day === previewFrom : day === low || day === high;
-					// One band from the range's start to its end, rounded only there, as in Notion
+					// One band from the range's start to its end, as in Notion
 					const band =
 						preview ?? (low != null && high != null && low !== high ? { low, high } : null);
 					const isInBand = band != null && day >= band.low && day <= band.high;
@@ -155,23 +156,23 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'group/day focus-visible:outline-ring-inset flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none',
-								isInBand
-									? cn(
-											'bg-primary/8 dark:bg-primary/20',
-											day === band.low && 'rounded-l',
-											day === band.high && 'rounded-r'
-										)
-									: 'rounded'
+								'group/day flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none',
+								// The band runs from the start's middle to the end's, under their circles
+								isInBand &&
+									(day === band.low
+										? 'bg-[linear-gradient(to_right,transparent_50%,var(--day-band)_50%)]'
+										: day === band.high
+											? 'bg-[linear-gradient(to_left,transparent_50%,var(--day-band)_50%)]'
+											: 'bg-(--day-band)')
 							)}
 						>
 							<span
 								className={cn(
-									'flex size-full items-center justify-center rounded transition-colors duration-100',
+									'group-focus-visible/day:outline-ring flex size-(--h-row) items-center justify-center rounded-full transition-colors duration-100',
 									isEdge
 										? 'bg-primary text-primary-content'
 										: isInBand
-											? 'text-base-content'
+											? 'text-base-content group-hover/day:bg-fill-hover group-active/day:bg-fill-pressed'
 											: cn(
 													'group-hover/day:bg-fill-hover group-active/day:bg-fill-pressed',
 													isOutside ? 'text-faint' : 'text-base-content'

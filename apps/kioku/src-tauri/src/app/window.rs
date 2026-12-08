@@ -9,7 +9,7 @@ use tauri::{LogicalPosition, TitleBarStyle};
 // The window's background, the chrome's `--base-300` in the UI library's tokens, so the window never flashes before it
 // paints
 const BACKGROUND_LIGHT: Color = Color(0xF6, 0xF6, 0xF6, 0xFF);
-const BACKGROUND_DARK: Color = Color(0x33, 0x33, 0x33, 0xFF);
+const BACKGROUND_DARK: Color = Color(0x20, 0x20, 0x20, 0xFF);
 
 /// The origins the window's page runs on: `tauri://localhost`, and in a debug build the dev server's, as `tauri dev`
 /// shows it. Only these may frame the YouTube player page and read `kioku-file:` answers.

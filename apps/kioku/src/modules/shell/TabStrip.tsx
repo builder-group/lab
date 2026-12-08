@@ -23,6 +23,7 @@ import {
 	PlusIcon,
 	SettingsIcon,
 	ToolbarCapsule,
+	WINDOW_TAB,
 	XIcon
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
@@ -44,10 +45,9 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * The 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward on
- * one capsule in a column as wide as the sidebar, Home on a round plate, then the tabs as floating chips and New tab
- * on a round plate, macOS 27's toolbar without glass at the tabs' height. The current tab is a card on the popover
- * surface; the others sit on the panel surface until hovered. Tabs share the width from 180px down to 100px, then
- * scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
+ * one capsule in a column as wide as the sidebar, Home on a round plate, then the tabs, the library's `WINDOW_TAB`, and
+ * New tab on a round plate, macOS 27's toolbar without glass at the tabs' height. Tabs share the width from 180px down
+ * to 100px, then scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
  */
 export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -254,22 +254,18 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		</span>
 	);
 
-	// A chip: the current tab is a card on the overlay surface in medium weight, the others sit on the window's band,
-	// as a Mac's tabs do, filled under the pointer. It grows in from nothing when it opens, and shrinks away when it
-	// closes.
+	// The library's window tab, which grows in from nothing when it opens and shrinks away when it closes
 	const chip = cn(
-		'group/tab relative flex h-(--h-row) w-45 min-w-25 shrink items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-normal select-none',
-		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
-		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
-		isCurrent
-			? 'text-base-content shadow-card border-(--card-edge) font-medium [--tab-surface:var(--overlay)]'
-			: 'text-muted hover:text-base-content border-transparent [--tab-surface:var(--base-300)] hover:[--tab-surface:var(--chrome-hover)]'
+		WINDOW_TAB,
+		'group/tab relative flex h-(--h-row) w-45 max-w-45 min-w-25 shrink items-center overflow-hidden data-dragging:z-10',
+		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0'
 	);
 
 	if (isLeaving) {
 		return (
 			<div
 				aria-hidden
+				data-selected={isCurrent ? '' : undefined}
 				className={cn(chip, 'pointer-events-none -mr-1.5 max-w-0 min-w-0 opacity-0')}
 			>
 				{face}
@@ -284,6 +280,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					<div
 						role="tab"
 						aria-selected={isCurrent}
+						data-selected={isCurrent ? '' : undefined}
 						aria-label={title}
 						tabIndex={0}
 						onPointerDown={onPointerDown}

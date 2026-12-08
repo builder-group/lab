@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Input, Popover, PopoverContent, tellError, type TIcon } from '@/components';
+import { Button, Input, Popover, PopoverContent, Tab, tellError, type TIcon } from '@/components';
 import { cn, focusOnMount } from '@/lib';
 import type { TBlockHost } from '../../spec';
 
@@ -99,20 +99,20 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 					initialFocus={false}
 				>
 					{tabs.length > 1 ? (
-						<div role="tablist" className="kioku-media-tabs">
+						<div
+							role="tablist"
+							className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+						>
 							{tabs.map((value) => (
-								<Button
+								<Tab
 									key={value}
-									variant="bare"
-									size="auto"
 									role="tab"
+									isCurrent={tab === value}
 									aria-selected={tab === value}
-									// media.css draws the tab
-									className="kioku-media-tab border-0"
 									onClick={() => setTab(value)}
 								>
 									{value === 'upload' ? 'Upload' : 'Link'}
-								</Button>
+								</Tab>
 							))}
 						</div>
 					) : null}

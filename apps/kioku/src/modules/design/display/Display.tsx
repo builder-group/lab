@@ -149,10 +149,24 @@ const Display: React.FC = () => (
 				<Spinner />
 			</Row>
 			{EMPTY_STATE_VARIANTS.map((variant) => (
-				<Row key={variant} label={`EmptyState ${variant}`} rule={EMPTY_RULES[variant]}>
-					<EmptyState variant={variant} title="No deleted pages yet" className="w-64">
-						{variant === 'boxed' ? 'Pages you move to Trash show here.' : null}
-					</EmptyState>
+				<Row
+					key={variant}
+					label={`EmptyState ${variant}`}
+					rule={EMPTY_RULES[variant]}
+					isWide={variant === 'pane'}
+				>
+					{variant === 'pane' ? (
+						<div className="bg-base-200 border-separator flex h-32 w-full rounded border-[0.5px]">
+							<EmptyState
+								variant="pane"
+								title="Choose a change or a version in the sidebar to see it here."
+							/>
+						</div>
+					) : (
+						<EmptyState variant={variant} title="No deleted pages yet" className="w-64">
+							{variant === 'boxed' ? 'Pages you move to Trash show here.' : null}
+						</EmptyState>
+					)}
 				</Row>
 			))}
 			<Row
@@ -175,6 +189,7 @@ const KBD_RULES: Record<(typeof KBD_VARIANTS)[number], string> = {
 const EMPTY_RULES: Record<(typeof EMPTY_STATE_VARIANTS)[number], string> = {
 	list: 'Inside a list, where its rows would be',
 	panel: 'Centered in a panel with room around it',
+	pane: 'A whole pane with nothing to show: centered both ways, at a readable width that keeps a sentence on one line',
 	boxed: 'With a hairline, where the empty space needs an edge, and a line on what to do'
 };
 

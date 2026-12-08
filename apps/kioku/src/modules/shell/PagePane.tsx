@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, FloatingBarHost, InfoIcon, TableOfContentsIcon, Tooltip } from '@/components';
+import { FloatingBarHost, InfoIcon, Tab, TableOfContentsIcon, Tooltip } from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelSlot, TPagePanelView } from '../page';
 import { useWorkspace } from '../workspace';
@@ -102,17 +102,15 @@ export const PagePane: React.FC<TPagePaneProps> = (props) => {
 						{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
 						{VIEWS.filter((v) => panel.views.includes(v.view)).map((v) => (
 							<Tooltip key={v.view} content={v.hint}>
-								<Button
-									variant="ghost"
+								<Tab
 									size="large"
-									data-selected={v.view === view ? '' : undefined}
+									isCurrent={v.view === view}
 									aria-pressed={v.view === view}
 									onClick={() => shell.showPagePanel(v.view, pane)}
-									className="text-muted gap-1.5 text-sm"
 								>
 									<v.icon />
 									{v.label}
-								</Button>
+								</Tab>
 							</Tooltip>
 						))}
 					</SideSurfaceBar>

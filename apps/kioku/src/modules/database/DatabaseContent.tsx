@@ -76,14 +76,16 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	const rowMenu = useRowMenu();
-	// A right-click on a row or card opens its menu; on one of the selected rows, the menu acts on all of them
+	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
+	// on all of them
 	const onContextMenu = (event: React.MouseEvent): void => {
 		const target = event.target as HTMLElement;
-		const path = target.closest('[data-row-path]')?.getAttribute('data-row-path');
+		const row = target.closest('[data-row-path]');
+		const path = row?.getAttribute('data-row-path');
 		if (path == null || target.closest('input, textarea, [contenteditable="true"]') != null) {
 			return;
 		}
-		rowMenu.open(event, selected.has(path) ? [...selected] : [path]);
+		rowMenu.open(event, selected.has(path) ? [...selected] : [path], row);
 	};
 	const menu = (
 		<RowMenu

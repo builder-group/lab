@@ -145,7 +145,8 @@ test.describe('sync', () => {
 		const address = page
 			.getByRole('main', { name: 'Settings: Versions and backup' })
 			.getByRole('textbox', { name: 'Repository address' });
-		await expect(address).toBeFocused();
+		// Arriving at the section leaves focus where it was; only ⌘K's jump to a setting focuses its control
+		await expect(address).not.toBeFocused();
 		await address.fill('https://example.com/notes.git');
 		await settled(page);
 		await expect(address).toHaveValue('https://example.com/notes.git');

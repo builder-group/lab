@@ -19,6 +19,7 @@ import {
 	IconButton,
 	InfoIcon,
 	ItalicIcon,
+	ListIcon,
 	PAGE_FRAME_WIDTHS,
 	PageFrame,
 	PlusIcon,
@@ -30,7 +31,12 @@ import {
 	SettingsHeader,
 	SidebarRow,
 	SidebarSection,
+	SquareKanbanIcon,
 	Switch,
+	Tab,
+	TAB_SIZES,
+	Table2Icon,
+	TableOfContentsIcon,
 	Tile,
 	TILE_SIZES,
 	Toolbar,
@@ -40,6 +46,7 @@ import {
 	Trash2Icon,
 	TreeRow,
 	UnderlineIcon,
+	WINDOW_TAB,
 	WindowHeader,
 	WrapTextIcon
 } from '@/components';
@@ -146,7 +153,7 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="A side surface's bar"
-				rule="The peek's and the page panel's: close first, then the surface's own controls, a labeled button taking the bar's 18px icon"
+				rule="The peek's and the page panel's: close first, then the surface's own controls, such as the panel's tabs"
 				isWide
 			>
 				<Card className="w-full">
@@ -158,14 +165,14 @@ const Layout: React.FC = () => (
 							</IconButton>
 						}
 					>
-						<Button variant="ghost" size="large" data-selected="" className="gap-1.5">
+						<Tab size="large" isCurrent>
 							<InfoIcon />
 							Info
-						</Button>
-						<Button variant="ghost" size="large" className="gap-1.5">
-							<HistoryIcon />
-							History
-						</Button>
+						</Tab>
+						<Tab size="large">
+							<TableOfContentsIcon />
+							Contents
+						</Tab>
 					</WindowHeader>
 				</Card>
 			</Row>
@@ -205,10 +212,10 @@ const Layout: React.FC = () => (
 			</Row>
 			<Row
 				label="States"
-				rule="The hover fill under the pointer, the selected fill for the open page, the same while the window is in the background, and the inner ring on keyboard focus"
+				rule="Under the pointer a light fill, 40% of the selection, so it never reads as a second one; the selection for the open page, half as strong while the window is in the background; pressed, the selection it takes; the inner ring on keyboard focus; the accent ring while its context menu is open"
 			>
 				<div className="bg-base-300 rounded p-2.5">
-					<States states={['rest', 'hover', 'focus']}>
+					<States states={['rest', 'hover', 'pressed', 'focus', 'menu open']}>
 						{(pin) => (
 							<SidebarRow {...pin} className="w-44">
 								<FileTextIcon />
@@ -229,10 +236,75 @@ const Layout: React.FC = () => (
 				</div>
 			</Row>
 			<Row
+				label="Hover beside the selection"
+				rule="A hovered row next to the open page's stays a clear step lighter, with 1px clear between their fills"
+			>
+				<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
+					<SidebarRow isActive>
+						<FileTextIcon />
+						Garden plan
+					</SidebarRow>
+					<SidebarRow data-pin="hover">
+						<FileTextIcon />
+						Reading list
+					</SidebarRow>
+				</div>
+			</Row>
+			<Row
 				label="ResizeRail"
 				rule="Unseen until hovered; drag or Tab and the arrow keys resize in 16px steps"
 			>
 				<RailExample />
+			</Row>
+		</Section>
+		<Section
+			title="Tab"
+			doc="One look for every row of tabs inside the window that switches what a pane shows: a database's views, the page panel's Info and Contents, the sidebar's modes, a picker's Emoji and Upload. A choice of value is a SegmentedControl."
+			props="isCurrent · size: regular | large · and a button's; tabVariants for a part with its own element, WINDOW_TAB for the window's tabs"
+		>
+			{TAB_SIZES.map((size) => (
+				<Row key={size} label={size} rule={TAB_SIZE_RULES[size]}>
+					<div className="flex items-center gap-0.5">
+						<Tab size={size} isCurrent>
+							<Table2Icon />
+							Table
+						</Tab>
+						<Tab size={size}>
+							<SquareKanbanIcon />
+							Board
+						</Tab>
+						<Tab size={size}>
+							<ListIcon />
+							List
+						</Tab>
+					</div>
+				</Row>
+			))}
+			<Row
+				label="States"
+				rule="The current tab the selected fill and the label color; the others the secondary label, under the pointer a fill 40% of the current one's, pressed the hover fill, the inner ring on keyboard focus"
+			>
+				<States states={['rest', 'hover', 'pressed', 'focus', 'selected']}>
+					{(pin) => <Tab {...pin}>Board</Tab>}
+				</States>
+			</Row>
+			<Row
+				label="Window tabs"
+				rule="The tab band's own, Safari 27's without glass: the current tab a raised card on the overlay surface in medium weight, the others on the band, filled with the band's hover gray under the pointer, a clear step under the current card; the accent ring while the context menu is open"
+			>
+				<div className="bg-base-300 flex items-center gap-1.5 rounded p-1.5">
+					<States states={['rest', 'hover', 'selected', 'menu open']}>
+						{(pin) => (
+							<div
+								{...pin}
+								className={cn(WINDOW_TAB, 'flex h-(--h-row) w-32 items-center gap-1.5 px-2.5')}
+							>
+								<FileTextIcon className="size-(--icon-row)" />
+								Garden plan
+							</div>
+						)}
+					</States>
+				</div>
 			</Row>
 		</Section>
 		<Section
@@ -241,7 +313,7 @@ const Layout: React.FC = () => (
 		>
 			<Row
 				label="Over selected text"
-				rule="28px, the regular buttons a block's toolbar has, as every control in a page: a menu button for Turn into, then ghost buttons with page content's 16px icons, an applied mark selected, groups split by hairlines"
+				rule="28px, the regular buttons a block's toolbar has, as every control in a page: a menu button for Turn into, then ghost buttons with page content's 16px icons, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with its buttons' plates, Notion's shape"
 			>
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
@@ -446,8 +518,9 @@ const SidebarExample: React.FC = () => {
 				}
 			/>
 			{isOpen ? (
-				<>
+				<div role="tree" aria-label="Private" className="flex flex-col">
 					<TreeRow
+						tabIndex={0}
 						icon={<FileTextIcon />}
 						isExpanded={isExpanded}
 						onExpandedChange={setIsExpanded}
@@ -479,7 +552,7 @@ const SidebarExample: React.FC = () => {
 					>
 						<span className="label-fade flex-1">Garden</span>
 					</TreeRow>
-				</>
+				</div>
 			) : null}
 			<SidebarSection
 				label="Changes"
@@ -512,6 +585,12 @@ const TILE_SIZE_RULES: Record<(typeof TILE_SIZES)[number], string> = {
 	sm: "A page: its icon over a short band, as Notion's Recently visited"
 };
 
+const TAB_SIZE_RULES: Record<(typeof TAB_SIZES)[number], string> = {
+	regular: "Inside content and popovers: a database's views, a picker's Emoji and Upload",
+	large:
+		"In a top bar beside its 28px plates: the page panel's Info and Contents, the sidebar's modes"
+};
+
 const FRAME_RULES: Record<(typeof PAGE_FRAME_WIDTHS)[number], string> = {
 	page: "Notion's 708px of text, about 70 characters a line",
 	wide: 'A page that holds tables, and this page',
@@ -528,6 +607,7 @@ export const LAYOUT: TCategoryContent = {
 		SidebarRow,
 		SidebarSection,
 		TreeRow,
+		Tab,
 		ResizeRail,
 		FloatingBarHost,
 		FloatingBar,

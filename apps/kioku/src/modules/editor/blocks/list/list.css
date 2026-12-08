@@ -97,9 +97,24 @@
 	background: var(--primary);
 }
 
-/* Pressed, darker as macOS's check box under a click, the library's `CHECKBOX_BOX` alike */
-.kioku-kernel [data-kind='todo'] > .kk-lead:active::before {
-	filter: brightness(0.9);
+/*
+ * Under the pointer and pressed, the library's `CHECKBOX_BOX` alike: the hover fill on an empty box, as Notion's, and a
+ * step of the accent on a done one; pressed a step more, darker in light and lighter in dark, as macOS's
+ */
+.kioku-kernel [data-kind='todo']:not([data-checked]) > .kk-lead:hover::before {
+	background: var(--surface-hover);
+}
+
+.kioku-kernel [data-kind='todo']:not([data-checked]) > .kk-lead:active::before {
+	background: var(--surface-pressed);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead:hover::before {
+	background: var(--primary-hover);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead:active::before {
+	background: var(--primary-pressed);
 }
 
 /* The check, Lucide's at 12 of the box's 16 with the check box's bold stroke, as the library's `CheckIcon` draws it */

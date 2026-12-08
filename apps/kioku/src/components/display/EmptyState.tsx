@@ -4,9 +4,10 @@ import { cn } from '../lib';
 import { Spinner } from './Spinner';
 
 /**
- * Text that stands in for an empty list: plain in a list or panel, or `boxed` with a hairline where the
- * empty space needs an edge. While the list loads, `isLoading` shows a spinner in the same place, after a moment, so a
- * quick load shows nothing, as macOS's progress indicators wait.
+ * Text that stands in for an empty list: plain in a list or panel, `pane` for a whole pane with nothing to show,
+ * centered both ways in it at a readable width, as native apps and Notion center an empty pane's message, or `boxed`
+ * with a hairline where the empty space needs an edge. While the list loads, `isLoading` shows a spinner in the same
+ * place, after a moment, so a quick load shows nothing, as macOS's progress indicators wait.
  */
 export const EmptyState: React.FC<TEmptyStateProps> = (props) => {
 	const { variant, title, children, isLoading = false, className } = props;
@@ -25,6 +26,8 @@ export const EmptyState: React.FC<TEmptyStateProps> = (props) => {
 					<p className="text-base-content text-sm font-medium">{title}</p>
 					{children != null ? <p className="text-subtle text-sm font-normal">{children}</p> : null}
 				</>
+			) : variant === 'pane' ? (
+				<p className="max-w-(--w-empty-state)">{title}</p>
 			) : (
 				title
 			)}
@@ -52,13 +55,15 @@ function useIsSlow(isLoading: boolean): boolean {
 }
 
 // The looks, which Settings › Components shows each of
-export const EMPTY_STATE_VARIANTS = ['list', 'panel', 'boxed'] as const;
+export const EMPTY_STATE_VARIANTS = ['list', 'panel', 'pane', 'boxed'] as const;
 
 const emptyStateVariants = cva('', {
 	variants: {
 		variant: {
 			list: 'text-subtle px-2 py-3 text-sm font-normal',
 			panel: 'text-subtle px-2 py-10 text-center text-sm',
+			// The pane's whole room, its message in the middle; the column's width keeps a short line on one line
+			pane: 'text-subtle flex min-h-0 flex-1 items-center justify-center px-6 py-10 text-center text-sm text-balance',
 			boxed:
 				'border-separator flex flex-col items-center gap-0.5 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
 		} satisfies Record<(typeof EMPTY_STATE_VARIANTS)[number], string>

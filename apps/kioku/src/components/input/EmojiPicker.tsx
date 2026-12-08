@@ -18,6 +18,7 @@ import {
 	VolleyballIcon,
 	type TIcon
 } from '../display/icons';
+import { Tab } from '../layout/Tabs';
 import { cn } from '../lib/cn';
 import { focusOnMount } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
@@ -69,7 +70,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 					placeholder={labels.emoji.filterPlaceholder}
 					aria-label={labels.emoji.filter}
 					onInput={(event) => setQuery(event.currentTarget.value)}
-					className={cn(inputVariants(), '[&::-webkit-search-cancel-button]:hidden')}
+					className={cn(
+						inputVariants({ variant: 'filter' }),
+						'[&::-webkit-search-cancel-button]:hidden'
+					)}
 				/>
 				<Tooltip content={labels.emoji.skinTone}>
 					<Picker.SkinToneSelector
@@ -135,17 +139,15 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
 			>
 				{TABS.map((value) => (
-					<Button
+					<Tab
 						key={value}
 						role="tab"
-						size="regular"
-						variant="ghost"
+						isCurrent={tab === value}
 						aria-selected={tab === value}
-						data-selected={tab === value ? '' : undefined}
 						onClick={() => setTab(value)}
 					>
 						{value === 'emoji' ? labels.emoji.emojiTab : labels.emoji.uploadTab}
-					</Button>
+					</Tab>
 				))}
 				<span className="flex-1" />
 				{remove}

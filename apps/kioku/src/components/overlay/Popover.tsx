@@ -7,7 +7,7 @@ import { IconButton } from '../input/Button';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
-import { RememberFocus, useFocusReturn } from './focus-return';
+import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 import {
 	Row,
@@ -49,14 +49,28 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		collisionAvoidance = AVOID_COLLISIONS,
 		hasArrow = false,
 		isInPlace = false,
+		initialFocus,
 		finalFocus,
 		className,
 		children,
 		onKeyDown,
+		ref,
 		...rest
 	} = props;
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
+	const popupRef = React.useRef<HTMLDivElement | null>(null);
+	const setPopup = React.useCallback(
+		(element: HTMLDivElement | null) => {
+			popupRef.current = element;
+			if (typeof ref === 'function') {
+				ref(element);
+			} else if (ref != null) {
+				ref.current = element;
+			}
+		},
+		[ref]
+	);
 	return (
 		<PopoverPrimitive.Portal container={usePortalContainer()}>
 			<PopoverPrimitive.Positioner
@@ -77,6 +91,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 				className="z-(--z-overlay-content) outline-none"
 			>
 				<PopoverPrimitive.Popup
+					ref={setPopup}
 					data-slot="popover"
 					className={cn(
 						OVERLAY_SURFACE,
@@ -85,6 +100,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						isInPlace && 'rounded-(--radius-in-place)',
 						className
 					)}
+					initialFocus={initialFocus ?? (() => initialFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					onKeyDown={(event) => {
 						onKeyDown?.(event);
@@ -153,10 +169,14 @@ function moveAmongRows(event: React.KeyboardEvent<HTMLElement>): void {
 		(stop) => stop.closest('[data-slot="popover"]') === popup
 	);
 	const at = stops.indexOf(target);
-	if (at === -1 || !stops.some((stop) => !(stop instanceof HTMLInputElement))) {
+	// From the popover itself, which has focus when it holds no field or control to start on, ↓ starts at the top
+	const isFromPopup = target === popup;
+	if ((at === -1 && !isFromPopup) || !stops.some((stop) => !(stop instanceof HTMLInputElement))) {
 		return;
 	}
-	const next = stops[(at + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length];
+	const next = isFromPopup
+		? stops.at(event.key === 'ArrowDown' ? 0 : -1)
+		: stops[(at + (event.key === 'ArrowDown' ? 1 : -1) + stops.length) % stops.length];
 	if (next != null && next !== target) {
 		event.preventDefault();
 		next.focus();
@@ -522,7 +542,13 @@ export const PopoverHeader: React.FC<TPopoverHeaderProps> = (props) => {
 				>
 					{title}
 				</span>
-				<IconButton label={labels.close} size="small" onClick={onClose} className="relative -mr-1">
+				<IconButton
+					data-close=""
+					label={labels.close}
+					size="small"
+					onClick={onClose}
+					className="relative -mr-1"
+				>
 					<XIcon />
 				</IconButton>
 			</div>

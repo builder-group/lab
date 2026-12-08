@@ -370,7 +370,7 @@ Page text reads as rendered Markdown with Notion's type scale, set once as `--co
 
 ## Tabs and the top bar
 
-- Tabs sit in the window's top band as floating chips: the current one a card with a hairline and shadow, the others on the panel surface until hovered, the title fading out at its end and the close button on hover: **untested**
+- Tabs sit in the window's top band as floating chips: the current one a card with a hairline and shadow, the others on the band until hovered, the title fading out at its end and the close button on hover: **untested**
 - Tabs share the width from 180px down to 100px, then scroll, and grow in and shrink away as they open and close: **untested**
 - ⌘-click opens a page in a tab behind the current one, ⌘⇧-click in front: [tabs › should open a ⌘-clicked page in a tab behind, and switch tabs by clicking and by shortcut](../tests/e2e/shell/tabs.e2e.ts)
 - Tabs switch by click, ⌘1 to ⌘9, ⌃Tab and ⌘⇧[ and ⌘⇧]: [tabs › should open a ⌘-clicked page in a tab behind, and switch tabs by clicking and by shortcut](../tests/e2e/shell/tabs.e2e.ts)

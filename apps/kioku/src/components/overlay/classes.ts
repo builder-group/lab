@@ -1,3 +1,5 @@
+import { cn } from '../lib';
+
 // The menu classes, shared by menus, popovers, selects and pickers so every floating surface looks and moves the same
 
 /**
@@ -40,7 +42,12 @@ export const OVERLAY_SEPARATOR =
 
 /**
  * The check box, macOS's: 16px, 14 in a menu's row or a Settings row, radius 4, its edge at the strong separator, the
- * accent when checked, darker while pressed
+ * accent when checked. Under the pointer it takes the hover fill, as Notion's to-do does, and an accent box a step of
+ * the accent; pressed, a step more, darker in light and lighter in dark, as macOS's controls answer a press.
  */
-export const CHECKBOX_BOX =
-	'ui-scaled border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent active:brightness-90';
+export const CHECKBOX_BOX = cn(
+	'ui-scaled border-separator-strong bg-base-100 text-primary-content relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100',
+	'not-data-checked:not-data-indeterminate:hover:bg-surface-hover not-data-checked:not-data-indeterminate:active:bg-surface-pressed',
+	'data-checked:bg-primary data-indeterminate:bg-primary data-checked:border-transparent data-indeterminate:border-transparent',
+	'data-checked:hover:bg-primary-hover data-indeterminate:hover:bg-primary-hover data-checked:active:bg-primary-pressed data-indeterminate:active:bg-primary-pressed'
+);

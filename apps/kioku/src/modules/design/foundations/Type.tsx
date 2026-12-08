@@ -50,7 +50,11 @@ const TypeList: React.FC<{ tokens: { name: string; value: string }[]; prefix: st
 					<span className="text-subtle w-28 shrink-0 text-xs">
 						{shortName(token, prefix)} · {token.value}
 					</span>
-					<span className="text-base-content truncate" style={{ fontSize: `var(${token.name})` }}>
+					{/* A line as tall as its size, so a large sample isn't cut through its glyphs */}
+					<span
+						className="text-base-content truncate leading-[1.3]"
+						style={{ fontSize: `var(${token.name})` }}
+					>
 						Notes in plain files you own
 					</span>
 				</div>

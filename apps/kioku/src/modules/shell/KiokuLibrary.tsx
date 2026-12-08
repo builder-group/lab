@@ -84,7 +84,7 @@ const STORAGE: TLibraryStorage = { record: deviceRecord };
 const DATES: TLibraryDates = { day: fullDay, month: monthTitle };
 
 // The window's background behind the page, the chrome's `--base-300`, see src-tauri/src/app/window.rs
-const WINDOW_BACKGROUND = { light: '#F6F6F6', dark: '#333333' } as const;
+const WINDOW_BACKGROUND = { light: '#F6F6F6', dark: '#202020' } as const;
 
 /** Native menus, the title bar and the window's background follow the page's theme */
 function applyNativeTheme(theme: TTheme, isDark: boolean): void {

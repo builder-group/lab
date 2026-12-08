@@ -6,4 +6,5 @@ export * from './SettingsGroup';
 export * from './Toolbar';
 export * from './Sidebar';
 export * from './WindowHeader';
+export * from './Tabs';
 export * from './Tile';

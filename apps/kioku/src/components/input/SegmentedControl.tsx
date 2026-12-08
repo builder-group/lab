@@ -4,40 +4,21 @@ import React from 'react';
 import { cn } from '../lib';
 
 /**
- * Picks one of two to four options shown side by side, such as Light, Dark and System: macOS's segmented control, a
- * regular control 24px tall, its options 20px on a 2px inset, with a plate under the chosen one that slides to the
- * next. `large`, 28, is its top bar size, a capsule as the bar's plates are. For a choice of values only, never for
- * switching views, which are tabs.
+ * Picks one of two to four options shown side by side, such as Light, Dark and System: macOS 27's segmented control, a
+ * regular control 24px tall on the control fill, its options of one width. The chosen one is filled with the accent at
+ * the track's full height, with a white label, and a 1px separator stands between two neighbors that aren't chosen.
+ * Native draws no hover; Kioku's other options take the hover fill under the pointer and the pressed fill while pressed,
+ * as every control of Kioku's answers the pointer, and the chosen one darkens in light and lightens in dark while
+ * pressed. `large`, 28, is its top bar size, a capsule as macOS's large controls are. For a choice of values only, never
+ * for switching what a pane shows, which is a `Tab`.
  */
 export const SegmentedControl = <GValue extends string>(
 	props: TSegmentedControlProps<GValue>
 ): React.ReactElement => {
 	const { value, onValueChange, options, label, size = 'regular', className } = props;
 	const isLarge = size === 'large';
-	const groupRef = React.useRef<HTMLDivElement>(null);
-	const [plate, setPlate] = React.useState<{ left: number; width: number } | null>(null);
-
-	React.useLayoutEffect(() => {
-		const group = groupRef.current;
-		if (group == null) {
-			return;
-		}
-		const measure = (): void => {
-			const selected = group.querySelector<HTMLElement>('[data-selected]');
-			if (selected != null) {
-				setPlate({ left: selected.offsetLeft, width: selected.offsetWidth });
-			}
-		};
-		measure();
-		// Again when its options change width, as with Interface size
-		const observer = new ResizeObserver(measure);
-		observer.observe(group);
-		return () => observer.disconnect();
-	}, [value, options]);
-
 	return (
 		<ToggleGroupPrimitive
-			ref={groupRef}
 			aria-label={label}
 			data-slot="segmented-control"
 			value={[value]}
@@ -51,32 +32,17 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'bg-fill-control relative flex w-fit items-center p-0.5',
+				'bg-fill-control grid w-fit auto-cols-fr grid-flow-col items-stretch',
 				isLarge ? 'h-(--h-control-large) rounded-full' : 'h-(--h-control-regular) rounded',
 				className
 			)}
 		>
-			{plate != null ? (
-				<span
-					aria-hidden
-					style={{ left: plate.left, width: plate.width }}
-					className={cn(
-						'bg-control shadow-plate duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 transition-[left,width] dark:shadow-none',
-						isLarge ? 'rounded-full' : 'rounded-(--radius-row)'
-					)}
-				/>
-			) : null}
 			{options.map((option) => (
 				<TogglePrimitive
 					key={option.value}
 					value={option.value}
 					data-selected={option.value === value ? '' : undefined}
-					className={cn(
-						'text-muted hover:text-base-content data-selected:text-base-content focus-visible:outline-ring relative flex h-full items-center justify-center px-2.5 text-sm whitespace-nowrap transition-colors duration-100 outline-none select-none',
-						// The sliding plate draws the chosen one; before it is measured, the option draws its own
-						isLarge ? 'rounded-full px-3' : 'rounded-(--radius-row)',
-						plate == null && 'data-selected:bg-control data-selected:shadow-plate'
-					)}
+					className={cn(SEGMENT, isLarge ? 'rounded-full px-3.5' : 'rounded px-2.5')}
 				>
 					{option.label}
 				</TogglePrimitive>
@@ -84,6 +50,18 @@ export const SegmentedControl = <GValue extends string>(
 		</ToggleGroupPrimitive>
 	);
 };
+
+/*
+ * An option: the label color on the track, the hover and pressed fills over it, the accent when chosen. Its separator,
+ * at its start, shows only between two options that aren't chosen and aren't under the pointer, as macOS's.
+ */
+const SEGMENT = cn(
+	'text-base-content focus-visible:outline-ring relative flex items-center justify-center text-sm whitespace-nowrap transition-colors duration-100 outline-none select-none',
+	'not-data-selected:hover:bg-fill-hover not-data-selected:active:bg-fill-pressed',
+	'data-selected:bg-primary data-selected:text-primary-content data-selected:active:bg-primary-pressed',
+	"before:bg-separator-strong dark:before:bg-separator before:absolute before:inset-y-1.5 before:left-0 before:w-px before:content-['']",
+	'first:before:hidden hover:before:hidden data-selected:before:hidden [:hover+&]:before:hidden [[data-selected]+&]:before:hidden'
+);
 
 export interface TSegmentedControlProps<GValue extends string> {
 	value: GValue;

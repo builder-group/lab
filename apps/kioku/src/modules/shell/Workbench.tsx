@@ -128,8 +128,8 @@ const VersionsEmpty: React.FC = () => {
 				<span className="text-base-content truncate px-1 text-sm">Versions</span>
 			</WindowHeader>
 			<EmptyState
+				variant="pane"
 				title="Choose a change or a version in the sidebar to see it here."
-				className="mx-auto max-w-xs pt-24"
 			/>
 		</div>
 	);

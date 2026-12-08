@@ -284,7 +284,9 @@ export const MenuSubContent: React.FC<
 
 /**
  * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
- * `onClose` clears it. For rows of a list or table, where one menu serves every row.
+ * `onClose` clears it. For rows of a list or table, where one menu serves every row. `at.owner`, the item the menu
+ * belongs to, such as the right-clicked row, is marked with `data-context-open` while the menu is open, which draws
+ * macOS's accent ring inside it, see `tokens.css`.
  */
 export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 	const { at, onClose, className, children } = props;
@@ -292,6 +294,14 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
 		[at]
 	);
+	const owner = at?.owner ?? null;
+	React.useEffect(() => {
+		if (owner == null) {
+			return;
+		}
+		owner.setAttribute('data-context-open', '');
+		return () => owner.removeAttribute('data-context-open');
+	}, [owner]);
 	return (
 		<MenuPrimitive.Root
 			open={at != null}
@@ -322,14 +332,20 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 };
 
 export interface TPointerMenuProps {
-	/** Where the menu opens, in the window's coordinates; `null` closes it */
-	at: { x: number; y: number } | null;
+	/**
+	 * Where the menu opens, in the window's coordinates, and the item it belongs to, marked while it is open; `null`
+	 * closes it
+	 */
+	at: { x: number; y: number; owner?: Element | null } | null;
 	onClose: () => void;
 	className?: string;
 	children: React.ReactNode;
 }
 
-/** A menu at the pointer on right click, with the same rows as `Menu` */
+/**
+ * A menu at the pointer on right click, with the same rows as `Menu`. Its trigger is marked while it is open, as
+ * `PointerMenu`'s owner is, see `tokens.css`.
+ */
 export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
 	return <ContextMenuPrimitive.Root {...props} />;
 };
