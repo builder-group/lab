@@ -31,8 +31,8 @@ export const Fields: React.FC = () => (
 	<>
 		<Section
 			title="Input"
-			doc="A text field, macOS's: a 1px edge at the strong separator on the field's fill, macOS's focus ring around it while it has the caret"
-			props="variant: default | blank | ghost | cell · font: sans | mono | numeric · and an input's"
+			doc="A text field, macOS's: a 1px edge at the separator on the field's fill; a field that edits a value draws macOS's focus ring while it has the caret, a field that filters a list draws none"
+			props="variant: default | filter | blank | ghost | cell · font: sans | mono | numeric · and an input's"
 		>
 			{INPUT_VARIANTS.map((variant) => (
 				<Row key={variant} label={variant} rule={INPUT_RULES[variant]}>
@@ -212,7 +212,7 @@ const SegmentedRows: React.FC = () => {
 	return (
 		<Row
 			label="SegmentedControl"
-			rule="macOS's, 24 in all: options 20 on a 2px inset, the chosen one's plate sliding to the next; for two to four values, never for views. Props: value, onValueChange, options, label"
+			rule="macOS 27's, 24 in all: options of one width on the control fill, the chosen one filled with the accent at full height, a separator between two that aren't chosen; for two to four values, never for views, which are tabs. Props: value, onValueChange, options, label, size"
 		>
 			<SegmentedControl value={value} onValueChange={setValue} options={THEME_OPTIONS} />
 		</Row>
@@ -268,7 +268,10 @@ const SliderRow: React.FC = () => {
 };
 
 const INPUT_RULES: Record<TInputVariant, string> = {
-	default: 'A form field on a card, a menu or a dialog',
+	default:
+		'A field that edits a value, on a card, a menu or a dialog: a name, a date, an address; ringed while it has the caret',
+	filter:
+		"A field that filters a list as it is typed in: a menu's, a picker's or Trash's search, find in page; no ring, its focus implicit, as Spotlight's and Notion's",
 	blank: 'No edge or fill, inside something that draws its own, such as a search bar',
 	ghost:
 		'A title renamed in place: its edge shows on hover and while editing, and it sizes to its text',
@@ -277,6 +280,7 @@ const INPUT_RULES: Record<TInputVariant, string> = {
 
 const INPUT_PLACEHOLDERS: Record<TInputVariant, string> = {
 	default: 'Workspace name',
+	filter: 'Filter by…',
 	blank: 'Search actions…',
 	ghost: 'Untitled',
 	cell: 'Empty'

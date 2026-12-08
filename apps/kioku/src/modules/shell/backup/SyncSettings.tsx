@@ -65,7 +65,6 @@ const ConnectForm: React.FC = () => {
 				other devices sync through it.
 			</p>
 			<Input
-				autoFocus
 				value={url}
 				disabled={isBusy}
 				onChange={(e) => setUrl(e.target.value)}

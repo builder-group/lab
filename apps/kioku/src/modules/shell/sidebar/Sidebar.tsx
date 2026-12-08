@@ -3,7 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import {
 	Avatar,
-	Button,
+	DROP_LINE,
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
@@ -30,12 +30,14 @@ import {
 	SettingsIcon,
 	SidebarSection,
 	Spinner,
+	Tab,
 	Table2Icon,
 	toasts,
 	Tooltip,
 	TreeRow,
 	tryOrTell,
-	useScrollEdges
+	useScrollEdges,
+	type TPointerMenuProps
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
 import { useNow } from '@/hooks';
@@ -226,7 +228,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					{dragging?.drop?.line != null ? (
 						<div
 							aria-hidden
-							className="bg-primary/40 pointer-events-none absolute right-2 z-10 h-(--w-indicator) -translate-y-1/2 rounded-full"
+							className={cn(DROP_LINE, 'absolute right-2 z-10 -translate-y-1/2')}
 							style={{ top: dragging.drop.line.top, left: dragging.drop.line.left }}
 						/>
 					) : null}
@@ -351,11 +353,11 @@ const MODES: {
 ];
 
 /**
- * The modes in the bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
- * tabs show it and as the page panel's Info and Contents do, 28 tall with the sidebar's 18px icons, the others their
- * icon alone, named with their shortcut on hover. The name slides open and closed as
- * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the color of the page rows' dots while something there needs the person, as VS
- * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
+ * The modes in the bottom bar, after the workspace, the library's `Tab` as the page panel's Info and Contents: the
+ * current one filled with its icon and name, 28 tall with the sidebar's 18px icons, the others their icon alone, named
+ * with their shortcut on hover. The name slides open and closed as the mode changes. The three always show, so the bar
+ * never shifts. Versions carries a dot in the color of the page rows' dots while something there needs the person, as
+ * VS Code's activity bar badges Source Control. ← and → move between them, as between tabs.
  */
 const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 	const { id, mode, onSelect } = props;
@@ -389,18 +391,17 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 						shortcut={item.shortcut}
 						side="top"
 					>
-						<Button
-							variant="ghost"
+						<Tab
+							size="large"
 							role="tab"
+							isCurrent={isSelected}
 							id={`${id}-${item.mode}-tab`}
 							aria-label={item.label}
 							aria-selected={isSelected}
 							aria-controls={`${id}-${item.mode}`}
 							aria-description={dot?.label}
-							data-selected={isSelected ? '' : undefined}
 							tabIndex={isSelected ? 0 : -1}
 							onClick={() => onSelect(item.mode)}
-							size="large"
 							className="gap-0 px-1.25 [--icon-stroke:var(--icon-stroke-row)]"
 						>
 							<span className="relative flex">
@@ -426,7 +427,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 									<span className="pr-0.5 pl-1.5">{item.label}</span>
 								</span>
 							</span>
-						</Button>
+						</Tab>
 					</Tooltip>
 				);
 			})}
@@ -833,12 +834,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	});
 
 	// Right-click opens the row's "…" menu at the pointer, as Notion's sidebar does
-	const [menuAt, setMenuAt] = React.useState<{ x: number; y: number } | null>(null);
+	const [menuAt, setMenuAt] = React.useState<TPointerMenuProps['at']>(null);
 	const onContextMenu = (e: React.MouseEvent<HTMLElement>): void => {
 		e.preventDefault();
 		// The context-menu key gives no pointer, so the menu opens under the row's label
 		const isFromKeys = e.clientX === 0 && e.clientY === 0;
-		setMenuAt(isFromKeys ? menuSpot(e.currentTarget) : { x: e.clientX, y: e.clientY });
+		const owner = e.currentTarget;
+		setMenuAt({ ...(isFromKeys ? menuSpot(owner) : { x: e.clientX, y: e.clientY }), owner });
 	};
 	const onKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
 		// Keys in the row's own buttons and its rename field are theirs
@@ -848,7 +850,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		const row = e.currentTarget;
 		const go = (to: string): void => treeTarget(row, to)?.focus();
 		if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
-			setMenuAt(menuSpot(row));
+			setMenuAt({ ...menuSpot(row), owner: row });
 		} else if (e.shiftKey) {
 			return;
 		} else if (e.key === 'Enter') {

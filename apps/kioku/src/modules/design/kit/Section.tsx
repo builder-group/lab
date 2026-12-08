@@ -40,7 +40,8 @@ export function axis(name: string, values: readonly string[]): string {
 
 /**
  * The same part in each of its states, side by side and named: at rest, under the pointer, pressed, with keyboard
- * focus, selected and disabled. Hover, press and focus are pinned with `data-pin`, which the library's variants match,
+ * focus, selected, marked while its context menu is open, and disabled. Hover, press and focus are pinned with
+ * `data-pin`, which the library's variants match,
  * so each is the real part drawn with the classes of the live state; the live part beside them answers the pointer
  * and Tab.
  */
@@ -58,11 +59,13 @@ export const States: React.FC<TStatesProps> = (props) => {
 	);
 };
 
-export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'selected' | 'disabled';
+export type TState = 'rest' | 'hover' | 'pressed' | 'focus' | 'selected' | 'menu open' | 'disabled';
 
 export interface TStateProps {
 	'data-pin'?: 'hover' | 'active' | 'focus';
 	'data-selected'?: '';
+	/** The item a context menu belongs to, while the menu is open */
+	'data-context-open'?: '';
 	'disabled'?: boolean;
 }
 
@@ -80,12 +83,13 @@ export function pinned(state: TState): TStateProps {
 const STATES = ['rest', 'hover', 'pressed', 'focus', 'selected', 'disabled'] as const;
 
 const STATE_PROPS: Record<TState, TStateProps> = {
-	rest: {},
-	hover: { 'data-pin': 'hover' },
-	pressed: { 'data-pin': 'active' },
-	focus: { 'data-pin': 'focus' },
-	selected: { 'data-selected': '' },
-	disabled: { disabled: true }
+	'rest': {},
+	'hover': { 'data-pin': 'hover' },
+	'pressed': { 'data-pin': 'active' },
+	'focus': { 'data-pin': 'focus' },
+	'selected': { 'data-selected': '' },
+	'menu open': { 'data-context-open': '' },
+	'disabled': { disabled: true }
 };
 
 /**

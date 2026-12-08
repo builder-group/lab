@@ -8,9 +8,10 @@ import { cn } from '../lib';
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
  * at SF Regular's weight, rounded inside the sidebar's inset. The open page's row takes macOS's sidebar selection, half
  * as strong while the window is in the background, and its label turns semibold, as macOS 27 draws it. Beyond macOS,
- * the pointer's row takes the hover fill and a pressed one the pressed fill, as every list of Kioku's and Notion's, and
- * each fill leaves 1px clear above and below inside the 32px row, so a hovered row never runs into the selected one.
- * Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
+ * the pointer's row takes a light hover, 40% of the selection, so it never reads as a second selection beside the
+ * open one, and a pressed row the selection it is about to take, as every list of Kioku's and Notion's answers the
+ * pointer. Each fill leaves 1px clear above and below inside the 32px row, so a hovered row never runs into the selected
+ * one. Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 	const { isActive = false, render, className, ...rest } = props;
@@ -32,7 +33,7 @@ export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?:
 
 const SIDEBAR_ROW = cn(
 	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
-	'not-data-active:hover:bg-fill-hover not-data-active:active:bg-fill-pressed data-active:bg-fill-sidebar-selected data-active:font-semibold',
+	'not-data-active:hover:bg-fill-sidebar-hover not-data-active:active:bg-fill-sidebar-selected data-active:bg-fill-sidebar-selected data-active:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sidebar)"
 );
 
@@ -40,10 +41,12 @@ const SIDEBAR_ROW = cn(
  * A row of the sidebar's tree, a `SidebarRow` indented by its `depth`: a leading slot with its icon, which turns into
  * the disclosure triangle under the pointer when the row holds more, as Notion's; its label; a quiet `status` at its
  * end, such as a dot; and `actions` that take the status's place under the pointer or while one of their menus is
- * open. `expandLabel` names the triangle, such as "Show pages inside".
+ * open. `expandLabel` names the triangle, such as "Show pages inside". It is a tree's item, not a button, since it holds
+ * buttons of its own; `render` gives it the tree's keys and state, such as its roving tab index.
  */
 export const TreeRow: React.FC<TTreeRowProps> = (props) => {
 	const {
+		render = TREE_ITEM,
 		depth = 0,
 		icon,
 		isExpanded,
@@ -60,6 +63,7 @@ export const TreeRow: React.FC<TTreeRowProps> = (props) => {
 	return (
 		<SidebarRow
 			{...rest}
+			render={render}
 			style={{ paddingLeft: `calc(${String(depth)} * var(--tree-indent) + 8px)`, ...style }}
 			className={cn('pr-1', className)}
 		>
@@ -109,6 +113,8 @@ export const TreeRow: React.FC<TTreeRowProps> = (props) => {
 		</SidebarRow>
 	);
 };
+
+const TREE_ITEM = <div role="treeitem" tabIndex={-1} />;
 
 export type TTreeRowProps = Omit<TSidebarRowProps, 'children'> & {
 	/** How deep the row is in the tree, 0 for the top */

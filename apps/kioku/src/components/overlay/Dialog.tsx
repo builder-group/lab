@@ -5,7 +5,7 @@ import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 import { cn } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
-import { RememberFocus, useFocusReturn } from './focus-return';
+import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
@@ -22,10 +22,6 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
 	const popupRef = React.useRef<HTMLDivElement>(null);
-	const firstControl = (): HTMLElement | true =>
-		popupRef.current?.querySelector<HTMLElement>(FIRST_FIELD) ??
-		popupRef.current?.querySelector<HTMLElement>(FIRST_BUTTON) ??
-		true;
 	return (
 		<DialogPrimitive.Portal container={usePortalContainer()}>
 			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
@@ -36,7 +32,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 					data-slot="dialog"
 					ref={popupRef}
 					className={cn(dialogVariants({ size }), className)}
-					initialFocus={initialFocus ?? firstControl}
+					initialFocus={initialFocus ?? (() => initialFocusIn(popupRef.current))}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
@@ -49,11 +45,6 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 };
 
 export type TDialogContentProps = DialogPrimitive.Popup.Props & VariantProps<typeof dialogVariants>;
-
-// What a dialog focuses first: its first field, else its first button other than the header's close button
-const FIRST_FIELD =
-	'input:not([type="hidden"]):not([disabled]):not([aria-hidden="true"]), textarea:not([disabled]), [role="combobox"]';
-const FIRST_BUTTON = 'button:not([disabled]):not([data-dialog-close])';
 
 const dialogViewportVariants = cva(
 	'pointer-events-none fixed inset-0 z-(--z-dialog) flex h-dvh px-4',
@@ -95,7 +86,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 				<DialogPrimitive.Close
 					render={
 						<IconButton
-							data-dialog-close=""
+							data-close=""
 							label={labels.close}
 							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>

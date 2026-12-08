@@ -5,10 +5,12 @@ import { SearchIcon } from '../display/icons';
 import { cn } from '../lib';
 
 /**
- * A text field, macOS's: a 1px edge at the strong separator on the field's fill, with macOS's focus ring around it
- * while it has the caret, by click or by keys, at AppKit's regular size everywhere, 26 drawn. `ghost` shows its edge only under the pointer and with the
- * caret, for titles renamed in place; `blank` has none, for a field inside something that draws its own; `cell` is
- * the hover fill of a value edited in a list.
+ * A text field, macOS's: a 1px edge at the separator on the field's fill, with macOS's focus ring around it while it
+ * has the caret, by click or by keys, at AppKit's regular size everywhere, 26 drawn, as every field that edits a value
+ * keeps it. `filter` is a field whose typing filters a list, such as a popup's search: the same frame without the ring,
+ * its focus implicit, as in Spotlight and Notion's menus. `ghost` shows its edge only under the pointer and with the
+ * caret, for titles renamed in place; `blank` has none, for a field inside something that draws its own; `cell` is the
+ * hover fill of a value edited in a list.
  */
 export const Input: React.FC<TInputProps> = (props) => {
 	const { variant, font, className, ...rest } = props;
@@ -24,15 +26,17 @@ export const Input: React.FC<TInputProps> = (props) => {
 export type TInputProps = Omit<InputPrimitive.Props, 'size'> & VariantProps<typeof inputVariants>;
 
 // The axes, which Settings › Components shows each of
-export const INPUT_VARIANTS = ['default', 'blank', 'ghost', 'cell'] as const;
+export const INPUT_VARIANTS = ['default', 'filter', 'blank', 'ghost', 'cell'] as const;
 export const INPUT_FONTS = ['sans', 'mono', 'numeric'] as const;
 export type TInputVariant = (typeof INPUT_VARIANTS)[number];
 
 /**
  * A field's frame, shared by `Input`, `Textarea`, `SearchField` and a searchable menu's field: macOS 27's rounded
- * field, measured, a white well with a hairline of the separator, not the stronger edge
+ * field, measured, a white well with a hairline of the separator, not the stronger edge. `FIELD_FRAME` draws the focus
+ * ring of a field that edits a value; `FILTER_FRAME` none, for a field that filters a list as it is typed in.
  */
-export const FIELD_FRAME = 'bg-base-100 border-separator border focus:outline-field';
+export const FILTER_FRAME = 'bg-base-100 border-separator border';
+export const FIELD_FRAME = cn(FILTER_FRAME, 'focus:outline-field');
 
 export const inputVariants = cva(
 	'text-base-content placeholder:text-faint aria-invalid:border-error disabled:text-disabled disabled:placeholder:text-disabled h-(--h-field) w-full min-w-0 rounded px-2 text-sm font-normal outline-none',
@@ -40,6 +44,7 @@ export const inputVariants = cva(
 		variants: {
 			variant: {
 				default: FIELD_FRAME,
+				filter: FILTER_FRAME,
 				blank: 'border-0 bg-transparent',
 				ghost:
 					'duration-fast hover:border-separator hover:bg-base-100 focus:border-separator focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
@@ -71,8 +76,9 @@ export const InputGroup: React.FC<TInputGroupProps> = (props) => {
 export type TInputGroupProps = TInputProps & { icon: React.ReactNode };
 
 /**
- * A search field, macOS's: a capsule of the regular field's 26 with the magnifying glass 8px in and a secondary placeholder. Its props
- * are the field's.
+ * A search field, macOS's: a capsule of the regular field's 26 with the magnifying glass 8px in and a secondary
+ * placeholder. It filters a list as it is typed in, such as Trash's or find in page's, so it is a `filter` field and
+ * draws no ring. Its props are the field's.
  */
 export const SearchField: React.FC<TSearchFieldProps> = (props) => {
 	const { className, ...rest } = props;
@@ -81,6 +87,7 @@ export const SearchField: React.FC<TSearchFieldProps> = (props) => {
 			<SearchIcon className="text-faint pointer-events-none absolute top-1/2 left-2 size-(--icon-sm) -translate-y-1/2" />
 			<Input
 				type="search"
+				variant="filter"
 				className={cn(
 					'rounded-full pr-2.5 pl-7 [&::-webkit-search-cancel-button]:hidden',
 					className

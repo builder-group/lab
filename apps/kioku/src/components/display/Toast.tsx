@@ -14,7 +14,8 @@ import {
 /**
  * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
  * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information. Its × shows
- * while the pointer is over it or the keys reach it, as macOS's notifications.
+ * on its top-left corner while the pointer is over it or the keys reach it, as macOS's notifications have it, so the
+ * text and the action keep the toast's whole width with even padding at both ends.
  * Timers pause while the pointer is over a toast and while the window is in the background.
  */
 export const toasts = ToastPrimitive.createToastManager();
@@ -74,7 +75,7 @@ const ToastList: React.FC = () => {
 						<ToastIcon type={toast.type} />
 					</span>
 				) : null}
-				<div className="flex w-full min-w-0 items-start gap-2 pr-8">
+				<div className="flex w-full min-w-0 items-start gap-2">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-3.5">
 						<div className="flex min-w-0 flex-auto flex-col gap-0.5">
 							<ToastPrimitive.Title className="text-base-content min-w-0 text-sm font-medium" />
@@ -90,13 +91,13 @@ const ToastList: React.FC = () => {
 						) : null}
 					</div>
 				</div>
-				<ToastPrimitive.Close
-					aria-label={labels.dismiss}
-					className="text-faint hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded opacity-0 transition-[color,background-color,opacity] duration-100 outline-none group-hover/toast:opacity-100 focus-visible:opacity-100"
-				>
-					<XIcon className="size-(--icon-sm)" />
-				</ToastPrimitive.Close>
 			</ToastPrimitive.Content>
+			<ToastPrimitive.Close
+				aria-label={labels.dismiss}
+				className="bg-overlay text-muted shadow-overlay hover:text-base-content focus-visible:outline-ring absolute -top-2 -left-2 inline-flex size-5 items-center justify-center rounded-full opacity-0 transition-[color,opacity] duration-100 outline-none group-hover/toast:opacity-100 focus-visible:opacity-100"
+			>
+				<XIcon className="size-(--icon-xs)" />
+			</ToastPrimitive.Close>
 		</ToastPrimitive.Root>
 	));
 };

@@ -224,7 +224,8 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	);
 	return (
 		<ContextMenu>
-			<ContextMenuTrigger render={<div className="min-w-0" />}>
+			{/* Rounded as the card, so the ring that marks it while its menu is open follows its corners */}
+			<ContextMenuTrigger render={<div className="min-w-0 rounded-(--radius-card)" />}>
 				<Tile
 					aria-label={name}
 					aria-current={isHere ? 'page' : undefined}

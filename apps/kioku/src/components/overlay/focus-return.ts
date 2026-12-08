@@ -114,3 +114,25 @@ if (typeof document !== 'undefined') {
 		true
 	);
 }
+
+/**
+ * Where a dialog or a popover puts focus as it opens, the default of `DialogContent` and `PopoverContent`: its first
+ * field, else its first control, as a macOS sheet does, and never a close button, `data-close`, such as a header's ×,
+ * which would open with its ring and its tooltip showing. A popup with neither takes focus itself, so Escape and the
+ * arrow keys still reach it.
+ */
+export function initialFocusIn(popup: HTMLElement | null): HTMLElement | true {
+	if (popup == null) {
+		return true;
+	}
+	return (
+		popup.querySelector<HTMLElement>(FIRST_FIELD) ??
+		popup.querySelector<HTMLElement>(FIRST_CONTROL) ??
+		popup
+	);
+}
+
+const FIRST_FIELD =
+	'input:not([type="hidden"]):not([disabled]):not([aria-hidden="true"]), textarea:not([disabled]), [role="combobox"]';
+const FIRST_CONTROL =
+	'button:not([disabled]):not([data-close]):not([tabindex="-1"]), [href]:not([data-close]), [tabindex="0"]:not([data-close])';

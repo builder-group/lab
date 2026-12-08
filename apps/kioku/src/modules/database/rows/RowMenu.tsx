@@ -161,11 +161,12 @@ interface TRowMenuProps {
 	openAs: TOpenMode;
 }
 
-/** The rows a menu acts on, and where it opens */
+/** The rows a menu acts on, where it opens, and the row or card it belongs to, marked while it is open */
 export interface TRowMenuTarget {
 	paths: string[];
 	x: number;
 	y: number;
+	owner?: Element | null;
 }
 
 /**
@@ -174,15 +175,18 @@ export interface TRowMenuTarget {
  */
 export function useRowMenu(): {
 	target: TRowMenuTarget | null;
-	open: (event: React.MouseEvent, paths: string[]) => void;
+	open: (event: React.MouseEvent, paths: string[], owner?: Element | null) => void;
 	openAt: (paths: string[], x: number, y: number) => void;
 	close: () => void;
 } {
 	const [target, setTarget] = React.useState<TRowMenuTarget | null>(null);
-	const open = React.useCallback((event: React.MouseEvent, paths: string[]): void => {
-		event.preventDefault();
-		setTarget({ paths, x: event.clientX, y: event.clientY });
-	}, []);
+	const open = React.useCallback(
+		(event: React.MouseEvent, paths: string[], owner?: Element | null): void => {
+			event.preventDefault();
+			setTarget({ paths, x: event.clientX, y: event.clientY, owner });
+		},
+		[]
+	);
 	const openAt = React.useCallback(
 		(paths: string[], x: number, y: number): void => setTarget({ paths, x, y }),
 		[]

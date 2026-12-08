@@ -2,7 +2,6 @@ import React from 'react';
 import {
 	ArrowDownUpIcon,
 	Button,
-	buttonVariants,
 	ChevronDownIcon,
 	ChoiceTiles,
 	CopyIcon,
@@ -35,6 +34,8 @@ import {
 	Settings2Icon,
 	SlidersHorizontalIcon,
 	Switch,
+	Tab,
+	tabVariants,
 	Trash2Icon,
 	TriangleAlertIcon,
 	tryOrTell,
@@ -473,7 +474,8 @@ interface TTitleSwitch {
  * sidebar's tabs, a ghost button with the shown one on the selected fill, marked `data-selected`. At the regular
  * size, as every control of the bar beside it, since a database's bar is a toolbar in content, not a top bar.
  */
-const TAB = cn(buttonVariants({ variant: 'ghost', size: 'regular' }), 'px-2');
+// A view's tab, the library's, for the measuring copy, the rename field and the shown view's menu trigger too
+const TAB = tabVariants();
 
 /**
  * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
@@ -629,17 +631,15 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				}
 				if (!isActive) {
 					return (
-						<Button
+						<Tab
 							key={view.name}
-							variant="ghost"
-							data-selected={isActive ? '' : undefined}
-							aria-pressed={isActive}
+							aria-pressed={false}
 							onClick={() => views.select(view.name)}
-							className={cn(TAB, 'min-w-0')}
+							className="min-w-0"
 						>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-						</Button>
+						</Tab>
 					);
 				}
 				// The shown view opens its menu, like Notion
