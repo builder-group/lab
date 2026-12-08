@@ -24,6 +24,17 @@ export async function clickOnHover(
 	}).toPass();
 }
 
+/**
+ * Moves the pointer onto `target` as a person's pointer does. Playwright's WebKit reports each move with no movement,
+ * `movementX` and `movementY` 0, which Base UI's menus and selects take for content moving under a still pointer and
+ * ignore, so their rows never highlight under Playwright's pointer alone; the move ends with the movement a real
+ * pointer's last step has.
+ */
+export async function pointAt(target: Locator): Promise<void> {
+	await target.hover();
+	await target.dispatchEvent('mousemove', { movementX: 0, movementY: 1 });
+}
+
 /** Opens Trash from the workspace menu at the sidebar's foot and returns its popover */
 export async function openTrash(page: Page): Promise<Locator> {
 	await sidebar(page).locator('footer').getByRole('button').first().click();

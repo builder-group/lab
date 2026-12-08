@@ -1,4 +1,13 @@
-import { clickOnHover, editor, expect, openDatabase, sidebar, test, windowTabs } from '../test';
+import {
+	clickOnHover,
+	editor,
+	expect,
+	openDatabase,
+	pointAt,
+	sidebar,
+	test,
+	windowTabs
+} from '../test';
 
 test.describe('right-click menus', () => {
 	test('should open the block menu from a block’s handle and a sidebar row’s menu from the row', async ({
@@ -53,6 +62,37 @@ test.describe('right-click menus', () => {
 		await expect(page.getByRole('menu')).toBeHidden();
 		await expect(row).toBeFocused();
 		await expect(sidebar(page).locator(':focus-visible')).toHaveCount(0);
+	});
+
+	test('should highlight the row under the pointer in a row’s and a tab’s right-click menu, as the keys do', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const tree = sidebar(page).getByRole('tree', { name: 'Pages' });
+		await tree.getByRole('treeitem', { name: 'Welcome' }).click();
+		await tree.getByRole('treeitem', { name: 'Garden plan' }).click({ modifiers: ['Meta'] });
+		await expect(windowTabs(page)).toHaveCount(2);
+		const menu = page.getByRole('menu');
+		// A sidebar row's menu opens at the pointer, a tab's from its own trigger: two parts, one highlight
+		for (const owner of [
+			tree.getByRole('treeitem', { name: 'Garden plan' }),
+			windowTabs(page).last()
+		]) {
+			await owner.click({ button: 'right' });
+			await expect(menu).toBeVisible();
+			// A disabled row, such as a last tab's Close to the right, takes no pointer
+			const rows = menu.getByRole('menuitem', { disabled: false });
+			await pointAt(rows.nth(0));
+			await expect(rows.nth(0)).toHaveAttribute('data-highlighted', '');
+			await expect(rows.nth(0)).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+			// Moving on moves the highlight, so one row is highlighted at a time
+			await pointAt(rows.nth(1));
+			await expect(rows.nth(1)).toHaveAttribute('data-highlighted', '');
+			await expect(menu.locator('[data-highlighted]')).toHaveCount(1);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+		}
 	});
 
 	test('should open a row’s menu from a table row and a board card, as Notion’s', async ({

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
-import { expect, moveToTrash, openTrash, pageOf, sidebar, test } from '../test';
+import { expect, moveToTrash, openTrash, pageOf, sidebar, test, toasts } from '../test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -95,6 +95,26 @@ test.describe('trash', () => {
 		await expect(toast).toHaveAccessibleDescription(
 			'trips is gone, so it is at the top level now.'
 		);
+	});
+
+	test('should show one toast at a time and count the others, spreading them under the pointer, as macOS’s notifications do', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await moveToTrash(page, 'Garden plan');
+		await moveToTrash(page, 'Welcome');
+		await expect(toasts(page)).toHaveCount(2);
+		const front = toasts(page).filter({ hasText: 'Welcome' });
+		const behind = toasts(page).filter({ hasText: 'Garden plan' });
+		// The newest shows, the other waits behind it unseen, counted on its corner
+		await expect(front).toHaveCSS('opacity', '1');
+		await expect(behind).toHaveCSS('opacity', '0');
+		await expect(front.getByText('+1', { exact: true })).toBeVisible();
+		// Under the pointer the stack spreads, each toast in view
+		await front.hover();
+		await expect(behind).toHaveCSS('opacity', '1');
+		await expect(behind.getByRole('button', { name: 'Restore' })).toBeVisible();
 	});
 });
 

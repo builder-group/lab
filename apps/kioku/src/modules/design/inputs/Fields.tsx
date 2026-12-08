@@ -78,13 +78,13 @@ export const Fields: React.FC = () => (
 		>
 			<Row
 				label="SearchField"
-				rule="macOS's search field: a 28px capsule, the magnifying glass 8px in, the placeholder secondary"
+				rule="The filter field of every popup, a menu's and a picker's search alike: the field's frame and corner, no ring, its placeholder saying what it searches"
 			>
 				<SearchField placeholder="Search" aria-label="Search" className="w-56" />
 			</Row>
 			<Row
 				label="SearchFieldButton"
-				rule="The field's shape for a button that opens a search elsewhere, such as the sidebar's ⌘K"
+				rule="macOS's search capsule with its magnifying glass, for a button on the window that opens a search elsewhere, such as the sidebar's ⌘K"
 			>
 				<SearchFieldButton trailing={<Kbd variant="chip">⌘K</Kbd>} className="w-56">
 					Search
@@ -148,7 +148,7 @@ const SelectRows: React.FC = () => {
 		<>
 			<Row
 				label="Select: popup"
-				rule="macOS's pop-up button with its ⌃⌄ glyph, in Settings and a dialog's form: solid as a field, ghost without a bezel in a Settings row; its list opens over it, the chosen row on the value"
+				rule="macOS's pop-up button with its ⌃⌄ glyph, in Settings and a dialog's form: solid as a field, ghost without a bezel in a Settings row; its list opens over it, the chosen row on the value with its check before the label"
 			>
 				<Select
 					label="Make versions"

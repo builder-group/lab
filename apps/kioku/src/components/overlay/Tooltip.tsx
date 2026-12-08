@@ -1,4 +1,5 @@
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
+import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { Kbd } from '../display/Kbd';
 import { cn } from '../lib';
@@ -29,7 +30,10 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 				setIsOpen(open);
 			}}
 		>
-			<TooltipPrimitive.Trigger ref={triggerRef} render={children} />
+			<TooltipPrimitive.Trigger
+				ref={triggerRef}
+				render={(triggerProps) => <TooltipTarget element={children} props={triggerProps} />}
+			/>
 			<TooltipPrimitive.Portal container={usePortalContainer()}>
 				<TooltipPrimitive.Positioner
 					side={side}
@@ -60,6 +64,24 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 			</TooltipPrimitive.Portal>
 		</TooltipPrimitive.Root>
 	);
+};
+
+/**
+ * The tooltip's child with the trigger's props, without the `data-popup-open` Base UI puts on a trigger while its popup
+ * shows: a tooltip isn't a popup its trigger opens, so a tab or a button under the pointer keeps its hover look rather
+ * than taking its open or current one once the tooltip shows. A child that opens a popup of its own, such as a menu's
+ * trigger, still marks that one.
+ */
+const TooltipTarget: React.FC<{
+	element: React.ReactElement;
+	props: React.HTMLAttributes<HTMLElement> & {
+		'ref'?: React.Ref<HTMLElement>;
+		'data-popup-open'?: string;
+	};
+}> = (props) => {
+	const { element } = props;
+	const { ref, 'data-popup-open': _open, ...rest } = props.props;
+	return useRender({ render: element, props: rest, ref });
 };
 
 export interface TTooltipProps {

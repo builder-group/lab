@@ -76,25 +76,21 @@ export const InputGroup: React.FC<TInputGroupProps> = (props) => {
 export type TInputGroupProps = TInputProps & { icon: React.ReactNode };
 
 /**
- * A search field, macOS's: a capsule of the regular field's 26 with the magnifying glass 8px in and a secondary
- * placeholder. It filters a list as it is typed in, such as Trash's or find in page's, so it is a `filter` field and
- * draws no ring. Its props are the field's.
+ * A search field that filters a list as it is typed in, such as Trash's or find in page's: the one filter field of every
+ * popup, a menu's and a picker's search alike, the regular field's frame and corner with a secondary placeholder and no
+ * ring, Notion's, rather than macOS's capsule, which the window's own search buttons keep, `SearchFieldButton`. Its
+ * placeholder says what it searches, so it needs no magnifying glass. Its props are the field's.
  */
 export const SearchField: React.FC<TSearchFieldProps> = (props) => {
 	const { className, ...rest } = props;
 	return (
-		<div data-slot="search-field" className="relative inline-flex w-full">
-			<SearchIcon className="text-faint pointer-events-none absolute top-1/2 left-2 size-(--icon-sm) -translate-y-1/2" />
-			<Input
-				type="search"
-				variant="filter"
-				className={cn(
-					'rounded-full pr-2.5 pl-7 [&::-webkit-search-cancel-button]:hidden',
-					className
-				)}
-				{...rest}
-			/>
-		</div>
+		<Input
+			data-slot="search-field"
+			type="search"
+			variant="filter"
+			className={cn('[&::-webkit-search-cancel-button]:hidden', className)}
+			{...rest}
+		/>
 	);
 };
 

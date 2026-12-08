@@ -62,12 +62,13 @@
 	 * System Settings' grouped form as macOS 27 draws it without glass, measured in a capture: the card (#F9F9F9 on
 	 * white), the hairline between its rows (#EFEFEF on the card), a control's flat fill, a push button's or a pop-up's
 	 * glyph plate (#E9E9E9 on the card), and an off switch's track (#E4E4E4 on the card). Dark lifts each the same
-	 * number of levels over its window.
+	 * number of levels over its window, except the off track, which is white at 12% over whatever it sits on, as
+	 * measured over the dark card (#4D4C4B on #353432), so it reads in a menu as in a form.
 	 */
 	--macos-form-card: light-dark(rgb(0 0 0 / 0.029), rgb(255 255 255 / 0.028));
 	--macos-form-separator: light-dark(rgb(0 0 0 / 0.052), rgb(255 255 255 / 0.045));
 	--macos-control-fill: light-dark(rgb(0 0 0 / 0.082), rgb(255 255 255 / 0.065));
-	--macos-switch-off: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.09));
+	--macos-switch-off: light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
 
 	/* A form's rows: a name alone, with a regular control, and with a line on what it does; and the gap between cards */
 	--macos-form-row: 36px;

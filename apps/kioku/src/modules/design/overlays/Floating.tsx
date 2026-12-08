@@ -145,7 +145,7 @@ export const Floating: React.FC = () => (
 		</Section>
 		<Section
 			title="Toasts"
-			doc="News in the window's corner, in the app's theme; three at most, the latest in front"
+			doc="News in the window's corner, in the app's theme; three at most, the latest alone in front with the others counted behind it, spread under the pointer"
 		>
 			<Row
 				label="Types"
