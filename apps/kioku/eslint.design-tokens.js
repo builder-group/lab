@@ -16,6 +16,9 @@ import path from 'node:path';
  *   5. A token's own definition, `--text-base: 14px`, is where the value belongs. Spacing and the geometry of one
  *   block, such as Notion's room above a heading, have no scale and stay in pixels.
  *
+ * - `design/no-native-tokens`: a `--macos-*` value of `src/components/tokens/macos.css` used outside the library's
+ *   tokens. That layer holds what macOS draws; parts and the app's stylesheets use the roles `tokens.css` gives its
+ *   values, so a role is the one place that says where Kioku follows macOS and where it doesn't.
  * - `design/no-pointer-cursor`: the hand, `cursor-pointer` or `cursor: pointer`, anywhere in the window's code or CSS
  *   but the one rule in `src/styles.css`, which keeps the arrow on the chrome and the hand on page content's links,
  *   see docs/components.md.
@@ -274,8 +277,51 @@ const noPointerCursor = {
 	}
 };
 
+// A value of the native layer, `--macos-*`, which only the library's tokens read
+const NATIVE_TOKEN = /--macos-[a-z0-9-]+/;
+const TOKENS_DIR = `src${path.sep}components${path.sep}tokens${path.sep}`;
+const noNativeTokens = {
+	meta: {
+		type: 'suggestion',
+		docs: {
+			description:
+				'Read macOS values through the roles of tokens.css, never the native layer itself'
+		},
+		messages: {
+			native:
+				'`{{ name }}` is macOS’s value in src/components/tokens/macos.css; use the role tokens.css gives it, such as `var(--fill-hover)` or `text-sm`.'
+		},
+		schema: []
+	},
+	create(context) {
+		if (context.filename.includes(TOKENS_DIR)) {
+			return {};
+		}
+		const check = (node, text) => {
+			const match = NATIVE_TOKEN.exec(text);
+			if (match != null) {
+				context.report({ node, messageId: 'native', data: { name: match[0] } });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			},
+			Declaration(node) {
+				check(node, context.sourceCode.getText(node));
+			}
+		};
+	}
+};
+
 export const designPlugin = {
 	rules: {
+		'no-native-tokens': noNativeTokens,
 		'no-pointer-cursor': noPointerCursor,
 		'no-raw-button': noRawButton,
 		'no-raw-px': noRawPx,
