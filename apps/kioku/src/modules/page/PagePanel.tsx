@@ -117,10 +117,11 @@ const Section: React.FC<{
 	return (
 		<section
 			aria-label={label ?? undefined}
-			className={cn('flex flex-col', !isFirst && 'border-separator mt-3 border-t-[0.5px] pt-1')}
+			className={cn('flex flex-col', !isFirst && 'border-separator mt-3 border-t-[0.5px]')}
 		>
+			{/* On the sidebar's section band, its label at the band's foot, as every list's heading in a side surface */}
 			{label != null && !isHeadingHidden ? (
-				<h2 className="text-subtle flex h-(--h-row) shrink-0 items-center px-2 text-xs font-semibold select-none">
+				<h2 className="text-subtle flex h-(--sidebar-section-header) shrink-0 items-end px-2 pb-0.5 text-xs font-semibold select-none">
 					{label}
 					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
