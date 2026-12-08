@@ -128,7 +128,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 				<PopoverContent
 					anchor={anchorRef}
 					finalFocus={variant === 'cell' ? false : undefined}
-					sideOffset={({ anchor }) => -anchor.height}
+					isInPlace
 					className={cn(
 						'transition-none',
 						variant === 'cell'
@@ -147,7 +147,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
-					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does
+					// An option picker opens over its cell or card value, its chips where the value was, as Notion's does; it
+					// keeps a menu's corners, being a menu of rows
 					sideOffset={
 						variant === 'property' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0
 					}
@@ -436,7 +437,6 @@ const OptionEditor: React.FC<{
 				}
 				// Opens with the chosen options checked and none highlighted, as Notion's, so Enter keeps the value and
 				// closes; a query highlights its first match
-				initialHighlight={query !== '' ? 0 : -1}
 				onEnterWithoutHighlight={onDone}
 				// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
 				renderCreate={(name) => (

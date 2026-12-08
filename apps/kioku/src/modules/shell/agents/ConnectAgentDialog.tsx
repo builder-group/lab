@@ -108,7 +108,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 				</label>
 				{state.kind === 'connected' ? (
 					<p className="text-base-content flex items-center gap-1.5">
-						<CheckIcon className="text-success size-(--icon-base)" />
+						<CheckIcon className="text-success-ink size-(--icon-base)" />
 						Connected. Start a new Claude Code session to use Kioku.
 					</p>
 				) : state.kind === 'failed' ? (

@@ -6,7 +6,6 @@ import { useLibrary } from '../provider/LibraryProvider';
 import {
 	CircleAlertIcon,
 	CircleCheckIcon,
-	InfoIcon,
 	LoaderCircleIcon,
 	TriangleAlertIcon,
 	XIcon
@@ -14,7 +13,8 @@ import {
 
 /**
  * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
- * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information.
+ * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information. Its × shows
+ * while the pointer is over it or the keys reach it, as macOS's notifications.
  * Timers pause while the pointer is over a toast and while the window is in the background.
  */
 export const toasts = ToastPrimitive.createToastManager();
@@ -53,7 +53,7 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-overlay text-base-content shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-overlay) text-sm outline-none select-none',
+				'group/toast bg-overlay text-base-content shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-overlay) text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
@@ -69,9 +69,11 @@ const ToastList: React.FC = () => {
 			})}
 		>
 			<ToastPrimitive.Content className="flex h-full items-start gap-2 overflow-hidden p-4 transition-opacity duration-200 data-behind:opacity-0 data-expanded:opacity-100">
-				<span className="flex h-4 items-center [&_svg:not([class*='size-'])]:size-(--icon-base)">
-					<ToastIcon type={toast.type} />
-				</span>
+				{hasIcon(toast.type) ? (
+					<span className="flex h-4 items-center [&_svg:not([class*='size-'])]:size-(--icon-base)">
+						<ToastIcon type={toast.type} />
+					</span>
+				) : null}
 				<div className="flex w-full min-w-0 items-start gap-2 pr-8">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-3.5">
 						<div className="flex min-w-0 flex-auto flex-col gap-0.5">
@@ -90,7 +92,7 @@ const ToastList: React.FC = () => {
 				</div>
 				<ToastPrimitive.Close
 					aria-label={labels.dismiss}
-					className="text-faint hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded transition-colors duration-100 outline-none"
+					className="text-faint hover:bg-fill-hover hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded opacity-0 transition-[color,background-color,opacity] duration-100 outline-none group-hover/toast:opacity-100 focus-visible:opacity-100"
 				>
 					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>
@@ -103,7 +105,7 @@ const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
 	const { type } = props;
 	switch (type as TToastType | undefined) {
 		case 'success':
-			return <CircleCheckIcon className="text-success" />;
+			return <CircleCheckIcon className="text-success-ink" />;
 		case 'error':
 			return <CircleAlertIcon className="text-error-ink" />;
 		case 'warning':
@@ -111,9 +113,14 @@ const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
 		case 'loading':
 			return <LoaderCircleIcon className="text-subtle animate-spin" />;
 		default:
-			return <InfoIcon className="text-subtle" />;
+			return null;
 	}
 };
+
+// A neutral toast says what happened in its words alone, as Notion's, without an icon
+function hasIcon(type: string | undefined): boolean {
+	return type === 'success' || type === 'error' || type === 'warning' || type === 'loading';
+}
 
 // Collapsed, toasts behind the front one peek out slightly smaller; hovered, they spread into a list
 function toastTransform(state: ToastPrimitive.Root.State): string {

@@ -34,7 +34,7 @@ export const SearchList = <GValue extends string>(
 		placeholder: placeholderProp,
 		emptyText: emptyTextProp,
 		isFiltered = false,
-		initialHighlight = 0,
+		initialHighlight: initialHighlightProp,
 		className
 	} = props;
 	const { labels } = useLibrary();
@@ -52,6 +52,7 @@ export const SearchList = <GValue extends string>(
 		onCreate != null && needle !== '' && !items.some((item) => foldText(item.label) === needle);
 	const count = shown.length + (canCreate ? 1 : 0);
 	// The highlight goes back to `initialHighlight` as the query changes, which callers give for the query
+	const initialHighlight = initialHighlightProp ?? (needle === '' ? -1 : 0);
 	const navigation = useListNavigation({
 		count,
 		resetKey: query,
@@ -192,8 +193,9 @@ export interface TSearchListProps<GValue extends string> {
 	emptyText?: string;
 	isFiltered?: boolean;
 	/**
-	 * The item highlighted at first and again as the query changes, the first by default; -1 for none, as a picker
-	 * that opens on its chosen value, checked, with the highlight only where the pointer or the keys put it
+	 * The item highlighted at first and again as the query changes. By default none while the query is empty, as a
+	 * picker opens on its chosen value, checked, with the highlight only where the pointer or the keys put it, and the
+	 * first match once something is typed, so Enter picks it
 	 */
 	initialHighlight?: number;
 	className?: string;

@@ -119,7 +119,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 		>
 			<div className="flex flex-col items-center gap-0.5">
 				<p className="text-base-content flex items-center gap-1.5 text-sm font-medium">
-					<CheckIcon className="text-success size-(--icon-sm)" />
+					<CheckIcon className="text-success-ink size-(--icon-sm)" />
 					All chosen · Saved
 				</p>
 				<p className="text-subtle text-sm">Both devices have the same pages now.</p>

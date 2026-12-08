@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, ChevronRightIcon, EmptyState, Spinner } from '@/components';
+import { Button, ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
@@ -11,7 +11,7 @@ import { FileLine, VersionFileList } from '../changes/FileLine';
 import { onTreeKeyDown } from '../tree-keys';
 import { useVersion } from '../use-review-data';
 import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './history-days';
-import { useIsSlow, type THistory } from './use-history';
+import type { THistory } from './use-history';
 
 /**
  * The workspace's versions, newest first, under a header per day, as a plain list without a graph's line. A
@@ -31,11 +31,10 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 		[versions, workspace, now]
 	);
 	const scrollRef = React.useRef<HTMLDivElement>(null);
-	const isSlow = useIsSlow(versions == null);
 
 	if (versions == null) {
 		// Loading shows where the empty list's line would, after a moment so a quick load shows nothing
-		return isSlow ? <EmptyState variant="list" title={<Spinner />} className="px-4.5" /> : null;
+		return <EmptyState variant="list" isLoading className="px-4.5" />;
 	}
 	if (!versions.length) {
 		return (
@@ -332,7 +331,7 @@ const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 	}, [scrollRef, onVisible]);
 	return (
 		<div ref={ref}>
-			<EmptyState variant="list" title={<Spinner />} />
+			<EmptyState variant="list" isLoading />
 		</div>
 	);
 };

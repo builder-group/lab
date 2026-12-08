@@ -48,6 +48,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		collisionPadding = 12,
 		collisionAvoidance = AVOID_COLLISIONS,
 		hasArrow = false,
+		isInPlace = false,
 		finalFocus,
 		className,
 		children,
@@ -61,7 +62,13 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 			<PopoverPrimitive.Positioner
 				side={side}
 				align={align}
-				sideOffset={hasArrow && typeof sideOffset === 'number' ? sideOffset + 4 : sideOffset}
+				sideOffset={
+					isInPlace
+						? ({ anchor: box }) => -box.height
+						: hasArrow && typeof sideOffset === 'number'
+							? sideOffset + 4
+							: sideOffset
+				}
 				alignOffset={alignOffset}
 				anchor={anchor}
 				collisionBoundary={collisionBoundary}
@@ -75,6 +82,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,
 						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-(--popover-inset)',
+						isInPlace && 'rounded-(--radius-in-place)',
 						className
 					)}
 					finalFocus={finalFocus ?? focusReturn.finalFocus}
@@ -113,6 +121,11 @@ export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
 		| 'collisionAvoidance'
 	> & {
 		hasArrow?: boolean;
+		/**
+		 * Opens over its anchor rather than beside it, its top on the anchor's, with a cell's barely rounded corners, as
+		 * Notion's editor over a table cell or a card's value
+		 */
+		isInPlace?: boolean;
 	};
 
 // Slides along its side and flips to the other, but never to another axis
