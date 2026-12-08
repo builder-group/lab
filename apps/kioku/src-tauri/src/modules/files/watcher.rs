@@ -547,139 +547,150 @@ mod tests {
         assert!(batcher.take().lost_track);
     }
 
-    /// A watched workspace and what its watcher tells
-    fn watched() -> (tempfile::TempDir, String, Receiver<Notice>) {
-        let (dir, root) = workspace();
-        let (sender, receiver) = channel();
-        assert!(start_with(Path::new(&root), move |notice| {
-            let _ = sender.send(notice);
-        }));
-        // FSEvents starts delivering a moment after the stream is set up, so a probe is written until a notice names
-        // it, then taken away again with what it caused
-        let probe = dir.path().join("Probe.md");
-        let is_seen = || {
-            fs::write(&probe, "Probe\n").unwrap();
-            let seen = receiver
-                .recv_timeout(ms(250))
-                .ok()
-                .into_iter()
-                .collect::<Vec<_>>();
-            return files_in(&seen).contains(&"Probe.md".to_string());
-        };
-        assert!((0..40).any(|_| is_seen()), "the watcher never saw a write");
-        fs::remove_file(&probe).unwrap();
-        notices(&receiver);
-        return (dir, root, receiver);
-    }
+    /// The watcher on real FSEvents. A process that opens many streams at once, as the whole suite does in parallel,
+    /// sometimes stops getting events on one, so `pnpm check` runs these in a process of their own, one at a time:
+    /// `cargo test -p kioku --lib watcher::tests::watching -- --test-threads=1`
+    mod watching {
+        use super::*;
 
-    /// The notices a change made: the first may take a while on a busy machine, where FSEvents delivers late, then
-    /// notices until none came for a while
-    fn notices(receiver: &Receiver<Notice>) -> Vec<Notice> {
-        let Ok(first) = receiver.recv_timeout(ms(10_000)) else {
-            return Vec::new();
-        };
-        let mut all = vec![first];
-        all.extend(quiet(receiver));
-        return all;
-    }
-
-    /// Notices until none came for a while, for a change that should make none
-    fn quiet(receiver: &Receiver<Notice>) -> Vec<Notice> {
-        let mut all = Vec::new();
-        while let Ok(notice) = receiver.recv_timeout(ms(1500)) {
-            all.push(notice);
+        /// A watched workspace and what its watcher tells
+        fn watched() -> (tempfile::TempDir, String, Receiver<Notice>) {
+            let dir = tempfile::tempdir().unwrap();
+            let root = dir.path().to_string_lossy().to_string();
+            opened(dir.path());
+            let (sender, receiver) = channel();
+            assert!(start_with(Path::new(&root), move |notice| {
+                let _ = sender.send(notice);
+            }));
+            // Written once the watcher follows, so they are the app's own writes, which FSEvents may still report late
+            seed(&root);
+            // FSEvents starts delivering a moment after the stream is set up, so a probe is written until a notice names
+            // it, then taken away again with what it caused
+            let probe = dir.path().join("Probe.md");
+            let is_seen = || {
+                fs::write(&probe, "Probe\n").unwrap();
+                let seen = receiver
+                    .recv_timeout(ms(250))
+                    .ok()
+                    .into_iter()
+                    .collect::<Vec<_>>();
+                return files_in(&seen).contains(&"Probe.md".to_string());
+            };
+            assert!((0..40).any(|_| is_seen()), "the watcher never saw a write");
+            fs::remove_file(&probe).unwrap();
+            quiet(&receiver);
+            return (dir, root, receiver);
         }
-        return all;
-    }
 
-    fn files_in(notices: &[Notice]) -> Vec<String> {
-        return notices
-            .iter()
-            .flat_map(|n| match n {
-                Notice::Files(paths) => paths.clone(),
-                Notice::Versions => vec![],
-            })
-            .collect();
-    }
+        /// The notices a change made: the first may take a while on a busy machine, where FSEvents delivers late, then
+        /// notices until none came for a while
+        fn notices(receiver: &Receiver<Notice>) -> Vec<Notice> {
+            let Ok(first) = receiver.recv_timeout(ms(10_000)) else {
+                return Vec::new();
+            };
+            let mut all = vec![first];
+            all.extend(quiet(receiver));
+            return all;
+        }
 
-    #[test]
-    fn reports_changes_outside_and_not_the_apps_own_writes() {
-        let (dir, root, receiver) = watched();
-        let before = read_text(root.clone(), "Journal.md".into()).unwrap();
-        write_text(root.clone(), "Journal.md".into(), format!("{before}Mine\n")).unwrap();
-        write_text(root.clone(), "New/Mine.md".into(), "Mine\n".into()).unwrap();
-        // Nor a version moved by the refs that keep the records' blobs
-        assert_eq!(quiet(&receiver), Vec::<Notice>::new());
+        /// Notices until none came for a while, for a change that should make none
+        fn quiet(receiver: &Receiver<Notice>) -> Vec<Notice> {
+            let mut all = Vec::new();
+            while let Ok(notice) = receiver.recv_timeout(ms(1500)) {
+                all.push(notice);
+            }
+            return all;
+        }
 
-        fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
-        fs::write(dir.path().join(".hidden"), "x").unwrap();
-        let journal = dir.path().join("Journal.md");
-        let text = fs::read_to_string(&journal).unwrap();
-        fs::write(&journal, format!("{text}Theirs\n")).unwrap();
-        let seen = notices(&receiver);
-        assert_eq!(seen.len(), 1, "one notice for the burst: {seen:?}");
-        assert_eq!(files_in(&seen), vec!["Journal.md", "Outside.md"]);
+        fn files_in(notices: &[Notice]) -> Vec<String> {
+            return notices
+                .iter()
+                .flat_map(|n| match n {
+                    Notice::Files(paths) => paths.clone(),
+                    Notice::Versions => vec![],
+                })
+                .collect();
+        }
 
-        // Written again as it is, it is no change
-        fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
-        assert_eq!(files_in(&quiet(&receiver)), Vec::<String>::new());
-    }
+        #[test]
+        fn reports_changes_outside_and_not_the_apps_own_writes() {
+            let (dir, root, receiver) = watched();
+            let before = read_text(root.clone(), "Journal.md".into()).unwrap();
+            write_text(root.clone(), "Journal.md".into(), format!("{before}Mine\n")).unwrap();
+            write_text(root.clone(), "New/Mine.md".into(), "Mine\n".into()).unwrap();
+            // Nor a version moved by the refs that keep the records' blobs
+            assert_eq!(quiet(&receiver), Vec::<Notice>::new());
 
-    #[test]
-    fn tells_of_versions_made_outside() {
-        let (dir, root, receiver) = watched();
-        fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
-        let root = Path::new(&root);
-        git::run_ok(root, &["add", "-A"]).unwrap();
-        git::run_ok(
-            root,
-            &[
-                "-c",
-                "user.name=T",
-                "-c",
-                "user.email=t@localhost",
-                "commit",
-                "-q",
-                "-m",
-                "Outside",
-            ],
-        )
-        .unwrap();
-        let seen = notices(&receiver);
-        assert!(seen.contains(&Notice::Versions), "{seen:?}");
-        assert_eq!(files_in(&seen), vec!["Outside.md"]);
-    }
+            fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
+            fs::write(dir.path().join(".hidden"), "x").unwrap();
+            let journal = dir.path().join("Journal.md");
+            let text = fs::read_to_string(&journal).unwrap();
+            fs::write(&journal, format!("{text}Theirs\n")).unwrap();
+            let seen = notices(&receiver);
+            assert_eq!(seen.len(), 1, "one notice for the burst: {seen:?}");
+            assert_eq!(files_in(&seen), vec!["Journal.md", "Outside.md"]);
 
-    #[test]
-    fn the_index_follows_the_watcher_without_checking_stamps() {
-        let (dir, root, receiver) = watched();
-        let root_path = Path::new(&root);
-        let titles = |text: &str| {
-            return index::read(root_path, index::Scope::All, |conn| {
-                index::search(conn, text, 10)
-            })
-            .unwrap()
-            .into_iter()
-            .map(|hit| hit.path)
-            .collect::<Vec<_>>();
-        };
-        assert!(titles("zucchini").is_empty());
-        fs::create_dir_all(dir.path().join("Garden")).unwrap();
-        fs::write(dir.path().join("Garden/Beds.md"), "Zucchini by the wall\n").unwrap();
-        assert_eq!(
-            files_in(&notices(&receiver)),
-            vec!["Garden", "Garden/Beds.md"]
-        );
-        assert_eq!(titles("zucchini"), vec!["Garden/Beds.md"]);
-        assert!(index::folders::pages(root_path)
-            .unwrap()
-            .contains(&"Garden/Beds.md".to_string()));
+            // Written again as it is, it is no change
+            fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
+            assert_eq!(files_in(&quiet(&receiver)), Vec::<String>::new());
+        }
 
-        // A folder moved away takes its pages along. It moves into a folder of this test's own, so runs at the same
-        // time, or one that stopped before cleaning up, never share the place it moves to
-        let away = tempfile::tempdir().unwrap();
-        fs::rename(dir.path().join("Garden"), away.path().join("Garden")).unwrap();
-        notices(&receiver);
-        assert!(titles("zucchini").is_empty());
+        #[test]
+        fn tells_of_versions_made_outside() {
+            let (dir, root, receiver) = watched();
+            fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
+            let root = Path::new(&root);
+            git::run_ok(root, &["add", "-A"]).unwrap();
+            git::run_ok(
+                root,
+                &[
+                    "-c",
+                    "user.name=T",
+                    "-c",
+                    "user.email=t@localhost",
+                    "commit",
+                    "-q",
+                    "-m",
+                    "Outside",
+                ],
+            )
+            .unwrap();
+            let seen = notices(&receiver);
+            assert!(seen.contains(&Notice::Versions), "{seen:?}");
+            assert_eq!(files_in(&seen), vec!["Outside.md"]);
+        }
+
+        #[test]
+        fn the_index_follows_the_watcher_without_checking_stamps() {
+            let (dir, root, receiver) = watched();
+            let root_path = Path::new(&root);
+            let titles = |text: &str| {
+                return index::read(root_path, index::Scope::All, |conn| {
+                    index::search(conn, text, 10)
+                })
+                .unwrap()
+                .into_iter()
+                .map(|hit| hit.path)
+                .collect::<Vec<_>>();
+            };
+            assert!(titles("zucchini").is_empty());
+            fs::create_dir_all(dir.path().join("Garden")).unwrap();
+            fs::write(dir.path().join("Garden/Beds.md"), "Zucchini by the wall\n").unwrap();
+            assert_eq!(
+                files_in(&notices(&receiver)),
+                vec!["Garden", "Garden/Beds.md"]
+            );
+            assert_eq!(titles("zucchini"), vec!["Garden/Beds.md"]);
+            assert!(index::folders::pages(root_path)
+                .unwrap()
+                .contains(&"Garden/Beds.md".to_string()));
+
+            // A folder moved away takes its pages along. It moves into a folder of this test's own, so runs at the same
+            // time, or one that stopped before cleaning up, never share the place it moves to
+            let away = tempfile::tempdir().unwrap();
+            fs::rename(dir.path().join("Garden"), away.path().join("Garden")).unwrap();
+            notices(&receiver);
+            assert!(titles("zucchini").is_empty());
+        }
     }
 }

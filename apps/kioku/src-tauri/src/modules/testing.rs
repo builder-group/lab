@@ -30,8 +30,14 @@ pub fn workspace() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_string_lossy().to_string();
     opened(dir.path());
+    seed(&root);
+    return (dir, root);
+}
+
+/// Writes the pages and databases of `workspace` into the opened workspace at `root`
+pub fn seed(root: &str) {
     let write =
-        |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
+        |path: &str, text: &str| write_text(root.to_string(), path.into(), text.into()).unwrap();
     write("Pillars/database.yaml", "properties: []\n");
     write(
         "Goals/database.yaml",
@@ -47,7 +53,6 @@ pub fn workspace() -> (tempfile::TempDir, String) {
         "Journal.md",
         "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n",
     );
-    return (dir, root);
 }
 
 /// Saves `paths` alone as a version, with the trailers of the agents that wrote them
