@@ -98,7 +98,7 @@ const MENU_POPUP = cn(
 	'min-w-(--w-menu-min) p-(--menu-inset)'
 );
 
-/** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes it red, with a red highlight. */
+/** A row, the library's `Row` on Base UI's menu item. `intent="error"` makes its text red, on the same gray highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
 	const { intent, size, className, children, ...rest } = props;
 	return (
@@ -211,12 +211,15 @@ export const MenuSeparator: React.FC<MenuPrimitive.Separator.Props> = (props) =>
 /** The end of a row: a value such as "Default", or `<Kbd>` keys, see `RowTrailing` */
 export const MenuTrailing = RowTrailing;
 
-/** A row's shortcut, such as ⌘N */
+/**
+ * A row's shortcut, such as ⌘N: at the label's 13 in the faint tone, as macOS's key equivalents, so it matches a value
+ * such as "Default" at the same end; Notion sets its shortcuts a size smaller
+ */
 export const MenuShortcut: React.FC<{ children: string }> = (props) => {
 	const { children } = props;
 	return (
 		<MenuTrailing>
-			<Kbd>{children}</Kbd>
+			<Kbd className="text-faint text-sm">{children}</Kbd>
 		</MenuTrailing>
 	);
 };

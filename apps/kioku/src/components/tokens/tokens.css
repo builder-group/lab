@@ -217,6 +217,8 @@
 	--sh-overlay:
 		inset 0 0 0 1px var(--macos-menu-rim), 0 0 0 1px var(--macos-menu-outline),
 		var(--macos-menu-shadow);
+	/* A top bar's plate, macOS 27's toolbar item without glass: a 1px outline outside it */
+	--sh-bar-plate: 0 0 0 1px var(--macos-toolbar-plate-outline);
 	--sh-highlight: transparent;
 	--card-edge: transparent;
 	/*
@@ -378,6 +380,7 @@
 	--shadow-card: var(--sh-card);
 	--shadow-plate: var(--sh-plate);
 	--shadow-overlay: var(--sh-overlay);
+	--shadow-bar-plate: var(--sh-bar-plate);
 }
 
 /* MARK: - Sizes */
@@ -396,8 +399,9 @@
 	--radius-button: var(--macos-control-radius);
 	--radius-card: 8px;
 	/*
-	 * Menus, popovers and dialogs, macOS's menu: one corner for every floating surface, since most of Kioku's popovers
-	 * are lists of rows like a menu; macOS rounds a popover to 15
+	 * Menus, popovers, toasts and floating bars, macOS's menu: one corner for every small floating surface, since most
+	 * of Kioku's popovers are lists of rows like a menu, where macOS rounds a popover to 15. A dialog and ⌘K are panels
+	 * and take `--radius-panel`.
 	 */
 	--radius-overlay: var(--macos-menu-radius);
 	--radius-tooltip: var(--macos-tooltip-radius);
@@ -470,7 +474,8 @@
 	--icon-sidebar: var(--icon-lg);
 	/*
 	 * The icon buttons of the window's top bars, the tab band, a tab's header, the peek's bar and the page panel's,
-	 * one size in all of them: a large control's box with an 18px icon, no bezel, as macOS's toolbar items
+	 * one size in all of them: a large control's box with an 18px icon on a plate, as macOS 27's toolbar items with glass
+	 * off
 	 */
 	--h-bar-button: var(--h-control-large);
 	--icon-bar: var(--icon-lg);
@@ -494,8 +499,12 @@
 	--w-setting-label: 240px;
 	/* The shortest a setting's text gets beside its control before the control wraps under it */
 	--w-setting-text: 192px;
-	--sidebar-section-gap: 12px;
-	--sidebar-section-header: 28px;
+	/*
+	 * A sidebar section's heading, macOS's: 32 from the last row above to the first row below, its text at the bottom,
+	 * with no gap of its own
+	 */
+	--sidebar-section-gap: 0px;
+	--sidebar-section-header: 32px;
 	/* How far a tree's row sits in from its parent's */
 	--tree-indent: 12px;
 	/*
@@ -595,7 +604,7 @@
  * accent instead; Kioku keeps blue for what is chosen, on, focused or selected, so a highlight never reads as a choice
  * and every list answers the pointer as the sidebar and the buttons do. A row that destroys keeps its red text on the
  * gray. A row that is a plain button, `list-row-hover`, highlights under the pointer and with keyboard focus and darkens
- * while pressed, and so does a row around a button that covers it, `list-row-proxy`, such as a panel's Back;
+ * while pressed, as a menu's highlighted row does, and so does a row around a button that covers it, `list-row-proxy`, such as a panel's Back;
  * `data-pin="hover"` pins the highlight.
  */
 @utility list-row {
@@ -609,7 +618,12 @@
 		background-color: var(--fill-hover);
 	}
 
-	&:is([data-pin~='active'], .list-row-hover:active, :has(> .list-row-proxy:active)) {
+	&:is(
+		[data-pin~='active'],
+		[data-highlighted]:active,
+		.list-row-hover:active,
+		:has(> .list-row-proxy:active)
+	) {
 		background-color: var(--fill-pressed);
 	}
 }
