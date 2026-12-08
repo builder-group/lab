@@ -71,37 +71,39 @@
 	 * caption, a bookmark's title, Contents' rows), and muted meta with its line (a file's size, a bookmark's address, a
 	 * note under a block). The editor, read-only parts of review and history, and properties all read these. Controls
 	 * drawn inside a block, such as a code block's language or an empty image's bar, use the library's `--text-*` scale
-	 * instead.
+	 * instead. Every size here follows Page text size, `--page-text-scale` on <html>, which the app sets from the
+	 * person's setting on this device, 0.85 to 1.3 in 0.05 steps.
 	 */
-	--content-body: 16px;
+	--page-text-scale: 1;
+	--content-body: calc(16px * var(--page-text-scale));
 	--content-line: 1.5;
 	/* Page content's text weight, Notion's 400 */
 	--content-weight: 400;
-	--content-title: 40px;
-	--content-title-sm: 32px;
-	--content-h1: 30px;
-	--content-h2: 24px;
-	--content-h3: 20px;
-	--content-code: 13.6px;
-	--content-table: 14px;
-	--content-property: 14px;
-	--content-caption: 14px;
-	--content-caption-line: 20px;
-	--content-meta: 12px;
-	--content-meta-line: 16px;
+	--content-title: calc(40px * var(--page-text-scale));
+	--content-title-sm: calc(32px * var(--page-text-scale));
+	--content-h1: calc(30px * var(--page-text-scale));
+	--content-h2: calc(24px * var(--page-text-scale));
+	--content-h3: calc(20px * var(--page-text-scale));
+	--content-code: calc(13.6px * var(--page-text-scale));
+	--content-table: calc(14px * var(--page-text-scale));
+	--content-property: calc(14px * var(--page-text-scale));
+	--content-caption: calc(14px * var(--page-text-scale));
+	--content-caption-line: calc(20px * var(--page-text-scale));
+	--content-meta: calc(12px * var(--page-text-scale));
+	--content-meta-line: calc(16px * var(--page-text-scale));
 	/* A board's or gallery's card: its title, and its values in the text's color, Notion's */
-	--content-card-title: 15px;
-	--content-card-title-line: 22.5px;
-	--content-card: 12px;
-	--content-card-line: 18px;
+	--content-card-title: calc(15px * var(--page-text-scale));
+	--content-card-title-line: calc(22.5px * var(--page-text-scale));
+	--content-card: calc(12px * var(--page-text-scale));
+	--content-card-line: calc(18px * var(--page-text-scale));
 	/* A property row under a page's title, and its name column, Notion's */
-	--content-property-row: 34px;
+	--content-property-row: calc(34px * var(--page-text-scale));
 	--content-property-name: 154px;
 	/*
 	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
 	 * or a callout's emoji
 	 */
-	--content-lead: 24px;
+	--content-lead: calc(24px * var(--page-text-scale));
 	/* A page's boxes, callouts and code, Notion's 10px */
 	--radius-content-box: 10px;
 	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */

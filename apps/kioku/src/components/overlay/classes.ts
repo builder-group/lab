@@ -43,4 +43,4 @@ export const OVERLAY_SEPARATOR =
  * accent when checked
  */
 export const CHECKBOX_BOX =
-	'border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';
+	'ui-scaled border-separator-strong bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-handle) border transition-colors duration-100 data-checked:border-transparent data-indeterminate:border-transparent';
