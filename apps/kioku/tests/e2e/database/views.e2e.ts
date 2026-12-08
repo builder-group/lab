@@ -195,8 +195,8 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: 'Filter value' }).nth(1).click();
 		await page.getByRole('option', { name: 'In progress' }).click();
 		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
-		await page.getByRole('combobox', { name: 'And or Or' }).click();
-		await page.getByRole('option', { name: 'Or' }).click();
+		await page.getByRole('button', { name: 'And or Or' }).click();
+		await page.getByRole('menuitemradio', { name: 'Or' }).click();
 		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
 		await expect
 			.poll(() => playground.read('projects/database.yaml'))

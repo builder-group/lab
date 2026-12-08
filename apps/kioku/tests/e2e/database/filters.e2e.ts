@@ -34,8 +34,9 @@ test.describe('filters and sorts', () => {
 		// "+ Filter" adds another; a number takes Notion's ≥ and is written as at_least
 		await chips.getByRole('button', { name: 'Add a filter' }).click();
 		await page.getByRole('option', { name: 'Rating' }).click();
-		await page.getByRole('combobox', { name: 'Condition' }).click();
-		await page.getByRole('option', { name: '≥' }).click();
+		// The editor's "Is ⌄" drops its list under it, as Notion's does
+		await page.getByRole('button', { name: 'Condition', exact: true }).click();
+		await page.getByRole('menuitemradio', { name: '≥' }).click();
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('5');
 		await expect.poll(() => rowTitles(page)).toEqual(['Piranesi']);
 		await page.keyboard.press('Escape');
@@ -193,6 +194,36 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('button', { name: 'Delete sort' }).click();
 		await expect.poll(yaml).not.toContain('sort:');
 		await expect(page.getByRole('toolbar', { name: 'Filters and sorts' })).toBeHidden();
+	});
+
+	test('should mark Filter and Sort in blue while they act, and View settings only once they fold into it, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'reading-list/database.yaml',
+			'title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n' +
+				'views:\n  - name: Shelf\n    type: board\n    group_by: Status\n    filter:\n      - property: Status\n        is: Done\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const color = (name: string): Promise<string> =>
+			page
+				.getByRole('button', { name, exact: true })
+				.evaluate((button) => getComputedStyle(button).color);
+		await expect(page.getByRole('list', { name: 'Board' })).toBeVisible();
+
+		// A board always groups, which marks nothing; its filter marks Filter
+		const neutral = await color('Search in view');
+		await expect.poll(() => color('Filter')).not.toBe(neutral);
+		await expect.poll(() => color('Sort')).toBe(neutral);
+		await expect.poll(() => color('View settings')).toBe(neutral);
+
+		// A narrow window folds Filter and Sort into View settings, which marks the filter for them
+		await page.setViewportSize({ width: 440, height: 800 });
+		await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeHidden();
+		await expect.poll(() => color('View settings')).not.toBe(neutral);
 	});
 
 	test('should filter by a day relative to today, such as one week ago, as Notion’s relative dates', async ({

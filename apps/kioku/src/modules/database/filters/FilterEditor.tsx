@@ -26,9 +26,10 @@ import {
 	Trash2Icon,
 	useListNavigation
 } from '@/components';
-import { THIS_PAGE } from '@/environment';
+import { THIS_PAGE, type FilterOp } from '@/environment';
 import { cn, isoDay } from '@/lib';
 import { baseName } from '../../workspace';
+import { ChoiceMenu } from '../ChoiceMenu';
 import {
 	conditionsFor,
 	isDateType,
@@ -285,7 +286,9 @@ const OptionsValue: React.FC<{
 	return (
 		<div className="flex min-h-0 flex-col">
 			<div className="flex flex-wrap items-center gap-1 p-1">
+				{/* Typing filters the options, so the field draws no ring, as a picker's search doesn't */}
 				<Input
+					variant="filter"
 					autoFocus
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}
@@ -556,13 +559,12 @@ const RuleList: React.FC<{
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
-							<Select
-								variant="ghost"
+							<ChoiceMenu
 								value={root.conjunction}
 								label="And or Or"
 								options={CONJUNCTIONS}
 								onValueChange={(conjunction) => onChange({ ...root, conjunction })}
-								className="text-muted w-16"
+								className="text-muted w-16 px-2"
 							/>
 						) : (
 							<span className="px-2">{root.conjunction === 'all' ? 'And' : 'Or'}</span>
@@ -700,29 +702,40 @@ const RuleRow: React.FC<{
 	);
 };
 
-/** The condition of a filter; a day stays when "Is" becomes "Is before", other values go */
+/**
+ * The condition of a filter; a day stays when "Is" becomes "Is before", other values go. A chip's editor shows it as
+ * Notion's quiet "Is ⌄" in its heading line, `ghost`; the advanced filter's rule as a field beside its property's.
+ */
 export const OperatorSelect: React.FC<{
 	filter: TFilter;
 	properties: TProperty[];
 	onChange: (filter: TFilter) => void;
 	variant?: 'solid' | 'ghost';
-	size?: 'small' | 'regular';
 	className?: string;
 }> = (props) => {
-	const { filter, properties, onChange, variant, size, className } = props;
+	const { filter, properties, onChange, variant = 'solid', className } = props;
 	const conditions = conditionsFor(filterType(filter.property, properties));
 	const known = conditions.some((c) => c.op === filter.op);
-	return (
-		<Select
-			variant={variant}
-			size={size}
+	const options = [
+		...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
+		...conditions.map((c) => ({ value: c.op, label: c.label }))
+	];
+	const onValueChange = (op: FilterOp): void => onChange(withOperator(filter, op));
+	return variant === 'ghost' ? (
+		<ChoiceMenu
 			value={filter.op}
 			label="Condition"
-			options={[
-				...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
-				...conditions.map((c) => ({ value: c.op, label: c.label }))
-			]}
-			onValueChange={(op) => onChange(withOperator(filter, op))}
+			size="small"
+			options={options}
+			onValueChange={onValueChange}
+			className={className}
+		/>
+	) : (
+		<Select
+			value={filter.op}
+			label="Condition"
+			options={options}
+			onValueChange={onValueChange}
 			className={className}
 		/>
 	);

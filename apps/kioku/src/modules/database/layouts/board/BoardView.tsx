@@ -12,8 +12,7 @@ import {
 	PopoverContent,
 	PopoverItem,
 	PopoverTrigger,
-	tryOrTell,
-	useScrollEdges
+	tryOrTell
 } from '@/components';
 import type { OptionColor, Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useWhileShown } from '@/hooks';
@@ -372,10 +371,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	// MARK: - UI
 
-	// Columns past the board's edge scroll sideways, with a fading edge and a scroll bar that stays, like Notion's
+	// A board runs to the page's right edge, in a page and on its database's own page alike, as Notion's does. Columns
+	// past its edge scroll sideways under a scroll bar that stays, like Notion's, and are cut there without a fade, as
+	// Notion's are: a fade over a column's tinted box reads as a box drawn wrong rather than as more to scroll to.
 	const boardRef = React.useRef<HTMLDivElement>(null);
-	const edges = useScrollEdges(boardRef, 'x');
-	const breakOut = useBreakOut(boardRef, thisPath != null);
+	const breakOut = useBreakOut(boardRef, true);
 	const shown = columns.filter((p) => p !== groupProperty && p !== subProperty);
 	const hiddenGroups = groups.filter((g) => hidden.has(g.key));
 	const carried = drag.dragging;
@@ -551,10 +551,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			ref={boardRef}
 			role="list"
 			aria-label="Board"
-			{...edges}
 			style={breakOut}
 			className={cn(
-				'scroll-fade-x scrollbar-x flex overflow-x-auto py-3 transition-opacity',
+				'scrollbar-x flex overflow-x-auto py-3 transition-opacity',
 				lanes == null ? 'items-start gap-3' : 'flex-col gap-1',
 				fetched.isStale && 'opacity-70'
 			)}

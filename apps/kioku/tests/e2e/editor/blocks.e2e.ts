@@ -304,8 +304,8 @@ test.describe('blocks', () => {
 		// Matches Notion: View settings › Layout › Load limit
 		await days.getByRole('button', { name: 'View settings' }).click();
 		await page.getByRole('menuitem', { name: /^Layout/ }).click();
-		await page.getByRole('combobox', { name: 'Load limit' }).click();
-		await page.getByRole('option', { name: '25' }).click();
+		await page.getByRole('button', { name: 'Load limit' }).click();
+		await page.getByRole('menuitemradio', { name: '25' }).click();
 		await expect
 			.poll(() => playground.read('Days.md'))
 			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');

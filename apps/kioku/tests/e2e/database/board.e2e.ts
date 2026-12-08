@@ -131,6 +131,36 @@ test.describe('board', () => {
 		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
 	});
 
+	test('should run a full-page database’s board to the window’s edge, as its table, with its last column shown plainly', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 800 });
+		await workspace.write(
+			'reading-list/database.yaml',
+			'title: Reading list\nproperties:\n  - name: Status\n    type: select\n    options: [To read, Reading, Done]\n' +
+				'views:\n  - name: Shelf\n    type: board\n    group_by: Status\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		const board = page.getByRole('list', { name: 'Board' });
+		await expect(column(page, 'No Status')).toBeVisible();
+		const [shown, toolbar, last] = await Promise.all([
+			box(board),
+			box(page.getByRole('button', { name: 'View settings' })),
+			box(column(page, 'No Status'))
+		]);
+		// Past the toolbar's column to near the window's edge, and the column without a value whole inside it, cut by
+		// no fade
+		expect(shown.x + shown.width).toBeGreaterThan(1440 - 20);
+		expect(toolbar.x + toolbar.width).toBeLessThan(1440 - 80);
+		expect(last.x + last.width).toBeLessThanOrEqual(shown.x + shown.width);
+		await expect
+			.poll(() => board.evaluate((el) => getComputedStyle(el).webkitMaskImage))
+			.toBe('none');
+	});
+
 	test('should draw a long column’s cards as the page scrolls to them, and move one of them to another column', async ({
 		page,
 		workspace

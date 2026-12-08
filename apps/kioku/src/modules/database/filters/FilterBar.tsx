@@ -597,11 +597,10 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 						) : (
 							<OperatorSelect
 								variant="ghost"
-								size="regular"
 								filter={filter}
 								properties={properties}
 								onChange={onChange}
-								className="text-muted w-auto text-xs"
+								className="text-muted"
 							/>
 						)}
 						<span className="flex-1" />
