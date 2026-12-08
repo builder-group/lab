@@ -44,15 +44,3 @@ export function homeRecents(
 export function previewPage(glimpse: WorkspaceGlimpse): PageCard | null {
 	return glimpse.pages[0] ?? glimpse.latest;
 }
-
-/**
- * A folder's path as Finder writes one, from the home folder as `~/Notes`, split where a card cuts it: the folders it
- * sits in, which give way first, and its own name, which shows as long as there is room
- */
-export function splitPath(path: string): { folders: string; name: string } {
-	const short = path.replace(/^\/Users\/[^/]+(?=\/|$)/, '~');
-	const at = short.lastIndexOf('/');
-	return at <= 0
-		? { folders: '', name: short }
-		: { folders: short.slice(0, at), name: short.slice(at) };
-}

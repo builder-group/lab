@@ -19,6 +19,7 @@ import {
 	MenuSeparator,
 	MenuTrigger,
 	PAGE_TITLE,
+	PathText,
 	PlusIcon,
 	Table2Icon,
 	Tile,
@@ -27,7 +28,7 @@ import {
 import { appConfig, commands, type Icon, type PageCard } from '@/environment';
 import { cn, relativeTime, VERSION } from '@/lib';
 import { recentPages } from '../../workspace';
-import { homeRecents, previewPage, splitPath, type TGlimpseState } from './home-view';
+import { homeRecents, previewPage, type TGlimpseState } from './home-view';
 import { useGlimpses } from './use-glimpses';
 
 /**
@@ -269,7 +270,7 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 					title={name}
 					// The open one says so in words, as its last line, rather than with a mark that reads as a button
 					meta={[
-						<FolderPath key="path" path={path} />,
+						<PathText key="path" path={path} />,
 						[
 							isHere ? 'Open in this window' : '',
 							state.status === 'gone'
@@ -301,21 +302,6 @@ const WorkspaceTile: React.FC<TWorkspaceTileProps> = (props) => {
 	);
 };
 
-/**
- * A workspace's folder in a card's line, cut to the card's width in its middle as Finder cuts a path: the folders it
- * sits in give way first, its own name shows whole while it fits; the whole path on hover
- */
-const FolderPath: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
-	const { folders, name } = splitPath(path);
-	return (
-		<span title={path} className="flex min-w-0">
-			<span className="min-w-0 truncate">{folders}</span>
-			<span className="max-w-full shrink-0 truncate">{name}</span>
-		</span>
-	);
-};
-
 interface TWorkspaceTileProps {
 	path: string;
 	state: TGlimpseState;
@@ -326,7 +312,7 @@ interface TWorkspaceTileProps {
 
 /**
  * A workspace in small: the page visited last there, else the one edited last, as a page of paper on the window's
- * background, its icon, title and first lines at half their size; the workspace's mark without a page
+ * background, its icon and title at half their size; the workspace's mark without a page
  */
 const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (props) => {
 	const { state, name } = props;
@@ -352,9 +338,10 @@ const WorkspacePreview: React.FC<{ state: TGlimpseState; name: string }> = (prop
 };
 
 /**
- * A page in small, as a page of paper on the window's background: its icon, title and first lines at half their
- * size, so a card shows what the page holds rather than an empty band. A database shows its glyph and title. On a
- * tile's lower `sm` band the page is at a third of its size, so its title still shows whole above its first lines.
+ * A page in small, as a page of paper on the window's background: its icon and title at half their size, a third on a
+ * tile's lower `sm` band, so the title still reads at 13pt or more. Its lines of text would be 8pt and smaller, below
+ * the 11pt footnote, so the paper shows none: nothing on a card is text too small to read. A database shows its glyph
+ * and title.
  */
 const PagePaper: React.FC<{ card: PageCard; size?: 'base' | 'sm' }> = (props) => {
 	const { card, size = 'base' } = props;
@@ -376,9 +363,6 @@ const PagePaper: React.FC<{ card: PageCard; size?: 'base' | 'sm' }> = (props) =>
 					<CardIcon card={card} className="mb-2 size-(--icon-header)" />
 				) : null}
 				<span className={cn(PAGE_TITLE, 'line-clamp-2')}>{card.title || 'Untitled'}</span>
-				<span className="text-base-content/80 mt-3 line-clamp-6 w-full text-(length:--content-body) leading-(--content-line) whitespace-pre-line">
-					{card.lines.join('\n')}
-				</span>
 			</span>
 		</span>
 	);

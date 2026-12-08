@@ -56,7 +56,7 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
-import { Row, Section, States } from '../kit/Section';
+import { pinned, Row, Section, States } from '../kit/Section';
 
 const Layout: React.FC = () => (
 	<>
@@ -144,6 +144,19 @@ const Layout: React.FC = () => (
 					/>
 				</Row>
 			))}
+			<Row
+				label="Menu open"
+				rule="The card its right-click menu belongs to draws the accent ring inside its own edge, as a sidebar row does"
+			>
+				<div {...pinned('menu open')} className="rounded-(--radius-card)">
+					<Tile
+						previewSize="none"
+						className="w-(--w-card-sm)"
+						title="Field notes"
+						meta={['Notes / Garden']}
+					/>
+				</div>
+			</Row>
 		</Section>
 		<Section
 			title="PageFrame"
@@ -234,7 +247,7 @@ const Layout: React.FC = () => (
 		<Section
 			title="Sidebar"
 			doc="The window's left column, macOS's source list: sections of 32px rows on the window background, 10px in from its edges"
-			props="SidebarRow isActive, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
+			props="SidebarRow isActive, isCurrentWithin, render · TreeRow depth, icon, isExpanded, onExpandedChange, expandLabel, status, actions · SidebarSection label, count, action, badge, isOpen, onToggle"
 		>
 			<Row
 				label="Rows"
@@ -266,6 +279,21 @@ const Layout: React.FC = () => (
 							</SidebarRow>
 						)}
 					</States>
+				</div>
+			</Row>
+			<Row
+				label="Holding the current one"
+				rule="A row whose child is the open one, such as Components while one of its parts shows, draws no fill, hovered or not, so the set has one current row"
+			>
+				<div className="bg-base-300 flex w-64 flex-col rounded p-2.5">
+					<SidebarRow isCurrentWithin data-pin="hover">
+						<FileTextIcon />
+						Components
+					</SidebarRow>
+					<SidebarRow isActive className="pl-7">
+						<FileTextIcon />
+						Foundations
+					</SidebarRow>
 				</div>
 			</Row>
 			<Row

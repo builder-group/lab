@@ -159,6 +159,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 								<SidebarRow
 									type="button"
 									isActive={item.id === section && category == null}
+									isCurrentWithin={item.id === section && category != null}
 									aria-current={item.id === section ? 'page' : undefined}
 									onClick={() => shell.openSettings(item.id)}
 								>

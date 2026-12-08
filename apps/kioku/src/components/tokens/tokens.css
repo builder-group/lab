@@ -919,9 +919,25 @@
  * The item a context menu belongs to, while its menu is open, as macOS outlines it: a 2px accent ring inside its edge,
  * following its radius. `PointerMenu` marks its `at.owner` with `data-context-open`, and a `ContextMenuTrigger` is
  * marked by Base UI while its menu shows. Outside the layers, so a part's own `outline-none` doesn't hide it. A table
- * row's cells are opaque and its first is pinned above it, so its cells draw the ring's edges instead.
+ * row's cells are opaque and its first is pinned above it, so its cells draw the ring's edges instead, and a `Tile`'s
+ * card covers the box around it, so the card draws it, inside its own edge.
  */
 :where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]) {
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+
+:where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open]):is(
+	:has(> [data-slot='tile']),
+	[data-slot='tile']
+) {
+	outline: none;
+}
+
+:where([data-context-open], [data-slot='context-menu-trigger'][data-popup-open])
+	> :where([data-slot='tile'])
+	> :where(button),
+:where([data-slot='tile'][data-context-open]) > :where(button) {
 	outline: 2px solid var(--primary);
 	outline-offset: -2px;
 }
