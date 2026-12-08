@@ -54,8 +54,9 @@
 
 @theme inline {
 	/*
-	 * A property value's text, `text-value`: the app's 13px in lists and a page's properties, in a table's cells the
-	 * table's 14px and on a card the card's 12px, which they set as `--value-text` and `--value-line`
+	 * A property value's text, `text-value`, at the size of the text it sits in, as Notion's: page content's 14px in a
+	 * table's cells, a list's rows and a page's properties, the card's 12px on a card, which they set as `--value-text`
+	 * and `--value-line`, and the chrome's 13px in pickers, menus and the filter bar
 	 */
 	--text-value: var(--value-text, var(--text-sm));
 	--text-value--line-height: var(--value-line, var(--text-sm--line-height));
@@ -204,7 +205,11 @@
 	}
 }
 
-/* A row page's properties at the content's property size, their values included, see database/properties/PropertyList.tsx */
+/* A row page's properties at the content's property size, their values and options included, see database/properties/PropertyList.tsx */
+.kioku-properties {
+	--value-text: var(--content-property);
+}
+
 .kioku-properties,
 .kioku-properties .text-sm {
 	font-size: var(--content-property);

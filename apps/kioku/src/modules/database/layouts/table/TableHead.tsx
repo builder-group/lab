@@ -126,7 +126,7 @@ interface TTableHeadProps {
 
 // The header is the table's top band, uncolored as Notion's is, without column lines and with one hairline under it
 const HEADER_ROW =
-	'text-muted text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b';
+	'text-(--content-property-label) text-left [&>th]:bg-(--table-fill) [&>th]:border-base-content/9 [&>th]:border-b';
 
 const COLUMN_MAX = 1200;
 

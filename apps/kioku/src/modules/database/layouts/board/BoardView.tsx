@@ -1057,7 +1057,7 @@ const CardTitleField: React.FC<{ title: string; onDone: (title: string | null) =
 
 // The card open in the peek, tinted like the table's row
 const PEEKED =
-	'bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-100))]';
+	'bg-[color:color-mix(in_oklab,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--base-100))]';
 
 interface TBoardCardProps {
 	folder: string;

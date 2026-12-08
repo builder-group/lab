@@ -144,6 +144,8 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				label="Filter"
 				intent={isFiltered ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'filter'}
+				// Pressed while its picker shows, as a button whose own popup it is
+				data-popup-open={picking === 'filter' ? '' : undefined}
 				onClick={() => onClick('filter')}
 			>
 				<ListFilterIcon />
@@ -153,6 +155,8 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				label="Sort"
 				intent={isSorted ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'sort'}
+				// Pressed while its picker shows, as a button whose own popup it is
+				data-popup-open={picking === 'sort' ? '' : undefined}
 				onClick={() => onClick('sort')}
 			>
 				<ArrowDownUpIcon />

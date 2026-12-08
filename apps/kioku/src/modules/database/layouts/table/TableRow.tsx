@@ -47,7 +47,9 @@ export const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			// Clear of the sticky header when the cursor scrolls a cell into view
 			'h-9 scroll-mt-10 p-0',
 			CELL_LINE,
-			(editing?.column === column || cursorColumn === column) && SELECTED,
+			// The ring marks the cell the keys are on, and the title being renamed in place; a value's editor floats over its
+			// cell and covers it, so the ring doesn't show at the editor's round corners
+			(editing?.column === column ? column === 0 : cursorColumn === column) && SELECTED,
 			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
 			fillColumn === column && 'relative'
 		);
@@ -242,11 +244,14 @@ const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
 const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
 
-// Cells in a range and rows selected, tinted like Notion's
-const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
-const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--table-fill))]!';
+// Cells in a range and rows selected, tinted in the accent like Notion's, stronger in dark where a light tint
+// disappears on the page, as the page's text selection is; mixed in oklab, since oklch turns a gray's hue pink
+const IN_RANGE =
+	'bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--table-fill))]! dark:bg-[color:color-mix(in_oklab,var(--primary)_18%,var(--table-fill))]!';
+const ROW_SELECTED =
+	'[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_10%,var(--table-fill))]! dark:[&>td]:bg-[color:color-mix(in_oklab,var(--primary)_18%,var(--table-fill))]!';
 
-const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
+const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklab,var(--primary)_60%,transparent)]';
 
 /** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
 const TitleEditor: React.FC<{

@@ -176,7 +176,7 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 		);
 	}
 	return (
-		<div className="flex h-(--h-row) items-center gap-1 px-1">
+		<div className="flex h-(--h-control-regular) items-center gap-1 px-1">
 			<SearchIcon className="text-faint size-(--icon-sm) shrink-0" />
 			<input
 				autoFocus
@@ -469,13 +469,11 @@ interface TTitleSwitch {
 }
 
 /*
- * A view's tab, Notion's: a pill 28px tall with the view's layout icon, the shown one on the selected fill and in
- * medium weight, marked `data-selected`
+ * A view's tab: the window's one look for the current one of a set, as the page panel's Info and Contents and the
+ * sidebar's tabs, a ghost button with the shown one on the selected fill, marked `data-selected`. At the regular
+ * size, as every control of the bar beside it, since a database's bar is a toolbar in content, not a top bar.
  */
-const TAB = cn(
-	buttonVariants({ variant: 'ghost', size: 'large' }),
-	'gap-1.5 rounded-full px-2.5 data-selected:font-medium'
-);
+const TAB = cn(buttonVariants({ variant: 'ghost', size: 'regular' }), 'px-2');
 
 /**
  * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
@@ -865,7 +863,7 @@ const GroupEditor: React.FC<{
 			</div>
 			<label
 				className={cn(
-					'text-base-content flex h-(--h-row) items-center gap-2 px-1 text-sm',
+					'text-base-content flex h-(--h-menu-row) items-center gap-2 px-1 text-sm',
 					grouping == null && 'opacity-55'
 				)}
 			>
@@ -899,7 +897,8 @@ function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label:
 	];
 }
 
-const ROW_HEIGHT = 28;
+// A Properties row's height, the panel's menu row, which a drag moves by
+const ROW_HEIGHT = 24;
 
 /** Shows the view in `layout`, with what that layout fills in written, see `TViews.inLayout` */
 function switchLayout(views: TViews, layout: TLayout): void {
@@ -937,7 +936,7 @@ const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (pro
 		}
 	}
 
-	const row = 'text-base-content flex h-(--h-row) items-center gap-2 rounded px-1 text-sm';
+	const row = 'text-base-content flex h-(--h-menu-row) items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (

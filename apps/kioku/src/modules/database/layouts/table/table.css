@@ -5,7 +5,7 @@
 @layer utilities {
 	tr[data-peeked] > td {
 		--peeked-edges: inset 0 1.5px 0 var(--primary), inset 0 -1.5px 0 var(--primary);
-		background-color: color-mix(in oklch, var(--primary) 3%, var(--table-fill));
+		background-color: color-mix(in oklab, var(--primary) 3%, var(--table-fill));
 		box-shadow: var(--peeked-edges);
 	}
 
