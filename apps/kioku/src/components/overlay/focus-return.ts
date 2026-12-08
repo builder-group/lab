@@ -7,10 +7,12 @@ import { blurActive } from '../lib';
  * default focuses the trigger, with a focus ring after any close by key, Escape included, so a trigger that was
  * clicked would light up and hold the ring across pages.
  *
- * - Focus comes back with a ring only when it had one, so the popup was reached by keyboard.
+ * - Focus comes back with a ring only when the popup was opened from the keyboard and what had focus showed one. A popup
+ *   opened by the pointer gives focus back without a ring, however it closes, so the pointer never leaves a keyboard
+ *   ring at rest.
  * - An action that took focus outside the popup, such as Find in page, keeps it.
  * - A popup opened by a press remembers what had focus before the press, which can give focus to the trigger. The
- *   press counts until a key is pressed, however long the popup takes to open on a busy machine.
+ *   press counts until a key other than a modifier is pressed, however long the popup takes to open on a busy machine.
  *
  * - A context menu closed by a key, Escape or Enter on a row, gives focus to the item it belongs to, `owner`, such as
  *   the right-clicked tab, where the keys go on, as a Mac's list keeps the keys after its context menu. Closed by the
@@ -105,31 +107,61 @@ function focusedBeforeOpen(): TFocusedBefore | null {
 }
 
 /*
- * What had focus when the pointer was last pressed, before the press could give it to a trigger, until a key is
- * pressed. It isn't timed: a popup can open long after its press while the window is busy, and a timed press then
- * gave focus back to the trigger rather than to what had it.
+ * What had focus when the pointer was last pressed, before the press could give it to a trigger, until a key other
+ * than a modifier is pressed, so a ⌘-click counts as a press. It isn't timed: a popup can open long after its press
+ * while the window is busy, and a timed press then gave focus back to the trigger rather than to what had it. A press
+ * leaves no ring to give back.
  */
-let lastPress: { focused: Element | null; hasRing: boolean } | null = null;
+let lastPress: { focused: Element | null; hasRing: false } | null = null;
 
 if (typeof document !== 'undefined') {
 	document.addEventListener(
 		'pointerdown',
-		() => {
-			const focused = document.activeElement;
-			lastPress = {
-				focused,
-				hasRing: focused instanceof HTMLElement && focused.matches(':focus-visible')
-			};
+		(event) => {
+			lastPress = { focused: document.activeElement, hasRing: false };
+			dropRing(event.target);
 		},
 		true
 	);
 	document.addEventListener(
 		'keydown',
-		() => {
-			lastPress = null;
+		(event) => {
+			if (!MODIFIERS.has(event.key)) {
+				lastPress = null;
+			}
 		},
 		true
 	);
+}
+
+const MODIFIERS = new Set(['Meta', 'Shift', 'Control', 'Alt', 'CapsLock', 'Fn']);
+
+/**
+ * A press on what has focus with a ring, such as a ⌘-click on a sidebar row reached by the keys, takes its ring away,
+ * since focus stays where it is and the browser keeps the ring an element was focused with: the pointer never leaves a
+ * keyboard ring at rest. A field being edited keeps its ring, as every AppKit text field does.
+ */
+function dropRing(target: EventTarget | null): void {
+	const active = document.activeElement;
+	if (
+		!(active instanceof HTMLElement) ||
+		!(target instanceof Node) ||
+		!active.contains(target) ||
+		!active.matches(':focus-visible') ||
+		isTextEntry(active) ||
+		// Focus moved out of a popup for a moment would close it
+		active.closest(FLOATING) != null
+	) {
+		return;
+	}
+	active.blur();
+	active.focus({ preventScroll: true, focusVisible: false });
+}
+
+const FLOATING = `${POPUPS}, [role="dialog"], [role="menu"], [role="listbox"]`;
+
+function isTextEntry(element: HTMLElement): boolean {
+	return element.isContentEditable || element.matches('input, textarea, select');
 }
 
 /**

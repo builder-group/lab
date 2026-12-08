@@ -98,24 +98,35 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<MenuSearch
-				ref={focusOnMount}
-				leading={header}
-				value={query}
-				onChange={(e) => onQueryChange(e.target.value)}
-				onKeyDown={onKeyDown}
-				// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
-				placeholder={header == null ? placeholder : undefined}
-				aria-label={placeholder}
-				className="mx-(--menu-inset) mt-(--menu-inset)"
-			/>
+			{/* Once the rows scroll under the field, a line marks where they go, as a picker's does, unless what is below
+			    the field draws its own */}
+			<div
+				className={cn(
+					'shrink-0 border-b-[0.5px] border-transparent p-(--menu-inset) transition-colors duration-100',
+					below == null && edges['data-overflow-start'] != null && 'border-separator',
+					below != null && 'pb-0'
+				)}
+			>
+				<MenuSearch
+					ref={focusOnMount}
+					leading={header}
+					value={query}
+					onChange={(e) => onQueryChange(e.target.value)}
+					onKeyDown={onKeyDown}
+					// Beside chosen values' chips the field takes only what is typed, as Notion's, so no hint is cut short
+					placeholder={header == null ? placeholder : undefined}
+					aria-label={placeholder}
+				/>
+			</div>
 			{below}
 			<div
 				ref={listRef}
 				role="listbox"
-				// A list that scrolls fades at an edge with more beyond it, so one cut by the popover's foot reads as more
-				{...edges}
-				className="scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain p-(--menu-inset)"
+				// It ends on a whole row where the popup cuts it, see `useWholeRowLists`
+				className={cn(
+					'min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--menu-inset) pb-(--menu-inset)',
+					below != null && 'pt-(--menu-inset)'
+				)}
 			>
 				{hint != null && query === '' && count > 0 ? <PopoverLabel>{hint}</PopoverLabel> : null}
 				{shown.map((item, index) => {

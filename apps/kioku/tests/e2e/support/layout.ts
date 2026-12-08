@@ -34,3 +34,28 @@ export async function pageColumn(page: Page): Promise<number> {
 		)
 	);
 }
+
+/**
+ * Whether every list that scrolls inside `popup` shows only whole rows: each row it shows is whole, but for the few
+ * pixels of the next one under the list's bottom inset. Measured unscaled, since a popup scales in as it opens.
+ */
+export function showsWholeRows(popup: Locator): Promise<boolean> {
+	return popup.evaluate((surface) => {
+		const boxes = [surface, ...surface.querySelectorAll('*')].filter((element) => {
+			const { overflowY } = getComputedStyle(element);
+			return (
+				(overflowY === 'auto' || overflowY === 'scroll') &&
+				element.scrollHeight > element.clientHeight + 1
+			);
+		});
+		return boxes.every((list) => {
+			const shown = list.getBoundingClientRect();
+			const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+			return [...list.querySelectorAll('.list-row, [role="option"]')].every((row) => {
+				const { top, bottom, height } = row.getBoundingClientRect();
+				const visible = Math.min(bottom, shown.bottom) - Math.max(top, shown.top);
+				return visible <= inset + 0.5 || visible >= height - 0.5;
+			});
+		});
+	});
+}
