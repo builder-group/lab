@@ -2,8 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	EllipsisIcon,
+	EmptyState,
 	IconButton,
 	ListRow,
+	MenuFoot,
 	MenuSearch,
 	MenuShortcut,
 	MenuTrailing,
@@ -182,7 +184,7 @@ const ActionList: React.FC<{
 						})}
 					</React.Fragment>
 				))}
-				{!shown.length ? <div className="text-subtle px-2 py-1.5 text-sm">No actions</div> : null}
+				{!shown.length ? <EmptyState variant="list" title="No actions" /> : null}
 			</div>
 			{needle === '' ? children : null}
 		</>
@@ -212,18 +214,17 @@ export const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 	return (
 		<>
 			<PopoverSeparator />
-			<div
+			{/* The menu's foot, its two lines one under the other as Notion's */}
+			<MenuFoot
 				role="note"
 				aria-label="Last edited"
-				className="text-subtle flex shrink-0 flex-col gap-0.5 px-2 pt-1 pb-1.5 text-xs"
+				className="shrink-0 flex-col items-stretch gap-0 py-1"
 			>
-				<span aria-hidden className="text-faint">
-					Last edited
-				</span>
+				<span aria-hidden>Last edited</span>
 				<span>
 					{by} · {at}
 				</span>
-			</div>
+			</MenuFoot>
 		</>
 	);
 };

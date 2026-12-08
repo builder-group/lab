@@ -3,8 +3,10 @@ import React from 'react';
 import {
 	CalendarDaysIcon,
 	EllipsisIcon,
+	EmptyState,
 	ListRow,
 	matchEmoji,
+	MenuTrailing,
 	PlusIcon,
 	PopoverLabel,
 	PopupSurface,
@@ -137,8 +139,8 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						aria-label={option.name}
 						{...navigation.row(index)}
 						onClick={() => pick(option, needle)}
-						// A page's row has two lines, its title and where it is, as Notion's
-						className={cn(option.where != null && 'h-auto py-1')}
+						// A page's row has two lines, its title and where it is, as Notion's, at ⌘K's two-line 40
+						className={cn(option.where != null && 'h-(--h-palette-row) py-1')}
 					>
 						{option.kind === 'new' ? (
 							<PlusIcon />
@@ -152,7 +154,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 								kind={
 									workspace.tree.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'
 								}
-								className="mt-0.5 self-start"
+								className="mt-px self-start"
 							/>
 						)}
 						{option.where != null ? (
@@ -168,15 +170,18 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 							</span>
 						)}
 						{option.detail !== '' ? (
-							<span className="text-faint max-w-36 shrink-0 truncate text-xs">{option.detail}</span>
+							<MenuTrailing>
+								<span className="max-w-36 truncate">{option.detail}</span>
+							</MenuTrailing>
 						) : null}
 					</ListRow>
 				</React.Fragment>
 			))}
 			{!options.length ? (
-				<p className="text-subtle px-2 py-1.5 text-sm">
-					{query.trigger === '@' ? 'No results' : 'Type a page name'}
-				</p>
+				<EmptyState
+					variant="list"
+					title={query.trigger === '@' ? 'No results' : 'Type a page name'}
+				/>
 			) : null}
 		</PopupSurface>
 	);

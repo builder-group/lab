@@ -5,7 +5,7 @@ import {
 	CodeIcon,
 	ItalicIcon,
 	LinkIcon,
-	MenuTrailing,
+	MenuShortcut,
 	PopoverItem,
 	PopoverLabel,
 	PopupSurface,
@@ -268,7 +268,7 @@ const ColorOption: React.FC<{
 		>
 			<ColorSwatch row={row} />
 			<span className="min-w-0 flex-1 truncate">{row.label}</span>
-			{shortcut != null ? <MenuTrailing>{shortcut}</MenuTrailing> : null}
+			{shortcut != null ? <MenuShortcut>{shortcut}</MenuShortcut> : null}
 		</PopoverItem>
 	);
 };

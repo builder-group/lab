@@ -3,15 +3,16 @@ import React from 'react';
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
-	CheckIcon,
-	ChevronRightIcon,
 	CopyIcon,
 	CornerUpRightIcon,
+	EmptyState,
 	FileCodeIcon,
 	LinkIcon,
 	ListRow,
 	ListSubmenu,
+	MenuFoot,
 	MenuSearch,
+	MenuShortcut,
 	MenuTrailing,
 	PaletteIcon,
 	Popover,
@@ -19,6 +20,8 @@ import {
 	PopoverLabel,
 	PopoverSeparator,
 	Repeat2Icon,
+	RowCheck,
+	SubmenuTrailing,
 	TrashIcon,
 	useListNavigation,
 	useSubmenuAim,
@@ -512,17 +515,20 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											<span className="text-faint"> · {row.detail}</span>
 										) : null}
 									</span>
-									{row.submenu != null || row.shortcut != null || row.isOn === true ? (
+									{row.submenu != null ? (
+										<SubmenuTrailing />
+									) : row.shortcut != null ? (
+										<MenuShortcut>{row.shortcut}</MenuShortcut>
+									) : null}
+									{row.isOn === true ? (
 										<MenuTrailing>
-											{row.shortcut}
-											{row.submenu != null ? <ChevronRightIcon /> : null}
-											{row.isOn === true ? <CheckIcon /> : null}
+											<RowCheck />
 										</MenuTrailing>
 									) : null}
 								</ListRow>
 							</React.Fragment>
 						))}
-						{!rows.length ? <p className="text-subtle px-2 py-1.5 text-sm">No actions</p> : null}
+						{!rows.length ? <EmptyState variant="list" title="No actions" /> : null}
 						{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
 					</div>
 					{openKind != null && subTop != null ? (
@@ -569,24 +575,24 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 	}, [chrome, range]);
 
 	return (
-		<div
-			role="note"
-			aria-label="Last edited"
-			className="border-separator text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
-		>
-			<div>Last edited</div>
-			{/* Kept one line high while git answers, so the menu doesn't grow */}
-			<div className="text-muted min-h-[1.6em] truncate">
-				{edit != null
-					? // The edit is on disk already; "unsaved" read as if it could be lost
-						`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
-					: null}
-			</div>
-			<div>
-				{count.words === 1 ? '1 word' : `${count.words} words`},{' '}
-				{count.characters === 1 ? '1 character' : `${count.characters} characters`}
-			</div>
-		</div>
+		<>
+			<PopoverSeparator />
+			{/* The menu's foot, its lines one under another as Notion's */}
+			<MenuFoot role="note" aria-label="Last edited" className="flex-col items-stretch gap-0 py-1">
+				<div>Last edited</div>
+				{/* Kept one line high while git answers, so the menu doesn't grow */}
+				<div className="min-h-[1lh] truncate">
+					{edit != null
+						? // The edit is on disk already; "unsaved" read as if it could be lost
+							`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
+						: null}
+				</div>
+				<div>
+					{count.words === 1 ? '1 word' : `${count.words} words`},{' '}
+					{count.characters === 1 ? '1 character' : `${count.characters} characters`}
+				</div>
+			</MenuFoot>
+		</>
 	);
 };
 
@@ -621,7 +627,7 @@ const Submenu: React.FC<{
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-						{row.shortcut != null ? <MenuTrailing>{row.shortcut}</MenuTrailing> : null}
+						{row.shortcut != null ? <MenuShortcut>{row.shortcut}</MenuShortcut> : null}
 					</ListRow>
 				</React.Fragment>
 			))}

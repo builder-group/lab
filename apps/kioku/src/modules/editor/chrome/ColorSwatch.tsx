@@ -43,7 +43,10 @@ export function isCurrentColor(row: TColorRow, attrs: Partial<TColorAttrs> | nul
 	return (row.key === 'color' ? color : background) === row.color;
 }
 
-/** Notion's swatch: an "A" in the text color, or on the background, in a small rounded square */
+/**
+ * Notion's swatch: an "A" in the text color, or on the background, in a small rounded square at a row's icon size,
+ * so a color row lines up with every other menu's
+ */
 export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (props) => {
 	const { row, className } = props;
 	const isDefault = row.color === 'default';
@@ -56,7 +59,7 @@ export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (pr
 					row.key === 'background' && !isDefault ? `var(--content-${row.color}-bg)` : undefined
 			}}
 			className={cn(
-				'border-separator flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] text-sm font-medium',
+				'border-separator flex size-(--icon-row) shrink-0 items-center justify-center rounded-(--radius-handle) border text-xs leading-none font-medium',
 				className
 			)}
 		>
