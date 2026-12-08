@@ -39,7 +39,7 @@ import {
 
 /**
  * `Button` and `IconButton`: every variant with the intents it ships in, AppKit's sizes, each state pinned, and the
- * surfaces they sit on; then the round toolbar buttons of macOS 26 as an experiment beside today's square ones
+ * surfaces they sit on; then the top bars' plates
  */
 export const Buttons: React.FC = () => (
 	<>
@@ -170,7 +170,7 @@ export const Buttons: React.FC = () => (
 				label="Sizes"
 				rule="small 20 with a 14px icon inside a row, regular 24 with 14 beside a field, large 28 with 18 in every top bar of the window, as macOS's toolbar glyphs; the stroke follows the icon"
 			>
-				{ICON_BUTTON_SIZES.filter((size) => size !== 'xl').map((size) => (
+				{ICON_BUTTON_SIZES.map((size) => (
 					<IconButton key={size} label={`Size ${size}`} size={size} data-pin="hover">
 						<SettingsIcon />
 					</IconButton>
@@ -215,67 +215,47 @@ export const Buttons: React.FC = () => (
 			</Row>
 		</Section>
 		<Section
-			title="Experiment: round toolbar buttons"
-			doc="macOS 26 draws a toolbar's items as 36pt circles and capsule groups on a plate, which Kioku's top bars don't use yet; the shapes and sizes without the glass, beside today's square buttons, to decide by"
-			props="IconButton shape: round, size: xl · ToolbarCapsule: a group of xl icon buttons"
+			title="Top bars"
+			doc="macOS 27's toolbar with glass off: every button of a top bar on a plate at the bar's 28, a lone one round, buttons that belong together on one capsule, such as back and forward"
+			props="IconButton size: large, shape: round · ToolbarCapsule: a group of large icon buttons"
 		>
 			<Row
-				label="Today"
-				rule="Square 28 bar buttons with 18px icons, no bezel, a fill only under the pointer: Kioku's top bars"
-			>
-				<span className="bg-base-300 flex items-center gap-1 rounded p-2">
-					<IconButton label="Hide sidebar" size="large">
-						<PanelLeftIcon />
-					</IconButton>
-					<IconButton label="Back" size="large">
-						<ArrowLeftIcon />
-					</IconButton>
-					<IconButton label="Forward" size="large">
-						<ArrowRightIcon />
-					</IconButton>
-					<IconButton label="Home" size="large">
-						<HouseIcon />
-					</IconButton>
-					<span className="flex-1" />
-					<IconButton label="Copy link" size="large">
-						<CopyIcon />
-					</IconButton>
-					<IconButton label="More actions" size="large">
-						<EllipsisIcon />
-					</IconButton>
-				</span>
-			</Row>
-			<Row
-				label="Round"
-				rule="Notes' and Finder's toolbar on macOS 26: 36 circles with 18px icons on a plate, a capsule for a group of items that belong together, back and forward in one"
+				label="Bar"
+				rule="A round plate alone, a capsule for a group; 18px icons; one height in a bar, the tabs' 28"
 			>
 				<span className="bg-base-300 flex items-center gap-2 rounded p-2">
-					<IconButton label="Hide sidebar" size="xl" shape="round">
-						<PanelLeftIcon />
-					</IconButton>
-					<ToolbarCapsule aria-label="History">
-						<IconButton label="Back" size="xl">
+					<ToolbarCapsule aria-label="Navigation">
+						<IconButton label="Hide sidebar" size="large">
+							<PanelLeftIcon />
+						</IconButton>
+						<IconButton label="Back" size="large">
 							<ArrowLeftIcon />
 						</IconButton>
-						<IconButton label="Forward" size="xl">
+						<IconButton label="Forward" size="large">
 							<ArrowRightIcon />
 						</IconButton>
 					</ToolbarCapsule>
+					<IconButton label="Home" size="large" shape="round">
+						<HouseIcon />
+					</IconButton>
 					<span className="flex-1" />
 					<ToolbarCapsule aria-label="Page">
-						<IconButton label="Copy link" size="xl">
+						<IconButton label="Copy link" size="large">
 							<CopyIcon />
 						</IconButton>
-						<IconButton label="More actions" size="xl">
+						<IconButton label="More actions" size="large">
 							<EllipsisIcon />
 						</IconButton>
 					</ToolbarCapsule>
 				</span>
 			</Row>
-			<Row label="Round states" rule="The circle keeps its plate; the fills of a ghost sit on it">
+			<Row
+				label="Round states"
+				rule="The plate stays; hover and pressed lay their fills over it, beyond macOS, whose plates don't answer hover"
+			>
 				<States states={['rest', 'hover', 'pressed', 'focus', 'disabled']}>
 					{(pin) => (
-						<IconButton label="Hide sidebar" size="xl" shape="round" {...pin}>
+						<IconButton label="Hide sidebar" size="large" shape="round" {...pin}>
 							<PanelLeftIcon />
 						</IconButton>
 					)}

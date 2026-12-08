@@ -3,8 +3,8 @@ import { cn } from '../lib';
 
 /**
  * The bar at the top of a pane, one for every pane: a tab's page, Settings, a review, the side peek, the center peek
- * and the page panel. Its buttons are a toolbar's, macOS's large controls with 18px icons and no bezel, and a labeled
- * button in it takes the same icon. Empty space in it drags the window, so controls go in `leading`, `children` and
+ * and the page panel. Its buttons are a toolbar's, macOS's large controls with 18px icons on
+ * glass-off plates, alone or grouped in a `ToolbarCapsule`, and a labeled button in it takes the same icon. Empty space in it drags the window, so controls go in `leading`, `children` and
  * `trailing`, with drag space between them; a bar inside a dialog, such as the center peek's, sets `isDragRegion`
  * off.
  */

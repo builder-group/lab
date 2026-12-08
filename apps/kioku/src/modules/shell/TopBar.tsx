@@ -11,6 +11,7 @@ import {
 	MenuTrigger,
 	PLACE_ICONS,
 	StarIcon,
+	ToolbarCapsule,
 	Tooltip,
 	tryOrTell
 } from '@/components';
@@ -28,7 +29,6 @@ import {
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
-import { BarCapsule } from './BarCapsule';
 import { PageMenu } from './page-menu/PageMenu';
 import { usePanePanel } from './PagePane';
 import type { ShellCx } from './ShellCx';
@@ -237,7 +237,7 @@ export const PageActions: React.FC<{
 	return (
 		<div className="flex items-center">
 			<LastEdited path={path} shell={shell} />
-			<BarCapsule aria-label="Page">
+			<ToolbarCapsule aria-label="Page">
 				<FavoriteButton path={path} />
 				{panel.isOffered ? (
 					<IconButton
@@ -252,7 +252,7 @@ export const PageActions: React.FC<{
 					</IconButton>
 				) : null}
 				<PageMenu path={path} shell={shell} isPeek={isPeek} />
-			</BarCapsule>
+			</ToolbarCapsule>
 		</div>
 	);
 };

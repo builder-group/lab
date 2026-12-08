@@ -83,7 +83,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 							)}
 						</ComboboxPrimitive.List>
 						{hasValue ? (
-							<div className="shrink-0 px-1 pb-1">
+							<div className="shrink-0 px-(--menu-inset) pb-(--menu-inset)">
 								<div className={OVERLAY_SEPARATOR} />
 								<Row
 									className="list-row-hover text-muted"

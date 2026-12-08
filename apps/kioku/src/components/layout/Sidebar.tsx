@@ -8,7 +8,8 @@ import { cn } from '../lib';
  * A sidebar row, macOS's source list at its default size: 32px, a label in the label color at 13/400 and an 18px icon
  * at SF Regular's weight, rounded inside the sidebar's inset. The open page's row takes macOS's sidebar selection, half
  * as strong while the window is in the background, and its label turns semibold, as macOS 27 draws it. Beyond macOS,
- * the pointer's row takes the hover fill and a pressed one the pressed fill, as every list of Kioku's and Notion's.
+ * the pointer's row takes the hover fill and a pressed one the pressed fill, as every list of Kioku's and Notion's, and
+ * each fill leaves 1px clear above and below inside the 32px row, so a hovered row never runs into the selected one.
  * Renders a button unless `render` says otherwise, such as a tree's item for rows that hold buttons of their own.
  */
 export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
@@ -30,7 +31,7 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?: boolean };
 
 const SIDEBAR_ROW = cn(
-	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-sidebar-row) px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
+	'group/row text-base-content focus-visible:outline-ring-inset flex h-(--h-sidebar-row) w-full min-w-0 shrink-0 items-center gap-2 rounded-(--radius-sidebar-row) border-y border-transparent bg-clip-padding px-2 text-left text-sm font-normal transition-colors duration-100 outline-none select-none',
 	'not-data-active:hover:bg-fill-hover not-data-active:active:bg-fill-pressed data-active:bg-fill-sidebar-selected data-active:font-semibold',
 	"[--icon-stroke:var(--icon-stroke-row)] [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-sidebar)"
 );
@@ -125,7 +126,8 @@ export type TTreeRowProps = Omit<TSidebarRowProps, 'children'> & {
 };
 
 /**
- * A section heading in the sidebar, macOS's: 11/14 semibold in the secondary tone on a 28px band, with an action such as New page that shows on hover. With `onToggle`, a click on
+ * A section heading in the sidebar, macOS's: 11/14 semibold in the secondary tone at the bottom of a 32px band, with an
+ * action such as New page that shows on hover. With `onToggle`, a click on
  * the heading folds the section, as Notion's Private does, a chevron after the label showing on hover and while
  * folded. The label sits on the left and what describes the section on the right: `count` in a lighter tone, such as
  * how many files Changes holds, or a `badge`, which always shows, after the hover action.
@@ -136,7 +138,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 	return (
 		<div
 			className={cn(
-				'group/section flex h-(--sidebar-section-header) shrink-0 items-center pr-1 pl-2',
+				'group/section flex h-(--sidebar-section-header) shrink-0 items-end pr-1 pl-2',
 				className
 			)}
 		>
@@ -145,7 +147,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					type="button"
 					aria-expanded={isOpen}
 					onClick={() => onToggle(!isOpen)}
-					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-(--h-row-sm) min-w-0 items-center gap-1.5 rounded px-1 text-xs font-semibold transition-colors duration-100 outline-none select-none"
+					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex min-w-0 items-center gap-1.5 rounded px-1 pb-0.5 text-xs font-semibold transition-colors duration-100 outline-none select-none"
 				>
 					{heading}
 					<ChevronRightIcon
@@ -157,7 +159,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					/>
 				</button>
 			) : (
-				<span className="text-subtle flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+				<span className="text-subtle flex min-w-0 items-center gap-1.5 pb-0.5 text-xs font-semibold">
 					{heading}
 				</span>
 			)}

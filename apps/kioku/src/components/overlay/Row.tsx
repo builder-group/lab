@@ -14,8 +14,8 @@ import { cn } from '../lib';
  * a check for the chosen one or a submenu's `›`. Rows abut, as AppKit's, and the highlighted one, by the pointer or
  * the keys alike, takes the hover fill with its own colors, see `list-row`. `size` is the list's kind: `menu`, AppKit's 24 for
  * every menu, context menu, select and picker, with a search field or without; `blocks`, 32 with 20px icons for the
- * `/` menu and other lists of blocks. `intent="error"` is a row that destroys, red and highlighted
- * red. `isChecked` puts a check at its end for the current choice.
+ * `/` menu and other lists of blocks. `intent="error"` is a row that destroys, its text red
+ * on the same gray highlight. `isChecked` puts a check at its end for the current choice.
  */
 export const Row: React.FC<TRowProps> = (props) => {
 	const {

@@ -13,6 +13,7 @@ import {
 	MenuRadioItem,
 	MenuTrigger,
 	PLACE_ICONS,
+	ToolbarCapsule,
 	ToolbarMenuButton,
 	WindowHeader
 } from '@/components';
@@ -26,7 +27,6 @@ import {
 	type TOpenPagesIn,
 	type TPeekTarget
 } from '../workspace';
-import { BarCapsule } from './BarCapsule';
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
 import { sidePeekWidth, useSideWidth } from './side-placement';
@@ -264,7 +264,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	// ⌄, rather than as a second button of the same window glyph. Previous and next share a capsule of their own.
 	const controls = (
 		<>
-			<BarCapsule aria-label="Open">
+			<ToolbarCapsule aria-label="Open">
 				<IconButton label="Open as full page" size="large" onClick={openFull}>
 					<PLACE_ICONS.full_page />
 				</IconButton>
@@ -306,9 +306,9 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 						</MenuContent>
 					</Menu>
 				) : null}
-			</BarCapsule>
+			</ToolbarCapsule>
 			{isRow ? (
-				<BarCapsule aria-label="Previous and next" className="ml-1">
+				<ToolbarCapsule aria-label="Previous and next" className="ml-1">
 					<IconButton
 						label="Previous page"
 						size="large"
@@ -325,7 +325,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 					>
 						<ChevronDownIcon />
 					</IconButton>
-				</BarCapsule>
+				</ToolbarCapsule>
 			) : null}
 			{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
 			<div className="ml-auto flex min-w-0 items-center">

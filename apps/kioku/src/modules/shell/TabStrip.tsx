@@ -22,6 +22,7 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
+	ToolbarCapsule,
 	XIcon
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
@@ -38,7 +39,6 @@ import {
 	type TabsCx,
 	type TTab
 } from '../workspace';
-import { BarCapsule } from './BarCapsule';
 import { HomeButton } from './home/HomeWindow';
 import type { ShellCx } from './ShellCx';
 
@@ -168,7 +168,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				isResizing && 'transition-none'
 			)}
 		>
-			<BarCapsule
+			<ToolbarCapsule
 				aria-label="Navigation"
 				className={cn(isSidebarOpen ? 'ml-auto' : hasTrafficLights && 'ml-2.5')}
 			>
@@ -198,7 +198,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 				>
 					<ArrowRightIcon />
 				</IconButton>
-			</BarCapsule>
+			</ToolbarCapsule>
 		</div>
 	);
 };

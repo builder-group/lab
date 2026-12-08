@@ -99,10 +99,10 @@ export const buttonVariants = cva(
 );
 
 /**
- * A button with only an icon, ghost by default as macOS's toolbar items. Its label shows as the tooltip, with the
- * shortcut if it has one, and names it for screen readers. `small` is for an action inside a row, `regular` beside a
- * field, `large` in every top bar of the window. `shape="round"` is the circle of macOS 26's toolbars, without their
- * glass, an experiment on Settings › Components.
+ * A button with only an icon, ghost by default. Its label shows as the tooltip, with the shortcut if it has one, and
+ * names it for screen readers. `small` is for an action inside a row, `regular` beside a field and in a toolbar inside
+ * content, `large` in every top bar of the window. `shape="round"` is a lone top-bar button on its own plate, macOS
+ * 27's toolbar item with glass off; buttons that belong together share a `ToolbarCapsule` instead.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	const {
@@ -139,14 +139,20 @@ export type TIconButtonProps = Omit<ButtonPrimitive.Props, 'aria-label'> &
 		shortcut?: string;
 	};
 
-export const ICON_BUTTON_SIZES = ['small', 'regular', 'large', 'xl'] as const;
+export const ICON_BUTTON_SIZES = ['small', 'regular', 'large'] as const;
 export const ICON_BUTTON_SHAPES = ['square', 'round'] as const;
 export type TIconButtonSize = (typeof ICON_BUTTON_SIZES)[number];
 export type TIconButtonShape = (typeof ICON_BUTTON_SHAPES)[number];
 
 /*
+ * The plate of a top bar's button or capsule, macOS 27's toolbar item with glass off: white in light, a step lighter
+ * than the bar in dark, on macOS's 1px outline
+ */
+const BAR_PLATE = 'bg-base-100 shadow-bar-plate dark:bg-fill-pressed';
+
+/*
  * A box per control size with its icon: 14 in a row's 20 and beside a field's 24, 18 in a top bar's 28 as macOS's
- * toolbar glyphs, and 18 in macOS 26's 36 circle; the stroke follows the icon, see `--icon-stroke`
+ * toolbar glyphs; the stroke follows the icon, see `--icon-stroke`
  */
 export const iconButtonVariants = cva('', {
 	variants: {
@@ -154,22 +160,24 @@ export const iconButtonVariants = cva('', {
 			small: "size-(--h-control-small) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 			regular: "size-(--h-control-regular) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 			large:
-				"size-(--h-control-large) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-lg)",
-			xl: "size-(--h-control-xl) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-lg)"
+				"size-(--h-control-large) [--icon-stroke:var(--icon-stroke-row)] [&_svg:not([class*='size-'])]:size-(--icon-lg)"
 		} satisfies Record<TIconButtonSize, string>,
 		shape: {
 			square: '',
-			// A circle with a resting plate: white on a hairline in light, a step lighter than the bar in dark
-			round:
-				'bg-base-100 hover:bg-surface-hover active:bg-surface-pressed shadow-plate dark:bg-fill-pressed dark:hover:bg-fill-selected dark:active:bg-control rounded-full dark:shadow-none'
+			/*
+			 * A circle on the bar's plate. macOS's has no hover; Kioku's lays the hover and pressed fills over the plate, as
+			 * every Kioku button answers the pointer.
+			 */
+			round: `${BAR_PLATE} hover:bg-surface-hover active:bg-surface-pressed dark:hover:bg-fill-selected dark:active:bg-control rounded-full`
 		} satisfies Record<TIconButtonShape, string>
 	},
 	defaultVariants: { size: 'regular', shape: 'square' }
 });
 
 /**
- * macOS 26's capsule of toolbar items, without its glass: icon buttons of one size side by side on one rounded plate,
- * an experiment on Settings › Components beside the window's square bar buttons
+ * A top bar's group of buttons that belong together on one plate, macOS 27's toolbar capsule with glass off, such as
+ * back and forward: the bar's `large` buttons side by side, each round, the trigger of a popup too, so its plate lines
+ * up with the tabs and the lone round buttons beside it
  */
 export const ToolbarCapsule: React.FC<React.ComponentProps<'div'>> = (props) => {
 	const { className, ...rest } = props;
@@ -178,8 +186,8 @@ export const ToolbarCapsule: React.FC<React.ComponentProps<'div'>> = (props) => 
 			role="group"
 			data-slot="toolbar-capsule"
 			className={cn(
-				'bg-base-100 shadow-plate dark:bg-fill-pressed inline-flex h-(--h-control-xl) items-center rounded-full px-1 dark:shadow-none',
-				'[&>[data-slot=icon-button]]:rounded-full',
+				BAR_PLATE,
+				'inline-flex h-(--h-bar-button) items-center rounded-full [&>button]:rounded-full',
 				className
 			)}
 			{...rest}

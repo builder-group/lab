@@ -155,7 +155,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'group/day focus-visible:outline-primary flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+								'group/day focus-visible:outline-ring-inset flex h-(--h-row) items-center justify-center text-sm tabular-nums outline-none',
 								isInBand
 									? cn(
 											'bg-primary/8 dark:bg-primary/20',
@@ -173,7 +173,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 										: isInBand
 											? 'text-base-content'
 											: cn(
-													'group-hover/day:bg-fill-hover',
+													'group-hover/day:bg-fill-hover group-active/day:bg-fill-pressed',
 													isOutside ? 'text-faint' : 'text-base-content'
 												),
 									day === today && !isEdge && 'text-primary-ink font-semibold'
@@ -201,7 +201,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-faint hover:bg-fill-hover hover:text-base-content flex h-(--h-control-regular) min-w-6 items-center justify-center rounded transition-colors duration-100';
+	'text-faint hover:bg-fill-hover active:bg-fill-pressed hover:text-base-content flex h-(--h-control-regular) min-w-6 items-center justify-center rounded transition-colors duration-100';
 
 // Days for arrows, months for Page Up and Down, the week's ends for Home and End
 const KEY_STEPS: Record<string, number> = {
