@@ -2,7 +2,11 @@ import type React from 'react';
 import { defineBlock, optionValue, type TBlockPartProps, type TChoiceOption } from '../../spec';
 import { MermaidDiagram, MermaidToolbar } from './MermaidDiagram';
 
-/** What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram or both */
+/**
+ * What a diagram shows, Notion's Code, Preview and Split in its hover toolbar: its code, the diagram or both. Preview by
+ * default, as GitHub and Obsidian draw a Mermaid fence, so a page reads as its diagrams and their code shows while
+ * they are edited
+ */
 const SHOW: TChoiceOption = {
 	key: 'show',
 	label: 'Show',
@@ -13,7 +17,7 @@ const SHOW: TChoiceOption = {
 		{ value: 'preview', label: 'Preview', icon: 'eye' },
 		{ value: 'split', label: 'Split', icon: 'rows-2' }
 	],
-	default: 'split',
+	default: 'preview',
 	stored: 'attribute',
 	place: 'toolbar'
 };
@@ -29,7 +33,7 @@ const MermaidToolbarPart: React.FC<TBlockPartProps> = (props) => {
 	);
 };
 
-/** The diagram under its code, or alone, and nothing in Code; `data-show` tells the card's CSS when its code shows */
+/** The diagram alone, or under its code in Split, and nothing in Code; `data-show` tells the card's CSS when its code shows */
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => {
 	const show = optionValue(SHOW, props.attrs, null);
 	return (
@@ -44,10 +48,10 @@ export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',
 	description:
-		'A Mermaid diagram, drawn from its source under its code, or with `show=code` or `show=preview` only one of them.',
+		'A Mermaid diagram drawn from its source, which shows while the caret is in it, or with `show=code` only its code and with `show=split` its code with the diagram under it.',
 	examples: [
 		'```mermaid\ngraph TD\n  Seed --> Sprout\n```\n',
-		'```mermaid {show=preview}\ngraph TD\n  Seed --> Sprout\n```\n'
+		'```mermaid {show=split}\ngraph TD\n  Seed --> Sprout\n```\n'
 	],
 	icon: 'workflow',
 	markdown: { code: 'mermaid' },

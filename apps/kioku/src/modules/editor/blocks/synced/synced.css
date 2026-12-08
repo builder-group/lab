@@ -39,8 +39,9 @@
 }
 
 /*
- * The label sits over the frame's top-right corner, outside the blocks, as Notion's. Its box reaches down to the frame,
- * so the pointer moving up to it never leaves the frame's hover on the way and the label stays to be clicked.
+ * The label sits above the frame's top-right corner, outside the blocks, as Notion's: a content toolbar, as code's and an
+ * image's tools are, clear of the frame's outline by the gap the outline keeps from the blocks. Its box reaches down to
+ * the frame, so the pointer moving up to it never leaves the frame's hover on the way and the label stays to be clicked.
  */
 .kioku-kernel .kioku-synced > .kk-header,
 .kioku-kernel .kioku-embedded .kioku-synced-label {
@@ -48,10 +49,15 @@
 	z-index: 2;
 	right: 0;
 	bottom: 100%;
-	padding-bottom: 4px;
+	padding-bottom: 8px;
 	opacity: 0;
 	pointer-events: none;
 	transition: opacity var(--duration-base) ease-out;
+}
+
+/* A copy's label sits in the copy's text, which starts the block's room below the frame's top */
+.kioku-kernel .kioku-embedded .kioku-synced-label {
+	bottom: calc(100% + var(--kk-room-top));
 }
 
 .kioku-kernel :is(.kioku-synced, .kioku-embedded):is(:hover, :focus-within) > .kk-header,
@@ -59,15 +65,6 @@
 .kioku-kernel .kioku-synced-label:has([data-popup-open], :focus-visible) {
 	opacity: 1;
 	pointer-events: auto;
-}
-
-.kioku-kernel .kioku-synced-name {
-	display: inline-flex;
-	align-items: center;
-	height: var(--h-control-regular);
-	padding: 0 8px;
-	color: var(--subtle);
-	font-size: var(--text-xs);
 }
 
 /* What a copy shows without references to read with, such as in a page's part in review */

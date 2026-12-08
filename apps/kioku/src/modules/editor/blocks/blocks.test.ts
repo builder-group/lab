@@ -284,19 +284,19 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe('```mermaid\ngraph LR\n  A --> B\n```\n');
 	});
 
-	it('should write what a Mermaid diagram shows after its language, and nothing for Split', async () => {
+	it('should write what a Mermaid diagram shows after its language, and nothing for Preview', async () => {
 		// Prepare
 		const text = 'Intro\n\n```mermaid ^flow\ngraph LR\n  A --> B\n```\n';
 		const page = await open(text);
 		const diagram = await page.part('mermaid');
 
 		// Act
-		diagram.setAttrs({ show: 'code' });
+		diagram.setAttrs({ show: 'split' });
 		const shown = await page.saved();
 		diagram.setAttrs({ show: undefined });
 
 		// Assert
-		expect(shown).toBe(text.replace('mermaid ^flow', 'mermaid {show=code} ^flow'));
+		expect(shown).toBe(text.replace('mermaid ^flow', 'mermaid {show=split} ^flow'));
 		expect(await page.saved()).toBe(text);
 	});
 

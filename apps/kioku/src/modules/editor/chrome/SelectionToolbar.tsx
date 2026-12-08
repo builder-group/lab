@@ -266,33 +266,38 @@ const ColorOption: React.FC<{
 
 /**
  * A list under the toolbar, such as Turn into's blocks, or over it where the window has no room below for the whole
- * list and more room above, as a menu flips
+ * list and more room above, as a menu flips. It shows whole where the window has room for it; where it hasn't, it
+ * ends after its last whole row and scrolls, so no row shows cut in half.
  */
 const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.ReactNode }> = (
 	props
 ) => {
 	const { label, isEnd = false, children } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	const [isAbove, setIsAbove] = React.useState(false);
+	const [place, setPlace] = React.useState<{ isAbove: boolean; maxHeight?: number }>({
+		isAbove: false
+	});
 	React.useLayoutEffect(() => {
 		const toolbar = ref.current?.parentElement?.getBoundingClientRect();
 		const list = ref.current;
 		if (toolbar == null || list == null) {
 			return;
 		}
-		const below = window.innerHeight - toolbar.bottom - EDGE;
-		const above = toolbar.top - EDGE;
-		setIsAbove(list.scrollHeight > below && above > below);
+		const below = window.innerHeight - toolbar.bottom - GAP_LIST - EDGE;
+		const above = toolbar.top - GAP_LIST - EDGE;
+		const isAbove = list.scrollHeight > below && above > below;
+		setPlace({ isAbove, maxHeight: wholeRows(list, isAbove ? above : below) });
 	}, []);
 	return (
 		<PopupSurface
 			ref={ref}
 			role="listbox"
 			aria-label={label}
-			origin={isAbove ? 'bottom' : 'top'}
+			origin={place.isAbove ? 'bottom' : 'top'}
+			style={{ maxHeight: place.maxHeight }}
 			className={cn(
-				'absolute max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
-				isAbove ? 'bottom-full mb-1' : 'top-full mt-1',
+				'absolute w-(--w-menu-sm) overflow-y-auto p-(--menu-inset)',
+				place.isAbove ? 'bottom-full mb-1' : 'top-full mt-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>
@@ -301,9 +306,34 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 	);
 };
 
+/**
+ * The height that shows `list` in `room` down to its last whole row, a group's label never last; none when it all fits
+ */
+function wholeRows(list: HTMLElement, room: number): number | undefined {
+	if (list.scrollHeight <= room) {
+		return undefined;
+	}
+	const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
+	let height: number | undefined;
+	for (const child of list.children) {
+		if (!(child instanceof HTMLElement)) {
+			continue;
+		}
+		const bottom = child.offsetTop + child.offsetHeight;
+		if (bottom + inset > room) {
+			break;
+		}
+		if (child.getAttribute('role') === 'option') {
+			height = bottom + inset;
+		}
+	}
+	return height ?? room;
+}
+
 const GAP = 8;
-// How far a dropdown keeps from the window's edges
+// How far a dropdown keeps from the window's edges, and from the toolbar
 const EDGE = 8;
+const GAP_LIST = 4;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const MARK_ICONS: Record<TToolbarMark, typeof BoldIcon> = {

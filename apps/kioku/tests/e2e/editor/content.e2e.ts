@@ -149,7 +149,7 @@ test.describe('content blocks', () => {
 		await expect(card.getByRole('button', { name: 'Expand' })).toBeAttached();
 	});
 
-	test('should match Notion: switch a Mermaid diagram between Code, Preview and Split from its toolbar', async ({
+	test('should match Notion: switch a Mermaid diagram between Preview, Code and Split from its toolbar', async ({
 		page,
 		workspace
 	}) => {
@@ -164,9 +164,13 @@ test.describe('content blocks', () => {
 			// Away from the diagram, so its code shows by the choice alone
 			await editor(page).getByText('Flow:', { exact: true }).click();
 		};
-		// Split, Notion's default: the code with the diagram under it
-		await expect(code).toBeVisible();
+		// Preview by default: the diagram alone, its code while the caret is in it
 		await expect(diagram).toBeVisible({ timeout: 15_000 });
+		await expect(code).toBeHidden();
+		await diagram.click();
+		await expect(code).toBeVisible();
+		await editor(page).getByText('Flow:', { exact: true }).click();
+		await expect(code).toBeHidden();
 
 		await show('Code');
 		await expect
@@ -175,17 +179,17 @@ test.describe('content blocks', () => {
 		await expect(code).toBeVisible();
 		await expect(diagram).toHaveCount(0);
 
-		await show('Preview');
+		await show('Split');
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toBe(original.replace('```mermaid', '```mermaid {show=preview}'));
-		await expect(diagram).toBeVisible({ timeout: 15_000 });
-		await expect(code).toBeHidden();
-
-		await show('Split');
-		await expect.poll(() => workspace.read('Content.md')).toBe(original);
+			.toBe(original.replace('```mermaid', '```mermaid {show=split}'));
 		await expect(code).toBeVisible();
+		await expect(diagram).toBeVisible({ timeout: 15_000 });
+
+		await show('Preview');
+		await expect.poll(() => workspace.read('Content.md')).toBe(original);
 		await expect(diagram).toBeVisible();
+		await expect(code).toBeHidden();
 	});
 
 	test('should turn a code block into a Mermaid diagram from its language picker', async ({
