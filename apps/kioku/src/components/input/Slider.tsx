@@ -33,6 +33,8 @@ export const Slider: React.FC<TSliderProps> = (props) => {
 				<SliderPrimitive.Track className="bg-fill-off relative h-1.5 w-full rounded-full">
 					<SliderPrimitive.Indicator className="bg-primary rounded-full" />
 					<SliderPrimitive.Thumb
+						// WebKit's Tab reaches a form control only with a tab index of its own
+						tabIndex={0}
 						aria-label={ariaLabel}
 						className="focus-visible:outline-ring h-[round(calc(16px*var(--ui-scale)),1px)] w-[round(calc(20px*var(--ui-scale)),1px)] rounded-full bg-white shadow-[0_0.5px_2px_oklch(0%_0_0/0.3),0_0_0_0.5px_oklch(0%_0_0/0.06)] outline-none"
 					/>
@@ -79,7 +81,7 @@ export const SliderEnds: React.FC<TSliderEndsProps> = (props) => {
 			<span aria-hidden className="text-muted text-base select-none">
 				A
 			</span>
-			<span className="text-muted w-10 text-right text-sm tabular-nums select-none">
+			<span className="text-muted w-9 text-right text-sm tabular-nums select-none">
 				{`${String(Math.round(value * 100))}%`}
 			</span>
 		</div>

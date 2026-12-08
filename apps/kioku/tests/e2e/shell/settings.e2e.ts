@@ -329,8 +329,10 @@ test.describe('settings', () => {
 				.evaluate((row) => row.getBoundingClientRect().height);
 		const before = await rowHeight();
 
-		// By keys, a step of 5% each, the percentage beside it; the chrome grows at once
-		await interfaceSize.focus();
+		// Tab reaches it after Theme, then the keys step it by 5% each, the percentage beside it; the chrome grows at once
+		await preferences.getByRole('button', { name: 'System' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(interfaceSize).toBeFocused();
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
 		await expect(preferences.getByText('110%')).toBeVisible();

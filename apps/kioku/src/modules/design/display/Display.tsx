@@ -167,8 +167,9 @@ const Display: React.FC = () => (
 
 const KBD_RULES: Record<(typeof KBD_VARIANTS)[number], string> = {
 	default: 'Plain muted text in menus and the palette',
-	chip: 'A small chip in tooltips, sidebar rows and Shortcuts',
-	onFill: 'On a primary button, in its own color'
+	chip: 'A small chip in tooltips and sidebar rows',
+	onFill: 'On a primary button, in its own color',
+	value: "A shortcut that is a setting's value, as in Shortcuts: macOS's 13pt key equivalents"
 };
 
 const EMPTY_RULES: Record<(typeof EMPTY_STATE_VARIANTS)[number], string> = {

@@ -117,7 +117,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 							section === 'components'
 								? 'max-w-(--w-page-wide) gap-10 px-10 pt-8'
 								: // A group's card 56px below the one above, its heading between, as System Settings'
-									'max-w-(--w-settings-column) gap-7.5 px-5 pt-5'
+									'max-w-(--w-settings-column) gap-(--gap-settings-group) px-5 pt-5'
 						)}
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
@@ -486,7 +486,7 @@ const ShortcutsSection: React.FC = () => {
 	return (
 		<>
 			<SettingTarget id="shortcuts" className="rounded-(--radius-group)">
-				<div className="flex flex-col gap-7.5">
+				<div className="flex flex-col gap-(--gap-settings-group)">
 					{groups.map((group) => (
 						<SettingsGroup key={group.title} title={group.title}>
 							{group.rows.map((row) => (
@@ -495,7 +495,7 @@ const ShortcutsSection: React.FC = () => {
 										{[...row.keys, ...(row.typed != null ? [row.typed] : [])].map((keys, index) => (
 											<React.Fragment key={keys}>
 												{index > 0 ? <span className="text-muted text-xs">or</span> : null}
-												<Kbd variant="chip" className={cn(keys === row.typed && 'font-mono')}>
+												<Kbd variant="value" className={cn(keys === row.typed && 'font-mono')}>
 													{keys}
 												</Kbd>
 											</React.Fragment>
