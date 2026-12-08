@@ -386,7 +386,7 @@ const Layout: React.FC = () => (
 			</SettingRow>
 			<SettingRow
 				label="Open on start"
-				description="A longer choice of one value drops down under it"
+				description="A longer choice of one value opens over it, the chosen one under the pointer"
 			>
 				<Select
 					label="Open on start"
