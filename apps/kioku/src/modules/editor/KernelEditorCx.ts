@@ -1115,7 +1115,7 @@ export interface TKernelEditorOptions {
 	 * Whether the text's leading level-1 heading is the page's title, as on a page without `title:`, which the page
 	 * shows as its title instead of as a block (the format's COMPATIBILITY, "Titles"). Rust decides it,
 	 * `PageFile.isHeadingTitle`; left out or false, a leading heading is a block like any other, so a part of a page,
-	 * a review's section or a card's start, never loses its first heading.
+	 * such as a review's section past the body's start or a card's start, never loses its first heading.
 	 */
 	isHeadingTitle?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */

@@ -587,6 +587,67 @@ mod tests {
     }
 
     #[test]
+    fn a_part_holds_only_what_changed_and_never_a_block_that_stays() {
+        // A change's name, its texts before and after, and its parts as (before, after)
+        type Case<'a> = (&'a str, &'a str, &'a str, &'a [(&'a str, &'a str)]);
+        let cases: [Case; 6] = [
+            (
+                "a list item removed above a paragraph that stays and a to-do added under it",
+                "Tomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n",
+                "Tomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n",
+                &[
+                    (
+                        "Tomatoes along the fence.\n",
+                        "Tomatoes along the sunny fence.\n",
+                    ),
+                    ("- Peas by the gate\n\n", ""),
+                    ("", "\n- [ ] Mulch in May\n"),
+                ],
+            ),
+            (
+                "a list item changed",
+                "- Peas\n- Beans\n- Corn\n",
+                "- Peas\n- Broad beans\n- Corn\n",
+                &[("- Beans\n", "- Broad beans\n")],
+            ),
+            (
+                "a block moved",
+                "One.\n\nTwo.\n\nThree.\n",
+                "Two.\n\nThree.\n\nOne.\n",
+                &[("One.\n\n", ""), ("", "\nOne.\n")],
+            ),
+            (
+                "the first block removed",
+                "One.\n\nTwo.\n\nThree.\n",
+                "Two.\n\nThree.\n",
+                &[("One.\n\n", "")],
+            ),
+            (
+                "a paragraph changed right after a heading",
+                "## Plan\n\nOne.\n\nTwo.\n",
+                "## Plan\n\nOne, changed.\n\nTwo.\n",
+                &[("One.\n", "One, changed.\n")],
+            ),
+            (
+                "a paragraph added right after a heading",
+                "## Plan\n\nOne.\n",
+                "## Plan\n\nNew.\n\nOne.\n",
+                &[("", "New.\n\n")],
+            ),
+        ];
+        for (name, before, after, expected) in cases {
+            let pieces = split(before, after);
+            assert_eq!(join(&pieces, |p| &p.before), before, "{name}");
+            assert_eq!(join(&pieces, |p| &p.after), after, "{name}");
+            let found: Vec<(&str, &str)> = parts(&pieces)
+                .iter()
+                .map(|p| (p.before.as_str(), p.after.as_str()))
+                .collect();
+            assert_eq!(found, expected.to_vec(), "{name}");
+        }
+    }
+
+    #[test]
     fn unchanged_frontmatter_is_its_own_piece() {
         let pieces = split("---\nA: 1\n---\nOne\n", "---\nA: 1\n---\nOne\nTwo\n");
         assert_eq!(

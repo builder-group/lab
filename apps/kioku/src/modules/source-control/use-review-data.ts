@@ -110,30 +110,41 @@ export function useSplitTexts(
 }
 
 /**
- * Each line's top-level block on both sides of a page's change, as the crate reads the page, with the parts they were
+ * Each line's top-level block on both sides of a page's change, as the crate reads the page, and on each side whether
+ * the body's leading level-1 heading is the page's title, Rust's `PageFile.isHeadingTitle`, with the parts they were
  * read for, `null` until the first read. The last read still shows while a new one loads, so the page doesn't blink.
  */
-export function usePageBlocks(parts: TPart[]): { parts: TPart[]; blocks: TPageBlocks } | null {
-	const [read, setRead] = React.useState<{ parts: TPart[]; blocks: TPageBlocks } | null>(null);
+export function usePageBlocks(parts: TPart[]): TPageRead | null {
+	const [read, setRead] = React.useState<TPageRead | null>(null);
 	React.useEffect(() => {
 		let isCurrent = true;
-		const sideBlocks = async (side: 'before' | 'after'): Promise<number[]> => {
+		const readSide = async (side: 'before' | 'after'): Promise<TSideRead> => {
 			const text = partsText(parts, side);
-			const { blocks } = await markdownHost.parse(text);
-			return lineBlocks(
-				text,
-				blocks.map((b) => b.span)
-			);
+			const [{ blocks }, file] = await Promise.all([
+				markdownHost.parse(text),
+				commands.readPageFile(text)
+			]);
+			return {
+				lines: lineBlocks(
+					text,
+					blocks.map((b) => b.span)
+				),
+				isHeadingTitle: file.isHeadingTitle
+			};
 		};
-		void Promise.all([sideBlocks('before'), sideBlocks('after')])
-			.catch((error: unknown) => {
+		void Promise.all([readSide('before'), readSide('after')])
+			.catch((error: unknown): TSideRead[] => {
 				// Without the blocks every line is a block of its own
 				console.error(error);
-				return [[], []];
+				return [];
 			})
-			.then(([before = [], after = []]) => {
+			.then(([before = NO_SIDE, after = NO_SIDE]) => {
 				if (isCurrent) {
-					setRead({ parts, blocks: { before, after } });
+					setRead({
+						parts,
+						blocks: { before: before.lines, after: after.lines },
+						isHeadingTitle: { before: before.isHeadingTitle, after: after.isHeadingTitle }
+					});
 				}
 			});
 		return () => {
@@ -142,6 +153,20 @@ export function usePageBlocks(parts: TPart[]): { parts: TPart[]; blocks: TPageBl
 	}, [parts]);
 	return read;
 }
+
+export interface TPageRead {
+	parts: TPart[];
+	blocks: TPageBlocks;
+	/** Whether each side's leading level-1 heading is the page's title, which the page's header shows */
+	isHeadingTitle: { before: boolean; after: boolean };
+}
+
+interface TSideRead {
+	lines: number[];
+	isHeadingTitle: boolean;
+}
+
+const NO_SIDE: TSideRead = { lines: [], isHeadingTitle: false };
 
 /**
  * A version with all its files, or with `path` as that page's history lists it, holding only the page; `undefined`

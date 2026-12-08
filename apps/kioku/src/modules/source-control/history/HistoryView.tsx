@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Button, ChevronRightIcon, EmptyState } from '@/components';
+import { ChevronRightIcon, EmptyState, SidebarRow } from '@/components';
 import type { Version } from '@/environment';
 import { useNow } from '@/hooks';
 import { clock, cn, counted, fullTime } from '@/lib';
@@ -91,16 +91,14 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 				))}
 			</div>
 			{hidden > 0 ? (
-				<Button
-					variant="bare"
-					size="auto"
+				<SidebarRow
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className={cn(ROW, 'text-subtle h-(--h-row) text-xs')}
+					className="text-subtle h-(--h-row) text-xs"
 				>
 					Show {hidden} more
-				</Button>
+				</SidebarRow>
 			) : null}
 		</section>
 	);
@@ -138,14 +136,12 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
+			<SidebarRow
 				data-tree-row
 				data-level={0}
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className={cn(ROW, VERSION_ROW, 'group/version')}
+				className={cn(VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					<ActorMark author={author} />
@@ -159,7 +155,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 						</span>
 					) : null}
 				</span>
-			</Button>
+			</SidebarRow>
 			{isOpen ? (
 				<div role="list" aria-label={label}>
 					{versions.map((version) => (
@@ -187,9 +183,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { who, did } = versionActivity(version, user);
 	return (
 		<div role="listitem" aria-label={version.message} className="list-row">
-			<Button
-				variant="bare"
-				size="auto"
+			<SidebarRow
 				data-tree-row
 				data-level={level}
 				aria-expanded={isOpen}
@@ -197,7 +191,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				title={`${version.message}\n${versionByline(version, user)} · ${when}`}
 				onClick={() => setIsOpen(!isOpen)}
 				style={{ paddingLeft: 8 + level * NEST }}
-				className={cn(ROW, VERSION_ROW, 'group/version')}
+				className={cn(VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
@@ -222,7 +216,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 					<span className="text-faint shrink-0 tabular-nums">{clock(version.time * 1000)}</span>
 					<FileCounts version={version} />
 				</span>
-			</Button>
+			</SidebarRow>
 			{isOpen ? <VersionFiles version={version} level={level + 1} /> : null}
 		</div>
 	);
@@ -341,8 +335,5 @@ interface TLoadMoreProps {
 	onVisible: () => void;
 }
 
-// A `Button`'s row, a sidebar row's fills and corner: the body's text color, its content from the start
-const ROW =
-	'hover:bg-fill-hover active:bg-fill-pressed focus-visible:outline-ring-inset text-base-content flex w-full min-w-0 shrink-0 items-center justify-start rounded-(--radius-sidebar-row) px-2 text-left transition-colors duration-100 outline-none';
-
-const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
+// A version's two lines on a sidebar row, which answers the pointer as the Changes and Pages rows beside it do
+const VERSION_ROW = 'h-auto min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';

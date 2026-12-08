@@ -5,6 +5,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	historyList,
 	showChanges,
 	shownPane,
 	sidebar,
@@ -190,6 +191,76 @@ test.describe('review in the page', () => {
 				.evaluate((element) => getComputedStyle(element).color);
 		expect(await letter('Garden plan', 'Edited')).toBe(await color('var(--info-ink)'));
 		expect(await letter('Beds', 'New')).toBe(await color('var(--success-ink)'));
+	});
+
+	test('should mark only what changed: one removed block, one new block, and the paragraph between them unmarked', async ({
+		page,
+		workspace
+	}) => {
+		// "- Peas by the gate" removed above a paragraph that stays, and a to-do added under it. Lined up on the blank
+		// lines, the paragraph read as removed and written again, with a removed marker for each.
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\n- Peas by the gate\n\nWater on Sundays.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the sunny fence.\n\nWater on Sundays.\n\n- [ ] Mulch in May\n',
+				'Garden notes'
+			);
+		const main = shownPane(page);
+		const expectMarks = async (): Promise<void> => {
+			const changes = main.getByRole('group', { name: 'Change' });
+			await expect(changes).toHaveCount(3);
+			await expect(main.getByRole('button', { name: /removed$/ })).toHaveCount(1);
+			await expect(main.getByRole('button', { name: /removed$/ })).toHaveText('1 block removed');
+			await expect(main.locator('ins')).toHaveText(['sunny', 'Mulch in May']);
+			// The paragraph that stays is outside every change
+			await expect(main.getByText('Water on Sundays.')).toHaveCount(1);
+			await expect(changes.getByText('Water on Sundays.')).toHaveCount(0);
+		};
+
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await expectMarks();
+
+		// A version of the same change reads the same in History
+		workspace.commit('Garden notes');
+		const history = historyList(page);
+		await history.getByRole('button', { name: /^Garden notes/ }).click();
+		await history
+			.getByRole('group', { name: 'Files in Garden notes' })
+			.getByRole('button', { name: /^Garden plan/ })
+			.click();
+		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+		await expectMarks();
+	});
+
+	test("should show a page's title from its leading heading once, in its header", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('plans.md', '# Garden plan\n\nTomatoes along the fence.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit('plans.md', '# Garden plan\n\nTomatoes along the sunny fence.\n', 'Sun');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const main = shownPane(page);
+		await expect(main.getByRole('group', { name: 'Change' }).locator('ins')).toHaveText('sunny');
+		// The header shows it, and the page's first section doesn't repeat it as a block
+		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
+		await expect(main.getByRole('textbox')).toHaveCount(1);
+		await expect(main.getByRole('textbox').getByText('Garden plan', { exact: true })).toHaveCount(
+			0
+		);
 	});
 
 	test('should show a removed nested item as its own struck line under its parent', async ({
