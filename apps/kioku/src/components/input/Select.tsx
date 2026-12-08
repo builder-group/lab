@@ -2,7 +2,12 @@ import { Select as SelectPrimitive } from '@base-ui/react/select';
 import React from 'react';
 import { ChevronDownIcon, PopUpChevronsIcon } from '../display/icons';
 import { cn } from '../lib';
-import { OVERLAY_LIST, OVERLAY_MOTION, OVERLAY_SURFACE } from '../overlay/classes';
+import {
+	OVERLAY_ICON_SLOT,
+	OVERLAY_LIST,
+	OVERLAY_MOTION,
+	OVERLAY_SURFACE
+} from '../overlay/classes';
 import { usePortalContainer } from '../overlay/portal-container';
 import { Row, RowCheck, RowTrailing } from '../overlay/Row';
 import { buttonVariants } from './Button';
@@ -18,8 +23,9 @@ import { buttonVariants } from './Button';
  *   a field's fill, such as an advanced filter's property; `ghost` quiet text, such as a filter's "Is ⌄"; `bare` only
  *   its content, no glyph, for a chip's segment, whose words the trigger's `children` give.
  *
- * Either list has a check at the chosen row's end, closes as a value is picked, and fits its rows, at least the
- * control's width and a menu's least width, at most `--w-menu-max`, where a label truncates.
+ * A pop-up's list has the check before the chosen row's label, in a column of its own, as an NSPopUpButton's menu does,
+ * and a dropdown's at the chosen row's end, as Notion's. Either list closes as a value is picked and fits its rows, at
+ * least the control's width and a menu's least width, at most `--w-menu-max`, where a label truncates.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
 	const {
@@ -124,6 +130,13 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 									data-slot="select-item"
 									render={<SelectPrimitive.Item value={option.value} />}
 								>
+									{isPopup ? (
+										<span className={OVERLAY_ICON_SLOT}>
+											<SelectPrimitive.ItemIndicator className="flex">
+												<RowCheck />
+											</SelectPrimitive.ItemIndicator>
+										</span>
+									) : null}
 									{option.icon}
 									<SelectPrimitive.ItemText className="min-w-0 flex-1 truncate">
 										{option.label}
@@ -133,12 +146,14 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 											{option.detail}
 										</span>
 									) : null}
-									{/* The check at the row's end, as in every menu and picker */}
-									<RowTrailing className="w-(--icon-xs)">
-										<SelectPrimitive.ItemIndicator className="flex">
-											<RowCheck />
-										</SelectPrimitive.ItemIndicator>
-									</RowTrailing>
+									{/* A dropdown's check at the row's end, as in every menu and picker of Notion's */}
+									{isPopup ? null : (
+										<RowTrailing className="w-(--icon-xs)">
+											<SelectPrimitive.ItemIndicator className="flex">
+												<RowCheck />
+											</SelectPrimitive.ItemIndicator>
+										</RowTrailing>
+									)}
 								</Row>
 							))}
 						</SelectPrimitive.List>

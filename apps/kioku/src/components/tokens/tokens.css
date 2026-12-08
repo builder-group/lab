@@ -73,8 +73,12 @@
 	--gray-250: oklch(89.46% 0 0);
 	/* A quiet fill that still reads on dark chrome: avatars, marks and scroll thumbs on the dark sidebar */
 	--gray-650: oklch(40% 0.0015 286.3);
-	/* Dark menus and popovers, #3B3B3B, as macOS's menus float lighter than the window */
-	--gray-725: oklch(35.2% 0 0);
+	/*
+	 * Dark menus and popovers, #333333: macOS's menu sits 19 levels over its window, and the dark window is #202020;
+	 * macOS's translucent menu over Notion's #191919 page reads the same #333. Notion's own step, 12 over its page,
+	 * would leave a menu over the sidebar 5 levels above it.
+	 */
+	--gray-750: oklch(32.11% 0 0);
 	/*
 	 * The dark window, sidebar and tab band, #202020: Notion's sidebar beside its #191919 page, a step of white at about
 	 * 3%. macOS's translucent sidebar reads #333333 on a dark desktop, but its step to the page depends on the
@@ -251,7 +255,7 @@
 	--base-200: var(--gray-900);
 	--base-300: var(--gray-775);
 	--base-content: var(--gray-250);
-	--overlay: var(--gray-725);
+	--overlay: var(--gray-750);
 	--neutral: var(--gray-650);
 	--neutral-content: var(--gray-150);
 	--control: oklch(100% 0 0 / 0.247);
@@ -331,12 +335,22 @@
 	 */
 	--fill-sidebar-selected: var(--macos-sidebar-selection);
 	/*
-	 * Hover in a set with a current item, tabs and the sidebar's rows: 40% of the current item's fill, so a hovered item
-	 * never reads as the current one at a glance. Native sidebars and tab rows draw no hover; Kioku's answer the pointer
-	 * as its every list does, a clear step lighter than the selection.
+	 * Hover in a set with a current item, tabs and the sidebar's rows and every list drawn like them: half the current
+	 * item's fill, one strength for every such set, so a hovered item never reads as the current one at a glance and
+	 * still shows on a light window. Native sidebars and tab rows draw no hover; Kioku's answer the pointer as its every
+	 * list does, a clear step lighter than the selection.
 	 */
-	--fill-current-hover: color-mix(in srgb, var(--fill-selected) 40%, transparent);
-	--fill-sidebar-hover: color-mix(in srgb, var(--macos-sidebar-selection) 40%, transparent);
+	--current-hover-strength: 50%;
+	--fill-current-hover: color-mix(
+		in srgb,
+		var(--fill-selected) var(--current-hover-strength),
+		transparent
+	);
+	--fill-sidebar-hover: color-mix(
+		in srgb,
+		var(--macos-sidebar-selection) var(--current-hover-strength),
+		transparent
+	);
 	/*
 	 * An accent fill under the pointer and pressed, such as a checked box's: darker in light and lighter in dark, as
 	 * macOS's controls answer a press

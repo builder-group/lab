@@ -20,7 +20,7 @@ import {
 } from '../display/icons';
 import { Tab } from '../layout/Tabs';
 import { cn } from '../lib/cn';
-import { focusOnMount } from '../lib/popup-scroll';
+import { focusOnMount, wholeRowsHeight } from '../lib/popup-scroll';
 import { capitalize } from '../lib/text';
 import { Tooltip } from '../overlay';
 import { useLibrary, useStoredState, type TStoredSpec } from '../provider/LibraryProvider';
@@ -42,6 +42,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const recent = recentStored.slice(0, COLUMNS);
 	const [skinTone, setSkinTone] = useStoredState(SKIN_TONE);
 	const viewportRef = React.useRef<HTMLDivElement>(null);
+	const slack = useWholeRowsSlack(viewportRef, tab === 'emoji' && query === '', recent.length > 0);
 	const onPick = (emoji: string): void => {
 		setRecent([emoji, ...recent.filter((item) => item !== emoji)].slice(0, COLUMNS));
 		onPickProp(emoji);
@@ -128,7 +129,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	);
 	const tabs = upload == null ? TABS.slice(0, 1) : TABS;
 	return (
-		<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>
+		<div
+			className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}
+			style={slack > 0 ? { height: `calc(var(--h-picker) - ${String(slack)}px)` } : undefined}
+		>
 			<div
 				role="tablist"
 				className="border-separator flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
@@ -193,6 +197,53 @@ const SKIN_TONE: TStoredSpec<SkinTone> = {
 	is: (value): value is SkinTone => SKIN_TONES.includes(value as SkinTone),
 	fallback: 'none'
 };
+
+/**
+ * How much shorter the picker is than `--h-picker`, so its grid ends on a whole row of emoji above the bar of
+ * categories, as every list in a popup ends: measured once the rows show, again as the recent emoji come or go, and
+ * kept while a search filters the list or the Upload tab shows, so the picker's height stays put while it is open
+ */
+function useWholeRowsSlack(
+	viewportRef: React.RefObject<HTMLDivElement | null>,
+	isMeasuring: boolean,
+	hasRecent: boolean
+): number {
+	const [slack, setSlack] = React.useState(0);
+	React.useLayoutEffect(() => {
+		const viewport = viewportRef.current;
+		if (viewport == null || !isMeasuring) {
+			return;
+		}
+		const measure = (): void => {
+			// Once the emoji have loaded and the grid is laid out at its top, the rows the picker opens on; the first row
+			// is the one frimousse sizes rows by
+			if (
+				viewport.clientHeight === 0 ||
+				viewport.scrollTop !== 0 ||
+				viewport.querySelectorAll(EMOJI_ROWS).length < 2
+			) {
+				return;
+			}
+			// From the room the grid has at the picker's full height
+			setSlack((current) => {
+				const room = viewport.clientHeight + current;
+				return Math.max(0, room - wholeRowsHeight(viewport, room, EMOJI_ROWS));
+			});
+		};
+		measure();
+		const mutations = new MutationObserver(measure);
+		mutations.observe(viewport, { childList: true, subtree: true });
+		const resizes = new ResizeObserver(measure);
+		resizes.observe(viewport);
+		return () => {
+			mutations.disconnect();
+			resizes.disconnect();
+		};
+	}, [viewportRef, isMeasuring, hasRecent]);
+	return slack;
+}
+
+const EMOJI_ROWS = '[frimousse-row]';
 
 /** Keeps the skin tone the selector cycles to, for the next time the picker opens */
 const RememberSkinTone: React.FC<{ tone: SkinTone; onChange: (tone: SkinTone) => void }> = (
@@ -338,7 +389,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	),
 	Emoji: ({ emoji, ...rest }) => (
 		<button
-			className="data-active:bg-fill-selected flex size-8 items-center justify-center rounded text-xl leading-none"
+			className="data-active:bg-fill-hover flex size-8 items-center justify-center rounded text-xl leading-none"
 			{...rest}
 		>
 			{emoji.emoji}

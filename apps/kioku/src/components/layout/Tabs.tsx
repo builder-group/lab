@@ -7,8 +7,8 @@ import { cn, renderPlainButton } from '../lib';
  * A tab of a row of tabs inside the window, which switches what a pane shows: a database's views, the page panel's
  * Info and Contents, the sidebar's modes, a picker's Emoji and Upload. Every such row draws its tabs with this one part.
  * The current tab, `isCurrent`, takes the selected fill with its label in the label color; the others keep their label
- * in the secondary tone and take a fill under the pointer that is 40% of the current one's, so a hovered tab never
- * reads as the current one. A press shows the hover fill, and keyboard focus draws the ring inside the tab's edge, as
+ * in the secondary tone and take a fill under the pointer that is half the current one's, `fill-current-hover`, so a
+ * hovered tab never reads as the current one, a tooltip shown or not. A press shows the hover fill, and keyboard focus draws the ring inside the tab's edge, as
  * rows and cells do. Its role is its row's: `tab` in a tab list, or a pressed button where the row isn't one. A choice
  * of value is a `SegmentedControl`, and the window's own tabs are `WINDOW_TAB`.
  */

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../lib';
+import { cn, wholeRowsHeight } from '../lib';
 import { OVERLAY_SURFACE } from './classes';
 import { usePortalContainer } from './portal-container';
 
@@ -9,7 +9,8 @@ import { usePortalContainer } from './portal-container';
  * and the overlay shadow. `placement="fixed"` mounts it in the window's portal and fixes it where `style` says, for a
  * popup placed by hand at the caret's line, such as the `/` menu, scaling in from `origin`. `inline` draws it where it
  * sits, such as a submenu beside its menu or a pinned specimen. `isKeepingFocus` keeps a press inside from taking
- * focus, so the editor keeps its caret and selection.
+ * focus, so the editor keeps its caret and selection. A surface that scrolls within a `maxHeight` in pixels, such as
+ * the `@` menu, ends on its last whole row, as every scrolling list in a popup does.
  */
 export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 	const {
@@ -18,12 +19,36 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 		origin = 'top',
 		isKeepingFocus = false,
 		className,
+		style,
+		ref,
 		onPointerDown,
+		children,
 		...rest
 	} = props;
 	const container = usePortalContainer();
+	const surfaceRef = React.useRef<HTMLDivElement | null>(null);
+	const setRef = React.useCallback(
+		(element: HTMLDivElement | null) => {
+			surfaceRef.current = element;
+			if (typeof ref === 'function') {
+				ref(element);
+			} else if (ref != null) {
+				ref.current = element;
+			}
+		},
+		[ref]
+	);
+	const room = typeof style?.maxHeight === 'number' ? style.maxHeight : null;
+	const [wholeRows, setWholeRows] = React.useState<number | null>(null);
+	// Measured again as what it lists changes, such as with each letter typed into the `@` menu
+	React.useLayoutEffect(() => {
+		const element = surfaceRef.current;
+		const next = element != null && room != null ? wholeRowsHeight(element, room) : null;
+		setWholeRows((current) => (current === next ? current : next));
+	}, [room, children]);
 	const surface = (
 		<div
+			ref={setRef}
 			data-slot="popup-surface"
 			onPointerDown={(event) => {
 				if (isKeepingFocus) {
@@ -40,8 +65,11 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 				],
 				className
 			)}
+			style={room != null && wholeRows != null ? { ...style, maxHeight: wholeRows } : style}
 			{...rest}
-		/>
+		>
+			{children}
+		</div>
 	);
 	return placement === 'fixed' ? createPortal(surface, container ?? document.body) : surface;
 };

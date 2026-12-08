@@ -26,15 +26,16 @@ export function scrollIntoList(list: HTMLElement | null, row: Element | null | u
 /**
  * The height that shows `list`, a scrolling box of rows, in `room` down to its last whole row, with its own bottom
  * inset under it, so no row shows cut in half and a group's label never comes last. The whole list's height where it
- * fits. Every list that is cut to the room it has ends this way: submenus, a picker, the selection toolbar's lists.
+ * fits. Every list that is cut to the room it has ends this way: submenus, a picker, a popup placed by hand, the
+ * emoji grid. `rows` finds the rows, the library's `Row`s unless a list draws its own, such as the emoji grid's.
  */
-export function wholeRowsHeight(list: HTMLElement, room: number): number {
+export function wholeRowsHeight(list: HTMLElement, room: number, rows: string = ROWS): number {
 	if (list.scrollHeight <= room) {
 		return list.scrollHeight;
 	}
 	const inset = parseFloat(getComputedStyle(list).paddingBottom) || 0;
 	let height: number | null = null;
-	for (const row of list.querySelectorAll<HTMLElement>(ROWS)) {
+	for (const row of list.querySelectorAll<HTMLElement>(rows)) {
 		const bottom = topWithin(row, list) + row.offsetHeight;
 		if (bottom + inset > room) {
 			break;

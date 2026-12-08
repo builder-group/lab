@@ -16,6 +16,9 @@ import {
  * 'Undo', onClick } })`. `type` picks the icon: success, error, warning, loading or none for information. Its × shows
  * on its top-left corner while the pointer is over it or the keys reach it, as macOS's notifications have it, so the
  * text and the action keep the toast's whole width with even padding at both ends.
+ * Several stack as macOS's notifications do: one shows, the others sit exactly behind it, counted by a `+N` on its
+ * top-right corner, and spread into a list while the pointer is over the stack. No card peeks out above the front one,
+ * as a web toast stack's does.
  * Timers pause while the pointer is over a toast and while the window is in the background.
  */
 export const toasts = ToastPrimitive.createToastManager();
@@ -48,6 +51,11 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 const ToastList: React.FC = () => {
 	const { toasts: list } = ToastPrimitive.useToastManager();
 	const { labels } = useLibrary();
+	// Newest first: the front toast, and how many wait behind it
+	const shown = list.filter(
+		(toast) => toast.transitionStatus !== 'ending' && toast.limited !== true
+	);
+	const behind = shown.length - 1;
 	return list.map((toast) => (
 		<ToastPrimitive.Root
 			key={toast.id}
@@ -57,11 +65,11 @@ const ToastList: React.FC = () => {
 				'group/toast bg-overlay text-base-content shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-overlay) text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
-				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
-				'data-ending-style:opacity-0 data-limited:opacity-0 data-starting-style:opacity-0'
+				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]'
 			)}
 			style={(state) => ({
 				zIndex: 'calc(1000 - var(--toast-index))',
+				opacity: toastOpacity(state),
 				height: state.expanded
 					? 'var(--toast-height)'
 					: 'var(--toast-frontmost-height, var(--toast-height))',
@@ -98,6 +106,16 @@ const ToastList: React.FC = () => {
 			>
 				<XIcon className="size-(--icon-xs)" />
 			</ToastPrimitive.Close>
+			{behind > 0 && toast.id === shown[0]?.id ? (
+				// How many wait behind the front toast, on its corner as a count on a macOS badge; the stack spreads under
+				// the pointer, where each shows itself
+				<span
+					aria-hidden
+					className="bg-overlay text-muted shadow-overlay absolute -top-2 -right-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs tabular-nums transition-opacity duration-100 group-data-expanded/toast:opacity-0"
+				>
+					+{behind}
+				</span>
+			) : null}
 		</ToastPrimitive.Root>
 	));
 };
@@ -123,7 +141,22 @@ function hasIcon(type: string | undefined): boolean {
 	return type === 'success' || type === 'error' || type === 'warning' || type === 'loading';
 }
 
-// Collapsed, toasts behind the front one peek out slightly smaller; hovered, they spread into a list
+/**
+ * Collapsed, only the front toast shows, so none peeks out behind it; one coming, going or past the limit fades. The
+ * opacity is the state's, since an inline style would override a class's.
+ */
+function toastOpacity(state: ToastPrimitive.Root.State): number | string {
+	if (
+		state.transitionStatus === 'starting' ||
+		state.transitionStatus === 'ending' ||
+		state.limited
+	) {
+		return 0;
+	}
+	return state.expanded ? 1 : 'calc(1 - min(var(--toast-index), 1))';
+}
+
+// Collapsed, toasts behind the front one sit exactly behind it; hovered, they spread into a list
 function toastTransform(state: ToastPrimitive.Root.State): string {
 	const swipeX = 'var(--toast-swipe-movement-x)';
 	const swipeY = 'var(--toast-swipe-movement-y)';
@@ -139,6 +172,5 @@ function toastTransform(state: ToastPrimitive.Root.State): string {
 	if (state.expanded) {
 		return `translateX(${swipeX}) translateY(calc(var(--toast-offset-y) * -1 - var(--toast-index) * 0.5rem + ${swipeY}))`;
 	}
-	const scale = 'max(0, 1 - var(--toast-index) * 0.04)';
-	return `translateX(${swipeX}) translateY(calc(${swipeY} - var(--toast-index) * 0.375rem)) scale(${scale})`;
+	return `translateX(${swipeX}) translateY(${swipeY})`;
 }

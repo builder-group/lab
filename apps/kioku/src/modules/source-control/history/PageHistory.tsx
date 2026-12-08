@@ -194,10 +194,10 @@ const HistoryRow: React.FC<{
 				className={cn(
 					'focus-visible:outline-ring-inset gap-2 rounded-(--radius-sidebar-row) pr-2 pl-1',
 					version != null ? 'h-10' : 'h-(--h-row)',
-					// The sidebar's selection, as every list of changes and versions has it
+					// The sidebar's selection and its hover, as every list of changes and versions has them
 					isSelected
 						? 'bg-fill-sidebar-selected text-base-content'
-						: 'text-muted hover:bg-fill-hover active:bg-fill-pressed hover:text-base-content'
+						: 'text-muted hover:bg-fill-sidebar-hover active:bg-fill-pressed hover:text-base-content'
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
