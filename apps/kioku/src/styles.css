@@ -122,11 +122,12 @@
 	--w-page-wide: 1096px;
 	/*
 	 * Home, centered in the window as Xcode's welcome window: its whole width, its column of Kioku's mark and the ways
-	 * to start beside the pages and workspaces, and its welcome on a first start
+	 * to start beside the pages and workspaces, and the one column of its welcome on a first start and of the New tab,
+	 * wide enough that the welcome's line on what Kioku is takes two lines
 	 */
 	--w-home: 1000px;
 	--w-home-aside: 264px;
-	--w-welcome: 360px;
+	--w-welcome: 440px;
 	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
 	--w-indicator: 3px;
 	/*
