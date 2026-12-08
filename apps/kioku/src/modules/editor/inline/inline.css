@@ -82,6 +82,25 @@
 	bottom: -0.1em;
 	width: 0.55em;
 	height: 0.55em;
+	opacity: 0;
+	transition: opacity 100ms;
+}
+
+/*
+ * The ↗ shows where the link is about to be followed: under the pointer, on its row's hover and while the keys select
+ * it. At rest a link reads as its icon and title, so a page of links isn't dotted with arrows.
+ */
+.kioku-kernel
+	.ProseMirror
+	a.kioku-wikilink:is(:hover, :focus-visible, .ProseMirror-selectednode)
+	.kioku-wikilink-icon::before,
+.kioku-kernel
+	.ProseMirror
+	a.kioku-wikilink:is(:hover, :focus-visible, .ProseMirror-selectednode)
+	.kioku-wikilink-icon::after,
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row:hover .kioku-wikilink-icon::before,
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row:hover .kioku-wikilink-icon::after {
+	opacity: 1;
 }
 
 .kioku-kernel .ProseMirror .kioku-wikilink-icon::before {

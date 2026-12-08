@@ -32,6 +32,7 @@ Kioku differs from Notion on purpose in a few places, each held by a test named 
 - **This week starts on Monday.** Notion's "This week" filter starts the week on the day the account's Start week on Monday says, while Kioku's `this_week` is always Monday to Sunday, so every device reads a workspace's filters alike, as [personal state](decisions/personal-state-stays-on-the-device.md) decides. An imported "This week" view keeps Kioku's week: [the API import's golden Tasks database](../crates/kioku-interop/src/notion/api/golden/life-hub/tasks/database.yaml)
 - **The chrome is a Mac app's.** Controls show macOS's focus ring, where Notion rings a row the keys reached, and menus highlight a row in Notion's gray rather than the Mac's accent, so blue only ever marks what is chosen, on, focused or selected. Selected blocks and text in a page keep Notion's blue. See [writing the UI](writing-ui.md#color).
 - **Edit property is one column.** Notion's Edit property opens each setting, such as a relation's database or a number's format, as a `›` row with a submenu of its own, a third menu beside two others. Kioku's are labeled `⌄` choices in Edit property's one column, so a property's whole setup reads at once and a choice never opens a fourth popup. See [nested choices](components.md#nested-choices).
+- **A link's ↗ shows when it is about to be followed.** Notion marks a page mention's icon with ↗ at all times; Kioku shows it, and every open icon on a linked page, such as a view block's and a relation picker's, under the pointer or the keys only. A page of links then reads as its titles, while the underline and the page's icon already say each one opens a page. See [links and mentions](#links-and-mentions).
 - **Colored blocks line up.** Every colored block's color spans one width, a callout's, where Notion's quote color sits 2px inside its toggle's. See [page look](#page-look).
 
 ## Text and keys
@@ -262,7 +263,7 @@ At the start of a line, then a space.
 
 ## Links and mentions
 
-- Web links and page links read in the text's color with a gray underline that darkens on hover, as Notion's; a page link keeps its icon: **untested**, checked by screenshot
+- Web links and page links read in the text's color with a gray underline that darkens on hover, as Notion's; a page link keeps its icon, whose ↗ shows on hover and while the keys select the link, as a table title's Open and a view block's ↗ show: **untested**, checked by screenshot
 
 - **P1** A line holding only a page link shows the page's icon centered on its title, and the row opens the page with one click without selecting it: [editor feel › page links and placeholders › should center a page link’s icon on its text, in a link row and in text [P1]](../tests/e2e/editor/editor-feel.e2e.ts), [page content › should open a link row from anywhere on it with one click, without selecting it](../tests/e2e/editor/page-content.e2e.ts)
 - **P2** `[[` searches pages and links one, and links open their page: [blocks › should follow wikilinks and link pages from a [[ search](../tests/e2e/editor/blocks.e2e.ts); `@` mentions are in `tests/e2e/database/dates.e2e.ts`
