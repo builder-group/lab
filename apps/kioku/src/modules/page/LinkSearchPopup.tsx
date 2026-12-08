@@ -3,6 +3,7 @@ import React from 'react';
 import {
 	CalendarDaysIcon,
 	EllipsisIcon,
+	EmojiCell,
 	EmptyState,
 	ListRow,
 	matchEmoji,
@@ -267,8 +268,9 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 			className="grid grid-cols-10 gap-0.5 p-1.5"
 		>
 			{emoji.map((item, index) => (
-				<div
+				<EmojiCell
 					key={item.emoji}
+					render={<div />}
 					role="option"
 					aria-selected={index === active}
 					aria-label={item.label}
@@ -276,11 +278,9 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					data-highlighted={index === active ? '' : undefined}
 					onPointerMove={() => setHighlight({ needle, index })}
 					onClick={() => pick(item.emoji)}
-					// The menu row's highlight, so every list of the editor highlights alike
-					className="list-row flex size-8 items-center justify-center rounded text-xl leading-none"
 				>
 					{item.emoji}
-				</div>
+				</EmojiCell>
 			))}
 		</PopupSurface>
 	);

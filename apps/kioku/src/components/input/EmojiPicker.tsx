@@ -1,3 +1,5 @@
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import {
 	EmojiPicker as Picker,
 	type EmojiData,
@@ -101,15 +103,14 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 					</div>
 					<div className="flex px-1.5">
 						{recent.map((emoji) => (
-							<button
+							<EmojiCell
 								key={emoji}
-								type="button"
 								aria-label={emoji}
 								onClick={() => onPick(emoji)}
-								className="hover:bg-fill-hover flex size-8 items-center justify-center rounded text-xl leading-none"
+								className="list-row-hover"
 							>
 								{emoji}
-							</button>
+							</EmojiCell>
 						))}
 					</div>
 				</div>
@@ -160,6 +161,28 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 			)}
 		</div>
 	);
+};
+
+/**
+ * One emoji of a grid or a row of emoji, the picker's and the `:` menu's in a page: a button by default, highlighted
+ * as a list's row is, by `data-highlighted` where the keys move a highlight, or under the pointer with `list-row-hover`
+ */
+export const EmojiCell: React.FC<useRender.ComponentProps<'button'>> = (props) => {
+	const { render, className, ...rest } = props;
+	return useRender({
+		defaultTagName: 'button',
+		render,
+		props: mergeProps<'button'>(
+			{
+				type: render == null ? 'button' : undefined,
+				className: cn(
+					'list-row flex size-8 shrink-0 items-center justify-center rounded text-xl leading-none',
+					className
+				)
+			},
+			rest
+		)
+	});
 };
 
 export interface TEmojiPickerProps {
@@ -388,12 +411,9 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 		</div>
 	),
 	Emoji: ({ emoji, ...rest }) => (
-		<button
-			className="data-active:bg-fill-hover flex size-8 items-center justify-center rounded text-xl leading-none"
-			{...rest}
-		>
+		<EmojiCell className="data-active:bg-fill-hover" {...rest}>
 			{emoji.emoji}
-		</button>
+		</EmojiCell>
 	)
 };
 

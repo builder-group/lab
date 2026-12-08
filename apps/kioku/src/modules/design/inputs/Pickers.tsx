@@ -5,6 +5,7 @@ import {
 	ChevronDownIcon,
 	DatePicker,
 	DragHandle,
+	EmojiCell,
 	EmojiPicker,
 	GutterHint,
 	Picker,
@@ -62,6 +63,13 @@ export const Pickers: React.FC = () => (
 						className="h-(--h-picker)"
 					/>
 				</div>
+			</Row>
+			<Row
+				label="EmojiCell"
+				rule="One emoji of a grid, the picker's and the : menu's, highlighted as a list's row by the pointer or the keys"
+			>
+				<EmojiCell className="list-row-hover">🌱</EmojiCell>
+				<EmojiCell data-highlighted="">🌿</EmojiCell>
 			</Row>
 		</Section>
 		<Section

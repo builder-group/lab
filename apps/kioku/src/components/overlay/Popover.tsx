@@ -291,6 +291,44 @@ export const PopoverLabel: React.FC<useRender.ComponentProps<'div'>> = (props) =
 	});
 };
 
+/**
+ * A setting in a popover: its name, with any icon before it, and its control at the row's end, such as View settings'
+ * Show database title with its switch or Load limit with its ⌄ choice, at a row's height and inset, so it lines up
+ * with the popover's rows. It isn't highlighted, since its control answers the pointer. A `label` by default, so a
+ * press on the name flips a switch; `isDisabled` draws the name at the disabled text color, as a disabled row's.
+ */
+export const PopoverControlRow: React.FC<TPopoverControlRowProps> = (props) => {
+	const { control, isDisabled = false, render, className, children, ...rest } = props;
+	return useRender({
+		defaultTagName: 'label',
+		render,
+		props: mergeProps<'label'>(
+			{
+				'data-slot': 'popover-control-row',
+				'data-disabled': isDisabled ? '' : undefined,
+				'className': cn(
+					'text-base-content data-disabled:text-disabled flex h-(--h-menu-row) min-w-0 shrink-0 items-center gap-1.5 rounded-(--radius-row) pr-1 pl-2 text-sm',
+					"[&>svg:not([class*='text-'])]:text-faint [&>svg]:shrink-0 [&>svg:not([class*='size-'])]:size-(--icon-row)",
+					className
+				),
+				'children': (
+					<>
+						<span className="flex min-w-0 flex-1 items-center gap-1.5 truncate">{children}</span>
+						{control}
+					</>
+				)
+			} as React.ComponentProps<'label'>,
+			rest
+		)
+	});
+};
+
+export type TPopoverControlRowProps = useRender.ComponentProps<'label'> & {
+	/** What sets it, at the row's end: a `Switch`, a `Select`, an `IconButton` */
+	control: React.ReactNode;
+	isDisabled?: boolean;
+};
+
 // MARK: - Submenus
 
 /** The one submenu open among a popover's rows, and how: a hover opens it without taking the keys, a press or → does */
