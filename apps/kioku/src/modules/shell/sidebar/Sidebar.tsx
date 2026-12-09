@@ -11,7 +11,6 @@ import {
 	GitBranchIcon,
 	HistoryIcon,
 	IconButton,
-	Kbd,
 	ListTodoIcon,
 	Menu,
 	MenuContent,
@@ -30,7 +29,6 @@ import {
 	PointerMenu,
 	ResizeRail,
 	Row,
-	SearchFieldButton,
 	SettingsIcon,
 	SidebarSection,
 	Spinner,
@@ -82,11 +80,12 @@ import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
 import { useSyncView } from '../backup/use-sync-view';
 import { pageActions, type TPageAction } from '../page-menu/page-actions';
 import { LastEditedFooter } from '../page-menu/PageMenu';
-import { SettingsNav } from '../settings/SettingsView';
+import { WorkspaceSettingsNav } from '../settings/WorkspaceSettings';
 import { SetupCard } from '../setup/SetupCard';
 import { SIDEBAR_WIDTH, type ShellCx } from '../ShellCx';
 import { BackgroundWork } from './BackgroundWork';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
+import { SearchField } from './SearchField';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
@@ -194,7 +193,10 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			>
 				{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
 				<div className="flex shrink-0 flex-col px-2.5 pb-2">
-					<SearchField mode={mode} onClick={() => shell.$isPaletteOpen.set(true)} />
+					<SearchField
+						label={SEARCH_PLACEHOLDERS[mode]}
+						onClick={() => shell.window.$isPaletteOpen.set(true)}
+					/>
 				</div>
 
 				{/* The pages stay mounted in the other modes, so folders keep their expanded state */}
@@ -286,7 +288,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						aria-labelledby={`${tabsId}-settings-tab`}
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<SettingsNav shell={shell} section={settingsSection} />
+						<WorkspaceSettingsNav shell={shell} section={settingsSection} />
 					</div>
 				) : null}
 
@@ -328,23 +330,6 @@ interface TSidebarProps {
 	onSwitch: () => void;
 }
 
-/**
- * Notion's search at the top of the sidebar: a field-like row with its shortcut, opening ⌘K. It stays in place in every
- * mode and names what the mode searches first, "Search versions" or "Search settings".
- */
-const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) => {
-	const { mode, onClick } = props;
-	return (
-		<SearchFieldButton
-			aria-label="Search"
-			onClick={onClick}
-			trailing={<Kbd variant="chip">⌘K</Kbd>}
-		>
-			{SEARCH_PLACEHOLDERS[mode]}
-		</SearchFieldButton>
-	);
-};
-
 const MODES: {
 	mode: TTabMode;
 	label: string;
@@ -354,7 +339,8 @@ const MODES: {
 	{ mode: 'pages', label: 'Pages', icon: FileTextIcon },
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
 	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
-	{ mode: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '⌘,' }
+	// ⌘, opens Kioku settings, the app's, as a Mac app's Settings… does; this mode is the workspace's
+	{ mode: 'settings', label: 'Settings', icon: SettingsIcon }
 ];
 
 /**

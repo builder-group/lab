@@ -13,7 +13,6 @@ import {
 	MenuShortcut,
 	PopoverLabel,
 	SearchIcon,
-	SettingsIcon,
 	Spinner,
 	Table2Icon,
 	useFocusReturn,
@@ -36,11 +35,18 @@ import {
 	useWorkspace,
 	type TAncestor,
 	type TPageIcon,
+	type TSettingsSection,
 	type TTabMode
 } from '../../workspace';
 import { useDeveloperTools } from '../settings/developer-tools';
 import { SETTINGS_ENTRIES } from '../settings/settings-entries';
-import { SETTINGS_SECTIONS, useSettingsSections } from '../settings/SettingsView';
+import {
+	sectionInfo,
+	useKiokuSections,
+	WORKSPACE_SECTIONS,
+	type TKiokuSection,
+	type TSectionInfo
+} from '../settings/settings-sections';
 import { hasPagePanel, type ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { palettePages, rankPages } from './palette-pages';
@@ -48,15 +54,17 @@ import { palettePages, rankPages } from './palette-pages';
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
 export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
-	const isOpen = useFeatureState(shell.$isPaletteOpen);
+	const isOpen = useFeatureState(shell.window.$isPaletteOpen);
 	const workspace = useWorkspace();
-	const mode = useFeatureState(workspace.tabs.$mode);
+	const tabMode = useFeatureState(workspace.tabs.$mode);
+	// Kioku settings is the window's, and ⌘K there looks for settings first, as in the workspace's
+	const mode = useFeatureState(shell.window.$place) === 'settings' ? 'settings' : tabMode;
 	// ⌘K opens without a trigger, so what had focus is remembered as it opens: closing gives focus back with a ring
 	// only when it had one, and opening a page leaves focus with nothing, never on an old sidebar row
 	const focusReturn = useFocusReturn();
 	React.useEffect(
 		() =>
-			shell.$isPaletteOpen.listen(({ value }) => {
+			shell.window.$isPaletteOpen.listen(({ value }) => {
 				if (value) {
 					focusReturn.remember();
 				}
@@ -64,7 +72,7 @@ export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 		[shell, focusReturn]
 	);
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => shell.$isPaletteOpen.set(open)}>
+		<Dialog open={isOpen} onOpenChange={(open) => shell.window.$isPaletteOpen.set(open)}>
 			<DialogContent
 				size="palette"
 				aria-label="Search"
@@ -126,7 +134,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				? 'database'
 				: null;
 	// Keys typed between ⌘K and the field showing, which the shell held, start the query
-	const [query, setQuery] = React.useState(() => shell.takePaletteKeys());
+	const [query, setQuery] = React.useState(() => shell.window.takePaletteKeys());
 	// The field shows each key at once, and the results follow when React has time
 	const shownQuery = React.useDeferredValue(query);
 	const listRef = React.useRef<HTMLDivElement>(null);
@@ -186,20 +194,24 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 
 	const isDeveloper = useDeveloperTools().isOn;
-	const sections = useSettingsSections();
+	const kiokuSections = useKiokuSections();
+	const sections = React.useMemo(
+		(): TSectionInfo[] => [...kiokuSections, ...WORKSPACE_SECTIONS],
+		[kiokuSections]
+	);
 	const settings = React.useMemo(
 		(): TItem[] => [
 			...SETTINGS_ENTRIES.map((entry) => {
-				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
+				const section = sectionInfo(entry.section);
 				return {
 					id: `setting:${entry.id}`,
-					icon: section?.icon ?? SettingsIcon,
+					icon: section.icon,
 					label: entry.label,
-					trail: `Settings / ${section?.label ?? ''}`,
+					trail: `${entry.scope === 'kioku' ? 'Kioku settings' : 'Settings'} / ${section.label}`,
 					description: entry.description,
 					keywords: entry.keywords,
 					isCommon: entry.isCommon,
-					run: () => shell.openSettings(entry.section, { focus: entry.id })
+					run: () => shell.openSetting(entry.id)
 				};
 			}),
 			// Each category of Components, while Developer tools lists it
@@ -208,9 +220,9 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 						id: `components:${category.id}`,
 						icon: category.icon,
 						label: `Components: ${category.label}`,
-						trail: 'Settings / Components',
+						trail: 'Kioku settings / Components',
 						keywords: ['design system', 'components', 'library'],
-						run: () => shell.openSettings('components', { part: category.id })
+						run: () => shell.window.openSettings('components', { part: category.id })
 					}))
 				: [])
 		],
@@ -258,7 +270,10 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 									icon: section.icon,
 									label: section.label,
 									trail: 'Settings',
-									run: () => shell.openSettings(section.id)
+									run: () =>
+										section.scope === 'kioku'
+											? shell.window.openSettings(section.id as TKiokuSection)
+											: shell.openSettings(section.id as TSettingsSection)
 								}))
 							},
 							{ label: 'Common settings', items: settings.filter((item) => item.isCommon === true) }
@@ -376,7 +391,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		if (item.path != null) {
 			onOpenPage();
 		}
-		shell.$isPaletteOpen.set(false);
+		shell.window.$isPaletteOpen.set(false);
 		if (isPeek && item.path != null && workspace.tree.isPage(item.path)) {
 			workspace.peekPage(item.path);
 		} else {
@@ -444,7 +459,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 											className="mt-1"
 											onClick={() => {
 												onOpenPage();
-												shell.$isPaletteOpen.set(false);
+												shell.window.$isPaletteOpen.set(false);
 												shell.openTrash(shownQuery.trim());
 											}}
 										>

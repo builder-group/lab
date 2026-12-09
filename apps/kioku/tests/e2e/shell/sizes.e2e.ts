@@ -103,7 +103,7 @@ test.describe('sizes by place', () => {
 				.toBe(sidebarRow);
 
 			// A pane's controls, the regular size, Theme's track among them
-			await sidebarTab(page, 'Settings').click();
+			await page.keyboard.press('Meta+Comma');
 			await expect
 				.poll(() =>
 					heightOf(page.getByRole('main').getByRole('button', { name: 'Light', exact: true }))

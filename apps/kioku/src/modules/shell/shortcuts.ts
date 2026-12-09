@@ -25,7 +25,7 @@ const MENU_NAMES: Record<AppMenu, string> = {
 	toggle_markdown_mode: 'Edit as Markdown',
 	next_tab: 'Next tab',
 	previous_tab: 'Previous tab',
-	open_settings: 'Settings',
+	open_settings: 'Kioku settings',
 	close_workspace: 'Close workspace',
 	find: 'Find in page',
 	show_shortcuts: 'Keyboard shortcuts'

@@ -16,10 +16,16 @@ import {
 	startFolder
 } from './start/start-folders';
 import { WindowFailed } from './start/WindowFailed';
+import { WindowCx } from './window/WindowCx';
 import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {
+	// The window outlives the workspaces it opens: Home, Kioku settings and ⌘K work with none open
+	const [place] = React.useState(() => new WindowCx());
+	React.useEffect(() => place.mount(), [place]);
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
+	// A workspace that opens shows, from Home or Kioku settings too
+	React.useEffect(() => place.setWorkspaceOpen(workspace != null), [place, workspace]);
 	const [recent, setRecent] = React.useState(recentFolders);
 	// The folder being opened, shown while there is no workspace yet, and why it failed
 	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
@@ -184,7 +190,11 @@ export const App: React.FC = () => {
 		onRemove: (path) => {
 			forgetFolder(path);
 			setRecent(recentFolders());
-		}
+		},
+		onOpenSettings: (path) =>
+			void openRecent(path).then((cx) => {
+				cx?.tabs.openSettings('workspace');
+			})
 	};
 
 	// Switching workspaces shows the new one opening instead of leaving the old one on screen without a sign
@@ -194,6 +204,7 @@ export const App: React.FC = () => {
 			<ErrorBoundary fallback={windowFailed}>
 				<WorkspaceProvider key={workspace.root} workspace={workspace}>
 					<Workbench
+						window={place}
 						isImportPending={isImportPending}
 						onImportShown={() => setIsImportPending(false)}
 						onImportNew={() => void importNew()}
@@ -218,7 +229,7 @@ export const App: React.FC = () => {
 			/>
 		);
 	}
-	return <HomeWindow home={home} />;
+	return <HomeWindow window={place} home={home} />;
 };
 
 function windowFailed(message: string): React.ReactNode {

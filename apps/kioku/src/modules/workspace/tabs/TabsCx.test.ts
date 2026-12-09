@@ -195,7 +195,7 @@ describe('TabsCx class', () => {
 		tabs.showPages();
 
 		// Assert
-		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('preferences'), 'C.md']);
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('workspace'), 'C.md']);
 		expect(tabs.$path.get()).toBe('C.md');
 		tabs.selectAt(2);
 		tabs.showPages();

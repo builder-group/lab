@@ -46,9 +46,14 @@ Examples: "New database", an entry that runs a workspace op itself, and "Save ve
 
 ## A setting
 
-First decide whose it is.
+First decide its scope, which says where it shows, then where it is kept.
+
+- **Kioku settings** when it is the same in every workspace on this Mac and a person would look for it without a workspace open: how the app looks and types, such as the theme or smart quotes, and later the account and updates. Its section is one of `KIOKU_SECTIONS`.
+- **Workspace settings** when it belongs to one workspace, so two workspaces may differ: its name, its folder and connections, how its versions are made and backed up. Its section is one of `WORKSPACE_SECTIONS`, a section of the Settings tab, `TSettingsSection`.
+
+A setting is in exactly one scope, by its section; never show one in both. Then decide whose it is, which says where it is kept:
 
 - **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](../crates/kioku-format/SPEC.md#11-settings). Example: the workspace's name, `set_workspace_name`.
 - **The person's on this device**, such as the theme or the week's first day: a small owner in the window that defines one `deviceSetting`, with its key in `settings.json` in camelCase, a validator and a fallback, reads it at once at start, and follows other windows' changes with `listen`. Rust keeps the file and needs no change; one workspace's setting is the same setting read and written `at` the workspace's path. Never in the workspace's files, see [personal state stays on the device](decisions/personal-state-stays-on-the-device.md). A change of a setting's shape is a new key, or, once Kioku has shipped, a step in the settings file's chain, `MIGRATIONS` in `modules::device_settings`, which raises the file's version. Example: the week's start, `src/hooks/use-week-start.ts`. What changes at every click, such as a width or what is open, is view state instead, a `deviceRecord`.
 
-Then show it: a `SettingRow` in Settings, in the `SettingsGroup` of its section it belongs to, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as History's ⋯ menu opens Versions and backup at Make versions.
+Then show it: a `Setting` row in its section, in the `SettingsGroup` it belongs to, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row in the place of its scope. A surface may also open the setting from where it applies, through `ShellCx.openSetting`, or a page through `OpenSettingContext`, as an embed's Change in Settings opens Load embeds in Kioku settings, and History's ⋯ menu opens Versions and backup at Make versions.

@@ -17,6 +17,7 @@ The choice needs to:
 - let each device keep its own view
 - keep the person's settings when the window's storage is cleared, readable and editable by hand, and readable by Rust, the CLI or an agent
 - keep the theme applied before the first paint, with no flash
+- give each setting one place to find it, whether it is the app's or one workspace's, with or without a workspace open
 
 ## Options Considered
 
@@ -46,9 +47,14 @@ This is the current fit for settings.
 
 Easy to keep in a dotfiles repository, so a new Mac starts with the same settings. Not chosen now: Application Support is where a Mac app keeps its records, and the file moves there as easily once settings should follow a person.
 
+### Settings' places: one mode for both, a Settings window, or two scopes
+
+Settings showed as one Settings mode of the workspace, its sections grouped "On this Mac", "This workspace" and "Kioku". The app's own settings then showed as a part of a workspace, didn't exist without one, so Home's gear stayed disabled, and Kioku › Settings… opened a workspace's tab. A separate macOS Settings window is native, but it is a second window for a handful of sections with a search of its own beside ⌘K. Two scopes, each one place, is the current fit: Kioku settings a place of the window, as Home is, and a workspace's settings its sidebar's Settings mode, where most people in a workspace come to change it.
+
 ## Decision
 
 - Personal state never goes into the workspace. The person's view and settings are kept on this device, per workspace where they belong to one.
+- **Settings come in two scopes, each one place.** Kioku settings are the app's, the same in every workspace on this Mac: Preferences, Shortcuts and About, and later the account, license key and updates. They are a place of the window, `WindowCx`, as Home is, opened by ⌘,, Kioku › Settings…, Home's gear, the workspace's Settings' last row and ⌘K, with back naming where it came from, "← <workspace>" or "← Home"; the workspace stays as it is underneath. Workspace settings belong to one workspace: Workspace, its name, folder, agents and import, and Versions and backup, the sidebar's Settings mode inside it. Every setting goes in exactly one scope, by its section (`shell/settings/settings-sections.ts`). The scope says where a setting shows, not where it is kept: the workspace's name travels in `kioku.yaml`, and how its versions are made is this device's, in `settings.json` under the workspace's path. There is no separate Settings window and no link between the two beyond the workspace's last row, "Kioku settings →", and Kioku settings' Workspaces, which open a workspace at its settings. See [extending](../extending.md#a-setting) for choosing a new setting's scope.
 - **A setting** is what a person sets on purpose and expects to keep: a choice of how something works or looks everywhere, such as Settings › Preferences, how versions are made and backed up, how reviews show a change and the emoji's skin tone. Settings live in `settings.json` in the app's folder in Application Support, `com.buildergroup.kioku`, the folder Tauri's `app_data_dir` names, or `KIOKU_STATE_DIR`.
 - **View state** is where the person is and what they had open or picked lately: tabs, open toggles and rows, which view or tab shows, panel widths and heights, recent workspaces, pages, emoji, blocks and colors, and the setup card's progress. It stays in the window's storage as device records.
 - Rust owns `settings.json`: `modules::device_settings` reads it, checks its shape and writes it, and the window asks it through two commands and never writes the file. The file is a JSON object with its `version` and one key per setting, a setting of one workspace an object under its key by the workspace's path. A write changes one key of the file as it is on disk, written to a new file and renamed over the old one, so keys Kioku doesn't know and edits by hand are kept. Each write goes out at once, so a reload or quit right after it keeps it, with no debounce, since settings change at a person's pace; Rust drops a write that arrives after a later one of the same setting from the same window.

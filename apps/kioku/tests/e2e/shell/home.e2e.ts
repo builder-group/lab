@@ -42,7 +42,7 @@ test.describe('home', () => {
 
 		// The house at the tab strip's start shows Home in place of the sidebar and the page. Kioku's own: Home is above
 		// the workspaces, so its band has one way back, "← workspace", and no page history, tabs, house, title or
-		// sidebar toggle; on its right the app's settings, shown and disabled until they hold something
+		// sidebar toggle; on its right the gear to Kioku settings
 		const { chip, tabs, back, workspaces, recent } = home(page);
 		const name = path.basename(workspace.root);
 		await chip.click();
@@ -55,7 +55,7 @@ test.describe('home', () => {
 		for (const gone of ['Back', 'Forward', 'Show sidebar']) {
 			await expect(page.getByRole('button', { name: gone, exact: true })).toHaveCount(0);
 		}
-		await expect(page.getByRole('button', { name: 'App settings' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Kioku settings' })).toBeEnabled();
 		expect((await box(recent)).y).toBeLessThan((await box(workspaces)).y);
 		// One composition centered in the window with two cards as with many, its column as wide as its cards
 		const start = page.getByRole('complementary', { name: 'Start' });

@@ -120,11 +120,11 @@ export const APP_COMMANDS: TAppCommand[] = [
 	{
 		id: 'settings',
 		icon: SettingsIcon,
-		label: 'Settings',
+		label: 'Open Kioku settings',
 		menu: 'open_settings',
-		keywords: ['preferences', 'theme', 'workspace name', 'about', 'version'],
+		keywords: ['settings', 'preferences', 'theme', 'shortcuts', 'about', 'version'],
 		description:
-			"Preferences on this Mac, such as the theme, this workspace's name, connections, versions and backup, and the keyboard shortcuts"
+			"Kioku's own settings, the same in every workspace on this Mac: preferences such as the theme, the keyboard shortcuts and About"
 	},
 	{
 		id: 'trash',
@@ -201,7 +201,7 @@ export function runAppCommand(command: TAppCommand, context: TCommandContext): v
 	if (command.run != null) {
 		command.run(context);
 	} else if (command.menu != null) {
-		context.shell.run(command.menu);
+		context.shell.window.run(command.menu);
 	}
 }
 
