@@ -56,6 +56,127 @@ test.describe('popups', () => {
 			.toBe(true);
 	});
 
+	test('should open and close every popup by one motion, the same on each open: a menu, ⌘K and the / menu', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(editor(page)).toContainText('a plain file in a folder you own');
+		// Records each popup's motion as it starts, read from its animations, so the timings hold on a loaded run, where
+		// frames come late
+		await page.evaluate(() => {
+			const log: { phase: string; slot: string; ms: number[]; at: number }[] = [];
+			Object.assign(window, { __motion: { log } });
+			const durations = (element: Element): number[] =>
+				element.getAnimations().map((a) => Number(a.effect?.getComputedTiming().duration ?? 0));
+			const note = (phase: string, element: Element): void => {
+				const slot = element.getAttribute('data-slot') ?? '';
+				if (slot !== '') {
+					log.push({ phase, slot, ms: durations(element), at: performance.now() });
+				}
+			};
+			new MutationObserver((records) => {
+				for (const record of records) {
+					const target = record.target as Element;
+					if (
+						record.attributeName === 'data-starting-style' &&
+						!target.hasAttribute(record.attributeName)
+					) {
+						note('open', target);
+					} else if (
+						record.attributeName === 'data-ending-style' &&
+						target.hasAttribute(record.attributeName)
+					) {
+						note('close', target);
+					}
+					for (const added of record.addedNodes) {
+						if (added instanceof Element && added.matches('[data-slot=popup-surface]')) {
+							note('open', added);
+						} else if (added instanceof Element && added.matches('[data-slot=popup-leaving]')) {
+							note('close', added);
+						}
+					}
+				}
+			}).observe(document.body, {
+				subtree: true,
+				childList: true,
+				attributes: true,
+				attributeFilter: ['data-starting-style', 'data-ending-style']
+			});
+		});
+
+		// Settled, so a close doesn't reverse an open still on its way, nor an open a close, which CSS shortens
+		const settled = (): Promise<void> =>
+			expect
+				.poll(() =>
+					page.evaluate(
+						() =>
+							document
+								.getAnimations()
+								.filter(
+									(a) => (a.effect as KeyframeEffect | null)?.target?.closest('[data-slot]') != null
+								)
+								.filter((a) => a.playState === 'running').length
+					)
+				)
+				.toBe(0);
+
+		// The page's menu twice, the second time as the first, then ⌘K, a dialog, each closed with Escape
+		const menu = page.getByRole('menu');
+		for (let i = 0; i < 2; i++) {
+			await page.getByRole('button', { name: 'Page actions' }).click();
+			await expect(menu).toBeVisible();
+			await settled();
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+			await settled();
+		}
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await page.keyboard.press('Meta+k');
+		await expect(palette).toBeVisible();
+		await settled();
+		await page.keyboard.press('Escape');
+		await expect(palette).toBeHidden();
+		// The / menu, placed by hand at the caret, fades out from a copy of it as it unmounts
+		await editor(page).getByText('a plain file in a folder you own').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/');
+		await expect(page.getByRole('listbox', { name: 'Blocks' })).toBeVisible();
+		await settled();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('listbox', { name: 'Blocks' })).toBeHidden();
+
+		const { log } = await page.evaluate(
+			() =>
+				(
+					window as unknown as {
+						__motion: { log: { phase: string; slot: string; ms: number[] }[] };
+					}
+				).__motion
+		);
+		const motion = (phase: string): { slot: string; ms: number }[] =>
+			log
+				.filter((entry) => entry.phase === phase)
+				.map((entry) => ({ slot: entry.slot, ms: Math.max(0, ...entry.ms) }));
+		const opens = motion('open');
+		const closes = motion('close');
+		console.log('overlay motion', JSON.stringify({ opens, closes }));
+		// Every open and close moved, the menu's second as its first, and all by one rule: in by about 150ms, out by 100
+		const slots = (moved: { slot: string }[]): string[] => [...new Set(moved.map((m) => m.slot))];
+		expect(opens.filter((o) => o.slot === 'popover')).toHaveLength(2);
+		expect(closes.filter((c) => c.slot === 'popover')).toHaveLength(2);
+		expect(slots(opens)).toEqual(['popover', 'dialog', 'popup-surface']);
+		expect(slots(closes)).toEqual(['popover', 'dialog', 'popup-leaving']);
+		expect(new Set(opens.map((o) => o.ms)).size).toBe(1);
+		expect(new Set(closes.map((c) => c.ms)).size).toBe(1);
+		expect(opens[0]?.ms).toBeGreaterThan(0);
+		expect(opens[0]?.ms).toBeLessThanOrEqual(150);
+		expect(closes[0]?.ms).toBeGreaterThan(0);
+		expect(closes[0]?.ms).toBeLessThanOrEqual(100);
+	});
+
 	test('should leave no keyboard ring where the pointer acted, and give a menu opened from the keys its ring back', async ({
 		page,
 		workspace

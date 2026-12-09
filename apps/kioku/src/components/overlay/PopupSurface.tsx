@@ -9,9 +9,11 @@ import { usePortalContainer } from './portal-container';
  * and the overlay shadow. `placement="fixed"` mounts it in the window's portal and fixes it where `style` says, for a
  * popup placed by hand at the caret's line, such as the `/` menu, scaling in from `origin`. `inline` draws it where it
  * sits, such as a submenu beside its menu or a pinned specimen. `isKeepingFocus` keeps a press inside from taking
- * focus, so the editor keeps its caret and selection. A surface that scrolls within a `maxHeight` in pixels, such as
- * the `@` menu, ends on its last whole row, and so does a list that scrolls inside it, such as the `/` menu's, as every
- * scrolling list in a popup does, see `useWholeRowLists`.
+ * focus, so the editor keeps its caret and selection. Placed by hand, it moves by the overlays' one rule, as Base UI's
+ * popups do: it comes in with `animate-popover-in`, and as it unmounts a copy of it, inert and hidden from assistive
+ * tech, fades out where it was, since what unmounts it can't wait. A surface that scrolls within a `maxHeight` in
+ * pixels, such as the `@` menu, ends on its last whole row, and so does a list that scrolls inside it, such as the `/`
+ * menu's, as every scrolling list in a popup does, see `useWholeRowLists`.
  */
 export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 	const {
@@ -38,6 +40,15 @@ export const PopupSurface: React.FC<TPopupSurfaceProps> = (props) => {
 		const next = element != null && room != null ? wholeRowsHeight(element, room) : null;
 		setWholeRows((current) => (current === next ? current : next));
 	}, [room, children]);
+	// Fades out where it was once it unmounts, as Base UI's popups do, see `leaveWithFade`
+	React.useLayoutEffect(() => {
+		const element = surfaceRef.current;
+		if (placement !== 'fixed' || element == null) {
+			return;
+		}
+		const parent = element.parentNode;
+		return () => leaveWithFade(element, parent);
+	}, [placement]);
 	const surface = (
 		<div
 			ref={setRef}
@@ -77,3 +88,37 @@ export interface TPopupSurfaceProps extends React.ComponentProps<'div'> {
 	origin?: 'top' | 'bottom';
 	isKeepingFocus?: boolean;
 }
+
+/**
+ * Leaves a copy of a popup placed by hand where it was, inert, hidden from assistive tech and out of the pointer's way,
+ * which fades out by the overlays' rule, `animate-popover-out`, and is gone once it has
+ */
+function leaveWithFade(element: HTMLElement, parent: ParentNode | null): void {
+	const into = element.parentNode ?? parent;
+	if (into == null) {
+		return;
+	}
+	const copy = element.cloneNode(true) as HTMLElement;
+	for (const named of [copy, ...copy.querySelectorAll('[id]')]) {
+		named.removeAttribute('id');
+	}
+	// What finds the popup, such as `data-slash-menu`, finds the one that shows, never its copy
+	for (const name of copy.getAttributeNames()) {
+		if (name.startsWith('data-')) {
+			copy.removeAttribute(name);
+		}
+	}
+	copy.dataset['slot'] = 'popup-leaving';
+	copy.setAttribute('aria-hidden', 'true');
+	copy.inert = true;
+	copy.style.pointerEvents = 'none';
+	copy.style.animation = 'var(--animate-popover-out)';
+	const remove = (): void => copy.remove();
+	copy.addEventListener('animationend', remove, { once: true });
+	// Gone also where the animation doesn't end, such as in a hidden window
+	window.setTimeout(remove, LEAVING_MS);
+	into.appendChild(copy);
+}
+
+// Longer than `--duration-overlay-out`, after which a copy goes whether its fade ended or not
+const LEAVING_MS = 300;
