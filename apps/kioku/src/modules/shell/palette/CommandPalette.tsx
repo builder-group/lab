@@ -411,9 +411,11 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
-			{/* One height for the list and the preview, whatever they hold, so the palette never grows or shrinks under the
-			    pointer as the highlighted row's preview changes */}
-			<div className="flex h-[min(440px,60vh)] min-h-0 shrink-0">
+			<div
+				// size: one height for the list and the preview, whatever they hold, so the palette never grows or
+				// shrinks under the pointer as the highlighted row's preview changes
+				className="flex h-[min(440px,60vh)] min-h-0 shrink-0"
+			>
 				<div
 					ref={listRef}
 					role="listbox"

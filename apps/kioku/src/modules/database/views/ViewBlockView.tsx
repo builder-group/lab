@@ -604,7 +604,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
-			<div className="flex h-(--h-row-lg) items-center gap-1.5 px-2">
+			<div className="flex h-(--row-h) items-center gap-1.5 px-2">
 				<DatabaseIcon className="text-faint size-(--icon-sm)" />
 				<p className="text-muted flex-1 text-sm">
 					{missing == null ? 'New database' : `No database named “${missing}”`}

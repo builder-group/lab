@@ -33,6 +33,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 								variant="bare"
 								size="auto"
 								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
+								// size: a folder's page at the pane's row, 32, `--row-h`, a button that fills the list's width
 								className="text-base-content hover:bg-fill-hover focus-visible:outline-ring-inset flex h-(--h-row-lg) w-full min-w-0 justify-start gap-2.5 px-2 text-left"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />

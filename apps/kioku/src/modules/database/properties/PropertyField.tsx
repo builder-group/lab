@@ -154,7 +154,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					}
 					className={cn(
 						'flex w-(--w-menu) flex-col overflow-hidden p-0',
-						// The date picker is as tall as Notion's; lists scroll inside their 22rem
+						// size: the date picker is as tall as Notion's; lists scroll inside their 22rem
 						property.type === 'date'
 							? 'overflow-y-auto'
 							: 'max-h-[min(22rem,var(--available-height))]'

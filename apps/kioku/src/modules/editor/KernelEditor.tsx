@@ -397,6 +397,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					data-code-wrap={isCodeWrapped ? '' : undefined}
 					className={cn(
 						'kioku-kernel',
+						// size: room below a page's last block, so a click under it lands in the page, as Notion's
 						isPart ? 'kioku-part' : 'min-h-[50vh]',
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
 					)}

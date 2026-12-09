@@ -16,6 +16,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			aria-expanded={!isCollapsed}
 			onClick={onToggle}
 			className={cn(
+				// size: a group's heading, a button at the page's row, 32, `--row-h`, that fits its label rather than a row's width
 				'hover:bg-fill-hover flex h-(--h-row-lg) w-auto max-w-full shrink justify-start gap-1.5 rounded pr-2 pl-1 text-sm',
 				className
 			)}

@@ -116,6 +116,7 @@ const PANEL_TEXT = 'text-(length:--row-text) leading-(--row-leading)';
  * A row's name, in the panel's one column of names, so Info's values start at the x Properties' do, all left-aligned, as
  * Get Info's and Notion's property list's
  */
+// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
 const NAME = cn(
 	'text-subtle flex h-(--h-row) w-(--w-panel-name) shrink-0 items-center px-2',
 	PANEL_TEXT
@@ -193,7 +194,10 @@ const InfoSection: React.FC<{
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			{children}
-			<div className="flex h-(--h-row) items-center gap-1 pr-0.5">
+			<div
+				// size: on Notion's 28px property line, as the panel's rows above it
+				className="flex h-(--h-row) items-center gap-1 pr-0.5"
+			>
 				<span className={NAME}>Path</span>
 				<Tooltip content={path}>
 					{/*
@@ -236,7 +240,12 @@ const WordsRow: React.FC<{ editor: TKernelEditorHandle | null }> = (props) => {
 const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (
-		<div role="group" aria-label={label} className="flex min-h-(--h-row) items-start gap-1">
+		<div
+			role="group"
+			aria-label={label}
+			// size: Notion's 28px property line, the panel's names and values alike at every sidebar size
+			className="flex min-h-(--h-row) items-start gap-1"
+		>
 			<span className={NAME}>{label}</span>
 			{/* Its first line level with the name, the lines after it below */}
 			<span
@@ -308,6 +317,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 							variant="bare"
 							size="auto"
 							onClick={() => setIsShowingAll(true)}
+							// size: on Notion's 28px property line, as the panel's rows above it
 							className={cn('text-subtle flex h-(--h-row) px-2 font-medium', PANEL_TEXT)}
 						>
 							Show all {backlinks.length}

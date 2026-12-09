@@ -125,6 +125,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 					variant="bare"
 					size="auto"
 					onClick={showAll}
+					// size: on Notion's 28px property line, as the panel's rows above it
 					className="text-subtle flex h-(--h-row) px-2 text-(length:--row-text) font-medium"
 				>
 					Show all

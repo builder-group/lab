@@ -22,7 +22,12 @@ export const MoveDialog: React.FC = () => {
 	const path = useFeatureState(workspace.$movingPath);
 	return (
 		<Dialog open={path != null} onOpenChange={(open) => !open && workspace.$movingPath.set(null)}>
-			<DialogContent size="palette" aria-label="Move to" className="max-h-[min(420px,60vh)]">
+			<DialogContent
+				size="palette"
+				aria-label="Move to"
+				// size: as tall as ⌘K at most, the palette it reads as
+				className="max-h-[min(420px,60vh)]"
+			>
 				{path != null ? (
 					<MoveList path={path} onDone={() => workspace.$movingPath.set(null)} />
 				) : null}

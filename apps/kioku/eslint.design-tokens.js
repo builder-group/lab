@@ -35,8 +35,10 @@ import path from 'node:path';
  *   place" in docs/components.md. `auto` and `xl` are roles of their own; any other size says why in a `// size:`
  *   comment right above it. The same for a height chosen by hand in a module's classes: a control's size token,
  *   `h-(--h-control-large)`, where the place's `--control-h` belongs, and a fixed Tailwind height, `h-9`, `min-h-11`
- *   or `size-7`, which follows neither Interface size nor the place. A box that is no control or row, such as a
- *   cover's tile, says why in a `// size:` comment above its string or attribute.
+ *   or `size-7`, which follows neither Interface size nor the place; a row's size token, `h-(--h-row-lg)`, where the
+ *   place's `--row-h` belongs; and a length in brackets, `h-[190px]` or `min-h-[50vh]`. A box that is no control or
+ *   row of its place, such as a cover or Notion's 28px property line, says why in a `// size:` comment above its string
+ *   or attribute.
  *
  * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
  * its line with the reason.
@@ -312,6 +314,13 @@ const ROLE_SIZES = new Set(['auto', 'xl']);
 // A control's size token used directly, and a fixed Tailwind height from 20 to 50px, in a module's classes
 const CONTROL_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-control-[a-z]+\)/;
 const FIXED_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|h|size)-(?:5|6|7|8|9|10|11|12|12\.5)(?=[\s'"`]|$)/;
+/*
+ * A row's size token used directly, where the place's `--row-h` belongs, and a length in brackets, `h-[190px]` or
+ * `max-h-[min(420px,60vh)]`; a line's height, `1lh`, and what inherits are no length chosen by hand
+ */
+const ROW_TOKEN_HEIGHT = /(?:^|[\s:'"`!(])(?:min-h|max-h|h|size)-\(--h-(?:row|menu-row)[a-z-]*\)/;
+const BRACKET_HEIGHT =
+	/(?:^|[\s:'"`!(])(?:min-h|max-h|h)-\[[^\]\s]*\d(?:px|rem|em|vh|dvh|svh|%)[^\]\s]*\]/;
 
 // Whether a `// size:` comment sits right above `node` or the attribute, property or statement that holds it
 function hasSizeReason(sourceCode, node) {
@@ -354,7 +363,11 @@ const regionSize = {
 			return {};
 		}
 		const checkHeight = (node, text) => {
-			const match = CONTROL_TOKEN_HEIGHT.exec(text) ?? FIXED_HEIGHT.exec(text);
+			const match =
+				CONTROL_TOKEN_HEIGHT.exec(text) ??
+				ROW_TOKEN_HEIGHT.exec(text) ??
+				FIXED_HEIGHT.exec(text) ??
+				BRACKET_HEIGHT.exec(text);
 			if (match != null && !hasSizeReason(context.sourceCode, node)) {
 				context.report({ node, messageId: 'handHeight', data: { match: match[0].trim() } });
 			}

@@ -77,6 +77,7 @@ export const VersionsTab: React.FC<TVersionsTabProps> = (props) => {
 					className={cn(
 						'relative flex min-h-0 flex-col',
 						isChangesOpen && !isHistoryOpen ? 'flex-1' : 'shrink-0',
+						// size: Changes' share of a split panel until its rail is dragged
 						isSplit && changesHeight == null && 'max-h-[55%]'
 					)}
 				>
