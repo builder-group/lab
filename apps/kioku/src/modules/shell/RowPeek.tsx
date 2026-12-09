@@ -125,6 +125,7 @@ const SidePeek: React.FC<TPeekProps & { card: HTMLElement | null }> = (props) =>
 			resize={resize}
 			onClose={() => setTarget(null)}
 			closeShortcut="Esc"
+			isEscapeFromOutside
 			onHidden={onHidden}
 		>
 			{shown != null ? (
