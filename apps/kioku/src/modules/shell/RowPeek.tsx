@@ -17,7 +17,7 @@ import {
 	WindowHeader
 } from '@/components';
 import { deviceRecord, isFiniteNumber } from '@/environment';
-import { cn } from '@/lib';
+import { cn, isTypingTarget } from '@/lib';
 import { DatabasePage, PageView } from '../page';
 import {
 	OPEN_MODES,
@@ -29,7 +29,7 @@ import {
 import { DATABASE_VIEWS, PAGE_VIEWS, PagePane } from './PagePane';
 import type { ShellCx } from './ShellCx';
 import { sidePeekWidth, useSideWidth } from './side-placement';
-import { isTyping, SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
+import { SideSurface, SideSurfaceBar, type TSideResize } from './SideSurface';
 import { PageActions } from './TopBar';
 
 /**
@@ -242,7 +242,7 @@ const PeekBody: React.FC<TPeekProps & { target: TPeekTarget; isSide: boolean }> 
 	// Keys in a popup, which React passes up from its portal, and keys typed into text are theirs
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const inside = event.target instanceof Node && boxRef.current?.contains(event.target) === true;
-		if (event.defaultPrevented || !inside || isTyping(event.target)) {
+		if (event.defaultPrevented || !inside || isTypingTarget(event.target)) {
 			return;
 		}
 		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

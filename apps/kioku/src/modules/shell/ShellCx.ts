@@ -12,6 +12,7 @@ import {
 	onAppMenu,
 	type ImportSummary
 } from '@/environment';
+import { isTypingTarget } from '@/lib';
 import { LINK_KEY_EVENT } from '../editor';
 import { markdownPlace, toggleMarkdownMode, type TPagePanelView } from '../page';
 import { toggleShownReviewMode } from '../source-control';
@@ -275,7 +276,7 @@ export class ShellCx {
 	 * keys, since the page editor and fields keep their own undo. Answers whether the key was taken.
 	 */
 	private undoData(e: KeyboardEvent): boolean {
-		if (!e.metaKey || e.altKey || e.ctrlKey || e.code !== 'KeyZ' || isTextField(e.target)) {
+		if (!e.metaKey || e.altKey || e.ctrlKey || e.code !== 'KeyZ' || isTypingTarget(e.target)) {
 			return false;
 		}
 		const { history } = this.workspace;
@@ -748,24 +749,9 @@ function clampWidth(width: number): number {
 /** Whether `target` closes or clears with Escape itself: a menu, a dialog, a list or a text field */
 function hasEscapeOfItsOwn(target: EventTarget | null): boolean {
 	return (
-		isTextField(target) ||
+		isTypingTarget(target) ||
 		(target instanceof Element &&
 			target.closest('[role="menu"], [role="dialog"], [role="alertdialog"], [role="listbox"]') !=
 				null)
-	);
-}
-
-const NOT_TEXT = new Set(['checkbox', 'radio', 'button', 'submit', 'range', 'color']);
-
-// Where typing goes, which keeps its own undo: a field, the page editor or Markdown mode
-function isTextField(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) {
-		return false;
-	}
-	return (
-		(target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) ||
-		target instanceof HTMLTextAreaElement ||
-		target instanceof HTMLSelectElement ||
-		target.isContentEditable
 	);
 }

@@ -7,7 +7,7 @@ import React from 'react';
  */
 
 /** Every custom property the stylesheets declare on `:root`, in source order */
-export function tokenNames(): string[] {
+function tokenNames(): string[] {
 	const names = new Set<string>();
 	for (const sheet of Array.from(document.styleSheets)) {
 		let rules: CSSRuleList;

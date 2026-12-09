@@ -44,7 +44,7 @@ interface TPageIconProps {
  */
 export type TIconSize = 'inline' | 'row' | 'sidebar' | 'crumb' | 'link' | 'title' | 'header';
 
-export const ICON_SIZES: Record<TIconSize, string> = {
+const ICON_SIZES: Record<TIconSize, string> = {
 	inline: 'size-(--icon-inline)',
 	row: 'size-(--icon-row)',
 	sidebar: 'size-(--icon-sidebar)',

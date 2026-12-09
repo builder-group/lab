@@ -1,6 +1,7 @@
 import { diffLines, diffWordsWithSpace, type Change } from 'diff';
 import type { TChangeKind } from '../change-colors';
 import type { TPart } from './parts';
+import { isMostlyKept } from './words';
 
 /**
  * A page's change as the rendered diff shows it: its lines, grouped into the page's top-level blocks as the crate
@@ -187,14 +188,6 @@ function changeRows(before: string, after: string, change: number, at: LineCount
 	return rows;
 }
 
-/** Whether at least about half of the longer line stays, so marking words inside it helps */
-function isMostlyKept(words: Change[], before: string, after: string): boolean {
-	const kept = words
-		.filter((w) => !w.added && !w.removed)
-		.reduce((sum, w) => sum + w.value.trim().length, 0);
-	return kept >= Math.max(before.trim().length, after.trim().length) * 0.45;
-}
-
 /** A text's lines, without the empty one after its last line break */
 function lines(text: string): string[] {
 	if (text === '') {
@@ -237,7 +230,7 @@ export function lineBlocks(text: string, spans: [number, number][]): number[] {
  * same block, on either side. So a block keeps its lines together when lines inside it change, and when a change
  * joins or splits blocks, both sides' blocks stay whole.
  */
-export function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
+function blocksOf(rows: TDiffRow[], blocks: TPageBlocks): TDiffBlock[] {
 	// The first row holding a line of each block, by side and the block's index
 	const first = { before: new Map<number, number>(), after: new Map<number, number>() };
 	const reaches = rows.map((row, i) => {

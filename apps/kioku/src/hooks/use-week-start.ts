@@ -16,7 +16,7 @@ const WEEK_STARTS_ON_MONDAY = deviceRecord({
 	fallback: true
 });
 
-export const $weekStartsOnMonday = createState(WEEK_STARTS_ON_MONDAY.read());
+const $weekStartsOnMonday = createState(WEEK_STARTS_ON_MONDAY.read());
 
 /** Whether weeks start on Monday, and how to change it, for Settings */
 export function useWeekStart(): { isMonday: boolean; set: (isMonday: boolean) => void } {

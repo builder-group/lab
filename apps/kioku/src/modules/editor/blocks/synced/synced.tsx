@@ -24,7 +24,7 @@ import {
  */
 
 /** Copies the block as a copy that pastes into any page and stays synced, as Notion's Copy and sync */
-export const COPY_AND_SYNC = {
+const COPY_AND_SYNC = {
 	id: 'copy-and-sync',
 	label: 'Copy and sync',
 	icon: 'copy'

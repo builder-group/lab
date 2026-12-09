@@ -8,6 +8,7 @@ export * from '../components/lib/dates';
 export * from '../components/lib/error-message';
 export * from '../components/lib/popup-scroll';
 export * from '../components/lib/rank-match';
+export * from '../components/lib/typing-target';
 export * from './build';
 export * from './hold-selection';
 export * from './keys';

@@ -9,5 +9,6 @@ export * from './plain-button';
 export * from './popup-scroll';
 export * from './rank-match';
 export * from './text';
+export * from './typing-target';
 export * from './use-pane-shown';
 export * from './use-scroll-edges';

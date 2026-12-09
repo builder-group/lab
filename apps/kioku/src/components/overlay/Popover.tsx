@@ -4,7 +4,7 @@ import { useRender } from '@base-ui/react/use-render';
 import React from 'react';
 import { ChevronLeftIcon, XIcon } from '../display/icons';
 import { Button, IconButton } from '../input/Button';
-import { cn, useWholeRowLists } from '../lib';
+import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
@@ -499,7 +499,7 @@ export const PopoverSubContent: React.FC<TPopoverSubContentProps> = (props) => {
 			}}
 			onKeyDown={(event) => {
 				// ← closes it back to its row, but moves the caret in a field
-				if (event.key === 'ArrowLeft' && !isTextField(event.target)) {
+				if (event.key === 'ArrowLeft' && !isTypingTarget(event.target)) {
 					event.preventDefault();
 					event.stopPropagation();
 					group.hide(id);
@@ -529,13 +529,6 @@ export type TPopoverSubContentProps = Omit<
 // A submenu of a popover scrolls as a whole
 function popoverList(popup: HTMLElement): HTMLElement {
 	return popup;
-}
-
-function isTextField(target: EventTarget): boolean {
-	return (
-		target instanceof HTMLElement &&
-		(target.isContentEditable || target.closest('input, textarea') != null)
-	);
 }
 
 // MARK: - Drill-ins

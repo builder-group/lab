@@ -26,7 +26,8 @@ export const commands = {
 	workspaceGlimpse: (folder: string, pages: string[], today: string) => typedError<WorkspaceGlimpse, KiokuError>(__TAURI_INVOKE("workspace_glimpse", { folder, pages, today })),
 	/**
 	 *  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`. An empty folder starts
-	 *  as `start` says, the sample without it.
+	 *  as `start` says, the sample without it. The workspace the window showed before is no longer followed by its
+	 *  watcher, so its index checks stamps again, as `kioku mcp`'s does.
 	 */
 	openWorkspace: (path: string, start: 
 /**  The example workspace: the tour of Kioku and a reading list */

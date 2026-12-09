@@ -136,7 +136,7 @@ export type TRenderPart = (
  * The segment that starts the body on each side: the first with words on that side, past the frontmatter's change,
  * which reads in words above it. A leading heading that is the page's title is in it, `-1` on a side without words.
  */
-export function bodyStarts(segments: TDiffSegment[]): { before: number; after: number } {
+function bodyStarts(segments: TDiffSegment[]): { before: number; after: number } {
 	const start = (side: 'before' | 'after'): number =>
 		segments.findIndex(
 			(segment) =>

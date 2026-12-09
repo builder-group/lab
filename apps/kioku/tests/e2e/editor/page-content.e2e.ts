@@ -90,7 +90,7 @@ test.describe('page content', () => {
 		await expect.poll(fill).toBe(gray);
 	});
 
-	test('should paint colored blocks of every kind across one width, with room between their colors', async ({
+	test('should paint colored blocks of every kind across one width, with room between their colors @visual', async ({
 		page,
 		workspace
 	}) => {

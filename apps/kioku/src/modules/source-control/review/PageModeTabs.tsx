@@ -81,7 +81,7 @@ interface TPageModeTabsProps {
 }
 
 /** The key that switches Page and Markdown, the native menu's */
-export const PAGE_MODE_SHORTCUT = '⇧⌘\\';
+const PAGE_MODE_SHORTCUT = '⇧⌘\\';
 
 /**
  * Switches the review shown between Page and Markdown, as ⇧⌘\ does there. Only the current tab's review is mounted,

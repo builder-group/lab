@@ -16,7 +16,7 @@ import { defineInline } from '../spec/types';
  */
 
 // Notion's Page: a page inside this one, linked as a line of its own
-export const subPage = defineInline({
+const subPage = defineInline({
 	id: 'page',
 	label: 'Page',
 	icon: FileTextIcon,
