@@ -5,6 +5,7 @@ import {
 	clickOnHover,
 	editor,
 	expect,
+	openRow,
 	openTwoTabs,
 	settled,
 	sidebar,
@@ -278,5 +279,34 @@ test.describe('tabs', () => {
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(windowTabs(page)).toHaveCount(1);
 		await expect(windowTab(page, 'Hello')).toBeVisible();
+	});
+
+	test('should show the parent of a page moved to Trash in its tab, a row’s database, else go back, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const trashShown = async (): Promise<void> => {
+			await page.getByRole('button', { name: 'Page actions' }).click();
+			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		};
+
+		// Matches Notion: a row's page, open as a full page, gives its tab to its database
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Piranesi');
+		await trashShown();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
+
+		// A page without a parent goes back to the page before it in the tab, never to an empty tab
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Garden plan');
+		await trashShown();
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
+		await expect(windowTab(page, 'Reading list')).toHaveAttribute('aria-selected', 'true');
+		await expect(windowTab(page, 'New tab')).toBeHidden();
 	});
 });

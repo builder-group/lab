@@ -8,6 +8,7 @@ import {
 	type WorkspaceStart
 } from '@/environment';
 import { isoDay } from '@/lib';
+import { pageAncestors } from './ancestors';
 import { BlockReferences } from './BlockReferences';
 import { ChangeWrites } from './ChangeWrites';
 import { DatabaseWrites } from './DatabaseWrites';
@@ -174,9 +175,15 @@ export class WorkspaceCx {
 		});
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
-		// Tabs on a page deleted here, by an agent or by a pull close
+		// Tabs on a page deleted here, by an agent or by a pull show its parent, go back or close
 		const unlistenFiles = this.tree.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.tree.has(p) || this.paths.isMoving(p))
+			this.tabs.keepExisting(
+				(p) => this.tree.has(p) || this.paths.isMoving(p),
+				(p) =>
+					pageAncestors(p, this.tree)
+						.reverse()
+						.find((ancestor) => ancestor.target != null)?.target ?? null
+			)
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
