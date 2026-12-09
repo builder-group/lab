@@ -35,6 +35,11 @@
 	 * rgba(55, 53, 47, 0.3) on the white page, and its 28% of white in dark
 	 */
 	--content-placeholder: color-mix(in srgb, var(--base-content) 27%, transparent);
+	/*
+	 * An empty to-do's edge, a tint of the text that keeps 3:1 against the page in light and dark, WCAG's non-text
+	 * contrast, and on a gray callout: darker than the chrome's check box edge, as Notion's is
+	 */
+	--content-todo-edge: color-mix(in srgb, var(--base-content) 55%, transparent);
 	/* The corners of a colored block's color, Notion's toggle's, see "Colored blocks" in block-view.css */
 	--content-block-color-radius: var(--radius-button);
 
