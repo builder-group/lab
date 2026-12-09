@@ -1,4 +1,4 @@
-import { useEventCallback } from 'feature-react/state';
+import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { ArrowDownIcon, Button, ListFilterIcon, TriangleAlertIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup } from '@/environment';
@@ -83,7 +83,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const contentRef = React.useRef<HTMLDivElement>(null);
 	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
-	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
+	const [picked, setPicked] = React.useState<ReadonlySet<string>>(NO_ROWS);
+	// A row moved to Trash or away leaves the selection, as Notion's does, so the bar and the checkboxes count only rows
+	// that are there
+	const paths = useCompute(workspace.tree.$files, (files) => new Set(files.map((f) => f.path)));
+	const selected = React.useMemo(() => {
+		const kept = [...picked].filter((path) => paths.has(path));
+		return kept.length === picked.size ? picked : new Set(kept);
+	}, [picked, paths]);
 	const rowMenu = useRowMenu();
 	// A right-click on a row or card opens its menu, marking it while open; on one of the selected rows, the menu acts
 	// on all of them
@@ -247,7 +254,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				search={search}
 				isInPage={isInPage}
 				selected={selected}
-				onSelectRows={setSelected}
+				onSelectRows={setPicked}
 				foot={foot}
 				reload={reload}
 				onOpenRow={openRow}

@@ -631,7 +631,7 @@ interface TTableViewProps {
 	/** Where dragged rows land, see `useRowOrder` */
 	rowOrder: TRowOrder;
 	/** Opens the menu of rows at a point, the one a right-click opens */
-	onRowMenu: (paths: string[], x: number, y: number) => void;
+	onRowMenu: (paths: string[], x: number, y: number, owner?: Element) => void;
 	/** The fetched rows, those around the part in view */
 	page: RowPage;
 	/** Shows rows as a drop put them until Rust's arrive, see `TLayoutProps.onLand` */

@@ -7,6 +7,7 @@ import { IconButton } from '../input/Button';
 import { NavButton } from '../input/NavButton';
 import { cn, isTypingTarget, useWholeRowLists } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
+import { PopupCloseContext, useAnchorPressCloses, usePopupActions } from './anchor-press';
 import { OVERLAY_LABEL, OVERLAY_MOTION, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from './classes';
 import { initialFocusIn, RememberFocus, useFocusReturn } from './focus-return';
 import { usePortalContainer } from './portal-container';
@@ -16,7 +17,12 @@ import { SUBMENU_COLLISIONS, SUBMENU_EDGE, useSubmenuHeight } from './submenu-pl
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
-	return <PopoverPrimitive.Root {...props} />;
+	const actionsRef = usePopupActions(props.actionsRef);
+	return (
+		<PopupCloseContext value={actionsRef}>
+			<PopoverPrimitive.Root {...props} actionsRef={actionsRef} />
+		</PopupCloseContext>
+	);
 };
 
 export type TPopoverProps = PopoverPrimitive.Root.Props;
@@ -30,7 +36,8 @@ export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 /**
  * A popover: the menu surface with a panel's 10px inset, at most 60% of the window high. A popover of rows, like a
  * menu, passes `p-(--menu-inset)`, a menu's 5px; ↑ and ↓ move through its rows as a menu's keys do, from a text field above them too, such as a
- * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`.
+ * column menu's name, see `moveAmongRows`. Closing gives focus back to what had it, see `useFocusReturn`, and a press
+ * on its `anchor` closes it as one on its trigger does, see `useAnchorPressCloses`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -55,6 +62,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const focusReturn = useFocusReturn();
 	const submenus = useSubmenuGroup();
 	const popupRef = React.useRef<HTMLDivElement | null>(null);
+	useAnchorPressCloses(anchor, popupRef);
 	const wholeRows = useWholeRowLists();
 	const setPopup = React.useCallback(
 		(element: HTMLDivElement | null) => {

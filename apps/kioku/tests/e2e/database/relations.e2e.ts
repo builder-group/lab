@@ -1,5 +1,15 @@
 import type { RowPage, RowQuery } from '../../../src/environment';
-import { expect, invoke, openDatabase, openRow, sidebar, test, type TWorkspace } from '../test';
+import {
+	cell,
+	expect,
+	invoke,
+	openDatabase,
+	openRow,
+	rowHandle,
+	sidebar,
+	test,
+	type TWorkspace
+} from '../test';
 
 /** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */
 function query(
@@ -151,5 +161,61 @@ test.describe('relations', () => {
 		await chip.click();
 		await page.getByRole('button', { name: 'Open Health' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveText('Health');
+	});
+
+	test('should show only the rows a relation’s links name, a deleted row gone from both sides until its delete is undone, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		// A link no row answers to, as a template's variable that Kioku doesn't fill leaves it
+		const recipe = 'recipes/bean-tacos.md';
+		const text = await playground.read(recipe);
+		await playground.write(
+			recipe,
+			text.replace('  - "[[Onions]]"\n', '  - "[[Onions]]"\n  - "[[{{day:title}}]]"\n')
+		);
+		playground.commit();
+		await playground.open(page);
+		const chips = async (column: string) =>
+			(await cell(page, 'Bean tacos', column)).locator('[data-slot="chip"]');
+
+		// Matches Notion: a relation to nothing shows no chip
+		await openDatabase(page, 'Recipes');
+		// The view stays chosen when the database opens again
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
+		await expect(await chips('Ingredients')).toHaveText(['Beans', 'Tortillas', 'Onions']);
+
+		// Deleted, the row leaves the relation and its reverse side, the page's header and its rollups alike
+		await openDatabase(page, 'Ingredients');
+		await expect(await cell(page, 'Beans', 'Recipes')).toContainText('Bean tacos');
+		await (await rowHandle(page, 'Beans')).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		await expect.poll(() => playground.exists('ingredients/beans.md')).toBe(false);
+		// The handle selected the row, which leaves the selection with its delete, and the bar with it
+		await expect(page.getByRole('toolbar', { name: 'Selected pages' })).toBeHidden();
+		await openDatabase(page, 'Recipes');
+		await expect(await chips('Ingredients')).toHaveText(['Tortillas', 'Onions']);
+		await openRow(page, 'Bean tacos');
+		const header = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('.kioku-properties');
+		await expect(header.locator('[data-property="Ingredients"] [data-slot="chip"]')).toHaveText([
+			'Tortillas',
+			'Onions'
+		]);
+		await expect(header.locator('[data-property="Ingredient list"] [data-slot="chip"]')).toHaveText(
+			['Tortillas', 'Onions']
+		);
+		// The recipe's file keeps its links, so the row shows again once its delete is undone
+		expect(await playground.read(recipe)).toContain('[[Beans]]');
+		await page.keyboard.press('Escape');
+
+		await openDatabase(page, 'Ingredients');
+		await page.getByRole('grid', { name: 'Pages' }).focus();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('ingredients/beans.md')).toBe(true);
+		await expect(await cell(page, 'Beans', 'Recipes')).toContainText('Bean tacos');
+		await openDatabase(page, 'Recipes');
+		await expect(await chips('Ingredients')).toHaveText(['Beans', 'Tortillas', 'Onions']);
 	});
 });

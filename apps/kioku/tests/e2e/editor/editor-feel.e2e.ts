@@ -382,6 +382,55 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('Three\n');
 		});
 
+		test('should select exactly the blocks a rectangle touches across columns, dragged either way, as Notion does [B4]', async ({
+			page,
+			workspace
+		}) => {
+			const view = '```kioku-view\ndatabase: Reading list\n```';
+			await openPage(
+				page,
+				workspace,
+				'Columns',
+				`Top\n\n::::columns\n:::column\nLeft one\n\nLeft two\n:::\n\n:::column\nRight one\n\n${view}\n:::\n::::\n\nBottom\n`
+			);
+			const table = page.getByRole('region', { name: 'Reading list · All books' });
+			await expect(table.getByText('Piranesi')).toBeVisible();
+			const [text, leftOne, rightOne, shown] = await Promise.all([
+				box(editor(page)),
+				box(editor(page).getByText('Left one', { exact: true })),
+				box(editor(page).getByText('Right one', { exact: true })),
+				box(table)
+			]);
+			type TPoint = { x: number; y: number };
+			const drag = async (from: TPoint, to: TPoint): Promise<void> => {
+				await page.mouse.move(from.x, from.y);
+				await page.mouse.down();
+				await page.mouse.move(to.x, to.y, { steps: 8 });
+				await page.mouse.up();
+			};
+			// Matches Notion: from the right margin leftward, over the right column only, it takes the right column's
+			// blocks it crosses, its database too, never the left column's beside them
+			await drag(
+				{ x: text.x + text.width + 40, y: rightOne.y + rightOne.height / 2 },
+				{ x: rightOne.x + 20, y: shown.y + shown.height / 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await expect(selectedBlocks(page).filter({ hasText: 'Right one' })).toHaveCount(1);
+			await expect(selectedBlocks(page).filter({ has: table })).toHaveCount(1);
+			await page.keyboard.press('Escape');
+			await expect(selectedBlocks(page)).toHaveCount(0);
+
+			// From the left margin rightward across both columns, the first line of each
+			await drag(
+				{ x: text.x - 70, y: leftOne.y + leftOne.height / 2 },
+				{ x: rightOne.x + 20, y: rightOne.y + rightOne.height / 2 + 2 }
+			);
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			for (const line of ['Left one', 'Right one']) {
+				await expect(selectedBlocks(page).filter({ hasText: line })).toHaveCount(1);
+			}
+		});
+
 		test('should extend the selection with Shift+click and turn every block into a list [B4]', async ({
 			page,
 			workspace

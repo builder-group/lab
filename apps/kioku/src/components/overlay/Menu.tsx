@@ -5,6 +5,7 @@ import { CheckIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import { SwitchMark } from '../input/Switch';
 import { cn, useComposedRef, useWholeRowLists } from '../lib';
+import { PopupCloseContext, useAnchorPressCloses, usePopupActions } from './anchor-press';
 import {
 	CHECKBOX_BOX,
 	OVERLAY_FOOT,
@@ -35,7 +36,12 @@ import { SUBMENU_COLLISIONS, useSubmenuHeight } from './submenu-place';
  * Its rows are the library's `Row` at AppKit's 24px; a leading icon is muted, shortcuts and values sit at the end.
  */
 export const Menu: React.FC<TMenuProps> = (props) => {
-	return <MenuPrimitive.Root {...props} />;
+	const actionsRef = usePopupActions(props.actionsRef);
+	return (
+		<PopupCloseContext value={actionsRef}>
+			<MenuPrimitive.Root {...props} actionsRef={actionsRef} />
+		</PopupCloseContext>
+	);
 };
 
 export type TMenuProps = MenuPrimitive.Root.Props;
@@ -60,7 +66,10 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 	} = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`
 	const focusReturn = useFocusReturn();
-	const popupRef = useComposedRef(ref, useWholeRowLists());
+	const ownRef = React.useRef<HTMLDivElement | null>(null);
+	const popupRef = useComposedRef(ref, useWholeRowLists(), ownRef);
+	// A press on its `anchor` closes it as one on its trigger does
+	useAnchorPressCloses(anchor, ownRef);
 	const aimMove = useMenuAim();
 	return (
 		<MenuPrimitive.Portal container={usePortalContainer()}>
@@ -374,6 +383,9 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 		[at]
 	);
 	const owner = at?.owner ?? null;
+	const actionsRef = usePopupActions<MenuPrimitive.Root.Actions>(undefined);
+	const popupRef = React.useRef<HTMLDivElement | null>(null);
+	const popupRefs = useComposedRef(wholeRows, popupRef);
 	React.useEffect(() => {
 		if (owner == null) {
 			return;
@@ -383,39 +395,52 @@ export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
 		return () => owner.removeAttribute('data-context-open');
 	}, [owner]);
 	return (
-		<MenuPrimitive.Root
-			open={at != null}
-			onOpenChange={(isOpen) => {
-				if (!isOpen) {
-					onClose();
-				}
-			}}
-		>
-			<MenuPrimitive.Portal container={usePortalContainer()}>
-				<MenuPrimitive.Positioner
-					anchor={anchor}
-					side="bottom"
-					align="start"
-					sideOffset={2}
-					collisionPadding={12}
-					className="z-(--z-overlay-content) outline-none"
-				>
-					<MenuPrimitive.Popup
-						ref={wholeRows}
-						data-slot="menu"
-						className={cn(MENU_POPUP, className)}
-						finalFocus={focusReturn.finalFocus}
-						onMouseMoveCapture={aimMove}
+		<PopupCloseContext value={actionsRef}>
+			<PointerMenuOwner owner={owner} popup={popupRef} />
+			<MenuPrimitive.Root
+				open={at != null}
+				actionsRef={actionsRef}
+				onOpenChange={(isOpen) => {
+					if (!isOpen) {
+						onClose();
+					}
+				}}
+			>
+				<MenuPrimitive.Portal container={usePortalContainer()}>
+					<MenuPrimitive.Positioner
+						anchor={anchor}
+						side="bottom"
+						align="start"
+						sideOffset={2}
+						collisionPadding={12}
+						className="z-(--z-overlay-content) outline-none"
 					>
-						<RememberFocus onOpen={focusReturn.remember} />
-						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
-							{children}
-						</div>
-					</MenuPrimitive.Popup>
-				</MenuPrimitive.Positioner>
-			</MenuPrimitive.Portal>
-		</MenuPrimitive.Root>
+						<MenuPrimitive.Popup
+							ref={popupRefs}
+							data-slot="menu"
+							className={cn(MENU_POPUP, className)}
+							finalFocus={focusReturn.finalFocus}
+							onMouseMoveCapture={aimMove}
+						>
+							<RememberFocus onOpen={focusReturn.remember} />
+							<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+								{children}
+							</div>
+						</MenuPrimitive.Popup>
+					</MenuPrimitive.Positioner>
+				</MenuPrimitive.Portal>
+			</MenuPrimitive.Root>
+		</PopupCloseContext>
 	);
+};
+
+/** The item a pointer menu belongs to is its trigger, so a press on it closes the menu, see `useAnchorPressCloses` */
+const PointerMenuOwner: React.FC<{
+	owner: Element | null;
+	popup: React.RefObject<HTMLElement | null>;
+}> = (props) => {
+	useAnchorPressCloses(props.owner, props.popup);
+	return null;
 };
 
 export interface TPointerMenuProps {
