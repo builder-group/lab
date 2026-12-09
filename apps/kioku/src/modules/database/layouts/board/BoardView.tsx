@@ -31,7 +31,7 @@ import { useRowOrder, type TRowDrop } from '../../rows/use-row-order';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { useHeld } from '../../use-held';
-import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
+import { carriedStyle, dropTarget, usePointerDrag, type TDragging } from '../../use-pointer-drag';
 import { CardTitle } from '../parts/CardTitle';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';
@@ -69,7 +69,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const [caps, setCaps] = React.useState<ReadonlyMap<string, number>>(() => new Map());
 	const [moves, setMoves] = React.useState<TMove[]>([]);
-	const [target, setTarget] = React.useState<{ key: string; index: number } | null>(null);
+	const [target, setTarget] = React.useState<TCardDrop | null>(null);
 	const [adding, setAdding] = React.useState<string | null>(null);
 	// How many cards each cell draws of those fetched, by its key, `FIRST_DRAWN` until the page scrolls near its end
 	const [drawn, setDrawn] = React.useState<ReadonlyMap<string, number>>(() => new Map());
@@ -651,7 +651,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			)}
 			{rowOrder.dialog}
 			{carried != null ? (
-				<div style={carriedStyle(carried)}>
+				<div style={carriedIn(carried, target)}>
 					<BoardCard folder={folder} row={carried.item.row} columns={shown} isLifted />
 				</div>
 			) : null}
@@ -826,21 +826,52 @@ function ordered(rows: Row[], order: readonly string[] | null): Row[] {
 		.map(({ row }) => row);
 }
 
-/** The column and place under the pointer: before the first card whose middle is below it */
-function dropAt(x: number, y: number): { key: string; index: number } | null {
+/** Where a carried card lands, and where in the window the room it opens there starts */
+interface TCardDrop {
+	key: string;
+	index: number;
+	top: number;
+}
+
+/**
+ * The column and place under the pointer: before the first card whose middle is below it. The cards are measured where
+ * they sit without the room the place opens, so the place doesn't jump as the room opens under the pointer.
+ */
+function dropAt(x: number, y: number): TCardDrop | null {
 	const column = dropTarget(x, y, 'data-board-column');
 	const key = column?.dataset['boardColumn'];
-	if (column == null || key == null) {
+	const list = column?.querySelector<HTMLElement>('[role="list"]');
+	if (column == null || key == null || list == null) {
 		return null;
 	}
-	const cards = Array.from(column.querySelectorAll<HTMLElement>('[data-board-card]')).filter(
-		(card) => card.dataset['carried'] == null
-	);
-	const index = cards.findIndex((card) => {
-		const rect = card.getBoundingClientRect();
-		return y < rect.top + rect.height / 2;
-	});
-	return { key, index: index < 0 ? cards.length : index };
+	const gap = parseFloat(getComputedStyle(list).rowGap) || 0;
+	const slot = list.querySelector<HTMLElement>('[data-drop-slot]');
+	const room = slot == null ? 0 : slot.getBoundingClientRect().height + gap;
+	const cards = Array.from(list.querySelectorAll<HTMLElement>('[data-board-card]'))
+		.filter((card) => card.dataset['carried'] == null)
+		.map((card) => {
+			const rect = card.getBoundingClientRect();
+			const shift =
+				slot != null &&
+				(slot.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+					? room
+					: 0;
+			return { middle: rect.top + rect.height / 2 - shift, bottom: rect.bottom - shift };
+		});
+	const found = cards.findIndex((card) => y < card.middle);
+	const index = found < 0 ? cards.length : found;
+	const above = cards[index - 1];
+	const top = above == null ? list.getBoundingClientRect().top : above.bottom + gap;
+	return { key, index, top };
+}
+
+/**
+ * The carried card's copy: at the pointer, and over a column in the room its place opens, so it shows where it lands
+ * and the drop line above the room never crosses its text, however it was grabbed
+ */
+function carriedIn(carried: TDragging<unknown>, target: TCardDrop | null): React.CSSProperties {
+	const style = carriedStyle(carried);
+	return target == null ? style : { ...style, top: target.top };
 }
 
 /**
@@ -938,18 +969,16 @@ const DrawMore: React.FC<{ onNear: () => void }> = (props) => {
 };
 
 /**
- * Where a carried card lands: a space of its height in the column under the pointer, so the column grows to hold it
- * and the card never hangs past its foot, marked by the drop line a table's row and a page's block land on, so every
- * drag in Kioku says where it lands one way
+ * Where a carried card lands: Notion's gap of its height opening in the column under the pointer, so the column grows
+ * to hold it and the card never hangs past its foot, with the drop line a table's row and a page's block land on in
+ * the gap between cards above it, so every drag in Kioku says where it lands one way
  */
 const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
-	<div
-		aria-hidden
-		data-drop-slot=""
-		style={{ height: props.height }}
-		className="flex shrink-0 flex-col justify-center"
-	>
-		<div className={DROP_LINE} />
+	<div aria-hidden data-drop-slot="" style={{ height: props.height }} className="relative shrink-0">
+		<div
+			data-drop-line=""
+			className={cn(DROP_LINE, 'absolute inset-x-0 -top-0.75 -translate-y-1/2')}
+		/>
 	</div>
 );
 

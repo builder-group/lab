@@ -252,13 +252,22 @@ test.describe('board', () => {
 		await expect
 			.poll(async () => Math.round((await box(slot)).height))
 			.toBe(Math.round(from.height));
+		const lifted = page.locator('[data-board-card][tabindex="-1"]');
 		await expect
 			.poll(async () => {
-				const lifted = await box(page.locator('[data-board-card][tabindex="-1"]'));
 				const grown = await box(column(page, 'Backlog'));
-				return grown.y + grown.height - (lifted.y + lifted.height);
+				const at = await box(lifted);
+				return grown.y + grown.height - (at.y + at.height);
 			})
 			.toBeGreaterThan(0);
+		// The drop line sits in the gap above the place, clear of the carried card's text, wherever it was grabbed
+		const line = column(page, 'Backlog').locator('[data-drop-line]');
+		await expect
+			.poll(async () => {
+				const [at, title] = [await box(line), await box(lifted.getByText('Balcony garden'))];
+				return at.y + at.height <= title.y;
+			})
+			.toBe(true);
 		await page.mouse.up();
 		await expect
 			.poll(() => playground.read('projects/balcony-garden.md'))
