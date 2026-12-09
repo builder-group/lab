@@ -125,7 +125,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 					variant="bare"
 					size="auto"
 					onClick={showAll}
-					className="text-subtle flex h-(--h-row) px-2 text-xs font-medium"
+					className="text-subtle flex h-(--h-row) px-2 text-(length:--row-text) font-medium"
 				>
 					Show all
 				</Button>
@@ -213,9 +213,9 @@ const HistoryRow: React.FC<{
 					<>
 						<span className="flex min-w-0 flex-1 flex-col">
 							<span className={cn('truncate', isSelected && 'font-semibold')}>{change}</span>
-							<span className="text-subtle truncate text-xs">{version.message}</span>
+							<span className="text-subtle truncate">{version.message}</span>
 						</span>
-						<span className="text-faint shrink-0 self-start pt-1 text-xs tabular-nums">
+						<span className="text-faint shrink-0 self-start pt-1 tabular-nums">
 							{shortAge(version.time * 1000, now)}
 						</span>
 					</>
