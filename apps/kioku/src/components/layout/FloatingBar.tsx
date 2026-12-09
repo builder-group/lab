@@ -1,9 +1,9 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { XIcon } from '../display/icons';
-import { IconButton } from '../input/Button';
 import { cn, useWhileShown } from '../lib';
 import { useLibrary } from '../provider/LibraryProvider';
+import { Toolbar, ToolbarButton } from './Toolbar';
 
 /**
  * Where floating bars show: bottom-center of a page's card, or of the peek's. It shows one bar at a time, the one with
@@ -57,10 +57,10 @@ interface TFloatingBarHostProps {
 }
 
 /**
- * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page: what is going on on
- * the left, then its actions, and × when it can be left, which Escape does too. A bar that waits for a decision, such
- * as a page changed on both devices, has no ×. Only the host's highest `priority` shows, see `BAR_PRIORITY`; without
- * a host it renders nothing.
+ * The bar for a temporary mode or a selection, the one `Toolbar` placed at the bottom center of the page, on its
+ * plate: what is going on on the left, quiet, then its actions, and × when it can be left, which Escape does too. A
+ * bar that waits for a decision, such as a page changed on both devices, has no ×. Only the host's highest `priority`
+ * shows, an order the app gives; without a host it renders nothing.
  */
 export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 	const { label, priority, onClose, closeLabel: closeLabelProp, className, children } = props;
@@ -98,21 +98,17 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 		return null;
 	}
 	return createPortal(
-		<div
-			role="toolbar"
+		<Toolbar
 			aria-label={label}
-			className={cn(
-				'density-popup bg-overlay text-base-content shadow-overlay animate-popover-in pointer-events-auto flex h-10 max-w-full min-w-0 items-center gap-0.5 rounded-(--radius-overlay) p-1 text-sm',
-				className
-			)}
+			className={cn('animate-popover-in pointer-events-auto max-w-full', className)}
 		>
 			{children}
 			{onClose != null ? (
-				<IconButton label={closeLabel} shortcut="Esc" onClick={onClose} className="ml-0.5">
+				<ToolbarButton label={closeLabel} shortcut="Esc" onClick={onClose}>
 					<XIcon />
-				</IconButton>
+				</ToolbarButton>
 			) : null}
-		</div>,
+		</Toolbar>,
 		host.slot
 	);
 };
@@ -129,28 +125,21 @@ interface TFloatingBarProps {
 	children: React.ReactNode;
 }
 
-/** What the bar is about, on its left: a mark and a short line, which gives way before the actions do */
+/**
+ * What the bar is about, on its left: a mark and a short line in the secondary tone, quieter than the actions in the
+ * label color beside it, which gives way before the actions do
+ */
 export const FloatingBarLead: React.FC<{ children: React.ReactNode; title?: string }> = (props) => {
 	const { children, title } = props;
 	return (
-		<span title={title} className="flex min-w-0 items-center gap-1.5 pr-1.5 pl-2">
+		<span
+			title={title}
+			className="text-muted flex min-w-0 items-center gap-1.5 pr-1.5 pl-2.5 text-sm whitespace-nowrap"
+		>
 			{children}
 		</span>
 	);
 };
-
-/**
- * Which bar shows when several want to: the mode the person entered over what it hides, then what they selected,
- * then what waits for them, the most pressing first
- */
-export const BAR_PRIORITY = {
-	/** An old version shown in place of the page, which hides everything else on it */
-	version: 40,
-	/** Selected rows in a database */
-	selection: 30,
-	/** The open page changed on this Mac and on another device */
-	conflict: 20
-} as const;
 
 interface TBarEntry {
 	id: string;

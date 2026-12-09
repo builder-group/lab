@@ -185,11 +185,14 @@
 	}
 }
 
-/* Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar` */
+/*
+ * Room under a page's end while a floating bar shows, so its last line can scroll above the bar, see `FloatingBar`:
+ * the bar, its 16px off the card's foot and 8px above it
+ */
 [data-floating-bar] [data-page-scroll]::after {
 	content: '';
 	display: block;
-	height: 64px;
+	height: calc(var(--h-toolbar) + 24px);
 }
 
 /* An agent's avatar in its own hue, `--agent-hue` on the element, as a muted fill with darker or lighter ink */

@@ -115,13 +115,15 @@ const ToolbarPopup: React.FC<{
 		(row) => row.color !== 'default' && isCurrentColor(row, state.color)
 	);
 
+	// The link field takes the toolbar's place as a popup of its own, a field over a list of pages, as Notion's
+	const Surface = isLinkOpen ? PopupSurface : Toolbar;
 	return (
-		<Toolbar
+		<Surface
 			ref={ref}
 			placement="fixed"
 			layer="overlay"
-			role="toolbar"
-			aria-label="Format text"
+			role={isLinkOpen ? 'dialog' : 'toolbar'}
+			aria-label={isLinkOpen ? 'Link' : 'Format text'}
 			data-selection-toolbar=""
 			data-block-chrome=""
 			// Unseen until placed, which happens before the first paint. Not `visibility: hidden`, which nothing inside
@@ -134,11 +136,12 @@ const ToolbarPopup: React.FC<{
 				}
 			}}
 			// Its icons in the text's ink at rest, as Notion's and Pages' format bars draw them, so none reads as disabled
-			// beside Turn into's label. The link field takes the toolbar's place as a column.
-			className={cn(
-				'[--intent-text:var(--base-content)]',
-				isLinkOpen && 'h-auto max-h-80 w-(--w-menu-xl) flex-col items-stretch gap-0 p-0'
-			)}
+			// beside Turn into's label
+			className={
+				isLinkOpen
+					? 'flex max-h-80 w-(--w-menu-xl) flex-col'
+					: '[--intent-text:var(--base-content)]'
+			}
 		>
 			{isLinkOpen ? (
 				<LinkPicker
@@ -240,7 +243,7 @@ const ToolbarPopup: React.FC<{
 					))}
 				</Dropdown>
 			) : null}
-		</Toolbar>
+		</Surface>
 	);
 };
 

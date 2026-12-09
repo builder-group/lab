@@ -1,9 +1,9 @@
 import React from 'react';
 import {
 	ActionRow,
-	BAR_PRIORITY,
 	BoldIcon,
 	Button,
+	CaptionsIcon,
 	Card,
 	CARD_VARIANTS,
 	Checkbox,
@@ -32,6 +32,7 @@ import {
 	PlusIcon,
 	Region,
 	ResizeRail,
+	RotateCcwIcon,
 	SearchIcon,
 	SegmentedControl,
 	Select,
@@ -58,10 +59,9 @@ import {
 	TreeRow,
 	UnderlineIcon,
 	WINDOW_TAB,
-	WindowHeader,
-	WrapTextIcon
+	WindowHeader
 } from '@/components';
-import { cn } from '@/lib';
+import { BAR_PRIORITY, cn } from '@/lib';
 import type { TCategoryContent } from '../categories';
 import { pinned, Row, Section, States } from '../kit/Section';
 
@@ -483,11 +483,12 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="Toolbar"
-			doc="Tools for what is selected or hovered, on the overlay surface; a mode or a selection of rows is the floating bar"
+			doc="The one bar of tools: over selected text, in a block's corner, beside a change or floating at a page's foot, its place the only difference; on a plate over content, bare in a block's own padding"
+			props="variant: plate, bare"
 		>
 			<Row
 				label="Over selected text"
-				rule="A toolbar's height around a large control's plates: a menu button for Turn into, then ghost buttons with the content tool's glyph in the text's color, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with its buttons' plates, Notion's shape"
+				rule="32 high, its buttons boxes as tall with 28px plates inset 2px, as a capsule's: a menu button for Turn into, then 16px glyphs in the text's color, an applied mark selected, groups split by hairlines; a rounded rectangle concentric with the plates, Notion's shape"
 			>
 				<Toolbar aria-label="Format text">
 					<ToolbarMenuButton>Text</ToolbarMenuButton>
@@ -504,14 +505,25 @@ const Layout: React.FC = () => (
 				</Toolbar>
 			</Row>
 			<Row
-				label="In a block's corner"
-				rule="The same toolbar on a hovered image, video, file, embed, diagram or code: a menu button for a choice such as code's language, regular buttons, ⋯ for the block menu last"
+				label="Over a block"
+				rule="The same toolbar on a hovered image, video, embed or PDF, on its plate since the block is busy under it: its buttons, ⋯ for the block menu last"
 			>
 				<Toolbar aria-label="Block tools">
-					<ToolbarMenuButton>Python</ToolbarMenuButton>
-					<ToolbarButton label="Wrap lines">
-						<WrapTextIcon />
+					<ToolbarButton label="Caption">
+						<CaptionsIcon />
 					</ToolbarButton>
+					<ToolbarSeparator />
+					<ToolbarButton label="More actions">
+						<EllipsisIcon />
+					</ToolbarButton>
+				</Toolbar>
+			</Row>
+			<Row
+				label="Bare, in a block's padding"
+				rule="Code's, a diagram's and a file row's tools, in the block's own empty padding: the same bar without the plate, its glyphs and the ⌄ button's label in the secondary tone, as Notion's"
+			>
+				<Toolbar variant="bare" aria-label="Block tools">
+					<ToolbarMenuButton>Python</ToolbarMenuButton>
 					<ToolbarButton label="Copy code">
 						<CopyIcon />
 					</ToolbarButton>
@@ -539,11 +551,11 @@ const Layout: React.FC = () => (
 		</Section>
 		<Section
 			title="FloatingBar"
-			doc="One bar for a mode or a selection, at the bottom center of the page; the most pressing shows"
+			doc="The toolbar placed at the bottom center of the page, for a mode or a selection; the most pressing shows"
 		>
 			<Row
 				label="Selection"
-				rule="What is going on, at most three ghost actions, the one filled action that finishes, then ×"
+				rule="The toolbar on its plate: what is going on, quiet, at most three ghost actions with 13px labels in the text's color, the one filled action that finishes, then ×"
 				isWide
 			>
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
@@ -554,10 +566,11 @@ const Layout: React.FC = () => (
 						closeLabel="Clear selection"
 					>
 						<FloatingBarLead>2 selected</FloatingBarLead>
-						<Button variant="ghost" size="regular">
+						<Button variant="ghost">
+							<ListIcon />
 							Set property
 						</Button>
-						<Button variant="ghost" size="regular" intent="error">
+						<Button variant="ghost">
 							<Trash2Icon />
 							Move to Trash
 						</Button>
@@ -568,10 +581,11 @@ const Layout: React.FC = () => (
 				<FloatingBarHost className="bg-base-100 border-separator h-24 w-full rounded-(--radius-card) border-[0.5px]">
 					<FloatingBar label="Version" priority={BAR_PRIORITY.version}>
 						<FloatingBarLead>
-							<HistoryIcon className="text-faint size-(--icon-sm)" />
+							<HistoryIcon className="text-faint size-(--icon-base)" />
 							Version of Dec 2
 						</FloatingBarLead>
-						<Button intent="primary" size="regular">
+						<Button intent="primary">
+							<RotateCcwIcon />
 							Restore version
 						</Button>
 					</FloatingBar>

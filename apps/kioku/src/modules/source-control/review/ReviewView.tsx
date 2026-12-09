@@ -1,5 +1,13 @@
 import React from 'react';
-import { Button, EmptyState, IconButton, MenuItem, tellError, Undo2Icon } from '@/components';
+import {
+	Button,
+	EmptyState,
+	IconButton,
+	MenuItem,
+	tellError,
+	ToolbarButton,
+	Undo2Icon
+} from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
@@ -131,13 +139,13 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 					renderActions={
 						canDiscardParts
 							? (changes) => (
-									<IconButton
+									<ToolbarButton
 										label="Discard this change"
 										shortcut="⌘⌫"
 										onClick={() => discardParts(changes)}
 									>
 										<Undo2Icon />
-									</IconButton>
+									</ToolbarButton>
 								)
 							: undefined
 					}

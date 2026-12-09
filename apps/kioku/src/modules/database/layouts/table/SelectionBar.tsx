@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-	BAR_PRIORITY,
 	Button,
 	FloatingBar,
 	FloatingBarLead,
@@ -11,6 +10,7 @@ import {
 	Trash2Icon
 } from '@/components';
 import type { Row } from '@/environment';
+import { BAR_PRIORITY } from '@/lib';
 import type { TProperty } from '../../database';
 import { PropertyPicker } from '../../filters/FilterBar';
 import { isEditable, PropertyField } from '../../properties/PropertyField';
@@ -36,9 +36,7 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 			closeLabel="Clear selection"
 		>
 			<FloatingBarLead>
-				<span className="text-base-content font-medium whitespace-nowrap tabular-nums">
-					{count} selected
-				</span>
+				<span className="tabular-nums">{count} selected</span>
 			</FloatingBarLead>
 			{setting != null && first != null ? (
 				<div className="flex min-w-(--w-menu-sm) items-center gap-1 px-1">
@@ -51,8 +49,8 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 						isEditing
 						onEditingChange={(isEditing) => !isEditing && setSetting(null)}
 						onChange={(value) => onSet(rows, setting.name, value)}
-						// As tall as the bar's own buttons
-						className="h-(--control-h) min-w-24 flex-1"
+						// As tall as the bar's plates
+						className="h-(--field-h) min-w-24 flex-1"
 					/>
 				</div>
 			) : (
