@@ -1,7 +1,7 @@
 # CodeMirror for Markdown Mode, Over the File's Bytes
 
 Date: 2026-11-29
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-09
 Status: accepted
 
 ## Context
@@ -49,6 +49,7 @@ Markdown mode is CodeMirror 6 (`@codemirror/state`, `view`, `commands`, `languag
 - Leaving hands the file to `KernelEditorCx.receive`, the path every outside change takes, so unchanged blocks keep their nodes.
 - An outside write is applied as a line diff (`text-changes.ts`), outside the undo history.
 - Colors come from the code blocks' Shiki themes, mapped from Lezer's tags to TextMate scopes (`highlight.ts`), as `light-dark()` pairs.
+- The mode is entered and left from the page's ⋯, "Edit as Markdown" and "Edit as page", View › Markdown Mode and ⇧⌘\. The page's bar shows no Page or Markdown switch: Notion's page has none, and the code editor with its line numbers already says which mode shows. Page and Markdown tabs in the bar were tried first and read as a second, louder control for something the ⋯ already holds; a review keeps them, since comparing a change two ways is what a review is for.
 
 ## Consequences
 

@@ -48,12 +48,9 @@ test.describe('markdown mode', () => {
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(markdownText(page)).toContainText('status: draft');
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
-		// Page or Markdown is a row of tabs, the review's own, with Markdown the current one
+		// No Page or Markdown switch in the page's bar: the ⋯ and ⇧⌘\ go in and out, as Notion's page has no tabs
 		const modes = page.getByRole('tablist', { name: 'Show as' });
-		await expect(modes.getByRole('tab', { name: 'Markdown' })).toHaveAttribute(
-			'aria-selected',
-			'true'
-		);
+		await expect(modes).toHaveCount(0);
 		// The file in place of the page, as a code editor across the content area's whole width, its line numbers at the
 		// left edge; the title, the file's name, is the tab's and the breadcrumb's
 		await expect(page.getByRole('heading', { name: 'Garden plan', level: 1 })).toHaveCount(0);
@@ -78,9 +75,9 @@ test.describe('markdown mode', () => {
 		// The panel's properties follow the text
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 
-		await modes.getByRole('tab', { name: 'Page', exact: true }).click();
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Edit as page' }).click();
 		await expect(markdownText(page)).toHaveCount(0);
-		// The page itself shows no tabs, as Notion's page has none
 		await expect(modes).toHaveCount(0);
 		await expect(editor(page)).toContainText('Tomatoes along the fence. And basil.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
@@ -116,7 +113,7 @@ test.describe('markdown mode', () => {
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`${text}\n<!-- Ask about the seeds -->\n`);
-		await page.getByRole('tab', { name: 'Page', exact: true }).click();
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
@@ -167,6 +164,11 @@ test.describe('markdown mode', () => {
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Edit as Markdown' }).click();
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
+		// The ⋯ names the way back while the file shows
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Edit as page' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Edit as Markdown' })).toHaveCount(0);
+		await page.keyboard.press('Escape');
 
 		// Another page opens as its page, as VS Code's preview is its own editor's
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
@@ -226,8 +228,8 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'true');
 		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toHaveCount(0);
 
-		// Done leaves to the page, with the change in it
-		await page.getByRole('tab', { name: 'Page', exact: true }).click();
+		// Leaving shows the page, with the change in it
+		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(editor(page)).toContainText('Another app added peppers.');
 	});
 
@@ -258,7 +260,7 @@ test.describe('markdown mode', () => {
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(tab('Page')).toHaveAttribute('aria-selected', String(to === 'Page'));
 
-		// The tab that isn't current says what it shows and the key, as a page tab's does
+		// The tab that isn't current says what it shows and the key
 		await pointAt(tab(from));
 		const tooltip = page.locator('[data-slot="tooltip"]');
 		await expect(tooltip).toContainText(from === 'Page' ? 'Show as page' : 'Show as Markdown');

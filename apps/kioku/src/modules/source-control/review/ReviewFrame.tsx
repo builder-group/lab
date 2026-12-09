@@ -70,7 +70,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				trailing={
 					<div className="flex shrink-0 items-center gap-1.5">
 						{hasModes ? (
-							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} place="review" />
+							<PageModeTabs mode={settings.mode} onModeChange={settings.setMode} />
 						) : null}
 						{controls}
 						{tools != null || hasMenu ? (
